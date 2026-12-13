@@ -11,8 +11,8 @@ import TUICore
 
 extension View {
     // Cells for points: §2.1 of `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
-    /// Adds an action to perform when this view recognizes a long press
-    /// gesture.
+    /// Runs `action` when the mouse button is held down on this view for long
+    /// enough.
     ///
     /// ```swift
     /// Text(item.name)
@@ -35,15 +35,16 @@ extension View {
     /// pointer strays.
     ///
     /// - Parameters:
-    ///   - minimumDuration: The minimum duration of the long press that must
-    ///     elapse before the gesture succeeds, in seconds.
+    ///   - minimumDuration: How long, in seconds, the button must stay down
+    ///     before the press counts.
     ///   - maximumDistance: How far, in cells along either axis, the pointer
     ///     may move from where the press began before the gesture fails —
     ///     cells where SwiftUI counts points. One cell by default, the nearest
     ///     a terminal comes to SwiftUI's ten points.
-    ///   - action: The action to perform when a long press is recognized.
-    ///   - onPressingChanged: A closure to run when the pressing state of the
-    ///     gesture changes, passing the current state as a parameter.
+    ///   - action: The closure to run once the press has lasted
+    ///     `minimumDuration`.
+    ///   - onPressingChanged: A closure told `true` as a press begins and
+    ///     `false` as it finishes, however it finishes.
     /// - Returns: The view, with the long press attached.
     nonisolated public func onLongPressGesture(
         minimumDuration: Double = 0.5, maximumDistance: Int = 1, perform action: @escaping () -> Void,

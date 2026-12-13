@@ -12,32 +12,31 @@ import TUIView
 
 // MARK: - GestureMask
 
-/// Options that control how adding a gesture to a view affects other gestures
-/// recognized by the view and its subviews.
+/// Which gestures stay live once a gesture is attached to a view: the one
+/// attached, the ones already inside the view, both or neither.
 @frozen
 public struct GestureMask: OptionSet, Sendable {
-    /// The corresponding value of the raw type.
+    /// The mask's bits.
     public let rawValue: UInt32
 
-    /// Creates the mask from a raw value.
+    /// Makes a mask from its bits.
     public init(rawValue: UInt32) {
         self.rawValue = rawValue
     }
 
-    /// Disable all gestures in the subview hierarchy, including the added
-    /// gesture.
+    /// Turns off every gesture: the attached one and all those inside the
+    /// view.
     public static let none: GestureMask = []
 
-    /// Enable the added gesture but disable all gestures in the subview
-    /// hierarchy.
+    /// Keeps the attached gesture live and silences those inside the view.
     public static let gesture = Self(rawValue: 1 << 0)
 
-    /// Enable all gestures in the subview hierarchy but disable the added
-    /// gesture.
+    /// Keeps the gestures inside the view live and silences the attached
+    /// one.
     public static let subviews = Self(rawValue: 1 << 1)
 
-    /// Enable both the added gesture as well as all other gestures on the
-    /// view and its subviews.
+    /// Keeps every gesture live: the attached one, and all those inside the
+    /// view.
     public static let all: GestureMask = [.gesture, .subviews]
 }
 
@@ -60,8 +59,7 @@ enum GesturePriority: Equatable {
 }
 
 extension View {
-    /// Attaches a gesture to the view with a lower precedence than gestures
-    /// defined by the view.
+    /// Adds a gesture to this view that yields to the view's own gestures.
     ///
     /// ```swift
     /// VStack {
@@ -78,42 +76,42 @@ extension View {
     /// 15.8).
     ///
     /// - Parameters:
-    ///   - gesture: A gesture to attach to the view.
-    ///   - mask: A value that controls how adding this gesture to the view
-    ///     affects other gestures recognized by the view and its subviews.
-    ///     Defaults to ``GestureMask/all``.
+    ///   - gesture: The gesture to add.
+    ///   - mask: Which gestures stay live: this one, those of the view and
+    ///     its subviews, both, or neither. Defaults to ``GestureMask/all``.
     /// - Returns: The view, with the gesture attached.
     nonisolated public func gesture<T: Gesture>(_ gesture: T, including mask: GestureMask = .all) -> some View {
         GestureAttachment(content: self, gesture: gesture, mask: mask, priority: .normal)
     }
 
-    /// Attaches a gesture to the view with a lower precedence than gestures
-    /// defined by the view, and lets you disable it.
+    /// Adds a gesture that yields to the view's own gestures, and that can be
+    /// switched off.
     ///
     /// - Parameters:
-    ///   - gesture: A gesture to attach to the view.
-    ///   - isEnabled: Whether the added gesture is enabled.
+    ///   - gesture: The gesture to add.
+    ///   - isEnabled: Whether the gesture responds. When `false`, the view's
+    ///     own gestures still do.
     /// - Returns: The view, with the gesture attached.
     nonisolated public func gesture<T: Gesture>(_ gesture: T, isEnabled: Bool) -> some View {
         self.gesture(gesture, including: isEnabled ? .all : .subviews)
     }
 
-    /// Attaches a gesture to the view with a lower precedence than gestures
-    /// defined by the view.
+    /// Adds a named gesture that yields to the view's own gestures.
     ///
     /// - Parameters:
-    ///   - gesture: A gesture to attach to the view.
-    ///   - name: A string that identifies the gesture. iOS uses it to set up
+    ///   - gesture: The gesture to add.
+    ///   - name: A name for the gesture. iOS uses it to set up
     ///     failure relationships with UIKit gesture recognizers; macOS has
     ///     none to set up, and neither has a terminal, so it changes nothing.
-    ///   - isEnabled: Whether the added gesture is enabled.
+    ///   - isEnabled: Whether the gesture responds. When `false`, the view's
+    ///     own gestures still do.
     /// - Returns: The view, with the gesture attached.
     nonisolated public func gesture<T: Gesture>(_ gesture: T, name: String, isEnabled: Bool = true) -> some View {
         self.gesture(gesture, isEnabled: isEnabled)
     }
 
-    /// Attaches a gesture to the view with a higher precedence than gestures
-    /// defined by the view.
+    /// Adds a gesture to this view that takes precedence over the view's own
+    /// gestures.
     ///
     /// The gesture goes first, and the view's own gestures — its subviews',
     /// and a control's own press — get the pointer only if it fails. A
@@ -122,41 +120,42 @@ extension View {
     /// 15.8).
     ///
     /// - Parameters:
-    ///   - gesture: A gesture to attach to the view.
-    ///   - mask: A value that controls how adding this gesture to the view
-    ///     affects other gestures recognized by the view and its subviews.
-    ///     Defaults to ``GestureMask/all``.
+    ///   - gesture: The gesture to add.
+    ///   - mask: Which gestures stay live: this one, those of the view and
+    ///     its subviews, both, or neither. Defaults to ``GestureMask/all``.
     /// - Returns: The view, with the gesture attached.
     nonisolated public func highPriorityGesture<T: Gesture>(_ gesture: T, including mask: GestureMask = .all) -> some View {
         GestureAttachment(content: self, gesture: gesture, mask: mask, priority: .high)
     }
 
-    /// Attaches a gesture to the view with a higher precedence than gestures
-    /// defined by the view, and lets you disable it.
+    /// Adds a gesture that takes precedence over the view's own gestures, and
+    /// that can be switched off.
     ///
     /// - Parameters:
-    ///   - gesture: A gesture to attach to the view.
-    ///   - isEnabled: Whether the added gesture is enabled.
+    ///   - gesture: The gesture to add.
+    ///   - isEnabled: Whether the gesture responds. When `false`, the view's
+    ///     own gestures still do.
     /// - Returns: The view, with the gesture attached.
     nonisolated public func highPriorityGesture<T: Gesture>(_ gesture: T, isEnabled: Bool) -> some View {
         highPriorityGesture(gesture, including: isEnabled ? .all : .subviews)
     }
 
-    /// Attaches a gesture to the view with a higher precedence than gestures
-    /// defined by the view.
+    /// Adds a named gesture that takes precedence over the view's own
+    /// gestures.
     ///
     /// - Parameters:
-    ///   - gesture: A gesture to attach to the view.
-    ///   - name: A string that identifies the gesture; as for
+    ///   - gesture: The gesture to add.
+    ///   - name: A name for the gesture; as for
     ///     ``gesture(_:name:isEnabled:)``, it changes nothing here.
-    ///   - isEnabled: Whether the added gesture is enabled.
+    ///   - isEnabled: Whether the gesture responds. When `false`, the view's
+    ///     own gestures still do.
     /// - Returns: The view, with the gesture attached.
     nonisolated public func highPriorityGesture<T: Gesture>(_ gesture: T, name: String, isEnabled: Bool = true) -> some View {
         highPriorityGesture(gesture, isEnabled: isEnabled)
     }
 
-    /// Attaches a gesture to the view to process simultaneously with gestures
-    /// defined by the view.
+    /// Adds a gesture to this view that runs alongside the view's own
+    /// gestures.
     ///
     /// The gesture sees every event the view's own gestures do, and each side
     /// recognizes as if the other were not there: a simultaneous tap on a
@@ -164,34 +163,34 @@ extension View {
     /// on macOS 15.8).
     ///
     /// - Parameters:
-    ///   - gesture: A gesture to attach to the view.
-    ///   - mask: A value that controls how adding this gesture to the view
-    ///     affects other gestures recognized by the view and its subviews.
-    ///     Defaults to ``GestureMask/all``.
+    ///   - gesture: The gesture to add.
+    ///   - mask: Which gestures stay live: this one, those of the view and
+    ///     its subviews, both, or neither. Defaults to ``GestureMask/all``.
     /// - Returns: The view, with the gesture attached.
     nonisolated public func simultaneousGesture<T: Gesture>(_ gesture: T, including mask: GestureMask = .all) -> some View {
         GestureAttachment(content: self, gesture: gesture, mask: mask, priority: .simultaneous)
     }
 
-    /// Attaches a gesture to the view to process simultaneously with gestures
-    /// defined by the view, and lets you disable it.
+    /// Adds a gesture that runs alongside the view's own gestures, and that
+    /// can be switched off.
     ///
     /// - Parameters:
-    ///   - gesture: A gesture to attach to the view.
-    ///   - isEnabled: Whether the added gesture is enabled.
+    ///   - gesture: The gesture to add.
+    ///   - isEnabled: Whether the gesture responds. When `false`, the view's
+    ///     own gestures still do.
     /// - Returns: The view, with the gesture attached.
     nonisolated public func simultaneousGesture<T: Gesture>(_ gesture: T, isEnabled: Bool) -> some View {
         simultaneousGesture(gesture, including: isEnabled ? .all : .subviews)
     }
 
-    /// Attaches a gesture to the view to process simultaneously with gestures
-    /// defined by the view.
+    /// Adds a named gesture that runs alongside the view's own gestures.
     ///
     /// - Parameters:
-    ///   - gesture: A gesture to attach to the view.
-    ///   - name: A string that identifies the gesture; as for
+    ///   - gesture: The gesture to add.
+    ///   - name: A name for the gesture; as for
     ///     ``gesture(_:name:isEnabled:)``, it changes nothing here.
-    ///   - isEnabled: Whether the added gesture is enabled.
+    ///   - isEnabled: Whether the gesture responds. When `false`, the view's
+    ///     own gestures still do.
     /// - Returns: The view, with the gesture attached.
     nonisolated public func simultaneousGesture<T: Gesture>(_ gesture: T, name: String, isEnabled: Bool = true) -> some View {
         simultaneousGesture(gesture, isEnabled: isEnabled)

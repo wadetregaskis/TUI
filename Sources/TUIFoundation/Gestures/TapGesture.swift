@@ -13,10 +13,10 @@ import TUICore
 // The measured rules: `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`. A disabled
 // view's taps: `Documentation/Historical/Input, keys and gestures/Gestures, taps and the press a
 // control takes.md`, B-F2-2.
-/// A gesture that recognizes one or more taps.
+/// A gesture that succeeds after one click, or after a quick run of them.
 ///
-/// To recognize a tap gesture on a view, create and configure the gesture, and
-/// then add it to the view using the ``View/gesture(_:including:)`` modifier:
+/// Build the gesture, attach its callbacks, and hand it to a view with
+/// ``View/gesture(_:including:)``:
 ///
 /// ```swift
 /// struct TapGestureView: View {
@@ -61,21 +61,21 @@ import TUICore
 /// the next press for a removed view, as on macOS; for a disabled one macOS
 /// gives them up at once, and TUI at the next press, as for a removed one.
 nonisolated public struct TapGesture: Gesture {
-    /// The required number of tap events.
+    /// How many clicks in a row the gesture waits for.
     public var count: Int
 
-    /// Creates a tap gesture with the number of required taps.
+    /// Makes a gesture that succeeds after `count` clicks.
     ///
-    /// - Parameter count: The required number of taps to complete the tap
-    ///   gesture.
+    /// - Parameter count: How many clicks in a row it takes: one for a single
+    ///   click, two for a double-click.
     public init(count: Int = 1) {
         self.count = count
     }
 
-    /// The type representing the gesture's value.
+    /// A tap carries no information beyond having happened.
     public typealias Value = Void
 
-    /// The type of gesture representing the body of `Self`.
+    /// A tap is a primitive gesture, so it has no body.
     public typealias Body = Never
 
     @MainActor public static func _makeGesture(gesture: Self, inputs: _GestureInputs) -> _GestureOutputs<Void> {
@@ -112,7 +112,7 @@ nonisolated public struct TapGesture: Gesture {
 }
 
 // Cells for points: §2.2 of `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
-/// A gesture that recognizes one or more taps and reports their location.
+/// A tap that also says where the pointer was when it succeeded.
 ///
 /// ```swift
 /// struct TapGestureView: View {
@@ -137,37 +137,36 @@ nonisolated public struct TapGesture: Gesture {
 /// SwiftUI's `onChanged` on a spatial tap never runs either (measured on
 /// macOS 15.8).
 nonisolated public struct SpatialTapGesture: Gesture {
-    /// The attributes of a tap gesture.
+    /// Where a spatial tap landed.
     public struct Value: Equatable, Sendable {
-        /// The location of the tap gesture's current event.
+        /// Where the pointer was released, in cells.
         public var location: CGPoint
     }
 
-    /// The required number of tap events.
+    /// How many clicks in a row the gesture waits for.
     public var count: Int
 
-    /// The coordinate space in which to receive location values.
+    /// The space that the tap's location is measured in.
     public var coordinateSpace: CoordinateSpace
 
-    /// Creates a tap gesture with the number of required taps and the
-    /// coordinate space of the gesture's location.
+    /// Makes a gesture that succeeds after `count` clicks, and reports where
+    /// the last one landed in `coordinateSpace`.
     ///
     /// - Parameters:
-    ///   - count: The required number of taps to complete the tap gesture.
-    ///   - coordinateSpace: The coordinate space of the tap gesture's
-    ///     location: `.local`, the view's own top-left cell, or `.global`.
+    ///   - count: How many clicks in a row it takes.
+    ///   - coordinateSpace: Where the location is measured from: `.local`,
+    ///     the view's own top-left cell, or `.global`.
     public init(count: Int = 1, coordinateSpace: some CoordinateSpaceProtocol = .local) {
         self.init(count: count, coordinateSpace: coordinateSpace.coordinateSpace)
     }
 
     // Owner's ruling of 2026-10-12: no deprecated SwiftUI API.
-    /// Creates a tap gesture with the number of required taps and the
-    /// coordinate space of the gesture's location, given as a
+    /// Makes a spatial tap whose coordinate space is given as a
     /// ``CoordinateSpace`` value — the form SwiftUI deprecated for the
     /// protocol one, internal here: what the public form builds by.
     ///
     /// - Parameters:
-    ///   - count: The required number of taps to complete the tap gesture.
+    ///   - count: How many clicks in a row it takes.
     ///   - coordinateSpace: `.local` or `.global`.
     @_disfavoredOverload
     init(count: Int = 1, coordinateSpace: CoordinateSpace = .local) {
@@ -175,7 +174,7 @@ nonisolated public struct SpatialTapGesture: Gesture {
         self.coordinateSpace = coordinateSpace
     }
 
-    /// The type of gesture representing the body of `Self`.
+    /// A spatial tap is a primitive gesture, so it has no body.
     public typealias Body = Never
 
     @MainActor public static func _makeGesture(gesture: Self, inputs: _GestureInputs) -> _GestureOutputs<Value> {

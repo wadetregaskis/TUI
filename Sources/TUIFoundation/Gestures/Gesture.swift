@@ -11,8 +11,8 @@ import TUICore
 import TUIView
 
 // Cells for points: §2.2 of `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
-/// An instance that matches a sequence of events to a gesture, and returns a
-/// stream of values for each of its states.
+/// A description of a pointer interaction, such as a click or a drag, that
+/// reports a value as the interaction unfolds.
 ///
 /// Create custom gestures by declaring types that conform to the `Gesture`
 /// protocol, composing the built-in ones in their `body`:
@@ -45,13 +45,13 @@ import TUIView
 /// mouse reporting cannot reach it.
 @MainActor @preconcurrency
 public protocol Gesture<Value> {
-    /// The type representing the gesture's value.
+    /// What the gesture reports while it runs and when it succeeds.
     associatedtype Value
 
-    /// The type of gesture representing the body of `Self`.
+    /// The gesture this one is made of, or `Never` for a primitive gesture.
     associatedtype Body: Gesture
 
-    /// The content and behavior of the gesture.
+    /// The gestures this one is built from.
     var body: Body { get }
 
     /// Builds the recognizer for `gesture`. Framework plumbing, SwiftUI's

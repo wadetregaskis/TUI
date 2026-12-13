@@ -9,11 +9,11 @@
 
 import TUICore
 
-/// A gesture that succeeds when the user performs a long press.
+/// A gesture that succeeds once the mouse button has been held down on a view
+/// for long enough.
 ///
-/// To recognize a long-press gesture on a view, create and configure the
-/// gesture, then add it to the view using the ``View/gesture(_:including:)``
-/// modifier:
+/// Build the gesture, attach its callbacks, and hand it to a view with
+/// ``View/gesture(_:including:)``:
 ///
 /// ```swift
 /// struct LongPressGestureView: View {
@@ -50,33 +50,34 @@ import TUICore
 /// The end lands on a frame the run loop wakes for at the deadline, so it is
 /// as punctual as the frame clock.
 nonisolated public struct LongPressGesture: Gesture {
-    /// The minimum duration of the long press that must elapse before the
-    /// gesture succeeds.
+    /// How long, in seconds, the button must stay down before the gesture
+    /// succeeds.
     public var minimumDuration: Double
 
     // Cells for points: §2.1 of `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
-    /// The maximum distance that the long press can move before the gesture
+    /// How far the pointer may wander from the press before the gesture
     /// fails, in cells along either axis — cells where SwiftUI counts points.
     public var maximumDistance: Int
 
-    /// Creates a long-press gesture with a minimum duration and a maximum
-    /// distance that the interaction can move before the gesture fails.
+    /// Makes a long press that succeeds after `minimumDuration` seconds, and
+    /// fails if the pointer strays more than `maximumDistance` cells first.
     ///
     /// - Parameters:
-    ///   - minimumDuration: The minimum duration of the long press that must
-    ///     elapse before the gesture succeeds, in seconds.
-    ///   - maximumDistance: The maximum distance that the cursor performing
-    ///     the long press can move before the gesture fails: one cell by
-    ///     default, the nearest a terminal comes to SwiftUI's ten points.
+    ///   - minimumDuration: How long, in seconds, the button must stay down
+    ///     before the gesture succeeds.
+    ///   - maximumDistance: How many cells, along either axis, the pointer may
+    ///     move from the press before the gesture fails: one cell by default,
+    ///     the nearest a terminal comes to SwiftUI's ten points.
     public init(minimumDuration: Double = 0.5, maximumDistance: Int = 1) {
         self.minimumDuration = minimumDuration
         self.maximumDistance = maximumDistance
     }
 
-    /// The type representing the gesture's value.
+    /// Whether the press is under way: `true` from the moment the button goes
+    /// down.
     public typealias Value = Bool
 
-    /// The type of gesture representing the body of `Self`.
+    /// A long press is a primitive gesture, so it has no body.
     public typealias Body = Never
 
     @MainActor public static func _makeGesture(gesture: Self, inputs: _GestureInputs) -> _GestureOutputs<Bool> {

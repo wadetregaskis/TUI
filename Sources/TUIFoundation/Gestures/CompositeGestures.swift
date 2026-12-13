@@ -10,23 +10,21 @@
 import TUICore
 
 extension Gesture {
-    /// Combines a gesture with another gesture to create a new gesture that
-    /// recognizes both gestures at the same time.
+    /// Pairs this gesture with `other` so that both run side by side, neither
+    /// waiting for the other.
     ///
     /// Both see every event. The combined gesture ends once neither is still
     /// undecided, if either succeeded; a part that failed reports `nil` from
     /// then on (measured on macOS 15.8).
     ///
-    /// - Parameter other: A gesture that you want to combine with your gesture
-    ///   to create a new, combined gesture.
-    /// - Returns: A gesture with two simultaneous gestures.
+    /// - Parameter other: The gesture to run alongside this one.
+    /// - Returns: A ``SimultaneousGesture`` holding both.
     nonisolated public func simultaneously<Other: Gesture>(with other: Other) -> SimultaneousGesture<Self, Other> {
         SimultaneousGesture(self, other)
     }
 
-    /// Sequences a gesture with another one to create a new gesture, which
-    /// results in the second gesture only receiving events after the first
-    /// gesture succeeds.
+    /// Chains `other` after this gesture: `other` hears nothing until this one
+    /// has succeeded.
     ///
     /// The second gesture starts with the event that ended the first, when
     /// an event did: a tap's release is a following tap's press and release,
@@ -45,26 +43,23 @@ extension Gesture {
     /// following drag the next move as its start. The sequence ends when the
     /// second gesture does (all measured on macOS 15.8).
     ///
-    /// - Parameter other: A gesture you want to combine with another gesture
-    ///   to create a new, sequenced gesture.
-    /// - Returns: A gesture that's a sequence of two gestures.
+    /// - Parameter other: The gesture that takes over once this one succeeds.
+    /// - Returns: A ``SequenceGesture`` of this gesture, then `other`.
     nonisolated public func sequenced<Other: Gesture>(before other: Other) -> SequenceGesture<Self, Other> {
         SequenceGesture(self, other)
     }
 
-    /// Combines two gestures exclusively to create a new gesture where only
-    /// one gesture succeeds, giving precedence to the first gesture.
+    /// Offers each interaction to this gesture first, and to `other` only if
+    /// this one fails, so at most one of the two succeeds.
     ///
     /// The second gesture is held back while the first is undecided: it
     /// reports nothing until the first fails, and is cancelled if the first
     /// succeeds — so `TapGesture(count: 2).exclusively(before: TapGesture())`
     /// answers a single click only once the double-tap interval has passed.
     ///
-    /// - Parameter other: A gesture you combine with your gesture, to create a
-    ///   new, combined gesture.
-    /// - Returns: A gesture that's the result of combining two gestures where
-    ///   only one of them can succeed. TUI gives precedence to the first
-    ///   gesture.
+    /// - Parameter other: The fallback, tried when this gesture fails.
+    /// - Returns: An ``ExclusiveGesture`` in which this gesture comes first,
+    ///   and wins whenever it succeeds.
     nonisolated public func exclusively<Other: Gesture>(before other: Other) -> ExclusiveGesture<Self, Other> {
         ExclusiveGesture(self, other)
     }
@@ -72,11 +67,11 @@ extension Gesture {
 
 // MARK: - SimultaneousGesture
 
-/// A gesture containing two gestures that can happen at the same time with
-/// neither of them preceding the other.
+/// Two gestures that run side by side, each hearing every event, neither one
+/// waiting for the other.
 nonisolated public struct SimultaneousGesture<First: Gesture, Second: Gesture>: Gesture {
-    /// The value of a simultaneous gesture that indicates which of its two
-    /// gestures receives events.
+    /// What each of the pair has reported so far; a part with nothing to report
+    /// is `nil`.
     public struct Value {
         /// The value of the first gesture, while it reports one.
         public var first: First.Value?
@@ -85,24 +80,23 @@ nonisolated public struct SimultaneousGesture<First: Gesture, Second: Gesture>: 
         public var second: Second.Value?
     }
 
-    /// The first of two gestures that can happen simultaneously.
+    /// One of the pair, reported as ``Value/first``.
     public var first: First
 
-    /// The second of two gestures that can happen simultaneously.
+    /// The other of the pair, reported as ``Value/second``.
     public var second: Second
 
-    /// Creates a gesture with two gestures that can receive updates or succeed
-    /// independently of each other.
+    /// Pairs two gestures that each update, succeed or fail on their own.
     ///
     /// - Parameters:
-    ///   - first: The first of two gestures that can happen simultaneously.
-    ///   - second: The second of two gestures that can happen simultaneously.
+    ///   - first: One gesture of the pair.
+    ///   - second: The other gesture of the pair.
     public init(_ first: First, _ second: Second) {
         self.first = first
         self.second = second
     }
 
-    /// The type of gesture representing the body of `Self`.
+    /// A combination of two gestures is primitive, so it has no body.
     public typealias Body = Never
 
     @MainActor public static func _makeGesture(gesture: Self, inputs: _GestureInputs) -> _GestureOutputs<Value> {
@@ -119,10 +113,9 @@ extension SimultaneousGesture.Value: Hashable where First.Value: Hashable, Secon
 
 // MARK: - SequenceGesture
 
-/// A gesture that's a sequence of two gestures.
+/// Two gestures in turn: the second starts only once the first has succeeded.
 nonisolated public struct SequenceGesture<First: Gesture, Second: Gesture>: Gesture {
-    /// The value of a sequence gesture that helps to detect whether the first
-    /// gesture succeeded, so the second gesture can start.
+    /// Which stage the sequence has reached, with the values reported so far.
     public enum Value {
         /// The first gesture hasn't ended.
         case first(First.Value)
@@ -132,23 +125,23 @@ nonisolated public struct SequenceGesture<First: Gesture, Second: Gesture>: Gest
         case second(First.Value, Second.Value?)
     }
 
-    /// The first gesture in a sequence of two gestures.
+    /// The gesture that must succeed before the other may start.
     public var first: First
 
-    /// The second gesture in a sequence of two gestures.
+    /// The gesture that runs once ``first`` has succeeded.
     public var second: Second
 
-    /// Creates a sequence gesture with two gestures.
+    /// Chains `second` after `first`.
     ///
     /// - Parameters:
-    ///   - first: The first gesture of the sequence.
-    ///   - second: The second gesture of the sequence.
+    ///   - first: The gesture that runs first.
+    ///   - second: The gesture that runs after `first` succeeds.
     public init(_ first: First, _ second: Second) {
         self.first = first
         self.second = second
     }
 
-    /// The type of gesture representing the body of `Self`.
+    /// A combination of two gestures is primitive, so it has no body.
     public typealias Body = Never
 
     @MainActor public static func _makeGesture(gesture: Self, inputs: _GestureInputs) -> _GestureOutputs<Value> {
@@ -164,37 +157,36 @@ extension SequenceGesture.Value: Equatable where First.Value: Equatable, Second.
 
 // MARK: - ExclusiveGesture
 
-/// A gesture that consists of two gestures where only one of them can
-/// succeed.
+/// Two gestures of which at most one succeeds: the first is tried first, and
+/// the second gets its chance only when the first fails.
 nonisolated public struct ExclusiveGesture<First: Gesture, Second: Gesture>: Gesture {
-    /// The value of an exclusive gesture that indicates which of two gestures
-    /// succeeded.
+    /// Which of the two is reporting, with its value.
     public enum Value {
-        /// The first of two gestures succeeded.
+        /// The preferred gesture, ``ExclusiveGesture/first``, is reporting.
         case first(First.Value)
 
-        /// The second of two gestures succeeded.
+        /// The fallback, ``ExclusiveGesture/second``, is reporting.
         case second(Second.Value)
     }
 
-    /// The first of two gestures.
+    /// The preferred gesture.
     public var first: First
 
-    /// The second of two gestures.
+    /// The fallback, tried only when ``first`` fails.
     public var second: Second
 
-    /// Creates a gesture from two gestures where only one of them succeeds.
+    /// Makes a gesture that tries `first`, and falls back to `second`.
     ///
     /// - Parameters:
-    ///   - first: The first of two gestures. This gesture has precedence over
-    ///     the other gesture.
-    ///   - second: The second of two gestures.
+    ///   - first: The preferred gesture. When it succeeds, `second` is
+    ///     cancelled.
+    ///   - second: The fallback, which may report only after `first` fails.
     public init(_ first: First, _ second: Second) {
         self.first = first
         self.second = second
     }
 
-    /// The type of gesture representing the body of `Self`.
+    /// A combination of two gestures is primitive, so it has no body.
     public typealias Body = Never
 
     @MainActor public static func _makeGesture(gesture: Self, inputs: _GestureInputs) -> _GestureOutputs<Value> {

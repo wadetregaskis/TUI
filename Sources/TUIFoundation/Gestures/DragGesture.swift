@@ -11,12 +11,11 @@ import Foundation
 import TUICore
 
 // Cells for points: §2.2 of `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
-/// A dragging motion that invokes an action as the drag-event sequence
-/// changes.
+/// A gesture that follows the pointer while the mouse button is held down and
+/// moved, reporting each step of the way.
 ///
-/// To recognize a drag gesture on a view, create and configure the gesture,
-/// and then add it to the view using the ``View/gesture(_:including:)``
-/// modifier:
+/// Build the gesture, attach its callbacks, and hand it to a view with
+/// ``View/gesture(_:including:)``:
 ///
 /// ```swift
 /// struct DragGestureView: View {
@@ -41,18 +40,19 @@ import TUICore
 /// `onEnded` hears only if the drag started. Its value has SwiftUI's types,
 /// measured in cells where SwiftUI's are in points.
 nonisolated public struct DragGesture: Gesture {
-    /// The attributes of a drag gesture.
+    /// Where a drag has got to: where it began, where the pointer is now, and
+    /// how fast it is moving.
     public struct Value: Equatable, Sendable {
-        /// The time associated with the drag gesture's current event.
+        /// When the latest pointer report of the drag arrived.
         public var time: Date
 
-        /// The location of the drag gesture's current event.
+        /// Where the pointer is now, in cells.
         public var location: CGPoint
 
-        /// The location of the drag gesture's first event.
+        /// Where the pointer was pressed, in cells.
         public var startLocation: CGPoint
 
-        /// The current drag velocity, in cells per second.
+        /// How fast the pointer is moving, in cells per second.
         ///
         /// Estimated from the times the terminal's motion reports arrived, as a
         /// Mac mouse's is from its events' timestamps: a least-squares fit of
@@ -61,26 +61,24 @@ nonisolated public struct DragGesture: Gesture {
         /// motion's — as macOS 15.8's is, measured.
         public internal(set) var velocity: CGSize
 
-        /// The total translation from the start of the drag gesture to the
-        /// current event of the drag gesture.
-        ///
-        /// This is equivalent to `location.{x,y} - startLocation.{x,y}`.
+        /// How far the pointer has moved since the press, in cells: `location`
+        /// less `startLocation`, axis by axis.
         public var translation: CGSize {
             CGSize(width: location.x - startLocation.x, height: location.y - startLocation.y)
         }
 
-        /// A prediction, based on the current drag velocity, of where the
-        /// final location will be if dragging stopped now: a quarter of a
-        /// second at the current velocity on from the location, the horizon
-        /// SwiftUI's own `velocity` is defined against.
+        /// Where the drag would come to rest if the pointer were let go now:
+        /// a quarter of a second on from `location` at the current
+        /// `velocity`, the horizon SwiftUI's own `velocity` is defined
+        /// against.
         public var predictedEndLocation: CGPoint {
             CGPoint(
                 x: location.x + velocity.width * Self.predictionHorizon,
                 y: location.y + velocity.height * Self.predictionHorizon)
         }
 
-        /// A prediction, based on the current drag velocity, of what the final
-        /// translation will be if dragging stopped now.
+        /// The translation the drag would end with if the pointer were let go
+        /// now, measured from `startLocation` to ``predictedEndLocation``.
         public var predictedEndTranslation: CGSize {
             let end = predictedEndLocation
             return CGSize(width: end.x - startLocation.x, height: end.y - startLocation.y)
@@ -92,36 +90,35 @@ nonisolated public struct DragGesture: Gesture {
         static let predictionHorizon = 0.25
     }
 
-    /// The minimum dragging distance before the gesture succeeds, in cells
-    /// along either axis.
+    /// How far, in cells along either axis, the pointer must travel from the
+    /// press before the drag begins.
     public var minimumDistance: CGFloat
 
-    /// The coordinate space in which to receive location values.
+    /// The space that the drag's locations are measured in.
     public var coordinateSpace: CoordinateSpace
 
-    /// Creates a dragging gesture with the minimum dragging distance before
-    /// the gesture succeeds and the coordinate space of the gesture's
-    /// location.
+    /// Makes a drag that begins once the pointer has moved `minimumDistance`
+    /// cells, and that reports its locations in `coordinateSpace`.
     ///
     /// - Parameters:
-    ///   - minimumDistance: The minimum dragging distance for the gesture to
-    ///     succeed, in cells along either axis: one by default — the smallest
+    ///   - minimumDistance: How many cells, along either axis, the pointer
+    ///     must move before the drag begins: one by default — the smallest
     ///     move a terminal reports, the nearest it comes to SwiftUI's ten
     ///     points.
-    ///   - coordinateSpace: The coordinate space of the dragging gesture's
-    ///     location: `.local`, the view's own top-left cell, or `.global`.
+    ///   - coordinateSpace: Where locations are measured from: `.local`, the
+    ///     view's own top-left cell, or `.global`.
     public init(minimumDistance: CGFloat = 1, coordinateSpace: some CoordinateSpaceProtocol = .local) {
         self.init(minimumDistance: minimumDistance, coordinateSpace: coordinateSpace.coordinateSpace)
     }
 
     // Owner's ruling of 2026-10-12: no deprecated SwiftUI API.
-    /// Creates a dragging gesture with the coordinate space given as a
+    /// Makes a drag whose coordinate space is given as a
     /// ``CoordinateSpace`` value — the form SwiftUI deprecated for the
     /// protocol one, internal here: what the public form builds by.
     ///
     /// - Parameters:
-    ///   - minimumDistance: The minimum dragging distance for the gesture to
-    ///     succeed, in cells along either axis.
+    ///   - minimumDistance: How many cells, along either axis, the pointer
+    ///     must move before the drag begins.
     ///   - coordinateSpace: `.local` or `.global`.
     @_disfavoredOverload
     init(minimumDistance: CGFloat = 1, coordinateSpace: CoordinateSpace = .local) {
@@ -129,7 +126,7 @@ nonisolated public struct DragGesture: Gesture {
         self.coordinateSpace = coordinateSpace
     }
 
-    /// The type of gesture representing the body of `Self`.
+    /// A drag is a primitive gesture, so it has no body.
     public typealias Body = Never
 
     @MainActor public static func _makeGesture(gesture: Self, inputs: _GestureInputs) -> _GestureOutputs<Value> {

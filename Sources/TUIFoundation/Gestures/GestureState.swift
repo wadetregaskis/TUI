@@ -10,15 +10,13 @@
 import TUICore
 import TUIView
 
-/// A property wrapper type that updates a property while the user performs a
-/// gesture and resets the property back to its initial state when the gesture
-/// ends.
+/// View state that a gesture writes while it runs, and that springs back to
+/// its initial value as soon as the gesture is over.
 ///
-/// Declare a property as `@GestureState`, pass as a binding to it as a
-/// parameter to a gesture's ``Gesture/updating(_:body:)`` callback, and
-/// receive updates to it. A property that's declared as `@GestureState`
-/// implicitly resets when the gesture becomes inactive, making it suitable
-/// for tracking transient state.
+/// Mark a property `@GestureState`, then give its projected value (`$name`) to
+/// a gesture's ``Gesture/updating(_:body:)``, whose closure writes to it. You
+/// never reset it yourself, so it suits short-lived state such as "the
+/// pointer is down here" or "this row is being dragged".
 ///
 /// ```swift
 /// struct SimpleLongPressGestureView: View {
@@ -52,69 +50,70 @@ public struct GestureState<Value>: DynamicProperty {
     /// Called with the value being reset, to choose the reset's transaction.
     fileprivate let reset: (Value, inout Transaction) -> Void
 
-    /// Creates a view state that's derived from a gesture.
+    /// Makes gesture state that starts at, and returns to, `wrappedValue`.
     ///
-    /// - Parameter wrappedValue: A wrapped value for the gesture state
-    ///   property.
+    /// - Parameter wrappedValue: The value the property holds whenever no
+    ///   gesture is writing it.
     public init(wrappedValue: Value) {
         self.init(wrappedValue: wrappedValue, resetTransaction: Transaction())
     }
 
-    /// Creates a view state that's derived from a gesture.
+    /// Makes gesture state that starts at, and returns to, `initialValue`.
     ///
-    /// - Parameter initialValue: An initial value for the gesture state
-    ///   property.
+    /// - Parameter initialValue: The value the property holds whenever no
+    ///   gesture is writing it.
     public init(initialValue: Value) {
         self.init(wrappedValue: initialValue, resetTransaction: Transaction())
     }
 
-    /// Creates a view state that's derived from a gesture and a transaction
-    /// to reset it.
+    /// Makes gesture state that is reset in a transaction of your choosing.
     ///
     /// - Parameters:
-    ///   - wrappedValue: A wrapped value for the gesture state property.
-    ///   - resetTransaction: A transaction that provides metadata for view
-    ///     updates.
+    ///   - wrappedValue: The value the property holds whenever no gesture is
+    ///     writing it.
+    ///   - resetTransaction: The transaction the reset is made in, which
+    ///     decides whether it animates.
     public init(wrappedValue: Value, resetTransaction: Transaction) {
         self.init(wrappedValue: wrappedValue) { _, transaction in transaction = resetTransaction }
     }
 
-    /// Creates a view state that's derived from a gesture and a transaction
-    /// to reset it.
+    /// Makes gesture state that is reset in a transaction of your choosing.
     ///
     /// - Parameters:
-    ///   - initialValue: An initial value for the gesture state property.
-    ///   - resetTransaction: A transaction that provides metadata for view
-    ///     updates.
+    ///   - initialValue: The value the property holds whenever no gesture is
+    ///     writing it.
+    ///   - resetTransaction: The transaction the reset is made in, which
+    ///     decides whether it animates.
     public init(initialValue: Value, resetTransaction: Transaction) {
         self.init(wrappedValue: initialValue, resetTransaction: resetTransaction)
     }
 
-    /// Creates a view state that's derived from a gesture and a closure that
-    /// provides a transaction to reset it.
+    /// Makes gesture state whose reset transaction a closure decides.
     ///
     /// - Parameters:
-    ///   - wrappedValue: A wrapped value for the gesture state property.
-    ///   - reset: A callback in which you can modify the transaction used to
-    ///     reset the property, given the value being reset.
+    ///   - wrappedValue: The value the property holds whenever no gesture is
+    ///     writing it.
+    ///   - reset: A closure that is handed the value being reset and may
+    ///     adjust the transaction the reset is made in.
     public init(wrappedValue: Value, reset: @escaping (Value, inout Transaction) -> Void) {
         self.state = State(wrappedValue: wrappedValue)
         self.initialValue = wrappedValue
         self.reset = reset
     }
 
-    /// Creates a view state that's derived from a gesture and a closure that
-    /// provides a transaction to reset it.
+    /// Makes gesture state whose reset transaction a closure decides.
     ///
     /// - Parameters:
-    ///   - initialValue: An initial value for the gesture state property.
-    ///   - reset: A callback in which you can modify the transaction used to
-    ///     reset the property, given the value being reset.
+    ///   - initialValue: The value the property holds whenever no gesture is
+    ///     writing it.
+    ///   - reset: A closure that is handed the value being reset and may
+    ///     adjust the transaction the reset is made in.
     public init(initialValue: Value, reset: @escaping (Value, inout Transaction) -> Void) {
         self.init(wrappedValue: initialValue, reset: reset)
     }
 
-    /// The wrapped value referenced by the gesture state property.
+    /// The current value: whatever the gesture last wrote, or the initial
+    /// value when no gesture is under way.
     public var wrappedValue: Value {
         state.wrappedValue
     }
@@ -152,20 +151,19 @@ public struct GestureState<Value>: DynamicProperty {
 extension GestureState: FrameworkPropertyContainer {}
 
 extension GestureState where Value: ExpressibleByNilLiteral {
-    /// Creates a view state that's derived from a gesture with an initial
-    /// value of `nil`, and a transaction to reset it.
+    /// Makes optional gesture state that starts at, and returns to, `nil`.
     ///
-    /// - Parameter resetTransaction: A transaction that provides metadata for
-    ///   view updates.
+    /// - Parameter resetTransaction: The transaction the reset is made in,
+    ///   which decides whether it animates.
     public init(resetTransaction: Transaction = Transaction()) {
         self.init(wrappedValue: nil, resetTransaction: resetTransaction)
     }
 
-    /// Creates a view state that's derived from a gesture with an initial
-    /// value of `nil`, and a closure that provides a transaction to reset it.
+    /// Makes optional gesture state that returns to `nil`, in a transaction
+    /// a closure decides.
     ///
-    /// - Parameter reset: A callback in which you can modify the transaction
-    ///   used to reset the property, given the value being reset.
+    /// - Parameter reset: A closure that is handed the value being reset and
+    ///   may adjust the transaction the reset is made in.
     public init(reset: @escaping (Value, inout Transaction) -> Void) {
         self.init(wrappedValue: nil, reset: reset)
     }
@@ -174,19 +172,17 @@ extension GestureState where Value: ExpressibleByNilLiteral {
 // MARK: - updating(_:body:)
 
 extension Gesture {
-    /// Updates the provided gesture state property as the gesture's value
-    /// changes.
+    /// Lets this gesture write a ``GestureState`` property while it runs.
     ///
     /// - Parameters:
-    ///   - state: A binding to a view's ``GestureState`` property.
-    ///   - body: The callback that is invoked as the gesture's value changes.
-    ///     Its `currentState` parameter is the updated state of the gesture.
-    ///     The `gestureState` parameter is the previous state of the gesture,
-    ///     and the `transaction` is the context of the gesture.
-    /// - Returns: A version of the gesture that updates the provided `state`
-    ///   as the originating gesture's value changes and that resets the
-    ///   `state` to its initial value when the user or the system ends or
-    ///   cancels the gesture.
+    ///   - state: The projected value (`$name`) of a view's ``GestureState``
+    ///     property.
+    ///   - body: Called with each new value the gesture reports. Its
+    ///     arguments are that value, the property's current value to change
+    ///     in place, and the transaction the change is made in.
+    /// - Returns: This gesture, writing `state` through `body` while it runs.
+    ///   However it finishes — success, failure or cancellation — `state`
+    ///   goes back to its initial value.
     nonisolated public func updating<State>(
         _ state: GestureState<State>,
         body: @escaping (Value, inout State, inout Transaction) -> Void
@@ -195,35 +191,32 @@ extension Gesture {
     }
 }
 
-/// A gesture that updates the state provided by a gesture's updating callback.
-///
-/// A gesture's ``Gesture/updating(_:body:)`` callback returns a
-/// `GestureStateGesture` instance for updating a transient state property
-/// that's annotated with the ``GestureState`` property wrapper.
+/// A gesture that writes a ``GestureState`` property as it runs — what
+/// ``Gesture/updating(_:body:)`` returns.
 nonisolated public struct GestureStateGesture<Base: Gesture, State>: Gesture {
-    /// The type representing the gesture's value.
+    /// The same value as ``base`` reports.
     public typealias Value = Base.Value
 
-    /// The type of gesture representing the body of `Self`.
+    /// This gesture is primitive, so it has no body.
     public typealias Body = Never
 
-    /// The originating gesture.
+    /// The gesture whose values are written.
     public var base: Base
 
-    /// A value that changes as the user performs the gesture.
+    /// The property written while the gesture runs.
     public var state: GestureState<State>
 
-    /// The updating gesture containing the originating gesture's value, the
-    /// updated state of the gesture, and a transaction.
+    /// The closure that turns each of `base`'s values into a change to
+    /// `state`, in a transaction it may adjust.
     public var body: (GestureStateGesture<Base, State>.Value, inout State, inout Transaction) -> Void
 
-    /// Creates a new gesture that's the result of an ongoing gesture.
+    /// Makes a gesture that writes `state` through `body` while `base` runs.
     ///
     /// - Parameters:
-    ///   - base: The originating gesture.
-    ///   - state: The wrapped value of a ``GestureState`` property.
-    ///   - body: The callback that SwiftUI invokes as the gesture's value
-    ///     changes.
+    ///   - base: The gesture to follow.
+    ///   - state: The ``GestureState`` property to write.
+    ///   - body: Called with each new value `base` reports, to change the
+    ///     state.
     public init(
         base: Base, state: GestureState<State>,
         body: @escaping (GestureStateGesture<Base, State>.Value, inout State, inout Transaction) -> Void

@@ -26,9 +26,9 @@ nonisolated public struct AnyGesture<Value>: Gesture {
     /// replaced.
     private let erased: ErasedGesture<Value>
 
-    /// Creates an instance from another gesture.
+    /// Wraps `gesture`, hiding its concrete type.
     ///
-    /// - Parameter gesture: A gesture that you use to create a new gesture.
+    /// - Parameter gesture: The gesture to wrap. Its value becomes this one's.
     public init<T: Gesture>(_ gesture: T) where Value == T.Value {
         erased = ConcreteErasedGesture(gesture: gesture)
     }
@@ -36,7 +36,7 @@ nonisolated public struct AnyGesture<Value>: Gesture {
     /// The named spaces the erased gesture reports locations in.
     @MainActor var pointerSpaces: [CoordinateSpace] { erased.pointerSpaces }
 
-    /// The type of gesture representing the body of `Self`.
+    /// A type-erased gesture is primitive, so it has no body.
     public typealias Body = Never
 
     @MainActor public static func _makeGesture(gesture: Self, inputs: _GestureInputs) -> _GestureOutputs<Value> {

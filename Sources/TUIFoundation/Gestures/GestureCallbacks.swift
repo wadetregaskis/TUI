@@ -10,30 +10,29 @@
 import TUICore
 
 extension Gesture {
-    /// Adds an action to perform when the gesture ends.
+    /// Runs `action` when the gesture succeeds.
     ///
-    /// - Important: The action is only performed if the gesture ends
-    ///   successfully. Use a ``GestureState`` property to track state that is
-    ///   reset regardless of how the gesture ends.
+    /// - Important: A gesture that fails or is cancelled never runs `action`.
+    ///   For state that must be put back however the gesture finishes, use a
+    ///   ``GestureState`` property.
     ///
-    /// - Parameter action: The action to perform when this gesture ends. The
-    ///   `action` closure's parameter contains the final value of the gesture.
-    /// - Returns: A gesture that triggers `action` when the gesture ends.
+    /// - Parameter action: The closure to run on success. It is handed the
+    ///   value the gesture finished with.
+    /// - Returns: This gesture, with `action` run on its success.
     @inlinable
     nonisolated public func onEnded(_ action: @escaping (Value) -> Void) -> _EndedGesture<Self> {
         _EndedGesture(content: self, action: action)
     }
 
-    /// Returns a gesture that uses the given closure to map over this
-    /// gesture's value.
+    /// Turns this gesture's value into another, by passing each value it
+    /// reports through `body`.
     nonisolated public func map<T>(_ body: @escaping (Value) -> T) -> _MapGesture<Self, T> {
         _MapGesture(content: self, transform: body)
     }
 
-    /// Combines a gesture with keyboard modifiers.
+    /// Makes this gesture run only when certain modifier keys are held.
     ///
-    /// The gesture receives updates while the user presses the modifier keys
-    /// that correspond to the given modifiers option set.
+    /// A press made without every key in `modifiers` held down is ignored.
     ///
     /// The keys are the ones a terminal reports with a mouse event: Shift,
     /// Option (Alt) and Control, from the SGR modifier bits. They are read at
@@ -42,27 +41,26 @@ extension Gesture {
     /// 15.8). Command is never reported, so a gesture that requires it never
     /// runs.
     ///
-    /// - Parameter modifiers: A set of flags that correspond to the modifier
-    ///   keys that the user needs to hold down.
-    /// - Returns: A new gesture that combines a gesture with keyboard
-    ///   modifiers.
+    /// - Parameter modifiers: The keys that must all be down at the press.
+    /// - Returns: This gesture, limited to presses made with those keys
+    ///   held.
     nonisolated public func modifiers(_ modifiers: EventModifiers) -> _ModifiersGesture<Self> {
         _ModifiersGesture(content: self, modifiers: modifiers)
     }
 }
 
 extension Gesture where Value: Equatable {
-    /// Adds an action to perform when the gesture's value changes.
+    /// Runs `action` each time the gesture reports a new value while it is
+    /// under way.
     ///
     /// A long press reports `true` the moment the button goes down; a drag
     /// reports each move once it has started. The final value goes to
     /// ``onEnded(_:)`` alone.
     ///
-    /// - Parameter action: The action to perform when this gesture's value
-    ///   changes. The `action` closure's parameter contains the gesture's new
+    /// - Parameter action: The closure to run on each change. It is handed
+    ///   the value just reported.
+    /// - Returns: This gesture, with `action` run on every change of
     ///   value.
-    /// - Returns: A gesture that triggers `action` when this gesture's value
-    ///   changes.
     nonisolated public func onChanged(_ action: @escaping (Value) -> Void) -> _ChangedGesture<Self> {
         _ChangedGesture(content: self, action: action)
     }
