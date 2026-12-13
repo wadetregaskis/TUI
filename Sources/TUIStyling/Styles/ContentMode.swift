@@ -6,15 +6,16 @@
 
 // MARK: - ContentMode
 
-/// Constants that define how a view's content fills the available space.
+/// Whether content kept to its shape should sit wholly inside the space it is
+/// given, or cover all of it.
 ///
-/// Use `ContentMode` with the ``View/aspectRatio(_:contentMode:)`` modifier
-/// to control how an image or other content is scaled within its bounds.
+/// Pass one to ``View/aspectRatio(_:contentMode:)`` to say how an image, or
+/// any other view, grows or shrinks to its space without being stretched.
 ///
-/// - ``fit``: Scales content to fit within the bounds while preserving
-///   the aspect ratio. The content may not fill the entire available space.
-/// - ``fill``: Scales content to fill the bounds while preserving
-///   the aspect ratio. The content may extend beyond the available space.
+/// - ``fit``: The largest size that fits inside the space; there may be
+///   empty cells beside it.
+/// - ``fill``: The smallest size that covers the space; one side may spill
+///   past it.
 ///
 /// ## Usage
 ///
@@ -26,11 +27,11 @@
 ///     .aspectRatio(16.0/9.0, contentMode: .fill)
 /// ```
 public enum ContentMode: Sendable, Equatable {
-    /// Scales content to fit within the parent by maintaining the
-    /// aspect ratio. The resulting dimensions are always within bounds.
+    /// Makes the content as large as it can be while still fitting inside
+    /// the space on both axes, keeping its shape.
     case fit
 
-    /// Scales content to fill the parent by maintaining the aspect ratio.
-    /// The content may extend beyond the bounds along one dimension.
+    /// Makes the content just large enough to cover the space, keeping its
+    /// shape, so it may run past the space on one axis.
     case fill
 }

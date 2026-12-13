@@ -10,7 +10,7 @@ import TUIView
 
 // MARK: - Grid Layout
 
-/// A grid that you can use in conditional layouts.
+/// The layout a ``Grid`` uses, as a value you can swap for another layout.
 ///
 /// Lays its subviews out exactly as a ``Grid`` does — the same columns, the
 /// same rows, the same placement within each cell — but conforms to ``Layout``,

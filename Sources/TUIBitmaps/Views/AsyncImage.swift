@@ -16,25 +16,25 @@ import TUIView
 
 // MARK: - Phase
 
-/// The current phase of the asynchronous image loading operation — mirrors
-/// SwiftUI's `AsyncImagePhase`.
+/// How far an ``AsyncImage``'s load has got — mirrors SwiftUI's
+/// `AsyncImagePhase`.
 public enum AsyncImagePhase: Sendable {
-    /// No image is loaded.
+    /// Nothing has loaded yet, or there is no URL to load.
     case empty
 
-    /// An image succesfully loaded.
+    /// The image has loaded.
     case success(Image)
 
-    /// An image failed to load with an error.
+    /// The image could not be loaded, for the reason given.
     case failure(any Error)
 
-    /// The loaded image, if any.
+    /// The image once it has loaded, and `nil` until then or if it failed.
     public var image: Image? {
         if case .success(let image) = self { return image }
         return nil
     }
 
-    /// The error that occurred when attempting to load an image, if any.
+    /// Why the image could not be loaded, or `nil` if it has not failed.
     public var error: (any Error)? {
         if case .failure(let error) = self { return error }
         return nil
@@ -257,8 +257,8 @@ nonisolated public struct AsyncImage<Content: View>: View {
         self.content = { _AsyncImageDefaultContent(phase: $0) }
     }
 
-    /// Loads and displays a modifiable image from the specified URL using a
-    /// custom placeholder until the image loads.
+    /// Loads the image at `url` and shows it through `content`, with
+    /// `placeholder` in its place until it arrives.
     ///
     /// - Parameters:
     ///   - url: The URL of the image to display, or `nil` for none.
@@ -280,12 +280,14 @@ nonisolated public struct AsyncImage<Content: View>: View {
         }
     }
 
-    /// Loads and displays a modifiable image from the specified URL in phases.
+    /// Loads the image at `url`, and shows whatever `content` makes of each
+    /// step of the load: nothing yet, the image, or the error.
     ///
     /// - Parameters:
     ///   - url: The URL of the image to display, or `nil` for none.
     ///   - scale: The scale the image was made for: pixels per point.
-    ///   - transaction: The transaction to use when the phase changes.
+    ///   - transaction: The animation, if any, that each change of phase is
+    ///     made under.
     ///   - content: A closure that takes the load phase and returns the view to
     ///     show for it.
     public init(

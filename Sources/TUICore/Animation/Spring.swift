@@ -56,18 +56,17 @@ public struct Spring: Hashable, Sendable {
 
     // MARK: - Making one
 
-    /// Creates a spring with the specified duration and bounce.
+    /// Makes a spring from how brisk it feels and how much it bounces: the
+    /// easiest way to describe one.
     ///
     /// - Parameters:
-    ///   - duration: Defines the pace of the spring. This is approximately
-    ///     equal to the settling duration, but for springs with very large
-    ///     bounce values, will be the duration of the period of oscillation
-    ///     for the spring.
-    ///   - bounce: How bouncy the spring should be. A value of 0 indicates no
-    ///     bounces (a critically damped spring), positive values indicate
-    ///     increasing amounts of bounciness up to a maximum of 1.0
-    ///     (corresponding to undamped oscillation), and negative values
-    ///     indicate overdamped springs with a minimum value of -1.0.
+    ///   - duration: The spring's pace, in seconds: about how long a spring
+    ///     without bounce takes to arrive. A bouncy one keeps swinging after
+    ///     that, and this is then the time one swing takes.
+    ///   - bounce: `0` arrives as fast as it can without overshooting. Above
+    ///     `0` it overshoots and swings back, more the closer to `1`, which
+    ///     swings for ever. Below `0` it slows as it nears the end, more the
+    ///     closer to `-1`. Clamped to `-1...1`.
     public init(duration: TimeInterval = 0.5, bounce: Double = 0.0) {
         // Above 1 is clamped, as SwiftUI does. At -1 and below SwiftUI's
         // ratio is infinite or NaN; this stops a hair short, an overdamped
@@ -78,29 +77,28 @@ public struct Spring: Hashable, Sendable {
             pace: duration, ratio: clamped >= 0 ? 1 - clamped : 1 / (1 + clamped), mass: 1)
     }
 
-    /// Creates a spring with the specified response and damping ratio.
+    /// Makes a spring from the time one swing takes and how quickly the
+    /// swinging dies away.
     ///
     /// - Parameters:
-    ///   - response: Defines the stiffness of the spring as an approximate
-    ///     duration in seconds.
-    ///   - dampingRatio: Defines the amount of drag applied as a fraction of
-    ///     the amount needed to produce critical damping.
+    ///   - response: Roughly how long one swing takes, in seconds: smaller is
+    ///     stiffer.
+    ///   - dampingRatio: `1` is the least damping that never overshoots;
+    ///     less overshoots and swings, more creeps in slowly.
     public init(response: Double, dampingRatio: Double) {
         self.init(pace: response, ratio: dampingRatio, mass: 1)
     }
 
-    /// Creates a spring with the specified mass, stiffness, and damping.
+    /// Makes a spring from the physics: a weight on a spring, slowed by
+    /// friction.
     ///
     /// - Parameters:
-    ///   - mass: Specifies that property of the object attached to the end of
-    ///     the spring.
-    ///   - stiffness: The corresponding spring coefficient.
-    ///   - damping: Defines how the spring's motion should be damped due to
-    ///     the forces of friction.
-    ///   - allowOverDamping: A value of true specifies that over-damping
-    ///     should be allowed when appropriate based on the other inputs, and a
-    ///     value of false specifies that such cases should instead be treated
-    ///     as critically damped.
+    ///   - mass: How heavy the weight on the end of the spring is.
+    ///   - stiffness: How hard the spring pulls for each unit it is stretched.
+    ///   - damping: How hard friction pushes back for each unit of speed.
+    ///   - allowOverDamping: Whether these numbers may make a spring that
+    ///     creeps in more slowly than a critically damped one. If `false`, such
+    ///     a spring is made critically damped instead.
     public init(
         mass: Double = 1.0, stiffness: Double, damping: Double, allowOverDamping: Bool = false
     ) {
@@ -111,13 +109,13 @@ public struct Spring: Hashable, Sendable {
             mass: mass)
     }
 
-    /// Creates a spring with the specified duration and damping ratio.
+    /// Makes a spring that comes to rest in about the time given.
     ///
     /// - Parameters:
-    ///   - settlingDuration: The approximate time it will take for the
-    ///     spring to come to rest.
-    ///   - dampingRatio: The amount of drag applied as a fraction of the
-    ///     amount needed to produce critical damping. Above 1 is treated as 1.
+    ///   - settlingDuration: Roughly how long the spring should take to stop,
+    ///     in seconds.
+    ///   - dampingRatio: How quickly the swinging dies away: `1` never
+    ///     overshoots, less swings. Above 1 is treated as 1.
     ///   - epsilon: The threshold for how small all subsequent values need to
     ///     be before the spring is considered to have settled.
     ///
@@ -137,77 +135,66 @@ public struct Spring: Hashable, Sendable {
         self.init(pace: 2 * Double.pi * settlingDuration / decay, ratio: ratio, mass: 1)
     }
 
-    /// A smooth spring with a predefined duration and no bounce.
+    /// A spring that glides in without bouncing, at a pace of half a second.
     public static var smooth: Self { smooth() }
 
-    /// A smooth spring with a predefined duration and no bounce that can be
-    /// tuned.
+    /// A spring that glides in without bouncing, at the pace you give it.
     ///
     /// - Parameters:
-    ///   - duration: The perceptual duration, which defines the pace of the
-    ///     spring.
-    ///   - extraBounce: How much additional bounce should be added to the
-    ///     base bounce of 0.
+    ///   - duration: How brisk the spring feels, in seconds.
+    ///   - extraBounce: Bounce to add; this spring has none of its own.
     public static func smooth(duration: TimeInterval = 0.5, extraBounce: Double = 0.0) -> Self {
         Self(duration: duration, bounce: extraBounce)
     }
 
-    /// A spring with a predefined duration and small amount of bounce that
-    /// feels more snappy.
+    /// A brisk spring with a slight overshoot, at a pace of half a second.
     public static var snappy: Self { snappy() }
 
-    /// A spring with a predefined duration and small amount of bounce that
-    /// feels more snappy and can be tuned.
+    /// A brisk spring with a slight overshoot, at the pace you give it.
     ///
     /// - Parameters:
-    ///   - duration: The perceptual duration, which defines the pace of the
-    ///     spring.
-    ///   - extraBounce: How much additional bounciness should be added to the
-    ///     base bounce of 0.15.
+    ///   - duration: How brisk the spring feels, in seconds.
+    ///   - extraBounce: Bounce to add to this spring's own 0.15.
     public static func snappy(duration: TimeInterval = 0.5, extraBounce: Double = 0.0) -> Self {
         Self(duration: duration, bounce: 0.15 + extraBounce)
     }
 
-    /// A spring with a predefined duration and higher amount of bounce.
+    /// A spring with a lively overshoot, at a pace of half a second.
     public static var bouncy: Self { bouncy() }
 
-    /// A spring with a predefined duration and higher amount of bounce that
-    /// can be tuned.
+    /// A spring with a lively overshoot, at the pace you give it.
     ///
     /// - Parameters:
-    ///   - duration: The perceptual duration, which defines the pace of the
-    ///     spring.
-    ///   - extraBounce: How much additional bounce should be added to the
-    ///     base bounce of 0.3.
+    ///   - duration: How brisk the spring feels, in seconds.
+    ///   - extraBounce: Bounce to add to this spring's own 0.3.
     public static func bouncy(duration: TimeInterval = 0.5, extraBounce: Double = 0.0) -> Self {
         Self(duration: duration, bounce: 0.3 + extraBounce)
     }
 
     // MARK: - Its parameters
 
-    /// The perceptual duration, which defines the pace of the spring.
+    /// How brisk the spring feels, in seconds: its pace.
     public var duration: TimeInterval { pace }
 
-    /// The stiffness of the spring, defined as an approximate duration in
-    /// seconds.
+    /// The time one swing of the spring takes, in seconds: the same number
+    /// as ``duration``, by another name.
     public var response: Double { pace }
 
     /// How bouncy the spring is: 0 for none, up to 1 for an undamped one,
     /// negative for an overdamped one.
     public var bounce: Double { ratio <= 1 ? 1 - ratio : 1 / ratio - 1 }
 
-    /// The amount of drag applied, as a fraction of the amount needed to
-    /// produce critical damping.
+    /// How quickly the swinging dies away: `1` is the least that never
+    /// overshoots, less swings, more creeps in.
     public var dampingRatio: Double { ratio }
 
-    /// The mass of the object attached to the end of the spring.
+    /// How heavy the weight on the end of the spring is.
     public var mass: Double { springMass }
 
-    /// The spring stiffness coefficient.
+    /// How hard the spring pulls for each unit it is stretched.
     ///
-    /// Increasing the stiffness reduces the number of oscillations and will
-    /// reduce the settling duration. Decreasing the stiffness increases the
-    /// number of oscillations and will increase the settling duration.
+    /// A stiffer spring swings fewer times and stops sooner; a softer one
+    /// swings more and takes longer to stop.
     ///
     /// For an overdamped spring this is `(2ζ² − 1)` times the stiffness the
     /// spring moves with, as SwiftUI reports it (measured).
@@ -216,20 +203,16 @@ public struct Spring: Hashable, Sendable {
         return ratio <= 1 ? natural : natural * (2 * ratio * ratio - 1)
     }
 
-    /// Defines how the spring's motion should be damped due to the forces of
-    /// friction.
+    /// How hard friction pushes back for each unit of speed.
     ///
-    /// Reducing this value reduces the energy loss with each oscillation: the
-    /// spring will overshoot its destination. Increasing the value increases
-    /// the energy loss with each duration: there will be fewer and smaller
-    /// oscillations.
+    /// Less of it lets the spring overshoot and swing; more of it makes the
+    /// swings fewer and smaller, until there are none.
     public var damping: Double { 4 * Double.pi * springMass * ratio / pace }
 
-    /// The estimated duration required for the spring system to be
-    /// considered at rest.
+    /// Roughly how long the spring takes to come to rest, in seconds.
     ///
-    /// This uses a `target` of 1.0, an `initialVelocity` of 0, and an
-    /// `epsilon` of 0.001.
+    /// It is ``settlingDuration(target:initialVelocity:epsilon:)`` for a move
+    /// of 1 from a standstill, settled once within 0.001.
     public var settlingDuration: TimeInterval {
         settlingDuration(target: 1.0, initialVelocity: 0.0, epsilon: 0.001)
     }
@@ -243,8 +226,8 @@ public struct Spring: Hashable, Sendable {
     /// infinite one has to be met in ``SpringMotion`` before `0 × ∞` makes NaN.
     private var omega: Double { pace > 0 ? 2 * Double.pi / pace : .infinity }
 
-    /// Calculates the value of the spring at a given time given a target
-    /// amount of change.
+    /// How far the spring has moved `time` seconds into a move of `target`,
+    /// having set off at `initialVelocity`.
     public func value<V: VectorArithmetic>(
         target: V, initialVelocity: V = .zero, time: TimeInterval
     ) -> V {
@@ -257,8 +240,8 @@ public struct Spring: Hashable, Sendable {
         return value + moving
     }
 
-    /// Calculates the velocity of the spring at a given time given a target
-    /// amount of change.
+    /// How fast the spring is moving, per second, `time` seconds into a move
+    /// of `target`, having set off at `initialVelocity`.
     public func velocity<V: VectorArithmetic>(
         target: V, initialVelocity: V = .zero, time: TimeInterval
     ) -> V {
@@ -270,14 +253,14 @@ public struct Spring: Hashable, Sendable {
         return value + moving
     }
 
-    /// Updates the current value and velocity of a spring.
+    /// Moves a spring on by `deltaTime` seconds, updating where it is and how
+    /// fast it is going.
     ///
     /// - Parameters:
-    ///   - value: The current value of the spring.
-    ///   - velocity: The current velocity of the spring.
-    ///   - target: The target that `value` is moving towards.
-    ///   - deltaTime: The amount of time that has passed since the spring was
-    ///     at the position specified by `value`.
+    ///   - value: Where the spring is; on return, where it has got to.
+    ///   - velocity: How fast it is moving; on return, how fast it moves now.
+    ///   - target: Where `value` is heading.
+    ///   - deltaTime: How many seconds to move it on by.
     public func update<V: VectorArithmetic>(
         value: inout V, velocity: inout V, target: V, deltaTime: TimeInterval
     ) {
@@ -287,10 +270,11 @@ public struct Spring: Hashable, Sendable {
         value += moved
     }
 
-    /// Calculates the force upon the spring given a current position, target,
-    /// and velocity amount of change.
+    /// The push on a weight at `position`, moving at `velocity`, from a
+    /// spring heading for `target`: its pull towards the target, less the drag
+    /// of friction.
     ///
-    /// This value is in units of the vector type per second squared.
+    /// It comes in units of `V` per second, per second.
     public func force<V: VectorArithmetic>(target: V, position: V, velocity: V) -> V {
         var pull = target - position
         pull.scale(by: stiffness)
@@ -299,12 +283,11 @@ public struct Spring: Hashable, Sendable {
         return pull - drag
     }
 
-    /// The estimated duration required for the spring system to be
-    /// considered at rest.
+    /// Roughly how long, in seconds, a move of `target` from a start at
+    /// `initialVelocity` takes to come to rest.
     ///
-    /// The `epsilon` value specifies the threshold for how small all
-    /// subsequent values need to be before the spring is considered to have
-    /// settled.
+    /// The spring counts as at rest once it stays within `epsilon` of the
+    /// target.
     public func settlingDuration<V: VectorArithmetic>(
         target: V, initialVelocity: V = .zero, epsilon: Double
     ) -> TimeInterval {
@@ -338,8 +321,8 @@ public struct Spring: Hashable, Sendable {
         return .infinity
     }
 
-    /// Calculates the value of the spring at a given time for a starting and
-    /// ending value for the spring to travel.
+    /// Where a spring moving `fromValue` to `toValue`, having set off at
+    /// `initialVelocity`, has got to `time` seconds in.
     @MainActor
     public func value<V: Animatable>(
         fromValue: V, toValue: V, initialVelocity: V, time: TimeInterval
@@ -353,8 +336,8 @@ public struct Spring: Hashable, Sendable {
         return result
     }
 
-    /// Calculates the velocity of the spring at a given time given a starting
-    /// and ending value for the spring to travel.
+    /// How fast a spring moving `fromValue` to `toValue`, having set off at
+    /// `initialVelocity`, is going `time` seconds in, per second.
     @MainActor
     public func velocity<V: Animatable>(
         fromValue: V, toValue: V, initialVelocity: V, time: TimeInterval
@@ -366,9 +349,8 @@ public struct Spring: Hashable, Sendable {
         return result
     }
 
-    /// Calculates the force upon the spring given a current position,
-    /// velocity, and divisor from the starting and end values for the spring
-    /// to travel.
+    /// The push on a weight at `position`, moving at `velocity`, from a spring
+    /// moving `fromValue` to `toValue`.
     ///
     /// The position is relative to `fromValue`, as SwiftUI takes it
     /// (measured): the force at the start of the travel is the force at a
@@ -382,8 +364,9 @@ public struct Spring: Hashable, Sendable {
         return result
     }
 
-    /// The estimated duration required for the spring system to be
-    /// considered at rest.
+    /// Roughly how long, in seconds, a spring moving `fromValue` to `toValue`
+    /// from a start at `initialVelocity` takes to stay within `epsilon` of
+    /// where it is going.
     @MainActor
     public func settlingDuration<V: Animatable>(
         fromValue: V, toValue: V, initialVelocity: V, epsilon: Double

@@ -10,7 +10,8 @@
 
 import Synchronization
 
-/// The criteria that determines when an animation is considered finished.
+/// When an animation counts as finished, for a completion handler waiting on
+/// it.
 public struct AnimationCompletionCriteria: Hashable, Sendable {
     private enum Criterion: Hashable, Sendable {
         case logicallyComplete
@@ -19,8 +20,8 @@ public struct AnimationCompletionCriteria: Hashable, Sendable {
 
     private let criterion: Criterion
 
-    /// The animation has logically completed, but may still be in its long
-    /// tail.
+    /// Finished for practical purposes: the change has visibly arrived, though
+    /// a spring may still be making the last small wobbles.
     ///
     /// If a subsequent change starts more animations on the values this one
     /// moved, the completion still fires when the animations of the change it
@@ -31,7 +32,8 @@ public struct AnimationCompletionCriteria: Hashable, Sendable {
     /// ``Animation/logicallyComplete(after:)`` to bring it forward.
     public static let logicallyComplete = Self(criterion: .logicallyComplete)
 
-    /// The entire animation is finished and will now be removed.
+    /// Finished altogether: the value has stopped moving and the animation is
+    /// gone.
     ///
     /// If a subsequent change starts more animations on the values this one
     /// moved, the completion waits for ALL of them to finish.
@@ -110,12 +112,11 @@ public final class AnimationCompletion: Sendable {
 extension Transaction {
     // Not `@preconcurrency`: the twin below takes a closure value, and with it
     // this would have the twin's mangled name.
-    /// Adds a completion to run when the animations created with this
-    /// transaction are all complete.
+    /// Runs `completion` once every animation started by a change made under
+    /// this transaction has finished, by `criteria`.
     ///
-    /// The completion callback will always be fired exactly one time. If no
-    /// animations are created by the changes in `body`, then the callback will
-    /// be called immediately after `body`.
+    /// It runs exactly once. A change that starts no animation runs it as soon
+    /// as the change has been made.
     ///
     /// "The animations created with this transaction" are the ones the render
     /// that shows the change starts: every animated value, arriving
@@ -156,17 +157,16 @@ extension Transaction {
     }
 }
 
-/// Returns the result of recomputing the view's body with the provided
-/// animation, and runs the completion when all animations are complete.
+/// Runs `body`, animating the changes it makes with `animation`, then runs
+/// `completion` once those animations have finished, and returns what `body`
+/// returned.
 ///
-/// This function sets the given ``Animation`` as the ``Transaction/animation``
-/// property of the thread's current ``Transaction`` as well as calling
-/// ``Transaction/addAnimationCompletion(criteria:_:)`` with the specified
-/// completion.
+/// It is ``withTransaction(_:_:isolation:)`` with a ``Transaction`` whose
+/// ``Transaction/animation`` is `animation` and which carries `completion`, as
+/// ``Transaction/addAnimationCompletion(criteria:_:)`` adds one.
 ///
-/// The completion callback will always be fired exactly one time. If no
-/// animations are created by the changes in `body`, then the callback will be
-/// called immediately after `body`.
+/// `completion` runs exactly once. If `body` starts no animation, it runs as
+/// soon as the change has been made.
 ///
 /// ```swift
 /// withAnimation(.easeOut(duration: 0.3)) {

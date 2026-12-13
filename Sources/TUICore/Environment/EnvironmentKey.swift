@@ -8,9 +8,11 @@ import Observation
 
 // MARK: - Environment Key Protocol
 
-/// A key for accessing values in the environment.
+/// A key that names a value of your own in the environment, with the value
+/// views see when no ancestor has set one.
 ///
-/// Conform to this protocol to define custom environment values.
+/// Declare a type conforming to this protocol, then give
+/// `EnvironmentValues` a property that reads and writes through it.
 ///
 /// # Example
 ///
@@ -27,10 +29,10 @@ import Observation
 /// }
 /// ```
 public protocol EnvironmentKey {
-    /// The type of value stored by this key.
+    /// The type of the value this key names.
     associatedtype Value
 
-    /// The default value for this key.
+    /// The value a view reads when no ancestor has set one.
     static var defaultValue: Value { get }
 }
 

@@ -6,7 +6,8 @@
 
 import Foundation
 
-/// A type that can serve as the animatable data of an animatable type.
+/// A value an animation can move smoothly, by adding, subtracting and scaling
+/// it: what an ``Animatable`` type hands over as its `animatableData`.
 ///
 /// The requirement an animation actually has: to know a start and an end value
 /// and be able to produce every value in between. `AdditiveArithmetic` supplies

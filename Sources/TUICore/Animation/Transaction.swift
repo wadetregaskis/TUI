@@ -77,8 +77,8 @@ public struct Transaction: Sendable, Equatable {
         set { setFlag(Self.preservesVelocityBit, newValue) }
     }
 
-    /// A Boolean value that indicates whether the transaction originated from
-    /// an action that produces a sequence of values.
+    /// Whether the change is one of a stream of them, rather than a single
+    /// step.
     ///
     /// `true` if a continuous action created the transaction — dragging a
     /// slider, holding a stepper's arrow — and `false` for a single one, like
@@ -90,8 +90,8 @@ public struct Transaction: Sendable, Equatable {
     }
 
     // See `SwiftUI API completion decisions.md`, B55.
-    /// Whether this transaction will track the velocity of any animatable
-    /// properties that change.
+    /// Whether values changed under this transaction should have their speed
+    /// noted, for a later animation to start from.
     ///
     /// SwiftUI accumulates the velocity of values changed under such a
     /// transaction, so that a later animation can start from it. TUI's
@@ -180,7 +180,8 @@ public struct Transaction: Sendable, Equatable {
         disablesAnimations ? nil : animation
     }
 
-    /// Accesses the transaction value associated with a custom key.
+    /// Reads or writes the value a custom key stores in this transaction, or
+    /// the key's default if it stores none.
     ///
     /// Create custom transaction values by defining a key that conforms to
     /// ``TransactionKey``, and then using that key with this subscript:
@@ -239,7 +240,8 @@ public struct Transaction: Sendable, Equatable {
 
 // MARK: - Custom values
 
-/// A key for accessing values in a transaction.
+/// A key that names a value of your own carried by a ``Transaction``, with
+/// the value it has when none was set.
 ///
 /// You can create custom transaction values by extending ``Transaction`` with
 /// new properties. First declare a new transaction key type and specify a value
@@ -427,8 +429,8 @@ public func withTransaction<Result>(
     return try Transaction.$ambient.withValue(transaction, operation: body)
 }
 
-/// Executes a closure with the specified transaction key path and value and
-/// returns the result.
+/// Runs `body` with one property of the transaction set to `value`, and
+/// returns what `body` returned.
 ///
 /// The transaction in force is the one around the call, if there is one, with
 /// `keyPath` set — so the value composes with an enclosing
@@ -441,12 +443,10 @@ public func withTransaction<Result>(
 /// ```
 ///
 /// - Parameters:
-///   - keyPath: A key path that indicates the property of the ``Transaction``
-///     structure to update.
-///   - value: The new value to set for the item specified by `keyPath`.
-///   - body: A closure to execute.
-/// - Returns: The result of executing the closure with the specified
-///   transaction value.
+///   - keyPath: The property of ``Transaction`` to set.
+///   - value: What to set it to while `body` runs.
+///   - body: The code that makes the change.
+/// - Returns: Whatever `body` returns.
 public func withTransaction<R, V>(
     _ keyPath: WritableKeyPath<Transaction, V>, _ value: V, _ body: () throws -> R
 ) rethrows -> R {

@@ -12,8 +12,8 @@ import TUIFoundation
 extension Color {
     // Decisions B-D6M-1 and B-D6M-4, recorded in `Documentation/Historical/Colour
     // and styling/Named colours, asset catalogues and dark values.md`.
-    /// Creates a color from a color set that you indicate by name — mirrors
-    /// SwiftUI's `init(_:bundle:)`.
+    /// Makes a colour from the colour set called `name` in a bundle's asset
+    /// catalogue — mirrors SwiftUI's `init(_:bundle:)`.
     ///
     /// The colour set is read from the asset catalogue the bundle carries
     /// uncompiled: `swift build` copies an `Assets.xcassets` folder in a
@@ -45,10 +45,10 @@ extension Color {
     /// > does every set once a process has made 65,536 different pairs.
     ///
     /// - Parameters:
-    ///   - name: The name of the color resource to look for.
-    ///   - bundle: The bundle in which to search for the color resource. If
-    ///     you don't indicate a bundle, the initializer looks in your app's
-    ///     main bundle by default.
+    ///   - name: The name of the colour set, without its `.colorset`
+    ///     extension.
+    ///   - bundle: The bundle whose asset catalogues hold the set, or `nil`
+    ///     (the default) for the app's main bundle.
     @_disfavoredOverload
     public init(_ name: String, bundle: Bundle? = nil) {
         // `@_disfavoredOverload` is NOT a hint about which spelling to prefer

@@ -205,20 +205,19 @@ extension Animation {
     ///   - bounce: How springy. `0` is the fastest approach that does not
     ///     overshoot; positive values overshoot and oscillate; negative values
     ///     are sluggish. Clamped to `-1...1`.
-    ///   - blendDuration: The duration in seconds over which to interpolate
-    ///     changes to the duration. See ``spring(_:blendDuration:)``.
+    ///   - blendDuration: Accepted for SwiftUI's sake, and unused: see
+    ///     ``spring(_:blendDuration:)``.
     public static func spring(
         duration: TimeInterval = 0.5, bounce: Double = 0, blendDuration: Double = 0
     ) -> Animation {
         spring(Spring(duration: duration, bounce: bounce), blendDuration: blendDuration)
     }
 
-    /// A persistent spring animation.
+    /// A spring that hands over to the next one.
     ///
-    /// When mixed with other `spring()` or `interactiveSpring()` animations on
-    /// the same property, each animation will be replaced by their successor,
-    /// preserving velocity from one animation to the next. Optionally blends
-    /// the duration values between springs over a time period.
+    /// If a value is already moving on a `spring()` or `interactiveSpring()`
+    /// when another of them starts on it, the new spring takes over from the
+    /// old, keeping its speed, so the motion never jolts.
     ///
     /// TUI's springs are closed-form functions of elapsed time. A change
     /// that retargets one mid-flight starts the next from where its picture
@@ -227,8 +226,8 @@ extension Animation {
     ///
     /// - Parameters:
     ///   - spring: A description of the spring's motion.
-    ///   - blendDuration: The duration in seconds over which to interpolate
-    ///     changes to the duration.
+    ///   - blendDuration: How long SwiftUI would take to ease from the old
+    ///     spring's pace to this one's. Unused here.
     public static func spring(_ spring: Spring, blendDuration: TimeInterval = 0.0) -> Animation {
         Animation(spring: spring, initialVelocity: 0, merges: true)
     }
@@ -236,14 +235,12 @@ extension Animation {
     /// A persistent spring animation, by response and damping fraction.
     ///
     /// - Parameters:
-    ///   - response: The stiffness of the spring, defined as an approximate
-    ///     duration in seconds. A value of zero requests an infinitely-stiff
-    ///     spring, suitable for driving interactive animations.
-    ///   - dampingFraction: The amount of drag applied to the value being
-    ///     animated, as a fraction of an estimate of amount needed to produce
-    ///     critical damping.
-    ///   - blendDuration: The duration in seconds over which to interpolate
-    ///     changes to the response value of the spring.
+    ///   - response: Roughly how long one swing of the spring takes, in
+    ///     seconds: smaller is stiffer. `0` jumps straight to the new value.
+    ///   - dampingFraction: How quickly the swinging dies away. `1` just
+    ///     avoids overshooting; less overshoots, more creeps in.
+    ///   - blendDuration: How long SwiftUI would take to ease from the old
+    ///     spring's response to this one's. Unused here.
     @_disfavoredOverload
     public static func spring(
         response: Double = 0.5, dampingFraction: Double = 0.825, blendDuration: TimeInterval = 0
@@ -278,21 +275,19 @@ extension Animation {
     /// animations.
     ///
     /// - Parameters:
-    ///   - duration: The perceptual duration, which defines the pace of the
-    ///     spring.
-    ///   - extraBounce: How much additional bounce should be added to the base
-    ///     bounce of 0.15.
-    ///   - blendDuration: The duration in seconds over which to interpolate
-    ///     changes to the duration.
+    ///   - duration: How brisk the spring feels, in seconds: its pace, not how
+    ///     long it moves for.
+    ///   - extraBounce: Bounce to add to this spring's own 0.15.
+    ///   - blendDuration: Accepted for SwiftUI's sake, and unused: see
+    ///     ``spring(_:blendDuration:)``.
     public static func interactiveSpring(
         duration: TimeInterval = 0.15, extraBounce: Double = 0.0, blendDuration: TimeInterval = 0.25
     ) -> Animation {
         spring(duration: duration, bounce: 0.15 + extraBounce, blendDuration: blendDuration)
     }
 
-    /// An interpolating spring animation that uses a damped spring model to
-    /// produce values in the range [0, 1] that are then used to interpolate
-    /// within the [from, to] range of the animated property.
+    /// A spring that moves a value from where it was to where it is going,
+    /// along a curve that a damped spring traces from 0 to 1.
     ///
     /// Unlike ``spring(_:blendDuration:)`` it never merges: a change that
     /// arrives while it runs starts another animation beside it, and the two
@@ -301,9 +296,8 @@ extension Animation {
     ///
     /// - Parameters:
     ///   - spring: A description of the spring's motion.
-    ///   - initialVelocity: The initial velocity of the spring, as a value in
-    ///     the range [0, 1] representing the magnitude of the value being
-    ///     animated.
+    ///   - initialVelocity: How fast the value is already moving, in whole
+    ///     changes per second: `1` covers the full distance in a second.
     public static func interpolatingSpring(_ spring: Spring, initialVelocity: Double = 0.0) -> Animation {
         Animation(spring: spring, initialVelocity: initialVelocity, merges: false)
     }
@@ -423,22 +417,21 @@ extension Animation {
         with(speedFactor: speedFactor * speed)
     }
 
-    /// Causes the animation to report logical completion after the specified
-    /// duration, if it has not already logically completed.
+    /// This animation, counted as done for practical purposes after
+    /// `duration` seconds, or sooner if it gets there by itself first.
     ///
-    /// Note that the indicated duration will not cause the animation to
-    /// continue running after the base animation has fully completed.
+    /// A completion waiting for ``AnimationCompletionCriteria/logicallyComplete``
+    /// runs then, rather than at the end of a long tail. The animation itself
+    /// runs no longer for it: a `duration` past its end changes nothing.
     ///
-    /// If the animation is removed before the given duration is reached,
-    /// logical completion will be reported immediately.
+    /// An animation that is taken away before then counts as logically
+    /// complete there and then.
     ///
     /// The duration is counted from the animation's start, delay included, and
     /// scales with ``speed(_:)`` as the delay does.
     ///
-    /// - Parameter duration: The duration after which the animation should
-    ///   report that it is logically complete.
-    /// - Returns: An animation that reports logical completion after the given
-    ///   duration.
+    /// - Parameter duration: Seconds until the animation counts as done.
+    /// - Returns: This animation, done for practical purposes by then.
     public func logicallyComplete(after duration: TimeInterval) -> Animation {
         with(logicalCompletion: max(0, duration))
     }

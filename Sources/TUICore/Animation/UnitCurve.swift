@@ -6,17 +6,12 @@
 
 import Foundation
 
-/// A function defined by a two-dimensional curve that maps an input progress
-/// in the range [0,1] to an output progress that is also in the range [0,1].
-/// By changing the shape of the curve, the effective speed of an animation or
-/// other interpolation can be changed.
+/// A curve from `(0, 0)` to `(1, 1)` that turns how far through an animation
+/// the clock is into how far the value has moved: the shape of its pace.
 ///
-/// The horizontal (x) axis defines the input progress: a single input progress
-/// value in the range [0,1] must be provided when evaluating a curve.
-///
-/// The vertical (y) axis maps to the output progress: when a curve is
-/// evaluated, the y component of the point that intersects the input progress
-/// is returned.
+/// You give it a time, `x`, from 0 to 1, and it gives back the progress, `y`,
+/// at that time. A steep stretch of the curve is where the value moves fast;
+/// a flat one, where it lingers.
 ///
 /// The Bézier curves are evaluated by the same solver as an ``Animation``'s
 /// timing curve, so `Animation.timingCurve(.easeIn, duration: d)` and
@@ -52,12 +47,12 @@ public struct UnitCurve: Hashable, Sendable {
         (min(1, max(0, p1x)), min(1, max(0, p2x)))
     }
 
-    /// Returns the output value (y component) of the curve at the given time.
+    /// How far the value has moved when the clock is at `progress`: the
+    /// curve's `y` at that `x`.
     ///
-    /// - Parameter progress: The input progress (x component). The provided
-    ///   value is clamped to the range [0,1].
-    /// - Returns: The output value (y component) of the curve at the given
-    ///   progress.
+    /// - Parameter progress: The time, `x`, from 0 to 1. Anything outside that
+    ///   is taken as the nearer end.
+    /// - Returns: The progress, `y`, at that time.
     public func value(at progress: Double) -> Double {
         let x = min(1, max(0, progress))
         switch function {
@@ -71,13 +66,13 @@ public struct UnitCurve: Hashable, Sendable {
         }
     }
 
-    /// Returns the rate of change (first derivative) of the output value of
-    /// the curve at the given time.
+    /// How fast the value is moving when the clock is at `progress`: the
+    /// curve's slope there.
     ///
-    /// - Parameter progress: The input progress (x component). The provided
-    ///   value is clamped to the range [0,1].
-    /// - Returns: The velocity of the output value (y component) of the curve
-    ///   at the given time. Where a circular curve is vertical — its end, or
+    /// - Parameter progress: The time, `x`, from 0 to 1. Anything outside that
+    ///   is taken as the nearer end.
+    /// - Returns: The slope, `dy/dx`, at that time: 1 is the pace of a
+    ///   straight line. Where a circular curve is vertical — its end, or
     ///   its middle for the two-part ones — that is infinite.
     public func velocity(at progress: Double) -> Double {
         let x = min(1, max(0, progress))
@@ -92,11 +87,11 @@ public struct UnitCurve: Hashable, Sendable {
         }
     }
 
-    /// Returns a copy of the curve with its x and y components swapped.
+    /// The curve mirrored across its diagonal, so time and progress trade
+    /// places.
     ///
-    /// The inverse can be used to solve a curve in reverse: given a known
-    /// output (y) value, the corresponding input (x) value can be found by
-    /// using `inverse`:
+    /// Use it to ask the curve a question backwards: at what time does it
+    /// reach a given progress?
     ///
     /// ```swift
     /// let curve = UnitCurve.easeInOut
@@ -118,51 +113,42 @@ public struct UnitCurve: Hashable, Sendable {
         }
     }
 
-    /// A linear curve.
+    /// A straight line: a steady pace from start to finish.
     ///
-    /// As the linear curve is a straight line from (0, 0) to (1, 1), the
-    /// output progress is always equal to the input progress, and the velocity
-    /// is always equal to 1.0.
+    /// Progress always equals the time, and the slope is 1 throughout.
     public static let linear = Self(.linear)
 
-    /// A bezier curve that starts out slowly, then speeds up as it finishes.
+    /// A Bézier curve that sets off gently and gathers speed to the end.
     ///
-    /// The start and end control points are located at (x: 0.42, y: 0) and
-    /// (x: 1, y: 1).
+    /// Its control points are `(0.42, 0)` and `(1, 1)`, as CSS's `ease-in`.
     public static let easeIn = Self.bezier(p1x: 0.42, p1y: 0, p2x: 1, p2y: 1)
 
-    /// A bezier curve that starts out quickly, then slows down as it approaches
-    /// the end.
+    /// A Bézier curve that sets off briskly and eases to a stop.
     ///
-    /// The start and end control points are located at (x: 0, y: 0) and
-    /// (x: 0.58, y: 1).
+    /// Its control points are `(0, 0)` and `(0.58, 1)`, as CSS's `ease-out`.
     public static let easeOut = Self.bezier(p1x: 0, p1y: 0, p2x: 0.58, p2y: 1)
 
-    /// A bezier curve that starts out slowly, speeds up over the middle, then
-    /// slows down again as it approaches the end.
+    /// A Bézier curve that eases in, is quickest halfway, and eases out.
     ///
-    /// The start and end control points are located at (x: 0.42, y: 0) and
-    /// (x: 0.58, y: 1).
+    /// Its control points are `(0.42, 0)` and `(0.58, 1)`, as CSS's
+    /// `ease-in-out`.
     public static let easeInOut = Self.bezier(p1x: 0.42, p1y: 0, p2x: 0.58, p2y: 1)
 
-    /// A curve that starts out slowly, then speeds up as it finishes.
+    /// A quarter circle that barely moves at first and rushes the end.
     ///
-    /// The shape of the curve is equal to the fourth (bottom right) quadrant
-    /// of a unit circle.
+    /// It is the bottom-right quarter of a circle of radius 1: `1 − √(1 − x²)`.
     public static let circularEaseIn = Self(.circular(.easeIn))
 
-    /// A circular curve that starts out quickly, then slows down as it
-    /// approaches the end.
+    /// A quarter circle that leaps off the start and creeps into the end.
     ///
-    /// The shape of the curve is equal to the second (top left) quadrant of a
-    /// unit circle.
+    /// It is the top-left quarter of a circle of radius 1: `√(1 − (1 − x)²)`.
     public static let circularEaseOut = Self(.circular(.easeOut))
 
-    /// A circular curve that starts out slowly, speeds up over the middle,
-    /// then slows down again as it approaches the end.
+    /// Two quarter circles: slow to start, steep in the middle, slow to
+    /// finish.
     ///
-    /// The shape of the curve is defined by a piecewise combination of
-    /// `circularEaseIn` and `circularEaseOut`.
+    /// The first half of the time is ``circularEaseIn`` and the second
+    /// ``circularEaseOut``, each shrunk to fit.
     public static let circularEaseInOut = Self(.circular(.easeInOut))
 }
 
@@ -220,11 +206,10 @@ enum CircularCurve: Hashable, Sendable {
 }
 
 extension Animation {
-    /// Creates a new animation with speed controlled by the given curve.
+    /// An animation whose pace follows `curve`.
     ///
     /// - Parameters:
-    ///   - curve: A curve that describes the speed of the animation over its
-    ///     duration.
+    ///   - curve: How far the value has moved at each point of the time.
     ///   - duration: The duration of the animation, in seconds.
     public static func timingCurve(_ curve: UnitCurve, duration: TimeInterval) -> Animation {
         switch curve.function {
