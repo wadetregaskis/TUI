@@ -12,8 +12,8 @@ import TUIFoundation
 // MARK: - Public Modifiers
 
 extension View {
-    /// Populates the toolbar or navigation bar with the specified items —
-    /// mirrors SwiftUI's `toolbar(content:)` for toolbar content.
+    /// Puts toolbar items in the window's bars — mirrors SwiftUI's
+    /// `toolbar(content:)` for toolbar content.
     ///
     /// ```swift
     /// NoteList()
@@ -36,19 +36,19 @@ extension View {
     /// changed it — so declare an app's bars once, at its root, and they never
     /// move.
     ///
-    /// - Parameter content: The items representing the content of the toolbar.
+    /// - Parameter content: The items to place.
     /// - Returns: A view that declares the items.
     nonisolated public func toolbar<Content: ToolbarContent>(@ToolbarContentBuilder content: () -> Content) -> some View {
         _ToolbarModifier(content: self, items: content())
     }
 
-    /// Populates the toolbar or navigation bar with the specified views —
-    /// mirrors SwiftUI's `toolbar(content:)` for views.
+    /// Puts views in the window's top bar — mirrors SwiftUI's
+    /// `toolbar(content:)` for views.
     ///
     /// The views are placed with ``ToolbarItemPlacement/automatic``: at the
     /// trailing end of the window's top bar, one column apart.
     ///
-    /// - Parameter content: The views representing the content of the toolbar.
+    /// - Parameter content: The views to place.
     /// - Returns: A view that declares the views.
     nonisolated public func toolbar<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         _ToolbarModifier(content: self, items: ToolbarItemGroup(placement: .automatic, content: content))

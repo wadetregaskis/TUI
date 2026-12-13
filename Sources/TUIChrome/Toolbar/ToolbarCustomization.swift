@@ -53,8 +53,9 @@ extension View {
     /// overflow menu (the `»` at the trailing end of the top bar).
     ///
     /// - Parameters:
-    ///   - id: A unique identifier for this toolbar.
-    ///   - content: The content representing the content of the toolbar.
+    ///   - id: The toolbar's name, unique in the app; its arrangement is kept
+    ///     under it.
+    ///   - content: The items the toolbar offers.
     /// - Returns: A view that declares the customizable items.
     nonisolated public func toolbar<Content: CustomizableToolbarContent>(
         id: String, @ToolbarContentBuilder content: () -> Content

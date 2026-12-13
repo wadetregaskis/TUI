@@ -58,7 +58,8 @@ extension View {
         ContextMenuModifier(content: self, menuItems: menuItems())
     }
 
-    /// Adds a context menu with a custom preview to a view.
+    /// Gives this view a menu of actions, with a preview the terminal doesn't
+    /// show.
     ///
     /// The menu is the one ``View/contextMenu(menuItems:)`` shows, opened the same
     /// ways. The preview is not shown, as on macOS: SwiftUI documents that

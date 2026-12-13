@@ -29,10 +29,10 @@ import TUIFoundation
 @MainActor
 @preconcurrency
 public protocol ToolbarContent {
-    /// The type of content representing the body of this toolbar content.
+    /// The kind of toolbar content ``body-swift.property`` returns.
     associatedtype Body: ToolbarContent
 
-    /// The composition of content that comprise the toolbar content.
+    /// The items this content is made of.
     @ToolbarContentBuilder var body: Body { get }
 }
 

@@ -14,7 +14,7 @@ import TUIFoundation
 // MARK: - Public Modifiers
 
 extension View {
-    /// Specifies the visibility of a bar managed by the window — mirrors
+    /// Shows or hides one of the window's bars — mirrors
     /// SwiftUI's `toolbar(_:for:)`, the earlier name of
     /// ``toolbarVisibility(_:for:)``, which it is in every way.
     ///
@@ -24,14 +24,14 @@ extension View {
     /// ```
     ///
     /// - Parameters:
-    ///   - visibility: The preferred visibility of the bar.
+    ///   - visibility: Whether the bars should show.
     ///   - bars: The bars to update, as for ``toolbarVisibility(_:for:)``.
     /// - Returns: A view whose bars' preferred visibility is `visibility`.
     nonisolated public func toolbar(_ visibility: Visibility, for bars: ToolbarPlacement...) -> some View {
         _ToolbarBarStatementModifier(content: self, statement: .visibility(visibility), bars: bars)
     }
 
-    /// Specifies the visibility of a bar managed by the window — mirrors
+    /// Shows or hides one of the window's bars — mirrors
     /// SwiftUI's `toolbarVisibility(_:for:)`.
     ///
     /// The preferred visibility flows up to the window, as it does on macOS:
@@ -67,7 +67,7 @@ extension View {
     /// its top row.
     ///
     /// - Parameters:
-    ///   - visibility: The preferred visibility of the bar.
+    ///   - visibility: Whether the bars should show.
     ///   - bars: The bars to update: ``ToolbarPlacement/windowToolbar`` (or
     ///     ``ToolbarPlacement/automatic``, or none at all) for the top bar's own
     ///     row, ``ToolbarPlacement/bottomBar`` for the bottom bar, and
@@ -79,8 +79,8 @@ extension View {
         _ToolbarBarStatementModifier(content: self, statement: .visibility(visibility), bars: bars)
     }
 
-    /// Specifies the preferred shape style of the background of a bar managed
-    /// by the window — mirrors SwiftUI's `toolbarBackground(_:for:)`.
+    /// Fills the background of the window's bars with a style of your
+    /// choosing — mirrors SwiftUI's `toolbarBackground(_:for:)`.
     ///
     /// The style fills the bar in place of the palette's surface for it
     /// (``Palette/appHeaderBackground`` for the top bar,
@@ -101,7 +101,7 @@ extension View {
     /// rows, so nothing waits for the next frame.
     ///
     /// - Parameters:
-    ///   - style: The style to display as the background of the bar.
+    ///   - style: What to fill the bars with.
     ///   - bars: The bars to use the style for: ``ToolbarPlacement/windowToolbar``
     ///     (or ``ToolbarPlacement/automatic``, or none at all) for the top bar,
     ///     ``ToolbarPlacement/bottomBar`` for the bottom one, and
@@ -112,8 +112,8 @@ extension View {
         _ToolbarBarStatementModifier(content: self, statement: .background(AnyShapeStyle(style)), bars: bars)
     }
 
-    /// Specifies the preferred visibility of backgrounds on a bar managed by
-    /// the window — mirrors SwiftUI's `toolbarBackgroundVisibility(_:for:)`.
+    /// Sets whether the window's bars have a fill of their own — mirrors
+    /// SwiftUI's `toolbarBackgroundVisibility(_:for:)`.
     ///
     /// ``Visibility/hidden`` draws the bar with no fill of its own: its items
     /// and frame over the page's background. ``Visibility/visible`` and
@@ -128,7 +128,7 @@ extension View {
     /// ```
     ///
     /// - Parameters:
-    ///   - visibility: The preferred visibility of the background of the bar.
+    ///   - visibility: Whether the bars are filled.
     ///   - bars: The bars to update, as for ``toolbarBackground(_:for:)``.
     /// - Returns: A view whose bars' fill is shown or not as `visibility` says.
     nonisolated public func toolbarBackgroundVisibility(_ visibility: Visibility, for bars: ToolbarPlacement...) -> some View {

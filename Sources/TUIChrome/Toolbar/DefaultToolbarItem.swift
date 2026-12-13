@@ -11,8 +11,8 @@ import TUIFoundation
 
 // MARK: - Default Toolbar Item
 
-/// A toolbar item that represents a system component — mirrors SwiftUI's
-/// `DefaultToolbarItem`.
+/// A toolbar item the framework supplies, such as the search field or a
+/// sidebar's toggle — mirrors SwiftUI's `DefaultToolbarItem`.
 ///
 /// It places an item the framework draws by default in the bar its placement
 /// names, instead of where the framework would draw it:
@@ -72,7 +72,7 @@ nonisolated public struct DefaultToolbarItem: ToolbarContent {
     ///
     /// - Parameters:
     ///   - kind: The kind of item.
-    ///   - placement: Which section of the toolbar the item should be placed in.
+    ///   - placement: Where in the window's bars the item goes.
     public init(kind: ToolbarDefaultItemKind, placement: ToolbarItemPlacement = .automatic) {
         self.kind = kind.kind
         self.placement = placement
@@ -108,7 +108,7 @@ nonisolated public struct DefaultToolbarItem: ToolbarContent {
     ///
     /// - Parameters:
     ///   - kind: The kind of item.
-    ///   - placement: Which section of the toolbar the item should be placed in.
+    ///   - placement: Where in the window's bars the item goes.
     ///   - label: What the button shows after its arrow.
     public init<Label: View>(
         kind: ToolbarDefaultItemKind, placement: ToolbarItemPlacement = .automatic,

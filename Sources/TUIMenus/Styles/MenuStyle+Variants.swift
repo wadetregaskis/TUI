@@ -62,8 +62,7 @@ nonisolated public struct DefaultMenuStyle: MenuStyle, Equatable, Sendable {
     }
 }
 
-/// A menu style that displays a button that toggles the display of the menu's
-/// contents when pressed.
+/// A menu drawn as a button that opens the menu's items when pressed.
 ///
 /// What the default style draws here, as on macOS: a button with an arrow
 /// showing it presents a menu, where pressing and dragging into the contents
@@ -72,7 +71,7 @@ nonisolated public struct DefaultMenuStyle: MenuStyle, Equatable, Sendable {
 ///
 /// Access this style with the ``MenuStyle/button`` static property.
 nonisolated public struct ButtonMenuStyle: MenuStyle, Equatable, Sendable {
-    /// Creates a button menu style.
+    /// Makes the button style, which has no options.
     public init() {}
 
     @MainActor public func makeBody(configuration: Configuration) -> some View {
@@ -105,8 +104,7 @@ extension MenuStyle where Self == DefaultMenuStyle {
 }
 
 extension MenuStyle where Self == ButtonMenuStyle {
-    /// A menu style that displays a button that toggles the display of the
-    /// menu's contents when pressed.
+    /// A menu drawn as a button that opens the menu's items when pressed.
     public static var button: ButtonMenuStyle { ButtonMenuStyle() }
 }
 
@@ -145,15 +143,15 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Sets the style for menus within this view.
+    /// Chooses how every ``Menu`` inside this view is drawn.
     ///
     /// ```swift
     /// Menu("Demos") { … }
     ///     .menuStyle(.inline)
     /// ```
     ///
-    /// - Parameter style: The menu style to apply.
-    /// - Returns: A view whose menus use the specified style.
+    /// - Parameter style: The look to draw the menus with, such as `.inline`.
+    /// - Returns: This view, its menus drawn in `style`.
     nonisolated public func menuStyle<S: MenuStyle>(_ style: S) -> some View {
         environment(\.menuStyle, style)
     }

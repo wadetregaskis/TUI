@@ -11,8 +11,8 @@ import TUIFoundation
 
 // MARK: - ControlGroup
 
-/// A container view that displays semantically-related controls in a
-/// visually-appropriate manner for the context.
+/// Related controls drawn together as one, in a form that suits where the
+/// group sits.
 ///
 /// ```swift
 /// ControlGroup {
@@ -37,9 +37,9 @@ import TUIFoundation
 nonisolated public struct ControlGroup<Content: View>: View {
     let content: Content
 
-    /// Creates a new control group with the specified children.
+    /// Makes a control group of `content`, with no label.
     ///
-    /// - Parameter content: The views to display inside the group.
+    /// - Parameter content: The group's controls.
     public init(@ViewBuilder content: () -> Content) {
         self.content = content()
     }
@@ -81,35 +81,34 @@ private protocol LabeledControlGroupParts {
 }
 
 extension ControlGroup {
-    /// Creates a new control group with the specified content and a label.
+    /// Makes a control group of `content`, named by `label`.
     ///
     /// - Parameters:
-    ///   - content: The views to display inside the group.
-    ///   - label: A view that describes the purpose of the group.
+    ///   - content: The group's controls.
+    ///   - label: What the group is for; the menu styles open their menu
+    ///     from it.
     public init<C: View, L: View>(
         @ViewBuilder content: () -> C, @ViewBuilder label: () -> L
     ) where Content == LabeledControlGroupContent<C, L> {
         self.content = LabeledControlGroupContent(content: content(), label: label())
     }
 
-    /// Creates a new control group with the specified content and a localized
-    /// title for its label.
+    /// Makes a control group of `content`, named by a localised title.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the group's title.
-    ///   - content: The views to display inside the group.
+    ///   - content: The group's controls.
     public init<C: View>(
         _ titleKey: LocalizedStringKey, @ViewBuilder content: () -> C
     ) where Content == LabeledControlGroupContent<C, Text> {
         self.init(content: content, label: { Text(titleKey) })
     }
 
-    /// Creates a new control group with the specified content and a title,
-    /// shown as written.
+    /// Makes a control group of `content`, named by a title shown as written.
     ///
     /// - Parameters:
     ///   - title: The group's title.
-    ///   - content: The views to display inside the group.
+    ///   - content: The group's controls.
     @_disfavoredOverload
     public init<C: View, S: StringProtocol>(
         _ title: S, @ViewBuilder content: () -> C
@@ -117,26 +116,26 @@ extension ControlGroup {
         self.init(content: content, label: { Text(title) })
     }
 
-    /// Creates a new control group with the specified content, and a label from
-    /// a localized title and an SF Symbol.
+    /// Makes a control group of `content`, named by a localised title and an
+    /// SF Symbol.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the group's title.
     ///   - systemImage: The SF Symbol name for the label's icon.
-    ///   - content: The views to display inside the group.
+    ///   - content: The group's controls.
     public init<C: View>(
         _ titleKey: LocalizedStringKey, systemImage: String, @ViewBuilder content: () -> C
     ) where Content == LabeledControlGroupContent<C, Label<Text, _SymbolIcon>> {
         self.init(content: content, label: { Label(titleKey, systemImage: systemImage) })
     }
 
-    /// Creates a new control group with the specified content, and a label from
-    /// a title shown as written and an SF Symbol.
+    /// Makes a control group of `content`, named by a title shown as written
+    /// and an SF Symbol.
     ///
     /// - Parameters:
     ///   - title: The group's title.
     ///   - systemImage: The SF Symbol name for the label's icon.
-    ///   - content: The views to display inside the group.
+    ///   - content: The group's controls.
     @_disfavoredOverload
     public init<C: View, S: StringProtocol>(
         _ title: S, systemImage: String, @ViewBuilder content: () -> C
@@ -146,14 +145,15 @@ extension ControlGroup {
 }
 
 extension ControlGroup where Content == ControlGroupStyleConfiguration.Content {
-    /// Creates a control group based on a style configuration.
+    /// Draws a control group as the style outside a custom one would.
     ///
     /// Use it inside a ``ControlGroupStyle``'s
     /// ``ControlGroupStyle/makeBody(configuration:)`` to draw the group as the
     /// style outside the custom one would, and add to it. Its label goes with
     /// it.
     ///
-    /// - Parameter configuration: The properties of the control group.
+    /// - Parameter configuration: The group's label and controls, as the
+    ///   style was handed them.
     nonisolated public init(_ configuration: ControlGroupStyleConfiguration) {
         self.content = _StyledContent(
             LabeledControlGroupContent(content: configuration.content, label: configuration.label))
@@ -162,37 +162,35 @@ extension ControlGroup where Content == ControlGroupStyleConfiguration.Content {
 
 // MARK: - Style
 
-/// The properties of a control group.
+/// What a control group hands its style to draw.
 public struct ControlGroupStyleConfiguration {
-    /// A type-erased label of a control group.
+    /// The group's label, type-erased.
     public typealias Label = AnyView
 
-    /// A type-erased content of a control group, whose views lay out as
+    /// The group's controls, type-erased, whose views lay out as
     /// separate children of a stack the style puts it in.
     public typealias Content = _StyledContent
 
-    /// A view that describes the effect of interacting with the control group:
-    /// empty for a group built without one.
+    /// What the group is for: empty for a group built without a label.
     public let label: Label
 
-    /// A view that represents the content of the control group.
+    /// The group's controls.
     public let content: Content
 }
 
-/// Defines the implementation of all control groups within a view hierarchy.
+/// A look for control groups: how each ``ControlGroup`` inside a view is drawn.
 @preconcurrency @MainActor
 public protocol ControlGroupStyle {
-    /// A view representing the body of a control group.
+    /// The view this style makes a control group into.
     associatedtype Body: View
 
-    /// Creates a view representing the body of a control group.
+    /// Makes the view that draws a control group in this style.
     ///
-    /// - Parameter configuration: The properties of the control group instance
-    ///   being created.
+    /// - Parameter configuration: The group's label and controls.
     @MainActor @ViewBuilder
     func makeBody(configuration: Configuration) -> Body
 
-    /// The properties of a control group.
+    /// What a control group hands its style to draw.
     typealias Configuration = ControlGroupStyleConfiguration
 }
 
@@ -296,10 +294,9 @@ nonisolated public struct AutomaticControlGroupStyle: ControlGroupStyle, Equatab
     }
 }
 
-/// A control group style that presents its content as a menu, which the
-/// group's label opens.
+/// The controls behind a menu that the group's label opens.
 nonisolated public struct MenuControlGroupStyle: ControlGroupStyle, Equatable, Sendable {
-    /// Creates a menu control group style.
+    /// Makes the menu style, which has no options.
     public init() {}
 
     @MainActor public func makeBody(configuration: Configuration) -> some View {
@@ -311,10 +308,10 @@ nonisolated public struct MenuControlGroupStyle: ControlGroupStyle, Equatable, S
     }
 }
 
-/// A control group style that presents its content as a compact menu: the same
-/// menu here, where a menu is already as compact as it gets.
+/// The controls behind a menu, as under `.menu`: a terminal's menu is already
+/// as compact as it gets.
 nonisolated public struct CompactMenuControlGroupStyle: ControlGroupStyle, Equatable, Sendable {
-    /// Creates a compact menu control group style.
+    /// Makes the compact menu style, which has no options.
     public init() {}
 
     @MainActor public func makeBody(configuration: Configuration) -> some View {
@@ -322,11 +319,10 @@ nonisolated public struct CompactMenuControlGroupStyle: ControlGroupStyle, Equat
     }
 }
 
-/// The navigation control group style, for back/forward and similar pairs: the
-/// controls as one segmented face. In a menu, a submenu that the group's label
-/// opens.
+/// A style for back/forward and similar pairs: the controls as one segmented
+/// face. In a menu, a submenu that the group's label opens.
 nonisolated public struct NavigationControlGroupStyle: ControlGroupStyle, Equatable, Sendable {
-    /// Creates a navigation control group style.
+    /// Makes the navigation style, which has no options.
     public init() {}
 
     @MainActor public func makeBody(configuration: Configuration) -> some View {
@@ -334,11 +330,11 @@ nonisolated public struct NavigationControlGroupStyle: ControlGroupStyle, Equata
     }
 }
 
-/// A control group style that presents its content as a palette: in a menu,
-/// one row of its controls side by side, showing their icons where they have
-/// them; elsewhere, a segmented control, as SwiftUI draws it there too.
+/// The controls as a palette: in a menu, one row of them side by side, showing
+/// their icons where they have them; elsewhere, a segmented control, as SwiftUI
+/// draws it there too.
 nonisolated public struct PaletteControlGroupStyle: ControlGroupStyle, Equatable, Sendable {
-    /// Creates a palette control group style.
+    /// Makes the palette style, which has no options.
     public init() {}
 
     @MainActor public func makeBody(configuration: Configuration) -> some View {
@@ -347,27 +343,28 @@ nonisolated public struct PaletteControlGroupStyle: ControlGroupStyle, Equatable
 }
 
 extension ControlGroupStyle where Self == AutomaticControlGroupStyle {
-    /// The default control group style.
+    /// The style a control group gets when none is set.
     public static var automatic: AutomaticControlGroupStyle { AutomaticControlGroupStyle() }
 }
 
 extension ControlGroupStyle where Self == MenuControlGroupStyle {
-    /// A control group style that presents its content as a menu.
+    /// The controls behind a menu that the group's label opens.
     public static var menu: MenuControlGroupStyle { MenuControlGroupStyle() }
 }
 
 extension ControlGroupStyle where Self == CompactMenuControlGroupStyle {
-    /// A control group style that presents its content as a compact menu.
+    /// The controls behind a menu, as under `.menu`.
     public static var compactMenu: CompactMenuControlGroupStyle { CompactMenuControlGroupStyle() }
 }
 
 extension ControlGroupStyle where Self == NavigationControlGroupStyle {
-    /// The navigation control group style.
+    /// For back/forward and similar pairs: the controls as one segmented face.
     public static var navigation: NavigationControlGroupStyle { NavigationControlGroupStyle() }
 }
 
 extension ControlGroupStyle where Self == PaletteControlGroupStyle {
-    /// A control group style that presents its content as a palette.
+    /// The controls as a palette: one row of them in a menu, a segmented
+    /// control elsewhere.
     public static var palette: PaletteControlGroupStyle { PaletteControlGroupStyle() }
 }
 
@@ -386,10 +383,10 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Sets the style for control groups within this view.
+    /// Chooses how every ``ControlGroup`` inside this view is drawn.
     ///
-    /// - Parameter style: The style to apply to control groups within this view.
-    /// - Returns: A view whose control groups use `style`.
+    /// - Parameter style: The look to draw the groups with, such as `.menu`.
+    /// - Returns: This view, its control groups drawn in `style`.
     nonisolated public func controlGroupStyle<S: ControlGroupStyle>(_ style: S) -> some View {
         transformEnvironment(\.controlGroupStyleChain) { $0 = $0.pushing(style) }
     }

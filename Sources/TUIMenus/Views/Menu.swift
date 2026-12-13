@@ -88,12 +88,12 @@ nonisolated public struct Menu<Label: View, Content: View>: View {
     /// What a primary interaction does, from a `primaryAction:` initialiser.
     var primaryAction: (() -> Void)?
 
-    /// Creates a menu with a custom label.
+    /// Makes a menu whose control shows `label`.
     ///
     /// - Parameters:
     ///   - content: The menu's items — `Button`s, `Toggle`s and `Divider`s,
     ///     and `Menu`s and `Picker`s, which are submenus.
-    ///   - label: A view describing the menu.
+    ///   - label: What the menu's control shows.
     public init(
         @ViewBuilder content: () -> Content,
         @ViewBuilder label: () -> Label
@@ -117,7 +117,7 @@ nonisolated public struct Menu<Label: View, Content: View>: View {
 }
 
 extension Menu where Label == Text {
-    /// Creates a menu that generates its label from a localized title.
+    /// Makes a menu whose control shows a localised title.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``.
@@ -129,7 +129,7 @@ extension Menu where Label == Text {
         self.init(content: content) { Text(titleKey) }
     }
 
-    /// Creates a menu that generates its label from a string, shown as written.
+    /// Makes a menu whose control shows a title, as written.
     ///
     /// Generic over `StringProtocol` rather than taking a concrete `String`,
     /// which is what keeps a *literal* binding to the key overload above — see
@@ -147,7 +147,7 @@ extension Menu where Label == Text {
 // MARK: - Primary action
 
 extension Menu {
-    /// Creates a menu with a custom label and a primary action.
+    /// Makes a menu whose control shows `label` and runs `primaryAction`.
     ///
     /// The label performs `primaryAction` — Return, Space or a click — and the
     /// menu opens from the caret beside it (a click) or from the label by the
@@ -167,9 +167,9 @@ extension Menu {
     ///
     /// - Parameters:
     ///   - content: The menu's items — `Button`s, `Toggle`s and `Divider`s.
-    ///   - label: A view describing the menu.
-    ///   - primaryAction: The action to perform on primary interaction with
-    ///     the menu.
+    ///   - label: What the menu's control shows.
+    ///   - primaryAction: What pressing the label does; the menu opens from
+    ///     the caret beside it instead.
     public init(
         @ViewBuilder content: () -> Content,
         @ViewBuilder label: () -> Label,
@@ -187,7 +187,8 @@ extension Menu where Label == Text {
     /// - Parameters:
     ///   - titleKey: The key for the menu's title.
     ///   - content: The menu's items.
-    ///   - primaryAction: The action to perform on primary interaction.
+    ///   - primaryAction: What pressing the label does; the menu opens from
+    ///     the caret beside it instead.
     public init(
         _ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content,
         primaryAction: @escaping () -> Void
@@ -201,7 +202,8 @@ extension Menu where Label == Text {
     /// - Parameters:
     ///   - title: The menu's title.
     ///   - content: The menu's items.
-    ///   - primaryAction: The action to perform on primary interaction.
+    ///   - primaryAction: What pressing the label does; the menu opens from
+    ///     the caret beside it instead.
     @_disfavoredOverload
     public init<S: StringProtocol>(
         _ title: S, @ViewBuilder content: () -> Content, primaryAction: @escaping () -> Void
@@ -242,7 +244,8 @@ extension Menu where Label == TUIFoundation.Label<Text, _SymbolIcon> {
     ///   - titleKey: The key for the menu's title.
     ///   - systemImage: The SF Symbol name for the label's icon.
     ///   - content: The menu's items.
-    ///   - primaryAction: The action to perform on primary interaction.
+    ///   - primaryAction: What pressing the label does; the menu opens from
+    ///     the caret beside it instead.
     public init(
         _ titleKey: LocalizedStringKey, systemImage: String, @ViewBuilder content: () -> Content,
         primaryAction: @escaping () -> Void
@@ -254,7 +257,7 @@ extension Menu where Label == TUIFoundation.Label<Text, _SymbolIcon> {
 }
 
 extension Menu where Label == MenuStyleConfiguration.Label, Content == MenuStyleConfiguration.Content {
-    /// Creates a menu based on a style configuration.
+    /// Draws a menu as the style outside a custom one would.
     ///
     /// Use it inside a ``MenuStyle``'s ``MenuStyle/makeBody(configuration:)``
     /// to draw the menu as the style outside the custom one would, and add to

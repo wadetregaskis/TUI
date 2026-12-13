@@ -11,7 +11,8 @@ import TUIFoundation
 
 // MARK: - Toolbar Title Menu
 
-/// The title menu of a toolbar — mirrors SwiftUI's `ToolbarTitleMenu`.
+/// A menu that opens from the window's title — mirrors SwiftUI's
+/// `ToolbarTitleMenu`.
 ///
 /// Placed in a `.toolbar`, it makes the window's title in the top bar a
 /// pull-down: the title and a caret, which Return, Space or a click opens as a
@@ -41,9 +42,9 @@ nonisolated public struct ToolbarTitleMenu<Content: View>: ToolbarContent {
     /// The menu's items.
     let content: Content
 
-    /// Creates a toolbar title menu.
+    /// Makes a title menu of the items in `content`.
     ///
-    /// - Parameter content: The content of the toolbar title menu.
+    /// - Parameter content: The menu's items.
     public init(@ViewBuilder content: () -> Content) {
         self.content = content()
     }
@@ -53,8 +54,7 @@ nonisolated public struct ToolbarTitleMenu<Content: View>: ToolbarContent {
 }
 
 extension ToolbarTitleMenu where Content == EmptyView {
-    /// Creates a toolbar title menu where actions are inferred from your app's
-    /// commands.
+    /// Makes a title menu that SwiftUI fills from the app's commands.
     ///
     /// In a terminal the commands are the menu bar's, and the title is left
     /// as it is: a title menu with nothing in it opens nothing.
@@ -74,7 +74,7 @@ extension ToolbarTitleMenu where Content == EmptyView {
 // MARK: - Public Modifier
 
 extension View {
-    /// Configure the title menu of a toolbar — mirrors SwiftUI's
+    /// Gives the window's title a menu — mirrors SwiftUI's
     /// `toolbarTitleMenu(content:)`.
     ///
     /// The same as placing a ``ToolbarTitleMenu`` in a `.toolbar`: the window's
@@ -89,7 +89,7 @@ extension View {
     ///     }
     /// ```
     ///
-    /// - Parameter content: The content associated to the toolbar title menu.
+    /// - Parameter content: The menu's items.
     /// - Returns: A view whose toolbar's title opens `content`.
     nonisolated public func toolbarTitleMenu<C: View>(@ViewBuilder content: () -> C) -> some View {
         _ToolbarModifier(content: self, items: ToolbarTitleMenu(content: content))

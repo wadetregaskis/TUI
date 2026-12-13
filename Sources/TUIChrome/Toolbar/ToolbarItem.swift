@@ -10,8 +10,8 @@ import TUIFoundation
 
 // MARK: - Toolbar Item
 
-/// A model that represents an item which can be placed in the toolbar or
-/// navigation bar — mirrors SwiftUI's `ToolbarItem`.
+/// One view placed in a window's top or bottom bar — mirrors SwiftUI's
+/// `ToolbarItem`.
 ///
 /// ```swift
 /// NoteList()
@@ -42,11 +42,11 @@ nonisolated public struct ToolbarItem<ID, Content: View>: ToolbarContent {
 }
 
 extension ToolbarItem where ID == () {
-    /// Creates a toolbar item with the specified placement and content.
+    /// Makes a toolbar item that draws `content` where `placement` says.
     ///
     /// - Parameters:
-    ///   - placement: Which section of the toolbar the item should be placed in.
-    ///   - content: The content of the item.
+    ///   - placement: Where in the window's bars the item goes.
+    ///   - content: What the item draws.
     public init(placement: ToolbarItemPlacement = .automatic, @ViewBuilder content: () -> Content) {
         self.id = ()
         self.placement = placement
@@ -55,17 +55,17 @@ extension ToolbarItem where ID == () {
 }
 
 extension ToolbarItem where ID == String {
-    /// Creates a toolbar item with the specified placement and content, which
-    /// allows for user customization.
+    /// Makes a toolbar item with an identifier, so the person can add,
+    /// remove or move it in a customisable toolbar.
     ///
     /// The identifier is the item's identity in the bar, so its `@State`
     /// follows it rather than its position, and in a customizable toolbar
     /// (`toolbar(id:content:)`) it is what the person customizes the item by.
     ///
     /// - Parameters:
-    ///   - id: A unique identifier for this item.
-    ///   - placement: Which section of the toolbar the item should be placed in.
-    ///   - content: The content of the item.
+    ///   - id: The item's name, unique within its toolbar.
+    ///   - placement: Where in the window's bars the item goes.
+    ///   - content: What the item draws.
     public init(id: String, placement: ToolbarItemPlacement = .automatic, @ViewBuilder content: () -> Content) {
         self.id = id
         self.placement = placement
@@ -83,8 +83,8 @@ extension ToolbarItem: @MainActor Identifiable where ID: Hashable {}
 
 // MARK: - Toolbar Item Group
 
-/// A model that represents a group of toolbar items which can be placed in the
-/// toolbar or navigation bar — mirrors SwiftUI's `ToolbarItemGroup`.
+/// Several views placed together in a window's top or bottom bar — mirrors
+/// SwiftUI's `ToolbarItemGroup`.
 ///
 /// The group's views sit side by side in the bar its placement names, one
 /// column apart.
@@ -95,12 +95,12 @@ nonisolated public struct ToolbarItemGroup<Content: View>: ToolbarContent {
     /// The group's views.
     let content: Content
 
-    /// Creates a toolbar item group with the specified placement and content.
+    /// Makes a group that draws the views of `content` together, where
+    /// `placement` says.
     ///
     /// - Parameters:
-    ///   - placement: Which section of the toolbar all of the content should be
-    ///     placed in.
-    ///   - content: The content of the group.
+    ///   - placement: Where in the window's bars the whole group goes.
+    ///   - content: The group's views.
     public init(placement: ToolbarItemPlacement = .automatic, @ViewBuilder content: () -> Content) {
         self.placement = placement
         self.content = content()
@@ -111,8 +111,8 @@ nonisolated public struct ToolbarItemGroup<Content: View>: ToolbarContent {
 }
 
 extension ToolbarItemGroup {
-    /// Creates a toolbar item group with the specified placement, content, and
-    /// a label describing that content.
+    /// Makes a group of views with a label that stands in for them when the
+    /// bar is short of room.
     ///
     /// The group's views sit side by side while the bar has room for them;
     /// when it does not, the group collapses to its label, a pull-down that
@@ -130,9 +130,10 @@ extension ToolbarItemGroup {
     /// ```
     ///
     /// - Parameters:
-    ///   - placement: Which section of the toolbar the item should be placed in.
-    ///   - content: The content of the item.
-    ///   - label: The label describing the content of the item.
+    ///   - placement: Where in the window's bars the group goes.
+    ///   - content: The group's views.
+    ///   - label: What the group shows, as a pull-down, when its views do not
+    ///     fit.
     public init<C: View, L: View>(
         placement: ToolbarItemPlacement = .automatic, @ViewBuilder content: () -> C, @ViewBuilder label: () -> L
     ) where Content == LabeledToolbarItemGroupContent<C, L> {
@@ -141,8 +142,8 @@ extension ToolbarItemGroup {
     }
 }
 
-/// A view that represents the view of a toolbar item group with a specified
-/// label — mirrors SwiftUI's `LabeledToolbarItemGroupContent`.
+/// What a labelled ``ToolbarItemGroup`` draws: its views, or its label when
+/// they do not fit — mirrors SwiftUI's `LabeledToolbarItemGroupContent`.
 ///
 /// You don't create this type directly: ``ToolbarItemGroup`` makes one from
 /// ``ToolbarItemGroup/init(placement:content:label:)``. It draws the group's
@@ -176,16 +177,16 @@ public struct SpacerSizing: Sendable, Equatable {
     /// Whether the spacer takes the room the bar has to spare.
     let isFlexible: Bool
 
-    /// The fixed spacer sizing behavior: one column, the gap a terminal bar
+    /// A spacer of set width: one column, the gap a terminal bar
     /// puts between groups.
     public static let fixed = Self(isFlexible: false)
 
-    /// The flexible spacer sizing behavior: the room the bar has to spare,
+    /// A spacer that stretches: it takes the room the bar has to spare,
     /// shared with any other flexible spacer.
     public static let flexible = Self(isFlexible: true)
 }
 
-/// A standard space item in toolbars — mirrors SwiftUI's `ToolbarSpacer`.
+/// A gap between toolbar items — mirrors SwiftUI's `ToolbarSpacer`.
 ///
 /// A ``SpacerSizing/flexible`` spacer pushes the items after it along the bar;
 /// a ``SpacerSizing/fixed`` one is a column of space.
@@ -196,11 +197,11 @@ nonisolated public struct ToolbarSpacer: ToolbarContent {
     /// Where the spacer goes.
     let placement: ToolbarItemPlacement
 
-    /// Creates a new toolbar spacer.
+    /// Makes a gap in the window's bars.
     ///
     /// - Parameters:
-    ///   - sizing: The sizing behavior of the spacer.
-    ///   - placement: The placement of the spacer.
+    ///   - sizing: Whether the gap is one column or stretches.
+    ///   - placement: Where in the window's bars the gap goes.
     public init(_ sizing: SpacerSizing = .flexible, placement: ToolbarItemPlacement = .automatic) {
         self.sizing = sizing
         self.placement = placement

@@ -9,13 +9,13 @@ import TUIFoundation
 
 // MARK: - Indicator and Order
 
-/// The order in which a menu presents its items.
+/// Whether a menu may rearrange its items or must keep them as written.
 public struct MenuOrder: Equatable, Hashable, Sendable {
     private let rawValue: Int
 
-    /// The ordering of the menu chosen by the system for the current context:
-    /// here always top to bottom, as written — a terminal's menus open where
-    /// they open and keep the order they were given.
+    /// Whatever order suits where the menu opens: here always top to bottom,
+    /// as written — a terminal's menus open where they open and keep the order
+    /// they were given.
     public static let automatic = Self(rawValue: 0)
 
     /// Keep the first items in the menu at the top: the order written.
@@ -31,7 +31,7 @@ private struct MenuIndicatorVisibilityKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// The preferred order of items for menus presented from this view.
+    /// How the menus this view opens order their items.
     ///
     /// Both orders draw the items as written: ``MenuOrder/automatic`` resolves
     /// to ``MenuOrder/fixed`` here, as it does on iOS for menus in scrolling
@@ -49,16 +49,16 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Sets the preferred order of items for menus presented from this view.
+    /// Chooses how the menus this view opens order their items.
     ///
-    /// - Parameter order: The menu item ordering strategy to apply.
+    /// - Parameter order: Whether the menus may rearrange their items.
     /// - Returns: A view that uses `order` for the menus it presents.
     nonisolated public func menuOrder(_ order: MenuOrder) -> some View {
         environment(\.menuOrder, order)
     }
 
-    /// Sets the menu indicator visibility for controls within this view: the
-    /// caret a ``Menu`` draws beside its label.
+    /// Shows or hides the caret each ``Menu`` inside this view draws beside
+    /// its label.
     ///
     /// - Parameter visibility: `.hidden` takes the caret away; `.visible` and
     ///   `.automatic` show it.

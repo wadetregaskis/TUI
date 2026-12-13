@@ -11,8 +11,8 @@ import TUIFoundation
 
 // MARK: - The Protocol
 
-/// Conforming types represent items that can be placed in various locations in
-/// a customizable toolbar — mirrors SwiftUI's `CustomizableToolbarContent`.
+/// Toolbar content the person can rearrange: items they may add, remove and
+/// move about — mirrors SwiftUI's `CustomizableToolbarContent`.
 ///
 /// Write it in a `toolbar(id:content:)`: ``ToolbarItem``s made with an `id:`,
 /// ``ToolbarSpacer``s, a ``ToolbarTitleMenu``, composed with `if`,
@@ -49,7 +49,7 @@ extension Group: CustomizableToolbarContent where Content: CustomizableToolbarCo
 
 // MARK: - Behaviours and Options
 
-/// The customization behavior of customizable toolbar content — mirrors
+/// How much of a customisable toolbar item the person may change — mirrors
 /// SwiftUI's `ToolbarCustomizationBehavior`.
 public struct ToolbarCustomizationBehavior: Sendable, Equatable {
     /// What the person may do with the item.
@@ -59,35 +59,33 @@ public struct ToolbarCustomizationBehavior: Sendable, Equatable {
 
     let kind: Kind
 
-    /// The default customization behavior: the person may add the item to
-    /// the toolbar, remove it, and move it within the toolbar.
+    /// The usual freedom: the person may add the item to the toolbar, take
+    /// it out, and move it along the bar.
     public static var `default`: Self { Self(kind: .default) }
 
-    /// The reorderable customization behavior: the person may move the item
-    /// within the toolbar, and may not remove it.
+    /// The item stays in the toolbar: the person may move it along the bar,
+    /// but not take it out.
     public static var reorderable: Self { Self(kind: .reorderable) }
 
-    /// The disabled customization behavior: the person may neither move the
-    /// item nor remove it.
+    /// The item is fixed: the person may neither move it nor take it out.
     public static var disabled: Self { Self(kind: .disabled) }
 }
 
-/// Options that influence the default customization behavior of customizable
-/// toolbar content — mirrors SwiftUI's `ToolbarCustomizationOptions`.
+/// Extra choices for items with the ``ToolbarCustomizationBehavior/default``
+/// behaviour — mirrors SwiftUI's `ToolbarCustomizationOptions`.
 public struct ToolbarCustomizationOptions: OptionSet, Sendable {
-    /// The raw value.
+    /// The options' bits.
     public let rawValue: Int
 
-    /// Creates a new set from a raw value.
+    /// Makes a set of options from their bits.
     ///
-    /// - Parameter rawValue: The raw value with which to create the toolbar
-    ///   customization options.
+    /// - Parameter rawValue: The bits of the options to include.
     public init(rawValue: Int) {
         self.rawValue = rawValue
     }
 
-    /// The person can always use the item, even if it's removed from the
-    /// customizable toolbar: it stays in the toolbar's overflow menu, the
+    /// Keeps the item within the person's reach after they take it out of
+    /// the toolbar: it stays in the toolbar's overflow menu, the
     /// `»` at the trailing end of its bar.
     public static let alwaysAvailable = Self(rawValue: 1 << 0)
 }
@@ -107,18 +105,17 @@ struct _ToolbarItemCustomization {
 // MARK: - The Modifiers
 
 extension CustomizableToolbarContent {
-    /// Configures the customization behavior of customizable toolbar content —
-    /// mirrors SwiftUI's `CustomizableToolbarContent.customizationBehavior(_:)`.
+    /// Sets how much of this content the person may change — mirrors
+    /// SwiftUI's `CustomizableToolbarContent.customizationBehavior(_:)`.
     ///
-    /// - Parameter behavior: The customization behavior of the customizable
-    ///   toolbar content.
+    /// - Parameter behavior: What the person may do with the content.
     /// - Returns: The content, customized as `behavior` says.
     nonisolated public func customizationBehavior(_ behavior: ToolbarCustomizationBehavior) -> some CustomizableToolbarContent {
         _AnnotatedToolbarContent(content: self) { $0.customization.behavior = behavior }
     }
 
-    /// Configures the way customizable toolbar items with the default
-    /// behavior behave — mirrors SwiftUI's
+    /// Sets where items with the default behaviour start, and what happens
+    /// when the person takes them out — mirrors SwiftUI's
     /// `CustomizableToolbarContent.defaultCustomization(_:options:)`.
     ///
     /// ``Visibility/hidden`` starts the items out of the toolbar, for the
@@ -127,10 +124,10 @@ extension CustomizableToolbarContent {
     /// person removes in the toolbar's overflow menu.
     ///
     /// - Parameters:
-    ///   - defaultVisibility: The default visibility of toolbar content with
-    ///     the default customization behavior.
-    ///   - options: The customization options to configure the behavior of
-    ///     toolbar content with the default customization behavior.
+    ///   - defaultVisibility: Whether the items start in the toolbar;
+    ///     ``Visibility/hidden`` starts them out of it.
+    ///   - options: Extra choices for the items, such as
+    ///     ``ToolbarCustomizationOptions/alwaysAvailable``.
     /// - Returns: The content, customized as stated.
     nonisolated public func defaultCustomization(
         _ defaultVisibility: Visibility = .automatic, options: ToolbarCustomizationOptions = []
