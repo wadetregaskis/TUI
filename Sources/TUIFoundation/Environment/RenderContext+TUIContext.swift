@@ -266,18 +266,33 @@ extension RenderContext {
     /// was stored inside the page around it, without its focus registration,
     /// and the next frame served the page, so the focus dropped to the next
     /// button and the status bar lost the button's Return item.
-    package func withOffViewportFrameDemand<Result>(_ body: (RenderContext) -> Result) -> Result {
+    ///
+    /// Where `keepsDemand` says the result shows something on screen after
+    /// all — a sheet the row presents — the demand is kept, as `.hidden()`
+    /// keeps it: the sheet is drawn in this same render, and its timeline or
+    /// spinner asks for frames through the same channels as the row.
+    @MainActor
+    package func withOffViewportFrameDemand<Result>(
+        keepingDemandIf keepsDemand: (Result) -> Bool = { _ in false }, _ body: (RenderContext) -> Result
+    ) -> Result {
         var copy = self
-        copy.environment.animationScheduler = AnimationScheduler()
-        guard let tracker = environment.volatileReadTracker else { return body(copy) }
-        let demandBefore = tracker.demandingReads
-        defer { tracker.discardReads(tracker.demandingReads - demandBefore) }
-        return body(copy)
+        let ownScheduler = AnimationScheduler()
+        copy.environment.animationScheduler = ownScheduler
+        let tracker = environment.volatileReadTracker
+        let demandBefore = tracker?.demandingReads ?? 0
+        let result = body(copy)
+        if keepsDemand(result) {
+            environment.animationScheduler?.adopt(ownScheduler)
+        } else if let tracker {
+            tracker.discardReads(tracker.demandingReads - demandBefore)
+        }
+        return result
     }
 
     /// Renders a far-off row drawn solely for the focus ring (`ringOnly` /
     /// `unseen`), discarding lifecycle hooks as well as timeline wakes and
     /// pulse demands.
+    @MainActor
     package func withUnseenFocusRingDemand<Result>(_ body: (RenderContext) -> Result) -> Result {
         withThrowawayLifecycle().withOffViewportFrameDemand(body)
     }
@@ -285,10 +300,15 @@ extension RenderContext {
     /// Selects full demand for visible rows, frame-isolated demand for
     /// materialised off-viewport rows, or unseen focus-ring demand for
     /// ring-only continuation stops.
-    package func withViewportDemand<Result>(
-        inViewport: Bool, unseen: Bool = false, _ body: (RenderContext) -> Result
-    ) -> Result {
+    ///
+    /// An off-viewport row that presents a sheet — a screen-level layer —
+    /// keeps its demand: the sheet is on screen though the row is not.
+    @MainActor
+    package func withViewportDemand(
+        inViewport: Bool, unseen: Bool = false, _ body: (RenderContext) -> FrameBuffer
+    ) -> FrameBuffer {
         if unseen { return withUnseenFocusRingDemand(body) }
-        return inViewport ? body(self) : withOffViewportFrameDemand(body)
+        return inViewport ? body(self) : withOffViewportFrameDemand(
+            keepingDemandIf: { $0.overlays.contains(where: \.isScreenLevel) }, body)
     }
 }

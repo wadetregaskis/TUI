@@ -81,14 +81,12 @@ import TUIView
     ) -> [(ordinal: Int, drawn: FrameBuffer)] {
         let bandStart = band.first?.ordinal ?? Int.max
         return rows.filter { ($0.ordinal < bandStart) == above }.map { row in
-            rowContext(row.ordinal, row.width).withViewportDemand(
+            let drawn = rowContext(row.ordinal, row.width).withViewportDemand(
                 inViewport: false, unseen: unseen.contains(row.ordinal)
             ) { offContext in
-                (
-                    row.ordinal,
-                    drawOffBandRow(row.child, width: width, height: extent, context: offContext)
-                )
+                drawOffBandRow(row.child, width: width, height: extent, context: offContext)
             }
+            return (row.ordinal, drawn)
         }
     }
 
