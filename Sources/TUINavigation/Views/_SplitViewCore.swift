@@ -16,8 +16,8 @@ import TUIFoundation
 /// identity with nothing that holds `@State`.
 enum SplitPaneStateIndex {
     static let sizes = 0
-    /// What each pane's drawing last said it draws along its edge
-    /// (``DividerEdge``), for the divider beside it.
+    /// What each pane's drawing last said it draws along its edges
+    /// (``SplitPaneEdges``), for the dividers beside it.
     static let paneEdges = 1
     static let dividerFocusIDBase = 1_000
     static let dividerHandlerBase = 2_000
@@ -33,11 +33,11 @@ enum SplitPaneStateIndex {
 /// draws a box, the box's edge, or, above a pane that starts with a header
 /// row, that row (``SplitDividerJoin``).
 ///
-/// What a pane draws along its edge is what its drawing says
-/// (``FrameBuffer/dividerEdge(width:)``), wherever in the pane's views
-/// the box or the header row is drawn: the split lays the panes out as the
-/// last drawing of them said, and where this one says otherwise, keeps what it
-/// says, which walks the frame again.
+/// What a pane draws along its edges is what its drawing says
+/// (``SplitPaneEdges``), wherever in the pane's views the box or the header
+/// row is drawn: the split lays the panes out as the last drawing of them
+/// said, and where this one says otherwise, keeps what it says, which walks
+/// the frame again.
 struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
     let axis: Axis
 
@@ -79,9 +79,9 @@ struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
         let paneProposal =
             fitsContent && axis == .vertical ? ProposedViewSize(width: proposal.width, height: nil) : .unspecified
         let natural = children.map { $0.measure(proposal: paneProposal, context: context) }
-        let reported = context.stateStorage?.existingStorage(for: paneEdgesKey(context)) as StateBox<[DividerEdge?]>?
+        let reported = context.stateStorage?.existingStorage(for: paneEdgesKey(context)) as StateBox<[SplitPaneEdges]>?
         let dividers = SplitDividerJoin.joins(
-            of: paneEdges(children, reported: reported?.value ?? []), along: axis,
+            of: paneEdges(children.count, reported: reported?.value ?? []), along: axis,
             hiding: hidingDivider(children.count, edgeToggle(context))
         ).reduce(0) { $0 + $1.cells }
         let along = natural.reduce(0) { $0 + extent(of: $1) } + dividers
@@ -136,10 +136,10 @@ struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
         let hidingDivider = self.hidingDivider(children.count, edgeToggle)
         var paneContext = context
         paneContext.environment.edgePaneToggle = nil
-        let reported: StateBox<[DividerEdge?]> = stateStorage.storage(for: paneEdgesKey(context), default: [])
+        let reported: StateBox<[SplitPaneEdges]> = stateStorage.storage(for: paneEdgesKey(context), default: [])
         let joins = SplitDividerJoin.joins(
-            of: paneEdges(children, reported: reported.value), along: axis, hiding: hidingDivider)
-        var edgesDrawn: [DividerEdge?] = []
+            of: paneEdges(children.count, reported: reported.value), along: axis, hiding: hidingDivider)
+        var edgesDrawn: [SplitPaneEdges] = []
         panes.sizes = resolvedSizes(
             panes, children: children, bounds: bounds, total: total,
             dividerCells: joins.reduce(0) { $0 + $1.cells }, across: across, context: context)
@@ -158,7 +158,10 @@ struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
             let paneWidth = axis == .horizontal ? size : across
             let paneHeight = axis == .horizontal ? across : size
             var buffer = child.render(width: paneWidth, height: paneHeight, context: paneContext)
-            edgesDrawn.append(buffer.dividerEdge(width: paneWidth))
+            edgesDrawn.append(
+                SplitPaneEdges.of(
+                    buffer, along: axis, extent: size, length: across,
+                    facing: (leading: index > 0, trailing: index + 1 < children.count)))
             if index > 0, joins[index - 1].usesPaneAfter {
                 edges[edges.count - 1].after = SplitEdgeLine.edge(
                     of: buffer, leading: true, across: axis, extent: size, length: across)
@@ -198,7 +201,7 @@ struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
                 edge.mark, line: SplitEdgeLine(across: axis, before: edge.before, after: edge.after), at: edge.at,
                 into: &result, environment: context.environment)
         }
-        keep(edgesDrawn, in: reported, context: context)
+        keep(edgesDrawn, in: reported, panes: panes, context: context)
         return result.clamped(toWidth: width, height: height)
     }
 
@@ -207,23 +210,34 @@ struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
         StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.paneEdges)
     }
 
-    /// What each of `children` draws along its edge: a box where one is
-    /// promised round it (``drawsBox(_:throughSingleContentWrappers:)``), else
-    /// what its last drawing said, `reported`.
-    private func paneEdges(_ children: [ChildView], reported: [DividerEdge?]) -> [DividerEdge?] {
-        children.indices.map { index in
-            drawsBox(children[index].wrappedView, throughSingleContentWrappers: true)
-                ? .box : reported.indices.contains(index) ? reported[index] : nil
-        }
+    /// What each of `count` panes draws along its edges: what its last
+    /// drawing said, `reported`, or nothing for a pane not drawn yet.
+    private func paneEdges(_ count: Int, reported: [SplitPaneEdges]) -> [SplitPaneEdges] {
+        (0..<count).map { reported.indices.contains($0) ? reported[$0] : SplitPaneEdges() }
     }
 
     /// Keeps `drawn`, what each pane's drawing just said it draws along its
-    /// edge, in `reported`, where it differs from what the panes were laid
+    /// edges, in `reported`, where it differs from what the panes were laid
     /// out for: once the walk is done, as a geometry report is, so the frame
     /// is walked again with the dividers as the panes are drawn.
-    private func keep(_ drawn: [DividerEdge?], in reported: StateBox<[DividerEdge?]>, context: RenderContext) {
+    ///
+    /// Sizes that were a fresh start (no ``SplitPaneSizes/reference``) are
+    /// let go of as well, so the walk again starts afresh with the dividers'
+    /// cells as they are: an even split stays even where a box's edge turns
+    /// out to be the divider, rather than scaled from the split with a rule.
+    private func keep(
+        _ drawn: [SplitPaneEdges], in reported: StateBox<[SplitPaneEdges]>, panes: SplitPaneSizes,
+        context: RenderContext
+    ) {
         guard !context.isMeasuring, drawn != reported.value, let storage = context.stateStorage else { return }
-        storage.effectStage.perform(as: .geometry) { reported.value = drawn }
+        let isFreshStart = panes.reference == nil
+        storage.effectStage.perform(as: .geometry) {
+            reported.value = drawn
+            if isFreshStart {
+                panes.sizes = []
+                panes.resolved = []
+            }
+        }
     }
 
     /// The toggle of the pane at the split's end, an inspector's, where

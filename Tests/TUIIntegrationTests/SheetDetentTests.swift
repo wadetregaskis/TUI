@@ -80,10 +80,12 @@ struct SheetDetentTests {
         let layer = buffer.overlays[0]
         #expect(layer.isDockedAtBottom)
         // The panel's interior, filed for text selection inside its border
-        // (`BorderedSelectionScopeTests`), is no drag region.
+        // (`BorderedSelectionScopeTests`), is no drag region, nor is the mark
+        // of the box it draws, for a split view's divider beside it.
         #expect(
             layer.content.hitTestRegions.allSatisfy {
-                $0.handlerID == .selectionInterior || $0.focusID?.hasPrefix("sheet-grabber") == true
+                $0.handlerID == .selectionInterior || $0.isDividerEdgeMark
+                    || $0.focusID?.hasPrefix("sheet-grabber") == true
             },
             "no drag regions on its border, only its grabber: \(layer.content.hitTestRegions)")
         let placed = layer.placed(maxWidth: 40, maxHeight: 20)

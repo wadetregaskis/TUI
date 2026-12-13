@@ -19,8 +19,13 @@ import Testing
 @MainActor
 @Suite("A border hugs its content; padding is the inset")
 struct BorderHugsContentTests {
+    /// `view` drawn, less the marks each border leaves for a split view's
+    /// divider (`FrameBuffer.markDividerEdge(_:)`): two borders leave two
+    /// where one border of two rings leaves one, and they are not drawn.
     private func draw<V: View>(_ view: V, width: Int = 30, height: Int = 12) -> FrameBuffer {
-        renderToBuffer(view, context: makeRenderContext(width: width, height: height))
+        var buffer = renderToBuffer(view, context: makeRenderContext(width: width, height: height))
+        buffer.hitTestRegions.removeAll(where: \.isDividerEdgeMark)
+        return buffer
     }
 
     /// What `.border(…)` drew before 2026-11-17: the chrome's path, which

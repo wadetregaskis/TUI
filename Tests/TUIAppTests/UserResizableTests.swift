@@ -525,7 +525,9 @@ struct UserResizableTests {
     /// interior its bordered content files for text selection
     /// (`BorderedSelectionScopeTests`), which is no drag target.
     private func dragTargets(_ buffer: FrameBuffer, _: RenderContext) -> [HitTestRegion] {
-        buffer.hitTestRegions.filter { $0.handlerID != .selectionInterior }
+        // A click's targets only: a bordered box's interior declines every
+        // press, and marks such as a box's divider-edge mark name no handler.
+        buffer.hitTestRegions.filter(\.takesClicks)
     }
 
     private func resizableBox() -> some View {

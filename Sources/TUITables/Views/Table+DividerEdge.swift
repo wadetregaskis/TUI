@@ -14,23 +14,20 @@ import TUIFoundation
 // table costs no row.
 extension FrameBuffer {
     /// Marks this buffer, a table as drawn in `context`, with what a split
-    /// view's divider beside it can be (``FrameBuffer/markDividerEdge(_:)``).
+    /// view's divider beside it can be (``FrameBuffer/markDividerEdge(_:drawnIn:)``).
     ///
     /// A bordered table draws a box round its header and rows, so a divider
     /// beside it is the box's edge. An inset or surface table's first row is
     /// its column header, so a divider above it is that row: dragged up or
     /// down, it moves the divider, and clicked, or dragged along, it is the
     /// header still. A table whose headers are hidden, or drawn in a style of
-    /// the app's own, is neither: the divider is a rule of its own. Nor is a
-    /// table in a scroll view's content, whose first line on screen is
-    /// wherever the scroll view has got to.
+    /// the app's own, is neither: the divider is a rule of its own.
     @MainActor mutating func markDividerEdge(ofTableIn context: RenderContext) {
-        guard !context.isMeasuring, context.scrollContentOriginDepth == 0 else { return }
         let environment = context.environment
         switch environment.tableStyle.builtInChrome {
-        case .bordered: markDividerEdge(.box)
+        case .bordered: markDividerEdge(.box, drawnIn: context)
         case .inset, .surface:
-            if environment.tableColumnHeadersVisibility != .hidden { markDividerEdge(.headerRow) }
+            if environment.tableColumnHeadersVisibility != .hidden { markDividerEdge(.headerRow, drawnIn: context) }
         case nil: break
         }
     }

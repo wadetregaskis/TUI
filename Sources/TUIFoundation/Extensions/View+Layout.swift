@@ -229,8 +229,12 @@ nonisolated struct _BorderRings<Bordered: View>: View, Renderable, Layoutable {
     /// moved in by their lines and padding.
     @MainActor static var _providesAlignmentGuide: Bool { Bordered._providesAlignmentGuide }
 
+    /// Draws the rings, marked as a box (``FrameBuffer/markDividerEdge(_:drawnIn:)``),
+    /// so a split view's divider beside them is drawn into their edge.
     @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        rings.renderToBuffer(context: context)
+        var buffer = rings.renderToBuffer(context: context)
+        buffer.markDividerEdge(.box, drawnIn: context)
+        return buffer
     }
 
     @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
@@ -238,8 +242,8 @@ nonisolated struct _BorderRings<Bordered: View>: View, Renderable, Layoutable {
     }
 }
 
-/// A border is a box round all it shows, so a split view's divider beside it
-/// is drawn into its edge.
+/// A border is a box round all it shows, so a detented sheet's grabber goes
+/// into its top edge.
 @MainActor extension _BorderRings: DrawsBox {}
 
 /// A border in a re-checked row (Option C): by the rings it erases, of the same

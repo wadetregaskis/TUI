@@ -218,14 +218,18 @@ struct _DialogCore<Content: View, Footer: View>: View, Renderable, Layoutable {
         )
     }
 
+    /// Draws the dialog, marked as a box (``FrameBuffer/markDividerEdge(_:drawnIn:)``),
+    /// so a split view's divider beside it is drawn into its edge.
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        renderContainer(
+        var buffer = renderContainer(
             title: resolvedTitle(in: context),
             config: config,
             content: content,
             footer: footer,
             context: context
         )
+        if config.hasBorder { buffer.markDividerEdge(.box, drawnIn: context) }
+        return buffer
     }
 }
 
@@ -302,6 +306,5 @@ extension Dialog where Footer == EmptyView {
 // MARK: - In a detented sheet
 
 /// A dialog draws its own box, so a detented sheet's grabber goes into its
-/// top edge (`SheetGrabber`), and a split view's divider beside it into its
-/// side.
+/// top edge (`SheetGrabber`).
 @MainActor extension Dialog: DrawsBox {}

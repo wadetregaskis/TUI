@@ -119,7 +119,7 @@ enum SheetGrabber {
     /// into the content's own top edge (``DrawsBox``), drawing
     /// the content as tall as its detent, rather than on a row above it.
     static func isInTopBorder(of content: any View) -> Bool {
-        drawsBox(content, throughSingleContentWrappers: false)
+        drawsBox(content)
     }
 
     /// Whether a sheet with `detents` shows its grabber, `visibility` being

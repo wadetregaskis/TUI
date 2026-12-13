@@ -260,12 +260,14 @@ expands again.
   `InspectorCommands` adds View ▸ Show Inspector. TUI's ``View/inspectorPlacement(_:)`` puts it at the leading
   edge instead, or in a band across the top or the bottom.
 - ``HSplitView`` and ``VSplitView`` lay out panes with a divider between each pair, which the reader drags or moves
-  from the keyboard. Beside a pane that draws a box — a `Panel`, a `.border()`, a bordered `Table` — the box's edge is
-  the divider, and costs no column of its own. Above an inset or surface `Table`, the table's header row is the
-  divider: drag it up or down to move the divider, while a click on a title still sorts by its column. The table can
-  sit inside views of your own, so long as nothing in the pane is drawn above it. Where the reader moves a split
-  view's divider, or an inspector's, the next launch of the app puts it back, from the window's scene storage. TUI's
-  ``View/splitViewRestoresSizes(_:)`` with `false` turns that off, for one split or for every split in a view.
+  from the keyboard. Beside a pane that draws a box — a `Panel`, a `.border()`, a `GroupBox`, a bordered `Table` — the
+  box's edge is the divider, and costs no column of its own. Above an inset or surface `Table`, the table's header row
+  is the divider: drag it up or down to move the divider, while a click on a title still sorts by its column. The box
+  or the table can sit inside views of your own, so long as it reaches the divider and nothing else in the pane is
+  drawn along that side: a padding between them, or a line of text above a table, keeps the divider a rule of its
+  own. Where the reader moves a split view's divider, or an inspector's, the next launch of the app puts it back, from
+  the window's scene storage. TUI's ``View/splitViewRestoresSizes(_:)`` with `false` turns that off, for one split or
+  for every split in a view.
 - ``View/navigationTransition(_:)`` with `.zoom(sourceID:in:)`, and
   ``View/matchedTransitionSource(id:in:)`` on the view it starts from, makes a pushed screen grow out of that view.
 

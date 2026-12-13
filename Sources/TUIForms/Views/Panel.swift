@@ -305,19 +305,23 @@ struct _PanelCore<Content: View, Footer: View>: View, Renderable, Layoutable {
         )
     }
 
+    /// Draws the panel, marked as a box (``FrameBuffer/markDividerEdge(_:drawnIn:)``),
+    /// so a split view's divider beside it is drawn into its edge.
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        renderContainer(
+        var buffer = renderContainer(
             title: resolvedTitle(in: context),
             config: config,
             content: content,
             footer: footer,
             context: context
         )
+        if config.hasBorder { buffer.markDividerEdge(.box, drawnIn: context) }
+        return buffer
     }
 }
 
 // MARK: - In a detented sheet
 
 /// A panel draws its own box, so a detented sheet's grabber goes into its top
-/// edge (`SheetGrabber`), and a split view's divider beside it into its side.
+/// edge (`SheetGrabber`).
 @MainActor extension Panel: DrawsBox {}

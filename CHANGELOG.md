@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `Panel`, a `.border()` or a `GroupBox` inside views of your own is a split view's divider too.** Where a pane of
+an `HSplitView`, a `VSplitView` or an inspector draws a box along the divider's side, the box's edge is the divider
+wherever the box sits in the pane's views, as a bordered table's already was. A padding between the box and the
+divider, or anything else drawn along that side, keeps the divider a rule in a column (or row) of its own; before, a
+box written straight into the pane drew the divider over its padding instead.
+
 **`TestApp.wait(for:)` moves the clock on as it waits.** The clock stood still through a wait, so a toast posted through
 `@Environment(\.notificationService)` never faded in and a wait for it timed out; a test had to `advance(by:)` first. A
 wait now moves the clock on a frame (1/60 s) each time it looks again, never ahead of the machine's clock and no further

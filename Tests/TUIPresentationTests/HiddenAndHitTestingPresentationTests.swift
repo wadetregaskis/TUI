@@ -180,7 +180,7 @@ struct HiddenAndHitTestingPresentationTests {
         let anchored = menu.overlays.filter { !$0.isScreenLevel }
         #expect(!anchored.isEmpty, "precondition: the popover floated an anchored layer")
         #expect(
-            anchored.allSatisfy { $0.content.hitTestRegions.isEmpty },
+            anchored.allSatisfy { $0.content.hitTargets.isEmpty },
             "an anchored pop-up stayed clickable")
     }
 }
