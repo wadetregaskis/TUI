@@ -548,6 +548,7 @@
   "TUIFoundation/Rendering/MenuColumn.swift": "TUIFoundation",
   "TUIFoundation/Rendering/MenuColumnLayout.swift": "TUIFoundation",
   "TUIFoundation/Rendering/MenuHighlight.swift": "TUIFoundation",
+  "TUIFoundation/Rendering/MenuPopupController.swift": "TUIFoundation",
   "TUIFoundation/Rendering/MenuSections.swift": "TUIFoundation",
   "TUIFoundation/Rendering/MenuSubmenus.swift": "TUIFoundation",
   "TUIFoundation/Rendering/MeshColourField.swift": "TUIFoundation",
