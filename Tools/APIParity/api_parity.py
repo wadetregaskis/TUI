@@ -3,6 +3,7 @@
 
     Tools/APIParity/api_parity.py            # extract, compare, report
     Tools/APIParity/api_parity.py --check    # same, but exit 1 on new gaps (CI)
+    Tools/APIParity/api_parity.py --check --skip-build  # against the modules already built
     Tools/APIParity/api_parity.py --accept   # record today's gaps as the baseline
     Tools/APIParity/api_parity.py --stale    # only audit the curated map
     Tools/APIParity/api_parity.py --deprecated  # SwiftUI's deprecations TUI still has
@@ -812,6 +813,12 @@ def main():
     parser.add_argument("--json", metavar="PATH", help="also write the full result as JSON")
     parser.add_argument("--work-dir", help="keep the symbol graphs here (they are large)")
     parser.add_argument("--target", default="arm64-apple-macosx26.0")
+    # A `swift build` of its own builds with no job count and in the caller's
+    # environment, so in a `.build` last built with other flags or another
+    # environment it rebuilds every module, and the next build rebuilds them
+    # back. Build first, then pass this, as with api_baseline.py.
+    parser.add_argument("--skip-build", action="store_true",
+                        help="use the modules already built instead of running `swift build`")
     args = parser.parse_args()
 
     sdk = sdk_path()
@@ -823,7 +830,8 @@ def main():
 
         extract(SWIFTUI_MODULES, swiftui_dir, [], sdk, args.target)
         tuikit_modules = sorted(library_modules())
-        extract(tuikit_modules, tuikit_dir, tui_search_paths(), sdk, args.target)
+        extract(tuikit_modules, tuikit_dir, tui_search_paths(build=not args.skip_build), sdk,
+                args.target)
 
         swiftui = load_symbols(swiftui_dir, SWIFTUI_MODULES)
         tuikit, tuikit_defaults = load_symbols(

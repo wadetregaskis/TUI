@@ -9,6 +9,7 @@ below for what does.
 ```sh
 Tools/APIParity/api_parity.py            # extract, compare, report
 Tools/APIParity/api_parity.py --check    # exit 1 on new gaps or a stale map (CI)
+Tools/APIParity/api_parity.py --check --skip-build  # against modules you have just built
 Tools/APIParity/api_parity.py --accept   # record today's gaps as the baseline
 Tools/APIParity/api_parity.py --stale    # audit the curated map only
 Tools/APIParity/api_parity.py --json out.json --work-dir /tmp/parity
@@ -18,6 +19,11 @@ python3 -m unittest discover -s Tools/APIParity   # the tool's own tests; no SDK
 Needs macOS with Xcode — SwiftUI's symbol graph comes out of the SDK. Takes a
 couple of minutes and about 600 MB of scratch space; pass `--work-dir` to keep
 the graphs for poking at, otherwise they are deleted.
+
+It runs a plain `swift build` first. If you build with other flags (a job count,
+`-debug-info-format`) or in another environment, that build plans afresh and
+recompiles every module, and so does your next one. Build your own way and pass
+`--skip-build` instead.
 
 ### Against an SDK no development Mac can run
 
