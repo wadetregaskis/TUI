@@ -257,8 +257,18 @@ final class RowSource<SelectionValue: Hashable & Sendable>: ListRowSeparatorDeci
     /// says none. Builds the row's box, not its view.
     func ownID(at index: Int) -> AnyHashable? {
         guard namesRowsByOwnID, index >= 0, index < count else { return nil }
+        if let ownIDAt { return ownIDAt(index) }
         return content(at: index).ownID
     }
+
+    /// The id the row at `index` says it is, read off the rows' data without
+    /// building its box, where the source can (a windowed `ForEach`): what
+    /// ``ownID(at:)`` answers, so a `scrollTo` looking through ten thousand
+    /// rows' ids builds none of them. `nil` elsewhere, where the box says.
+    var ownIDAt: ((Int) -> AnyHashable)?
+
+    /// ``ownIDAt``'s key, as ``scrollKey(at:)`` spells it from ``ownID(at:)``.
+    var ownKeyAt: ((Int) -> String)?
 
     /// The first row a ``ScrollViewProxy/scrollTo(_:anchor:)`` key names: a
     /// `ForEach` row by its element's id, which is its row id, stringified as
@@ -282,6 +292,7 @@ final class RowSource<SelectionValue: Hashable & Sendable>: ListRowSeparatorDeci
     /// for a section's header or footer and past the rows: its own id
     /// (``ownID(at:)``) where the rows are known by theirs, else its row id.
     func scrollKey(at index: Int) -> String? {
+        if namesRowsByOwnID, let ownKeyAt, index >= 0, index < count { return ownKeyAt(index) }
         if let own = ownID(at: index) { return identityKey(own) }
         guard index >= 0, index < count, case .content(let id) = typeAt(index) else { return nil }
         return identityKey(id)
@@ -4711,7 +4722,7 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
             // WindowedListRowExtractor): probe it once rather than resolving all
             // N ids up front. An empty list windows trivially.
             if count == 0 || (windowed.listRowID(at: 0, rowsPerElement: rowsPerElement) as SelectionValue?) != nil {
-                return RowSource(
+                let source = RowSource(
                     count: count,
                     allContent: true,
                     signature: windowed.listRowsSignature,
@@ -4728,6 +4739,9 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
                     make: { index in
                         windowed.makeListRowContent(at: index, rowsPerElement: rowsPerElement, context: context)
                     })
+                source.ownIDAt = { windowed.listRowOwnID(at: $0, rowsPerElement: rowsPerElement) }
+                source.ownKeyAt = { windowed.listRowOwnKey(at: $0, rowsPerElement: rowsPerElement) }
+                return source
             }
             #if DEBUG
                 warnSelectionNamesNoRow(identifiedBy: windowed.listRowIDType)

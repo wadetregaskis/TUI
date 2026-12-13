@@ -139,4 +139,19 @@ struct ScrollToTagInRowTests {
         #expect(topRow(screen).contains("row 9000"), "\(screen)")
         #expect(log.bodies - before < 200, "\(log.bodies - before) rows built")
     }
+
+    @Test("A list finds a row by its element's id without making the boxes of the rows before it")
+    func elementMakesNoRowBoxes() {
+        let box = TagProxyBox()
+        let view = page(.list, .inner, count: 10_000, box: box, log: TagRowLog())
+        let (tui, focusManager) = (TUIContext(), FocusManager())
+        frame(view, tui: tui, focusManager: focusManager)
+        let before = tui.renderCache.rowWork.listed
+        box.proxy?.scrollTo(9_000, anchor: .top)
+        frame(view, tui: tui, focusManager: focusManager)
+        let screen = frame(view, tui: tui, focusManager: focusManager)
+        #expect(topRow(screen).contains("row 9000"), "\(screen)")
+        let made = tui.renderCache.rowWork.listed - before
+        #expect(made < 200, "\(made) row boxes made")
+    }
 }

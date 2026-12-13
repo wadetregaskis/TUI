@@ -161,6 +161,15 @@ package protocol WindowedListRowExtractor {
     /// what a debug build names when a list's selection can hold none of them.
     var listRowIDType: Any.Type { get }
 
+    /// The id the row at `index` says it is: its element's id, the
+    /// ``LazyListRowContent/ownID`` of the box ``makeListRowContent(at:rowsPerElement:context:)``
+    /// makes for it, read off the data without making the box.
+    func listRowOwnID(at index: Int, rowsPerElement: Int) -> AnyHashable
+
+    /// ``listRowOwnID(at:rowsPerElement:)``'s identity key, as `identityKey(_:)`
+    /// spells it: what a `scrollTo` key is compared with.
+    func listRowOwnKey(at index: Int, rowsPerElement: Int) -> String
+
     /// Builds the deferred content for the row at `index` (0-based over the
     /// rows). Only called for rows that are actually shown.
     ///
@@ -368,6 +377,24 @@ extension ListRowsPassThrough {
     }
 
     package var listRowIDType: Any.Type { ID.self }
+
+    // As the two kinds of box `makeListRowContent` makes say it: an element's
+    // row, or one of the rows of several an element makes.
+    package func listRowOwnID(at index: Int, rowsPerElement: Int) -> AnyHashable {
+        AnyHashable(elementID(of: element(at: rowsPerElement > 1 ? index / rowsPerElement : index)))
+    }
+
+    // The key of the `AnyHashable` above, spelled from the id itself where it
+    // is one of the types `identityKey(_:)` spells directly, which an
+    // `AnyHashable` holds as they are: opening the box was most of the cost of
+    // a `scrollTo` reading ten thousand rows' ids. Any other id goes through
+    // the box, which may hold it as another type (an `Optional` as what it
+    // wraps).
+    package func listRowOwnKey(at index: Int, rowsPerElement: Int) -> String {
+        let id = elementID(of: element(at: rowsPerElement > 1 ? index / rowsPerElement : index))
+        if ID.self == Int.self || ID.self == String.self || ID.self == UUID.self { return identityKey(id) }
+        return identityKey(AnyHashable(id))
+    }
 
     /// The collection itself, when its elements can be compared: a `Range`,
     /// or an `Array` of `Equatable` elements. Boxed without copying.

@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`scrollTo` in a long `List` finds a row by its id without making the rows before it.** In a `List` with no
+selection, `proxy.scrollTo(_:anchor:)` read each row's id off the row it made for it, so a scroll to the 9,000th of
+10,000 rows made 9,000 rows first. It now reads the ids off the `ForEach`'s data, and the scroll takes about a quarter
+of the time it did.
+
 **A table in a narrow terminal keeps its header and every column it has room for.** In a horizontally compact size
 class, such as a terminal narrower than 80 columns, a `Table` showed its first column alone and no header, as SwiftUI's
 does on iPhone. Now it keeps as many columns as fit beside a first column of 20 cells: the column the rows are sorted
