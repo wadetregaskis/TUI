@@ -10,8 +10,8 @@
 import TUIFoundation
 
 extension Slider {
-    /// Creates a slider to select a value from a given range, which displays
-    /// the provided labels.
+    /// Makes a slider that sets `value` to a point in `bounds`, with a label at
+    /// each end of the track.
     ///
     /// The minimum value label is drawn before the track and the maximum one
     /// after it — after the value read-out, which TUI draws beside the
@@ -20,10 +20,11 @@ extension Slider {
     /// - Parameters:
     ///   - value: The selected value within `bounds`.
     ///   - bounds: The range of valid values. Defaults to `0...1`.
-    ///   - label: A view describing the purpose of the slider.
+    ///   - label: Says what the slider sets.
     ///   - minimumValueLabel: A view describing `bounds.lowerBound`.
     ///   - maximumValueLabel: A view describing `bounds.upperBound`.
-    ///   - onEditingChanged: A callback for when editing begins and ends.
+    ///   - onEditingChanged: Called with `true` when a drag or a key starts
+    ///     moving the knob, and with `false` when that stops.
     public init<V: BinaryFloatingPoint>(
         value: Binding<V>,
         in bounds: ClosedRange<V> = 0...1,
@@ -38,17 +39,18 @@ extension Slider {
             onEditingChanged: onEditingChanged)
     }
 
-    /// Creates a slider to select a value from a given range, subject to a
-    /// step increment, which displays the provided labels.
+    /// Makes a slider that sets `value` to a point in `bounds`, in whole steps
+    /// of `step`, with a label at each end of the track.
     ///
     /// - Parameters:
     ///   - value: The selected value within `bounds`.
     ///   - bounds: The range of valid values.
-    ///   - step: The distance between each valid value. Defaults to `1`.
-    ///   - label: A view describing the purpose of the slider.
+    ///   - step: The gap between one allowed value and the next. Defaults to `1`.
+    ///   - label: Says what the slider sets.
     ///   - minimumValueLabel: A view describing `bounds.lowerBound`.
     ///   - maximumValueLabel: A view describing `bounds.upperBound`.
-    ///   - onEditingChanged: A callback for when editing begins and ends.
+    ///   - onEditingChanged: Called with `true` when a drag or a key starts
+    ///     moving the knob, and with `false` when that stops.
     public init<V: BinaryFloatingPoint>(
         value: Binding<V>,
         in bounds: ClosedRange<V>,

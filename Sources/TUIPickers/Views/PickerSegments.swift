@@ -11,8 +11,8 @@ import TUIFoundation
 
 // MARK: - Styles
 
-/// A picker style that presents the options in a segmented control: one face,
-/// `▐ S │ M │ L ▌`, the selected option drawn in the accent.
+/// Draws a picker's options side by side on one face, `▐ S │ M │ L ▌`, the
+/// selected option in the accent.
 ///
 /// The control is one focus stop, as macOS's is. Left and Right move a cursor
 /// among the segments without choosing, wrapping at the ends; Space chooses the
@@ -27,7 +27,8 @@ public struct SegmentedPickerStyle: PickerStyle, Equatable, Sendable {
     public init() {}
 }
 
-/// A picker style that presents the options as a row of compact elements.
+/// Draws a picker's options as a row of small items, such as symbols or
+/// swatches.
 ///
 /// Drawn and keyed as the segmented style is, with the selected option marked
 /// as ``View/paletteSelectionEffect(_:)`` says. In a menu, the options are one
@@ -40,12 +41,13 @@ public struct PalettePickerStyle: PickerStyle, Equatable, Sendable {
 }
 
 extension PickerStyle where Self == SegmentedPickerStyle {
-    /// A picker style that presents the options in a segmented control.
+    /// Draws a picker's options side by side on one face, `▐ S │ M │ L ▌`.
     public static var segmented: SegmentedPickerStyle { SegmentedPickerStyle() }
 }
 
 extension PickerStyle where Self == PalettePickerStyle {
-    /// A picker style that presents the options as a row of compact elements.
+    /// Draws a picker's options as a row of small items, such as symbols or
+    /// swatches.
     public static var palette: PalettePickerStyle { PalettePickerStyle() }
 }
 
@@ -58,7 +60,7 @@ extension PickerStyle {
 
 // MARK: - Selection effect
 
-/// The selection effect to apply to a palette item.
+/// How a palette picker marks the item that is selected.
 public struct PaletteSelectionEffect: Equatable, Sendable {
     private enum Kind: Equatable, Sendable {
         case automatic
@@ -108,14 +110,14 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Specifies the selection effect to apply to a palette item.
+    /// Sets how the palette pickers inside this view mark the selected item.
     ///
     /// `.automatic` draws the selected item in the accent; `.custom` draws no
     /// selection of its own, leaving the items' content to show it; and
     /// `.symbolVariant(_:)` draws the selected item's symbols in that variant
     /// instead.
     ///
-    /// - Parameter effect: The selection effect.
+    /// - Parameter effect: How to mark the selected item.
     /// - Returns: A view whose palette pickers use `effect`.
     nonisolated public func paletteSelectionEffect(_ effect: PaletteSelectionEffect) -> some View {
         environment(\.paletteSelectionEffect, effect)

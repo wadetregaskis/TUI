@@ -9,7 +9,7 @@ import TUIFoundation
 
 // MARK: - ProgressView
 
-/// A view that shows the progress toward completion of a task.
+/// Shows how far along a piece of work is, as a bar that fills.
 ///
 /// `ProgressView` renders a horizontal bar using Unicode block characters.
 /// It matches SwiftUI's determinate progress API with `value` and `total`
@@ -174,7 +174,7 @@ extension ProgressView where Label == Text, CurrentValueLabel == EmptyView {
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``.
     ///
-    /// - Parameter titleKey: The key for text describing the task in progress.
+    /// - Parameter titleKey: The key of the text saying what is in progress.
     public init(_ titleKey: LocalizedStringKey) {
         (self.fraction, self.flags) = Self.stored(nil)
         self.style = .block
@@ -184,7 +184,7 @@ extension ProgressView where Label == Text, CurrentValueLabel == EmptyView {
 
     /// Creates an indeterminate progress view with a string title, as written.
     ///
-    /// - Parameter title: A string that describes the task in progress.
+    /// - Parameter title: What is in progress, shown as written.
     @_disfavoredOverload
     public init<S: StringProtocol>(_ title: S) {
         (self.fraction, self.flags) = Self.stored(nil)
@@ -271,7 +271,7 @@ extension ProgressView where Label == Text, CurrentValueLabel == EmptyView {
     /// ``LocalizedStringKey``.
     ///
     /// - Parameters:
-    ///   - titleKey: The key for text describing the task in progress.
+    ///   - titleKey: The key of the text saying what is in progress.
     ///   - value: The completed amount (nil for indeterminate).
     ///   - total: The total amount (default: 1.0).
     public init<V: BinaryFloatingPoint>(
@@ -288,7 +288,7 @@ extension ProgressView where Label == Text, CurrentValueLabel == EmptyView {
     /// Creates a progress view with a string title, displayed as written.
     ///
     /// - Parameters:
-    ///   - title: A string that describes the task in progress.
+    ///   - title: What is in progress, shown as written.
     ///   - value: The completed amount (nil for indeterminate).
     ///   - total: The total amount (default: 1.0).
     @_disfavoredOverload

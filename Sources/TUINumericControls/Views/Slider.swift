@@ -11,7 +11,7 @@ import TUIFoundation
 // Deliberate deviation V10 (owner's ruling, 2026-11-28): one cell per key
 // unless Shift or a step. Measured: `Tools/SwiftUIProbes/Slider keyboard and
 // wheel increment (H-28)`, macOS 15.8.3.
-/// A control for selecting a value from a bounded linear range of values.
+/// A control that picks a value from a range, by moving a knob along a track.
 ///
 /// A slider displays a visual track that the user can adjust using keyboard
 /// controls. The track shows the current position within the range.
@@ -98,7 +98,7 @@ nonisolated public struct Slider<Label: View, ValueLabel: View>: View {
     /// The range of valid values.
     let bounds: ClosedRange<Double>
 
-    /// The distance between each valid value, or `nil` for a continuous
+    /// The gap between one allowed value and the next, or `nil` for a continuous
     /// slider, whose keys and wheel move it by one cell of its track
     /// (`_SliderCore.keyStep(drawnTrackWidth:)`).
     let step: Double?
@@ -202,16 +202,17 @@ nonisolated public struct Slider<Label: View, ValueLabel: View>: View {
 extension Slider where Label == EmptyView, ValueLabel == EmptyView {
     // Deliberate deviation V10 (owner, 2026-11-28): a step-less slider's keys
     // move one cell, not a twentieth.
-    /// Creates a slider to select a value from a given range.
+    /// Makes a slider that sets `value` to a point in `bounds`.
     ///
     /// - Parameters:
     ///   - value: The selected value within `bounds`.
     ///   - bounds: The range of valid values. Defaults to `0...1`.
-    ///   - step: The distance between each valid value, or `nil` (the default)
+    ///   - step: The gap between one allowed value and the next, or `nil` (the default)
     ///     for a continuous slider, whose arrow keys and wheel move it by one
     ///     cell of its track, and with Shift by a twentieth of `bounds` (macOS
     ///     SwiftUI's arrow keys move a twentieth).
-    ///   - onEditingChanged: A callback for when editing begins and ends.
+    ///   - onEditingChanged: Called with `true` when a drag or a key starts
+    ///     moving the knob, and with `false` when that stops.
     public init<V: BinaryFloatingPoint>(
         value: Binding<V>,
         in bounds: ClosedRange<V> = 0...1,
@@ -250,11 +251,12 @@ extension Slider where Label == Text, ValueLabel == EmptyView {
     ///   - titleKey: The key for the slider's title.
     ///   - value: The selected value within `bounds`.
     ///   - bounds: The range of valid values. Defaults to `0...1`.
-    ///   - step: The distance between each valid value, or `nil` (the default)
+    ///   - step: The gap between one allowed value and the next, or `nil` (the default)
     ///     for a continuous slider, whose arrow keys and wheel move it by one
     ///     cell of its track, and with Shift by a twentieth of `bounds` (macOS
     ///     SwiftUI's arrow keys move a twentieth).
-    ///   - onEditingChanged: A callback for when editing begins and ends.
+    ///   - onEditingChanged: Called with `true` when a drag or a key starts
+    ///     moving the knob, and with `false` when that stops.
     public init<V: BinaryFloatingPoint>(
         _ titleKey: LocalizedStringKey,
         value: Binding<V>,
@@ -274,11 +276,12 @@ extension Slider where Label == Text, ValueLabel == EmptyView {
     ///   - title: The slider's title.
     ///   - value: The selected value within `bounds`.
     ///   - bounds: The range of valid values. Defaults to `0...1`.
-    ///   - step: The distance between each valid value, or `nil` (the default)
+    ///   - step: The gap between one allowed value and the next, or `nil` (the default)
     ///     for a continuous slider, whose arrow keys and wheel move it by one
     ///     cell of its track, and with Shift by a twentieth of `bounds` (macOS
     ///     SwiftUI's arrow keys move a twentieth).
-    ///   - onEditingChanged: A callback for when editing begins and ends.
+    ///   - onEditingChanged: Called with `true` when a drag or a key starts
+    ///     moving the knob, and with `false` when that stops.
     @_disfavoredOverload
     public init<S: StringProtocol, V: BinaryFloatingPoint>(
         _ title: S,
@@ -302,12 +305,13 @@ extension Slider where ValueLabel == EmptyView {
     /// - Parameters:
     ///   - value: The selected value within `bounds`.
     ///   - bounds: The range of valid values. Defaults to `0...1`.
-    ///   - step: The distance between each valid value, or `nil` (the default)
+    ///   - step: The gap between one allowed value and the next, or `nil` (the default)
     ///     for a continuous slider, whose arrow keys and wheel move it by one
     ///     cell of its track, and with Shift by a twentieth of `bounds` (macOS
     ///     SwiftUI's arrow keys move a twentieth).
-    ///   - label: A view describing the purpose of the slider.
-    ///   - onEditingChanged: A callback for when editing begins and ends.
+    ///   - label: Says what the slider sets.
+    ///   - onEditingChanged: Called with `true` when a drag or a key starts
+    ///     moving the knob, and with `false` when that stops.
     public init<V: BinaryFloatingPoint>(
         value: Binding<V>,
         in bounds: ClosedRange<V> = 0...1,

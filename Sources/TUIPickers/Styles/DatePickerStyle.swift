@@ -45,20 +45,21 @@ public struct DatePickerStyleConfiguration {
 
 // MARK: - Protocol
 
-/// A type that specifies the appearance and interaction of all date pickers
-/// within a view hierarchy.
+/// A look and a set of keys for date pickers, which you can give every date
+/// picker in a part of your interface at once.
 @preconcurrency @MainActor
 public protocol DatePickerStyle {
-    /// A view representing the appearance and interaction of a date picker.
+    /// The type of view this style draws a date picker as.
     associatedtype Body: View
 
-    /// Returns the appearance and interaction content for a date picker.
+    /// Draws one date picker in this style.
     ///
-    /// - Parameter configuration: The properties of the date picker.
+    /// - Parameter configuration: The date picker's label, selection, range
+    ///   and components.
     @MainActor @ViewBuilder
     func makeBody(configuration: Configuration) -> Body
 
-    /// The properties of a date picker.
+    /// What this style is given to draw a date picker with.
     typealias Configuration = DatePickerStyleConfiguration
 }
 
@@ -118,7 +119,7 @@ nonisolated public struct DefaultDatePickerStyle: BuiltInDatePickerStyle, Equata
     }
 }
 
-/// A date picker style that displays the components in an editable field.
+/// Shows the date as a row of components you edit in place.
 ///
 /// Left and Right choose a component, Up and Down step it, and the mouse wheel
 /// steps the component under the pointer.
@@ -131,8 +132,8 @@ nonisolated public struct FieldDatePickerStyle: BuiltInDatePickerStyle, Equatabl
     }
 }
 
-/// A system style that displays the components in an editable field, with
-/// adjoining stepper that can increment and decrement the selected component.
+/// Shows the date as a row of components you edit in place, with an optional
+/// stepper beside it for the chosen component.
 ///
 /// The field steps its selected component with Up and Down, and the wheel the
 /// component under the pointer, which is the stepper's job. The stepper itself
@@ -147,8 +148,7 @@ nonisolated public struct StepperFieldDatePickerStyle: BuiltInDatePickerStyle, E
     }
 }
 
-/// A date picker style that displays the components in a compact, textual
-/// format.
+/// Shows the date as a short line of text that opens a calendar.
 ///
 /// The field, which Return or a click on its date opens the graphical
 /// calendar from, in a popover under it — as macOS's compact picker opens its
@@ -204,19 +204,18 @@ extension DatePickerStyle where Self == DefaultDatePickerStyle {
 }
 
 extension DatePickerStyle where Self == FieldDatePickerStyle {
-    /// A date picker style that displays the components in an editable field.
+    /// Shows the date as a row of components you edit in place.
     public static var field: FieldDatePickerStyle { FieldDatePickerStyle() }
 }
 
 extension DatePickerStyle where Self == StepperFieldDatePickerStyle {
-    /// A date picker style that displays the components in an editable field,
-    /// with adjoining stepper.
+    /// Shows the date as a row of components you edit in place, with an
+    /// optional stepper beside it.
     public static var stepperField: StepperFieldDatePickerStyle { StepperFieldDatePickerStyle() }
 }
 
 extension DatePickerStyle where Self == CompactDatePickerStyle {
-    /// A date picker style that displays the components in a compact, textual
-    /// format.
+    /// Shows the date as a short line of text that opens a calendar.
     public static var compact: CompactDatePickerStyle { CompactDatePickerStyle() }
 }
 
@@ -235,9 +234,9 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Sets the style for date pickers within this view.
+    /// Draws every date picker inside this view in `style`.
     ///
-    /// - Parameter style: The date picker style.
+    /// - Parameter style: How to draw the date pickers.
     /// - Returns: A view whose date pickers use `style`.
     nonisolated public func datePickerStyle<S: DatePickerStyle>(_ style: S) -> some View {
         environment(\.datePickerStyle, style)

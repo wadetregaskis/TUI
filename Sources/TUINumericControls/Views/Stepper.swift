@@ -9,10 +9,10 @@ import TUIFoundation
 
 // MARK: - Stepper
 
-/// A control that performs increment and decrement actions.
+/// A control that nudges a value up or down by a step at a time.
 ///
-/// A stepper displays a value with left and right arrows that the user
-/// can use to increment or decrement the value using keyboard controls.
+/// A stepper shows its value between a left and a right arrow; the arrow keys
+/// and a click on either arrow move the value down or up.
 ///
 /// ## Rendering
 ///
@@ -201,7 +201,8 @@ extension Stepper where Label == Text {
     ///   - titleKey: The key for the stepper's title.
     ///   - value: The binding to the current value.
     ///   - step: The step size. Defaults to `1`.
-    ///   - onEditingChanged: A callback for when editing begins and ends.
+    ///   - onEditingChanged: Called with `true` when a press of an arrow or a
+    ///     key starts changing the value, and with `false` when that stops.
     public init<V: Strideable>(
         _ titleKey: LocalizedStringKey,
         value: Binding<V>,
@@ -221,7 +222,8 @@ extension Stepper where Label == Text {
     ///   - title: The title of the stepper.
     ///   - value: The binding to the current value.
     ///   - step: The step size. Defaults to `1`.
-    ///   - onEditingChanged: A callback for when editing begins and ends.
+    ///   - onEditingChanged: Called with `true` when a press of an arrow or a
+    ///     key starts changing the value, and with `false` when that stops.
     @_disfavoredOverload
     public init<S: StringProtocol, V: Strideable>(
         _ title: S,
@@ -243,7 +245,8 @@ extension Stepper where Label == Text {
     ///   - value: The binding to the current value.
     ///   - bounds: The range of valid values.
     ///   - step: The step size. Defaults to `1`.
-    ///   - onEditingChanged: A callback for when editing begins and ends.
+    ///   - onEditingChanged: Called with `true` when a press of an arrow or a
+    ///     key starts changing the value, and with `false` when that stops.
     public init<V: Strideable>(
         _ titleKey: LocalizedStringKey,
         value: Binding<V>,
@@ -265,7 +268,8 @@ extension Stepper where Label == Text {
     ///   - value: The binding to the current value.
     ///   - bounds: The range of valid values.
     ///   - step: The step size. Defaults to `1`.
-    ///   - onEditingChanged: A callback for when editing begins and ends.
+    ///   - onEditingChanged: Called with `true` when a press of an arrow or a
+    ///     key starts changing the value, and with `false` when that stops.
     @_disfavoredOverload
     public init<S: StringProtocol, V: Strideable>(
         _ title: S,
@@ -291,7 +295,8 @@ extension Stepper where Label == Text {
     ///   - titleKey: The key for the stepper's title.
     ///   - onIncrement: Callback when increment is requested.
     ///   - onDecrement: Callback when decrement is requested.
-    ///   - onEditingChanged: A callback for when editing begins and ends.
+    ///   - onEditingChanged: Called with `true` when a press of an arrow or a
+    ///     key starts changing the value, and with `false` when that stops.
     public init(
         _ titleKey: LocalizedStringKey,
         onIncrement: (() -> Void)?,
@@ -309,7 +314,8 @@ extension Stepper where Label == Text {
     ///   - title: The title of the stepper.
     ///   - onIncrement: Callback when increment is requested.
     ///   - onDecrement: Callback when decrement is requested.
-    ///   - onEditingChanged: A callback for when editing begins and ends.
+    ///   - onEditingChanged: Called with `true` when a press of an arrow or a
+    ///     key starts changing the value, and with `false` when that stops.
     @_disfavoredOverload
     public init<S: StringProtocol>(
         _ title: S,
@@ -332,7 +338,8 @@ extension Stepper {
     ///   - value: The binding to the current value.
     ///   - step: The step size. Defaults to `1`.
     ///   - label: A view describing the purpose of the stepper.
-    ///   - onEditingChanged: A callback for when editing begins and ends.
+    ///   - onEditingChanged: Called with `true` when a press of an arrow or a
+    ///     key starts changing the value, and with `false` when that stops.
     public init<V: Strideable>(
         value: Binding<V>,
         step: V.Stride = 1,
@@ -353,7 +360,8 @@ extension Stepper {
     ///   - bounds: The range of valid values.
     ///   - step: The step size. Defaults to `1`.
     ///   - label: A view describing the purpose of the stepper.
-    ///   - onEditingChanged: A callback for when editing begins and ends.
+    ///   - onEditingChanged: Called with `true` when a press of an arrow or a
+    ///     key starts changing the value, and with `false` when that stops.
     public init<V: Strideable>(
         value: Binding<V>,
         in bounds: ClosedRange<V>,
@@ -374,7 +382,8 @@ extension Stepper {
     ///   - label: A view describing the purpose of the stepper.
     ///   - onIncrement: Callback when increment is requested.
     ///   - onDecrement: Callback when decrement is requested.
-    ///   - onEditingChanged: A callback for when editing begins and ends.
+    ///   - onEditingChanged: Called with `true` when a press of an arrow or a
+    ///     key starts changing the value, and with `false` when that stops.
     public init(
         @ViewBuilder label: () -> Label,
         onIncrement: (() -> Void)?,
@@ -934,7 +943,8 @@ extension Stepper where Label == Text {
     ///   - bounds: The range of valid values.
     ///   - step: The step size. Defaults to `1`.
     ///   - format: The format style the value is shown in.
-    ///   - onEditingChanged: A callback for when editing begins and ends.
+    ///   - onEditingChanged: Called with `true` when a press of an arrow or a
+    ///     key starts changing the value, and with `false` when that stops.
     public init<F: ParseableFormatStyle>(
         _ titleKey: LocalizedStringKey, value: Binding<F.FormatInput>,
         in bounds: ClosedRange<F.FormatInput>, step: F.FormatInput.Stride = 1, format: F,
@@ -953,7 +963,8 @@ extension Stepper where Label == Text {
     ///   - bounds: The range of valid values.
     ///   - step: The step size. Defaults to `1`.
     ///   - format: The format style the value is shown in.
-    ///   - onEditingChanged: A callback for when editing begins and ends.
+    ///   - onEditingChanged: Called with `true` when a press of an arrow or a
+    ///     key starts changing the value, and with `false` when that stops.
     @_disfavoredOverload
     public init<S: StringProtocol, F: ParseableFormatStyle>(
         _ title: S, value: Binding<F.FormatInput>,
@@ -972,7 +983,8 @@ extension Stepper where Label == Text {
     ///   - value: The binding to the current value.
     ///   - step: The step size. Defaults to `1`.
     ///   - format: The format style the value is shown in.
-    ///   - onEditingChanged: A callback for when editing begins and ends.
+    ///   - onEditingChanged: Called with `true` when a press of an arrow or a
+    ///     key starts changing the value, and with `false` when that stops.
     public init<F: ParseableFormatStyle>(
         _ titleKey: LocalizedStringKey, value: Binding<F.FormatInput>,
         step: F.FormatInput.Stride = 1, format: F,
@@ -990,7 +1002,8 @@ extension Stepper where Label == Text {
     ///   - value: The binding to the current value.
     ///   - step: The step size. Defaults to `1`.
     ///   - format: The format style the value is shown in.
-    ///   - onEditingChanged: A callback for when editing begins and ends.
+    ///   - onEditingChanged: Called with `true` when a press of an arrow or a
+    ///     key starts changing the value, and with `false` when that stops.
     @_disfavoredOverload
     public init<S: StringProtocol, F: ParseableFormatStyle>(
         _ title: S, value: Binding<F.FormatInput>, step: F.FormatInput.Stride = 1, format: F,
@@ -1015,7 +1028,8 @@ extension Stepper {
     ///   - step: The step size. Defaults to `1`.
     ///   - format: The format style the value is shown in.
     ///   - label: A view describing the purpose of the stepper.
-    ///   - onEditingChanged: A callback for when editing begins and ends.
+    ///   - onEditingChanged: Called with `true` when a press of an arrow or a
+    ///     key starts changing the value, and with `false` when that stops.
     public init<F: ParseableFormatStyle>(
         value: Binding<F.FormatInput>, in bounds: ClosedRange<F.FormatInput>,
         step: F.FormatInput.Stride = 1, format: F, @ViewBuilder label: () -> Label,
@@ -1037,7 +1051,8 @@ extension Stepper {
     ///   - step: The step size. Defaults to `1`.
     ///   - format: The format style the value is shown in.
     ///   - label: A view describing the purpose of the stepper.
-    ///   - onEditingChanged: A callback for when editing begins and ends.
+    ///   - onEditingChanged: Called with `true` when a press of an arrow or a
+    ///     key starts changing the value, and with `false` when that stops.
     public init<F: ParseableFormatStyle>(
         value: Binding<F.FormatInput>, step: F.FormatInput.Stride = 1, format: F,
         @ViewBuilder label: () -> Label, onEditingChanged: @escaping (Bool) -> Void = { _ in }

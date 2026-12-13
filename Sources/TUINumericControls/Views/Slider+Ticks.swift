@@ -10,8 +10,8 @@
 import TUIFoundation
 
 @MainActor extension Slider {
-    /// Creates a slider to select a value from a given range, which displays
-    /// the provided labels — mirrors SwiftUI's
+    /// Makes a slider that sets `value` to a point in `bounds`, with its labels
+    /// — mirrors SwiftUI's
     /// `init(value:in:neutralValue:enabledBounds:label:currentValueLabel:minimumValueLabel:maximumValueLabel:onEditingChanged:)`.
     ///
     /// - Parameters:
@@ -20,14 +20,15 @@ import TUIFoundation
     ///   - neutralValue: Where the fill starts, or `nil` for the low end.
     ///   - enabledBounds: The values that may be selected, or `nil` for all of
     ///     `bounds`. The track beyond them is drawn disabled.
-    ///   - label: A view describing the purpose of the slider.
+    ///   - label: Says what the slider sets.
     ///   - currentValueLabel: A view describing `value`, drawn in place of the
     ///     slider's own read-out.
     ///   - minimumValueLabel: A view describing `bounds.lowerBound`.
     ///   - maximumValueLabel: A view describing `bounds.upperBound`. Leave both
     ///     out for none; SwiftUI's empty defaults cannot type a label that two
     ///     parameters share, so the forms without them are their own.
-    ///   - onEditingChanged: A callback for when editing begins and ends.
+    ///   - onEditingChanged: Called with `true` when a drag or a key starts
+    ///     moving the knob, and with `false` when that stops.
     @_disfavoredOverload
     nonisolated public init<V: BinaryFloatingPoint>(
         value: Binding<V>,
@@ -49,8 +50,8 @@ import TUIFoundation
             currentValueLabel: currentValueLabel(), ticks: [SliderTick<V>]())
     }
 
-    /// Creates a slider to select a value from a given range, which displays
-    /// the provided labels and ticks — mirrors SwiftUI's
+    /// Makes a slider that sets `value` to a point in `bounds`, with its labels
+    /// and ticks — mirrors SwiftUI's
     /// `init(value:in:neutralValue:enabledBounds:label:currentValueLabel:minimumValueLabel:maximumValueLabel:ticks:onEditingChanged:)`.
     ///
     /// - Parameters:
@@ -59,7 +60,7 @@ import TUIFoundation
     ///   - neutralValue: Where the fill starts, or `nil` for the low end.
     ///   - enabledBounds: The values that may be selected, or `nil` for all of
     ///     `bounds`.
-    ///   - label: A view describing the purpose of the slider.
+    ///   - label: Says what the slider sets.
     ///   - currentValueLabel: A view describing `value`, drawn in place of the
     ///     slider's own read-out.
     ///   - minimumValueLabel: A view describing `bounds.lowerBound`.
@@ -68,7 +69,8 @@ import TUIFoundation
     ///     parameters share, so the forms without them are their own.
     ///   - ticks: The ticks drawn under the track, each a mark with its label
     ///     under it.
-    ///   - onEditingChanged: A callback for when editing begins and ends.
+    ///   - onEditingChanged: Called with `true` when a drag or a key starts
+    ///     moving the knob, and with `false` when that stops.
     @_disfavoredOverload
     nonisolated public init<V>(
         value: Binding<V>,
@@ -91,19 +93,19 @@ import TUIFoundation
             currentValueLabel: currentValueLabel(), ticks: ticks().body)
     }
 
-    /// Creates a slider to select a value from a given range, subject to a
-    /// step increment, which displays the provided labels and a tick for each
-    /// step that `tick` gives one — mirrors SwiftUI's
+    /// Makes a slider that sets `value` to a point in `bounds`, in whole steps
+    /// of `step`, with its labels and a tick at each step that `tick` gives one
+    /// — mirrors SwiftUI's
     /// `init(value:in:step:neutralValue:enabledBounds:label:currentValueLabel:minimumValueLabel:maximumValueLabel:tick:onEditingChanged:)`.
     ///
     /// - Parameters:
     ///   - value: The selected value within `bounds`.
     ///   - bounds: The range of values.
-    ///   - step: The distance between each valid value. Defaults to `1`.
+    ///   - step: The gap between one allowed value and the next. Defaults to `1`.
     ///   - neutralValue: Where the fill starts, or `nil` for the low end.
     ///   - enabledBounds: The values that may be selected, or `nil` for all of
     ///     `bounds`.
-    ///   - label: A view describing the purpose of the slider.
+    ///   - label: Says what the slider sets.
     ///   - currentValueLabel: A view describing `value`, drawn in place of the
     ///     slider's own read-out.
     ///   - minimumValueLabel: A view describing `bounds.lowerBound`.
@@ -111,7 +113,8 @@ import TUIFoundation
     ///     out for none; SwiftUI's empty defaults cannot type a label that two
     ///     parameters share, so the forms without them are their own.
     ///   - tick: The tick for each step's value, or `nil` for none there.
-    ///   - onEditingChanged: A callback for when editing begins and ends.
+    ///   - onEditingChanged: Called with `true` when a drag or a key starts
+    ///     moving the knob, and with `false` when that stops.
     @_disfavoredOverload
     nonisolated public init<V: BinaryFloatingPoint>(
         value: Binding<V>,

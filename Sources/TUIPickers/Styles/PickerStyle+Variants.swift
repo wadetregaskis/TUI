@@ -96,7 +96,7 @@ extension PickerStyle {
 // MARK: - Picker Style Modifier
 
 extension View {
-    /// Sets the style for pickers within this view.
+    /// Draws every picker inside this view in `style`.
     ///
     /// ```swift
     /// Picker("Theme", selection: $theme) {
@@ -106,8 +106,8 @@ extension View {
     /// .pickerStyle(.radioGroup)
     /// ```
     ///
-    /// - Parameter style: The picker style to apply.
-    /// - Returns: A view whose pickers use the specified style.
+    /// - Parameter style: How to draw the pickers.
+    /// - Returns: A view whose pickers use `style`.
     nonisolated public func pickerStyle<S: PickerStyle>(_ style: S) -> some View {
         environment(\.pickerStyle, style)
     }
@@ -129,8 +129,8 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Sets the style for radio group style pickers within this view to be
-    /// horizontally positioned with the radio buttons inside the layout.
+    /// Lays out the options of every radio-group picker inside this view in a
+    /// row, rather than one under another.
     ///
     /// ```swift
     /// Picker("Size", selection: $size) {

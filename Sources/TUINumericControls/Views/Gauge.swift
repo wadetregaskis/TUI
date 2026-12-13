@@ -8,7 +8,7 @@ import TUIFoundation
 
 // MARK: - Gauge
 
-/// A view that shows a value within a range.
+/// Shows where a value sits between a lower and an upper bound, as a meter.
 ///
 /// Mirrors SwiftUI's `Gauge`. Unlike ``ProgressView`` (which measures progress
 /// toward completion), a gauge shows where a value sits between a lower and

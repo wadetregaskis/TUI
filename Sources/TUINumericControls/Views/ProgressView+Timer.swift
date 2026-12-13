@@ -113,19 +113,20 @@ extension ProgressView {
         flags = countsDown ? [.determinate, .timer, .countsDown] : [.determinate, .timer]
     }
 
-    /// Creates a progress view for showing continuous progress as time passes,
-    /// with descriptive and current progress labels.
+    /// Makes a progress view whose bar follows the clock from the start of
+    /// `timerInterval` to its end, with a label and a current-value label of
+    /// your own.
     ///
     /// The bar shows what is left of the interval when `countsDown`, and what
     /// has passed otherwise, moving once a second; it stops moving at the
     /// interval's end.
     ///
     /// - Parameters:
-    ///   - timerInterval: The date range over which the view progresses.
-    ///   - countsDown: Whether the view counts down rather than up. Default
-    ///     `true`.
-    ///   - label: A view that describes the purpose of the view.
-    ///   - currentValueLabel: A view that describes the current value.
+    ///   - timerInterval: When the bar starts and stops moving.
+    ///   - countsDown: Whether the bar empties as time runs out (`true`, the
+    ///     default) or fills as it passes (`false`).
+    ///   - label: Says what the clock is timing.
+    ///   - currentValueLabel: Shows how far along the interval is.
     public init(
         timerInterval: ClosedRange<Date>, countsDown: Bool = true, @ViewBuilder label: () -> Label,
         @ViewBuilder currentValueLabel: () -> CurrentValueLabel
@@ -137,15 +138,15 @@ extension ProgressView {
 }
 
 extension ProgressView where CurrentValueLabel == DefaultDateProgressLabel {
-    /// Creates a progress view for showing continuous progress as time passes,
-    /// with a descriptive label; the current value label reads out the time
-    /// left, or gone.
+    /// Makes a progress view whose bar follows the clock across
+    /// `timerInterval`, with a label of your own; the current-value label reads
+    /// out the time left, or the time gone.
     ///
     /// - Parameters:
-    ///   - timerInterval: The date range over which the view progresses.
-    ///   - countsDown: Whether the view counts down rather than up. Default
-    ///     `true`.
-    ///   - label: A view that describes the purpose of the view.
+    ///   - timerInterval: When the bar starts and stops moving.
+    ///   - countsDown: Whether the bar empties as time runs out (`true`, the
+    ///     default) or fills as it passes (`false`).
+    ///   - label: Says what the clock is timing.
     public init(timerInterval: ClosedRange<Date>, countsDown: Bool = true, @ViewBuilder label: () -> Label) {
         self.init(
             timerInterval: timerInterval, countsDown: countsDown, label: label(),
@@ -157,17 +158,18 @@ extension ProgressView where CurrentValueLabel == DefaultDateProgressLabel {
 }
 
 extension ProgressView where Label == EmptyView, CurrentValueLabel == DefaultDateProgressLabel {
-    /// Creates a progress view for showing continuous progress as time passes;
-    /// the current value label reads out the time left, or gone.
+    /// Makes a progress view whose bar follows the clock across
+    /// `timerInterval`; the current-value label reads out the time left, or the
+    /// time gone.
     ///
     /// ```swift
     /// ProgressView(timerInterval: start...end)
     /// ```
     ///
     /// - Parameters:
-    ///   - timerInterval: The date range over which the view progresses.
-    ///   - countsDown: Whether the view counts down rather than up. Default
-    ///     `true`.
+    ///   - timerInterval: When the bar starts and stops moving.
+    ///   - countsDown: Whether the bar empties as time runs out (`true`, the
+    ///     default) or fills as it passes (`false`).
     public init(timerInterval: ClosedRange<Date>, countsDown: Bool = true) {
         self.init(
             timerInterval: timerInterval, countsDown: countsDown, label: nil,

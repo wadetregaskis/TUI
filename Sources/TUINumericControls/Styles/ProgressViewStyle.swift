@@ -11,35 +11,33 @@ import TUIFoundation
 
 // MARK: - Configuration
 
-/// The properties of a progress view instance.
+/// What a ``ProgressViewStyle`` is given to draw one progress view.
 public struct ProgressViewStyleConfiguration {
-    /// A type-erased label describing the task represented by the progress
-    /// view.
+    /// The progress view's label, which says what is in progress, with its
+    /// concrete type hidden.
     nonisolated public struct Label: View {
         let content: AnyView
 
         @MainActor public var body: some View { content }
     }
 
-    /// A type-erased label that describes the current value of a progress
-    /// view.
+    /// The progress view's current-value label, such as "3 of 10 files",
+    /// with its concrete type hidden.
     nonisolated public struct CurrentValueLabel: View {
         let content: AnyView
 
         @MainActor public var body: some View { content }
     }
 
-    /// The completed fraction of the task represented by the progress view,
-    /// from `0.0` (not yet started) to `1.0` (fully complete), or `nil` if the
-    /// progress is indeterminate.
+    /// How much of the work is done: `0.0` before it starts, `1.0` once it
+    /// is finished, and `nil` when there is no telling.
     public let fractionCompleted: Double?
 
-    /// A view that describes the task represented by the progress view, or
-    /// `nil` for none.
+    /// The label saying what is in progress, or `nil` if there isn't one.
     public var label: Label?
 
-    /// A view that describes the current value of a progress view, or `nil`
-    /// for none.
+    /// The label showing how far along the work is, or `nil` if there isn't
+    /// one.
     public var currentValueLabel: CurrentValueLabel?
 
     /// The track the progress view was given with `trackStyle(_:)`, carried so
@@ -49,8 +47,8 @@ public struct ProgressViewStyleConfiguration {
 
 // MARK: - Protocol
 
-/// A type that applies standard interaction behavior to all progress views
-/// within a view hierarchy.
+/// A way of drawing progress views, which you can give every progress view in
+/// a part of your interface at once.
 ///
 /// ```swift
 /// struct PercentStyle: ProgressViewStyle {
@@ -62,17 +60,17 @@ public struct ProgressViewStyleConfiguration {
 /// ```
 @preconcurrency @MainActor
 public protocol ProgressViewStyle {
-    /// A view representing the body of a progress view.
+    /// The type of view this style draws a progress view as.
     associatedtype Body: View
 
-    /// Creates a view representing the body of a progress view.
+    /// Draws one progress view in this style.
     ///
-    /// - Parameter configuration: The properties of the progress view being
-    ///   created.
+    /// - Parameter configuration: The fraction done and the labels of the
+    ///   progress view to draw.
     @MainActor @ViewBuilder
     func makeBody(configuration: Configuration) -> Body
 
-    /// A type alias for the properties of a progress view instance.
+    /// What this style is given to draw a progress view with.
     typealias Configuration = ProgressViewStyleConfiguration
 }
 
@@ -99,10 +97,10 @@ private func linearBar(_ configuration: ProgressViewStyleConfiguration) -> some 
 
 // MARK: - Built-in styles
 
-/// The default progress view style in the current context of the view being
-/// styled: the linear bar, as on macOS.
+/// The style a progress view gets when none is chosen: the linear bar, as on
+/// macOS.
 nonisolated public struct DefaultProgressViewStyle: LinearProgressViewStyleKind, Equatable, Sendable {
-    /// Creates a default progress view style.
+    /// Makes the style a progress view gets when none is chosen.
     public init() {}
 
     @MainActor public func makeBody(configuration: Configuration) -> some View {
@@ -110,10 +108,10 @@ nonisolated public struct DefaultProgressViewStyle: LinearProgressViewStyleKind,
     }
 }
 
-/// A progress view that visually indicates its progress using a horizontal
-/// bar.
+/// Draws progress as a bar along a row, which fills from the left as the work
+/// gets done.
 nonisolated public struct LinearProgressViewStyle: LinearProgressViewStyleKind, Equatable, Sendable {
-    /// Creates a linear progress view style.
+    /// Makes the bar style.
     public init() {}
 
     @MainActor public func makeBody(configuration: Configuration) -> some View {
@@ -121,14 +119,13 @@ nonisolated public struct LinearProgressViewStyle: LinearProgressViewStyleKind, 
     }
 }
 
-/// A progress view that uses a circular gauge to indicate the partial
-/// completion of an activity.
+/// Draws progress as a ring, or as a spinner when the amount done is unknown.
 ///
 /// Determinate, a ring that fills (the ``Gauge``'s circular capacity style,
 /// three rows tall); indeterminate, a ``Spinner`` — SwiftUI's own fallback
 /// where no determinate circle is available.
 nonisolated public struct CircularProgressViewStyle: ProgressViewStyle, Equatable, Sendable {
-    /// Creates a circular progress view style.
+    /// Makes the ring style.
     public init() {}
 
     @MainActor public func makeBody(configuration: Configuration) -> some View {
@@ -149,20 +146,18 @@ nonisolated public struct CircularProgressViewStyle: ProgressViewStyle, Equatabl
 }
 
 extension ProgressViewStyle where Self == DefaultProgressViewStyle {
-    /// The default progress view style in the current context of the view
-    /// being styled.
+    /// The style a progress view gets when none is chosen: the linear bar.
     public static var automatic: DefaultProgressViewStyle { DefaultProgressViewStyle() }
 }
 
 extension ProgressViewStyle where Self == LinearProgressViewStyle {
-    /// A progress view that visually indicates its progress using a horizontal
-    /// bar.
+    /// Draws progress as a bar along a row, which fills from the left.
     public static var linear: LinearProgressViewStyle { LinearProgressViewStyle() }
 }
 
 extension ProgressViewStyle where Self == CircularProgressViewStyle {
-    /// The style of a progress view that uses a circular gauge to indicate the
-    /// partial completion of an activity.
+    /// Draws progress as a ring that fills, or as a spinner when the amount
+    /// done is unknown.
     public static var circular: CircularProgressViewStyle { CircularProgressViewStyle() }
 }
 
@@ -182,7 +177,7 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Sets the style for progress views in this view.
+    /// Draws every progress view inside this view in `style`.
     ///
     /// ```swift
     /// ProgressView(value: 0.5)
@@ -191,7 +186,7 @@ extension View {
     ///
     /// The bar a linear style draws is chosen with ``ProgressView/trackStyle(_:)``.
     ///
-    /// - Parameter style: The progress view style.
+    /// - Parameter style: How to draw the progress views.
     /// - Returns: A view whose progress views use `style`.
     nonisolated public func progressViewStyle<S: ProgressViewStyle>(_ style: S) -> some View {
         transformEnvironment(\.progressViewStyleChain) { $0 = $0.pushing(style) }
@@ -296,7 +291,7 @@ where
     Label == ProgressViewStyleConfiguration.Label,
     CurrentValueLabel == ProgressViewStyleConfiguration.CurrentValueLabel
 {
-    /// Creates a progress view based on a style configuration.
+    /// Makes a progress view from the configuration a style was given.
     ///
     /// Use it inside a ``ProgressViewStyle``'s
     /// ``ProgressViewStyle/makeBody(configuration:)`` to draw the progress view
