@@ -103,6 +103,39 @@ struct ControlGroupInMenuTests {
         #expect(log.items == ["second", "first", "after"], "\(app.screen.text)")
     }
 
+    @Test("The wheel over a palette row lights the cell under the pointer, not the row's first")
+    func paletteWheel() throws {
+        let log = MenuActionLog()
+        // Taller than the screen, so the menu scrolls, with the palette on
+        // its third row.
+        let app = TestApp(width: 40, height: 10) {
+            Menu("Edit") {
+                Button("Top") { log.items.append("top") }
+                Button("Before") { log.items.append("before") }
+                ControlGroup("Format") {
+                    Button("First") { log.items.append("first") }
+                    Button("Second") { log.items.append("second") }
+                }
+                .controlGroupStyle(.palette)
+                ForEach(0..<20, id: \.self) { index in
+                    Button("Item \(index)") { log.items.append("item \(index)") }
+                }
+            }
+        }
+        try app.click("Edit")
+        let second = try #require(app.screen.location(of: "Second"), "\(app.screen.text)")
+        // Three ticks down, over a plain row, take the palette up off the
+        // screen; three up, over the plain row now where the palette was,
+        // bring it back under the pointer, at its second cell. The pointer
+        // has not moved there, so only the wheel lights a row.
+        try app.scroll(.down, by: 3, over: "Item 1")
+        #expect(app.screen.location(of: "Second") == nil, "the palette scrolled away:\n\(app.screen.text)")
+        app.scroll(.up, by: 3, at: CellPoint(x: second.x + 1, y: second.y))
+        #expect(app.screen.location(of: "Second") == second, "back where it was:\n\(app.screen.text)")
+        app.press(.enter)
+        #expect(log.items == ["second"], "\(app.screen.text)")
+    }
+
     @Test(
         "Every other style in a menu is a submenu its label opens",
         arguments: ["automatic", "navigation", "menu", "compactMenu", "default"])

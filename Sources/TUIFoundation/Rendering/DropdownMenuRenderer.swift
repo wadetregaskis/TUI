@@ -941,12 +941,24 @@ package enum DropdownMenu {
             // on an event's coordinates, whose origin depends on how the popup
             // was composited (a tall one is clamped to the screen, and then the
             // two differ).
-            let onWheel: (MouseEvent) -> Bool = { event in
+            //
+            // `originX` is the region's first column within the rows, where
+            // the event's `x` counts from: the pointer stays in its column, so
+            // a row of choices side by side that lands under it lights the one
+            // in that column, not its first.
+            let onWheel: (_ event: MouseEvent, _ originX: Int) -> Bool = { event, originX in
                 guard scroll.handleWheelEvent(event) else { return false }
                 // Read AFTER the scroll: the offset is the one the next frame
                 // will draw with, which is the one the pointer will be over.
                 let landed = scroll.scrollOffset + local
-                if rows.indices.contains(landed), isSelectable(rows[landed]) {
+                guard rows.indices.contains(landed), isSelectable(rows[landed]) else { return true }
+                if let cells = config.cells[landed] {
+                    // Between two cells is no choice, as a move there is none.
+                    let x = originX + event.x
+                    if let cell = cells.first(where: { x >= $0.offsetX && x < $0.offsetX + $0.width }) {
+                        onHover(cell.item)
+                    }
+                } else {
                     onHover(landed)
                 }
                 return true
@@ -956,7 +968,7 @@ package enum DropdownMenu {
             if let cells = config.cells[index] {
                 for cell in cells {
                     let cellHandlerID = rowHandler(
-                        index: cell.item, context: context, onWheel: onWheel,
+                        index: cell.item, context: context, onWheel: { onWheel($0, cell.offsetX) },
                         tracks: tracks, mouseDispatcher: mouseDispatcher,
                         pointerOver: pointerOver, onActivate: onActivate, onDismiss: onDismiss)
                     buffer.hitTestRegions.append(
@@ -968,7 +980,7 @@ package enum DropdownMenu {
                 continue
             }
             let mouseHandlerID = rowHandler(
-                index: index, context: context, onWheel: onWheel,
+                index: index, context: context, onWheel: { onWheel($0, 0) },
                 tracks: tracks, mouseDispatcher: mouseDispatcher,
                 pointerOver: pointerOver, onActivate: onActivate, onDismiss: onDismiss)
             buffer.hitTestRegions.append(
