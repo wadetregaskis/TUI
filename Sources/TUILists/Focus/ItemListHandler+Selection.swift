@@ -41,7 +41,7 @@ extension ItemListHandler {
         }
     }
 
-    // Asked for by tuitop (G4, 2026-12-09): a master list with details beside
+    // Asked for by am (née tuitop; G4, 2026-12-09): a master list with details beside
     // it wants a selection always. The owner ruled it so on 2026-12-12
     // (SPACE-UNDER-FOLLOW (b)); A-FIRSTKEY-3 (Space clears, the cursor stays
     // placed and drawn) still holds for a multiple selection and for a list

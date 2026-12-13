@@ -28,8 +28,9 @@ extension EnvironmentValues {
 
 // MARK: - Modifier
 
-// TUI's own (TABLE-COPY, the owner's tuitop batch B5 and C4). Off by default,
-// as a SwiftUI table copies nothing and adds no menu of its own.
+// TUI's own (TABLE-COPY: items B5 and C4 of the owner's batch for am, née
+// tuitop). Off by default, as a SwiftUI table copies nothing and adds no menu
+// of its own.
 extension View {
     /// Sets whether the tables in this view let people copy their rows as text.
     ///

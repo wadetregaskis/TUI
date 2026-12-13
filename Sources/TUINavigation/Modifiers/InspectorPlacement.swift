@@ -12,9 +12,9 @@ import TUIFoundation
 
 // A TUI addition, which changes nothing unless used: SwiftUI's inspector is
 // always a trailing column (or a sheet, in a compact size class), and SwiftUI
-// has no modifier of this name or shape. Asked for by the owner (tuitop batch
-// C2, 2026-12-08): placed by the user or the app, never switched by the
-// window's size.
+// has no modifier of this name or shape. Asked for by the owner (item C2 of
+// the batch for am, née tuitop, 2026-12-08): placed by the user or the app,
+// never switched by the window's size.
 private struct InspectorPlacementKey: EnvironmentKey {
     static let defaultValue: Edge = .trailing
 }

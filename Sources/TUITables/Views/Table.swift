@@ -3325,7 +3325,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
 
     // MARK: - Copy
 
-    // TABLE-COPY (the owner's tuitop batch B5 and C4), 2026-12-09.
+    // TABLE-COPY (items B5 and C4 of the owner's batch for am, née tuitop), 2026-12-09.
     /// Whether this table offers Copy and Copy As: only where
     /// ``View/tableCopyCommands(_:)`` makes them visible, since a SwiftUI table
     /// copies nothing of its own.
