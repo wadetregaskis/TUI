@@ -60,13 +60,13 @@ nonisolated public struct LabeledContent<Label: View, Content: View>: View {
 
 extension LabeledContent
 where Label == LabeledContentStyleConfiguration.Label, Content == LabeledContentStyleConfiguration.Content {
-    /// Creates labeled content based on a labeled content style configuration.
+    /// Makes the labelled content a style configuration describes.
     ///
     /// Use it inside a ``LabeledContentStyle``'s
     /// ``LabeledContentStyle/makeBody(configuration:)`` to draw the content as
     /// the style outside the custom one would, and add to it.
     ///
-    /// - Parameter configuration: The properties of the labeled content.
+    /// - Parameter configuration: What the style was given to draw.
     public init(_ configuration: LabeledContentStyleConfiguration) {
         self.label = configuration.label
         self.content = configuration.content

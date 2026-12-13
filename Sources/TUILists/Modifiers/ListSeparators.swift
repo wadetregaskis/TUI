@@ -42,19 +42,18 @@ extension EnvironmentValues {
 // MARK: - Row tint
 
 extension View {
-    /// Sets the tint color associated with a row.
+    /// Colours the rule lines between this row and its neighbours.
     ///
-    /// Separators can be presented above and below a row. You can specify to
-    /// which edge this preference should apply. The tint colours the rule
-    /// line under the row where one is drawn (``listRowSeparator(_:edges:)``);
-    /// the line above a row is the row before it's, so `.top` tints nothing
-    /// TUI's styles draw.
+    /// A row has a separator above it and one below, and `edges` picks which
+    /// this colours. The tint colours the rule line under the row where one is
+    /// drawn (``listRowSeparator(_:edges:)``); the line above a row is the row
+    /// before it's, so `.top` tints nothing TUI's styles draw.
     ///
     /// ```swift
     /// List {
-    ///     ForEach(garage.cars) { car in
-    ///         Text(car.model)
-    ///             .listRowSeparatorTint(car.brandColor)
+    ///     ForEach(tasks) { task in
+    ///         Text(task.title)
+    ///             .listRowSeparatorTint(task.priorityColor)
     ///     }
     /// }
     /// ```
@@ -63,10 +62,10 @@ extension View {
     /// row's separator in the lists below.
     ///
     /// - Parameters:
-    ///   - color: The color to use to tint the row separators, or `nil` to use
-    ///     the default color for the current list style.
-    ///   - edges: The set of row edges for which the tint applies. The default
-    ///     is ``VerticalEdge/Set/all``.
+    ///   - color: The separators' colour, or `nil` for the colour the list's
+    ///     style gives them.
+    ///   - edges: Which of the row's separators, above and below, to colour.
+    ///     The default is ``VerticalEdge/Set/all``.
     nonisolated public func listRowSeparatorTint(_ color: Color?, edges: VerticalEdge.Set = .all) -> some View {
         _ListRowSeparatorPreferenceView(content: self, change: .tint(color, edges))
     }
@@ -191,18 +190,18 @@ private func defaulting<Content: View>(
 // MARK: - Section separators
 
 extension View {
-    /// Sets whether to hide the separator associated with a list section.
+    /// Shows or hides the rule lines at the top and bottom of a list section.
     ///
-    /// Separators can be presented above and below a section: the rule line
+    /// A section has a separator at each end: the rule line
     /// under the section's header (`.top`), and the one under its last row
     /// (`.bottom`) — where anything follows it.
     ///
     /// ```swift
     /// List {
-    ///     ForEach(garage) { garage in
-    ///         Section(header: Text(garage.location)) {
-    ///             ForEach(garage.cars) { car in
-    ///                 Text(car.model)
+    ///     ForEach(shelves) { shelf in
+    ///         Section(header: Text(shelf.name)) {
+    ///             ForEach(shelf.books) { book in
+    ///                 Text(book.title)
     ///             }
     ///         }
     ///         .listSectionSeparator(.hidden, edges: .bottom)
@@ -214,23 +213,23 @@ extension View {
     /// every section's in the lists below.
     ///
     /// - Parameters:
-    ///   - visibility: The visibility of this section's separators.
-    ///   - edges: The set of row edges for which the preference applies. The
-    ///     default is ``VerticalEdge/Set/all``.
+    ///   - visibility: Whether the separators show.
+    ///   - edges: Which of the section's separators, top and bottom, this sets.
+    ///     The default is ``VerticalEdge/Set/all``.
     nonisolated public func listSectionSeparator(_ visibility: Visibility, edges: VerticalEdge.Set = .all) -> some View {
         _ListSectionSeparatorView(content: self, change: .visibility(visibility, edges))
     }
 
-    /// Sets the tint color associated with a section.
+    /// Colours the rule lines at the top and bottom of a list section.
     ///
-    /// Separators can be presented above and below a section — see
+    /// A section has a separator at each end — see
     /// ``listSectionSeparator(_:edges:)`` for which lines those are.
     ///
     /// - Parameters:
-    ///   - color: The color to use to tint the section separators, or `nil` to
-    ///     use the default color for the current list style.
-    ///   - edges: The set of row edges for which the tint applies. The default
-    ///     is ``VerticalEdge/Set/all``.
+    ///   - color: The separators' colour, or `nil` for the colour the list's
+    ///     style gives them.
+    ///   - edges: Which of the section's separators, top and bottom, to colour.
+    ///     The default is ``VerticalEdge/Set/all``.
     nonisolated public func listSectionSeparatorTint(_ color: Color?, edges: VerticalEdge.Set = .all) -> some View {
         _ListSectionSeparatorView(content: self, change: .tint(color, edges))
     }

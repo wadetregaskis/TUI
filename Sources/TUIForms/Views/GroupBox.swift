@@ -12,13 +12,13 @@ import TUIFoundation
 
 // MARK: - GroupBox
 
-/// A stylized view, with an optional label, that visually collects a logical
-/// grouping of content.
+/// A box around content that belongs together, with a label above it if you
+/// give one.
 ///
 /// ```swift
-/// GroupBox("End-User Agreement") {
-///     Text(agreementText)
-///     Toggle("I agree to the above terms", isOn: $userAgreed)
+/// GroupBox("Backups") {
+///     Text(lastBackupSummary)
+///     Toggle("Back up every night", isOn: $backsUpNightly)
 /// }
 /// ```
 ///
@@ -29,7 +29,7 @@ nonisolated public struct GroupBox<Label: View, Content: View>: View {
     let label: Label
     let content: Content
 
-    /// Creates a group box with the provided label and view content.
+    /// Creates a group box with a label of your own above it.
     ///
     /// - Parameters:
     ///   - content: A view builder producing the box's content.
@@ -47,7 +47,7 @@ nonisolated public struct GroupBox<Label: View, Content: View>: View {
 }
 
 extension GroupBox where Label == EmptyView {
-    /// Creates an unlabeled group box with the provided view content.
+    /// Creates a group box with no label: just the box around `content`.
     ///
     /// - Parameter content: A view builder producing the box's content.
     public init(@ViewBuilder content: () -> Content) {
@@ -60,7 +60,7 @@ extension GroupBox where Label == EmptyView {
 @MainActor extension GroupBox: DrawsBox where Label == EmptyView {}
 
 extension GroupBox where Label == Text {
-    /// Creates a group box with the provided view content and a localized title.
+    /// Creates a group box titled with a localized string.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``.
@@ -72,8 +72,7 @@ extension GroupBox where Label == Text {
         self.init(content: content, label: { Text(titleKey) })
     }
 
-    /// Creates a group box with the provided view content and a title, shown as
-    /// written.
+    /// Creates a group box titled with a string, shown as written.
     ///
     /// - Parameters:
     ///   - title: The group box's title.
@@ -86,12 +85,12 @@ extension GroupBox where Label == Text {
 
 extension GroupBox
 where Label == GroupBoxStyleConfiguration.Label, Content == GroupBoxStyleConfiguration.Content {
-    /// Creates a group box based on a style configuration.
+    /// Makes the group box a style configuration describes.
     ///
     /// Use it inside a ``GroupBoxStyle``'s ``GroupBoxStyle/makeBody(configuration:)``
     /// to draw the box as the style outside the custom one would, and add to it.
     ///
-    /// - Parameter configuration: The properties of the group box.
+    /// - Parameter configuration: What the style was given to draw.
     public init(_ configuration: GroupBoxStyleConfiguration) {
         self.label = configuration.label
         self.content = configuration.content
@@ -100,37 +99,36 @@ where Label == GroupBoxStyleConfiguration.Label, Content == GroupBoxStyleConfigu
 
 // MARK: - Style
 
-/// The properties of a group box instance.
+/// What a group box style is given to draw: the label and the content.
 public struct GroupBoxStyleConfiguration {
-    /// A type-erased label of a group box.
+    /// The type of the label, with the label's own type hidden.
     public typealias Label = AnyView
 
-    /// A type-erased content of a group box, whose views lay out as separate
-    /// children of a stack the style puts it in.
+    /// The type of the content, with its own type hidden; its views lay out
+    /// as separate children of a stack the style puts it in.
     public typealias Content = _StyledContent
 
-    /// A view that provides the title of the group box.
+    /// The group box's label: an empty view for a box with none.
     public let label: Label
 
-    /// A view that represents the content of the group box.
+    /// The views to draw inside the box.
     public let content: Content
 }
 
-/// A type that specifies the appearance and interaction of all group boxes
-/// within a view hierarchy.
+/// A look for group boxes, which you can give every group box in a part of
+/// your interface at once.
 @preconcurrency @MainActor
 public protocol GroupBoxStyle {
-    /// A view that represents the body of a group box.
+    /// The type of view this style draws a group box as.
     associatedtype Body: View
 
-    /// Creates a view representing the body of a group box.
+    /// Draws one group box in this style.
     ///
-    /// - Parameter configuration: The content of the group box instance being
-    ///   created.
+    /// - Parameter configuration: The group box's label and content.
     @MainActor @ViewBuilder
     func makeBody(configuration: Configuration) -> Body
 
-    /// The properties of a group box instance.
+    /// The label and content a style draws a group box from.
     typealias Configuration = GroupBoxStyleConfiguration
 }
 
@@ -143,8 +141,8 @@ extension GroupBoxStyle {
     }
 }
 
-/// The default style for group box views: the label, then the content in a
-/// box with the appearance's border.
+/// The style a group box gets when none is chosen: the label, then the
+/// content in a box with the appearance's border.
 nonisolated public struct DefaultGroupBoxStyle: GroupBoxStyle, Equatable, Sendable {
     /// Creates the default group box style.
     public init() {}
@@ -162,7 +160,7 @@ nonisolated public struct DefaultGroupBoxStyle: GroupBoxStyle, Equatable, Sendab
 }
 
 extension GroupBoxStyle where Self == DefaultGroupBoxStyle {
-    /// The default style for group box views.
+    /// The style a group box gets when none is chosen.
     public static var automatic: DefaultGroupBoxStyle { DefaultGroupBoxStyle() }
 }
 
@@ -181,9 +179,9 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Sets the style for group boxes within this view.
+    /// Draws the group boxes in this view in `style`.
     ///
-    /// - Parameter style: The style to apply to boxes within this view.
+    /// - Parameter style: The style to draw them in.
     /// - Returns: A view whose group boxes use `style`.
     nonisolated public func groupBoxStyle<S: GroupBoxStyle>(_ style: S) -> some View {
         transformEnvironment(\.groupBoxStyleChain) { $0 = $0.pushing(style) }

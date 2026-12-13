@@ -11,8 +11,8 @@ import TUIView
 // MARK: - ForEach(sections:content:)
 
 extension ForEach where Content: View {
-    /// Creates an instance that uniquely identifies and creates views across
-    /// updates based on the sections of a given view.
+    /// Makes views for each section of `view`, telling the sections apart by
+    /// their ids.
     ///
     /// One row per section of `view` — the sections
     /// ``Group/init(sections:transform:)`` hands its transform — each
@@ -22,8 +22,8 @@ extension ForEach where Content: View {
     /// suggestion list sees the loop as empty.
     ///
     /// - Parameters:
-    ///   - view: The view to extract the sections of.
-    ///   - content: The view builder that creates views from sections.
+    ///   - view: The view whose sections to loop over.
+    ///   - content: Makes the views for one section.
     public init<V: View>(
         sections view: V, @ViewBuilder content: @escaping (SectionConfiguration) -> Content
     ) where Data == ForEachSectionCollection<Content>, ID == SectionConfiguration.ID {
@@ -31,8 +31,7 @@ extension ForEach where Content: View {
     }
 }
 
-/// A collection which allows a view to be treated as a collection of its
-/// sections in a for each loop.
+/// The sections of a view, as a collection that a ``ForEach`` can loop over.
 ///
 /// You don't use this type directly: ``ForEach/init(sections:content:)``
 /// creates it.

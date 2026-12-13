@@ -973,13 +973,13 @@ private struct _FormFieldRow: View {
 // MARK: - From a Configuration
 
 extension Form where Content == FormStyleConfiguration.Content {
-    /// Creates a form based on a form style configuration.
+    /// Makes the form a form style configuration describes.
     ///
     /// Use it inside a ``FormStyle``'s ``FormStyle/makeBody(configuration:)``
     /// to lay the form out as the style outside the custom one would, and add
     /// to it.
     ///
-    /// - Parameter configuration: The properties of the form.
+    /// - Parameter configuration: What the style was given to draw.
     public init(_ configuration: FormStyleConfiguration) {
         self.init { configuration.content }
     }

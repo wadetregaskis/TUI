@@ -16,8 +16,8 @@ import TUIFoundation
 
 // MARK: - Bordered
 
-/// The list style that describes the behavior and appearance of a list with
-/// standard border: a box around the rows, which run its full width.
+/// A list in a box: a border around the rows, which run the list's full
+/// width.
 ///
 /// `Equatable` for the reason given under ``ListStyle``.
 public struct BorderedListStyle: ListStyle, Equatable, Sendable {
@@ -31,10 +31,9 @@ public struct BorderedListStyle: ListStyle, Equatable, Sendable {
 
 // MARK: - Inset
 
-/// The list style that describes the behavior and appearance of an inset
-/// list: no border, and the rows — their highlight with them — inset a cell
-/// from the list's edges, as a macOS inset list rounds its highlight inside
-/// the row.
+/// A list drawn without a border: the rows — their highlight with them —
+/// inset a cell from the list's edges, as a macOS inset list rounds its
+/// highlight inside the row.
 ///
 /// `Equatable` for the reason given under ``ListStyle``.
 public struct InsetListStyle: ListStyle, Equatable, Sendable {
@@ -48,10 +47,10 @@ public struct InsetListStyle: ListStyle, Equatable, Sendable {
 
 // MARK: - Sidebar
 
-/// The list style that describes the behavior and appearance of a sidebar
-/// list: no border, and each row's `Label` icon in the list item tint — the
-/// accent unless ``View/listItemTint(_:)-(ListItemTint?)`` says otherwise — as
-/// a macOS sidebar draws it.
+/// A list for a sidebar beside other content: no border, and each row's
+/// `Label` icon in the list item tint — the accent unless
+/// ``View/listItemTint(_:)-(ListItemTint?)`` says otherwise — as a macOS
+/// sidebar draws it.
 ///
 /// `Equatable` for the reason given under ``ListStyle``.
 public struct SidebarListStyle: ListStyle, Equatable, Sendable {
@@ -91,20 +90,17 @@ public struct SurfaceListStyle: ListStyle, Equatable, Sendable {
 // MARK: - Leading-dot spellings
 
 extension ListStyle where Self == DefaultListStyle {
-    /// The list style that describes a platform's default behavior and
-    /// appearance for a list: bordered, in TUI.
+    /// The list style a list gets when none is chosen: bordered, in TUI.
     public static var automatic: DefaultListStyle { DefaultListStyle() }
 }
 
 extension ListStyle where Self == BorderedListStyle {
-    /// The list style that describes the behavior and appearance of a list
-    /// with standard border.
+    /// A list in a box: a border around rows that run its full width.
     public static var bordered: BorderedListStyle { BorderedListStyle() }
 }
 
 extension ListStyle where Self == InsetListStyle {
-    /// The list style that describes the behavior and appearance of an inset
-    /// list.
+    /// A list with no border, its rows drawn a cell in from its edges.
     public static var inset: InsetListStyle { InsetListStyle() }
 }
 
@@ -115,7 +111,6 @@ extension ListStyle where Self == SurfaceListStyle {
 }
 
 extension ListStyle where Self == SidebarListStyle {
-    /// The list style that describes the behavior and appearance of a sidebar
-    /// list.
+    /// A list for a sidebar: no border, and its rows' icons in the tint.
     public static var sidebar: SidebarListStyle { SidebarListStyle() }
 }

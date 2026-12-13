@@ -13,24 +13,25 @@ import TUIFoundation
 
 // MARK: - Configuration
 
-/// The properties of a labeled content instance.
+/// What a labelled-content style is given to draw: a label and its content.
 public struct LabeledContentStyleConfiguration {
-    /// A type-erased label of a labeled content instance.
+    /// The type of the label, with the label's own type hidden.
     public typealias Label = AnyView
 
-    /// A type-erased content of a labeled content instance.
+    /// The type of the content, with the content's own type hidden.
     public typealias Content = AnyView
 
-    /// The label of the labeled content instance.
+    /// The label to draw.
     public let label: Label
 
-    /// The content of the labeled content instance.
+    /// The value or control the label names.
     public let content: Content
 }
 
 // MARK: - Protocol
 
-/// The appearance and layout behavior of labeled content in a view hierarchy.
+/// A way of drawing labelled content, which you can give every
+/// ``LabeledContent`` in a part of your interface at once.
 ///
 /// ```swift
 /// struct StackedLabeledContentStyle: LabeledContentStyle {
@@ -47,16 +48,16 @@ public struct LabeledContentStyleConfiguration {
 /// of right-aligned labels itself, and a custom style takes that row over.
 @preconcurrency @MainActor
 public protocol LabeledContentStyle {
-    /// A view that represents the appearance and behavior of labeled content.
+    /// The type of view this style draws labelled content as.
     associatedtype Body: View
 
-    /// Creates a view that represents the body of labeled content.
+    /// Draws one label and its content in this style.
     ///
     /// - Parameter configuration: The label and content being styled.
     @MainActor @ViewBuilder
     func makeBody(configuration: Configuration) -> Body
 
-    /// The properties of a labeled content instance.
+    /// The label and content a style draws from.
     typealias Configuration = LabeledContentStyleConfiguration
 }
 
@@ -163,8 +164,8 @@ extension _AutomaticLabeledContent: ResolvesOwnEnvironment {
 }
 
 extension LabeledContentStyle where Self == AutomaticLabeledContentStyle {
-    /// A labeled content style that resolves its appearance automatically
-    /// based on the current context.
+    /// The default: lays the label and content out to suit where they stand,
+    /// on their own, in a list's row or in a grouped form.
     public static var automatic: AutomaticLabeledContentStyle { AutomaticLabeledContentStyle() }
 }
 

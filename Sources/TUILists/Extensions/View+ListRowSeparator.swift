@@ -10,8 +10,7 @@ import TUIFoundation
 
 extension View {
     // Decisions A47 (a cell-drawn separator takes a line of its own) and A-D6L-2 (listSeparatorStyle).
-    /// Sets the display mode for the separator associated with this specific
-    /// row.
+    /// Shows or hides the rule lines between this row and its neighbours.
     ///
     /// Where the terminal draws hairlines (Ghostty), a separator is a line a
     /// pixel or two thick along the top of the next row, which takes no row,
@@ -41,9 +40,9 @@ extension View {
     /// row's in the lists below; a row's own still wins.
     ///
     /// - Parameters:
-    ///   - visibility: The visibility of this row's separators.
-    ///   - edges: The set of row edges for which this preference applies. The
-    ///     default is ``VerticalEdge/Set/all``.
+    ///   - visibility: Whether the separators show.
+    ///   - edges: Which of the row's separators, above and below, this sets.
+    ///     The default is ``VerticalEdge/Set/all``.
     /// - Returns: A row carrying the preference.
     nonisolated public func listRowSeparator(_ visibility: Visibility, edges: VerticalEdge.Set = .all) -> some View {
         ListRowSeparatorModifier(content: self, visibility: visibility, edges: edges)
