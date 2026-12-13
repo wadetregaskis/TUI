@@ -247,6 +247,12 @@ let package = Package(
         // library targets' `dependencies:` below (its `allowed_for` table,
         // which decides what each per-module test target may import). It
         // cannot read this file, so change that table whenever these change.
+        //
+        // A target lists every module of this package its files import, even one it already has through
+        // another's `@_exported import` (TUIEffects lists TUIView, which TUIFoundation re-exports). SwiftPM's
+        // native build recompiles a module only when a module it LISTS changes, so one reached only through a
+        // re-export goes stale: a link failure, or silently old code (measured on 6.2 and 6.4, BUILD-P6).
+        // Tools/validate-target-imports.py fails CI on an import that isn't listed.
 
         // ── Low-level (no deps) ─────────────────────────────────────────────────────────────────────────
         .target(name: "CSTBImage", publicHeadersPath: "include"),
@@ -323,7 +329,10 @@ let package = Package(
             // `DisplayCommands` and the settings panel share, and TUIForms for the panel's `Form`s
             // (SettingsPanel+Views.swift): every app has the panel, on F2 (owner, 2026-11-08). Neither is
             // re-exported.
-            dependencies: ["TUIChrome", "TUIFoundation", "TUIForms", "TUIPickers", "TUIPresentation"],
+            dependencies: [
+                "TUIChrome", "TUICore", "TUIFoundation", "TUIForms", "TUIPickers", "TUIPresentation", "TUIStrings",
+                "TUIStyling", "TUITerminalHost", "TUIView",
+            ],
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
         ),
 
@@ -377,7 +386,8 @@ let package = Package(
         .target(
             name: "TUIColorPicker",
             dependencies: [
-                "TUIFoundation", "TUINumericControls", "TUIPresentation", "TUITabs", "TUITextInput",
+                "TUICore", "TUIFoundation", "TUINumericControls", "TUIPresentation", "TUIStyling", "TUITabs",
+                "TUITextInput",
             ],
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
         ),
@@ -400,7 +410,7 @@ let package = Package(
         .target(
             name: "TUICurveEditors",
             dependencies: [
-                "TUIColorPicker", "TUIFoundation", "TUIImage", "TUINumericControls", "TUIPickers",
+                "TUIColorPicker", "TUIFoundation", "TUIImage", "TUINumericControls", "TUIPickers", "TUIStyling",
             ],
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
         ),
@@ -414,7 +424,7 @@ let package = Package(
         // the umbrella re-exports it. It re-exports TUIFoundation (Sources/TUINavigation/Exports.swift).
         .target(
             name: "TUINavigation",
-            dependencies: ["TUIFoundation"],
+            dependencies: ["TUICore", "TUIFoundation", "TUIStyling", "TUIView"],
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
         ),
 
@@ -430,7 +440,7 @@ let package = Package(
         // re-exports TUIFoundation and TUIChrome (Sources/TUIPresentation/Exports.swift).
         .target(
             name: "TUIPresentation",
-            dependencies: ["TUIChrome", "TUIFoundation"],
+            dependencies: ["TUIChrome", "TUICore", "TUIFoundation", "TUIStyling", "TUIView"],
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
         ),
 
@@ -444,7 +454,7 @@ let package = Package(
         // TUIFoundation (Sources/TUILists/Exports.swift).
         .target(
             name: "TUILists",
-            dependencies: ["TUIFoundation"],
+            dependencies: ["TUICore", "TUIFoundation", "TUIStyling", "TUIView"],
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
         ),
 
@@ -457,7 +467,7 @@ let package = Package(
         // app that imports it has `List` too (plan §4).
         .target(
             name: "TUITables",
-            dependencies: ["TUIFoundation", "TUILists"],
+            dependencies: ["TUICore", "TUIFoundation", "TUILists", "TUIStyling", "TUIView"],
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
         ),
 
@@ -475,7 +485,7 @@ let package = Package(
         // `List` too (plan §4).
         .target(
             name: "TUITabs",
-            dependencies: ["TUIFoundation", "TUILists", "TUIPresentation"],
+            dependencies: ["TUICore", "TUIFoundation", "TUILists", "TUIPresentation", "TUIStyling", "TUIView"],
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
         ),
 
@@ -486,7 +496,7 @@ let package = Package(
         // nothing else does. It re-exports TUIFoundation (Sources/TUIGrid/Exports.swift).
         .target(
             name: "TUIGrid",
-            dependencies: ["TUIFoundation"],
+            dependencies: ["TUICore", "TUIFoundation", "TUIView"],
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
         ),
 
@@ -500,14 +510,14 @@ let package = Package(
         // TUIColorPicker and TUISearch. It re-exports TUIFoundation (Sources/TUITextInput/Exports.swift).
         .target(
             name: "TUITextInput",
-            dependencies: ["TUIFoundation"],
+            dependencies: ["TUICore", "TUIFoundation", "TUIStyling", "TUIView"],
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
         ),
         // A stateless JSON line styler over TextEditor's highlight seam (`@_spi(TextEditorHighlighting)`), for the
         // Example, Stress's `bigtext-highlighted` and the tests: a fixture, not a lexer TUI ships (real highlighting
         // comes from tree-sitter, in apps: A-ATTRED-12). Not a product, as TUIWidthCorpus is not, so no app can
         // depend on it and no library build compiles it.
-        .target(name: "TUIJSONStyler", dependencies: ["TUITextInput"]),
+        .target(name: "TUIJSONStyler", dependencies: ["TUIFoundation", "TUITextInput"]),
 
         // Step C7's peel, out of the TextInput group above: `Slider` with its ticks and value labels, `Stepper`,
         // `Gauge` and its concrete styles, `ProgressView` with its timer, their handlers and styles, the track and
@@ -520,7 +530,7 @@ let package = Package(
         // It re-exports TUIFoundation (Sources/TUINumericControls/Exports.swift).
         .target(
             name: "TUINumericControls",
-            dependencies: ["TUIFoundation"],
+            dependencies: ["TUICore", "TUIFoundation", "TUIStyling", "TUIView"],
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
         ),
 
@@ -535,7 +545,7 @@ let package = Package(
         // re-exports TUIFoundation (Sources/TUIPickers/Exports.swift).
         .target(
             name: "TUIPickers",
-            dependencies: ["TUIFoundation"],
+            dependencies: ["TUICore", "TUIFoundation", "TUIView"],
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
         ),
 
@@ -550,7 +560,7 @@ let package = Package(
         // (Sources/TUISearch/Exports.swift), so an app that imports it has `TextField` and `Picker` too (plan §4).
         .target(
             name: "TUISearch",
-            dependencies: ["TUIFoundation", "TUIPickers", "TUITextInput"],
+            dependencies: ["TUICore", "TUIFoundation", "TUIPickers", "TUITextInput", "TUIView"],
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
         ),
 
@@ -563,7 +573,7 @@ let package = Package(
         // else does. It re-exports TUIFoundation (Sources/TUIForms/Exports.swift).
         .target(
             name: "TUIForms",
-            dependencies: ["TUIFoundation"],
+            dependencies: ["TUICore", "TUIFoundation", "TUIView"],
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
         ),
 
@@ -584,17 +594,17 @@ let package = Package(
         // TUIFoundation (its Exports.swift).
         .target(
             name: "TUIChrome",
-            dependencies: ["TUIFoundation"],
+            dependencies: ["TUICore", "TUIFoundation", "TUIStyling", "TUIView"],
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
         ),
         .target(
             name: "TUIEffects",
-            dependencies: ["TUIFoundation"],
+            dependencies: ["TUICore", "TUIFoundation", "TUIStyling", "TUIView"],
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
         ),
         .target(
             name: "TUIMenus",
-            dependencies: ["TUIFoundation"],
+            dependencies: ["TUICore", "TUIFoundation"],
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
         ),
 
@@ -618,7 +628,7 @@ let package = Package(
         // TUIImage products links neither TUIImage nor CSTBImage.
         .target(
             name: "TUIBitmaps",
-            dependencies: ["TUIFoundation", "TUIImage"],
+            dependencies: ["TUICore", "TUIFoundation", "TUIImage", "TUIStrings", "TUIStyling", "TUIView"],
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
         ),
 
@@ -635,7 +645,8 @@ let package = Package(
         .target(
             name: "TUIFilePanels",
             dependencies: [
-                "TUIFoundation", "TUINavigation", "TUIPickers", "TUIPresentation", "TUITables", "TUITextInput",
+                "TUIChrome", "TUICore", "TUIFoundation", "TUILists", "TUINavigation", "TUIPickers", "TUIPresentation",
+                "TUITables", "TUITerminalHost", "TUITextInput",
             ],
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
         ),
@@ -780,7 +791,7 @@ let package = Package(
             name: "Example",
             // The Finder's icons in its file panels (empty off Apple platforms), and the JSON styler a
             // highlighted editor is shown with.
-            dependencies: ["TUI", "TUIFilePanelsAppKit", "TUIJSONStyler"],
+            dependencies: ["TUI", "TUIFilePanelsAppKit", "TUIJSONStyler", "TUITextInput"],
             resources: [.copy("Resources")]
         ),
         // The framework's suite, a test target per module (the owner's request B-TC1-1, 2026-10-12; placed
@@ -1120,8 +1131,8 @@ let package = Package(
             name: "ExampleTests",
             dependencies: [
                 .target(name: "Example", condition: .when(platforms: [.macOS, .linux, .windows])),
-                "TUI", "TUIApp", "TUIAppTestSupport", "TUIChrome", "TUIFoundation", "TUITesting", "TUITestProcess",
-                "TUIView",
+                "TUI", "TUIApp", "TUIAppTestSupport", "TUIChrome", "TUICore", "TUIFoundation", "TUITerminalHost",
+                "TUITesting", "TUITestProcess", "TUIView",
             ]
         ),
         // The Stress harness's own logic, as `ExampleTests` is the Example's: `@testable import Stress`, on
@@ -1147,22 +1158,22 @@ let package = Package(
             dependencies: ["TUIEnvironmentDocs", "TUITestProcess"]
         ),
         .testTarget(name: "TUIStylingTests", dependencies: ["TUIStyling", "TUITestProcess"]),
-        .testTarget(name: "TUIViewTests", dependencies: ["TUITestProcess", "TUIView"]),
-        .testTarget(name: "TUIImageTests", dependencies: ["TUIImage", "TUITestProcess"]),
+        .testTarget(name: "TUIViewTests", dependencies: ["TUICore", "TUIStyling", "TUITestProcess", "TUIView"]),
+        .testTarget(name: "TUIImageTests", dependencies: ["TUIImage", "TUIStyling", "TUITestProcess"]),
 
         // The macros, used as an app uses them: expanded in test sources. Not
         // also on the plugin target, to check expansions as source: a test
         // target that depends on a macro target has SwiftPM build the whole
         // test product for the host, and `ExampleTests` then cannot import the
         // `Example` executable (measured, SwiftPM 6.2.4).
-        .testTarget(name: "TUIMacrosTests", dependencies: ["TUIMacros", "TUI", "TUITestProcess"]),
+        .testTarget(name: "TUIMacrosTests", dependencies: ["TUIMacros", "TUI", "TUITestProcess", "TUIFoundation"]),
 
         // ── Apps ────────────────────────────────────────────────────────────────────────────────────────
         // A diagnostic and demonstration of how TUI names the terminal and the workarounds that selects
         // (Sources/TerminalClientQuirks/README.md).
         .executableTarget(
             name: "TerminalClientQuirks",
-            dependencies: ["TUI", "TUIWidthCorpus"],
+            dependencies: ["TUI", "TUICore", "TUIWidthCorpus"],
             exclude: ["README.md"]  // documentation, not a bundled resource
         ),
         // A small text editor, written as a SwiftUI document app is (Sources/DocumentEditor/DocumentEditor.swift).
@@ -1175,7 +1186,7 @@ let package = Package(
         // profiling instrument (see Sources/Stress/README.md).
         .executableTarget(
             name: "Stress",
-            dependencies: ["TUI", "TUIJSONStyler"],
+            dependencies: ["TUI", "TUICore", "TUIJSONStyler", "TUITextInput"],
             // Documentation, and the counts `--check-counts` reads from the
             // source tree (`RecordedCounts.defaultPath`): neither is a bundled resource.
             exclude: ["README.md", "Cases/RecordedCounts.txt"]

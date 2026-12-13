@@ -157,12 +157,18 @@ jobs:
       - name: Validate test module boundaries
         run: ./Tools/validate-test-boundaries.sh
 
-      # Every import of one of the package's own modules is a declared
-      # dependency. macOS's native build with 6.2 lets an undeclared one by
-      # (every module lands in one directory); 6.4's links and WebAssembly's
-      # build do not (TUIImage → TUICore, 2026-11-10). Seconds, from the manifest.
+      # Every import of one of the package's own modules is a DIRECT
+      # dependency of its target. macOS's native build with 6.2 lets an
+      # undeclared one by (every module lands in one directory); 6.4's links
+      # and WebAssembly's build do not (TUIImage → TUICore, 2026-11-10). And
+      # one reached only through another module's `@_exported import` goes
+      # stale in SwiftPM's native build, which recompiles a module only when
+      # a module it lists changes (TUIEffects → TUIView, BUILD-P6). Seconds,
+      # from the manifest; the self-test first.
       - name: Validate target imports
-        run: ./Tools/validate-target-imports.py
+        run: |
+          ./Tools/validate-target-imports.py --self-test
+          ./Tools/validate-target-imports.py
 
       # Every library module whose closure leaves out TUIApp has a
       # `swift build --target` step of its own (or through a module above

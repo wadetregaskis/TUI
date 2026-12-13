@@ -833,9 +833,13 @@ When you change what is saved:
   `Tools/validate-test-boundaries.sh` checks that every test file imports only
   what its target depends on, and that every support-target file is guarded,
   and runs in CI. `Tools/validate-target-imports.py` is the same rule for
-  every target, sources included, at the package's own dependency closure: a
+  every target, sources included, at the target's DIRECT dependencies: a
   module imported without being declared builds on macOS with Swift 6.2 and
-  fails Swift 6.4's links and the WebAssembly build.
+  fails Swift 6.4's links and the WebAssembly build, and one reached only
+  through another module's `@_exported import` goes stale in SwiftPM's
+  native build, which recompiles a module only when a module it lists
+  changes. So list every package module a target's files import, even one
+  `TUIFoundation` already re-exports.
 - `Tests/ExampleTests` holds tests of the Example app's own views
   (`@testable import Example`), for when a test must drive what the app
   ships rather than a copy of its shape: a copy goes on passing after the
