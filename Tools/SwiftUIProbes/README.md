@@ -2419,3 +2419,24 @@ messages cite that path), and what cites it.
   the field held line breaks the earlier keys had put in by then.
 - **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc`, 2026-12-12.
 - **Cited by:** `Sources/TUIApp/App/InputHandler.swift`, `Tests/TUIIntegrationTests/ModifiedKeyTests.swift`.
+
+### Table row backgrounds (TABLE-ROW-BG)
+
+- **Asks:** whether a `Table` row on macOS can have a background of its own, for the second app built on TUI (am's
+  feedback, item 6, 2026-12-13). `rowbg.swift` (`rowbg.out`) draws a two-column table whose row 1 has
+  `.listRowBackground(Color.red)` on its first cell's view, then `.background(Color.red)` there instead, unselected
+  and selected, and a `List` row with `.listRowBackground(Color.red)` beside them, and samples each row's pixels at
+  its left edge, the middle of each column and the gap between the columns. A process started from a shell is not let
+  take the key window, so each selected case is drawn again with the row views marked emphasised, for the accent
+  selection a key window draws. `rowbg-tablerow.swift` (`rowbg-tablerow.out`) type-checks
+  `TableRow(x).listRowBackground(Color.red)`. A `@main` program, built alone with `-parse-as-library`.
+- **Answers:** the table **ignores** `.listRowBackground` on a cell: row 1 keeps its stripe, and when selected shows
+  the selection, grey or accent. `TableRow` has no `listRowBackground` ("value of type 'TableRow<Item>' has no member"),
+  and the SDK's interface gives `TableRowContent` no background modifier at all. A cell's `.background` fills only the
+  cell's content, inset from its edges (points 41 to 181 of a column 190 wide), and is drawn over a selected row's
+  highlight. A `List` row's `.listRowBackground` fills the row's whole width, and is drawn over its selection, grey or
+  accent.
+- **Not answered:** iOS, where a compact table is a list of its first column: no simulator runtime here.
+- **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc`, the macOS 26.2 SDK, 2026-12-13.
+- **Cited by:** `Sources/TUILists/Modifiers/ListRowBackgroundReceiver.swift`,
+  `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md` (V14).

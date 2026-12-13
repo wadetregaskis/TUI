@@ -1,0 +1,7 @@
+rowbg-tablerow.swift:15:35: error: value of type 'TableRow<Item>' has no member 'listRowBackground'
+13 |             TableColumn("ID") { item in Text(String(item.id)) }
+14 |         } rows: {
+15 |             TableRow(Item(id: 1)).listRowBackground(Color.red)
+   |                                   `- error: value of type 'TableRow<Item>' has no member 'listRowBackground'
+16 |         }
+17 |     }
