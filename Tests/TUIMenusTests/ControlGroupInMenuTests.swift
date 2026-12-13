@@ -81,6 +81,28 @@ struct ControlGroupInMenuTests {
         #expect(log.items == ["first", "second", "after", "before", "first", "first", "second"])
     }
 
+    @Test("A typed letter finds a palette cell by its own title, not the whole row's")
+    func paletteTypeSelect() throws {
+        let log = MenuActionLog()
+        let app = paletteMenu(log)
+        func choose(_ typed: String) throws {
+            try app.click("Edit")
+            for character in typed { app.press(.character(character)) }
+            app.press(.enter)
+            // A pause, so the next menu's letters start a title afresh.
+            app.advance(by: .seconds(2))
+        }
+        // "s" begins only the second cell's title; the row's whole line
+        // ("First  Second") does not begin with it.
+        try choose("s")
+        // A second "f" finds the next title beginning with "f" after the
+        // first cell's. There is none, so it stays on "First"; the second
+        // cell's title does not begin with "f".
+        try choose("ff")
+        try choose("a")
+        #expect(log.items == ["second", "first", "after"], "\(app.screen.text)")
+    }
+
     @Test(
         "Every other style in a menu is a submenu its label opens",
         arguments: ["automatic", "navigation", "menu", "compactMenu", "default"])

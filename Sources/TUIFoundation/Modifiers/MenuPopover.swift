@@ -128,6 +128,7 @@ func renderMenuPopup(
     var rowByOrdinal: [Int: Int] = [:]
     var firstRowByOrdinal: [Int: Int] = [:]
     var cells: [Int: [DropdownMenu.Cell]] = [:]
+    var cellSpans: [Int: (x: Int, width: Int)] = [:]
     for (line, content) in column.lines.enumerated() {
         for drawn in ordinalsByLine[line] ?? [] {
             rowByOrdinal[drawn.ordinal] = rows.count
@@ -139,6 +140,7 @@ func renderMenuPopup(
             var lineCells: [DropdownMenu.Cell] = []
             for cell in drawn.sorted(by: { $0.x < $1.x }) where selectable.contains(cell.ordinal) {
                 let item = column.lines.count + cell.ordinal
+                cellSpans[cell.ordinal] = (cell.x, cell.width)
                 ordinalByLine[item] = cell.ordinal
                 lineCells.append(DropdownMenu.Cell(offsetX: cell.x, width: cell.width, item: item))
             }
@@ -191,7 +193,7 @@ func renderMenuPopup(
     // Where each row was drawn, as the window just scrolled put it: where a
     // submenu opened from it hangs.
     controller.noteDrawnRows(firstRowByOrdinal, scrolledBy: controller.scroll.scrollOffset)
-    controller.noteTitles(lines: column.lines, firstLines: firstRowByOrdinal)
+    controller.noteTitles(lines: column.lines, firstLines: firstRowByOrdinal, cells: cellSpans)
     return popup
 }
 

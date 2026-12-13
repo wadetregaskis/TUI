@@ -369,17 +369,28 @@ package final class MenuPopupController {
 
     // MARK: - Type select
 
-    /// The lines last drawn, each row's first among them by ordinal, and the
-    /// titles made from them once a character is typed.
-    private var titleLines: (lines: [String], firstLines: [Int: Int]) = ([], [:])
+    /// The lines last drawn, each row's first among them by ordinal, the
+    /// cells of a line of several rows, and the titles made from them once a
+    /// character is typed.
+    private var titleLines: (lines: [String], firstLines: [Int: Int], cells: [Int: (x: Int, width: Int)]) =
+        ([], [:], [:])
     private var madeTitles: [Int: String]?
 
     /// Each row's title as last drawn, by ordinal: what a typed prefix finds
     /// it by (``TypeSelectBuffer/title(ofDrawn:)``). Made on the first typed
     /// character after a frame, not by every frame, which stripped every row.
+    /// A cell of a palette row is titled by its own columns of the line, not
+    /// the whole line, which titled every cell by the first's words.
     private var titles: [Int: String] {
         if let madeTitles { return madeTitles }
-        let made = titleLines.firstLines.mapValues { TypeSelectBuffer.title(ofDrawn: titleLines.lines[$0]) }
+        var made: [Int: String] = [:]
+        for (ordinal, line) in titleLines.firstLines {
+            var drawn = titleLines.lines[line]
+            if let cell = titleLines.cells[ordinal] {
+                drawn = drawn.ansiAwareSlice(visibleStart: cell.x, visibleCount: cell.width)
+            }
+            made[ordinal] = TypeSelectBuffer.title(ofDrawn: drawn)
+        }
         madeTitles = made
         return made
     }
@@ -401,9 +412,10 @@ package final class MenuPopupController {
     private weak var typedIn: MenuPopupController?
 
     /// Records the lines drawn, `firstLines` naming each row's first, by
-    /// ordinal, for the titles a typed character finds rows by.
-    func noteTitles(lines: [String], firstLines: [Int: Int]) {
-        titleLines = (lines, firstLines)
+    /// ordinal, for the titles a typed character finds rows by. `cells` gives
+    /// the columns of each row drawn as a cell of a shared line, by ordinal.
+    func noteTitles(lines: [String], firstLines: [Int: Int], cells: [Int: (x: Int, width: Int)]) {
+        titleLines = (lines, firstLines, cells)
         madeTitles = nil
     }
 
