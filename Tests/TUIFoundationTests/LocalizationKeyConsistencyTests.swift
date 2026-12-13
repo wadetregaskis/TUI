@@ -408,17 +408,23 @@ final class LocalizationKeyConsistencyTests {
     func allEnumKeysCovered() {
         // button + label + error + placeholder + menu + dialog + validation
         //   + statusbar + appearance + time span + key names + file panels + control styles
-        let expectedKeyCount =
-            27 + LocalizationKey.Label.allCases.count + 11 + 6 + LocalizationKey.Menu.allCases.count + 13 + 4
-            + LocalizationKey.StatusBar.allCases.count + 8 + LocalizationKey.TimeSpan.allCases.count
-            + LocalizationKey.KeyName.allCases.count + LocalizationKey.FilePanel.allCases.count
-            + LocalizationKey.Document.allCases.count
-            + LocalizationKey.ControlStyle.allCases.count + LocalizationKey.NoTerminal.allCases.count
-            + LocalizationKey.ImagePlaceholder.allCases.count
-            + LocalizationKey.UndoTitle.allCases.count
-            + LocalizationKey.ColorPicker.allCases.count
-            + LocalizationKey.CurveEditor.allCases.count
-            + LocalizationKey.ScrollIndicator.allCases.count
+        //
+        // A typed array summed, not one long `+` chain: Swift 6.4 took 43 s to
+        // type-check the chain of 20 mixed literal and `.count` terms, the
+        // longest expression in this target by far.
+        let keyCounts: [Int] = [
+            27, LocalizationKey.Label.allCases.count, 11, 6, LocalizationKey.Menu.allCases.count, 13, 4,
+            LocalizationKey.StatusBar.allCases.count, 8, LocalizationKey.TimeSpan.allCases.count,
+            LocalizationKey.KeyName.allCases.count, LocalizationKey.FilePanel.allCases.count,
+            LocalizationKey.Document.allCases.count,
+            LocalizationKey.ControlStyle.allCases.count, LocalizationKey.NoTerminal.allCases.count,
+            LocalizationKey.ImagePlaceholder.allCases.count,
+            LocalizationKey.UndoTitle.allCases.count,
+            LocalizationKey.ColorPicker.allCases.count,
+            LocalizationKey.CurveEditor.allCases.count,
+            LocalizationKey.ScrollIndicator.allCases.count,
+        ]
+        let expectedKeyCount = keyCounts.reduce(0, +)
         #expect(
             englishTranslations.count == expectedKeyCount,
             "Expected \(expectedKeyCount) keys in translations, but got \(englishTranslations.count)"
