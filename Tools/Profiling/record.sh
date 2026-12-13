@@ -112,9 +112,12 @@ fi
 # a new `Context.environment` read there belongs on this list too), and the
 # few a process expects. PATH is the swift's own directory and the system's.
 # The same list as Tools/ParallelTest/parallel_test.py's BUILD_ENVIRONMENT,
-# which quick.py's and parallel_test.py's builds use: keep them in step.
+# which quick.py's and parallel_test.py's builds use: keep them in step. And,
+# as there, deterministic hashing, so the pair keeps one order even when a
+# build does re-plan (parallel_test.py's `build_environment` says when).
 SWIFT_PATH="$(command -v "$SWIFT")" || { echo "no $SWIFT on PATH" >&2; exit 1; }
-BUILD_ENV=(env -i "HOME=$HOME" "PATH=$(dirname "$SWIFT_PATH"):/usr/bin:/bin:/usr/sbin:/sbin")
+BUILD_ENV=(env -i "HOME=$HOME" "PATH=$(dirname "$SWIFT_PATH"):/usr/bin:/bin:/usr/sbin:/sbin"
+    SWIFT_DETERMINISTIC_HASHING=1)
 for name in TMPDIR USER LOGNAME DEVELOPER_DIR TOOLCHAINS SDKROOT TUI_BENCHMARKS \
     SWIFTLY_HOME_DIR SWIFTLY_BIN_DIR SWIFTLY_TOOLCHAINS_DIR; do
     if [ -n "${!name:-}" ]; then BUILD_ENV+=("$name=${!name}"); fi

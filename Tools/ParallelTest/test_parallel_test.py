@@ -559,7 +559,7 @@ class TestBuildEnvironment(unittest.TestCase):
     def test_keeps_what_picks_the_toolchain_and_graph_and_nothing_else(self):
         self.assertEqual(pt.build_environment(["swift"], self.CALLER, windows=False, which=self.which),
                          {"HOME": "/home/u", "DEVELOPER_DIR": "/X", "TUI_BENCHMARKS": "1",
-                          "PATH": "/opt/s/bin:" + pt.SYSTEM_PATH})
+                          "SWIFT_DETERMINISTIC_HASHING": "1", "PATH": "/opt/s/bin:" + pt.SYSTEM_PATH})
 
     def test_two_callers_that_differ_only_in_other_variables_build_alike(self):
         # The point: a changed variable no longer re-plans the build.
@@ -573,7 +573,7 @@ class TestBuildEnvironment(unittest.TestCase):
                                    which=self.which)
         self.assertEqual(env["PATH"], "/usr/bin:" + pt.SYSTEM_PATH)
         self.assertEqual(pt.build_environment(["nope"], {}, windows=False, which=self.which),
-                         {"PATH": pt.SYSTEM_PATH})
+                         {"SWIFT_DETERMINISTIC_HASHING": "1", "PATH": pt.SYSTEM_PATH})
 
     def test_windows_keeps_the_callers(self):
         self.assertEqual(pt.build_environment(["swift"], self.CALLER, windows=True, which=self.which), self.CALLER)

@@ -557,11 +557,21 @@ def build_environment(swift, environ=None, windows=None, which=shutil.which):
     swift's own directory and the system's. The tests still run in the
     caller's environment. Windows keeps the caller's: its toolchains need more
     of it (SDKROOT, Path's DLL directories), and it is not measured there.
+
+    A fixed environment still re-plans now and then: the second build into a
+    new build directory does, and so does the first after a build from another
+    tool. So SwiftPM also hashes deterministically
+    (`SWIFT_DETERMINISTIC_HASHING`): its Sets then iterate in one order in
+    every process, the defines keep their order, and a re-plan recompiles
+    nothing (measured: 8 forced re-plans in a row, about 9 s each, none
+    compiling). The variable reaches the compilers too, which are mostly C++;
+    a clean build with it has not been timed.
     """
     environ = os.environ if environ is None else environ
     if WINDOWS if windows is None else windows:
         return dict(environ)
     env = {name: environ[name] for name in BUILD_ENVIRONMENT if environ.get(name)}
+    env["SWIFT_DETERMINISTIC_HASHING"] = "1"
     found = which(swift[0], path=environ.get("PATH", os.defpath))
     env["PATH"] = os.path.dirname(found) + ":" + SYSTEM_PATH if found else SYSTEM_PATH
     return env
