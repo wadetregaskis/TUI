@@ -13,50 +13,37 @@ import TUIFoundation
 
 // MARK: - Phase
 
-/// The phases that a view transitions between when it scrolls among other
-/// views.
+/// Where a view is, for a scroll transition: off one end of the scroll view,
+/// in sight, or off the other end.
 ///
-/// When a view with a scroll transition modifier applied is approaching the
-/// visible region of the containing scroll view, the effect will first be
-/// applied with the `topLeading` or `bottomTrailing` phase (depending on which
-/// edge the view is approaching), then will be moved to the `identity` phase as
-/// the view moves into the visible area. The timing and behavior that
-/// determines when a view is visible within the container is controlled by the
-/// configuration that is provided to the `scrollTransition` modifier.
+/// A view outside the visible rows (or columns) is in `topLeading` or
+/// `bottomTrailing`, after the end it is past, and moves to `identity` as it
+/// scrolls into sight. When it counts as in sight, and whether the effect
+/// glides there or follows the scrolling, is up to the configuration given to
+/// `scrollTransition`.
 ///
-/// In the `identity` phase, scroll transitions should generally not make any
-/// visual change to the view they are applied to, since the transition's view
-/// modifications in the `identity` phase will be applied to the view as long
-/// as it is visible. In the `topLeading` and `bottomTrailing` phases,
-/// transitions should apply a change that will be animated to create the
-/// transition.
+/// Keep `identity` plain: whatever the effect does there stays on the view the
+/// whole time it is in sight. Put the change in the other two phases.
 @frozen
 public enum ScrollTransitionPhase: Hashable, Sendable {
-    /// The scroll transition is being applied to a view that is about to move
-    /// into the visible area at the top edge of a vertical scroll view, or the
-    /// leading edge of a horizontal scroll view.
+    /// The view is above the visible rows of a vertical scroll view, or
+    /// before the visible columns of a horizontal one.
     case topLeading
 
-    /// The scroll transition is being applied to a view that is in the visible
-    /// area.
+    /// The view is in sight.
     ///
-    /// In this phase, a transition should show its steady state appearance,
-    /// which will generally not make any visual change to the view.
+    /// Draw it as it looks at rest, which is usually just as it is.
     case identity
 
-    /// The scroll transition is being applied to a view that is about to move
-    /// into the visible area at the bottom edge of a vertical scroll view, or
-    /// the trailing edge of a horizontal scroll view.
+    /// The view is below the visible rows of a vertical scroll view, or past
+    /// the visible columns of a horizontal one.
     case bottomTrailing
 
     /// Whether this is the `identity` phase.
     public var isIdentity: Bool { self == .identity }
 
-    /// A phase-derived value that can be used to scale or otherwise modify
-    /// effects.
-    ///
-    /// Returns -1.0 when in the topLeading phase, zero when in the identity
-    /// phase, and 1.0 when in the bottomTrailing phase.
+    /// The phase as a number, for scaling an effect by: `-1` for
+    /// `topLeading`, `0` for `identity` and `1` for `bottomTrailing`.
     public var value: Double {
         switch self {
         case .topLeading: -1
@@ -68,9 +55,8 @@ public enum ScrollTransitionPhase: Hashable, Sendable {
 
 // MARK: - Configuration
 
-/// The configuration of a scroll transition that controls how a transition is
-/// applied as a view is scrolled through the visible region of a containing
-/// scroll view or other container.
+/// When a scroll transition's effect changes as its view scrolls into and out
+/// of sight, and whether it follows the scrolling or glides on its own.
 ///
 /// Distances are cells, where SwiftUI's are points: a view's progress into
 /// the viewport is measured in whole rows (or columns), so an interactive
@@ -98,76 +84,66 @@ public struct ScrollTransitionConfiguration: Sendable {
     /// The animation the effect is moved with, if any.
     var transitionAnimation: Animation?
 
-    /// Creates a new configuration that discretely animates the transition
-    /// when the view becomes visible.
+    /// Switches the effect, with the default animation, once the view is far
+    /// enough into sight.
     public static let animated = Self.animated()
 
-    /// Creates a new configuration that discretely animates the transition
-    /// when the view becomes visible.
+    /// Switches the effect, with `animation`, once the view is far enough
+    /// into sight.
     ///
-    /// Unlike the interactive configuration, the transition isn't interpolated
-    /// as the scroll view is scrolled. Instead, the transition phase only
-    /// changes once the threshold has been reached, at which time the given
-    /// animation is used to animate to the new phase.
+    /// The effect doesn't follow the scrolling row by row, as an interactive
+    /// configuration's does. The phase stays put until the view crosses the
+    /// threshold, then changes all at once, and `animation` carries the effect
+    /// to it.
     ///
     /// The threshold is half the view, `.visible(0.5)`, until
     /// ``threshold(_:)`` sets another: SwiftUI's animated configurations start
     /// there, where its interactive ones start at `.visible`.
     ///
-    /// - Parameter animation: The animation to use when transitioning between
-    ///   states.
-    /// - Returns: A configuration that discretely animates between transition
-    ///   phases.
+    /// - Parameter animation: How the effect moves to its new phase.
+    /// - Returns: A configuration that switches phase at the threshold.
     public static func animated(_ animation: Animation = .default) -> Self {
         Self(kind: .animated, visibleThreshold: .visible(0.5), transitionAnimation: animation)
     }
 
-    /// Creates a new configuration that interactively interpolates the
-    /// transition's effect as the view is scrolled into the visible region of
-    /// the container.
+    /// Follows the scrolling: the effect eases from one phase to the next as
+    /// the view scrolls into sight.
     public static let interactive = Self.interactive()
 
-    /// Creates a new configuration that interactively interpolates the
-    /// transition's effect as the view is scrolled into the visible region of
-    /// the container.
+    /// Follows the scrolling, paced by `timingCurve`: the effect moves from
+    /// one phase to the next as the view scrolls into sight.
     ///
-    /// - Parameter timingCurve: The curve that adjusts the pace at which the
-    ///   effect is interpolated between phases of the transition. The curve is
-    ///   applied 'forward' while the view is appearing, meaning that time zero
-    ///   corresponds to the view being just hidden, and time 1.0 corresponds to
-    ///   the point at which the view reaches the configuration threshold.
-    /// - Returns: A configuration that interactively interpolates between
-    ///   transition phases based on the current scroll position.
+    /// - Parameter timingCurve: How the effect's progress relates to the
+    ///   view's. The curve's `0` is the view just out of sight and its `1` the
+    ///   view at the threshold; scrolling back out runs it the other way.
+    /// - Returns: A configuration that tracks the scroll position.
     public static func interactive(timingCurve: UnitCurve = .easeInOut) -> Self {
         Self(kind: .interactive(timingCurve))
     }
 
-    /// Creates a new configuration that does not change the appearance of the
-    /// view.
+    /// Leaves the view as it is: the effect stays at `identity` wherever the
+    /// view is.
     public static let identity = Self(kind: .identity)
 
-    /// Sets the animation with which the transition will be applied.
+    /// Moves the effect with `animation`.
     ///
-    /// If the transition is interactive, the given animation will be used to
-    /// animate the effect toward the current interpolated value, causing the
-    /// effect to lag behind the current scroll position.
+    /// On an interactive configuration, the effect glides after the scroll
+    /// position with `animation` rather than keeping pace, so it trails a
+    /// little behind.
     ///
-    /// - Parameter animation: An animation that will be used to apply the
-    ///   transition to the view.
-    /// - Returns: A copy of this configuration with the animation set to the
-    ///   given value.
+    /// - Parameter animation: How the effect moves.
+    /// - Returns: This configuration, with `animation` in place of its own.
     public func animation(_ animation: Animation) -> Self {
         var copy = self
         copy.transitionAnimation = animation
         return copy
     }
 
-    /// Sets the threshold at which the view will be considered fully visible.
+    /// Changes how far into sight the view must be to count as wholly in
+    /// sight.
     ///
-    /// - Parameter threshold: The threshold specifying how much of the view
-    ///   must intersect with the container before it is treated as visible.
-    /// - Returns: A copy of this configuration with the threshold set to the
-    ///   given value.
+    /// - Parameter threshold: The point the view must reach.
+    /// - Returns: This configuration, with `threshold` in place of its own.
     public func threshold(_ threshold: Threshold) -> Self {
         var copy = self
         copy.visibleThreshold = threshold
@@ -178,8 +154,8 @@ public struct ScrollTransitionConfiguration: Sendable {
 // MARK: - Threshold
 
 extension ScrollTransitionConfiguration {
-    /// Describes a specific point in the progression of a target view within a
-    /// container from hidden (fully outside the container) to visible.
+    /// A point on a view's way into a scroll view, from just out of sight to
+    /// wholly in it.
     public struct Threshold: Sendable {
         /// The point, as data.
         indirect enum Point: Sendable {
@@ -195,19 +171,19 @@ extension ScrollTransitionConfiguration {
 
         let point: Point
 
-        /// The target view is fully visible within the container.
+        /// The whole view is in sight.
         public static let visible = Self(point: .visible(1))
 
-        /// The target view is fully hidden, just outside the container.
+        /// The view is just out of sight, touching the scroll view's edge.
         public static let hidden = Self(point: .visible(0))
 
-        /// The target view is centered within the container.
+        /// The view is in the middle of the scroll view.
         public static var centered: Self { Self(point: .centered) }
 
-        /// The target view is visible by the given amount, where zero is fully
-        /// hidden, and one is fully visible.
+        /// The given share of the view is in sight: `0` none of it, `1` all of
+        /// it.
         ///
-        /// Values less than zero or greater than one are clamped.
+        /// An `amount` below `0` counts as `0`, and one above `1` as `1`.
         ///
         /// - Parameter amount: How much of the view is inside the container.
         /// - Returns: The threshold.
@@ -215,9 +191,9 @@ extension ScrollTransitionConfiguration {
             Self(point: .visible(min(1, max(0, amount))))
         }
 
-        /// Returns a threshold that is met when the target view is closer to
-        /// the center of the container by `distance`, in cells. Use negative
-        /// values to move the threshold away from the center.
+        /// This threshold, moved `distance` cells further in towards the
+        /// middle of the scroll view. A negative `distance` moves it back out
+        /// towards the edge.
         ///
         /// - Parameter distance: How much closer to the centre, in cells.
         /// - Returns: The threshold.
@@ -225,16 +201,13 @@ extension ScrollTransitionConfiguration {
             Self(point: .inset(point, distance))
         }
 
-        /// Creates a new threshold that combines this threshold value with
-        /// another threshold, interpolated by the given amount.
+        /// A threshold part of the way from this one to `other`.
         ///
         /// - Parameters:
-        ///   - other: The second threshold value.
-        ///   - amount: The ratio with which this threshold is combined with the
-        ///     given threshold, where zero is equal to this threshold, 1.0 is
-        ///     equal to `other`, and values in between combine the two
-        ///     thresholds.
-        /// - Returns: The combined threshold.
+        ///   - other: The threshold to head towards.
+        ///   - amount: How far to go: `0` is this threshold, `1` is `other`,
+        ///     and `0.5` halfway between.
+        /// - Returns: The threshold that far along.
         public func interpolated(towards other: Self, amount: Double) -> Self {
             Self(point: .interpolated(point, other.point, amount))
         }

@@ -13,9 +13,8 @@ import TUIView
 
 extension View {
     // Placement predicted then checked: design study A2, the owner's answer 5.
-    /// Applies the given transition, animating between the phases of the
-    /// transition as this view appears and disappears within the visible
-    /// region of the containing scroll view.
+    /// Changes how this view looks as it scrolls into and out of sight, by
+    /// how much of it the scroll view shows.
     ///
     /// ```swift
     /// ScrollView {
@@ -39,17 +38,16 @@ extension View {
     /// rotation, blur) are not offered; see ``VisualEffect``.
     ///
     /// - Parameters:
-    ///   - configuration: The configuration controlling how the transition
-    ///     will be applied. The configuration will be applied both while the
-    ///     view is coming into view and while it is disappearing (the
-    ///     transition is symmetrical).
-    ///   - axis: The axis of the containing scroll view over which the
-    ///     transition will be applied. The default value of `nil` uses the
-    ///     axis of the innermost containing scroll view, or `.vertical` if the
-    ///     innermost scroll view is scrollable along both axes.
-    ///   - transition: A closure that applies visual effects as a function of
-    ///     the provided phase.
-    /// - Returns: A view with the transition applied.
+    ///   - configuration: When and how the effect changes. The same one is used
+    ///     at both edges of the scroll view, as the view arrives and as it
+    ///     leaves.
+    ///   - axis: Which way of scrolling the effect follows. With `nil`, the
+    ///     way the nearest enclosing scroll view scrolls, or `.vertical` when
+    ///     it scrolls both ways.
+    ///   - transition: Given a stand-in for this view and its phase, returns
+    ///     the effects to draw it with there.
+    /// - Returns: This view, drawn with the effects its place in the scroll
+    ///   view calls for.
     nonisolated public func scrollTransition<Effect: VisualEffect>(
         _ configuration: ScrollTransitionConfiguration = .interactive, axis: Axis? = nil,
         transition: @escaping @MainActor (EmptyVisualEffect, ScrollTransitionPhase) -> Effect
@@ -59,24 +57,23 @@ extension View {
             transition: transition)
     }
 
-    /// Applies the given transition, animating between the phases of the
-    /// transition as this view appears and disappears within the visible
-    /// region of the containing scroll view.
+    /// Changes how this view looks as it scrolls into and out of sight, with
+    /// a different configuration at each end of the scroll view.
     ///
     /// - Parameters:
-    ///   - topLeading: The configuration that drives the transition when the
-    ///     view is about to appear at the top edge of a vertical scroll view,
-    ///     or the leading edge of a horizontal scroll view.
-    ///   - bottomTrailing: The configuration that drives the transition when
-    ///     the view is about to appear at the bottom edge of a vertical scroll
-    ///     view, or the trailing edge of a horizontal scroll view.
-    ///   - axis: The axis of the containing scroll view over which the
-    ///     transition will be applied. The default value of `nil` uses the
-    ///     axis of the innermost containing scroll view, or `.vertical` if the
-    ///     innermost scroll view is scrollable along both axes.
-    ///   - transition: A closure that applies visual effects as a function of
-    ///     the provided phase.
-    /// - Returns: A view with the transition applied.
+    ///   - topLeading: When and how the effect changes while the view is at
+    ///     the top of a vertical scroll view, or the leading side of a
+    ///     horizontal one.
+    ///   - bottomTrailing: When and how the effect changes while the view is
+    ///     at the bottom of a vertical scroll view, or the trailing side of a
+    ///     horizontal one.
+    ///   - axis: Which way of scrolling the effect follows. With `nil`, the
+    ///     way the nearest enclosing scroll view scrolls, or `.vertical` when
+    ///     it scrolls both ways.
+    ///   - transition: Given a stand-in for this view and its phase, returns
+    ///     the effects to draw it with there.
+    /// - Returns: This view, drawn with the effects its place in the scroll
+    ///   view calls for.
     nonisolated public func scrollTransition<Effect: VisualEffect>(
         topLeading: ScrollTransitionConfiguration, bottomTrailing: ScrollTransitionConfiguration,
         axis: Axis? = nil,

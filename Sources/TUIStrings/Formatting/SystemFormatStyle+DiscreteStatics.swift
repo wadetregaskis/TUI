@@ -53,15 +53,15 @@ import Foundation
 // SwiftUICore and nothing collides.
 
 extension DiscreteFormatStyle where Self == SystemFormatStyle.Timer {
-    /// Create a timer format style that counts down in the given interval.
+    /// Makes a style that shows the time left in `interval`.
     ///
     /// The same as `FormatStyle`'s `.timer(countingDownIn:…)`; see this file
     /// for why it is declared twice.
     ///
     /// - Parameters:
-    ///   - interval: The interval during which the timer counts down.
+    ///   - interval: The span the timer counts down across.
     ///   - showsHours: Whether the hours are a field of their own from an hour.
-    ///   - maxFieldCount: The number of fields that can be shown at once.
+    ///   - maxFieldCount: The most fields shown together.
     ///   - maxPrecision: The precision the input is formatted at.
     public static func timer(
         countingDownIn interval: Range<Date>, showsHours: Bool = true, maxFieldCount: Int = 3,
@@ -71,14 +71,14 @@ extension DiscreteFormatStyle where Self == SystemFormatStyle.Timer {
             countingDownIn: interval, showsHours: showsHours, maxFieldCount: maxFieldCount, maxPrecision: maxPrecision)
     }
 
-    /// Create a timer format style that counts up in the given interval.
+    /// Makes a style that shows the time gone in `interval`.
     ///
     /// The same as `FormatStyle`'s `.timer(countingUpIn:…)`.
     ///
     /// - Parameters:
-    ///   - interval: The interval during which the timer counts up.
+    ///   - interval: The span the timer counts up across.
     ///   - showsHours: Whether the hours are a field of their own from an hour.
-    ///   - maxFieldCount: The number of fields that can be shown at once.
+    ///   - maxFieldCount: The most fields shown together.
     ///   - maxPrecision: The precision the input is formatted at.
     public static func timer(
         countingUpIn interval: Range<Date>, showsHours: Bool = true, maxFieldCount: Int = 3,
@@ -90,14 +90,14 @@ extension DiscreteFormatStyle where Self == SystemFormatStyle.Timer {
 }
 
 extension DiscreteFormatStyle where Self == SystemFormatStyle.Stopwatch {
-    /// Create a stopwatch format style.
+    /// Makes a style that shows the time since `startDate`.
     ///
     /// The same as `FormatStyle`'s `.stopwatch(startingAt:…)`.
     ///
     /// - Parameters:
-    ///   - startDate: The date at which the stopwatch starts counting.
+    ///   - startDate: When the stopwatch reads zero.
     ///   - showsHours: Whether the hours are a field of their own from an hour.
-    ///   - maxFieldCount: The number of fields that can be shown at once.
+    ///   - maxFieldCount: The most fields shown together.
     ///   - maxPrecision: The precision the input is formatted at.
     public static func stopwatch(
         startingAt startDate: Date, showsHours: Bool = true, maxFieldCount: Int = 4,
@@ -109,14 +109,14 @@ extension DiscreteFormatStyle where Self == SystemFormatStyle.Stopwatch {
 }
 
 extension DiscreteFormatStyle where Self == SystemFormatStyle.DateOffset {
-    /// Create a format style to display the offset to a certain date.
+    /// Makes a style that shows how far a date is from `anchor`.
     ///
     /// The same as `FormatStyle`'s `.offset(to:…)`.
     ///
     /// - Parameters:
-    ///   - anchor: The date the offset is measured to from the format input.
+    ///   - anchor: The date each formatted date is measured from.
     ///   - allowedFields: The units of time that may be used.
-    ///   - maxFieldCount: The number of fields that can be shown at once.
+    ///   - maxFieldCount: The most fields shown together.
     ///   - sign: Whether the offset is signed.
     public static func offset(
         to anchor: Date,
@@ -128,12 +128,12 @@ extension DiscreteFormatStyle where Self == SystemFormatStyle.DateOffset {
 }
 
 extension DiscreteFormatStyle where Self == SystemFormatStyle.DateReference {
-    /// Create a format style to refer to a date in the most natural way.
+    /// Makes a style that refers to `date` the way a person would.
     ///
     /// The same as `FormatStyle`'s `.reference(to:…)`.
     ///
     /// - Parameters:
-    ///   - date: The date this format references.
+    ///   - date: The date to refer to.
     ///   - allowedFields: The units of time that may be used.
     ///   - maxFieldCount: The number of fields shown at once in the absolute
     ///     form.

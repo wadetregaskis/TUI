@@ -93,8 +93,9 @@ import TUIFoundation
     // MARK: - The modifiers
 
     extension View {
-        /// Returns a new view with a symbol effect added to it — mirrors
-        /// SwiftUI's `symbolEffect(_:options:isActive:)`.
+        /// Runs `effect` on the SF Symbols images in this view for as long as
+        /// `isActive` is `true` — mirrors SwiftUI's
+        /// `symbolEffect(_:options:isActive:)`.
         ///
         /// ```swift
         /// VStack {
@@ -128,13 +129,12 @@ import TUIFoundation
         /// ``SFSymbol``), and so does its effect.
         ///
         /// - Parameters:
-        ///   - effect: A symbol effect to add to the view. Existing effects
-        ///     added by ancestors of the view are preserved, but may be
-        ///     overridden by the new effect. Added effects will be applied to
-        ///     the `Image` views contained by the child view.
-        ///   - options: The options for the effect.
-        ///   - isActive: whether the effect is active or inactive.
-        /// - Returns: a copy of the view with a symbol effect added.
+        ///   - effect: The effect to run on every `Image` inside this view.
+        ///     Effects set further out still apply, though this one can take
+        ///     the place of one of them.
+        ///   - options: How fast the effect runs, and how often it repeats.
+        ///   - isActive: Whether the effect is running.
+        /// - Returns: This view, with its symbols running the effect.
         nonisolated public func symbolEffect<T: IndefiniteSymbolEffect & SymbolEffect>(
             _ effect: T, options: SymbolEffectOptions = .default, isActive: Bool = true
         ) -> some View {
@@ -153,8 +153,9 @@ import TUIFoundation
                 watches: change != nil)
         }
 
-        /// Returns a new view with a symbol effect added to it — mirrors
-        /// SwiftUI's `symbolEffect(_:options:value:)`.
+        /// Plays `effect` once on the SF Symbols images in this view each time
+        /// `value` changes — mirrors SwiftUI's
+        /// `symbolEffect(_:options:value:)`.
         ///
         /// The effect plays each time `value` changes: a pulse or a breathe
         /// breathes once (or as many times as the options' repeat count says),
@@ -162,11 +163,10 @@ import TUIFoundation
         /// all — are not drawn; see ``View/symbolEffect(_:options:isActive:)``.
         ///
         /// - Parameters:
-        ///   - effect: A symbol effect to add to the view.
-        ///   - options: The options for the effect.
-        ///   - value: the value to monitor for changes, the animation is
-        ///     triggered each time the value changes.
-        /// - Returns: a copy of the view with a symbol effect added.
+        ///   - effect: The effect to play on every `Image` inside this view.
+        ///   - options: How fast the effect plays, and how many times.
+        ///   - value: The value to watch: each change plays the effect.
+        /// - Returns: This view, with its symbols playing the effect.
         nonisolated public func symbolEffect<T: DiscreteSymbolEffect & SymbolEffect, U: Equatable>(
             _ effect: T, options: SymbolEffectOptions = .default, value: U
         ) -> some View {
@@ -176,14 +176,13 @@ import TUIFoundation
                 cycles: options.tuikitRepeatCount, value: value)
         }
 
-        /// Returns a new view with its inherited symbol image effects either
-        /// removed or left unchanged — mirrors SwiftUI's
-        /// `symbolEffectsRemoved(_:)`.
+        /// Stops the symbol effects set further out from reaching the images
+        /// in this view — mirrors SwiftUI's `symbolEffectsRemoved(_:)`.
         ///
-        /// - Parameter isEnabled: Whether to remove inherited symbol effects
-        ///   or not.
-        /// - Returns: a copy of the view with its symbol effects either
-        ///   removed or left unchanged.
+        /// - Parameter isEnabled: Whether to stop them; `false` lets them
+        ///   through.
+        /// - Returns: This view, shielded from outer symbol effects, or as it
+        ///   was.
         nonisolated public func symbolEffectsRemoved(_ isEnabled: Bool = true) -> some View {
             transformEnvironment(\.symbolGlyphEffect) { inherited in
                 if isEnabled { inherited = nil }

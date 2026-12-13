@@ -37,15 +37,14 @@ extension SystemFormatStyle {
         let maxPrecision: Duration
         var locale: Locale = .autoupdatingCurrent
 
-        /// Create a timer format style that counts down from the given
-        /// interval.
+        /// Makes a style that shows the time left in `interval`.
         ///
         /// - Parameters:
-        ///   - interval: The interval during which the timer counts down.
+        ///   - interval: The span the timer counts down across.
         ///   - showsHours: If true, the timer shows the hours as a separate
         ///     element once the duration is at least one hour. If false, the
         ///     minutes run past sixty.
-        ///   - maxFieldCount: The number of fields that can be shown at once:
+        ///   - maxFieldCount: The most fields shown together:
         ///     1 hour, 34 minutes is `1:34:00` by default and `1 hour,
         ///     34 minutes` with two.
         ///   - maxPrecision: The precision the input is formatted at. Seconds by
@@ -62,14 +61,14 @@ extension SystemFormatStyle {
             self.maxPrecision = maxPrecision
         }
 
-        /// Create a timer format style that counts up to the given interval.
+        /// Makes a style that shows the time gone in `interval`.
         ///
         /// - Parameters:
-        ///   - interval: The interval during which the timer counts up.
+        ///   - interval: The span the timer counts up across.
         ///   - showsHours: If true, the timer shows the hours as a separate
         ///     element once the duration is at least one hour. If false, the
         ///     minutes run past sixty.
-        ///   - maxFieldCount: The number of fields that can be shown at once.
+        ///   - maxFieldCount: The most fields shown together.
         ///   - maxPrecision: The precision the input is formatted at.
         public init(
             countingUpIn interval: Range<Date>, showsHours: Bool = true, maxFieldCount: Int = 3,
@@ -142,7 +141,7 @@ extension SystemFormatStyle {
 }
 
 extension FormatStyle where Self == SystemFormatStyle.Timer {
-    /// Create a timer format style that counts down in the given interval —
+    /// Makes a style that shows the time left in `interval` —
     /// mirrors SwiftUI's `.timer(countingDownIn:…)`.
     ///
     /// ```swift
@@ -152,9 +151,9 @@ extension FormatStyle where Self == SystemFormatStyle.Timer {
     /// See ``SystemFormatStyle/Timer`` for the readings.
     ///
     /// - Parameters:
-    ///   - interval: The interval during which the timer counts down.
+    ///   - interval: The span the timer counts down across.
     ///   - showsHours: Whether the hours are a field of their own from an hour.
-    ///   - maxFieldCount: The number of fields that can be shown at once.
+    ///   - maxFieldCount: The most fields shown together.
     ///   - maxPrecision: The precision the input is formatted at.
     public static func timer(
         countingDownIn interval: Range<Date>, showsHours: Bool = true, maxFieldCount: Int = 3,
@@ -164,13 +163,13 @@ extension FormatStyle where Self == SystemFormatStyle.Timer {
             countingDownIn: interval, showsHours: showsHours, maxFieldCount: maxFieldCount, maxPrecision: maxPrecision)
     }
 
-    /// Create a timer format style that counts up in the given interval —
+    /// Makes a style that shows the time gone in `interval` —
     /// mirrors SwiftUI's `.timer(countingUpIn:…)`.
     ///
     /// - Parameters:
-    ///   - interval: The interval during which the timer counts up.
+    ///   - interval: The span the timer counts up across.
     ///   - showsHours: Whether the hours are a field of their own from an hour.
-    ///   - maxFieldCount: The number of fields that can be shown at once.
+    ///   - maxFieldCount: The most fields shown together.
     ///   - maxPrecision: The precision the input is formatted at.
     public static func timer(
         countingUpIn interval: Range<Date>, showsHours: Bool = true, maxFieldCount: Int = 3,

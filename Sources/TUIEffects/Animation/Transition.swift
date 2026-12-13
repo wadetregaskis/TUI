@@ -8,8 +8,8 @@ import TUICore
 import TUIFoundation
 import TUIView
 
-/// A description of view changes to apply when a view is added to and removed
-/// from the view hierarchy.
+/// How a view looks on its way onto the screen and on its way off it, which
+/// the change in between animates.
 ///
 /// A transition is made by applying modifiers to the `content` it is handed.
 /// For a symmetric transition, read the phase's `isIdentity`; for an
@@ -71,22 +71,22 @@ import TUIView
 /// what ``AnyTransition``'s effects always have.
 @MainActor @preconcurrency
 public protocol Transition {
-    /// The type of view representing the body.
+    /// The type of view this transition draws its view as.
     associatedtype Body: View
 
-    /// Gets the current body of the caller.
+    /// Draws the view at `phase`.
     ///
-    /// `content` is a proxy for the view that will have the modifier
-    /// represented by `Self` applied to it.
+    /// `content` stands in for the view coming or going; apply modifiers to it
+    /// and return the result.
     @ViewBuilder
     func body(content: Content, phase: TransitionPhase) -> Body
 
-    /// Returns the properties this transition type has.
+    /// What this kind of transition does, such as whether it moves the view.
     ///
     /// Defaults to `TransitionProperties()`.
     static var properties: TransitionProperties { get }
 
-    /// The content view type passed to ``body(content:phase:)``.
+    /// The type of the stand-in view ``body(content:phase:)`` is handed.
     typealias Content = PlaceholderContentView<Self>
 
     /// This transition as an ``AnyTransition``. Not to be implemented by hand:
@@ -135,54 +135,48 @@ extension Transition {
 
 // MARK: - Phases and properties
 
-/// An indication of which the current stage of a transition.
+/// Where a transition has got to: before the view arrives, while it is shown,
+/// or after it leaves.
 ///
-/// When a view is appearing with a transition, the transition is first shown
-/// with the ``willAppear`` phase, then immediately moved to the ``identity``
-/// phase. When a view is being removed, its transition is changed from the
-/// `identity` phase to the ``didDisappear`` phase. If a view is removed while
-/// it is still transitioning in, its phase changes to `didDisappear` from
-/// wherever it had got to.
+/// An arriving view is drawn at ``willAppear`` and at once animates to
+/// ``identity``. A leaving view animates from `identity` to ``didDisappear``.
+/// A view taken away before it has finished arriving animates to
+/// `didDisappear` from wherever it was.
 ///
-/// In the `identity` phase a transition should generally make no visual change
-/// to the view, since what it does there is applied for as long as the view is
-/// visible. In the other two, it should apply a change that will be animated
-/// to create the transition; if no animatable change is applied, the
-/// transition is a no-op.
+/// Keep `identity` plain: whatever a transition does there stays on the view
+/// for as long as it is on screen. The other two phases are where the effect
+/// goes, and only an animatable change shows; a transition that changes
+/// nothing animatable there does nothing.
 @frozen
 public enum TransitionPhase: Hashable, Sendable {
-    /// The transition is being applied to a view that is about to be inserted
-    /// into the view hierarchy.
+    /// The view is about to arrive.
     ///
-    /// In this phase, a transition should show the appearance that will be
-    /// animated from to make the appearance transition.
+    /// Draw it as it should look at the very start of its entrance: the
+    /// animation runs from here to `identity`.
     case willAppear
 
-    /// The transition is being applied to a view that is in the view
-    /// hierarchy.
+    /// The view is on screen.
     ///
-    /// In this phase, a transition should show its steady state appearance,
-    /// which will generally not make any visual change to the view.
+    /// Draw it as it looks at rest, which is usually just as it is.
     case identity
 
-    /// The transition is being applied to a view that has been requested to be
-    /// removed from the view hierarchy.
+    /// The view is leaving.
     ///
-    /// In this phase, a transition should show the appearance that will be
-    /// animated to make the disappearance transition.
+    /// Draw it as it should look at the very end of its exit: the animation
+    /// runs from `identity` to here.
     case didDisappear
 
-    /// A Boolean that indicates whether the transition should have an identity
-    /// effect, i.e. not change the appearance of its view.
+    /// Whether the view is at rest, where a transition usually leaves it
+    /// alone.
     ///
-    /// This is true in the `identity` phase.
+    /// `true` only in the `identity` phase.
     public var isIdentity: Bool { self == .identity }
 
-    /// A value that can be used to multiply effects that are applied
-    /// differently depending on the phase.
+    /// The phase as a number, for scaling an effect by: `-1` before the view
+    /// arrives, `0` at rest and `1` as it leaves.
     ///
-    /// Zero when in the `identity` case, -1.0 for `willAppear`, and 1.0 for
-    /// `didDisappear`.
+    /// Multiply an offset by it, say, and the view comes in from one side and
+    /// leaves by the other.
     public var value: Double {
         switch self {
         case .willAppear: -1
@@ -194,10 +188,10 @@ public enum TransitionPhase: Hashable, Sendable {
 
 /// The properties a ``Transition`` can have.
 ///
-/// A transition's properties are high-level information about it, which can
-/// decide how it interacts with other features.
+/// They say, in broad terms, what the transition does, so that settings such
+/// as reduced motion can stand in a gentler one.
 public struct TransitionProperties: Sendable, Equatable {
-    /// Whether the transition includes motion.
+    /// Whether the transition moves the view about.
     ///
     /// When it does, the transition is replaced by `.opacity` wherever
     /// ``EnvironmentValues/accessibilityReduceMotion`` is `true` — as SwiftUI
@@ -208,7 +202,7 @@ public struct TransitionProperties: Sendable, Equatable {
     /// Defaults to `true`.
     public var hasMotion: Bool
 
-    /// Creates the properties of a transition.
+    /// Describes a transition, by whether it moves the view.
     public init(hasMotion: Bool = true) {
         self.hasMotion = hasMotion
     }

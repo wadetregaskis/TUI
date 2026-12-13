@@ -14,8 +14,8 @@ import TUIView
 
 // MARK: - Properties
 
-/// A set of view properties that may be synchronized between views using the
-/// `View.matchedGeometryEffect()` function.
+/// Which parts of a view's frame `View.matchedGeometryEffect()` makes the
+/// views of a group share: where it is, how big it is, or both.
 @frozen
 public struct MatchedGeometryProperties: OptionSet, Sendable {
     /// The raw bits.
@@ -27,13 +27,13 @@ public struct MatchedGeometryProperties: OptionSet, Sendable {
         self.rawValue = rawValue
     }
 
-    /// The view's position, in window coordinates.
+    /// Where the view is on the screen.
     public static let position = Self(rawValue: 1 << 0)
 
-    /// The view's size, in local coordinates.
+    /// How many columns and rows the view takes up.
     public static let size = Self(rawValue: 1 << 1)
 
-    /// Both the `position` and `size` properties.
+    /// The whole frame: `position` and `size` together.
     public static let frame: Self = [.position, .size]
 }
 
@@ -48,25 +48,20 @@ extension View {
     // Tools/SwiftUIProbes/Matched geometry/: mg1.out (siblings stay put),
     // mg2b.out (a fixed frame's placement), mg3.out (no scaling of a cell; a
     // removed view carried, A1, A2).
-    /// Defines a group of views with synchronized geometry using an
-    /// identifier and namespace that you provide.
+    /// Puts this view in a group, named by `id` within `namespace`, whose
+    /// members all take their frame from one of them.
     ///
-    /// This method sets the geometry of each view in the group from the
-    /// inserted view with `isSource = true` (known as the "source" view),
-    /// updating the values marked by `properties`.
+    /// The member marked `isSource` is the source; every other member is drawn
+    /// with the parts of the source's frame that `properties` names.
     ///
-    /// If inserting a view in the same transaction that another view with the
-    /// same key is removed, the system will interpolate their frame rectangles
-    /// in window space to make it appear that there is a single view moving
-    /// from its old position to its new position. The usual transition
-    /// mechanisms define how each of the two views is rendered during the
-    /// transition (e.g. fade in/out, scale, etc), the `matchedGeometryEffect()`
-    /// modifier only arranges for the geometry of the views to be linked, not
-    /// their rendering.
+    /// When one member goes and another with the same `id` arrives in the same
+    /// animated change, the newcomer starts out where the old one was and
+    /// moves to its own place, so the two read as one view travelling across
+    /// the screen. This modifier links only where the views are; how each is
+    /// drawn on the way, faded or not, is up to their transitions.
     ///
-    /// If the number of currently-inserted views in the group with
-    /// `isSource = true` is not exactly one results are undefined, due to it
-    /// not being clear which is the source view.
+    /// Give a group exactly one source at a time. With none, or more than one,
+    /// which frame the others follow is not defined.
     ///
     /// ```swift
     /// @Namespace private var chips
@@ -127,18 +122,16 @@ extension View {
     ///   reaches both as they move.
     ///
     /// - Parameters:
-    ///   - id: The identifier, often derived from the identifier of the data
-    ///     being displayed by the view.
-    ///   - namespace: The namespace in which defines the `id`. New namespaces
-    ///     are created by adding an `@Namespace` variable to a ``View`` type
-    ///     and reading its value in the view's body method.
-    ///   - properties: The properties to copy from the source view.
-    ///   - anchor: The relative location in the view used to produce its
-    ///     shared position value.
-    ///   - isSource: True if the view should be used as the source of geometry
-    ///     for other views in the group.
-    /// - Returns: A new view that defines an entry in the global database of
-    ///   views synchronizing their geometry.
+    ///   - id: The group's name; the `id` of the item the view shows is a
+    ///     good choice.
+    ///   - namespace: Where `id` is unique. Declare an `@Namespace` property
+    ///     on a ``View`` and pass its value from the view's body.
+    ///   - properties: Which parts of the source's frame this view takes.
+    ///   - anchor: The point in the view, as a fraction of its size, that
+    ///     stands for its position.
+    ///   - isSource: Whether the group's other views take their frame from
+    ///     this one.
+    /// - Returns: This view, as a member of the group.
     nonisolated public func matchedGeometryEffect<ID: Hashable>(
         id: ID, in namespace: Namespace.ID, properties: MatchedGeometryProperties = .frame,
         anchor: UnitPoint = .center, isSource: Bool = true

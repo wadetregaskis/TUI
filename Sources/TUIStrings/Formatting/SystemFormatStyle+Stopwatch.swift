@@ -36,14 +36,14 @@ extension SystemFormatStyle {
         let maxPrecision: Duration
         var locale: Locale = .autoupdatingCurrent
 
-        /// Create a stopwatch format style.
+        /// Makes a style that shows the time since `startDate`.
         ///
         /// - Parameters:
-        ///   - startDate: The date at which the stopwatch starts counting.
+        ///   - startDate: When the stopwatch reads zero.
         ///   - showsHours: If true, the stopwatch shows the hours as a separate
         ///     element once the duration is at least one hour. If false, the
         ///     minutes run past sixty.
-        ///   - maxFieldCount: The number of fields that can be shown at once,
+        ///   - maxFieldCount: The most fields shown together,
         ///     the fraction of a second among them: `01:02:05.25` takes four.
         ///   - maxPrecision: The precision the input is formatted at.
         ///     Hundredths by default; `.seconds(60)` shows only hours and
@@ -105,7 +105,7 @@ extension SystemFormatStyle {
 }
 
 extension FormatStyle where Self == SystemFormatStyle.Stopwatch {
-    /// Create a stopwatch format style — mirrors SwiftUI's
+    /// Makes a style that shows the time since `startDate` — mirrors SwiftUI's
     /// `.stopwatch(startingAt:…)`.
     ///
     /// ```swift
@@ -115,9 +115,9 @@ extension FormatStyle where Self == SystemFormatStyle.Stopwatch {
     /// See ``SystemFormatStyle/Stopwatch`` for the readings.
     ///
     /// - Parameters:
-    ///   - startDate: The date at which the stopwatch starts counting.
+    ///   - startDate: When the stopwatch reads zero.
     ///   - showsHours: Whether the hours are a field of their own from an hour.
-    ///   - maxFieldCount: The number of fields that can be shown at once.
+    ///   - maxFieldCount: The most fields shown together.
     ///   - maxPrecision: The precision the input is formatted at.
     public static func stopwatch(
         startingAt startDate: Date, showsHours: Bool = true, maxFieldCount: Int = 4,

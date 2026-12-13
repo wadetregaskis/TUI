@@ -10,7 +10,7 @@
 import Foundation
 
 extension SystemFormatStyle {
-    /// A system format to display the offset to a certain date — mirrors
+    /// Shows how far a date is from another — mirrors
     /// SwiftUI's `SystemFormatStyle.DateOffset`.
     ///
     /// Formats a date — usually now — as its offset from `anchor`: positive
@@ -40,14 +40,13 @@ extension SystemFormatStyle {
         var locale: Locale = .autoupdatingCurrent
         package var calendar: Calendar = .autoupdatingCurrent
 
-        /// Create a format style to display the offset to a certain date.
+        /// Makes a style that shows how far a date is from `anchor`.
         ///
         /// - Parameters:
-        ///   - anchor: The date the offset is measured to from the format
-        ///     input.
+        ///   - anchor: The date each formatted date is measured from.
         ///   - allowedFields: The units of time that may be used to express the
         ///     offset.
-        ///   - maxFieldCount: The number of fields that can be shown at once:
+        ///   - maxFieldCount: The most fields shown together:
         ///     1 hour, 34 minutes and 23 seconds is `1 hour, 34 minutes` by
         ///     default and `1 hour` with one.
         ///   - sign: Whether the offset is signed: by default only a negative
@@ -157,7 +156,7 @@ extension SystemFormatStyle {
 }
 
 extension FormatStyle where Self == SystemFormatStyle.DateOffset {
-    /// Create a format style to display the offset to a certain date —
+    /// Makes a style that shows how far a date is from `anchor` —
     /// mirrors SwiftUI's `.offset(to:allowedFields:maxFieldCount:sign:)`.
     ///
     /// ```swift
@@ -168,9 +167,9 @@ extension FormatStyle where Self == SystemFormatStyle.DateOffset {
     /// initialiser's, this default does not count weeks, as SwiftUI's does not.
     ///
     /// - Parameters:
-    ///   - anchor: The date the offset is measured to from the format input.
+    ///   - anchor: The date each formatted date is measured from.
     ///   - allowedFields: The units of time that may be used.
-    ///   - maxFieldCount: The number of fields that can be shown at once.
+    ///   - maxFieldCount: The most fields shown together.
     ///   - sign: Whether the offset is signed.
     public static func offset(
         to anchor: Date,

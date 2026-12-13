@@ -62,7 +62,8 @@ nonisolated struct _TransitionEffectModifier: BufferModifier, Animatable {
 
 // MARK: - Identity
 
-/// A transition that returns the input view, unmodified, as the output view.
+/// A transition that does nothing: the view appears and disappears at once,
+/// as it is.
 nonisolated public struct IdentityTransition: Transition {
     /// Creates the identity transition.
     public init() {}
@@ -79,15 +80,14 @@ nonisolated public struct IdentityTransition: Transition {
 }
 
 extension Transition where Self == IdentityTransition {
-    /// A transition that returns the input view, unmodified, as the output
-    /// view.
+    /// A transition that leaves the view as it is, so it comes and goes
+    /// without any effect.
     nonisolated public static var identity: IdentityTransition { Self() }
 }
 
 // MARK: - Opacity
 
-/// A transition from transparent to opaque on insertion, and from opaque to
-/// transparent on removal.
+/// A transition that fades the view in as it arrives and out as it leaves.
 ///
 /// A cell has no alpha: the view's colours are composited toward what is
 /// behind it, as ``View/opacity(_:)`` does.
@@ -106,21 +106,22 @@ nonisolated public struct OpacityTransition: Transition {
 }
 
 extension Transition where Self == OpacityTransition {
-    /// A transition from transparent to opaque on insertion, and from opaque
-    /// to transparent on removal.
+    /// A transition that fades the view in as it arrives and out as it
+    /// leaves.
     nonisolated public static var opacity: OpacityTransition { Self() }
 }
 
 // MARK: - Move
 
-/// A transition that moves the view away, towards the specified edge of the
-/// view — by the view's own width or height, in whole cells.
+/// A transition that slides the view out past one of its own edges as it
+/// leaves, and back in from there as it arrives — by the view's own width or
+/// height, in whole cells.
 nonisolated public struct MoveTransition: Transition {
     /// The edge to move the view towards.
     public var edge: Edge
 
-    /// Creates a transition that moves the view away, towards the specified
-    /// edge of the view.
+    /// Makes a transition that slides the view out past `edge`, and in from
+    /// it.
     public init(edge: Edge) {
         self.edge = edge
     }
@@ -133,8 +134,8 @@ nonisolated public struct MoveTransition: Transition {
 }
 
 extension Transition where Self == MoveTransition {
-    /// Returns a transition that moves the view away, towards the specified
-    /// edge of the view.
+    /// A transition that slides the view out past `edge` as it leaves, and in
+    /// from it as it arrives.
     nonisolated public static func move(edge: Edge) -> Self {
         Self(edge: edge)
     }
@@ -185,10 +186,10 @@ nonisolated public struct ScaleTransition: Transition {
     /// The amount to scale the view by.
     public var scale: Double
 
-    /// The anchor point to scale the view around.
+    /// The point in the view that the reveal grows from and shrinks towards.
     public var anchor: UnitPoint
 
-    /// Creates a transition that scales the view by the specified amount.
+    /// Makes a transition that starts from, and ends at, `scale` of the view.
     public init(_ scale: Double, anchor: UnitPoint = .center) {
         self.scale = scale
         self.anchor = anchor
@@ -206,7 +207,8 @@ extension Transition where Self == ScaleTransition {
     /// Returns a transition that scales the view.
     nonisolated public static var scale: ScaleTransition { Self(AnyTransition.defaultScale) }
 
-    /// Returns a transition that scales the view by the specified amount.
+    /// A transition that grows the view from `scale` of its size as it
+    /// arrives, and shrinks it back as it leaves, about `anchor`.
     nonisolated public static func scale(_ scale: Double, anchor: UnitPoint = .center) -> Self {
         Self(scale, anchor: anchor)
     }
@@ -214,8 +216,8 @@ extension Transition where Self == ScaleTransition {
 
 // MARK: - Slide
 
-/// A transition that inserts by moving in from the leading edge, and removes
-/// by moving out towards the trailing edge.
+/// A transition that brings the view in from the leading side and takes it
+/// out to the trailing side, so it seems to pass through.
 nonisolated public struct SlideTransition: Transition {
     /// Creates a slide transition.
     public init() {}
@@ -230,21 +232,20 @@ nonisolated public struct SlideTransition: Transition {
 }
 
 extension Transition where Self == SlideTransition {
-    /// A transition that inserts by moving in from the leading edge, and
-    /// removes by moving out towards the trailing edge.
+    /// A transition that brings the view in from the leading side and takes
+    /// it out to the trailing side.
     nonisolated public static var slide: SlideTransition { Self() }
 }
 
 // MARK: - Push
 
-/// A transition that when added to a view will animate the view's insertion by
-/// moving it in from the specified edge while fading it in, and animate its
-/// removal by moving it out towards the opposite edge and fading it out.
+/// A transition that pushes the view in from one edge, fading it up as it
+/// comes, and pushes it out past the opposite edge, fading it away.
 nonisolated public struct PushTransition: Transition {
-    /// The edge from which the view will be animated in.
+    /// The edge the view arrives from; it leaves past the opposite one.
     public var edge: Edge
 
-    /// Creates a transition that animates a view by moving and fading it.
+    /// Makes a transition that pushes the view in from `edge`, fading it.
     public init(edge: Edge) {
         self.edge = edge
     }
@@ -260,13 +261,11 @@ nonisolated public struct PushTransition: Transition {
 }
 
 extension Transition where Self == PushTransition {
-    /// Creates a transition that when added to a view will animate the view's
-    /// insertion by moving it in from the specified edge while fading it in,
-    /// and animate its removal by moving it out towards the opposite edge and
-    /// fading it out.
+    /// A transition that slides the view in from `edge` as it fades up, and
+    /// slides it out past the opposite edge as it fades away.
     ///
-    /// - Parameter edge: The edge from which the view will be animated in.
-    /// - Returns: A transition that animates a view by moving and fading it.
+    /// - Parameter edge: The side the view arrives from.
+    /// - Returns: The push transition, moving and fading the view.
     nonisolated public static func push(from edge: Edge) -> Self {
         Self(edge: edge)
     }
@@ -276,8 +275,8 @@ extension Transition where Self == PushTransition {
 
 // Probe: Tools/SwiftUIProbes/Transitions/tr4.out (SwiftUI's blur replace).
 // The blur drawn as a fade: decisions A34.
-/// A transition that animates the insertion or removal of a view by
-/// combining blurring and scaling effects.
+/// A transition that brings a view in, or takes it away, by blurring it and
+/// changing its size together.
 ///
 /// SwiftUI scales the view between 0.9 and its full size from its centre,
 /// fades it, and blurs it (measured).
@@ -291,18 +290,16 @@ extension Transition where Self == PushTransition {
 /// a reveal cannot draw — it would be the view larger than its slot — so its
 /// removal is the fade alone.
 nonisolated public struct BlurReplaceTransition: Transition {
-    /// Configuration properties for a transition that animates the insertion
-    /// or removal of a view by combining blurring and scaling effects.
+    /// Which way the view's size changes as it arrives and as it leaves.
     public struct Configuration: Equatable, Sendable {
         /// Whether the view scales up, rather than down, as it leaves.
         let scalesUpOnRemoval: Bool
 
-        /// A configuration that requests a transition that scales the view
-        /// down while removing it and up while inserting it.
+        /// The view grows as it arrives and shrinks as it leaves.
         public static let downUp = Self(scalesUpOnRemoval: false)
 
-        /// A configuration that requests a transition that scales the view up
-        /// while both removing and inserting it.
+        /// The view grows both as it arrives and as it leaves; see the type's
+        /// note on what a terminal draws for the leaving half.
         public static let upUp = Self(scalesUpOnRemoval: true)
     }
 
@@ -341,16 +338,16 @@ nonisolated public struct BlurReplaceTransition: Transition {
 }
 
 extension Transition where Self == BlurReplaceTransition {
-    /// Returns a transition that animates the insertion or removal of a view
-    /// by combining blurring and scaling effects. The blur is drawn as a fade;
-    /// see ``BlurReplaceTransition``.
+    /// A transition that blurs and resizes the view as it comes and goes, in
+    /// the direction `config` picks. The blur is drawn as a fade; see
+    /// ``BlurReplaceTransition``.
     nonisolated public static func blurReplace(_ config: BlurReplaceTransition.Configuration = .downUp) -> Self {
         Self(configuration: config)
     }
 
-    /// A transition that animates the insertion or removal of a view by
-    /// combining blurring and scaling effects. The blur is drawn as a fade;
-    /// see ``BlurReplaceTransition``.
+    /// A transition that blurs the view and grows it as it arrives, and blurs
+    /// and shrinks it as it leaves. The blur is drawn as a fade; see
+    /// ``BlurReplaceTransition``.
     nonisolated public static var blurReplace: BlurReplaceTransition {
         blurReplace(.downUp)
     }
@@ -358,21 +355,21 @@ extension Transition where Self == BlurReplaceTransition {
 
 // MARK: - Asymmetric
 
-/// A composite `Transition` that uses a different transition for insertion
-/// versus removal.
+/// A transition made of two others: one for the view arriving, another for it
+/// leaving.
 ///
 /// Both halves are in the body at every phase, each at `.identity` except the
 /// one whose turn it is — so the body's structure is the same throughout, and
 /// what each half leaves at rest stays there.
 nonisolated public struct AsymmetricTransition<Insertion: Transition, Removal: Transition>: Transition {
-    /// The `Transition` defining the insertion phase of `self`.
+    /// The transition drawn as the view arrives.
     public var insertion: Insertion
 
-    /// The `Transition` defining the removal phase of `self`.
+    /// The transition drawn as the view leaves.
     public var removal: Removal
 
-    /// Creates a composite `Transition` that uses a different transition for
-    /// insertion versus removal.
+    /// Makes a transition that runs `insertion` as the view arrives and
+    /// `removal` as it leaves.
     public init(insertion: Insertion, removal: Removal) {
         self.insertion = insertion
         self.removal = removal
@@ -399,8 +396,8 @@ nonisolated public struct AsymmetricTransition<Insertion: Transition, Removal: T
 // MARK: - Between two modifiers
 
 extension AnyTransition {
-    /// Returns a transition defined between an active modifier and an
-    /// identity modifier.
+    /// A transition that animates a modifier of your own between two of its
+    /// values.
     ///
     /// The view is drawn with `active` while it is away and `identity` while
     /// it is shown, and the modifier's animatable data is interpolated between

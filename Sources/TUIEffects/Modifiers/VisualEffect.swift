@@ -11,12 +11,12 @@ import TUICore
 import TUIFoundation
 import TUIView
 
-/// Visual Effects change the visual appearance of a view without changing its
-/// ancestors or descendents.
+/// A change to how a view is drawn that leaves the layout alone: the view, the
+/// views around it and the views inside it all keep their places.
 ///
-/// Because effects do not impact layout, they are safe to use in situations
-/// where layout modification is not allowed. For example, effects may be
-/// applied as a function of position, accessed through a geometry proxy:
+/// Since nothing moves in the layout, an effect can depend on where the view
+/// was laid out without going round in circles. Here a row is shifted
+/// sideways by how far down the screen it is:
 ///
 /// ```swift
 /// var body: some View {
@@ -27,16 +27,16 @@ import TUIView
 /// }
 /// ```
 ///
-/// You don't conform to this protocol yourself. Instead, visual effects are
-/// created by calling modifier functions (such as `.offset(x:y:)`) on other
-/// effects, as seen in the example above.
+/// Effects are built, not written: start from the effect you're handed and
+/// chain methods such as `.offset(x:y:)` onto it, as above. Don't make a type
+/// of your own conform.
 ///
 /// The effects a cell can show are here: `offset` (in whole cells),
-/// `opacity`, and the colour effects `brightness`, `contrast`, `saturation`,
+/// `opacity`, `blendMode`, and the colour effects `brightness`, `contrast`, `saturation`,
 /// `grayscale` and `hueRotation`, each drawing exactly what the `View`
 /// modifier of the same name draws. Rotation, scale and arbitrary transforms
-/// move a view by less than a cell, and blur, blend modes and shaders address
-/// pixels; none of them is offered, so asking for one fails to compile.
+/// move a view by less than a cell, and blur and shaders address pixels; none
+/// of them is offered, so asking for one fails to compile.
 ///
 /// An effect is ``Animatable``: a change to one under an animated transaction
 /// moves through every frame between the two, as a modifier's does — except
@@ -58,10 +58,9 @@ extension VisualEffect {
     public func _holdingMotion(at target: Self) -> Self { self }
 }
 
-/// The base visual effect that you apply additional effect to.
+/// The effect that does nothing, which you chain the effects you want onto.
 ///
-/// `EmptyVisualEffect` does not change the appearance of the view that it is
-/// applied to.
+/// On its own it draws the view just as it is.
 public struct EmptyVisualEffect: VisualEffect {
     /// Creates the empty effect.
     public init() {}
@@ -77,13 +76,13 @@ public struct EmptyVisualEffect: VisualEffect {
 
 extension View {
     // Predicted then redrawn when the prediction missed: design study A2.
-    /// Applies effects to this view, while providing access to layout
-    /// information through a geometry proxy.
+    /// Draws this view with effects worked out from where, and how big, it was
+    /// laid out.
     ///
-    /// You return new effects by calling functions on the first argument
-    /// provided to the `effect` closure. In this example, `ContentView` is
-    /// offset by its own size, causing its top left corner to appear where the
-    /// bottom right corner was originally located:
+    /// The closure is handed an empty effect and a geometry proxy, and returns
+    /// the empty effect with the effects you want chained on. This one shifts
+    /// the view by its own width and height, so it is drawn clear of its own
+    /// frame, off the bottom-trailing corner:
     ///
     /// ```swift
     /// ContentView()
@@ -99,10 +98,10 @@ extension View {
     /// space's owner when the prediction missed. The effect
     /// never moves where the view is in any of them.
     ///
-    /// - Parameter effect: A closure that returns the effect to be applied. The
-    ///   first argument provided to the closure is a placeholder representing
-    ///   this view. The second argument is a `GeometryProxy`.
-    /// - Returns: A view with the effect applied.
+    /// - Parameter effect: Given an empty effect standing in for this view,
+    ///   and a `GeometryProxy` describing where it was laid out, returns the
+    ///   effects to draw it with.
+    /// - Returns: This view, drawn with the effects.
     nonisolated public func visualEffect<Effect: VisualEffect>(
         _ effect: @escaping @MainActor @Sendable (EmptyVisualEffect, GeometryProxy) -> Effect
     ) -> some View {
@@ -215,11 +214,11 @@ private func drawEffect<V: View>(_ view: V, owner: Any.Type, context: RenderCont
 // MARK: - The effects
 
 extension VisualEffect {
-    /// Offsets the view by the horizontal and vertical amount specified in the
-    /// offset parameter, in cells.
+    /// Draws the view `offset.width` columns across and `offset.height` rows
+    /// down from where it was laid out.
     ///
-    /// - Parameter offset: The distance to offset the view.
-    /// - Returns: An effect that offsets the view by `offset`.
+    /// - Parameter offset: How far to shift the view, in cells.
+    /// - Returns: This effect, then the shift.
     public func offset(_ offset: CellSize) -> some VisualEffect {
         // Held as `View.offset(x:y:)` holds its lengths: `Double(Int.max)` is
         // 2^63, which `Int(_:)` refused where the effect was applied (CONC-3).
@@ -227,27 +226,27 @@ extension VisualEffect {
             base: self, x: Double(offset.width.heldToStatedLength), y: Double(offset.height.heldToStatedLength))
     }
 
-    /// Offsets the view by the specified horizontal and vertical distances, in
-    /// columns and rows.
+    /// Draws the view `x` columns across and `y` rows down from where it was
+    /// laid out.
     ///
     /// - Parameters:
-    ///   - x: The horizontal distance to offset the view.
-    ///   - y: The vertical distance to offset the view.
-    /// - Returns: An effect that offsets the view by `x` and `y`.
+    ///   - x: How many columns to shift the view; negative is leftwards.
+    ///   - y: How many rows to shift the view; negative is upwards.
+    /// - Returns: This effect, then the shift.
     public func offset(x: Int = 0, y: Int = 0) -> some VisualEffect {
         // Held, as `offset(_:)` explains.
         _OffsetEffect(base: self, x: Double(x.heldToStatedLength), y: Double(y.heldToStatedLength))
     }
 
-    /// Sets the transparency of the view.
+    /// Makes the view partly see-through, blending its colours towards what
+    /// is behind it.
     ///
-    /// When applying the `opacity(_:)` effect to a view that has already had
-    /// its opacity transformed, the effect of the underlying opacity
-    /// transformation is multiplied.
+    /// Opacities stack by multiplying: half of a view that is already at half
+    /// opacity leaves a quarter.
     ///
-    /// - Parameter opacity: A value between 0 (fully transparent) and 1 (fully
-    ///   opaque).
-    /// - Returns: An effect that sets the transparency of the view.
+    /// - Parameter opacity: How much of the view shows, from `0` (none of it)
+    ///   to `1` (all of it).
+    /// - Returns: This effect, then the fade.
     public func opacity(_ opacity: Double) -> some VisualEffect {
         _OpacityEffect(base: self, opacity: opacity)
     }
@@ -263,47 +262,49 @@ extension VisualEffect {
         _BlendModeEffect(base: self, mode: mode)
     }
 
-    /// Brightens the view by the specified amount.
+    /// Lightens the view's colours.
     ///
-    /// - Parameter amount: A value between 0 (no effect) and 1 (full white
-    ///   brightening) that represents the intensity of the brightness effect.
-    /// - Returns: An effect that brightens the view by the specified amount.
+    /// - Parameter amount: How much to lighten them, from `0` (not at all) to
+    ///   `1` (all the way to white).
+    /// - Returns: This effect, then the lightening.
     public func brightness(_ amount: Double) -> some VisualEffect {
         _ColorVisualEffect(base: self, kind: .brightness, amount: amount)
     }
 
-    /// Sets the contrast and separation between similar colors in the view.
+    /// Pushes the view's colours further apart, or draws them closer
+    /// together.
     ///
-    /// - Parameter amount: The intensity of color contrast to apply. Negative
-    ///   values invert colors in addition to applying contrast.
-    /// - Returns: An effect that applies color contrast to the view.
+    /// - Parameter amount: The contrast, with `1` leaving the colours as they
+    ///   are. Below `1` they draw together; below `0` they also flip to their
+    ///   opposites.
+    /// - Returns: This effect, then the contrast change.
     public func contrast(_ amount: Double) -> some VisualEffect {
         _ColorVisualEffect(base: self, kind: .contrast, amount: amount)
     }
 
-    /// Adjusts the color saturation of the view.
+    /// Makes the view's colours more vivid, or duller.
     ///
-    /// - Parameter amount: The amount of saturation to apply to the view.
-    /// - Returns: An effect that adjusts the saturation of the view.
+    /// - Parameter amount: The saturation, with `1` leaving the colours as
+    ///   they are and `0` turning them grey.
+    /// - Returns: This effect, then the saturation change.
     public func saturation(_ amount: Double) -> some VisualEffect {
         _ColorVisualEffect(base: self, kind: .saturation, amount: amount)
     }
 
-    /// Adds a grayscale effect to the view.
+    /// Drains colour from the view, towards shades of grey.
     ///
-    /// - Parameter amount: The intensity of grayscale to apply from 0.0 to less
-    ///   than 1.0. Values closer to 0.0 are more colorful, and values closer to
-    ///   1.0 are less colorful.
-    /// - Returns: An effect that reduces the intensity of colors in the view.
+    /// - Parameter amount: How much colour to drain: `0` leaves it all, and
+    ///   the nearer to `1`, the greyer the view.
+    /// - Returns: This effect, then the draining.
     public func grayscale(_ amount: Double) -> some VisualEffect {
         _ColorVisualEffect(base: self, kind: .grayscale, amount: amount)
     }
 
-    /// Applies a hue rotation effect to the view.
+    /// Turns every colour in the view round the colour wheel by `angle`, so
+    /// reds might become greens, say.
     ///
-    /// - Parameter angle: The hue rotation angle to apply to the colors in the
-    ///   view.
-    /// - Returns: An effect that shifts all of the colors in the view.
+    /// - Parameter angle: How far round the colour wheel to turn each colour.
+    /// - Returns: This effect, then the hue shift.
     public func hueRotation(_ angle: Angle) -> some VisualEffect {
         _ColorVisualEffect(base: self, kind: .hueRotation, amount: angle.degrees)
     }

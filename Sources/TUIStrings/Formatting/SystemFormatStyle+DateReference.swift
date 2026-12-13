@@ -11,8 +11,8 @@
 import Foundation
 
 extension SystemFormatStyle {
-    /// A system format style to refer to a date in the most natural way —
-    /// mirrors SwiftUI's `SystemFormatStyle.DateReference`.
+    /// Refers to a date the way a person would — mirrors SwiftUI's
+    /// `SystemFormatStyle.DateReference`.
     ///
     /// Formats a point of reference — usually now — as a reference to `date`.
     /// Near it, relatively: `now`, `in 2 minutes`, `1 hour ago`, `yesterday`,
@@ -45,10 +45,10 @@ extension SystemFormatStyle {
         var locale: Locale = .autoupdatingCurrent
         var calendar: Calendar = .autoupdatingCurrent
 
-        /// Create a format style to refer to a date in the most natural way.
+        /// Makes a style that refers to `date` the way a person would.
         ///
         /// - Parameters:
-        ///   - date: The date this format references.
+        ///   - date: The date to refer to.
         ///   - allowedFields: The units of time that may be used to express the
         ///     reference. `thresholdField` is always allowed.
         ///   - maxFieldCount: The number of fields shown at once in the
@@ -250,7 +250,7 @@ extension SystemFormatStyle {
 }
 
 extension FormatStyle where Self == SystemFormatStyle.DateReference {
-    /// Create a format style to refer to a date in the most natural way —
+    /// Makes a style that refers to `date` the way a person would —
     /// mirrors SwiftUI's `.reference(to:allowedFields:maxFieldCount:thresholdField:)`.
     ///
     /// ```swift
@@ -260,7 +260,7 @@ extension FormatStyle where Self == SystemFormatStyle.DateReference {
     /// See ``SystemFormatStyle/DateReference`` for the readings.
     ///
     /// - Parameters:
-    ///   - date: The date this format references.
+    ///   - date: The date to refer to.
     ///   - allowedFields: The units of time that may be used.
     ///   - maxFieldCount: The number of fields shown at once in the absolute
     ///     form.

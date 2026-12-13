@@ -20,9 +20,8 @@ import TUIFoundation
 // shown for the animation, it should run at the same speed. It definitely
 // shouldn't freeze."); deliberate deviations A11. SwiftUI's stall measured on
 // macOS 15.8 with probe p12.
-/// A container that animates its content by automatically cycling through a
-/// collection of phases that you provide, each defining a discrete step within
-/// an animation — mirrors SwiftUI's `PhaseAnimator`.
+/// A view that steps its content through a list of phases, one animation per
+/// step — mirrors SwiftUI's `PhaseAnimator`.
 ///
 /// The content is drawn at the first phase. Then, as measured on SwiftUI:
 ///
@@ -63,8 +62,8 @@ public struct PhaseAnimator<Phase: Equatable, Content: View> {
     /// The run's bookkeeping, which no frame draws.
     @State private var run = PhaseRun()
 
-    /// Cycles through a sequence of phases in response to changes in a
-    /// specified value, animating updates to a view on each phase change.
+    /// Makes an animator that runs once through `phases`, and back to the
+    /// first, each time `trigger` changes.
     ///
     /// - Parameters:
     ///   - phases: The phases to cycle through, in order. Not empty.
@@ -81,8 +80,8 @@ public struct PhaseAnimator<Phase: Equatable, Content: View> {
         self.animation = animation
     }
 
-    /// Cycles through a sequence of phases continuously, animating updates to
-    /// a view on each phase change.
+    /// Makes an animator that goes round and round `phases` for as long as it
+    /// is on screen.
     ///
     /// - Parameters:
     ///   - phases: The phases to cycle through, in order. Not empty.
@@ -98,7 +97,7 @@ public struct PhaseAnimator<Phase: Equatable, Content: View> {
         self.animation = animation
     }
 
-    /// The content and behavior of this view.
+    /// The content, drawn at the current phase.
     @MainActor @ViewBuilder public var body: some View {
         // An empty sequence has no phase to draw: SwiftUI warns and draws a
         // warning in its place; here it draws nothing.
@@ -256,8 +255,8 @@ private struct PhaseStepPacing: BufferModifier {
 // MARK: - Modifiers
 
 extension View {
-    /// Animates effects that you apply to a view over a sequence of phases
-    /// that change based on a trigger — mirrors SwiftUI's
+    /// Steps this view through `phases` each time `trigger` changes, letting
+    /// `content` change how it looks at each — mirrors SwiftUI's
     /// `phaseAnimator(_:trigger:content:animation:)`.
     ///
     /// Each change of `trigger` runs through the phases and back to the
@@ -279,8 +278,8 @@ extension View {
         return PhaseAnimator(phases, trigger: trigger, content: { content(placeholder, $0) }, animation: animation)
     }
 
-    /// Animates effects that you apply to a view over a sequence of phases
-    /// that change continuously — mirrors SwiftUI's
+    /// Steps this view through `phases` without end, letting `content` change
+    /// how it looks at each — mirrors SwiftUI's
     /// `phaseAnimator(_:content:animation:)`.
     ///
     /// - Parameters:

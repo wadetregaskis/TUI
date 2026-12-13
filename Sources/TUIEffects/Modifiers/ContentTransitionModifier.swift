@@ -12,15 +12,14 @@ import TUICore
 import TUIFoundation
 import TUIView
 
-/// A kind of transition that applies to the content within a single view,
-/// rather than to the insertion or removal of a view.
+/// How a view that stays on screen shows a change to what it draws: a new
+/// string in a `Text`, say, or a new picture in an `Image`.
 ///
-/// Set the behavior of content transitions within a view with the
-/// `contentTransition(_:)` modifier, passing in one of the defined transitions,
-/// such as ``opacity`` or ``interpolate`` as the parameter.
+/// Pick one for a part of your interface with the `contentTransition(_:)`
+/// modifier, for example ``opacity`` or ``interpolate``.
 ///
-/// > Tip: Content transitions only take effect within transactions that apply
-/// an ``Animation`` to the views inside the `contentTransition(_:)` modifier.
+/// > Tip: Only a change made under an ``Animation`` is animated; any other
+/// > change is drawn at once, whatever the content transition.
 ///
 /// ## In cells
 ///
@@ -47,49 +46,43 @@ public struct ContentTransition: Equatable, Sendable {
 
     let storage: Storage
 
-    /// The identity content transition, which indicates that content changes
-    /// shouldn't animate.
+    /// No transition: a change to the content is drawn at once.
     ///
-    /// You can pass this value to a `contentTransition(_:)` modifier to
-    /// selectively disable animations that would otherwise be applied by a
-    /// ``withAnimation(_:_:)`` block.
+    /// Give a part of your interface this with `contentTransition(_:)` to
+    /// keep its changes still even when they are made inside
+    /// ``withAnimation(_:_:)``.
     public static let identity = Self(storage: .identity)
 
-    /// A content transition that indicates content fades from transparent to
-    /// opaque on insertion, and from opaque to transparent on removal.
+    /// The old content fades out as the new content fades in.
     public static let opacity = Self(storage: .opacity)
 
-    /// A content transition that indicates the views attempt to interpolate
-    /// their contents during transitions, where appropriate.
+    /// The old content morphs into the new wherever the two can be blended.
     ///
     /// A cell whose character is the same before and after keeps it and moves
     /// its colours; any other cell dissolves, as an opacity transition does.
     public static let interpolate = Self(storage: .interpolate)
 
-    /// Creates a content transition intended to be used with `Text` views
-    /// displaying numeric text. In certain environments changes to the text
-    /// will enable a nonstandard transition tailored to numeric characters
-    /// that count up or down; here the changed digits dissolve.
+    /// A transition for a `Text` that shows a number, made for digits that
+    /// count up or down. In a terminal the digits that change dissolve.
     ///
-    /// - Parameter countsDown: true if the numbers represented by the text are
-    ///   counting downwards.
-    /// - Returns: a new content transition.
+    /// - Parameter countsDown: Whether the number is going down rather than
+    ///   up.
+    /// - Returns: The numeric content transition.
     public static func numericText(countsDown: Bool = false) -> Self {
         Self(storage: .numericText(countsDown: countsDown))
     }
 
-    /// Creates a content transition intended to be used with `Text` views
-    /// displaying numbers.
+    /// A transition for a `Text` that shows `value`, which works out from the
+    /// change in `value` whether the number is counting up or down.
     ///
     /// ```swift
     /// Text("\(value)")
     ///     .contentTransition(.numericText(value: value))
     /// ```
     ///
-    /// - Parameter value: the value represented by the `Text` view being
-    ///   animated. The difference between the old and new values when the
-    ///   text changes will be used to determine the animation direction.
-    /// - Returns: a new content transition.
+    /// - Parameter value: The number the `Text` shows. When it changes, the
+    ///   new value less the old one says which way the digits move.
+    /// - Returns: The numeric content transition.
     public static func numericText(value: Double) -> Self {
         Self(storage: .numericValue(value))
     }
@@ -112,7 +105,8 @@ private struct ContentTransitionAddsDrawingGroupKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// The current method of animating the contents of views.
+    /// How views here show a change to their content, set by
+    /// ``View/contentTransition(_:)``.
     ///
     /// Unset, it is a value equal to none of the named transitions — as in
     /// SwiftUI, measured — and a change is drawn at once, as TUI has always
@@ -132,8 +126,8 @@ extension EnvironmentValues {
         }
     }
 
-    /// A Boolean value that controls whether views that render content
-    /// transitions use GPU-accelerated rendering.
+    /// Whether a content transition is drawn offscreen as one picture, which
+    /// SwiftUI uses to hand the work to the graphics card.
     ///
     /// A rendering strategy with no visible contract: SwiftUI wraps the
     /// transition in a drawing group, which changes how it is composited and
@@ -146,11 +140,9 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Modifies the view to use a given transition as its method of animating
-    /// changes to the contents of its views.
+    /// Sets how the views in this one show a change to what they draw.
     ///
-    /// This modifier allows you to perform a transition that animates a change
-    /// within a single view. A change made under an animation — inside
+    /// A change made under an animation — inside
     /// ``withAnimation(_:_:)``, say — dissolves from the old drawing to the new
     /// one over the animation, rather than replacing it at once:
     ///
@@ -159,8 +151,8 @@ extension View {
     ///     .contentTransition(.numericText(value: Double(count)))
     /// ```
     ///
-    /// > Tip: The `contentTransition(_:)` modifier only has an effect within
-    /// the context of an ``Animation``.
+    /// > Tip: A change made without an ``Animation`` is drawn at once, so this
+    /// > modifier does nothing for it.
     ///
     /// Each `Text` and `Image` inside reads the transition and dissolves its
     /// own change, as SwiftUI's leaf views do, so an inner
@@ -170,8 +162,7 @@ extension View {
     /// the size of its new content, so a drawing that shrinks loses its edges
     /// at once.
     ///
-    /// - Parameter transition: The transition to apply when animating the
-    ///   content change.
+    /// - Parameter transition: How a change to the content is drawn.
     nonisolated public func contentTransition(_ transition: ContentTransition) -> some View {
         environment(\.contentTransition, transition)
     }
