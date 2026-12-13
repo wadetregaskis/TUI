@@ -12,10 +12,11 @@ import TUICore
 // MARK: - Anchor
 
 // The layer reader's correction: decisions A2.
-/// An opaque value derived from an anchor source and a particular view.
+/// A piece of one view's geometry, such as its bounds, sealed up so that
+/// another view can read it in its own coordinates.
 ///
-/// You can convert the anchor to a `Value` in the coordinate space of a target
-/// view by using a ``GeometryProxy`` to specify the target view:
+/// You can't look inside an anchor directly. Hand it to a ``GeometryProxy``
+/// instead, and the proxy gives back the `Value` measured from its own view:
 ///
 /// ```swift
 /// Text("Badge")
@@ -61,12 +62,11 @@ public struct Anchor<Value>: Equatable, Hashable, Sendable {
         hasher.combine(geometry)
     }
 
-    /// A type-erased geometry value that produces an anchored value of a given
-    /// type.
+    /// Which piece of a view's geometry to make an anchor from, such as its
+    /// bounds or its top-leading corner.
     ///
-    /// SwiftUI passes values of this type to the ``View/anchorPreference(key:value:transform:)``
-    /// modifier to retrieve geometry information from the view the modifier is
-    /// attached to.
+    /// Pass one to ``View/anchorPreference(key:value:transform:)`` to say what
+    /// the anchor it makes should hold about the view it is written on.
     public struct Source: Sendable {
         let geometry: AnchorGeometry
 

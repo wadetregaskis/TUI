@@ -11,10 +11,10 @@ import TUICore
 import TUIStyling
 import TUIView
 
-/// The prominence of backgrounds underneath other views.
+/// How strongly the background behind a view stands out.
 ///
-/// Background prominence should influence foreground styling to maintain
-/// sufficient contrast against the background. A `List`'s selected row is the
+/// A view drawn over a bold background may need to change its own styling so
+/// that it stays readable. A `List`'s selected row is the
 /// case the framework raises itself: while the list has focus, the row under
 /// the cursor that is also selected paints the accent's breathing fill, and its
 /// content renders with ``increased`` prominence.
@@ -41,17 +41,17 @@ public struct BackgroundProminence: Hashable, Sendable {
     /// Whether the background is the raised one.
     private let isIncreased: Bool
 
-    /// The standard prominence of a background.
+    /// An ordinary background.
     ///
-    /// This is the default level of prominence and doesn't require any
-    /// adjustment to achieve satisfactory contrast with the background.
+    /// This is the default. Content over it reads well as it is, with no
+    /// adjustment.
     public static let standard = Self(isIncreased: false)
 
-    /// A more prominent background that likely requires some changes to the
-    /// views above it.
+    /// A bold background, one the content over it will probably need to adapt
+    /// to.
     ///
-    /// This is the level of prominence for more highly saturated and full
-    /// color backgrounds, such as focused selected list rows. Foreground
+    /// Strong, saturated fills have this prominence, such as the row of a
+    /// focused list that is both under the cursor and selected. Foreground
     /// content takes on the palette's own text inks there.
     public static let increased = Self(isIncreased: true)
 }
@@ -67,7 +67,7 @@ struct BackgroundProminenceKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// The prominence of the background underneath views associated with this
+    /// How prominent the background is behind the views that read this
     /// environment.
     ///
     /// A `List` sets ``BackgroundProminence/increased`` for the content of its

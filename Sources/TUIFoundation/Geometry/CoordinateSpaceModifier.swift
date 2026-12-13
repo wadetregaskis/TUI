@@ -11,11 +11,11 @@ import TUICore
 import TUIView
 
 extension View {
-    /// Assigns a name to the view's coordinate space, so other code can
-    /// operate on dimensions like points and sizes relative to the named space.
+    /// Names this view's coordinate space, so that views inside it can
+    /// measure positions and sizes from its top-left cell.
     ///
-    /// Use `coordinateSpace(_:)` to allow another function to find and operate
-    /// on a view and operate on dimensions relative to that view:
+    /// A ``GeometryReader`` inside can then ask where it is relative to this
+    /// view, by name:
     ///
     /// ```swift
     /// VStack {
@@ -35,7 +35,7 @@ extension View {
     /// page does not reach into it — SwiftUI's names do not cross a
     /// presentation either.
     ///
-    /// - Parameter name: A name used to identify this coordinate space.
+    /// - Parameter name: The name views inside ask for this space by.
     /// - Returns: A view whose coordinate space has that name.
     nonisolated public func coordinateSpace(_ name: NamedCoordinateSpace) -> some View {
         CoordinateSpaceModifier(content: self, space: name.coordinateSpace)

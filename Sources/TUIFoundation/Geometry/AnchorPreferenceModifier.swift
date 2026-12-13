@@ -12,10 +12,8 @@ import TUICore
 import TUIView
 
 extension View {
-    /// Sets a value for the specified preference key, the value is a function
-    /// of a geometry value tied to the current coordinate space, allowing
-    /// readers of the value to convert the geometry to their local
-    /// coordinates.
+    /// Publishes a preference built from an anchor on this view's geometry,
+    /// which whoever reads the preference can measure in their own cells.
     ///
     /// ```swift
     /// Text("Selected")
@@ -27,9 +25,10 @@ extension View {
     ///
     /// - Parameters:
     ///   - key: The preference key type.
-    ///   - value: The geometry value in the current coordinate space.
-    ///   - transform: The function to produce the preference value.
-    /// - Returns: A new version of the view that writes the preference.
+    ///   - value: Which part of this view's geometry the anchor holds, such
+    ///     as `.bounds`.
+    ///   - transform: Turns the anchor into the preference's value.
+    /// - Returns: The view, publishing the preference.
     nonisolated public func anchorPreference<A, K: PreferenceKey>(
         key _: K.Type = K.self, value: Anchor<A>.Source, transform: @escaping (Anchor<A>) -> K.Value
     ) -> some View {
@@ -38,10 +37,9 @@ extension View {
         })
     }
 
-    /// Sets a value for the specified preference key, the value is a function
-    /// of the key's current value and a geometry value tied to the current
-    /// coordinate space, allowing readers of the value to convert the geometry
-    /// to their local coordinates.
+    /// Changes a preference's value in place, given an anchor on this view's
+    /// geometry, which whoever reads the preference can measure in their own
+    /// cells.
     ///
     /// As `transformPreference(_:_:)` does, the transform runs on the value
     /// this view's subtree reduced — the key's default when nothing in it set
@@ -49,9 +47,10 @@ extension View {
     ///
     /// - Parameters:
     ///   - key: The preference key type.
-    ///   - value: The geometry value in the current coordinate space.
-    ///   - transform: The function to produce the preference value.
-    /// - Returns: A new version of the view that writes the preference.
+    ///   - value: Which part of this view's geometry the anchor holds, such
+    ///     as `.bounds`.
+    ///   - transform: Folds the anchor into the value the subtree reduced.
+    /// - Returns: The view, publishing the preference.
     nonisolated public func transformAnchorPreference<A, K: PreferenceKey>(
         key _: K.Type = K.self, value: Anchor<A>.Source, transform: @escaping (inout K.Value, Anchor<A>) -> Void
     ) -> some View {

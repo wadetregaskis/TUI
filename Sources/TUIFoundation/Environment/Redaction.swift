@@ -240,7 +240,8 @@ extension RedactionScope: View {}
 @MainActor extension RedactionScope: GridRowProviding where Content: GridRowProviding {}
 
 extension View {
-    /// Marks the view as containing sensitive, private user data.
+    /// Flags this view's content as private to the user, such as an account
+    /// number or a balance.
     ///
     /// A ``View/redacted(reason:)`` with ``RedactionReasons/privacy`` hides the
     /// text of views marked this way, and only theirs:

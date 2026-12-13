@@ -67,8 +67,8 @@ extension EnvironmentValues {
 
 extension View {
     #if canImport(Darwin)
-        /// The default store used by ``AppStorage`` contained within the view
-        /// — mirrors SwiftUI's `defaultAppStorage(_:)`.
+        /// Sets the store that every ``AppStorage`` inside this view uses
+        /// unless it names its own — mirrors SwiftUI's `defaultAppStorage(_:)`.
         ///
         /// An `@AppStorage` that names no store reads and writes the store
         /// set nearest above it; one that names a store keeps it. With none
@@ -79,16 +79,17 @@ extension View {
         /// object each time is a new store each time, which is correct but
         /// redraws the whole subtree.
         ///
-        /// - Parameter store: The user defaults to use as the default store
-        ///   for `AppStorage`.
+        /// - Parameter store: The defaults that `@AppStorage` inside the view
+        ///   reads and writes when it names no store.
         /// - Returns: A view whose `@AppStorage` properties use `store`.
         nonisolated public func defaultAppStorage(_ store: UserDefaults) -> some View {
             environment(\.defaultAppStorage, DefaultAppStorage(store))
         }
     #endif
 
-    /// The default store used by ``AppStorage`` contained within the view: a
-    /// TUI ``StorageBackend``, the form available on every platform.
+    /// Sets the store that every ``AppStorage`` inside this view uses unless
+    /// it names its own, given as a TUI ``StorageBackend``: the form available
+    /// on every platform.
     ///
     /// As with the `UserDefaults` form on Apple platforms, an `@AppStorage`
     /// that names no store uses the one set nearest above it. Pass a store

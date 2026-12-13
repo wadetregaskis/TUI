@@ -128,8 +128,8 @@ extension View {
         OnMouseEventModifier(content: self, handler: handler)
     }
 
-    /// Adds an action to perform when this view recognizes a tap gesture —
-    /// `count` taps in quick succession, `count: 2` for a double-click.
+    /// Runs `action` when the view is clicked `count` times in quick
+    /// succession: `count: 2` for a double-click.
     ///
     /// The ``TapGesture`` it attaches with ``gesture(_:including:)``, and so
     /// ranked as that is: a gesture inside the view, or the view's own press if
@@ -149,8 +149,8 @@ extension View {
     /// tap waits until the double tap has failed, as on macOS.
     ///
     /// - Parameters:
-    ///   - count: The number of taps or clicks required to trigger the action
-    ///     closure provided in `action`. Defaults to `1`.
+    ///   - count: How many clicks in a row it takes to run `action`.
+    ///     Defaults to `1`.
     ///   - action: The action to perform.
     /// - Returns: The view, with the tap gesture attached.
     @inlinable
@@ -171,8 +171,8 @@ extension View {
 
     // Cells as the location's unit: §2.2 of
     // `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
-    /// Adds an action to perform when this view recognizes a tap gesture, and
-    /// provides the action with the location of the interaction.
+    /// Runs `action` when the view is clicked `count` times in quick
+    /// succession, and tells it where the click landed.
     ///
     /// ```swift
     /// Grid { … }
@@ -187,8 +187,8 @@ extension View {
     /// cells.
     ///
     /// - Parameters:
-    ///   - count: The number of taps or clicks required to trigger the action
-    ///     closure provided in `action`. Defaults to `1`.
+    ///   - count: How many clicks in a row it takes to run `action`.
+    ///     Defaults to `1`.
     ///   - coordinateSpace: Where the location is measured from: the view's
     ///     own top-left cell (`.local`, the default) or the terminal's
     ///     (`.global`).
@@ -281,10 +281,11 @@ public enum ScrollDirection: Sendable, Equatable {
 // MARK: - Value Change
 
 extension View {
-    /// Adds an action to perform when the given value changes.
+    /// Runs `action` whenever `value` turns out different from what it was
+    /// on the last frame.
     ///
-    /// The action receives both the old and new values. Use this to react
-    /// to state changes, for example to validate input or trigger side effects.
+    /// The action is handed the value before and after the change. Reach for
+    /// it to check what someone typed, or to start work a change calls for.
     /// It runs once the walk of the frame is done, before the frame is
     /// written, and state it writes is drawn in the same frame.
     ///
@@ -319,10 +320,10 @@ extension View {
         OnChangeModifier(content: self, value: value, initial: initial, action: action)
     }
 
-    /// Adds an action to perform when the given value changes.
+    /// Runs `action` whenever `value` turns out different from what it was
+    /// on the last frame, without handing it either value.
     ///
-    /// This variant does not receive the old or new values. Use it when
-    /// you only need to know that a change occurred.
+    /// Use it when the change itself is all that matters.
     ///
     /// # Example
     ///

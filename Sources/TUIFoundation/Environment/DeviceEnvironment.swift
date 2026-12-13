@@ -50,12 +50,15 @@ public enum LayoutDirection: Hashable, CaseIterable, Sendable {
     case rightToLeft
 }
 
-/// A set of values that indicate the visual size available to the view.
+/// A rough measure of how much room a view has: tight or roomy.
+///
+/// The terminal's size sets it: narrower than 80 columns or shorter than 24
+/// rows is ``compact`` in that direction.
 public enum UserInterfaceSizeClass: Hashable, Sendable {
-    /// A constrained amount of space.
+    /// Tight for space.
     case compact
 
-    /// An expansive amount of space.
+    /// Room to spare.
     case regular
 }
 

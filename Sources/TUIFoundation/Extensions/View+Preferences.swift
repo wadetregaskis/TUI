@@ -72,15 +72,14 @@ extension View {
         TransformPreferenceModifier<Self, K>(content: self, transform: callback)
     }
 
-    /// Reads the specified preference value from the view, using it to
-    /// produce a second view that is applied as an overlay to the original
-    /// view.
+    /// Builds a view from the value that `key` collects in this view's
+    /// subtree, and draws it in front of this view.
     ///
     /// The overlay is laid out in this view's frame, centred, as
     /// ``View/overlay(alignment:content:)`` lays its content.
     ///
     /// - Parameters:
-    ///   - key: The preference key type whose value is to be read.
+    ///   - key: The preference key to read.
     ///   - transform: A function that produces the overlay view from the
     ///     preference value read from this view's subtree.
     /// - Returns: A view that layers a second view in front of this view.
@@ -91,12 +90,11 @@ extension View {
             base: self, transform: transform, alignment: .center, isBackground: false)
     }
 
-    /// Reads the specified preference value from the view, using it to
-    /// produce a second view that is applied as an overlay to the original
-    /// view, placed by `alignment`.
+    /// Builds a view from the value that `key` collects in this view's
+    /// subtree, and draws it in front of this view, placed by `alignment`.
     ///
     /// - Parameters:
-    ///   - key: The preference key type whose value is to be read.
+    ///   - key: The preference key to read.
     ///   - alignment: Where the overlay goes in this view's frame.
     ///   - transform: A function that produces the overlay view from the
     ///     preference value read from this view's subtree.
@@ -108,15 +106,14 @@ extension View {
             base: self, transform: transform, alignment: alignment, isBackground: false)
     }
 
-    /// Reads the specified preference value from the view, using it to
-    /// produce a second view that is applied as the background of the
-    /// original view.
+    /// Builds a view from the value that `key` collects in this view's
+    /// subtree, and draws it behind this view.
     ///
     /// The background is laid out in this view's frame, centred, as
     /// ``View/background(alignment:content:)`` lays its content.
     ///
     /// - Parameters:
-    ///   - key: The preference key type whose value is to be read.
+    ///   - key: The preference key to read.
     ///   - transform: A function that produces the background view from the
     ///     preference value read from this view's subtree.
     /// - Returns: A view that layers a second view behind this view.
@@ -127,12 +124,11 @@ extension View {
             base: self, transform: transform, alignment: .center, isBackground: true)
     }
 
-    /// Reads the specified preference value from the view, using it to
-    /// produce a second view that is applied as the background of the
-    /// original view, placed by `alignment`.
+    /// Builds a view from the value that `key` collects in this view's
+    /// subtree, and draws it behind this view, placed by `alignment`.
     ///
     /// - Parameters:
-    ///   - key: The preference key type whose value is to be read.
+    ///   - key: The preference key to read.
     ///   - alignment: Where the background goes in this view's frame.
     ///   - transform: A function that produces the background view from the
     ///     preference value read from this view's subtree.
@@ -189,7 +185,7 @@ extension View {
         preference(key: NavigationTitleKey.self, value: title.content)
     }
 
-    /// Configures the view's subtitle for purposes of navigation. Mirrors
+    /// Gives the view a subtitle, shown beside its navigation title. Mirrors
     /// SwiftUI's `navigationSubtitle(_:)`.
     ///
     /// macOS draws the subtitle under the window's title. A pushed screen's

@@ -18,7 +18,8 @@ private struct UndoManagerKey: EnvironmentKey {
 
 extension EnvironmentValues {
     // See `Documentation/Terminals/Terminal compatibility survey.md`, "Undo and redo".
-    /// The undo manager used to register a view's undo operations.
+    /// Where views record how to take back what they did, so that it can be
+    /// undone and redone.
     ///
     /// One per app, made by the run loop, and `nil` outside a running app.
     /// Register an operation's inverse with it, and the user undoes and redoes

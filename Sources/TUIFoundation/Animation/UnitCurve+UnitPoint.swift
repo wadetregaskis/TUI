@@ -7,21 +7,22 @@
 import TUICore
 
 extension UnitCurve {
-    /// Creates a new curve using bezier control points.
+    /// Makes a cubic Bézier curve from its two inner control points, given as
+    /// unit points.
     ///
-    /// The x components of the control points are clamped to the range [0,1]
-    /// when the curve is evaluated.
+    /// Each point's `x` is held within 0 through 1 while the curve is worked
+    /// out, so time never runs backwards; its `y` may stray outside that range
+    /// to overshoot.
     ///
     /// Declared here rather than with the curve because `UnitPoint` is.
     ///
     /// - Parameters:
-    ///   - startControlPoint: The cubic Bézier control point associated with
-    ///     the curve's start point at (0, 0). The tangent vector from the start
-    ///     point to its control point defines the initial velocity of the
-    ///     timing function.
-    ///   - endControlPoint: The cubic Bézier control point associated with the
-    ///     curve's end point at (1, 1). The tangent vector from the end point to
-    ///     its control point defines the final velocity of the timing function.
+    ///   - startControlPoint: The control point that pulls on the curve as it
+    ///     leaves (0, 0). The line from (0, 0) to it sets how fast the curve
+    ///     starts out.
+    ///   - endControlPoint: The control point that pulls on the curve as it
+    ///     arrives at (1, 1). The line from it to (1, 1) sets how fast the curve
+    ///     finishes.
     public static func bezier(
         startControlPoint: UnitPoint, endControlPoint: UnitPoint
     ) -> UnitCurve {

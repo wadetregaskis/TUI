@@ -29,7 +29,8 @@ extension LocalizedStringKey.StringInterpolation {
     ///
     /// - Parameters:
     ///   - date: The date to append.
-    ///   - style: A predefined style to format the date with.
+    ///   - style: How to show the date: as a time, a date, an offset from
+    ///     now, and so on.
     public mutating func appendInterpolation(_ date: Date, style: Text.DateStyle) {
         appendLive(DateStyleSource(date: date, style: style))
     }
@@ -45,12 +46,14 @@ extension LocalizedStringKey.StringInterpolation {
     /// `Text(timerInterval:pauseTime:countsDown:showsHours:)` for the readings.
     ///
     /// - Parameters:
-    ///   - timerInterval: The interval between where to run the timer.
-    ///   - pauseTime: If present, the date at which to pause the timer. The
-    ///     default is `nil`, which never pauses.
-    ///   - countsDown: Whether to count up or down. The default is `true`.
-    ///   - showsHours: Whether to include an hours component if there are more
-    ///     than 60 minutes left on the timer. The default is `true`.
+    ///   - timerInterval: When the timer starts and when it ends.
+    ///   - pauseTime: When to stop the timer, if ever. The default is `nil`,
+    ///     which never stops it.
+    ///   - countsDown: `true` to show the time left before the end, `false` the
+    ///     time since the start. The default is `true`.
+    ///   - showsHours: `true` to show an hour or more as hours and minutes;
+    ///     `false` to count it in minutes alone, such as `75:00`. The default
+    ///     is `true`.
     public mutating func appendInterpolation(
         timerInterval: ClosedRange<Date>, pauseTime: Date? = nil, countsDown: Bool = true,
         showsHours: Bool = true

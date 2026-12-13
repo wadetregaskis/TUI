@@ -10,12 +10,12 @@ import TUICore
 import TUIStyling
 import TUIView
 
-/// The visual prominence of a badge.
+/// How much a badge stands out.
 ///
-/// Badges can be used for different kinds of information, from the passive
-/// number of items in a container to the number of required actions. The
-/// prominence of badges in lists can be adjusted to reflect this and be made
-/// to draw more or less attention to themselves.
+/// A badge may say something you can safely ignore, such as how many items a
+/// folder holds, or something that wants doing, such as how many errors need
+/// fixing. Set a list's badge prominence to match, so its badges call for as
+/// much attention as they deserve, and no more.
 ///
 /// Badges default to ``standard`` prominence:
 ///
@@ -37,25 +37,22 @@ public struct BadgeProminence: Hashable, Sendable {
     /// Where this prominence sits: below, at or above the standard.
     private let level: Int8
 
-    /// The lowest level of prominence for a badge.
+    /// The quietest badge.
     ///
-    /// This level of prominence should be used for badges that display a
-    /// value of passive information that requires no user action, such as
-    /// total number of messages or content.
+    /// Use it for a count that is there to be glanced at and needs nothing
+    /// from the reader, such as how many messages a mailbox holds.
     public static let decreased = Self(level: -1)
 
-    /// The standard level of prominence for a badge.
+    /// The usual badge, and the default.
     ///
-    /// This level of prominence should be used for badges that display a
-    /// value that suggests user action, such as a count of unread messages
-    /// or new invitations.
+    /// Use it for a count the reader will probably want to act on, such as
+    /// unread messages or new invitations.
     public static let standard = Self(level: 0)
 
-    /// The highest level of prominence for a badge.
+    /// The loudest badge.
     ///
-    /// This level of prominence should be used for badges that display a
-    /// value that requires user action, such as number of updates or account
-    /// errors.
+    /// Use it for a count that needs the reader to do something, such as
+    /// updates waiting to be installed or problems with an account.
     public static let increased = Self(level: 1)
 
     /// The ink a list draws a badge of this prominence in.
@@ -75,7 +72,7 @@ struct BadgeProminenceKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// The prominence to apply to badges associated with this environment.
+    /// How prominently the badges written in this environment are drawn.
     ///
     /// Read by a `List` for the badges on its rows: the value in the
     /// environment each badge is written in — the list's own, so
@@ -91,7 +88,7 @@ extension EnvironmentValues {
 extension View {
     // Decisions B72 (where the prominence reaches, measured on macOS 15.8) and
     // B-LISTS-1 (a `.badge(_:)` with another modifier after it is not the row's badge).
-    /// Specifies the prominence of badges created by this view.
+    /// Sets how prominently the badges in this view are drawn.
     ///
     /// ```swift
     /// List(folders) { folder in
