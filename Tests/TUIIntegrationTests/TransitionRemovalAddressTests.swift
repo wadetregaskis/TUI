@@ -423,15 +423,15 @@ struct TransitionRemovalAddressTests {
         // departs from where its arrival had got, not from full presence.
         _ = screen.draw(true, atMillis: 0)
         #expect(
-            screen.draw(true, atMillis: 1100) == [surround.drawn("XXXX")] + sibling,
+            screen.draw(true, atMillis: 1100) == ([surround.drawn("XXXX")] as [String]) + sibling,
             "precondition: it arrived")
 
         withKnownIssue("this shape's removal goes at once — see `goesAtOnce`") {
             #expect(
-                screen.draw(false, atMillis: 1100) == [surround.drawn("XXXX")] + sibling,
+                screen.draw(false, atMillis: 1100) == ([surround.drawn("XXXX")] as [String]) + sibling,
                 "gone on the frame it was removed")
             #expect(
-                screen.draw(false, atMillis: 1600) == [surround.drawn("  XX")] + sibling,
+                screen.draw(false, atMillis: 1600) == ([surround.drawn("  XX")] as [String]) + sibling,
                 "not sliding out half-way")
         } when: {
             surround.goesAtOnce

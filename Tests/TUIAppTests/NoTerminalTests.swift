@@ -80,8 +80,8 @@ struct NoTerminalTests {
 
     @Test("Stdout down a pipe: output is what lacks, and the pipe is kept to write to")
     func stdoutAPipe() throws {
-        try withTerminal { terminal in
-            try withPipe { read, write in
+        try withTerminal { (terminal: Int32) throws in
+            try withPipe { (read: Int32, write: Int32) throws in
                 let situation = try #require(NoTerminal.current(input: terminal, output: write, environment: colour))
                 #expect(situation.input == .terminal)
                 #expect(situation.output == .pipe)
@@ -153,8 +153,8 @@ struct NoTerminalTests {
 
     @Test("Each situation has its own one line")
     func messages() throws {
-        try withTerminal { terminal in
-            try withPipe { read, write in
+        try withTerminal { (terminal: Int32) throws in
+            try withPipe { (read: Int32, write: Int32) throws in
                 let noOutput = try #require(NoTerminal.current(input: terminal, output: write, environment: colour))
                 let noInput = try #require(NoTerminal.current(input: read, output: terminal, environment: colour))
                 let neither = try #require(NoTerminal.current(input: read, output: write, environment: colour))
@@ -162,7 +162,7 @@ struct NoTerminalTests {
                     NoTerminal.current(input: terminal, output: terminal, environment: ["TERM": "dumb"]))
                 let lines = [noOutput.message, noInput.message, neither.message, dumb.message]
                 #expect(Set(lines).count == 4)
-                #expect(lines.allSatisfy { !$0.isEmpty && !$0.contains("\n") })
+                #expect(lines.allSatisfy { (line: String) -> Bool in !line.isEmpty && !line.contains("\n") })
             }
         }
     }

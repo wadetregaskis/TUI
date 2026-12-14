@@ -286,12 +286,12 @@ struct MenuBarViewPreferencesTests {
     @Test("DisplayCommands takes the display options' place: they are listed once, at the top")
     mutating func displayCommandsOnce() {
         let own = view(choosing: nil, in: launched(PlainApp()))
-        #expect(own.filter { $0.contains("Palette") }.count == 1, "\(own.joined(separator: "\n"))")
+        #expect(own.filter { (row: String) -> Bool in row.contains("Palette") }.count == 1, "\(own.joined(separator: "\n"))")
         let app = launched(DisplayCommandsApp())
         let rows = view(choosing: nil, in: app)
         let palette = rows.firstIndex { $0.contains("Palette") }
         let breathing = rows.firstIndex { $0.contains("Breathing Focus") }
-        #expect(rows.filter { $0.contains("Palette") }.count == 1, "\(rows.joined(separator: "\n"))")
+        #expect(rows.filter { (row: String) -> Bool in row.contains("Palette") }.count == 1, "\(rows.joined(separator: "\n"))")
         #expect(palette != nil && breathing != nil && palette! < breathing!, "\(rows.joined(separator: "\n"))")
     }
 

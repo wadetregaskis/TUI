@@ -470,15 +470,15 @@ struct ObservedChangeTransactionTests {
     @Test("An action's `onChange` sees the values of its own update, in order")
     func onChangeInOrder() {
         #expect(
-            events { model, _ in
+            events { (model: Readings, _: UpdateLog) in
                 model.a += 1
                 withAnimation(fast) { model.b += 1 }
-            }.filter { $0.hasPrefix("onChange") } == ["onChange a -> 1 (b=0)", "onChange b -> 1 (a=1)"] as [String])
+            }.filter { (event: String) -> Bool in event.hasPrefix("onChange") } == ["onChange a -> 1 (b=0)", "onChange b -> 1 (a=1)"] as [String])
         #expect(
-            events { model, _ in
+            events { (model: Readings, _: UpdateLog) in
                 withAnimation(fast) { model.b += 1 }
                 model.a += 1
-            }.filter { $0.hasPrefix("onChange") } == ["onChange b -> 1 (a=0)", "onChange a -> 1 (b=1)"] as [String])
+            }.filter { (event: String) -> Bool in event.hasPrefix("onChange") } == ["onChange b -> 1 (a=0)", "onChange a -> 1 (b=1)"] as [String])
     }
 
     /// As Apple documents: no animations are created, so the completion runs

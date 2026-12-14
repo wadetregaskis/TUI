@@ -96,7 +96,7 @@ struct ReversedTerminalInkOverlayTests {
     /// foreground, in its red. Before, on the terminal's own background.
     @Test("A label over inverted text of the terminal's own ink is drawn on that ink", arguments: [false, true])
     func aLabelOverInvertedTerminalInk(inPlace: Bool) throws {
-        try TerminalColors.withCurrent(.unknown) {
+        try TerminalColors.withCurrent(.unknown) { () throws in
             let base = Text("abcdef").inverted()
             let label = Text("xy").foregroundStyle(Self.red)
             let alone = try written(base).row
@@ -118,11 +118,13 @@ struct ReversedTerminalInkOverlayTests {
     /// as §85 drops one whose ink is its field's colour, and the cells are the field.
     @Test("A label in the terminal's own ink over that ink is the ink")
     func aLabelInTheSameInk() throws {
-        try TerminalColors.withCurrent(.unknown) {
+        try TerminalColors.withCurrent(.unknown) { () throws in
             let base = Text("abcdef").inverted()
             let over = try written(ZStack(alignment: .leading) { base; Text("xy") }).row
             #expect(over.prefix(2).map(\.shownField) == [.terminalForeground, .terminalForeground], "the label is \(over[0].shown)")
-            #expect(over.prefix(2).allSatisfy { $0.glyph == " " || $0.shownInk == $0.shownField }, "the label is \(over[0].shown)")
+            #expect(
+                over.prefix(2).allSatisfy { (cell: PaintedCell) -> Bool in cell.glyph == " " || cell.shownInk == cell.shownField },
+                "the label is \(over[0].shown)")
         }
     }
 
@@ -132,13 +134,13 @@ struct ReversedTerminalInkOverlayTests {
     /// the rest of the inverted text — moved a column left.
     @Test("A wide label in the terminal's own ink over that ink keeps both its columns")
     func aWideLabelInTheSameInk() throws {
-        try TerminalColors.withCurrent(.unknown) {
+        try TerminalColors.withCurrent(.unknown) { () throws in
             let alone = try written(Text("abcdef").inverted()).row
             let over = try written(ZStack(alignment: .leading) { Text("abcdef").inverted(); Text("中x") }).row
             #expect(String(over[3..<6].map(\.glyph)) == "def", "the row is \(over.prefix(6).map(\.glyph))")
             #expect(over[3..<6].map(\.shownField) == alone[3..<6].map(\.shownField))
             #expect(
-                over.prefix(3).map(\.shownField) == Array(repeating: .terminalForeground, count: 3),
+                over.prefix(3).map(\.shownField) == [ShownColour](repeating: .terminalForeground, count: 3),
                 "the label is \(over.prefix(3).map(\.shown))")
         }
     }
@@ -147,14 +149,14 @@ struct ReversedTerminalInkOverlayTests {
     /// the blue.
     @Test("A label over inverted terminal ink and a colour is drawn on each")
     func aLabelOverTheInkAndAColour() throws {
-        try TerminalColors.withCurrent(.unknown) {
+        try TerminalColors.withCurrent(.unknown) { () throws in
             let base = HStack(spacing: 0) { Text("abc").inverted(); Text("def").background(Self.blue) }
             let over = try written(ZStack(alignment: .leading) { base; Text("uvwxyz").foregroundStyle(Self.red) }).row
             #expect(String(over.prefix(6).map(\.glyph)) == "uvwxyz")
             let expected: [ShownColour] = [.terminalForeground, .terminalForeground, .terminalForeground]
                 + Array(repeating: .colour(.rgb(0, 0, 200)), count: 3)
             #expect(over.prefix(6).map(\.shownField) == expected, "the label is on \(over.prefix(6).map(\.shownField))")
-            #expect(over.prefix(6).allSatisfy { $0.shownInk == .colour(.rgb(200, 40, 40)) })
+            #expect(over.prefix(6).allSatisfy { (cell: PaintedCell) -> Bool in cell.shownInk == .colour(.rgb(200, 40, 40)) })
         }
     }
 
@@ -174,7 +176,7 @@ struct ReversedTerminalInkOverlayTests {
     /// drawn at every other is the row a render draws at it, as the cells look.
     @Test("A run in a label over inverted terminal ink replays as a render draws it")
     func aRunReplays() throws {
-        try TerminalColors.withCurrent(.unknown) {
+        try TerminalColors.withCurrent(.unknown) { () throws in
             let frames = OverlayProbe.frames.indices
             let renders = try frames.map { drawn in
                 try written(ZStack(alignment: .leading) {
@@ -211,7 +213,7 @@ struct ReversedTerminalInkOverlayTests {
     /// its cells are on the painter's blue in the lines, and so in every frame.
     @Test("A run in a painter in a label over inverted terminal ink replays as a render draws it")
     func aRunInAPainterReplays() throws {
-        try TerminalColors.withCurrent(.unknown) {
+        try TerminalColors.withCurrent(.unknown) { () throws in
             let frames = OverlayProbe.frames.indices
             let renders = try frames.map { drawn in
                 try written(ZStack(alignment: .leading) {

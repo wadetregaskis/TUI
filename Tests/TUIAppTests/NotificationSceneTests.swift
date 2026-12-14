@@ -54,6 +54,6 @@ struct NotificationSceneTests {
         harness.now = Int64(MonotonicClock.nowNanoseconds) + 1_000_000_000
         let screen = harness.frame(_WindowChromeHost(content: Text("Page")))
         #expect(screen.lines.contains { $0.stripped.contains("Saved") })
-        #expect(position(of: "Page", in: screen).map { $0 == before } == true)
+        #expect(position(of: "Page", in: screen).map { (now: (row: Int, column: Int)) -> Bool in now == before } == true)
     }
 }

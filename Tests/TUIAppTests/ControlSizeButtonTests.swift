@@ -194,7 +194,7 @@ struct ControlSizeButtonTests {
     @Test("Under the blank appearance a button is its label", arguments: ControlSize.allCases)
     func blank(size: ControlSize) {
         for button in buttons(size, .capsule, .blank) {
-            #expect(drawn(button).map { $0.filter { $0 != " " } } == ["OK"] as [String])
+            #expect(drawn(button).map { (line: String) -> String in line.filter { (glyph: Character) -> Bool in glyph != " " } } == ["OK"] as [String])
         }
     }
 

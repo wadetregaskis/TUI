@@ -109,7 +109,7 @@ struct ParserNestedEdgeTests {
     /// key, as in front of a sequence cut short (`EscapeBeforeNonKeyTests`).
     @Test("An ESC before Option and a cut-short UTF-8 lead leaves the arrow alone")
     func escapeBeforeMetaOnCutShortUTF8Lead() {
-        #expect(decode(Self.esc + Self.esc + [0xC3] + Self.up) == [Self.escape, Self.upKey] as [TerminalInput])
+        #expect(decode(Self.esc + Self.esc + ([0xC3] as [UInt8]) + Self.up) == [Self.escape, Self.upKey] as [TerminalInput])
     }
 
     /// `ESC` and a byte that names nothing, in one read or split, is no event:

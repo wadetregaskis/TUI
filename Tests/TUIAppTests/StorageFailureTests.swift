@@ -101,7 +101,7 @@ struct StorageFailureTests {
         // to run under the service's lock — which is not recursive — so a
         // handler that localized deadlocked the switch.
         unwritable.setLanguage(.german)
-        #expect(observed.withLock { $0 } == "Abbrechen")
+        #expect(observed.withLock { $0 } as String? == "Abbrechen")
     }
 
     @Test("A failure handler may read the backend that reported")

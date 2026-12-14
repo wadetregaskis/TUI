@@ -38,10 +38,10 @@ import Testing
                 let type = try #require(UTType(record.identifier), "\(record.identifier) is not declared")
                 let dropped = record.identifier == Self.markdown ? Self.droppedFromMarkdown : []
                 #expect(
-                    record.extensions.filter { !dropped.contains($0) } == (type.tags[.filenameExtension] ?? []),
+                    record.extensions.filter { (tag: String) -> Bool in !dropped.contains(tag) } == (type.tags[.filenameExtension] ?? [] as [String]),
                     "\(record.identifier)'s extensions")
                 #expect(
-                    record.mimeTypes.filter { !dropped.contains($0) } == (type.tags[.mimeType] ?? []),
+                    record.mimeTypes.filter { (tag: String) -> Bool in !dropped.contains(tag) } == (type.tags[.mimeType] ?? [] as [String]),
                     "\(record.identifier)'s MIME types")
             }
         }

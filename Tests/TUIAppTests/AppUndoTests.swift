@@ -373,7 +373,7 @@ struct AppUndoTests {
         set(model, to: 1, on: manager)
         set(model, to: 2, on: manager)
         manager.undo()
-        let items = statusBar.currentSystemItems.filter { $0.order == .undo || $0.order == .redo }
+        let items = statusBar.currentSystemItems.filter { (item: StatusBarItem) -> Bool in item.order == .undo || item.order == .redo }
         #expect(items.map(\.shortcut) == ["", ""] as [String])
         let ids = Set(items.map(\.id))
         #expect(ids.count == 2, "each its own hover")

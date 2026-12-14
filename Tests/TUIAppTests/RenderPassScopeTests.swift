@@ -248,7 +248,7 @@ struct RenderPassScopeTests {
             loop.windowChrome.rows(.top) != heightAfterFirstFrame,
             "the header must actually change height, or nothing is under test")
         let phases = ProbeState.shared.walkPhases
-        #expect(phases.filter { !$0 }.count == 1, "one drawn walk. Saw \(phases)")
+        #expect(phases.filter { (drawn: Bool) -> Bool in !drawn }.count == 1, "one drawn walk. Saw \(phases)")
         #expect(
             phases.dropLast().allSatisfy { $0 },
             "nothing before the drawn walk renders. Saw \(phases)")

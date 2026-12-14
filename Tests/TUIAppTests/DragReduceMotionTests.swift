@@ -35,10 +35,10 @@ struct DragReduceMotionTests {
     func noLift() {
         let source = ViewIdentity(path: "row")
         let lifting = dragging(reducesMotion: false, source: source)
-        #expect(lifting.liftedPreviewFrame().map { ($0.x, $0.y) } ?? (-1, -1) == (2, 3), "it lifts")
+        #expect(lifting.liftedPreviewFrame().map { frame -> (Int, Int) in (frame.x, frame.y) } ?? (-1, -1) == (2, 3), "it lifts")
 
         let session = dragging(reducesMotion: true, source: source)
-        #expect(session.liftedPreviewFrame().map { ($0.x, $0.y) } ?? (-1, -1) == (20, 9))
+        #expect(session.liftedPreviewFrame().map { frame -> (Int, Int) in (frame.x, frame.y) } ?? (-1, -1) == (20, 9))
         #expect(!session.driveLift(nowNanos: 0), "no frames are asked for")
     }
 

@@ -231,7 +231,7 @@ struct ClassicPlacementCropTests {
             frame = self.frame(Array(rows[4..<14]), store: store, layer: layer, writer: writer)
             try #require(frame.placed.count == 1)
             #expect(frame.placed[0].image != first)
-            try check(frame.placed, sent: frame.sent, visible: cells(rows: 0..<10)) { ($0 + 4, $1) }
+            try check(frame.placed, sent: frame.sent, visible: cells(rows: 0..<10)) { (row: Int, column: Int) -> (row: Int, column: Int) in (row + 4, column) }
         }
     }
 

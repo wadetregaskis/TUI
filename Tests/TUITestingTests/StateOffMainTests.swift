@@ -251,7 +251,7 @@ struct StateOffMainTests {
                 handoff.read.withLock { $0 = value }
             }
             #expect(finished)
-            #expect(handoff.read.withLock { $0 } == [7] as [Int]?)
+            #expect(handoff.read.withLock { $0 } as [Int]? == [7] as [Int]?)
         }
 
         @Test("A write off the main actor waits for nothing, its thread reads it back at once, and the main actor's next turn sees it")
@@ -267,7 +267,7 @@ struct StateOffMainTests {
                 handoff.read.withLock { $0 = value }
             }
             #expect(finished)
-            #expect(handoff.read.withLock { $0 } == [42] as [Int]?)
+            #expect(handoff.read.withLock { $0 } as [Int]? == [42] as [Int]?)
             // One turn of the main actor: whatever the write left to make there
             // was posted before it.
             await Task.yield()

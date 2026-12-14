@@ -298,7 +298,7 @@ struct ScrollClipDisabledTests {
         layer.isOverflow = true
         let parts = layer.drawnParts()
         #expect(parts.map { [$0.offsetX, $0.offsetY, $0.content.height] } == [[0, 0, 1], [2, 1, 1], [3, 2, 1]], "\(parts)")
-        #expect(parts.map { $0.content.lines.first?.strippedLength ?? -1 } == [3, 2, 1] as [Int])
+        #expect(parts.map { (part: OverlayLayer) -> Int in part.content.lines.first?.strippedLength ?? -1 } == [3, 2, 1] as [Int])
         #expect(parts.last?.content.animatedCells.count == 1, "the run goes with its cell")
         let regions = parts.flatMap { part in
             part.content.hitTestRegions.map { [part.offsetX + $0.offsetX, part.offsetY + $0.offsetY, $0.width] }

@@ -130,7 +130,7 @@ struct AppKitBridgeTests {
         ] as [(String, String?)])
     func importScan(source: String, refused: String?) {
         let found = ImportScan.importedModules(in: source).filter { !ImportScan.allowed.contains($0) }
-        #expect(found == (refused.map { [$0] } ?? []), "\(source.debugDescription) → \(found)")
+        #expect(found == (refused.map { (name: String) -> [String] in [name] } ?? []), "\(source.debugDescription) → \(found)")
     }
 }
 

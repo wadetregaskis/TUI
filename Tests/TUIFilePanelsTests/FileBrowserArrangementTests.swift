@@ -61,7 +61,7 @@ struct FileBrowserArrangementTests {
         // when it was shown: nothing has changed its order since.
         #expect(arranged.heard == [alpha.standardizedFileURL.path] as [String])
         #expect(browser.rows.map(\.name) == ["inner.txt"] as [String])
-        #expect(browser.folderRows[fixture.root.path]?.contains { $0.name == "Alpha" } == true)
+        #expect(browser.folderRows[fixture.root.path]?.contains { (entry: FileEntry) -> Bool in entry.name == "Alpha" } == true)
     }
 
     @Test("Going back to a folder kept on the way shows it as it was arranged, with no sort")
@@ -128,7 +128,7 @@ struct FileBrowserArrangementTests {
         await FileArrangementWatch.$current.withValue(watch) {
             await browser.refresh()
         }
-        #expect(seen.rows.withLock { $0 } == ["zeta.txt", "inner.txt"] as [String]?)
+        #expect(seen.rows.withLock { $0 } as [String]? == ["zeta.txt", "inner.txt"] as [String]?)
         #expect(browser.folderRows[fixture.root.path]?.first?.name == "linked")
     }
 

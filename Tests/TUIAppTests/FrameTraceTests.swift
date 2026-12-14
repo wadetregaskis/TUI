@@ -41,9 +41,9 @@ struct FrameTraceTests {
             trace.record(startNanos: 0, totalBytes: 130, cache: cache)
             trace.record(startNanos: 0, totalBytes: 130, cache: cache)
         }
-        #expect(written.map { $0[0] } == ["1", "2", "3"] as [String])
-        #expect(written.map { $0[3] } == ["100", "30", "0"] as [String])
-        #expect(written.map { $0[6] } == ["launch", "input+state", "other"] as [String])
+        #expect(written.map { (line: [String]) -> String in line[0] } == ["1", "2", "3"] as [String])
+        #expect(written.map { (line: [String]) -> String in line[3] } == ["100", "30", "0"] as [String])
+        #expect(written.map { (line: [String]) -> String in line[6] } == ["launch", "input+state", "other"] as [String])
     }
 
     @Test("A replay is a line if it wrote anything, and leaves the next frame's causes alone")
@@ -55,7 +55,7 @@ struct FrameTraceTests {
             trace.recordReplay(startNanos: 0, totalBytes: 68, cache: cache)
             trace.record(startNanos: 0, totalBytes: 100, cache: cache)
         }
-        #expect(written.map { $0[6] } == ["replay", "launch+state"] as [String])
-        #expect(written.map { $0[3] } == ["68", "32"] as [String])
+        #expect(written.map { (line: [String]) -> String in line[6] } == ["replay", "launch+state"] as [String])
+        #expect(written.map { (line: [String]) -> String in line[3] } == ["68", "32"] as [String])
     }
 }

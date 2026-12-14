@@ -217,7 +217,7 @@ struct FilePanelIconTests {
         harness.frame(view())
         #expect(seen.count >= 2)
         #expect(seen.first != nil)
-        #expect(Set(seen.map { $0.map { ObjectIdentifier($0.box) } }).count == 1)
+        #expect(Set(seen.map { (views: FileDialogItemViews?) -> ObjectIdentifier? in views.map { ObjectIdentifier($0.box) } }).count == 1)
     }
 
     @Test("With no icons, a folder's name ends in a slash")

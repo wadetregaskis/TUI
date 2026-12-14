@@ -84,7 +84,7 @@ struct SceneEnvironmentTests {
     @Test("An observable object reaches the content and a toolbar item, through .palette")
     func objectReachesContentAndHeader() {
         let lines = screen(ObjectApp())
-        #expect(lines.filter { $0.contains("say hello") }.count == 2, "\(lines)")
+        #expect(lines.filter { (line: String) -> Bool in line.contains("say hello") }.count == 2, "\(lines)")
     }
 
     @Test("A value reaches the content, and the scene closest to it wins")

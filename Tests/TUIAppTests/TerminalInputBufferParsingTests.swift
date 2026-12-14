@@ -199,8 +199,8 @@ struct TerminalInputBufferParsingTests {
         func keys(_ count: Int) -> [UInt8] { [UInt8](repeating: 0x6B, count: count) }
         // A clipboard answer: a string sequence, swallowed without an event.
         let replyLength = 3500
-        let reply = Self.esc + Self.bytes("]52;c;")
-            + [UInt8](repeating: 0x41, count: replyLength - 8) + [0x07]
+        let replyPieces: [[UInt8]] = [Self.esc, Self.bytes("]52;c;"), [UInt8](repeating: 0x41, count: replyLength - 8), [0x07]]
+        let reply = Array(replyPieces.joined())
         try #require(reply.count == replyLength && replyLength < Terminal.readChunk)
 
         // One read: 1,000 keys and the head of the reply. Then ten more of

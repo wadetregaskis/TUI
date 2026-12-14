@@ -245,9 +245,8 @@ extension TerminalOutputTests {
         #expect(terminal.signalDebt.contains("\u{1B}[?7h"))
         output.clear()
         terminal.disableRawMode()
-        #expect(
-            output.writes.first == "\u{1B}[?2026l\u{1B}[?7h" + Terminal.penReset + Terminal.scrollRegionReset,
-            "before anything else")
+        let restored: String = "\u{1B}[?2026l\u{1B}[?7h" + Terminal.penReset + Terminal.scrollRegionReset
+        #expect(output.writes.first == restored, "before anything else")
 
         // A resume turns it off again, as a startup does.
         output.clear()

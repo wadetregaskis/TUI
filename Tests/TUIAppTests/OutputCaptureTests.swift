@@ -287,8 +287,8 @@ struct OutputCaptureTests {
             })
         let said = String(bytes: result.standardOutputContent, encoding: .utf8) ?? ""
         let path = try #require(
-            said.split(separator: "\n").lazy.compactMap { line in
-                line.split(separator: " ").last.map(String.init).flatMap { $0.hasSuffix(".log") ? $0 : nil }
+            said.split(separator: "\n").lazy.compactMap { (line: Substring) -> String? in
+                line.split(separator: " ").last.map(String.init).flatMap { (word: String) -> String? in word.hasSuffix(".log") ? word : nil }
             }.first,
             "the handler names the file: \(said)")
         defer { try? FileManager.default.removeItem(atPath: path) }

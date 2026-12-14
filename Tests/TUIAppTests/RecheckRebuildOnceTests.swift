@@ -194,7 +194,7 @@ struct RecheckRebuildOnceTests {
             }
             frame()
             frame()
-            return (1...3).map { tick in
+            return (1...3).map { (tick: Int) -> String in
                 let before = (app.renderCache.leases.counts, app.renderCache.revalidation.counts.rechecked)
                 ticker.tick = tick
                 frame()

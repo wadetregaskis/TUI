@@ -292,7 +292,8 @@ struct OverlongSequenceTests {
     /// answer's base64 and `BEL`, the report's digits and `u`.
     @Test("A sequence within its limit arriving in pieces, with pauses, is not cut off and typed", arguments: [1, 6])
     func piecesWithPausesAreHeldWhole(pausesAfterEachRead: Int) {
-        let answer = Self.esc + Self.bytes("]52;c;") + Self.bytes(String(repeating: "QUJD+z09", count: 4096)) + [0x07]
+        let pieces: [[UInt8]] = [Self.esc, Self.bytes("]52;c;"), Self.bytes(String(repeating: "QUJD+z09", count: 4096)), [0x07]]
+        let answer = Array(pieces.joined())
         let report = Self.keyReport(length: 12 << 10)
         for (sequence, delivered, after) in [(answer, [], "b"), (report.bytes, report.typed, "x")] as [([UInt8], [TerminalInput], Character)] {
             let (terminal, source) = makeTerminal(readLimit: Terminal.readChunk)
