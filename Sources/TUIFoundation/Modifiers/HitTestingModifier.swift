@@ -139,6 +139,14 @@ nonisolated private struct _HiddenView<Content: View>: View, Renderable, Layouta
         // reach across a view that is not there.
         var environment = context.environment.setting(\.isFocusSuppressed, to: true)
         environment.leaveGlassEffectContainer()
+        // Nor is a help in here the help of a focused `.focusable()` view
+        // round it: that view gathers the help its content draws
+        // (`EnvironmentValues.focusStopHelp`), and this content still draws.
+        // Gathered, it was the help key's and the status bar's, and stood in
+        // front of the view's own help. A hidden view has no tooltip in
+        // SwiftUI (measured, `Tools/SwiftUIProbes/What a hidden view keeps
+        // (Q-B)/`), so its help reaches nobody's here either.
+        if environment.focusStopHelp != nil { environment.focusStopHelp = nil }
         // Nor does it ask for frames for a picture it throws away (Opacity as
         // composition §92). Its content's requests go to a scheduler of its
         // own and its reads are counted, and both are handed on only if a
