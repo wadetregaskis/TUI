@@ -1,0 +1,39 @@
+host: settings; tabs: Tab; app active: false
+tab window: "A"; toolbar items: ["A", "B"]
+A shown: A: token 1, count 0, offset -80, appeared 1; B: token 0, count 0, offset -, appeared 0; scroll view on screen at -80; scroll views in the window 1
+A's count bumped twice, A scrolled to 400: A: token 1, count 2, offset 400, appeared 1; B: token 0, count 0, offset -, appeared 0; scroll view on screen at 400; scroll views in the window 1
+B selected: A: token 1, count 2, offset 400, appeared 1; B: token 4, count 0, offset 0, appeared 1; scroll view on screen at 0; scroll views in the window 1
+B's count bumped, B scrolled to 150: A: token 1, count 2, offset 400, appeared 1; B: token 4, count 1, offset 150, appeared 1; scroll view on screen at 150; scroll views in the window 1
+A selected again: A: token 5, count 0, offset 0, appeared 2; B: token 4, count 1, offset 150, appeared 1; scroll view on screen at 0; scroll views in the window 1
+B selected again: A: token 5, count 0, offset 0, appeared 2; B: token 8, count 0, offset 0, appeared 2; scroll view on screen at 0; scroll views in the window 1
+A selected a third time: A: token 9, count 0, offset 0, appeared 3; B: token 8, count 0, offset 0, appeared 2; scroll view on screen at 0; scroll views in the window 1
+Settings closed and opened again: A: token 9, count 0, offset 0, appeared 4; B: token 8, count 0, offset 0, appeared 2; scroll view on screen at 0; scroll views in the window 1
+host: window; tabs: Tab; app active: false
+tab window: "settingstabs"; toolbar items: ["Navigation Tab Bar"]
+A shown: A: token 1, count 0, offset 0, appeared 1; B: token 0, count 0, offset -, appeared 0; scroll view on screen at 0; scroll views in the window 1
+A's count bumped twice, A scrolled to 400: A: token 1, count 2, offset 400, appeared 1; B: token 0, count 0, offset -, appeared 0; scroll view on screen at 400; scroll views in the window 1
+B selected: A: token 1, count 2, offset 400, appeared 1; B: token 4, count 0, offset 0, appeared 1; scroll view on screen at 0; scroll views in the window 1
+B's count bumped, B scrolled to 150: A: token 1, count 2, offset 400, appeared 1; B: token 4, count 1, offset 150, appeared 1; scroll view on screen at 150; scroll views in the window 1
+A selected again: A: token 5, count 0, offset 0, appeared 2; B: token 4, count 1, offset 150, appeared 1; scroll view on screen at 0; scroll views in the window 1
+B selected again: A: token 5, count 0, offset 0, appeared 2; B: token 8, count 0, offset 0, appeared 2; scroll view on screen at 0; scroll views in the window 1
+A selected a third time: A: token 9, count 0, offset 0, appeared 3; B: token 8, count 0, offset 0, appeared 2; scroll view on screen at 0; scroll views in the window 1
+host: settings; tabs: tabItem; app active: true
+tab window: "A"; toolbar items: ["A", "B"]
+A shown: A: token 1, count 0, offset -80, appeared 1; B: token 0, count 0, offset -, appeared 0; scroll view on screen at -80; scroll views in the window 1
+A's count bumped twice, A scrolled to 400: A: token 1, count 2, offset 400, appeared 1; B: token 0, count 0, offset -, appeared 0; scroll view on screen at 400; scroll views in the window 1
+B selected: A: token 1, count 2, offset 400, appeared 1; B: token 2, count 0, offset 0, appeared 1; scroll view on screen at 0; scroll views in the window 1
+B's count bumped, B scrolled to 150: A: token 1, count 2, offset 400, appeared 1; B: token 2, count 1, offset 150, appeared 1; scroll view on screen at 150; scroll views in the window 1
+A selected again: A: token 1, count 2, offset 0, appeared 2; B: token 2, count 1, offset 150, appeared 1; scroll view on screen at 0; scroll views in the window 1
+B selected again: A: token 1, count 2, offset 0, appeared 2; B: token 2, count 1, offset 0, appeared 2; scroll view on screen at 0; scroll views in the window 1
+A selected a third time: A: token 1, count 2, offset 0, appeared 3; B: token 2, count 1, offset 0, appeared 2; scroll view on screen at 0; scroll views in the window 1
+Settings closed and opened again: A: token 1, count 2, offset 0, appeared 4; B: token 2, count 1, offset 0, appeared 2; scroll view on screen at 0; scroll views in the window 1
+host: window; tabs: tabItem; app active: true
+tab window: "settingstabs"; toolbar items: ["Navigation Tab Bar"]
+A shown: A: token 1, count 0, offset 0, appeared 1; B: token 0, count 0, offset -, appeared 0; scroll view on screen at 0; scroll views in the window 1
+A's count bumped twice, A scrolled to 400: A: token 1, count 2, offset 400, appeared 1; B: token 0, count 0, offset -, appeared 0; scroll view on screen at 400; scroll views in the window 1
+B selected: A: token 1, count 2, offset 400, appeared 1; B: token 2, count 0, offset 0, appeared 1; scroll view on screen at 0; scroll views in the window 1
+B's count bumped, B scrolled to 150: A: token 1, count 2, offset 400, appeared 1; B: token 2, count 1, offset 150, appeared 1; scroll view on screen at 150; scroll views in the window 1
+A selected again: A: token 1, count 2, offset 0, appeared 2; B: token 2, count 1, offset 150, appeared 1; scroll view on screen at 0; scroll views in the window 1
+B selected again: A: token 1, count 2, offset 0, appeared 2; B: token 2, count 1, offset 0, appeared 2; scroll view on screen at 0; scroll views in the window 1
+A selected a third time: A: token 1, count 2, offset 0, appeared 3; B: token 2, count 1, offset 0, appeared 2; scroll view on screen at 0; scroll views in the window 1
+measured 2026-12-14 on macOS 15.8.3 (24H241), built with Xcode's Swift 6.2.4 against the macOS 26 SDK. A token that changes is the tab's @State made afresh. In the Settings window -80 is the scroll view's top inset under the toolbar, its top.
