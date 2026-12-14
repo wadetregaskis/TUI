@@ -128,7 +128,7 @@ struct SliderContinuousStepTests {
         dispatcher.setActiveSupport(.standard)
         let buffer = renderToBuffer(Slider(value: box.binding, in: 0...100), context: context)
         dispatcher.setRegions(buffer.hitTestRegions)
-        let region = try #require(buffer.hitTestRegions.max(by: { $0.width < $1.width }))
+        let region = try #require(buffer.hitTestRegions.max(by: { (a: HitTestRegion, b: HitTestRegion) -> Bool in a.width < b.width }))
         _ = dispatcher.dispatch(
             MouseEvent(
                 button: .scrollDown, phase: .scrolled, x: region.offsetX + region.width / 2, y: region.offsetY,

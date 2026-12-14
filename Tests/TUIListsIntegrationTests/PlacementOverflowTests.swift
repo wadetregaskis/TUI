@@ -247,7 +247,8 @@ struct PlacementOverflowTests {
             }
             .frame(width: 20)
             .padding(.trailing, 10))
-        #expect(lines.first == String(repeating: " ", count: 20) + "GZG", "\(lines)")
+        let overhanging: String = String(repeating: " ", count: 20) + "GZG"
+        #expect(lines.first == overhanging, "\(lines)")
     }
 
     @Test("Only the cells it paints are drawn past the region; its blanks erase nothing")
@@ -381,7 +382,9 @@ struct PlacementOverflowTests {
         let lines = table([2, 12])
         let pushed = lines[row].range(of: "rrrr").map { lines[row].distance(from: lines[row].startIndex, to: $0.lowerBound) }
         #expect(pushed == column + 2, "two cells right of the frame, inside the cell: \(lines)")
-        #expect(lines.filter { $0.contains("r") } == [lines[row]] as [String], "the second row's view is past the cell, cut: \(lines)")
+        #expect(
+            lines.filter { (line: String) -> Bool in line.contains("r") } == [lines[row]] as [String],
+            "the second row's view is past the cell, cut: \(lines)")
         #expect(!lines.contains { $0.dropFirst(12).contains("r") }, "nothing past the table: \(lines)")
     }
 
@@ -637,7 +640,8 @@ struct PlacementOverflowTests {
             }
             .frame(width: 20)
             .padding(.trailing, 10))
-        #expect(lines.first == String(repeating: " ", count: 20) + "GGG", "\(lines)")
+        let overhanging: String = String(repeating: " ", count: 20) + "GGG"
+        #expect(lines.first == overhanging, "\(lines)")
 
         // The column's own buffer, before the clamp every view's render
         // passes through (`renderToBuffer`), which would hide the padding.

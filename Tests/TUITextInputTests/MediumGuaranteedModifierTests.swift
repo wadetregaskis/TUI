@@ -146,7 +146,10 @@ struct TextMonospacedTests {
                 Text("a")
                 Text("bb")
             }.padding(.leading, step))
-            #expect(drawn.prefix(2).map { $0.prefix(while: { $0 == " " }).count } == [step, step] as [Int])
+            #expect(
+                drawn.prefix(2).map { (line: String) -> Int in
+                    line.prefix(while: { (glyph: Character) -> Bool in glyph == " " }).count
+                } == [step, step] as [Int])
         }
         #expect(lines(Text("a").geometryGroup()) == lines(Text("a")))
     }
@@ -156,7 +159,7 @@ struct TextMonospacedTests {
     @Test("a container's corners take no content cells")
     func cornersTakeNoContent() {
         let drawn = lines(Text("x").border())
-        #expect(drawn.map { $0.first } == ["╭", "│", "╰"])
+        #expect(drawn.map { (line: String) -> Character? in line.first } == ["╭", "│", "╰"])
         #expect(drawn[1].contains("x"))
         #expect(lines(Text("x").containerCornerOffset(.all, sizeToFit: true).border()) == drawn)
     }

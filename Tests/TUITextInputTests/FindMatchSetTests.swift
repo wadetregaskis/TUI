@@ -208,7 +208,7 @@ struct FindMatchSetTests {
             _ = handler.handleKeyEvent(KeyEvent(key: .enter))
             harness.frame(view())
         }
-        #expect(reads.withLock { $0 } == 0, "the value's characters read whole \(reads.withLock { $0 }) times in ten keys")
+        #expect(reads.withLock { $0 } as Int == 0, "the value's characters read whole \(reads.withLock { $0 }) times in ten keys")
         #expect(cache.searches == searches, "\(cache.searches - searches) whole searches for ten keys")
         let characters = String(text.value.characters[...])
         let found = cache.matches(of: "two", options: FindOptions(), in: characters)
@@ -226,7 +226,7 @@ struct FindMatchSetTests {
         AttributedTextSource.$readReporter.withValue(TaskLocalReporter { reads.withLock { $0 += 1 } }) {
             harness.frame(view())
         }
-        #expect(reads.withLock { $0 } == 3, "the app's value read \(reads.withLock { $0 }) times")
+        #expect(reads.withLock { $0 } as Int == 3, "the app's value read \(reads.withLock { $0 }) times")
         #expect(cache.searches == searches + 1)
         #expect(cache.current?.count == 203)
     }
@@ -273,7 +273,7 @@ struct FindMatchSetTests {
             _ = renderToBuffer(view, context: context)
         })
         #expect(text.value == expected)
-        #expect(layouts.withLock { $0 } == 0, "the document was laid out whole again")
+        #expect(layouts.withLock { $0 } as Int == 0, "the document was laid out whole again")
     }
 
     @Test("Replace All in an attributed editor keeps every run between its matches")

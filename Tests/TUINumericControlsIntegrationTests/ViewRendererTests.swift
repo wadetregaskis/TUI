@@ -362,7 +362,10 @@ struct ViewRendererInlineTests {
         let written = mock.writtenOutput.joined()
         #expect(written.hasSuffix("\n"))
         #expect(!written.contains("\u{1B}[1;1H"))
-        #expect(written.stripped.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) } == ["one", "two"] as [String])
+        #expect(
+            written.stripped.split(separator: "\n").map { (line: Substring) -> String in
+                line.trimmingCharacters(in: .whitespaces)
+            } == ["one", "two"] as [String])
     }
 
     @Test("Takes the height it asks for, not the terminal's: a Spacer is the least it can be")

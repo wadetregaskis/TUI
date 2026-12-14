@@ -135,8 +135,8 @@ struct PickerSectionTitleTests {
         let rule = screen[greens - 1].trimmingCharacters(in: .whitespaces)
         #expect(rule.contains("─"), "a rule sets the second section apart, above its title: \(screen)")
         #expect(
-            screen[fruit].firstIndex(of: "F").map { screen[fruit].distance(from: screen[fruit].startIndex, to: $0) }
-                == screen[apple].firstIndex(of: "A").map { screen[apple].distance(from: screen[apple].startIndex, to: $0) },
+            screen[fruit].firstIndex(of: "F").map { (at: String.Index) -> Int in screen[fruit].distance(from: screen[fruit].startIndex, to: at) }
+                == screen[apple].firstIndex(of: "A").map { (at: String.Index) -> Int in screen[apple].distance(from: screen[apple].startIndex, to: at) },
             "the title starts on the options' left edge: \(screen)")
     }
 

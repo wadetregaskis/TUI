@@ -480,7 +480,7 @@ struct ListLoopedRowIDTests {
         #expect(handler.handleKeyEvent(KeyEvent(key: .space)) == true)
         #expect(selection == 0, "Space on item 0: \(String(describing: selection))")
         #expect(
-            (0..<handler.itemCount).map { handler.isSelected(at: $0) } == [false, true, false, false] as [Bool],
+            (0..<handler.itemCount).map { (row: Int) -> Bool in handler.isSelected(at: row) } == [false, true, false, false] as [Bool],
             "the rows a selection of 0 highlights")
 
         // …and focus returning to that selection lands on item 0, not None.

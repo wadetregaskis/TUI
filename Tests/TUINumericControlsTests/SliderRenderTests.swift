@@ -56,7 +56,7 @@ struct SliderRenderTests {
         }
         #expect(line(.extraLarge).hasPrefix("◀  ━") && line(.extraLarge).contains("─  ▶ 50%"), "\(line(.extraLarge))")
         // The slider keeps the width it is given: the track takes what the gaps leave.
-        #expect(Set(ControlSize.allCases.map { line($0).count }).count == 1)
+        #expect(Set(ControlSize.allCases.map { (size: ControlSize) -> Int in line(size).count }).count == 1)
     }
 
     // MARK: - Structure

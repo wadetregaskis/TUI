@@ -58,6 +58,6 @@ struct TabSymbolDrawingTests {
         var on = EnvironmentValues()
         on.drawsSFSymbols = true
         let glyph = SFSymbol.glyph(named: "tray")
-        #expect(view.settingsTabs(in: on).map(\.title) == [glyph.map { $0 + " Inbox" } ?? "Inbox"] as [String?])
+        #expect(view.settingsTabs(in: on).map(\.title) == [glyph.map { (symbol: String) -> String in symbol + " Inbox" } ?? "Inbox"] as [String?])
     }
 }

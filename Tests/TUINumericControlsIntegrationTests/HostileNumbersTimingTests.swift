@@ -201,7 +201,9 @@ struct HostileNumbersTimingTests {
         var entries = AnimationTimelineSchedule(minimumInterval: interval).entries(from: Date(), mode: .normal)
         let first = entries.next()
         let second = entries.next()
-        #expect(first.flatMap { first in second.map { $0 > first } } == true, "\(String(describing: first)), \(String(describing: second))")
+        #expect(
+            first.flatMap { (first: Date) -> Bool? in second.map { (next: Date) -> Bool in next > first } } == true,
+            "\(String(describing: first)), \(String(describing: second))")
     }
 
     @Test("An animation timeline of any minimum interval draws (FENV-3)", arguments: Hostile.doubles)
