@@ -78,11 +78,9 @@ extension Group: View where Content: View {
 
 // MARK: - Equatable Conformance
 
-extension Group: Equatable where Content: View & Equatable {
-    public static func == (lhs: Group<Content>, rhs: Group<Content>) -> Bool {
-        lhs.content == rhs.content
-    }
-}
+// Synthesized, so it compares every stored property. Not a hand-written `static func ==`: a public one
+// joins the overloads that every `==` in an app's code is checked against (TC3-API-COST).
+extension Group: Equatable where Content: View & Equatable {}
 
 // MARK: - Transparent Child Resolution
 

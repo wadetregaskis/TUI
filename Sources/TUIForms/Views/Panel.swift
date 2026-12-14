@@ -186,12 +186,9 @@ nonisolated public struct Panel<Content: View, Footer: View>: View {
 
 // MARK: - Equatable Conformance
 
-extension Panel: Equatable where Content: Equatable, Footer: Equatable {
-    public static func == (lhs: Panel<Content, Footer>, rhs: Panel<Content, Footer>) -> Bool {
-        lhs.title == rhs.title && lhs.titleSource == rhs.titleSource
-            && lhs.content == rhs.content && lhs.footer == rhs.footer && lhs.config == rhs.config
-    }
-}
+// Synthesized, so it compares every stored property. Not a hand-written `static func ==`: a public one
+// joins the overloads that every `==` in an app's code is checked against (TC3-API-COST).
+extension Panel: Equatable where Content: Equatable, Footer: Equatable {}
 
 // MARK: - Convenience Initializer (no footer)
 

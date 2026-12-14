@@ -289,7 +289,6 @@ TableColumnCustomizationBehavior | conforms to Swift.ExpressibleByArrayLiteral
 TableColumnCustomizationBehavior | conforms to Swift.Sendable
 TableColumnCustomizationBehavior | conforms to Swift.SetAlgebra
 TableColumnCustomizationBehavior | struct TableColumnCustomizationBehavior
-TableColumnCustomizationBehavior.==(_:_:) | static func == (lhs: TableColumnCustomizationBehavior, rhs: TableColumnCustomizationBehavior) -> Bool
 TableColumnCustomizationBehavior.ArrayLiteralElement | typealias ArrayLiteralElement = TableColumnCustomizationBehavior
 TableColumnCustomizationBehavior.Element | typealias Element = TableColumnCustomizationBehavior
 TableColumnCustomizationBehavior.all | static var all: TableColumnCustomizationBehavior { get }

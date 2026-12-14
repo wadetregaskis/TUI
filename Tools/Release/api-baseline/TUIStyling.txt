@@ -33,7 +33,6 @@ Appearance | conforms to Swift.Equatable
 Appearance | conforms to Swift.Hashable
 Appearance | conforms to Swift.Sendable
 Appearance | struct Appearance
-Appearance.==(_:_:) | static func == (lhs: Appearance, rhs: Appearance) -> Bool
 Appearance.ID | conforms to Swift.Equatable
 Appearance.ID | conforms to Swift.Hashable
 Appearance.ID | conforms to Swift.RawRepresentable
@@ -55,7 +54,6 @@ Appearance.braille | static let braille: Appearance
 Appearance.braille(thickness:) | static func braille(thickness: Int) -> Appearance
 Appearance.default | static let `default`: Appearance
 Appearance.doubleLine | static let doubleLine: Appearance
-Appearance.hash(into:) | func hash(into hasher: inout Hasher)
 Appearance.heavy | static let heavy: Appearance
 Appearance.id | var id: String { get }
 Appearance.init(id:borderStyle:) | init(id: Appearance.ID, borderStyle: BorderStyle)

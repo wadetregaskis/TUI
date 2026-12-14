@@ -278,16 +278,10 @@ nonisolated public struct LazyHStack<Content: View>: View {
 
 // MARK: - Equatable Conformances
 
-extension LazyVStack: Equatable where Content: Equatable {
-    public static func == (lhs: LazyVStack<Content>, rhs: LazyVStack<Content>) -> Bool {
-        lhs.alignment == rhs.alignment && lhs.spacing == rhs.spacing && lhs.content == rhs.content
-            && lhs.pinnedViews == rhs.pinnedViews
-    }
-}
+// Synthesized, so it compares every stored property. Not a hand-written `static func ==`: a public one
+// joins the overloads that every `==` in an app's code is checked against (TC3-API-COST).
+extension LazyVStack: Equatable where Content: Equatable {}
 
-extension LazyHStack: Equatable where Content: Equatable {
-    public static func == (lhs: LazyHStack<Content>, rhs: LazyHStack<Content>) -> Bool {
-        lhs.alignment == rhs.alignment && lhs.spacing == rhs.spacing && lhs.content == rhs.content
-            && lhs.pinnedViews == rhs.pinnedViews && lhs.resolvesSpacingPerPair == rhs.resolvesSpacingPerPair
-    }
-}
+// Synthesized, so it compares every stored property. Not a hand-written `static func ==`: a public one
+// joins the overloads that every `==` in an app's code is checked against (TC3-API-COST).
+extension LazyHStack: Equatable where Content: Equatable {}

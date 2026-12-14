@@ -44,7 +44,6 @@ Anchor | conforms to Swift.Equatable
 Anchor | conforms to Swift.Hashable
 Anchor | conforms to Swift.Sendable
 Anchor | struct Anchor<Value>
-Anchor.==(_:_:) | static func == (lhs: Anchor<Value>, rhs: Anchor<Value>) -> Bool
 Anchor.Source | conforms to Swift.Sendable
 Anchor.Source | struct Source
 Anchor.Source.bottom | static var bottom: Anchor<CellPoint>.Source { get } [extension where Value == CellPoint]
@@ -62,7 +61,6 @@ Anchor.Source.topLeading | static var topLeading: Anchor<CellPoint>.Source { get
 Anchor.Source.topTrailing | static var topTrailing: Anchor<CellPoint>.Source { get } [extension where Value == CellPoint]
 Anchor.Source.trailing | static var trailing: Anchor<CellPoint>.Source { get } [extension where Value == CellPoint]
 Anchor.Source.unitPoint(_:) | static func unitPoint(_ point: UnitPoint) -> Anchor<Value>.Source [extension where Value == CellPoint]
-Anchor.hash(into:) | func hash(into hasher: inout Hasher)
 Angle | conforms to Animatable
 Angle | conforms to Swift.Comparable
 Angle | conforms to Swift.Decodable
@@ -332,7 +330,6 @@ BadgeProminence.standard | static let standard: BadgeProminence
 BadgeValue | conforms to Swift.Equatable
 BadgeValue | conforms to Swift.Sendable
 BadgeValue | enum BadgeValue
-BadgeValue.==(_:_:) | static func == (lhs: BadgeValue, rhs: BadgeValue) -> Bool
 BadgeValue.displayText | var displayText: String { get }
 BadgeValue.int(_:) | case int(Int)
 BadgeValue.isHidden | var isHidden: Bool { get }
@@ -2051,7 +2048,6 @@ GraphicsContext.translateBy(x:y:) | mutating func translateBy(x: CGFloat, y: CGF
 Group | conforms to Swift.Equatable [where Content : Equatable, Content : View]
 Group | conforms to View [where Content : View]
 Group | struct Group<Content>
-Group.==(_:_:) | static func == (lhs: Group<Content>, rhs: Group<Content>) -> Bool [extension where Content : Equatable, Content : View]
 Group._handsOverChildren | @MainActor static var _handsOverChildren: Bool { get } [extension where Content : View]
 Group._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get } [extension where Content : View]
 Group._statesSpacingPreference | @MainActor static var _statesSpacingPreference: Bool { get } [extension where Content : View]
@@ -2068,7 +2064,6 @@ GroupSectionsOfContent.body | @MainActor var body: some View { get }
 HStack | conforms to Swift.Equatable [where Content : Equatable, Content : View]
 HStack | conforms to View
 HStack | nonisolated struct HStack<Content> where Content : View
-HStack.==(_:_:) | static func == (lhs: HStack<Content>, rhs: HStack<Content>) -> Bool [extension where Content : Equatable, Content : View]
 HStack._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get } [extension where Content : View]
 HStack._statesSpacingPreference | @MainActor static var _statesSpacingPreference: Bool { get } [extension where Content : View]
 HStack.alignment | let alignment: VerticalAlignment
@@ -2212,7 +2207,6 @@ Image | conforms to Swift.Equatable
 Image | conforms to Swift.Sendable
 Image | conforms to View
 Image | nonisolated struct Image
-Image.==(_:_:) | static func == (lhs: Image, rhs: Image) -> Bool
 Image.Interpolation | conforms to Swift.Equatable
 Image.Interpolation | conforms to Swift.Hashable
 Image.Interpolation | conforms to Swift.Sendable
@@ -2535,7 +2529,6 @@ LayoutValueKey.defaultValue | static var defaultValue: Self.Value { get }
 LazyHStack | conforms to Swift.Equatable [where Content : Equatable, Content : View]
 LazyHStack | conforms to View
 LazyHStack | nonisolated struct LazyHStack<Content> where Content : View
-LazyHStack.==(_:_:) | static func == (lhs: LazyHStack<Content>, rhs: LazyHStack<Content>) -> Bool [extension where Content : Equatable, Content : View]
 LazyHStack._statesSpacingPreference | @MainActor static var _statesSpacingPreference: Bool { get } [extension where Content : View]
 LazyHStack.alignment | let alignment: VerticalAlignment
 LazyHStack.body | @MainActor var body: some View { get }
@@ -2545,7 +2538,6 @@ LazyHStack.spacing | let spacing: Int
 LazyVStack | conforms to Swift.Equatable [where Content : Equatable, Content : View]
 LazyVStack | conforms to View
 LazyVStack | nonisolated struct LazyVStack<Content> where Content : View
-LazyVStack.==(_:_:) | static func == (lhs: LazyVStack<Content>, rhs: LazyVStack<Content>) -> Bool [extension where Content : Equatable, Content : View]
 LazyVStack._statesSpacingPreference | @MainActor static var _statesSpacingPreference: Bool { get } [extension where Content : View]
 LazyVStack.alignment | let alignment: HorizontalAlignment
 LazyVStack.body | @MainActor var body: some View { get }
@@ -4976,7 +4968,6 @@ UserInterfaceSizeClass.regular | case regular
 VStack | conforms to Swift.Equatable [where Content : Equatable, Content : View]
 VStack | conforms to View
 VStack | nonisolated struct VStack<Content> where Content : View
-VStack.==(_:_:) | static func == (lhs: VStack<Content>, rhs: VStack<Content>) -> Bool [extension where Content : Equatable, Content : View]
 VStack._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get } [extension where Content : View]
 VStack._statesSpacingPreference | @MainActor static var _statesSpacingPreference: Bool { get } [extension where Content : View]
 VStack.alignment | let alignment: HorizontalAlignment
@@ -5449,7 +5440,6 @@ ViewSpacing.zero | static let zero: ViewSpacing
 ViewThatFits | conforms to Swift.Equatable [where Content : Equatable, Content : View]
 ViewThatFits | conforms to View
 ViewThatFits | nonisolated struct ViewThatFits<Content> where Content : View
-ViewThatFits.==(_:_:) | static func == (lhs: ViewThatFits<Content>, rhs: ViewThatFits<Content>) -> Bool [extension where Content : Equatable, Content : View]
 ViewThatFits.body | @MainActor var body: some View { get }
 ViewThatFits.init(in:content:) | init(in axes: Axis.Set = [.horizontal, .vertical], @ViewBuilder content: () -> Content)
 Visibility | conforms to Swift.Equatable
@@ -5475,7 +5465,6 @@ WindowInteractionBehavior.enabled | static let enabled: WindowInteractionBehavio
 ZStack | conforms to Swift.Equatable [where Content : Equatable, Content : View]
 ZStack | conforms to View
 ZStack | nonisolated struct ZStack<Content> where Content : View
-ZStack.==(_:_:) | static func == (lhs: ZStack<Content>, rhs: ZStack<Content>) -> Bool [extension where Content : Equatable, Content : View]
 ZStack._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get } [extension where Content : View]
 ZStack._statesSpacingPreference | @MainActor static var _statesSpacingPreference: Bool { get } [extension where Content : View]
 ZStack.alignment | let alignment: Alignment

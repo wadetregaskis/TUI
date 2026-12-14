@@ -76,18 +76,9 @@ public struct Appearance: Cyclable, Hashable {
         rawId.rawValue.capitalized
     }
 
-    /// Equatable conformance based on the type-safe ID.
-    public static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.rawId == rhs.rawId && lhs.borderStyle == rhs.borderStyle
-    }
-
-    /// Hashes exactly what ``==`` compares. Hand-written because the custom
-    /// `==` above suppresses synthesis; `id` and `name` are derived from
-    /// `rawId`, so they add nothing.
-    public func hash(into hasher: inout Hasher) {
-        hasher.combine(rawId)
-        hasher.combine(borderStyle)
-    }
+    // `==` and `hash(into:)` are synthesized from the two stored properties, `rawId` and `borderStyle`
+    // (`id` and `name` are derived from `rawId`). Not hand-written: a public `static func ==` joins the
+    // overloads that every `==` in an app's code is checked against (TC3-API-COST).
 }
 
 // MARK: - Appearance ID

@@ -1100,9 +1100,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
 
 // MARK: - Equatable
 
-/// `Stacks+RecheckedByParts.swift` compares its parts as this does: a field added here joins them there.
-extension VStack: Equatable where Content: Equatable {
-    public static func == (lhs: VStack<Content>, rhs: VStack<Content>) -> Bool {
-        lhs.alignment == rhs.alignment && lhs.spacing == rhs.spacing && lhs.content == rhs.content
-    }
-}
+// `Stacks+RecheckedByParts.swift` compares its parts as this does: a stored property added here joins
+// both. Synthesized, so it compares every stored property. Not a hand-written `static func ==`: a public one
+// joins the overloads that every `==` in an app's code is checked against (TC3-API-COST).
+extension VStack: Equatable where Content: Equatable {}

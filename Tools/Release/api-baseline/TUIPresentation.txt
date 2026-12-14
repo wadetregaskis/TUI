@@ -43,7 +43,6 @@ CustomPresentationDetent.height(in:) | static func height(in context: Self.Conte
 Dialog | conforms to Swift.Equatable [where Content : Equatable, Content : View, Footer : Equatable, Footer : View]
 Dialog | conforms to View
 Dialog | nonisolated struct Dialog<Content, Footer> where Content : View, Footer : View
-Dialog.==(_:_:) | static func == (lhs: Dialog<Content, Footer>, rhs: Dialog<Content, Footer>) -> Bool [extension where Content : Equatable, Content : View, Footer : Equatable, Footer : View]
 Dialog.body | @MainActor var body: some View { get }
 Dialog.init(title:borderStyle:borderColor:titleColor:padding:content:) | init(title titleKey: LocalizedStringKey, borderStyle: BorderStyle? = nil, borderColor: Color? = nil, titleColor: Color? = nil, padding: EdgeInsets = EdgeInsets(horizontal: 2, vertical: 1), @ViewBuilder content: () -> Content) [extension where Content : View, Footer == EmptyView]
 Dialog.init(title:borderStyle:borderColor:titleColor:padding:content:) | init<S>(title: S, borderStyle: BorderStyle? = nil, borderColor: Color? = nil, titleColor: Color? = nil, padding: EdgeInsets = EdgeInsets(horizontal: 2, vertical: 1), @ViewBuilder content: () -> Content) where S : StringProtocol [extension where Content : View, Footer == EmptyView]

@@ -72,11 +72,9 @@ nonisolated package struct OverlayModifier<Base: View, Overlay: View>: View {
 
 // MARK: - Equatable Conformance
 
-extension OverlayModifier: Equatable where Base: Equatable, Overlay: Equatable {
-    package static func == (lhs: OverlayModifier<Base, Overlay>, rhs: OverlayModifier<Base, Overlay>) -> Bool {
-        lhs.base == rhs.base && lhs.overlay == rhs.overlay && lhs.alignment == rhs.alignment
-    }
-}
+// Synthesized, so it compares every stored property. Not a hand-written `static func ==`: a package one
+// joins the overloads that every `==` in the package's tests is checked against (TC3-API-COST).
+extension OverlayModifier: Equatable where Base: Equatable, Overlay: Equatable {}
 
 // MARK: - Renderable
 

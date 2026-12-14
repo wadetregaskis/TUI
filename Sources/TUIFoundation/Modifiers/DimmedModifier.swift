@@ -24,11 +24,9 @@ nonisolated package struct DimmedModifier<Content: View>: View {
 
 // MARK: - Equatable Conformance
 
-extension DimmedModifier: Equatable where Content: Equatable {
-    package static func == (lhs: DimmedModifier<Content>, rhs: DimmedModifier<Content>) -> Bool {
-        lhs.content == rhs.content
-    }
-}
+// Synthesized, so it compares every stored property. Not a hand-written `static func ==`: a package one
+// joins the overloads that every `==` in the package's tests is checked against (TC3-API-COST).
+extension DimmedModifier: Equatable where Content: Equatable {}
 
 // MARK: - Ornament Characters
 

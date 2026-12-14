@@ -33,11 +33,9 @@ nonisolated package struct ListRowSeparatorModifier<Content: View>: View {
 
 // MARK: - Equatable
 
-extension ListRowSeparatorModifier: Equatable where Content: Equatable {
-    package static func == (lhs: ListRowSeparatorModifier<Content>, rhs: ListRowSeparatorModifier<Content>) -> Bool {
-        lhs.content == rhs.content && lhs.visibility == rhs.visibility && lhs.edges == rhs.edges
-    }
-}
+// Synthesized, so it compares every stored property. Not a hand-written `static func ==`: a package one
+// joins the overloads that every `==` in the package's tests is checked against (TC3-API-COST).
+extension ListRowSeparatorModifier: Equatable where Content: Equatable {}
 
 // MARK: - Renderable
 

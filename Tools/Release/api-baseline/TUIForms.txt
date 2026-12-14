@@ -15,7 +15,6 @@ AutomaticLabeledContentStyle.makeBody(configuration:) | @MainActor func makeBody
 Card | conforms to Swift.Equatable [where Content : Equatable, Content : View, Footer : Equatable, Footer : View]
 Card | conforms to View
 Card | nonisolated struct Card<Content, Footer> where Content : View, Footer : View
-Card.==(_:_:) | static func == (lhs: Card<Content, Footer>, rhs: Card<Content, Footer>) -> Bool [extension where Content : Equatable, Content : View, Footer : Equatable, Footer : View]
 Card.body | @MainActor var body: some View { get }
 Card.init(borderStyle:borderColor:backgroundColor:padding:content:) | init(borderStyle: BorderStyle? = nil, borderColor: Color? = nil, backgroundColor: Color? = nil, padding: EdgeInsets = EdgeInsets(all: 1), @ViewBuilder content: () -> Content) [extension where Content : View, Footer == EmptyView]
 Card.init(title:borderStyle:borderColor:titleColor:backgroundColor:padding:content:) | init(title titleKey: LocalizedStringKey, borderStyle: BorderStyle? = nil, borderColor: Color? = nil, titleColor: Color? = nil, backgroundColor: Color? = nil, padding: EdgeInsets = EdgeInsets(all: 1), @ViewBuilder content: () -> Content) [extension where Content : View, Footer == EmptyView]
@@ -96,7 +95,6 @@ LabeledContentStyleConfiguration.label | let label: LabeledContentStyleConfigura
 Panel | conforms to Swift.Equatable [where Content : Equatable, Content : View, Footer : Equatable, Footer : View]
 Panel | conforms to View
 Panel | nonisolated struct Panel<Content, Footer> where Content : View, Footer : View
-Panel.==(_:_:) | static func == (lhs: Panel<Content, Footer>, rhs: Panel<Content, Footer>) -> Bool [extension where Content : Equatable, Content : View, Footer : Equatable, Footer : View]
 Panel.body | @MainActor var body: some View { get }
 Panel.init(_:borderStyle:borderColor:titleColor:padding:content:) | init(_ titleKey: LocalizedStringKey, borderStyle: BorderStyle? = nil, borderColor: Color? = nil, titleColor: Color? = nil, padding: EdgeInsets = EdgeInsets(horizontal: 1, vertical: 0), @ViewBuilder content: () -> Content) [extension where Content : View, Footer == EmptyView]
 Panel.init(_:borderStyle:borderColor:titleColor:padding:content:) | init<S>(_ title: S, borderStyle: BorderStyle? = nil, borderColor: Color? = nil, titleColor: Color? = nil, padding: EdgeInsets = EdgeInsets(horizontal: 1, vertical: 0), @ViewBuilder content: () -> Content) where S : StringProtocol [extension where Content : View, Footer == EmptyView]

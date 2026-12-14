@@ -59,24 +59,13 @@ public enum BadgeValue: Sendable {
 
 // MARK: - Equatable
 
-extension BadgeModifier: Equatable where Content: Equatable {
-    package static func == (lhs: BadgeModifier<Content>, rhs: BadgeModifier<Content>) -> Bool {
-        lhs.content == rhs.content && lhs.value == rhs.value
-    }
-}
+// Synthesized, so it compares every stored property. Not a hand-written `static func ==`: a package one
+// joins the overloads that every `==` in the package's tests is checked against (TC3-API-COST).
+extension BadgeModifier: Equatable where Content: Equatable {}
 
-extension BadgeValue: Equatable {
-    public static func == (lhs: BadgeValue, rhs: BadgeValue) -> Bool {
-        switch (lhs, rhs) {
-        case (.int(let lhsValue), .int(let rhsValue)):
-            return lhsValue == rhsValue
-        case (.string(let lhsString), .string(let rhsString)):
-            return lhsString == rhsString
-        default:
-            return false
-        }
-    }
-}
+// Synthesized: the same case with the same payload. Not a hand-written `static func ==`: a public one
+// joins the overloads that every `==` in an app's code is checked against (TC3-API-COST).
+extension BadgeValue: Equatable {}
 
 // MARK: - Badge Extraction
 

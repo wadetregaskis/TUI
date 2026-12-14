@@ -53,14 +53,9 @@ public struct Anchor<Value>: Equatable, Hashable, Sendable {
     /// What the anchor says about that view.
     let geometry: AnchorGeometry
 
-    public static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.site == rhs.site && lhs.geometry == rhs.geometry
-    }
-
-    public func hash(into hasher: inout Hasher) {
-        hasher.combine(site)
-        hasher.combine(geometry)
-    }
+    // `==` and `hash(into:)` are synthesized from `site` and `geometry`. Not hand-written: a public
+    // `static func ==` joins the overloads that every `==` in an app's code is checked against
+    // (TC3-API-COST).
 
     /// Which piece of a view's geometry to make an anchor from, such as its
     /// bounds or its top-leading corner.

@@ -248,14 +248,9 @@ nonisolated public struct Card<Content: View, Footer: View>: View {
 
 // MARK: - Equatable Conformance
 
-extension Card: Equatable where Content: Equatable, Footer: Equatable {
-    public static func == (lhs: Card<Content, Footer>, rhs: Card<Content, Footer>) -> Bool {
-        guard lhs.title == rhs.title, lhs.titleSource == rhs.titleSource,
-            lhs.content == rhs.content, lhs.footer == rhs.footer, lhs.config == rhs.config
-        else { return false }
-        return lhs.backgroundColor == rhs.backgroundColor
-    }
-}
+// Synthesized, so it compares every stored property. Not a hand-written `static func ==`: a public one
+// joins the overloads that every `==` in an app's code is checked against (TC3-API-COST).
+extension Card: Equatable where Content: Equatable, Footer: Equatable {}
 
 // MARK: - Internal Core View
 

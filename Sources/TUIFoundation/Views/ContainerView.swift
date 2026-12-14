@@ -457,14 +457,9 @@ extension _ContainerViewCore {
 
 // MARK: - Equatable Conformance
 
-extension ContainerView: Equatable where Content: Equatable, Footer: Equatable {
-    package static func == (lhs: ContainerView<Content, Footer>, rhs: ContainerView<Content, Footer>) -> Bool {
-        guard lhs.title == rhs.title, lhs.titleColor == rhs.titleColor, lhs.content == rhs.content,
-            lhs.footer == rhs.footer, lhs.style == rhs.style
-        else { return false }
-        return lhs.padding == rhs.padding
-    }
-}
+// Synthesized, so it compares every stored property. Not a hand-written `static func ==`: a package one
+// joins the overloads that every `==` in the package's tests is checked against (TC3-API-COST).
+extension ContainerView: Equatable where Content: Equatable, Footer: Equatable {}
 
 /// A border's container, re-checked as part of a row (Option C): by what `==`
 /// compares, its content and footer by their parts.

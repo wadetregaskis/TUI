@@ -312,9 +312,8 @@ public struct TableColumnCustomizationBehavior: SetAlgebra, Sendable {
         bits ^= other.bits
     }
 
-    public static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.bits == rhs.bits
-    }
+    // `==` is synthesized from `bits`, the one stored property. Not a hand-written `static func ==`: a
+    // public one joins the overloads that every `==` in an app's code is checked against (TC3-API-COST).
 }
 
 // MARK: - Persisting it

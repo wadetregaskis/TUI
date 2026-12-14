@@ -124,11 +124,9 @@ nonisolated public struct ViewThatFits<Content: View>: View {
 
 // MARK: - Equatable Conformance
 
-extension ViewThatFits: Equatable where Content: Equatable {
-    public static func == (lhs: ViewThatFits<Content>, rhs: ViewThatFits<Content>) -> Bool {
-        lhs.axes == rhs.axes && lhs.content == rhs.content
-    }
-}
+// Synthesized, so it compares every stored property. Not a hand-written `static func ==`: a public one
+// joins the overloads that every `==` in an app's code is checked against (TC3-API-COST).
+extension ViewThatFits: Equatable where Content: Equatable {}
 
 // MARK: - Internal Core
 

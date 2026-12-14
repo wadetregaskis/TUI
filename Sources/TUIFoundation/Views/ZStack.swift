@@ -452,9 +452,7 @@ extension _ZStackCore: SpacingReaching {
 
 // MARK: - Equatable
 
-/// `Stacks+RecheckedByParts.swift` compares its parts as this does: a field added here joins them there.
-extension ZStack: Equatable where Content: Equatable {
-    public static func == (lhs: ZStack<Content>, rhs: ZStack<Content>) -> Bool {
-        lhs.alignment == rhs.alignment && lhs.content == rhs.content
-    }
-}
+// `Stacks+RecheckedByParts.swift` compares its parts as this does: a stored property added here joins
+// both. Synthesized, so it compares every stored property. Not a hand-written `static func ==`: a public one
+// joins the overloads that every `==` in an app's code is checked against (TC3-API-COST).
+extension ZStack: Equatable where Content: Equatable {}

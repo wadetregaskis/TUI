@@ -182,8 +182,6 @@ nonisolated package struct BufferView: View, Renderable, Layoutable {
 
 // MARK: - Equatable Conformance
 
-extension Box: Equatable where Content: Equatable {
-    package static func == (lhs: Box<Content>, rhs: Box<Content>) -> Bool {
-        lhs.content == rhs.content && lhs.borderStyle == rhs.borderStyle && lhs.borderColor == rhs.borderColor
-    }
-}
+// Synthesized, so it compares every stored property. Not a hand-written `static func ==`: a package one
+// joins the overloads that every `==` in the package's tests is checked against (TC3-API-COST).
+extension Box: Equatable where Content: Equatable {}

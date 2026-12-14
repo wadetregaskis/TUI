@@ -177,12 +177,9 @@ nonisolated public struct Dialog<Content: View, Footer: View>: View {
 
 // MARK: - Equatable Conformance
 
-extension Dialog: Equatable where Content: Equatable, Footer: Equatable {
-    public static func == (lhs: Dialog<Content, Footer>, rhs: Dialog<Content, Footer>) -> Bool {
-        lhs.title == rhs.title && lhs.titleSource == rhs.titleSource && lhs.content == rhs.content
-            && lhs.footer == rhs.footer && lhs.config == rhs.config
-    }
-}
+// Synthesized, so it compares every stored property. Not a hand-written `static func ==`: a public one
+// joins the overloads that every `==` in an app's code is checked against (TC3-API-COST).
+extension Dialog: Equatable where Content: Equatable, Footer: Equatable {}
 
 // MARK: - Dialog Core Rendering
 

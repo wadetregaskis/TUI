@@ -181,20 +181,11 @@ nonisolated public struct Image: View {
 
 // MARK: - Equatable
 
-extension Image: Equatable {
-    /// Every stored property, the content through its picture's own equality,
-    /// which leaves out pixels already decoded (what the source decodes to):
-    /// an image drawn at another quality, or as a template, is a different
-    /// image to a memo that compares them.
-    public static func == (lhs: Image, rhs: Image) -> Bool {
-        guard lhs.content == rhs.content,
-            lhs.interpolationQuality == rhs.interpolationQuality,
-            lhs.isAntialiased == rhs.isAntialiased,
-            lhs.templateRenderingMode == rhs.templateRenderingMode
-        else { return false }
-        return lhs.resizing == rhs.resizing
-    }
-}
+// Every stored property, the content through its picture's own equality, which leaves out pixels already
+// decoded (what the source decodes to): an image drawn at another quality, or as a template, is a
+// different image to a memo that compares them. Synthesized, not a hand-written `static func ==`: a
+// public one joins the overloads that every `==` in an app's code is checked against (TC3-API-COST).
+extension Image: Equatable {}
 
 // MARK: - Sendable
 
