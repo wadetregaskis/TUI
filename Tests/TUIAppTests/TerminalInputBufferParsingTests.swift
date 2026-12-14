@@ -172,7 +172,7 @@ struct TerminalInputBufferParsingTests {
         pump(12)
         source.bytes = Self.bytes("a")
         pump(4)
-        #expect(events.dropFirst(1000) == [.key(KeyEvent(key: .escape)), .key(KeyEvent(character: "a"))])
+        #expect(events.dropFirst(1000) == [.key(KeyEvent(key: .escape)), .key(KeyEvent(character: "a"))] as ArraySlice<TerminalInput>)
         #expect(capacities == [Terminal.baselineCapacity], "the buffer was reallocated: \(capacities.sorted())")
     }
 
@@ -254,7 +254,7 @@ struct TerminalInputBufferParsingTests {
         terminal.enqueue(input: Self.bytes("B") + Self.bytes(String(repeating: "k", count: 5000)))
         let events = drain(terminal, source)
         #expect(events.count == 5002)
-        #expect(events.prefix(2) == [.key(KeyEvent(character: "b")), .key(KeyEvent(key: .down))])
+        #expect(events.prefix(2) == [.key(KeyEvent(character: "b")), .key(KeyEvent(key: .down))] as ArraySlice<TerminalInput>)
         #expect(events.dropFirst(2).allSatisfy { $0 == .key(KeyEvent(character: "k")) })
     }
 

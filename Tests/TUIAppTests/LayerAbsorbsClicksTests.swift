@@ -187,6 +187,6 @@ struct LayerAbsorbsClicksTests {
             return
         }
         harness.hover([(button.offsetX + 1, button.offsetY)], view)
-        #expect(log.hovers == [true])
+        #expect(log.hovers == [true] as [Bool])
     }
 }

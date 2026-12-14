@@ -41,7 +41,7 @@ struct FilePanelTypePopUpTests {
     @Test("An open panel offers its types together, each, and All Files, where it has several")
     func openChoices() {
         #expect(
-            openRequest([.pdf, .json]).typeChoices == [.supported, .type(.pdf), .type(.json), .allFiles])
+            openRequest([.pdf, .json]).typeChoices == [.supported, .type(.pdf), .type(.json), .allFiles] as [FileTypeChoice]?)
         #expect(openRequest([.pdf]).initialTypeChoice == .type(.pdf))
         #expect(openRequest([.pdf, .json]).initialTypeChoice == .supported)
     }
@@ -49,7 +49,7 @@ struct FilePanelTypePopUpTests {
     @Test("One type shows the pop-up only when asked; none, or no files to choose, never")
     func whenItShows() {
         #expect(openRequest([.pdf]).typeChoices == nil)
-        #expect(openRequest([.pdf], picker: .visible).typeChoices == [.type(.pdf), .allFiles])
+        #expect(openRequest([.pdf], picker: .visible).typeChoices == [.type(.pdf), .allFiles] as [FileTypeChoice]?)
         #expect(openRequest([.pdf, .json], picker: .hidden).typeChoices == nil)
         #expect(openRequest([], picker: .visible).typeChoices == nil)
         // A mover's panel, or one choosing a folder to save into, takes no files.
@@ -61,7 +61,7 @@ struct FilePanelTypePopUpTests {
         let request = FilePanelRequest(
             purpose: .save(contentTypes: [.plainText, Self.markdown]), rule: FileChoiceRule(), title: "Save",
             confirmationLabel: "Save", startDirectory: URL(fileURLWithPath: "/"))
-        #expect(request.typeChoices == [.type(.plainText), .type(Self.markdown)])
+        #expect(request.typeChoices == [.type(.plainText), .type(Self.markdown)] as [FileTypeChoice]?)
     }
 
     @Test("The customization reaches the request")
@@ -123,7 +123,7 @@ struct FilePanelTypePopUpTests {
         // Back to the folder, whose cursor is still on beta.txt: it is chosen.
         driver.press([KeyEvent(key: .tab, shift: true)])
         await settle { driver.press(.enter); return !caller.heard.isEmpty }
-        #expect(caller.chosenPaths == [fixture.url("beta.txt").path])
+        #expect(caller.chosenPaths == [fixture.url("beta.txt").path] as [String])
     }
 }
 
@@ -162,7 +162,7 @@ extension FilePanelTypePopUpTests {
         driver.press(.tab, times: 5)
         driver.press(.enter)
         await settle { !saved.isEmpty }
-        #expect(saved.map(\.lastPathComponent) == ["draft.md"])
+        #expect(saved.map(\.lastPathComponent) == ["draft.md"] as [String])
     }
 }
 

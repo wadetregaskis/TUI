@@ -89,7 +89,7 @@ struct PicturePlacementLayerTests {
         let layer = PicturePlacementLayer(z: PicturePlacementLayer.underText)
         let column = (0..<3).map { [PictureUnderTextMarker.Run(column: 2, columns: 5, image: 42, x: 0, y: $0 * 4, width: 10, height: 4)] }
         let sent = frame(layer, [[]] + column)
-        #expect(sent.moves.map(\.row) == [2])
+        #expect(sent.moves.map(\.row) == [2] as [Int])
         let placement = PicturePlacementLayer.placementID(row: 1, index: 0)
         #expect(sent.hold.contains("a=p,i=42,p=\(placement),x=0,y=0,w=10,h=12,c=5,r=3,C=1,z=-1,q=2"))
         // A run that does not carry on — other pixels across — starts a block of its own.
@@ -184,7 +184,8 @@ struct PictureUnderTextWriterTests {
         KittyGraphics.withPictureUnderTextSupport(true) {
             let writer = FrameDiffWriter(program: .ghostty)
             _ = build(writer, [marked], width: 3)
-            #expect(writer.pictureUnderTextRows == [[.init(column: 1, columns: 2, image: 42, x: 0, y: 0, width: 4, height: 4)]])
+            #expect(
+                writer.pictureUnderTextRows == [[.init(column: 1, columns: 2, image: 42, x: 0, y: 0, width: 4, height: 4)]] as [[PictureUnderTextMarker.Run]])
         }
     }
 

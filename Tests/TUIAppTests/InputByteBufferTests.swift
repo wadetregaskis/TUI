@@ -44,7 +44,7 @@ struct InputByteBufferTests {
         #expect(buffer[0] == 1 && buffer[3] == 4)
         #expect(buffer.popFirst() == 1)
         buffer.removeFirst(2)
-        #expect(buffer.contents == [4])
+        #expect(buffer.contents == [4] as [UInt8])
         #expect(buffer.popFirst() == 4)
         #expect(buffer.popFirst() == nil)
         #expect(buffer.isEmpty)
@@ -112,12 +112,12 @@ struct InputByteBufferTests {
         var buffer = InputByteBuffer(minimumCapacity: 8)
         buffer.append(contentsOf: [0x5B, 0x5A])
         buffer.prepend(contentsOf: [0x1B, 0x1B])
-        #expect(buffer.contents == [0x1B, 0x1B, 0x5B, 0x5A])
+        #expect(buffer.contents == [0x1B, 0x1B, 0x5B, 0x5A] as [UInt8])
         #expect(buffer.bytesMoved == 2)
 
         var empty = InputByteBuffer(minimumCapacity: 8)
         empty.prepend(0x1B)
-        #expect(empty.contents == [0x1B])
+        #expect(empty.contents == [0x1B] as [UInt8])
         empty.prepend(contentsOf: [])
         #expect(empty.contents == [0x1B])
     }
@@ -145,7 +145,7 @@ struct InputByteBufferTests {
         }
         #expect(offered == 5)
         #expect(added == 3)
-        #expect(buffer.contents == [1, 2, 3, 4, 5], "only the bytes the read wrote are kept")
+        #expect(buffer.contents == [1, 2, 3, 4, 5] as [UInt8], "only the bytes the read wrote are kept")
     }
 
     @Test("A read that wrote nothing, or failed, adds nothing", arguments: [0, -1])

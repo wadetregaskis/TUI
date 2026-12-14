@@ -109,7 +109,7 @@ struct OnScrollGestureModifierTests {
     func decliningHandlerPassesTheTickOn() {
         let gate = Gate(accepts: false)
         let text = rowsAfterOneTick(gate)
-        #expect(gate.directions == [.down], "the handler was not offered the tick")
+        #expect(gate.directions == [.down] as [ScrollDirection], "the handler was not offered the tick")
         #expect(!text.contains("Row 0"), "the ScrollView did not scroll:\n\(text)")
     }
 

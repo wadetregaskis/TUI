@@ -148,14 +148,14 @@ struct MeasuredTimelineAncestorTests {
         try app.click("Bump")
         #expect(app.screen.contains("number 1"))
         try await app.wait(until: { tasksSeen == [0, 1] })
-        #expect(changesSeen == [1], "onChange saw the new value once")
+        #expect(changesSeen == [1] as [Int], "onChange saw the new value once")
         let changed = aboveBodies
         #expect(changed > still, "the body ran for its new input")
         app.advance(by: .milliseconds(500))
         #expect(aboveBodies <= changed + 1, "kept again within a frame of the change: \(aboveBodies - changed) ran")
         #expect(app.screen.contains("number 1"))
-        #expect(changesSeen == [1])
-        #expect(tasksSeen == [0, 1])
+        #expect(changesSeen == [1] as [Int])
+        #expect(tasksSeen == [0, 1] as [Int])
     }
 
     @Test("A composite inside .focusable() above a live timeline is still kept across frames",

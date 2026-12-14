@@ -61,7 +61,7 @@ struct SaveNameTests {
             names == [
                 "report.txt", "Untitled.txt", "Untitled.json", "beta 2.txt", "REPORT 2.txt", "Untitled 2.txt",
                 "Untitled",
-            ])
+            ] as [String])
     }
 
     @Test("A link that leads nowhere takes its name from several files saved, as a file does")
@@ -70,7 +70,7 @@ struct SaveNameTests {
         defer { fixture.remove() }
         try FileManager.default.createSymbolicLink(
             atPath: fixture.url("report.txt").path, withDestinationPath: fixture.url("nowhere").path)
-        #expect(ExportNames.names(["report"], contentTypes: [[.plainText]], in: fixture.root) == ["report 2.txt"])
+        #expect(ExportNames.names(["report"], contentTypes: [[.plainText]], in: fixture.root) == ["report 2.txt"] as [String])
     }
 }
 
@@ -160,8 +160,8 @@ struct SavePanelTests {
             #expect(shown.contains("note.txt"))
             driver.press(.enter)
             await settle { !caller.heard.isEmpty }
-            #expect(caller.heard == ["completed (presented: false)"])
-            #expect(caller.saved.map(\.path) == [fixture.url("note.txt").path])
+            #expect(caller.heard == ["completed (presented: false)"] as [String])
+            #expect(caller.saved.map(\.path) == [fixture.url("note.txt").path] as [String])
             #expect(contents(fixture.url("note.txt")) == "hello")
         }
 
@@ -182,7 +182,7 @@ struct SavePanelTests {
             #expect(shown.contains("Untitled"), "\(shown)")
             driver.press(.enter)
             await settle(until: { !caller.heard.isEmpty }, timeout: .seconds(10))
-            #expect(caller.saved.map(\.path) == [fixture.url("Untitled.txt").path])
+            #expect(caller.saved.map(\.path) == [fixture.url("Untitled.txt").path] as [String])
             #expect(contents(fixture.url("Untitled.txt")) == "unnamed")
         }
 
@@ -195,7 +195,7 @@ struct SavePanelTests {
             await driver.waitFor("notes.md")
             driver.press(.enter)
             await settle { !caller.heard.isEmpty }
-            #expect(caller.saved.map(\.path) == [fixture.url("greeting.txt").path])
+            #expect(caller.saved.map(\.path) == [fixture.url("greeting.txt").path] as [String])
         }
 
         @Test("Saving over a file asks first; Replace replaces it")
@@ -213,7 +213,7 @@ struct SavePanelTests {
             driver.press(.tab)
             driver.press(.enter)
             await settle { !caller.heard.isEmpty }
-            #expect(caller.saved.map(\.path) == [fixture.url("beta.txt").path])
+            #expect(caller.saved.map(\.path) == [fixture.url("beta.txt").path] as [String])
             #expect(contents(fixture.url("beta.txt")) == "hello")
         }
 
@@ -290,7 +290,7 @@ struct SavePanelTests {
             driver.press(.tab, times: 4)
             driver.press(.enter)
             await settle { !caller.heard.isEmpty }
-            #expect(caller.saved.map(\.lastPathComponent) == ["Untitled.txt", "Untitled 2.txt"])
+            #expect(caller.saved.map(\.lastPathComponent) == ["Untitled.txt", "Untitled 2.txt"] as [String])
             #expect(contents(fixture.url("Alpha/Untitled 2.txt")) == "two")
         }
     }

@@ -67,7 +67,7 @@ struct LostReleaseDragTests {
         let go = cell(of: "GO", in: harness.frame(build(log)))
         harness.mouse(MouseEvent(button: .left, phase: .pressed, x: go.x, y: go.y))
         #expect(session.active == nil, "the press ends the drag")
-        #expect(log.targeted == [true, false], "and the zone hears it leave")
+        #expect(log.targeted == [true, false] as [Bool], "and the zone hears it leave")
         #expect(session.returnFlight != nil, "the picture goes home, as a release over nothing sends it")
         harness.frame(build(log))
         harness.mouse(MouseEvent(button: .left, phase: .released, x: go.x, y: go.y))

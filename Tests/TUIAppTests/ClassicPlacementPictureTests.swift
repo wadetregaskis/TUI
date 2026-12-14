@@ -78,7 +78,7 @@ struct PlaceholderRunTests {
         let (line, runs) = KittyGraphics.extractingPlaceholders(rows[1])
         #expect(!line.unicodeScalars.contains(.terminalImagePlaceholder))
         #expect(line.strippedLength == 3)
-        #expect(runs == [.init(column: 0, columns: 3, image: 42, imageRow: 1, imageColumn: 0)])
+        #expect(runs == [.init(column: 0, columns: 3, image: 42, imageRow: 1, imageColumn: 0)] as [KittyGraphics.PlaceholderRun])
     }
 
     @Test("A placement's cells say which placement they name")
@@ -86,14 +86,14 @@ struct PlaceholderRunTests {
         let rows = KittyGraphics.placeholderRows(id: 42, columns: 2, rows: 1, placement: 2)
         #expect(
             KittyGraphics.extractingPlaceholders(rows[0]).runs
-                == [.init(column: 0, columns: 2, image: 42, placement: 2, imageRow: 0, imageColumn: 0)])
+                == [.init(column: 0, columns: 2, image: 42, placement: 2, imageRow: 0, imageColumn: 0)] as [KittyGraphics.PlaceholderRun])
     }
 
     @Test("Cells around text are counted in columns, a wide glyph's two")
     func columnsCount() {
         let cell = KittyGraphics.PlaceholderCell(id: 7, row: 2, column: 5).spelled
         let (line, runs) = KittyGraphics.extractingPlaceholders("ab🙂" + cell + "\u{1B}[39mz")
-        #expect(runs == [.init(column: 4, columns: 1, image: 7, imageRow: 2, imageColumn: 5)])
+        #expect(runs == [.init(column: 4, columns: 1, image: 7, imageRow: 2, imageColumn: 5)] as [KittyGraphics.PlaceholderRun])
         #expect(line.strippedLength == 6)
     }
 
@@ -106,7 +106,7 @@ struct PlaceholderRunTests {
             KittyGraphics.extractingPlaceholders(line).runs == [
                 .init(column: 0, columns: 2, image: 7, imageRow: 0, imageColumn: 0),
                 .init(column: 4, columns: 2, image: 7, imageRow: 0, imageColumn: 4),
-            ])
+            ] as [KittyGraphics.PlaceholderRun])
     }
 
     @Test("Two images side by side are two runs")
@@ -167,7 +167,7 @@ struct ClassicPlacementWriterTests {
         KittyGraphics.withClassicPlacements(true) {
             let writer = FrameDiffWriter(program: .warp)
             _ = build(writer, rows, width: 3)
-            #expect(writer.imagePlaceholderRows[0] == [.init(column: 0, columns: 3, image: 42, imageRow: 0, imageColumn: 0)])
+            #expect(writer.imagePlaceholderRows[0] == [.init(column: 0, columns: 3, image: 42, imageRow: 0, imageColumn: 0)] as [KittyGraphics.PlaceholderRun])
         }
     }
 

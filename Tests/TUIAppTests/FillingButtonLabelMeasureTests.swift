@@ -156,7 +156,7 @@ struct FillingButtonLabelMeasureTests {
         }
         // Drawn to be sized while it hugs, and the first frame it fills; then
         // measured. (The first frame, which learns, is not counted.)
-        #expect(Array(measuringDraws.dropFirst()) == [1, 1, 0, 0], "\(measuringDraws)")
+        #expect(Array(measuringDraws.dropFirst()) == [1, 1, 0, 0] as [Int], "\(measuringDraws)")
         #expect(rows[1].hasPrefix("▐ * end ▌"), "|\(rows[1])|")
         for row in rows[2...] {
             #expect(row.hasSuffix("end ▌") && row.count == 30, "|\(row)|")

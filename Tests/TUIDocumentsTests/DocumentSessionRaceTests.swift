@@ -113,7 +113,7 @@ struct DocumentSessionRaceTests {
         if byOpening {
             await settle(until: { store.saving != nil })
             await store.finishSaving()
-            #expect(store.saved == [old, other])
+            #expect(store.saved == [old, other] as [URL])
         } else {
             #expect(session.isSavePanelShown)
             #expect(store.saving == nil)

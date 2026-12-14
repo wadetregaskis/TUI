@@ -48,7 +48,7 @@ struct MenuBarModeChordTests {
         let app = TestApp(ChordApp(), width: 40, height: 8)
         app.press(.f10)
         app.press(.character("y"), modifiers: .control)
-        #expect(ChordLog.shared.entries == ["a1"])
+        #expect(ChordLog.shared.entries == ["a1"] as [String])
         // Out of the mode: Down opens nothing, and Return presses the page's button.
         app.press(.down)
         #expect(!app.screen.contains("A1"), "\(app.screen)")

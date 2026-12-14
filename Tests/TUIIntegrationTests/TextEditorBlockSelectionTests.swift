@@ -112,7 +112,7 @@ struct TextEditorBlockSelectionTests {
         let harness = try Harness(wraps: wraps)
         harness.block(1, 0, to: 3, 2)
         harness.key(KeyEvent(key: .character("c"), ctrl: true))
-        #expect(harness.board.writes == ["lp\nra\nha"])
+        #expect(harness.board.writes == ["lp\nra\nha"] as [String])
         #expect(harness.text.value == "alpha\nbravo\ncharlie", "copying changes nothing")
     }
 
@@ -147,7 +147,7 @@ struct TextEditorBlockSelectionTests {
         harness.app.send(MouseEvent(button: .left, phase: .pressed, x: x, y: y))
         harness.app.send(MouseEvent(button: .left, phase: .released, x: x, y: y))
         harness.frame()
-        #expect(harness.board.writes == ["lp\nra\nha"])
+        #expect(harness.board.writes == ["lp\nra\nha"] as [String])
         #expect(harness.text.value == "aha\nbvo\ncrlie")
     }
 
@@ -162,7 +162,7 @@ struct TextEditorBlockSelectionTests {
         harness.mouse(.dragged, 4, 2, meta: true, shift: true)
         harness.mouse(.released, 4, 2, meta: true, shift: true)
         harness.key(KeyEvent(key: .character("c"), ctrl: true))
-        #expect(harness.board.writes == ["p\na\na"])
+        #expect(harness.board.writes == ["p\na\na"] as [String])
     }
 
     @Test("An Option-click selects nothing, and a click drops a block")

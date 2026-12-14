@@ -50,17 +50,17 @@ struct SizeDependentTextTests {
 
     @Test("Text(_:style:) steps down as SwiftUI's does")
     func dateStyleLadders() {
-        #expect(ladder(.relative, 3_725) == ["1 hr, 2 min", "1h 2m"])
-        #expect(ladder(.offset, 3_600) == ["+1 hour", "+1 hr", "+1h"])
+        #expect(ladder(.relative, 3_725) == ["1 hr, 2 min", "1h 2m"] as [String])
+        #expect(ladder(.offset, 3_600) == ["+1 hour", "+1 hr", "+1h"] as [String])
         // 2026-05-08 23:13 UTC: SwiftUI's own examples.
         let eighth = base.addingTimeInterval(-25_200)
         #expect(plain(DateStyleSource(date: eighth, style: .time).sizeVariants(at: base, in: environment())) == [
             "11:13 PM", "11 PM",
-        ])
+        ] as [String])
         #expect(DateStyleSource(date: eighth, style: .date).sizeVariants(at: base, in: environment()) == [
             "May 8, 2026", "May 2026", "2026",
-        ])
-        #expect(ladder(.timer, 3_725) == ["1:02:05"], "a timer's face has no narrower spelling")
+        ] as [String])
+        #expect(ladder(.timer, 3_725) == ["1:02:05"] as [String], "a timer's face has no narrower spelling")
     }
 
     @Test("The SystemFormatStyle dates step down as SwiftUI's do")
@@ -68,24 +68,24 @@ struct SizeDependentTextTests {
         let offset = SystemFormatStyle.DateOffset(to: base).calendar(utc)
         #expect(offset.sizeVariants(of: base.addingTimeInterval(3_725), locale: Locale(identifier: "en_US")) == [
             "1 hour, 2 minutes", "1 hr, 2 min", "1h 2m",
-        ])
+        ] as [String])
         let reference = SystemFormatStyle.DateReference(to: base.addingTimeInterval(-120)).calendar(utc)
         #expect(reference.sizeVariants(of: base, locale: Locale(identifier: "en_US")) == [
             "2 minutes ago", "2 min. ago", "2m ago",
-        ])
+        ] as [String])
         // Friday the 8th, read a month on: the absolute form.
         let friday = SystemFormatStyle.DateReference(to: base.addingTimeInterval(-25_200)).calendar(utc)
         #expect(friday.sizeVariants(of: base.addingTimeInterval(30 * 86_400), locale: Locale(identifier: "en_US")) == [
             "Friday, May 8", "Fri, May 8", "5/8",
-        ])
+        ] as [String])
         let timer = SystemFormatStyle.Timer(countingUpIn: base..<base.addingTimeInterval(7_200), maxFieldCount: 2)
         #expect(timer.sizeVariants(of: base.addingTimeInterval(3_725), locale: Locale(identifier: "en_US")) == [
             "1 hour, 2 minutes", "1 hr 2 min", "1:02",
-        ])
+        ] as [String])
         let stopwatch = SystemFormatStyle.Stopwatch(startingAt: base)
         #expect(stopwatch.sizeVariants(of: base.addingTimeInterval(3_725.5), locale: Locale(identifier: "en_US")) == [
             "01:02:05.50", "1:02:05", "1:02", "1h",
-        ])
+        ] as [String])
     }
 
     @Test("German steps down in German, each rung narrower than the one before")
@@ -102,7 +102,7 @@ struct SizeDependentTextTests {
         }
         let eighth = base.addingTimeInterval(-25_200)
         let date = DateStyleSource(date: eighth, style: .date).sizeVariants(at: base, in: environment("de_DE"))
-        #expect(date == ["8. Mai 2026", "Mai 2026", "2026"])
+        #expect(date == ["8. Mai 2026", "Mai 2026", "2026"] as [String])
     }
 
     @Test("An interpolated key's live value steps down inside its words")
@@ -110,7 +110,7 @@ struct SizeDependentTextTests {
         let past = base.addingTimeInterval(-3_725)
         let text = Text("Started \(past, style: .relative) ago")
         let rungs = text.liveSizeVariants(at: base, in: environment()).map(\.content)
-        #expect(rungs == ["Started 1 hr, 2 min ago", "Started 1h 2m ago"])
+        #expect(rungs == ["Started 1 hr, 2 min ago", "Started 1h 2m ago"] as [String])
     }
 
     // MARK: - Choosing

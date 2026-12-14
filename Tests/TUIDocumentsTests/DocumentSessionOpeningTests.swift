@@ -92,7 +92,7 @@ struct DocumentSessionOpeningTests {
 
         try await session.open(folder.url("bundle"))
 
-        #expect(store.document?.names == ["a.txt"])
+        #expect(store.document?.names == ["a.txt"] as [String]?)
         #expect(session.fileURL?.lastPathComponent == "bundle")
     }
 

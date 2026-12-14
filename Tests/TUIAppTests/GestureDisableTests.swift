@@ -72,7 +72,7 @@ struct GestureDisableTests {
         gone.value = true
         harness.frame(view())  // the walk that disables it
         harness.frame(view())  // the next frame's tick gives it up
-        #expect(log.entries.suffix(2) == ["reset from 3", "draw 0"])
+        #expect(log.entries.suffix(2) == ["reset from 3", "draw 0"] as ArraySlice<String>)
         harness.pointer([(.dragged, 6, 1), (.released, 6, 1)], view)
         #expect(!log.entries.contains("ended"), "and it reports nothing more")
     }
@@ -144,10 +144,10 @@ struct GestureDisableTests {
         click(app, at: (hide.x + 1, hide.y))
         let disabling = second + 116 * millisecond
         app.frame(atNanos: disabling)
-        #expect(log.entries == ["hide"])
+        #expect(log.entries == ["hide"] as [String])
         #expect(app.nextWake(after: disabling) == disabling + 1)
         app.frame(atNanos: disabling + 1)
-        #expect(log.entries == ["hide", "outer"], "the outer tap runs the row's click at the disable")
+        #expect(log.entries == ["hide", "outer"] as [String], "the outer tap runs the row's click at the disable")
         #expect(app.nextWake(after: disabling + 1) == nil, "and nothing more is asked for")
     }
 }

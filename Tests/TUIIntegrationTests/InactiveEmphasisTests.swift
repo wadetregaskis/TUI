@@ -61,7 +61,7 @@ struct InactiveEmphasisTests {
         let (inactive, _, _) = environment(appearsActive: false, style: style)
         let cycle = inactive.selectionEmphasis.cycle(true)
         #expect(
-            cycle.frames == [.held(style)],
+            cycle.frames == [.held(style)] as [SelectionEmphasis],
             "`.none` too: an indication that never moved still has to say 'not now'")
         #expect(cycle.frames[0].isHeld)
         #expect(cycle.frames[0].animation == style, "held is not a fourth style: it reports the one in force")
@@ -70,7 +70,7 @@ struct InactiveEmphasisTests {
         let now = cycle.colorNow(dim: Self.dim, bright: Self.bright)
         #expect(now != Self.bright, "held at the top, where a Toggle's mark looks unfocused")
         #expect(now != Self.dim, "held at the bottom, where a tab chip looks unfocused")
-        #expect(cycle.colors(dim: Self.dim, bright: Self.bright) == [now])
+        #expect(cycle.colors(dim: Self.dim, bright: Self.bright) == [now] as [Color])
         #expect(cycle.run("●", dim: Self.dim, bright: Self.bright, offsetX: 0, offsetY: 0) == nil)
     }
 

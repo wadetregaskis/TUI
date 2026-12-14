@@ -75,8 +75,8 @@ struct FileMoverTests {
         let shown = await driver.waitFor("notes.md")
         #expect(shown.contains("Move"))
         await moveIntoAlpha(driver, caller: caller)
-        #expect(caller.heard == ["completed (presented: false)"])
-        #expect(caller.moved.map(\.path) == [fixture.url("Alpha/beta.txt").path])
+        #expect(caller.heard == ["completed (presented: false)"] as [String])
+        #expect(caller.moved.map(\.path) == [fixture.url("Alpha/beta.txt").path] as [String])
         #expect(FileManager.default.fileExists(atPath: fixture.url("Alpha/beta.txt").path))
         #expect(!FileManager.default.fileExists(atPath: fixture.url("beta.txt").path))
     }
@@ -99,7 +99,7 @@ struct FileMoverTests {
         var files = [fixture.url("beta.txt")]
         let driver = FilePanelDriver { mover(files, caller: caller) }
         await moveIntoAlpha(driver, caller: caller)
-        #expect(caller.moved.map(\.path) == [fixture.url("Alpha/beta.txt").path])
+        #expect(caller.moved.map(\.path) == [fixture.url("Alpha/beta.txt").path] as [String])
         // A file in the root, moved through the same view: its panel opens in
         // Alpha, where the last went, as a macOS panel opens on the folder
         // used last.
@@ -136,7 +136,7 @@ struct FileMoverTests {
         let files = [fixture.url("beta.txt"), fixture.url("gamma.pdf")]
         let driver = FilePanelDriver { mover(files, caller: caller) }
         await moveIntoAlpha(driver, caller: caller)
-        #expect(caller.moved.map(\.path) == [fixture.url("Alpha/beta.txt").path, fixture.url("Alpha/gamma.pdf").path])
+        #expect(caller.moved.map(\.path) == [fixture.url("Alpha/beta.txt").path, fixture.url("Alpha/gamma.pdf").path] as [String])
     }
 
     @Test("A name already in the folder fails the move, with the file left where it was")
@@ -160,7 +160,7 @@ struct FileMoverTests {
         let driver = FilePanelDriver { mover([fixture.url("beta.txt")], caller: caller) }
         await driver.waitFor("notes.md")
         driver.press(.escape)
-        #expect(caller.heard == ["cancelled (presented: false)"])
+        #expect(caller.heard == ["cancelled (presented: false)"] as [String])
         #expect(FileManager.default.fileExists(atPath: fixture.url("beta.txt").path))
     }
 

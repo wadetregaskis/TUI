@@ -254,7 +254,7 @@ struct IncomparablePaletteThemeTests {
         frame(themed, AccentProbe().equatable().theme(Theme(palette: green)))
         let servedByTheme = frame(themed, AccentProbe().equatable().theme(Theme(palette: blue)))
         #expect(
-            servedByTheme.lines.map(\.stripped) == [AccentProbe.label(blue.accent)],
+            servedByTheme.lines.map(\.stripped) == [AccentProbe.label(blue.accent)] as [String],
             "the memo below .theme served the buffer painted in the old palette")
 
         let plain = context()

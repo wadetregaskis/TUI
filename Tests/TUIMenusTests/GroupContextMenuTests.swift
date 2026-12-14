@@ -41,7 +41,7 @@ struct GroupContextMenuTests {
     func vStack() {
         let drawn = lines(VStack(spacing: 1) { Group { Text(verbatim: "A"); Text(verbatim: "B") }.contextMenu { Button("Copy") {} } })
             .map { $0.trimmingCharacters(in: .whitespaces) }
-        #expect(Array(drawn.prefix(3)) == ["A", "", "B"], "\(drawn)")
+        #expect(Array(drawn.prefix(3)) == ["A", "", "B"] as [String], "\(drawn)")
     }
 
     @Test("A section with a context menu is still a section")

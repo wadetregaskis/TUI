@@ -70,7 +70,7 @@ struct RunnerHostStateTests {
 
         // At the send: the bar again, alone, and a wait to the one after.
         #expect(runner.betweenFrames(renderer: loop, pacer: pacer, now: 6 * Self.second) == 5 * Self.second)
-        #expect(Array(terminal.writtenOutput.dropFirst(written)) == [Self.progress(1, 50)])
+        #expect(Array(terminal.writtenOutput.dropFirst(written)) == [Self.progress(1, 50)] as [String])
         #expect(!pacer.isRenderPending, "the wake owes no frame")
     }
 

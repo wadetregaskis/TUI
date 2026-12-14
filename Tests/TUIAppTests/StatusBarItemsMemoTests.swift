@@ -185,7 +185,7 @@ struct StatusBarItemsMemoTests {
         }
         // A section's registration REPLACES the one before it in that section,
         // so the last row in render order owns the section's items.
-        #expect(seen[0] == ["b"], "\(seen[0])")
+        #expect(seen[0] == ["b"] as [String], "\(seen[0])")
         #expect(seen[1] == seen[0], "the first served frame: \(seen[1])")
         #expect(seen[2] == seen[0], "the second served frame: \(seen[2])")
     }

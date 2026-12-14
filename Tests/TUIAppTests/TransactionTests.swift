@@ -364,7 +364,7 @@ struct TransactionTests {
         harness.frame(TransactionProbe { seen.append($0.animation) })
         harness.transaction = Transaction()
         harness.frame(TransactionProbe { seen.append($0.animation) })
-        #expect(seen == [.linear(duration: 1), .linear(duration: 1), .easeIn, nil])
+        #expect(seen == [.linear(duration: 1), .linear(duration: 1), .easeIn, nil] as [Animation?])
         var unconfigured: Transaction?
         InputChainHarness().frame(TransactionProbe { unconfigured = $0 })
         #expect(unconfigured?.animation == nil, "none, where configure set none")

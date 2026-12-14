@@ -94,7 +94,7 @@ struct OutputCaptureTests {
             read.append((stream, Array(payload)))
             return true
         }
-        try #require(read.map(\.0) == [.standardOutput, .standardError, .standardOutput, .standardError, .standardError])
+        try #require(read.map(\.0) == [.standardOutput, .standardError, .standardOutput, .standardError, .standardError] as [CapturedStream])
         #expect(read.prefix(3).map(\.1) == writes.prefix(3).map(\.1))
         #expect(read[3].1.count == OutputSpool.maximumPayload && read[4].1.count == 10)
 
@@ -118,7 +118,7 @@ struct OutputCaptureTests {
     func header() {
         #expect(String(bytes: OutputSpool.header(.standardOutput, count: 12), encoding: .utf8) == "o0000000c\n")
         #expect(String(bytes: OutputSpool.header(.standardError, count: 65_536), encoding: .utf8) == "e00010000\n")
-        #expect(OutputSpool.parseHeader(Array("e0000001f\n".utf8)).map { [$0.0 == .standardError, $0.1 == 31] } == [true, true])
+        #expect(OutputSpool.parseHeader(Array("e0000001f\n".utf8)).map { [$0.0 == .standardError, $0.1 == 31] } == [true, true] as [Bool]?)
         #expect(OutputSpool.parseHeader(Array("x0000001f\n".utf8)) == nil)
     }
 

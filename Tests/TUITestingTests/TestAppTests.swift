@@ -43,7 +43,7 @@ struct TestAppScreenTests {
     @Test("A view is drawn from the top-left corner, every row present, with no trailing spaces")
     func viewAtTopLeft() {
         let app = TestApp(width: 20, height: 3) { Text("Hello") }
-        #expect(app.screen.lines == ["Hello", "", ""])
+        #expect(app.screen.lines == ["Hello", "", ""] as [String])
         #expect(app.screen.text == "Hello")
         #expect(app.screen.description == "Hello\n\n")
     }
@@ -54,7 +54,7 @@ struct TestAppScreenTests {
             var body: some Scene { WindowGroup { Text("Hi") } }
         }
         let app = TestApp(Hello(), width: 6, height: 3)
-        #expect(app.screen.lines == ["", "  Hi", ""])
+        #expect(app.screen.lines == ["", "  Hi", ""] as [String])
     }
 
     @Test("Text is found by row and by cell, a wide character counting for two")
@@ -71,7 +71,7 @@ struct TestAppScreenTests {
         #expect(app.screen.location(of: "two") == CellPoint(x: 4, y: 0))
         #expect(app.screen.location(of: "three") == nil)
         #expect(
-            app.screen.locations(of: "one") == [CellPoint(x: 0, y: 0), CellPoint(x: 8, y: 0), CellPoint(x: 5, y: 1)])
+            app.screen.locations(of: "one") == [CellPoint(x: 0, y: 0), CellPoint(x: 8, y: 0), CellPoint(x: 5, y: 1)] as [CellPoint])
     }
 
     @Test("The styled rows carry the escape codes, and the plain rows do not")

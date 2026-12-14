@@ -52,7 +52,7 @@ struct EnvironmentVariableCoverageTests {
         func names(_ source: String) -> Set<String> { SourceTree.tuiNames(in: Array(source.utf8)) }
         func reads(_ source: String) -> Bool { SourceTree.readsEnvironment(Array(source.utf8)) }
 
-        #expect(literals(#"environment["NEW_VAR"] == "1""#) == ["NEW_VAR"])
+        #expect(literals(#"environment["NEW_VAR"] == "1""#) == ["NEW_VAR"] as Set<String>)
         #expect(literals(#"["SSH_TTY", "OTHER"].contains { environment[$0] != nil }"#) == ["SSH_TTY", "OTHER"])
         #expect(literals(#"(.reduceMotion, "TUI_X", "reduceMotion")"#) == ["TUI_X"])
         #expect(literals(#"let lower = "lower"; let mixed = "Mixed_CASE""#).isEmpty)

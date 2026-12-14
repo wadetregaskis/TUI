@@ -59,8 +59,8 @@ struct FileBrowserArrangementTests {
         }
         // The root is kept, for the column view's column of it, as arranged
         // when it was shown: nothing has changed its order since.
-        #expect(arranged.heard == [alpha.standardizedFileURL.path])
-        #expect(browser.rows.map(\.name) == ["inner.txt"])
+        #expect(arranged.heard == [alpha.standardizedFileURL.path] as [String])
+        #expect(browser.rows.map(\.name) == ["inner.txt"] as [String])
         #expect(browser.folderRows[fixture.root.path]?.contains { $0.name == "Alpha" } == true)
     }
 
@@ -116,7 +116,7 @@ struct FileBrowserArrangementTests {
         await browser.refresh()
         browser.open(alpha)
         await browser.refresh()
-        #expect(browser.rows.map(\.name) == ["inner.txt", "zeta.txt"])
+        #expect(browser.rows.map(\.name) == ["inner.txt", "zeta.txt"] as [String])
         // What the folder shown showed as the root's arrangement began.
         let seen = SeenRows()
         let watch = FileArrangementWatch { entries in
@@ -128,7 +128,7 @@ struct FileBrowserArrangementTests {
         await FileArrangementWatch.$current.withValue(watch) {
             await browser.refresh()
         }
-        #expect(seen.rows.withLock { $0 } == ["zeta.txt", "inner.txt"])
+        #expect(seen.rows.withLock { $0 } == ["zeta.txt", "inner.txt"] as [String]?)
         #expect(browser.folderRows[fixture.root.path]?.first?.name == "linked")
     }
 

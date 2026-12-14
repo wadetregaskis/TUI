@@ -55,7 +55,7 @@ struct PaddingScrollWindowTests {
             let screen = scrollFrame(padded, tui: tui, focusManager: focus)
             let expected = scrollFrame(eager, tui: eagerTUI, focusManager: eagerFocus)
             #expect(screen == expected, "frame \(frames): \(screen) vs \(expected)")
-            #expect(screen.suffix(2) == ["", ""], "the bottom padding is on screen: \(screen)")
+            #expect(screen.suffix(2) == ["", ""] as ArraySlice<String>, "the bottom padding is on screen: \(screen)")
         }
         // The anchored window's height is an estimate by design (§5e).
         if !(variable && count > 256) {
@@ -102,6 +102,6 @@ struct PaddingScrollWindowTests {
         box.position.scrollTo(edge: .top)
         _ = handler(focus)?.handleKeyEvent(KeyEvent(key: .home))
         let home = scrollFrame(view, tui: tui, focusManager: focus)
-        #expect(home.prefix(4) == ["", "", "", "row 0"], "\(home)")
+        #expect(home.prefix(4) == ["", "", "", "row 0"] as ArraySlice<String>, "\(home)")
     }
 }

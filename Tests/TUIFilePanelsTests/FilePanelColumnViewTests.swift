@@ -134,7 +134,7 @@ struct FilePanelColumnViewTests {
         driver.press(.enter)
         await driver.waitFor("~ │ Alpha")
         driver.press(.enter)
-        #expect(caller.chosenPaths == [fixture.url("Alpha/inner.txt").path])
+        #expect(caller.chosenPaths == [fixture.url("Alpha/inner.txt").path] as [String])
     }
 
     @Test("→ opens the folder under the cursor, and on a file stays in the columns")
@@ -152,7 +152,7 @@ struct FilePanelColumnViewTests {
         // Return chooses it.
         driver.press(.right)
         driver.press(.enter)
-        #expect(caller.chosenPaths == [fixture.url("Alpha/inner.txt").path])
+        #expect(caller.chosenPaths == [fixture.url("Alpha/inner.txt").path] as [String])
     }
 
     /// The owner, 2026-10-28: going to `~` from folders down took the columns

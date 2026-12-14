@@ -415,7 +415,7 @@ struct TimelineViewTests {
         _ = render(list, tui: tui, context: context, scheduler: scheduler)
         clock.seconds = 7
         let lines = render(list, tui: tui, context: context, scheduler: scheduler).lines.map(\.stripped)
-        #expect(lines.prefix(3) == ["row 0 at 7", "row 1 at 7", "row 2 at 7"], "the rows kept the entry before")
+        #expect(lines.prefix(3) == ["row 0 at 7", "row 1 at 7", "row 2 at 7"] as ArraySlice<String>, "the rows kept the entry before")
     }
 
     /// And a timeline whose entry did NOT move leaves the rows below it

@@ -119,11 +119,11 @@ struct TerminalColorLateReplyTests {
     func replyAmongKeystrokes() {
         let (terminal, stage) = makeTerminal()
         stage("q" + Self.reply("11", Self.ghosttyBackground) + "j")
-        #expect(events(terminal) == [.key(KeyEvent(character: "q")), .key(KeyEvent(character: "j"))])
+        #expect(events(terminal) == [.key(KeyEvent(character: "q")), .key(KeyEvent(character: "j"))] as [TerminalInput])
 
         let (refresher, sink) = makeRefresher()
         refresher.noteReplies(terminal.takeVolunteeredColorReplies())
-        #expect(sink.published == [TerminalColors(background: Self.ghosttyBackground, prefersDark: true)])
+        #expect(sink.published == [TerminalColors(background: Self.ghosttyBackground, prefersDark: true)] as [TerminalColors])
         #expect(sink.repaints == 1)
     }
 
@@ -135,11 +135,11 @@ struct TerminalColorLateReplyTests {
         stage("q" + head)
         // The `q`, and then nothing: the parser holds the unterminated reply
         // rather than typing its bytes out.
-        #expect(events(terminal, pumps: 2) == [.key(KeyEvent(character: "q"))])
+        #expect(events(terminal, pumps: 2) == [.key(KeyEvent(character: "q"))] as [TerminalInput])
         #expect(terminal.takeVolunteeredColorReplies().isEmpty, "half a reply is not an answer")
 
         stage(String(whole.dropFirst(9)) + "j")
-        #expect(events(terminal, pumps: 4) == [.key(KeyEvent(character: "j"))])
+        #expect(events(terminal, pumps: 4) == [.key(KeyEvent(character: "j"))] as [TerminalInput])
         let (refresher, sink) = makeRefresher()
         refresher.noteReplies(terminal.takeVolunteeredColorReplies())
         #expect(sink.published.first?.background == Self.ghosttyBackground)
@@ -149,18 +149,18 @@ struct TerminalColorLateReplyTests {
     func appearanceReportIsTaken() {
         let (terminal, stage) = makeTerminal()
         stage("\u{1B}[?997;1n" + "j")
-        #expect(events(terminal) == [.key(KeyEvent(character: "j"))])
+        #expect(events(terminal) == [.key(KeyEvent(character: "j"))] as [TerminalInput])
 
         let (refresher, sink) = makeRefresher()
         refresher.noteReplies(terminal.takeVolunteeredColorReplies())
-        #expect(sink.published == [TerminalColors(prefersDark: true)])
+        #expect(sink.published == [TerminalColors(prefersDark: true)] as [TerminalColors])
     }
 
     @Test("A graphics acknowledgement is not a colour answer, and is dropped as before")
     func graphicsAcknowledgementIsNotTaken() {
         let (terminal, stage) = makeTerminal()
         stage("\u{1B}_Gi=7;OK\u{1B}\\" + "j")
-        #expect(events(terminal) == [.key(KeyEvent(character: "j"))])
+        #expect(events(terminal) == [.key(KeyEvent(character: "j"))] as [TerminalInput])
         #expect(terminal.takeVolunteeredColorReplies().isEmpty)
     }
 
@@ -200,7 +200,7 @@ struct TerminalColorLateReplyTests {
                 TerminalColors(
                     foreground: Self.ghosttyForeground, background: Self.ghosttyBackground,
                     slots: TerminalColors.Slots(Self.ghosttySlots), prefersDark: true)
-            ])
+            ] as [TerminalColors])
     }
 
     @Test("A reply repeating the colours already in force publishes nothing and repaints nothing")
@@ -256,7 +256,7 @@ struct TerminalColorReplyWiringTests {
         let reply = TerminalColorLateReplyTests.reply("11", TerminalColorLateReplyTests.ghosttyBackground)
         harness.appState.didRender()
         loop.noteVolunteeredColorReplies(Array(reply.utf8), sawStatusFence: false)
-        #expect(harness.publishedColors.map(\.background) == [TerminalColorLateReplyTests.ghosttyBackground])
+        #expect(harness.publishedColors.map(\.background) == [TerminalColorLateReplyTests.ghosttyBackground] as [TerminalColors.RGB?])
         #expect(harness.appState.needsRender, "the loop was not asked for a frame")
 
         let beforeRepaint = harness.terminal.writtenOutput.joined().count

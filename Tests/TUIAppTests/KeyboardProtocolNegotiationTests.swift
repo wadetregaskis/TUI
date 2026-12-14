@@ -50,7 +50,7 @@ struct KeyboardProtocolNegotiationTests {
     func supportedTerminal() {
         let (terminal, script) = makeTerminal(reads: ["\u{1B}[?31u" + Self.fence])
         terminal.negotiateKeyboardEnhancement(firstAnswer: [], timeout: 5)
-        #expect(script.sent == ["\u{1B}[>31u", Self.query])
+        #expect(script.sent == ["\u{1B}[>31u", Self.query] as [String])
         #expect(terminal.keyboardEnhancement == .requested)
         #expect(terminal.keyboardFlagsPushed)
     }
@@ -231,7 +231,7 @@ struct KeyboardProtocolNegotiationTests {
         terminal.negotiateKeyboardEnhancement(firstAnswer: [], timeout: 5)
         var events: [TerminalInput] = []
         while let event = terminal.readEvent() { events.append(event) }
-        #expect(events == [.key(KeyEvent(character: "q")), .key(KeyEvent(character: "x"))])
+        #expect(events == [.key(KeyEvent(character: "q")), .key(KeyEvent(character: "x"))] as [TerminalInput])
     }
 
     // MARK: - The first question, on the colour exchange

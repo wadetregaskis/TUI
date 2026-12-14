@@ -99,7 +99,7 @@ struct MenuItemFocusedValueGoneTests {
         }
         for _ in 0..<3 { frame() }
         app.send(KeyEvent(key: .character("s"), ctrl: true))
-        #expect(source.log == ["show x"], "sanity: the command is enabled by the note")
+        #expect(source.log == ["show x"] as [String], "sanity: the command is enabled by the note")
         frame()
         let asked = app.framesAsked
         switch stop {

@@ -35,7 +35,7 @@ struct ProbeCoalescerTests {
         #expect(coalescer.requestProbe() == true)
         // A burst while in flight starts nothing…
         let burst = [coalescer.requestProbe(), coalescer.requestProbe(), coalescer.requestProbe()]
-        #expect(burst == [false, false, false])
+        #expect(burst == [false, false, false] as [Bool])
         // …but completion re-runs exactly once (the running probe may have
         // sampled the world before the burst's cause happened).
         #expect(coalescer.probeCompleted() == true)
@@ -160,7 +160,7 @@ struct ClientCapabilityRefresherTests {
                     mayImproveShortly: false)
             },
             onChange: { unsafe changes += 1 })
-        #expect(refresher.resolve().glyphStandIns == ["\u{25B6}": "\u{25BA}"])
+        #expect(refresher.resolve().glyphStandIns == ["\u{25B6}": "\u{25BA}"] as [Character: Character])
         standIns.value = [:]  // the person chose Cascadia Mono, which has ▶
         refresher.refresh()
         try await waitUntilSettled(refresher)

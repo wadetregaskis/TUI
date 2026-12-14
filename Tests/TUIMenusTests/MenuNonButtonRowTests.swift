@@ -101,7 +101,7 @@ struct MenuNonButtonRowTests {
         }
 
         #expect(
-            controller.sink.selectableOrdinals == [0, 1],
+            controller.sink.selectableOrdinals == [0, 1] as [Int],
             "the Button and the Toggle are both rows the highlight can rest on")
         controller.sink.activate(ordinal: 1)
         #expect(isOn, "choosing the Toggle's row flips its binding")

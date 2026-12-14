@@ -158,7 +158,7 @@ struct TextEditingMenuTests {
         #expect(harness.board.writes.isEmpty, "Copy with nothing selected copies nothing")
         try harness.choose("Select All")
         try harness.choose("Copy")
-        #expect(harness.board.writes == ["hello world"])
+        #expect(harness.board.writes == ["hello world"] as [String])
     }
 
     @Test("Cut takes the selection; Paste inserts the clipboard over it")
@@ -166,7 +166,7 @@ struct TextEditingMenuTests {
         let harness = Harness(.field)
         try harness.choose("Select All")
         try harness.choose("Cut")
-        #expect(harness.board.writes == ["hello world"])
+        #expect(harness.board.writes == ["hello world"] as [String])
         #expect(harness.text.value.isEmpty)
         harness.board.contents = "pasted"
         try harness.choose("Paste")
@@ -208,7 +208,7 @@ struct TextEditingMenuTests {
         let harness = Harness(.editor, text: "first line\nsecond")
         try harness.choose("Select All")
         try harness.choose("Cut")
-        #expect(harness.board.writes == ["first line\nsecond"])
+        #expect(harness.board.writes == ["first line\nsecond"] as [String])
         #expect(harness.text.value.isEmpty)
         harness.key(KeyEvent(key: .character("z"), ctrl: true))
         #expect(harness.text.value == "first line\nsecond")

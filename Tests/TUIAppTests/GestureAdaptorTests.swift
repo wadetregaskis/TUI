@@ -63,7 +63,7 @@ struct GestureAdaptorTests {
                     kind: kind, location: .zero, globalLocation: .zero, modifiers: [], timeNanos: 0, isInside: true))
         }
         node.receive(pointer(.down), deliver: true)
-        #expect(log.entries == ["changed true"])
+        #expect(log.entries == ["changed true"] as [String])
         node.receive(pointer(.up), deliver: false)  // released early: the press fails, held back
         node.receive(pointer(.down), deliver: false)  // the next press: `true` again, held back
         node.flush()
@@ -90,7 +90,7 @@ struct GestureAdaptorTests {
                 harness.frame(view(log))
                 harness.click(1, 1) { view(log) }
             }
-            #expect(log.entries == ["long", "long", "long"], "\(name)")
+            #expect(log.entries == ["long", "long", "long"] as [String], "\(name)")
         }
     }
 
@@ -127,6 +127,6 @@ struct GestureAdaptorTests {
         let view = { gestureTestBox(TapGesture().map { "mapped" }.onEnded { log($0) }) }
         harness.frame(view())
         harness.click(1, 1, view)
-        #expect(log.entries == ["mapped"])
+        #expect(log.entries == ["mapped"] as [String])
     }
 }

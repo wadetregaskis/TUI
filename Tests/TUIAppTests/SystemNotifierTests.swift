@@ -50,7 +50,7 @@ struct SystemNotifierTests {
     func notifySendArguments() {
         let arguments = SystemNotifier.Helper.notifySend("/usr/bin/notify-send")
             .arguments(title: "Demo", message: "-a <b>bold</b> & more")
-        #expect(arguments == ["--app-name=Demo", "--", "Demo", "-a &lt;b&gt;bold&lt;/b&gt; &amp; more"])
+        #expect(arguments == ["--app-name=Demo", "--", "Demo", "-a &lt;b&gt;bold&lt;/b&gt; &amp; more"] as [String])
     }
 
     @Test(
@@ -108,7 +108,7 @@ struct SystemNotifierTests {
         let here = Launches()
         notifier(.whenLocal, isLocal: true, launches: here).post("Build finished")
         #expect(here.all.map(\.executable) == ["/usr/bin/osascript"])
-        #expect(here.all.first?.arguments.suffix(2) == ["Demo", "Build finished"])
+        #expect(here.all.first?.arguments.suffix(2) == ["Demo", "Build finished"] as ArraySlice<String>?)
         let away = Launches()
         notifier(.whenLocal, isLocal: false, launches: away).post("Build finished")
         #expect(away.all.isEmpty)

@@ -146,7 +146,7 @@ struct FileBrowserTests {
         #expect(browser.state == .loading)
         await browser.refresh()
         #expect(browser.state == .loaded)
-        #expect(browser.rows.map(\.name) == ["Alpha", "linked", "beta.txt", "gamma.pdf", "notes.md"])
+        #expect(browser.rows.map(\.name) == ["Alpha", "linked", "beta.txt", "gamma.pdf", "notes.md"] as [String])
         #expect(browser.hiddenCount == 1)
     }
 
@@ -182,7 +182,7 @@ struct FileBrowserTests {
         let browser = FileBrowser(directory: fixture.root, rule: FileChoiceRule())
         browser.sortOrder = [KeyPathComparator(\FileEntry.sortSize, order: .reverse)]
         await browser.refresh()
-        #expect(browser.rows.prefix(2).map(\.isFolder) == [true, true])
+        #expect(browser.rows.prefix(2).map(\.isFolder) == [true, true] as [Bool])
         #expect(browser.rows[2].name == "gamma.pdf")
     }
 
@@ -196,7 +196,7 @@ struct FileBrowserTests {
         #expect(browser.state == .loading)
         #expect(browser.rows.isEmpty)
         await browser.refresh()
-        #expect(browser.rows.map(\.name) == ["inner.txt"])
+        #expect(browser.rows.map(\.name) == ["inner.txt"] as [String])
         browser.goUp()
         #expect(browser.directory == fixture.root.standardizedFileURL)
     }
@@ -244,7 +244,7 @@ struct FileBrowserTests {
         await Task.yield()
         await browser.loadFolder(fixture.url("Alpha"))
         await arranging.value
-        #expect(browser.folderRows[fixture.url("Alpha").standardizedFileURL.path]?.map(\.name) == ["inner.txt"])
+        #expect(browser.folderRows[fixture.url("Alpha").standardizedFileURL.path]?.map(\.name) == ["inner.txt"] as [String]?)
         // As Finder compares names, by their numbers, where Foundation can;
         // elsewhere by their characters (`FileBrowser.nameOrder`).
         #if canImport(Darwin)

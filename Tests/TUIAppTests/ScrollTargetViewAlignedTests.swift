@@ -116,7 +116,7 @@ struct ScrollTargetViewAlignedTests {
             offsets.append(frames.scrollView?.horizontal.scrollOffset ?? -1)
         }
         // Columns every 9 cells (7 wide, a gap of 2), inside the leading margin.
-        #expect(offsets == [9, 18], "\(offsets)")
+        #expect(offsets == [9, 18] as [Int], "\(offsets)")
         let first = frames.last.lines.map(\.stripped).first ?? ""
         #expect(first.dropFirst(margin).hasPrefix("item2"), "\(first)")
     }

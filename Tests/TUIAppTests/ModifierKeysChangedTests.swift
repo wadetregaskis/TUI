@@ -98,7 +98,7 @@ struct ModifierKeysChangedTests {
         harness.frame(view(log))
         #expect(harness.tui.modifierKeys.observerCount == 1)
         harness.tui.modifierKeys.record(ModifierKeyState(control: true))
-        #expect(log.entries == ["-→⌃"])
+        #expect(log.entries == ["-→⌃"] as [String])
     }
 
     @Test("Where the terminal does not report modifier keys, nothing listens")

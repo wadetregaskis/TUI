@@ -48,7 +48,7 @@ struct TextSuggestionExtractionTests {
             Text("labelled").textInputCompletion("expanded value")
         }
         let found = entries(content())
-        #expect(kinds(found) == ["option", "divider", "option"])
+        #expect(kinds(found) == ["option", "divider", "option"] as [String])
         guard case .option(let completion, _) = found[2] else {
             Issue.record("expected an option entry")
             return
@@ -71,7 +71,7 @@ struct TextSuggestionExtractionTests {
             Text("b")
             Divider()
         }
-        #expect(kinds(entries(content())) == ["option", "divider", "option"])
+        #expect(kinds(entries(content())) == ["option", "divider", "option"] as [String])
     }
 
     @Test("ForEach and conditional groups contribute entries")
@@ -85,9 +85,9 @@ struct TextSuggestionExtractionTests {
             }
         }
         #expect(kinds(entries(suggestions(withRecents: true)))
-            == ["option", "option", "divider", "option"])
+            == ["option", "option", "divider", "option"] as [String])
         #expect(kinds(entries(suggestions(withRecents: false)))
-            == ["option", "option"])
+            == ["option", "option"] as [String])
     }
 }
 
@@ -351,7 +351,7 @@ struct TextSuggestionKeyboardTests {
         _ = handler.handleKeyEvent(KeyEvent(key: .down))  // open explicitly
         handler.onFocusLost()
         #expect(!handler.suggestionsOpen, "the menu never outlives the focus session")
-        #expect(editing == [true, false], "onEditingChanged brackets the focus session")
+        #expect(editing == [true, false] as [Bool], "onEditingChanged brackets the focus session")
     }
 
     /// Shift+Down over a field that HAS suggestions but a **closed** menu. (The

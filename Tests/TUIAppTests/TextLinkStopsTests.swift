@@ -121,14 +121,14 @@ struct TextLinkStopsTests {
         let harness = Harness()
         harness.key(KeyEvent(key: .tab))
         harness.key(KeyEvent(key: .enter))
-        #expect(harness.log.opened == [Self.docs])
+        #expect(harness.log.opened == [Self.docs] as [URL])
         #expect(harness.log.started == 0)
         #expect(harness.shows(Self.docs.absoluteString), "the popover shows the destination")
         harness.key(KeyEvent(key: .escape))
         #expect(!harness.shows(Self.docs.absoluteString), "Escape put the popover away")
         harness.key(KeyEvent(key: .tab))
         harness.key(KeyEvent(key: .enter))
-        #expect(harness.log.opened == [Self.docs, Self.home])
+        #expect(harness.log.opened == [Self.docs, Self.home] as [URL])
     }
 
     @Test("A link's destination popover lines up with the link, as a Link's does")
@@ -150,9 +150,9 @@ struct TextLinkStopsTests {
     func click() throws {
         let harness = Harness()
         try harness.click("home")
-        #expect(harness.log.opened == [Self.home])
+        #expect(harness.log.opened == [Self.home] as [URL])
         try harness.click("Read")
-        #expect(harness.log.opened == [Self.home], "the text's other words are no link")
+        #expect(harness.log.opened == [Self.home] as [URL], "the text's other words are no link")
     }
 
     @Test("Shift+F10 on a focused link opens Link's menu, and Copy Link copies that link")
@@ -165,7 +165,7 @@ struct TextLinkStopsTests {
             #expect(harness.shows(title), "\(title) is offered")
         }
         try harness.click("Copy Link")
-        #expect(harness.board.writes == [Self.home.absoluteString])
+        #expect(harness.board.writes == [Self.home.absoluteString] as [String])
         #expect(harness.log.opened.isEmpty)
     }
 
@@ -177,7 +177,7 @@ struct TextLinkStopsTests {
         try harness.click("guide", button: .right)
         #expect(harness.shows("Copy Link"))
         try harness.click("Copy as Markdown")
-        #expect(harness.board.writes == ["[guide](\(Self.docs.absoluteString))"])
+        #expect(harness.board.writes == ["[guide](\(Self.docs.absoluteString))"] as [String])
     }
 
     @Test("Right-clicking non-link words while a link menu is open closes it without reopening; another link switches")
@@ -192,7 +192,7 @@ struct TextLinkStopsTests {
         try harness.click("guide", button: .right)
         #expect(harness.shows("Copy Link"))
         try harness.click("Copy as Markdown")
-        #expect(harness.board.writes == ["[guide](\(Self.docs.absoluteString))"])
+        #expect(harness.board.writes == ["[guide](\(Self.docs.absoluteString))"] as [String])
     }
 
     /// A text whose link wraps, through the real input chain at a width
@@ -220,14 +220,14 @@ struct TextLinkStopsTests {
         harness.press(KeyEvent(key: .tab))
         let focused = harness.frame(wrappedLink(log: log))
         let breathing = Set(focused.animatedCells.map(\.offsetY))
-        #expect(breathing == [first, second], "the link's rows breathe, and only they: \(breathing)")
+        #expect(breathing == [first, second] as Set<Int>, "the link's rows breathe, and only they: \(breathing)")
         // One stop: a second Tab leaves the text, for the button.
         harness.press(KeyEvent(key: .tab))
         let left = harness.frame(wrappedLink(log: log)).animatedCells.map(\.offsetY)
         #expect(!left.contains(first) && !left.contains(second), "\(left)")
         let column = try #require(rows[second].range(of: "guide")).lowerBound.utf16Offset(in: rows[second])
         harness.click(column, second) { wrappedLink(log: log) }
-        #expect(log.opened == [Self.docs])
+        #expect(log.opened == [Self.docs] as [URL])
     }
 
     @Test("No stops where the destination is written on the row, or the text is disabled")

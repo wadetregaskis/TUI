@@ -177,7 +177,7 @@ struct AnimationStepBoundaryTests {
         timer.creditWake(atNanos: now)
         now += CursorTimer.sleepNanoseconds(timer.sleepSeconds)
         #expect(now == 583_333_334, "the wake after tick 33 lands when tick 35 begins")
-        #expect(runs.map { $0.index(atElapsed: Double(now) / 1_000_000_000) } == [5, 7], "both runs have changed")
+        #expect(runs.map { $0.index(atElapsed: Double(now) / 1_000_000_000) } == [5, 7] as [Int], "both runs have changed")
         timer.creditWake(atNanos: now)
         #expect(
             CursorTimer.sleepNanoseconds(timer.sleepSeconds) == 83_333_333,

@@ -242,7 +242,7 @@ struct GradientForegroundTests {
             width: 6)
         let cells = painted(lines[0])
         #expect(cells.count == 6, "\(cells)")
-        #expect(Array(cells.prefix(3)) == ["9;9;9", "9;9;9", "9;9;9"], "\(cells)")
+        #expect(Array(cells.prefix(3)) == ["9;9;9", "9;9;9", "9;9;9"] as [String], "\(cells)")
         #expect(cells.last == "0;0;255", "the rest still bands: \(cells)")
         #expect(Set(cells.suffix(3)).count == 3, "the rest went flat: \(cells)")
     }

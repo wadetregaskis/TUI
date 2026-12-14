@@ -85,7 +85,7 @@ struct TransferModifierTests {
                     for: String.self, action: { received.strings += $0 },
                     validator: { items in items.filter { $0 != "no" } })
         }
-        #expect(consumed == [true, false])
+        #expect(consumed == [true, false] as [Bool])
         #expect(received.strings == ["hello"])
     }
 

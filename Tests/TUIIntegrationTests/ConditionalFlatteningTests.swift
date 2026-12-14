@@ -37,10 +37,10 @@ struct ConditionalFlatteningTests {
         }
         let with = renderToBuffer(tree(true), context: makeRenderContext(width: 20, height: 10))
         let lines = with.lines.map { $0.stripped.trimmingCharacters(in: .whitespaces) }
-        #expect(lines == ["HEAD", "one", "two", "three"], "\(lines)")
+        #expect(lines == ["HEAD", "one", "two", "three"] as [String], "\(lines)")
 
         let without = renderToBuffer(tree(false), context: makeRenderContext(width: 20, height: 10))
-        #expect(without.lines.map { $0.stripped.trimmingCharacters(in: .whitespaces) } == ["HEAD", "none"])
+        #expect(without.lines.map { $0.stripped.trimmingCharacters(in: .whitespaces) } == ["HEAD", "none"] as [String])
     }
 
     @Test("A ForEach under a lone `if` renders; nil contributes nothing")
@@ -58,14 +58,14 @@ struct ConditionalFlatteningTests {
         let with = renderToBuffer(tree(true), context: makeRenderContext(width: 20, height: 10))
         #expect(
             with.lines.map { $0.stripped.trimmingCharacters(in: .whitespaces) }
-                == ["HEAD", "", "one", "", "two", "", "TAIL"])
+                == ["HEAD", "", "one", "", "two", "", "TAIL"] as [String])
 
         // The absent branch leaves no phantom slot — HEAD and TAIL sit one
         // spacing apart, not two.
         let without = renderToBuffer(tree(false), context: makeRenderContext(width: 20, height: 10))
         #expect(
             without.lines.map { $0.stripped.trimmingCharacters(in: .whitespaces) }
-                == ["HEAD", "", "TAIL"])
+                == ["HEAD", "", "TAIL"] as [String])
     }
 
     @Test("`.offset` draws displaced without erasing the layer beneath")

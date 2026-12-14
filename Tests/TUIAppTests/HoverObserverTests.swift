@@ -168,7 +168,7 @@ struct HoverObserverTests {
                 got[index] == expected[index],
                 "frame \(index): the observer changed what the controls drew: \(got[index])")
         }
-        #expect(log == [true, false], "one enter for the column and one exit, not one per control: \(log)")
+        #expect(log == [true, false] as [Bool], "one enter for the column and one exit, not one per control: \(log)")
     }
 
     @Test("help(_:) leaves the control it explains its hover")

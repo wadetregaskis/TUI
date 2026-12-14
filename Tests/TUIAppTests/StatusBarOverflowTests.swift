@@ -111,7 +111,7 @@ struct StatusBarOverflowTests {
     @Test("With no quit item, simply from the end")
     func noQuitItem() {
         let bar = StatusBar(items: Self.userItems, style: .compact, alignment: .justified)
-        #expect(itemsDrawn(in: itemRow(bar, width: 25, style: .compact), known: Self.drawn) == ["A alpha", "B bravo", "C charlie"])
+        #expect(itemsDrawn(in: itemRow(bar, width: 25, style: .compact), known: Self.drawn) == ["A alpha", "B bravo", "C charlie"] as [String])
         #expect(itemsDrawn(in: itemRow(bar, width: 24, style: .compact), known: Self.drawn) == ["A alpha", "B bravo"])
     }
 

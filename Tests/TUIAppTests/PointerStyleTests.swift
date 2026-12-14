@@ -92,7 +92,7 @@ struct PointerStyleTests {
 
     @Test("SwiftUI's raw values and set bits, as a SwiftUI build reports them")
     func frameResizeRawValues() {
-        #expect(FrameResizePosition.allCases.map(\.rawValue) == [0, 1, 2, 3, 4, 5, 6, 7])
+        #expect(FrameResizePosition.allCases.map(\.rawValue) == [0, 1, 2, 3, 4, 5, 6, 7] as [Int8])
         #expect(FrameResizePosition.topLeading.rawValue == 4 && FrameResizePosition.bottomTrailing.rawValue == 7)
         #expect(FrameResizeDirection.inward.rawValue == 0 && FrameResizeDirection.outward.rawValue == 1)
         #expect(FrameResizeDirection.Set.all.rawValue == 3 && FrameResizeDirection.Set.outward.rawValue == 2)

@@ -90,7 +90,7 @@ struct MenuSectionTests {
         // The heading and its rule, then the items: one separator between the
         // loose item and the first section, one between the sections, none at
         // the end.
-        #expect(drawn == ["Food", "-", "Loose", "-", "First", "Apple", "Pear", "-", "Second", "Leek"], "\(drawn)")
+        #expect(drawn == ["Food", "-", "Loose", "-", "First", "Apple", "Pear", "-", "Second", "Leek"] as [String], "\(drawn)")
     }
 
     @Test("A pop-up menu sets each section off with separators, its header styled and no item")
@@ -102,7 +102,7 @@ struct MenuSectionTests {
         _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .left, phase: .pressed, x: 2, y: 0))
         _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .left, phase: .released, x: 2, y: 0))
         let popup = try #require(renderArmed(view, tui: tui, context: context).overlays.first).content
-        #expect(rows(popup) == ["Loose", "-", "First", "Apple", "Pear", "-", "Second", "Leek"], "\(rows(popup))")
+        #expect(rows(popup) == ["Loose", "-", "First", "Apple", "Pear", "-", "Second", "Leek"] as [String], "\(rows(popup))")
         // The header is drawn as a List's section header is: bold and dimmed.
         let header = try #require(popup.lines.first { $0.stripped.contains("First") })
         #expect(header.contains("\u{1B}[1;2;"), "\(header.debugDescription)")
@@ -123,7 +123,7 @@ struct MenuSectionTests {
         _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .left, phase: .released, x: 2, y: 0))
         let popup = try #require(renderArmed(view, tui: tui, context: context).overlays.first).content
         // The app's own divider stands for the separator between the sections.
-        #expect(rows(popup) == ["First", "Apple", "-", "Second", "Leek", "-", "Tail"], "\(rows(popup))")
+        #expect(rows(popup) == ["First", "Apple", "-", "Second", "Leek", "-", "Tail"] as [String], "\(rows(popup))")
         // From the last row, two Ups reach Apple: the header and the
         // separators between are no rows.
         #expect(tui.keyEventDispatcher.dispatch(KeyEvent(key: .end)))
@@ -156,7 +156,7 @@ struct MenuSectionTests {
         _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .left, phase: .released, x: 2, y: 0))
         let popup = try #require(renderArmed(view, tui: tui, context: context).overlays.first).content
         #expect(
-            rows(popup) == ["Loose", "-", "Fruit", "Fruit one", "-", "Veg", "Veg one", "-", "Tinted", "Plum", "-", "Tail"],
+            rows(popup) == ["Loose", "-", "Fruit", "Fruit one", "-", "Veg", "Veg one", "-", "Tinted", "Plum", "-", "Tail"] as [String],
             "\(rows(popup))")
     }
 

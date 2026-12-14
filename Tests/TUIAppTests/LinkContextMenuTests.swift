@@ -122,8 +122,8 @@ struct LinkContextMenuTests {
             #expect(harness.shows(title), "\(title) is offered")
         }
         try harness.choose("Copy Link")
-        #expect(harness.board.writes == [Self.docs.absoluteString])
-        #expect(harness.board.representations == [["text/uri-list": Self.docs.absoluteString]])
+        #expect(harness.board.writes == [Self.docs.absoluteString] as [String])
+        #expect(harness.board.representations == [["text/uri-list": Self.docs.absoluteString]] as [[String: String]])
         #expect(!harness.shows("Copy Label"), "the menu closed")
     }
 
@@ -136,7 +136,7 @@ struct LinkContextMenuTests {
         try harness.rightClick(Self.docs.absoluteString)
         #expect(!harness.shows("Copy Label"), "the popover's menu, not the link's")
         try harness.choose("Copy Link")
-        #expect(harness.board.writes == [Self.docs.absoluteString])
+        #expect(harness.board.writes == [Self.docs.absoluteString] as [String])
     }
 
     @Test(".linkActivation(.copy): activating copies the destination and opens nothing, nor does Show Link")
@@ -144,7 +144,7 @@ struct LinkContextMenuTests {
         let harness = Harness(activation: .copy)
         harness.app.send(KeyEvent(key: .enter))
         harness.frame()
-        #expect(harness.board.writes == [Self.docs.absoluteString])
+        #expect(harness.board.writes == [Self.docs.absoluteString] as [String])
         #expect(harness.opened.urls.isEmpty)
         #expect(harness.shows(Self.docs.absoluteString), "the popover shows what was copied")
         harness.app.send(KeyEvent(key: .escape))
@@ -164,7 +164,7 @@ struct LinkContextMenuTests {
         #expect(harness.shows("Copy Link"))
         #expect(!harness.shows("Show Link"), "the URL is shown already")
         try harness.choose("Copy Label")
-        #expect(harness.board.writes == ["Swift docs"], "the caller's words, not the URL after them")
+        #expect(harness.board.writes == ["Swift docs"] as [String], "the caller's words, not the URL after them")
     }
 
     @Test("Copy Label copies the words shown, and Copy as Markdown both")
@@ -174,9 +174,9 @@ struct LinkContextMenuTests {
         try harness.choose("Copy Label")
         try harness.rightClick("Swift docs")
         try harness.choose("Copy as Markdown")
-        #expect(harness.board.writes == ["Swift docs", "[Swift docs](https://swift.org/documentation/)"])
+        #expect(harness.board.writes == ["Swift docs", "[Swift docs](https://swift.org/documentation/)"] as [String])
         #expect(
-            harness.board.representations.last == ["text/markdown": "[Swift docs](https://swift.org/documentation/)"],
+            harness.board.representations.last == ["text/markdown": "[Swift docs](https://swift.org/documentation/)"] as [String: String]?,
             "Markdown as Markdown, where the terminal takes it")
     }
 
@@ -187,7 +187,7 @@ struct LinkContextMenuTests {
         #expect(harness.shows("Copy Link"))
         #expect(!harness.shows("Copy Label"))
         try harness.choose("Copy as Markdown")
-        #expect(harness.board.writes == ["<https://swift.org/>"])
+        #expect(harness.board.writes == ["<https://swift.org/>"] as [String])
     }
 
     @Test("Shift+F10 opens the focused link's menu, and each link is still one Tab stop")
@@ -239,7 +239,7 @@ struct LinkContextMenuTests {
             try harness.rightClick("Swift docs")
             #expect(harness.shows("Open Link"), "Open Link must be offered when TerminalURLOpening.isEnabled")
             try harness.choose("Open Link")
-            #expect(harness.opened.urls == [Self.docs])
+            #expect(harness.opened.urls == [Self.docs] as [URL])
         }
     }
 }

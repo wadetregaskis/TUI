@@ -52,7 +52,7 @@ struct CompositeGestureTests {
         #expect(log.entries == [
             "changed first(true)", "changed second(true, nil)", "changed second(true, 0)",
             "changed second(true, 2)", "ended second(true, 2)",
-        ])
+        ] as [String])
     }
 
     @Test("A sequence whose first gesture fails never ends")
@@ -64,7 +64,7 @@ struct CompositeGestureTests {
         harness.pointer([(.pressed, 1, 1), (.dragged, 4, 1)], view)
         harness.now = 600 * gestureMillisecond
         harness.pointer([(.released, 4, 1)], view)
-        #expect(log.entries == ["changed first(true)"])
+        #expect(log.entries == ["changed first(true)"] as [String])
     }
 
     /// A sequence that restarted at a press read its second gesture as the
@@ -109,13 +109,13 @@ struct CompositeGestureTests {
         }
         harness.frame(view())
         harness.pointer([(.pressed, 1, 1), (.dragged, 3, 1), (.dragged, 6, 1), (.released, 6, 1)], view)
-        #expect(log.entries == ["ended second(true, 5)"])
+        #expect(log.entries == ["ended second(true, 5)"] as [String])
         harness.now = 600 * gestureMillisecond
         harness.frame(view())
         harness.pointer([(.pressed, 1, 1)], view)
-        #expect(log.entries == ["ended second(true, 5)"], "the second press ends nothing")
+        #expect(log.entries == ["ended second(true, 5)"] as [String], "the second press ends nothing")
         harness.pointer([(.dragged, 3, 1), (.dragged, 6, 1), (.released, 6, 1)], view)
-        #expect(log.entries == ["ended second(true, 5)", "ended second(true, 5)"])
+        #expect(log.entries == ["ended second(true, 5)", "ended second(true, 5)"] as [String])
     }
 
     /// Measured on macOS 15.8: a tap before a tap ends at every click — the
@@ -175,7 +175,7 @@ struct CompositeGestureTests {
         }
         harness.frame(view())
         harness.click(1, 1, view)
-        #expect(log.entries == ["tap"])
+        #expect(log.entries == ["tap"] as [String])
         harness.now = 500 * gestureMillisecond
         harness.frame(view())
         if longPress {
@@ -186,11 +186,11 @@ struct CompositeGestureTests {
         } else {
             harness.pointer([(.pressed, 1, 1), (.dragged, 4, 1), (.dragged, 8, 1), (.released, 8, 1)], view)
         }
-        #expect(log.entries == ["tap"], "a drag or a long hold is no tap, and nothing waits for it")
+        #expect(log.entries == ["tap"] as [String], "a drag or a long hold is no tap, and nothing waits for it")
         harness.now = 2_000 * gestureMillisecond
         harness.frame(view())
         harness.click(1, 1, view)
-        #expect(log.entries == ["tap", "tap"])
+        #expect(log.entries == ["tap", "tap"] as [String])
     }
 
     /// Measured on macOS 15.8: after a tap, a long press with no minimum
@@ -312,11 +312,11 @@ struct CompositeGestureTests {
         }
         harness.frame(view())
         harness.click(1, 0, view)
-        #expect(log.entries == ["tap", "outer"])
+        #expect(log.entries == ["tap", "outer"] as [String])
         harness.now = 600 * gestureMillisecond
         harness.frame(view())
         harness.click(1, 0, view)
-        #expect(log.entries == ["tap", "outer", "tap", "outer"])
+        #expect(log.entries == ["tap", "outer", "tap", "outer"] as [String])
         harness.now = 1_200 * gestureMillisecond
         harness.frame(view())
         harness.click(7, 0, view)
@@ -343,11 +343,11 @@ struct CompositeGestureTests {
         }
         harness.frame(view())
         harness.pointer([(.pressed, 1, 1), (.dragged, 4, 1), (.dragged, 8, 1), (.released, 8, 1)], view)
-        #expect(log.entries == ["drag ended 7", "tap", "seq 7 true"])
+        #expect(log.entries == ["drag ended 7", "tap", "seq 7 true"] as [String])
         harness.now = 600 * gestureMillisecond
         harness.frame(view())
         harness.click(1, 1, view)
-        #expect(log.entries == ["drag ended 7", "tap", "seq 7 true"])
+        #expect(log.entries == ["drag ended 7", "tap", "seq 7 true"] as [String])
     }
 
     /// Measured on macOS 15.8: a click on a long press with no minimum
@@ -369,7 +369,7 @@ struct CompositeGestureTests {
         harness.now = 600 * gestureMillisecond
         harness.frame(view())
         harness.click(1, 1, view)
-        #expect(log.entries == ["ended second(true, 0)", "ended second(true, 0)"])
+        #expect(log.entries == ["ended second(true, 0)", "ended second(true, 0)"] as [String])
     }
 
     // MARK: Exclusive
@@ -397,7 +397,7 @@ struct CompositeGestureTests {
         harness.frame(view())
         #expect(log.entries.isEmpty, "the long press has ended, but the drag may still start")
         harness.pointer([(.released, 1, 1)], view)
-        #expect(log.entries == ["ended second(true)"])
+        #expect(log.entries == ["ended second(true)"] as [String])
     }
 
     @Test("An exclusive gesture holds back the callbacks inside its second, too")
@@ -413,7 +413,7 @@ struct CompositeGestureTests {
         harness.frame(view())
         #expect(log.entries.isEmpty)
         harness.pointer([(.released, 1, 1)], view)
-        #expect(log.entries == ["long"])
+        #expect(log.entries == ["long"] as [String])
     }
 
     @Test("An exclusive gesture's first, once it recognizes, cancels the second")
@@ -429,7 +429,7 @@ struct CompositeGestureTests {
         harness.pointer([(.pressed, 1, 1), (.dragged, 3, 1)], view)
         harness.now = 500 * gestureMillisecond
         harness.pointer([(.released, 3, 1)], view)
-        #expect(log.entries == ["ended first(2)"])
+        #expect(log.entries == ["ended first(2)"] as [String])
     }
 
     // MARK: Simultaneous
@@ -449,7 +449,7 @@ struct CompositeGestureTests {
         }
         harness.frame(view())
         harness.pointer([(.pressed, 1, 1), (.dragged, 4, 1), (.released, 4, 1)], view)
-        #expect(log.entries == ["changed nil Optional(true)", "changed 3 nil", "ended 3 nil"])
+        #expect(log.entries == ["changed nil Optional(true)", "changed 3 nil", "ended 3 nil"] as [String])
     }
 
     @Test("A simultaneous tap and double tap end together once the double tap gives up")
@@ -466,6 +466,6 @@ struct CompositeGestureTests {
         #expect(log.entries.isEmpty, "the double tap may still come")
         harness.now = 400 * gestureMillisecond
         harness.frame(view())
-        #expect(log.entries == ["ended true false"])
+        #expect(log.entries == ["ended true false"] as [String])
     }
 }

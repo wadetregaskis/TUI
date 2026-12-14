@@ -38,15 +38,15 @@ struct LongPressAndDragGestureTests {
         let view = { longPress(log) }
         harness.frame(view())
         harness.pointer([(.pressed, 2, 1)], view)
-        #expect(log.entries == ["changed true"])
+        #expect(log.entries == ["changed true"] as [String])
         harness.now = 499 * gestureMillisecond
         harness.frame(view())
-        #expect(log.entries == ["changed true"])
+        #expect(log.entries == ["changed true"] as [String])
         harness.now = 500 * gestureMillisecond
         harness.frame(view())
-        #expect(log.entries == ["changed true", "ended true"])
+        #expect(log.entries == ["changed true", "ended true"] as [String])
         harness.pointer([(.released, 2, 1)], view)
-        #expect(log.entries == ["changed true", "ended true"], "the release adds nothing")
+        #expect(log.entries == ["changed true", "ended true"] as [String], "the release adds nothing")
     }
 
     @Test("Released early, or moved too far, a long press fails without ending")
@@ -60,7 +60,7 @@ struct LongPressAndDragGestureTests {
         harness.pointer([(.released, 2, 1)], view)
         harness.now = 900 * gestureMillisecond
         harness.frame(view())
-        #expect(log.entries == ["changed true"])
+        #expect(log.entries == ["changed true"] as [String])
 
         for (distance, ends) in [(1, true), (0, false)] {
             let log = GestureRecord()
@@ -100,7 +100,7 @@ struct LongPressAndDragGestureTests {
         harness.pointer([(.pressed, 2, 1), (.dragged, 3, 1)], view)
         #expect(log.entries.isEmpty, "one cell is short of two")
         harness.pointer([(.dragged, 4, 1), (.dragged, 6, 2), (.released, 6, 2)], view)
-        #expect(log.entries == ["changed 2,4 2", "changed 2,6 4", "ended 4,1"])
+        #expect(log.entries == ["changed 2,4 2", "changed 2,6 4", "ended 4,1"] as [String])
     }
 
     @Test("A drag that never started does not end; one of minimum distance zero starts at the press")
@@ -121,7 +121,7 @@ struct LongPressAndDragGestureTests {
         }
         harness.frame(view0())
         harness.click(2, 1, view0)
-        #expect(zero.entries == ["changed 0", "ended 0"])
+        #expect(zero.entries == ["changed 0", "ended 0"] as [String])
     }
 
     @Test("A drag's velocity comes from the event times, and predicts a quarter-second on")
@@ -200,6 +200,6 @@ struct LongPressAndDragGestureTests {
         }
         harness.frame(view())
         harness.pointer([(.pressed, 2, 1), (.dragged, 2, 3), (.released, 2, 3)], view)
-        #expect(log.entries == ["1→3"])
+        #expect(log.entries == ["1→3"] as [String])
     }
 }

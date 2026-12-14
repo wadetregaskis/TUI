@@ -159,7 +159,7 @@ struct MouseRegionMemoTests {
             return
         }
         harness.click(x: spot.x, y: spot.y)
-        #expect(tally.clicks == ["press me"], "the click on the served frame reached nothing")
+        #expect(tally.clicks == ["press me"] as [String], "the click on the served frame reached nothing")
     }
 
     @Test("A served frame publishes the region and the handler behind it")
@@ -252,7 +252,7 @@ struct MouseRegionMemoTests {
         harness.click(x: spot.x, y: spot.y)
         // The middle row, not its neighbours: each row's handler is its own,
         // under the id its own region carries.
-        #expect(tally.clicks == ["bravo"], "the click landed on \(tally.clicks)")
+        #expect(tally.clicks == ["bravo"] as [String], "the click landed on \(tally.clicks)")
     }
 
     @Test("A served tap gesture is filed again: a click on the served frame taps, and clicks and drags are asked for")

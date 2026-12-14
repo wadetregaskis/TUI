@@ -480,7 +480,7 @@ struct TransitionRemovalAddressTests {
         #expect(screen.draw(true, atMillis: 1100) == [shape.drawn("XXXX")], "precondition: it arrived")
         withKnownIssue("this removal fades instead — see `RenderedDirectly.fadesInstead`") {
             #expect(screen.draw(false, atMillis: 1100) == [shape.drawn("XXXX")], "gone on the frame it was removed")
-            #expect(screen.draw(false, atMillis: 1600) == [shape.drawn("  XX")], "not sliding out half-way")
+            #expect(screen.draw(false, atMillis: 1600) == [shape.drawn("  XX")] as [String], "not sliding out half-way")
         } when: {
             shape.fadesInstead
         }

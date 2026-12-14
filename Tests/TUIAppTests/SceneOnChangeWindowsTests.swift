@@ -75,7 +75,7 @@ struct SceneOnChangeWindowsTests {
     @Test("Its action runs once for a change, however many of its windows are open, and initial only at launch")
     mutating func oncePerScene() {
         let app = launched(GroupWatchApp())
-        #expect(WatchProbe.log == ["1→1"])
+        #expect(WatchProbe.log == ["1→1"] as [String])
         app.scenes.open(WindowTarget(id: "inspector"))
         frame(app)
         app.scenes.open(WindowTarget(id: "main"))

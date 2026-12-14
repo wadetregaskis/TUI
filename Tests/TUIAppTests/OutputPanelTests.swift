@@ -70,7 +70,7 @@ struct OutputPanelTests {
                 CapturedLine(stream: .standardError, text: "warning"),
                 CapturedLine(stream: .standardOutput, text: "rest"),
                 CapturedLine(stream: .standardOutput, text: "next"),
-            ])
+            ] as [CapturedLine])
         // More arrives: the open line goes on, and the count follows.
         spool.append(.standardOutput, Array(" more\n".utf8)[...])
         #expect(lines.refresh())

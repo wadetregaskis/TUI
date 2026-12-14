@@ -108,7 +108,7 @@ struct ScrollTargetVisibilityTests {
         handler(focus)?.userScrollFine(by: 1)
         frame(view, tui, focus)
         #expect(half.lists.last == [0, 1, 2, 3])
-        #expect(most.lists.last == [1, 2])
+        #expect(most.lists.last == [1, 2] as [Int]?)
     }
 
     @Test("A heading above the loop is no view with an id, and a tagged view is reported by its tag")

@@ -166,7 +166,7 @@ struct LazyStackEdgeEntryTests {
         #expect(lazy == eager)
         // Up from the top control: round to the bottom one, the scroll view's
         // own stop, then the stack's last focusable row.
-        #expect(Array(lazy.prefix(4)) == ["bottom", "scroll", "b14", "b13"], "\(lazy)")
+        #expect(Array(lazy.prefix(4)) == ["bottom", "scroll", "b14", "b13"] as [String], "\(lazy)")
     }
 
     @Test("Under a header and over a footer, Tab and Shift-Tab walk into the stack as when it is the content",
@@ -187,13 +187,13 @@ struct LazyStackEdgeEntryTests {
         let up = { Self.rows(400, focusable: { (100..<105).contains($0) }) }
         let lazyUp = walk(make(up(), true), backward: true, times: 6)
         #expect(lazyUp == walk(make(up(), false), backward: true, times: 6))
-        #expect(Array(lazyUp.prefix(4)) == ["bottom", "scroll", "b104", "b103"], "\(lazyUp)")
+        #expect(Array(lazyUp.prefix(4)) == ["bottom", "scroll", "b104", "b103"] as [String], "\(lazyUp)")
         // And past a footer to the last focusable row off screen, where the
         // rows on screen have something to focus.
         let onScreen = { Self.rows(400, focusable: { $0 < 105 }) }
         let lazyOn = walk(make(onScreen(), true), backward: true, times: 6)
         #expect(lazyOn == walk(make(onScreen(), false), backward: true, times: 6))
-        #expect(Array(lazyOn.prefix(3)) == ["bottom", "scroll", "b104"], "\(lazyOn)")
+        #expect(Array(lazyOn.prefix(3)) == ["bottom", "scroll", "b104"] as [String], "\(lazyOn)")
     }
 
     @Test("A header with a control keeps Tab, and Tab from it walks into the stack however far")
@@ -205,7 +205,7 @@ struct LazyStackEdgeEntryTests {
         let make = { Self.rows(400, focusable: { $0 >= 300 }) }
         let lazy = walk(app(lazy: true, make(), headerButton: true), times: 3)
         #expect(lazy == walk(app(lazy: false, make(), headerButton: true), times: 3))
-        #expect(Array(lazy.prefix(2)) == ["head", "b300"], "\(lazy)")
+        #expect(Array(lazy.prefix(2)) == ["head", "b300"] as [String], "\(lazy)")
     }
 
     @Test("A stack with nothing to focus is passed by as a VStack's, and walked once until its rows change")
@@ -220,7 +220,7 @@ struct LazyStackEdgeEntryTests {
             landed += walk(app, times: 1)
             buildsPerPress.append(Seen.builds - before)
         }
-        #expect(landed == ["scroll", "bottom", "top", "scroll", "bottom", "top", "scroll", "bottom", "top"])
+        #expect(landed == ["scroll", "bottom", "top", "scroll", "bottom", "top", "scroll", "bottom", "top"] as [String])
         // One walk of every row, at most: the band's rows are a few dozen
         // builds a frame.
         #expect(buildsPerPress.filter { $0 >= count }.count <= 1, "builds per Tab: \(buildsPerPress)")
@@ -239,10 +239,10 @@ struct LazyStackEdgeEntryTests {
         // stop, which is where the stack draws its last row off screen for the
         // ring, and where its walk in from the end looks at it.
         let way = walk(app, backward: true, times: 2)
-        #expect(way == ["bottom", "scroll"])
+        #expect(way == ["bottom", "scroll"] as [String])
         #expect(Seen.appeared.max() ?? 0 < 20, "appeared: \(Seen.appeared.sorted())")
         // Then onto the last row, which scrolls in and appears.
-        #expect(walk(app, backward: true, times: 1) == ["b39"])
+        #expect(walk(app, backward: true, times: 1) == ["b39"] as [String])
         #expect(Seen.appeared.contains(39))
     }
 
@@ -258,7 +258,7 @@ struct LazyStackEdgeEntryTests {
             landed += walk(app, times: 1)
             longest = max(longest, clock.now - start)
         }
-        #expect(landed == ["b\(count - 1)", "scroll", "bottom"], "\(landed)")
+        #expect(landed == ["b\(count - 1)", "scroll", "bottom"] as [String], "\(landed)")
         // The frame the walk holds, for the record: no bound is asserted.
         print("LAZY-EDGE 10k walk: longest Tab \(longest)")
     }
@@ -311,6 +311,6 @@ struct LazyStackEdgeEntryTests {
             _ = app.press(.tab, modifiers: .shift)
             seen.append(app.focusedID.map { $0.hasPrefix("scrollview") ? "scroll" : $0 } ?? "nothing")
         }
-        #expect(seen == ["below", "scroll", "r19", "r18"], "\(seen)")
+        #expect(seen == ["below", "scroll", "r19", "r18"] as [String], "\(seen)")
     }
 }

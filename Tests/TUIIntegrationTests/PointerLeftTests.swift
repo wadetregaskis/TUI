@@ -131,11 +131,11 @@ struct PointerLeftTests {
         let beta = try #require(driver.position(of: "beta"))
         driver.move(to: (beta.x + 1, beta.y))
         driver.step()
-        #expect(PointerPageApp.hovers.entries == [true], "precondition")
+        #expect(PointerPageApp.hovers.entries == [true] as [Bool], "precondition")
         driver.app.headless.reportFocus(false)
         #expect(PointerPageApp.hovers.entries == [true, false], "the .onHover never heard the pointer go")
         driver.run(forSeconds: 0.5)
-        #expect(PointerPageApp.hovers.entries == [true, false], "nothing enters it again")
+        #expect(PointerPageApp.hovers.entries == [true, false] as [Bool], "nothing enters it again")
     }
 
     /// A help held through the status bar's reflow (decisions-HELP A-HELP-1)

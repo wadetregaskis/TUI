@@ -230,8 +230,8 @@ struct SignalManagerTests {
         // `kill(0, SIGTSTP)` alone left this process's copy to whichever thread
         // took it, and on Linux that was not this one: the stop could be
         // discarded untaken, and the app ran on (CI run 116).
-        #expect(sent.map(\.to) == ["group", "own"])
-        #expect(sent.map(\.signal) == [SIGTSTP, SIGTSTP])
+        #expect(sent.map(\.to) == ["group", "own"] as [String])
+        #expect(sent.map(\.signal) == [SIGTSTP, SIGTSTP] as [Int32])
         #expect(sent.first?.disposition == 1, "the group's copy is discarded here as it is sent: \(trace)")
         #expect(sent.last?.disposition == 0, "this thread's stops it, at the default action: \(trace)")
         #expect(disposition(SIGTSTP) == before, "and SIGTSTP is back as it was: \(trace)")
@@ -249,8 +249,8 @@ struct SignalManagerTests {
         signals.stopSender.own = { sent.append(("own", $0, self.disposition(SIGTSTP))) }
         sent.removeAll()
         signals.stopForSuspend(.signal)
-        #expect(sent.map(\.to) == ["own"], "a SIGTSTP sent to the app stops it alone")
-        #expect(sent.map(\.signal) == [SIGSTOP])
+        #expect(sent.map(\.to) == ["own"] as [String], "a SIGTSTP sent to the app stops it alone")
+        #expect(sent.map(\.signal) == [SIGSTOP] as [Int32])
     }
 
     @Test("SavedSignalAction survives low non-zero pointer bytes without turning into Optional.none")

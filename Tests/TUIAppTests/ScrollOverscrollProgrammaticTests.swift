@@ -107,7 +107,7 @@ struct ScrollOverscrollProgrammaticTests {
         let pushed = screen(renderFrame(rows(position: binding), tuiContext: tuiContext, focusManager: focusManager))
         let pushedTop = Array(pushed.prefix(3))
         try #require(
-            pushedTop == ["", "", "row 0"],
+            pushedTop == ["", "", "row 0"] as [String],
             "sanity: the tick pushed the content two lines down:\n\(pushed.joined(separator: "\n"))")
 
         request.apply(to: &position)

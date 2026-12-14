@@ -87,7 +87,7 @@
                         return true
                     }))
             carry(harness)
-            #expect(log.entries == ["targeted true", "dropped 1", "targeted false"])
+            #expect(log.entries == ["targeted true", "dropped 1", "targeted false"] as [String])
             #expect(harness.tui.dragAndDropSession.returnFlight == nil)
         }
 
@@ -103,7 +103,7 @@
                         return true
                     }))
             carry(harness)
-            #expect(log.entries == ["dropped 1 at 4,0"])
+            #expect(log.entries == ["dropped 1 at 4,0"] as [String])
         }
 
         @Test("A drag of a type the view does not take is no drop, and goes home")
@@ -132,7 +132,7 @@
                     Text("CHIP").draggable("apple"),
                     Text("ZONE========").onDrop(of: [.text], delegate: LoggingDelegate(log: log))))
             carry(harness)
-            #expect(log.entries == ["validate 3,0", "entered", "updated 3,0", "updated 4,0", "perform 1 text"])
+            #expect(log.entries == ["validate 3,0", "entered", "updated 3,0", "updated 4,0", "perform 1 text"] as [String])
         }
 
         @Test("A delegate that does not validate the drop never performs it")
@@ -144,7 +144,7 @@
                     Text("CHIP").draggable("apple"),
                     Text("ZONE========").onDrop(of: [.text], delegate: LoggingDelegate(log: log, valid: false))))
             carry(harness)
-            #expect(log.entries == ["validate 3,0"])
+            #expect(log.entries == ["validate 3,0"] as [String])
             #expect(harness.tui.dragAndDropSession.returnFlight != nil)
         }
 
@@ -172,7 +172,7 @@
                     Text("CHIP").draggable("apple"),
                     Text("ZONE========").onDrop(of: [.text], delegate: LoggingDelegate(log: log))))
             carry(harness, release: (x: 25, y: 7))
-            #expect(log.entries == ["validate 3,0", "entered", "updated 3,0", "exited"])
+            #expect(log.entries == ["validate 3,0", "entered", "updated 3,0", "exited"] as [String])
         }
 
         @Test("itemProvider's provider is what a drag of the view carries; a nil one starts no drag")

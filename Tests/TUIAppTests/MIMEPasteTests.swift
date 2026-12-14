@@ -71,15 +71,15 @@ struct MIMEPasteTests {
         let listed = [".", "text/plain", "UTF8_STRING", "text/html", "image/png", "image/tiff", "application/pdf"]
         let wanted = MIMEPasteSession.wanted(
             from: listed, accepting: { $0 == "application/pdf" || $0 == "image/tiff" })
-        #expect(wanted == ["text/plain", "image/tiff", "application/pdf"])
-        #expect(MIMEPasteSession.wanted(from: listed) == ["text/plain", "image/png"], "unasked: the first picture")
+        #expect(wanted == ["text/plain", "image/tiff", "application/pdf"] as [String])
+        #expect(MIMEPasteSession.wanted(from: listed) == ["text/plain", "image/png"] as [String], "unasked: the first picture")
         var session = MIMEPasteSession()
         session.acceptsType = { $0 == "application/pdf" }
         let actions = feed(&session, Self.pasteEvent("text/plain application/pdf image/png"))
         let expected =
             "\u{1B}]5522;type=read:pw=\(Self.password):name=\(Self.mime("Paste event"));"
             + Self.mime("text/plain application/pdf") + "\u{1B}\\"
-        #expect(actions == [.request(expected)])
+        #expect(actions == [.request(expected)] as [MIMEPasteSession.Action])
     }
 
     @Test("A middle-click's paste of the primary selection reads the primary selection")
@@ -99,7 +99,7 @@ struct MIMEPasteTests {
         var session = MIMEPasteSession()
         _ = feed(&session, Self.pasteEvent("text/plain image/png"))
         let actions = feed(&session, Self.dataReply)
-        #expect(actions == [.paste(text: "hi", attachments: [PasteAttachment(type: "image/png", bytes: Self.picture)])])
+        #expect(actions == [.paste(text: "hi", attachments: [PasteAttachment(type: "image/png", bytes: Self.picture)])] as [MIMEPasteSession.Action])
     }
 
     @Test("A clipboard of a picture alone is read and pasted without text; one of neither asks nothing")
@@ -161,7 +161,7 @@ struct MIMEPasteTests {
             return
         }
         #expect(paste.key == .paste("hi"))
-        #expect(paste.pasteAttachments == [PasteAttachment(type: "image/png", bytes: Self.picture)])
+        #expect(paste.pasteAttachments == [PasteAttachment(type: "image/png", bytes: Self.picture)] as [PasteAttachment])
         #expect(x.key == .character("x"))
     }
 

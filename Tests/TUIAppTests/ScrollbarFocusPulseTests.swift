@@ -152,7 +152,7 @@ struct ScrollbarFocusPulseTests {
         #expect(buffer.animatedCells.allSatisfy { $0.isAnimating }, "both breathe")
         // Top indicator on the first row, bottom on the last.
         #expect(
-            buffer.animatedCells.map(\.offsetY).sorted() == [0, buffer.lines.count - 1],
+            buffer.animatedCells.map(\.offsetY).sorted() == [0, buffer.lines.count - 1] as [Int],
             "the runs sit on the rows the indicators were drawn on")
         for run in buffer.animatedCells {
             #expect(Set(run.frames).count > 1, "more than one picture: \(run)")

@@ -93,7 +93,7 @@ struct DisabledDragAndDropTests {
         let harness = InputChainHarness(width: 30, height: 8)
         harness.frame(tree(dropped, Text("CHIP").disabled(true).draggable("apple")))
         #expect(carry(harness))
-        #expect(dropped.entries == ["[\"apple\"]"])
+        #expect(dropped.entries == ["[\"apple\"]"] as [String])
     }
 
     @Test("A destination inside .disabled(true) still takes the pointer's drop, as SwiftUI's does")
@@ -111,7 +111,7 @@ struct DisabledDragAndDropTests {
                 .disabled(true)
             })
         #expect(carry(harness))
-        #expect(dropped.entries == ["[\"apple\"]"])
+        #expect(dropped.entries == ["[\"apple\"]"] as [String])
     }
 
     @Test("A disabled draggable and destination are no stops: Ctrl-R picks nothing up and Tab reaches neither")
@@ -127,7 +127,7 @@ struct DisabledDragAndDropTests {
         }
         #expect(consumed.first == false, "nothing to pick up")
         #expect(harness.tui.dragAndDropSession.active == nil)
-        #expect(log.pressed == ["only"], "Tab from the button wraps to it again: \(log.pressed)")
+        #expect(log.pressed == ["only"] as [String], "Tab from the button wraps to it again: \(log.pressed)")
     }
 
     @Test("A focused draggable that becomes disabled hands the focus to its neighbour in the ring")
@@ -147,7 +147,7 @@ struct DisabledDragAndDropTests {
         log.pressed = ["disable"]
         harness.play([KeyEvent(key: .enter)], board)
         #expect(harness.focusManager.currentFocusedID != card)
-        #expect(log.pressed == ["disable", "last"], "the focus went to the card's next stop: \(log.pressed)")
+        #expect(log.pressed == ["disable", "last"] as [String], "the focus went to the card's next stop: \(log.pressed)")
     }
 
     // MARK: - A carry to a disabled destination (owner 2026-11-23, H35-DROP (c))
@@ -176,12 +176,12 @@ struct DisabledDragAndDropTests {
         #expect(card?.hasPrefix("draggable-") == true, "\(card ?? "nil")")
         #expect(harness.tui.dragAndDropSession.carryCues.count == 1, "the bin is marked as a place to go")
         let consumed = harness.play([KeyEvent(key: .tab)]) { disabledBin(log) }
-        #expect(consumed == [true])
+        #expect(consumed == [true] as [Bool])
         #expect(harness.focusManager.currentFocusedID == card, "the bin takes no focus; it waits at the card")
-        #expect(log.targeted == [true], "the bin is targeted, as under the pointer")
+        #expect(log.targeted == [true] as [Bool], "the bin is targeted, as under the pointer")
         #expect(harness.tui.dragAndDropSession.carryLabels?.returnKey != nil, "Return says it drops")
         harness.play([KeyEvent(key: .enter)]) { disabledBin(log) }
-        #expect(log.entries == ["[\"ace\"]"])
+        #expect(log.entries == ["[\"ace\"]"] as [String])
         #expect(log.pressed.isEmpty, "the button between them was passed over")
         #expect(harness.tui.dragAndDropSession.active == nil)
         #expect(harness.focusManager.currentFocusedID == card, "the focus stays where it waited")
@@ -206,7 +206,7 @@ struct DisabledDragAndDropTests {
         #expect(session.carryLabels?.returnKey == session.carryLabels?.escape, "home: Return puts it back")
         harness.play([KeyEvent(key: .enter)]) { disabledBin(log) }
         #expect(log.entries.isEmpty)
-        #expect(log.targeted == [true, false])
+        #expect(log.targeted == [true, false] as [Bool])
     }
 
     @Test("Outside a carry, Tab still passes a disabled destination by")
@@ -239,7 +239,7 @@ struct DisabledDragAndDropTests {
                     .disabled(true)
                 }
             }
-            #expect(consumed == [true, true, true])
+            #expect(consumed == [true, true, true] as [Bool])
             #expect(log.providers.count == 1 && log.providers.first === provider, "\(log.providers)")
             #expect(log.pressed.isEmpty)
             #expect(harness.tui.dragAndDropSession.active == nil)

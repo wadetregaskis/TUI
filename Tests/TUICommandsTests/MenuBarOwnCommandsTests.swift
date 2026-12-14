@@ -179,7 +179,7 @@ struct MenuBarOwnCommandsTests {
         let app = launched(OwnApp())
         // Edit, with no undo manager: Cut, Copy, Paste.
         choose(1, item: 1, in: app)
-        #expect(OwnCommandsProbe.shared.log == ["copy"])
+        #expect(OwnCommandsProbe.shared.log == ["copy"] as [String])
     }
 
     @Test("Undo undoes on the app's undo manager, showing the scene's undo key")
@@ -208,7 +208,7 @@ struct MenuBarOwnCommandsTests {
         // Edit: Undo and Redo disabled, so the highlight starts on Cut, and one
         // Down is Copy.
         choose(1, item: 1, in: app)
-        #expect(OwnCommandsProbe.shared.log == ["copy"])
+        #expect(OwnCommandsProbe.shared.log == ["copy"] as [String])
     }
 
     @Test("About shows an alert naming the app")
@@ -255,6 +255,6 @@ struct MenuBarOwnCommandsTests {
     mutating func replacedQuit() {
         let app = launched(ReplacedQuitApp())
         choose(0, item: 2, in: app)  // past About and Settings…
-        #expect(OwnCommandsProbe.shared.log == ["leave"])
+        #expect(OwnCommandsProbe.shared.log == ["leave"] as [String])
     }
 }

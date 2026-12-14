@@ -174,7 +174,7 @@ struct ScrollKeyboardGlideTests {
             glided += 1
         }
         #expect(glided > 2)
-        #expect(log.changes == ["idle→idle", "idle→interacting"], "never animating, still interacting: \(log.changes)")
+        #expect(log.changes == ["idle→idle", "idle→interacting"] as [String], "never animating, still interacting: \(log.changes)")
         let landing = frames.now
         frames.render(view, atNanos: landing + Int64(ScrollPhase.quietNanos) - 1)
         #expect(log.changes.last == "idle→interacting", "the quiet is counted from the landing")

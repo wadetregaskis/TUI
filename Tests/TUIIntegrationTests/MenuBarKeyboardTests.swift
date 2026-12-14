@@ -127,7 +127,7 @@ struct MenuBarKeyboardTests {
         driver.key(.down)
         #expect(try litRow(driver, openedBy: " Alpha ") == "A1", "\(driver.rows)")
         driver.key(.enter)
-        #expect(KeysProbe.shared.log == ["a1"])
+        #expect(KeysProbe.shared.log == ["a1"] as [String])
     }
 
     @Test("A menu Right steps to draws its first enabled item lit")
@@ -186,7 +186,7 @@ struct MenuBarKeyboardTests {
         driver.key(.up)
         #expect(driver.shows("BS1"), "Up in the submenu leaves it open: \(driver.rows)")
         driver.key(.enter)
-        #expect(KeysProbe.shared.log == ["bs1"], "still on its first row")
+        #expect(KeysProbe.shared.log == ["bs1"] as [String], "still on its first row")
     }
 
     @Test("A pop-up Menu the keyboard opens lights its first enabled item, and Up there stops")

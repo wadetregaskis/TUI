@@ -94,7 +94,7 @@ struct OverlongSequenceTests {
     func overlongCSIIsSkipped(readLimit: Int) {
         let (terminal, source) = makeTerminal(readLimit: readLimit)
         source.bytes = Self.bytes("a") + Self.overlongCSI + Self.bytes("b")
-        #expect(drain(terminal, source) == [Self.key("a"), Self.key("b")])
+        #expect(drain(terminal, source) == [Self.key("a"), Self.key("b")] as [TerminalInput])
     }
 
     /// Each string family, ended by BEL and by ST, with a read boundary

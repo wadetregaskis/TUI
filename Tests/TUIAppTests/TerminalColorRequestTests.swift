@@ -75,14 +75,14 @@ struct TerminalColorRequesterTests {
         #expect(sink.sent.isEmpty, "nothing is asked before a frame is on screen")
 
         requester.noteFrameWritten()
-        #expect(sink.sent == [TerminalColorQuery.slotsRequest])
+        #expect(sink.sent == [TerminalColorQuery.slotsRequest] as [String])
     }
 
     @Test("The slots are asked for once, not after every frame")
     func tmuxAsksOnlyOnce() {
         let (requester, sink) = makeRequester(isTmux: true)
         for _ in 0..<5 { requester.noteFrameWritten() }
-        #expect(sink.sent == [TerminalColorQuery.slotsRequest])
+        #expect(sink.sent == [TerminalColorQuery.slotsRequest] as [String])
     }
 
     /// Off tmux the startup exchange asked for the slots itself, in the same
@@ -113,7 +113,7 @@ struct TerminalColorReQueryTests {
         let (requester, sink) = makeRequester(isTmux: false)
         requester.screenInvalidated(terminalHasAnswered: true)
         #expect(
-            sink.sent == [TerminalColorQuery.nativeRequest],
+            sink.sent == [TerminalColorQuery.nativeRequest] as [String],
             "the pair as well as the slots: this may be a different terminal now")
     }
 
@@ -130,7 +130,7 @@ struct TerminalColorReQueryTests {
         let (requester, sink) = makeRequester(isTmux: true)
         requester.screenInvalidated(terminalHasAnswered: false)
         #expect(
-            sink.sent == [TerminalColorQuery.nativeRequest],
+            sink.sent == [TerminalColorQuery.nativeRequest] as [String],
             "the client that was silent may not be the client attached now")
     }
 
@@ -151,13 +151,13 @@ struct TerminalColorReQueryTests {
     func theFirstFrameRequestIsOutstandingToo() {
         let (requester, sink) = makeRequester(isTmux: true)
         requester.noteFrameWritten()
-        #expect(sink.sent == [TerminalColorQuery.slotsRequest])
+        #expect(sink.sent == [TerminalColorQuery.slotsRequest] as [String])
 
         requester.screenInvalidated(terminalHasAnswered: true)
         #expect(sink.sent.count == 1, "asked while the first frame's request was still outstanding")
 
         requester.noteStatusFence()
-        #expect(sink.sent == [TerminalColorQuery.slotsRequest, TerminalColorQuery.nativeRequest])
+        #expect(sink.sent == [TerminalColorQuery.slotsRequest, TerminalColorQuery.nativeRequest] as [String])
     }
 
     @Test("A fence that never comes is asked for again once, and then given up")
@@ -168,7 +168,7 @@ struct TerminalColorReQueryTests {
 
         try await waitUntilSettled(requester)
         #expect(
-            sink.sent == [TerminalColorQuery.nativeRequest, TerminalColorQuery.nativeRequest],
+            sink.sent == [TerminalColorQuery.nativeRequest, TerminalColorQuery.nativeRequest] as [String],
             "a lost fence was never asked for again: \(sink.sent.count) request(s)")
 
         // Idle: no resend is sleeping toward its deadline, so a budget is
@@ -246,7 +246,7 @@ struct TerminalStatusFenceTests {
     func fenceIsKeptAndNotTyped() {
         let (terminal, stage) = makeScriptedTerminal()
         stage("q\u{1B}[0nj")
-        #expect(events(terminal) == [.key(KeyEvent(character: "q")), .key(KeyEvent(character: "j"))])
+        #expect(events(terminal) == [.key(KeyEvent(character: "q")), .key(KeyEvent(character: "j"))] as [TerminalInput])
         #expect(terminal.takeStatusFence(), "the fence was dropped with the rest of what nobody typed")
         #expect(!terminal.takeStatusFence(), "taking it does not leave it behind")
         #expect(
@@ -411,7 +411,7 @@ struct TerminalColorLateSlotsTests {
         let sink = RequestSink()
         let requester = TerminalColorRequester(isTmux: true, send: { sink.sent.append($0) })
         requester.noteFrameWritten()
-        #expect(sink.sent == [TerminalColorQuery.slotsRequest], "the frame asked for the slots")
+        #expect(sink.sent == [TerminalColorQuery.slotsRequest] as [String], "the frame asked for the slots")
 
         let colours = ColourSink()
         let refresher = TerminalColorRefresher(
@@ -424,7 +424,7 @@ struct TerminalColorLateSlotsTests {
         let replies = Self.appleBasic.enumerated()
             .map { TerminalColorLateReplyTests.reply("4;\($0.offset)", $0.element) }.joined()
         stage("j" + replies + "k")
-        #expect(events(terminal) == [.key(KeyEvent(character: "j")), .key(KeyEvent(character: "k"))])
+        #expect(events(terminal) == [.key(KeyEvent(character: "j")), .key(KeyEvent(character: "k"))] as [TerminalInput])
 
         refresher.noteReplies(terminal.takeVolunteeredColorReplies())
         #expect(
@@ -432,7 +432,7 @@ struct TerminalColorLateSlotsTests {
                 TerminalColors(
                     foreground: Self.tmuxPair.foreground, background: Self.tmuxPair.background,
                     slots: TerminalColors.Slots(Self.appleBasic), prefersDark: false)
-            ],
+            ] as [TerminalColors],
             "the table published once, over the pair the startup exchange knew")
         #expect(colours.repaints == 1)
     }
@@ -487,7 +487,7 @@ struct TerminalThemeReportReQueryTests {
         let requester = TerminalColorRequester(
             isTmux: false, fenceTimeoutNanos: 5_000_000, send: { sink.sent.append($0) })
         requester.terminalReportedTheme()
-        #expect(sink.sent == [TerminalColorQuery.nativeRequest])
+        #expect(sink.sent == [TerminalColorQuery.nativeRequest] as [String])
     }
 }
 
@@ -552,7 +552,7 @@ struct TerminalColorFocusReQueryTests {
         let (requester, sink) = makeRequester(isTmux: false)
         requester.focusRegained(terminalHasAnswered: true)
         #expect(
-            sink.sent == [TerminalColorQuery.nativeRequest],
+            sink.sent == [TerminalColorQuery.nativeRequest] as [String],
             "the pair as well as the slots: the theme may have changed while we were away")
     }
 
@@ -568,7 +568,7 @@ struct TerminalColorFocusReQueryTests {
     func tmuxPaneIsAskedOnFocusIn() {
         let (requester, sink) = makeRequester(isTmux: true)
         requester.focusRegained(terminalHasAnswered: false)
-        #expect(sink.sent == [TerminalColorQuery.nativeRequest])
+        #expect(sink.sent == [TerminalColorQuery.nativeRequest] as [String])
     }
 
     /// Alt-tabbing back and forth is the focus equivalent of a resize drag, and

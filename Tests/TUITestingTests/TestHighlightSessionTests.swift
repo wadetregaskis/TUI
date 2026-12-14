@@ -48,7 +48,7 @@ struct TestHighlightSessionTests {
         let test = TestHighlightSession<Token>(text: "func body\nlet value\nend", visibleLines: 0..<3)
         test.run(FirstWord())
         await test.step()
-        #expect(test.tokens(ofLine: 1).map { Array($0.map(\.utf8Offset)) } == [0, 3])
+        #expect(test.tokens(ofLine: 1).map { Array($0.map(\.utf8Offset)) } == [0, 3] as [Int]?)
         #expect(test.tokens(ofLine: 1).map { Array($0.map(\.token)) } == [.keyword, .plain])
         #expect(test.publications == [.init(kind: .tokens(lines: 0..<3), version: 0, outcome: .kept(0..<3))])
         // A key typed on the first line, and the highlighter's answer. Not read

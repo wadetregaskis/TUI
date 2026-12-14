@@ -41,7 +41,7 @@ struct ImageCoreGraphicsTests {
     @Test("The orientations' raw values and order are SwiftUI's")
     func rawValues() {
         // Measured on macOS 15: `Image.Orientation.allCases.map(\.rawValue)`.
-        #expect(Image.Orientation.allCases.map(\.rawValue) == [0, 2, 6, 4, 1, 3, 7, 5])
+        #expect(Image.Orientation.allCases.map(\.rawValue) == [0, 2, 6, 4, 1, 3, 7, 5] as [UInt8])
         #expect(Image.Orientation(rawValue: 7) == .right)
         #expect(Image.Orientation(rawValue: 8) == nil)
     }

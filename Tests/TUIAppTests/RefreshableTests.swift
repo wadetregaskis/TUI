@@ -512,7 +512,7 @@ struct RefreshableTests {
         gate.release()
         await yieldToSpawnedWork()
         // `.dots` is 7 ticks a frame at the standard speed; at twice it, 3.5 rounds to 4.
-        #expect(busy.animatedCells.map { $0.frameTicks } == [4])
+        #expect(busy.animatedCells.map { $0.frameTicks } == [4] as [Int])
     }
 
     @Test("A running refresh renders its content once")

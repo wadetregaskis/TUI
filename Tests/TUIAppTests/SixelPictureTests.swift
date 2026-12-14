@@ -160,7 +160,7 @@ struct SixelEncoderTests {
     func resampling() {
         let rgba: [UInt8] = [0, 0, 0, 255, 100, 100, 100, 255]
         #expect(SixelEncoder.resampled(rgba: rgba, width: 2, height: 1, toWidth: 2, toHeight: 1) == rgba)
-        #expect(SixelEncoder.resampled(rgba: rgba, width: 2, height: 1, toWidth: 1, toHeight: 1) == [50, 50, 50, 255])
+        #expect(SixelEncoder.resampled(rgba: rgba, width: 2, height: 1, toWidth: 1, toHeight: 1) == [50, 50, 50, 255] as [UInt8])
         #expect(
             SixelEncoder.resampled(rgba: rgba, width: 2, height: 1, toWidth: 4, toHeight: 1)
                 == [0, 0, 0, 255, 0, 0, 0, 255, 100, 100, 100, 255, 100, 100, 100, 255])

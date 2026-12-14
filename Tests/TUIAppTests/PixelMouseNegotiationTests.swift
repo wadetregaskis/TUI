@@ -328,7 +328,7 @@ struct PixelMouseWireTests {
         _ = terminal.pixelMouse.update(wanted: true, grid: (56, 19), cellReading: nil, host: ghostty)
         let before = events("\u{1B}[6;34;16t\u{1B}[4;646;896t\u{1B}[?1016;2$y\u{1B}[<0;33;9M", terminal, wire)
         #expect(wire.written == "\u{1B}[?1016h\u{1B}[?1016$p")
-        #expect(before.map(\.x) == [32], "in the pipe when the mode changed, so in cells")
+        #expect(before.map(\.x) == [32] as [Int], "in the pipe when the mode changed, so in cells")
         let after = events("\u{1B}[?1016;1$y\u{1B}[<0;33;69M", terminal, wire)
         #expect(after.map(\.x) == [2])
         #expect(after.map(\.y) == [2])

@@ -305,7 +305,7 @@ struct LazyStackFocusSeekTests {
         Self.read(app) { app.focusedID != nil }
         #expect(app.focusedID == "b200", "\(app.focusedID ?? "nil")")
         #expect(Self.shows(app, "b200"), "\(app.screen)")
-        #expect(log.values == [.row(200)], "the first control is not focused on the way: \(log.values)")
+        #expect(log.values == [.row(200)] as [Field?], "the first control is not focused on the way: \(log.values)")
     }
 
     @Test("A default on a control below a long lazy stack walks none of its rows")

@@ -79,7 +79,7 @@ struct TranslucentVeilTests {
             Color.rgb(0, 0, 200).opacity(
                 OpacityRegion.opacity(of: veil.alpha), over: .rgb(UInt8(red), UInt8(green), UInt8(blue))
             ).rgbComponents)
-        #expect(row.prefix(5).map(\.glyph) == ["h", "e", "l", "l", "o"])
+        #expect(row.prefix(5).map(\.glyph) == ["h", "e", "l", "l", "o"] as [Character])
         #expect(
             row[0].ink == .rgb(Int(ink.red), Int(ink.green), Int(ink.blue)),
             "h is in \(String(describing: row[0].ink))")

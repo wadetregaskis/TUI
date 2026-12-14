@@ -73,7 +73,7 @@ struct TextLinkLocaleTests {
         harness.frame(page("test.linkLocale.moved", opened: opened))
         harness.press(KeyEvent(key: .enter))
         harness.frame(page("test.linkLocale.moved", opened: opened))
-        #expect(opened.urls == [Self.first])
+        #expect(opened.urls == [Self.first] as [URL])
     }
 
     @Test("A translation that swaps two links opens the one drawn")
@@ -85,7 +85,7 @@ struct TextLinkLocaleTests {
         let row = try #require(rows.firstIndex { $0.contains(" und ") }, "\(rows)")
         let column = try #require(rows[row].range(of: "B")).lowerBound.utf16Offset(in: rows[row])
         harness.click(column, row) { page("test.linkLocale.swapped", opened: opened) }
-        #expect(opened.urls == [Self.second], "the drawn B opened \(opened.urls)")
+        #expect(opened.urls == [Self.second] as [URL], "the drawn B opened \(opened.urls)")
     }
 
     @Test("A focused link read in another language breathes")

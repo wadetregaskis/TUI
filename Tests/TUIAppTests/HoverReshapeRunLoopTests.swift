@@ -411,7 +411,7 @@ struct HoverReshapeRunLoopTests {
         for _ in 0..<4 { driver.step() }
         model.label = "short"
         for _ in 0..<4 { driver.step() }
-        #expect(log.heard == [true, false], "precondition: \(log.heard)")
+        #expect(log.heard == [true, false] as [Bool], "precondition: \(log.heard)")
         driver.app.send(KeyEvent(character: "x"))
         model.label = wide
         for _ in 0..<4 { driver.step() }
@@ -428,7 +428,7 @@ struct HoverReshapeRunLoopTests {
         let start = try #require(driver.position(of: wide), "precondition: drawn")
         driver.app.send(MouseEvent(button: .none, phase: .moved, x: start.x + wide.count - 1, y: start.y))
         for _ in 0..<12 { driver.step() }
-        #expect(log.heard == [true, false], "it flickers: \(log.heard)")
+        #expect(log.heard == [true, false] as [Bool], "it flickers: \(log.heard)")
         for _ in 0..<12 { driver.step() }
         #expect(log.heard == [true, false], "it went on after it settled: \(log.heard)")
     }
@@ -506,11 +506,11 @@ struct HoverReshapeRunLoopTests {
         #expect(driver.app.send(KeyEvent(character: "n")))
         driver.step()
         driver.step()
-        #expect(log.heard == [true, false], "precondition: the key moved it away: \(log.heard)")
+        #expect(log.heard == [true, false] as [Bool], "precondition: the key moved it away: \(log.heard)")
         #expect(driver.app.send(KeyEvent(character: "n")))
         driver.step()
         driver.step()
-        #expect(log.heard == [true, false, true], "the row came back unlit: \(log.heard)")
+        #expect(log.heard == [true, false, true] as [Bool], "the row came back unlit: \(log.heard)")
     }
 
     /// Found by the BUGS13 lane's review: the reshape asked whether motion is

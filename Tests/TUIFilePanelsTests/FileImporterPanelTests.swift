@@ -98,8 +98,8 @@ struct FileImporterPanelTests {
         // Rows: Alpha/, linked/, beta.txt, …: the cursor starts on the first.
         driver.press(.down, times: 2)
         driver.press(.enter)
-        #expect(caller.heard == ["chose (presented: false)"])
-        #expect(caller.chosenPaths == [fixture.url("beta.txt").path])
+        #expect(caller.heard == ["chose (presented: false)"] as [String])
+        #expect(caller.chosenPaths == [fixture.url("beta.txt").path] as [String])
     }
 
     @Test("Return on a folder opens it; Backspace goes back up")
@@ -121,7 +121,7 @@ struct FileImporterPanelTests {
         driver.press(.enter)
         await driver.waitFor("inner.txt")
         driver.press(.enter)
-        #expect(caller.chosenPaths == [fixture.url("Alpha/inner.txt").path])
+        #expect(caller.chosenPaths == [fixture.url("Alpha/inner.txt").path] as [String])
     }
 
     /// Opened again where the last choice was made, once that folder was gone,
@@ -137,7 +137,7 @@ struct FileImporterPanelTests {
         driver.press(.enter)
         await driver.waitFor("inner.txt")
         driver.press(.enter)
-        #expect(caller.chosenPaths == [fixture.url("Alpha/inner.txt").path])
+        #expect(caller.chosenPaths == [fixture.url("Alpha/inner.txt").path] as [String])
         try FileManager.default.removeItem(at: fixture.url("Alpha"))
         caller.isPresented = true
         let shown = await driver.waitFor("notes.md")
@@ -173,7 +173,7 @@ struct FileImporterPanelTests {
         await driver.waitFor("notes.md")
         driver.press(.escape, times: 2)
         #expect(!caller.isPresented)
-        #expect(caller.heard == ["cancelled (presented: false)"])
+        #expect(caller.heard == ["cancelled (presented: false)"] as [String])
         #expect(!driver.screen().contains("notes.md"))
     }
 
@@ -193,7 +193,7 @@ struct FileImporterPanelTests {
         await driver.waitFor("notes.md")
         driver.press(.escape)
         #expect(!pageWentBack)
-        #expect(caller.heard == ["cancelled (presented: false)"])
+        #expect(caller.heard == ["cancelled (presented: false)"] as [String])
     }
 
     @Test("A file of a type not allowed cannot be chosen or selected; one of an allowed type is chosen")
@@ -212,7 +212,7 @@ struct FileImporterPanelTests {
         // gamma.pdf is chosen.
         driver.press(.down)
         driver.press(.enter)
-        #expect(caller.chosenPaths == [fixture.url("gamma.pdf").path])
+        #expect(caller.chosenPaths == [fixture.url("gamma.pdf").path] as [String])
     }
 
     @Test("Several files are chosen by selecting each with Space")
@@ -227,7 +227,7 @@ struct FileImporterPanelTests {
         driver.press(.down)
         driver.press(.space)
         driver.press(.enter)
-        #expect(Set(caller.chosenPaths) == [fixture.url("beta.txt").path, fixture.url("gamma.pdf").path])
+        #expect(Set(caller.chosenPaths) == [fixture.url("beta.txt").path, fixture.url("gamma.pdf").path] as Set<String>)
     }
 
     @Test("A folder type lets the folder shown be chosen with the confirmation button")
@@ -240,7 +240,7 @@ struct FileImporterPanelTests {
         // Tab past the table and the hidden-files switch to Cancel and Open.
         driver.press(.tab, times: 3)
         driver.press(.enter)
-        #expect(caller.chosenPaths == [fixture.root.path])
+        #expect(caller.chosenPaths == [fixture.root.path] as [String])
     }
 
     @Test("A link chosen is the item it leads to")
@@ -255,7 +255,7 @@ struct FileImporterPanelTests {
         driver.press(.space)
         driver.press(.tab, times: 3)
         driver.press(.enter)
-        #expect(caller.chosenPaths == [fixture.url("Alpha").path])
+        #expect(caller.chosenPaths == [fixture.url("Alpha").path] as [String])
     }
 
     @Test("Typing a name's first letters finds it, by the name alone")
@@ -268,7 +268,7 @@ struct FileImporterPanelTests {
         // "g" lands on gamma.pdf, past the folders; Return chooses it.
         driver.press(.character("g"))
         driver.press(.enter)
-        #expect(caller.chosenPaths == [fixture.url("gamma.pdf").path])
+        #expect(caller.chosenPaths == [fixture.url("gamma.pdf").path] as [String])
     }
 
     /// A table finds a row by any of its cells (owner ruling TABLE-ANYCOL (b),
@@ -304,7 +304,7 @@ struct FileImporterPanelTests {
         #expect(driver.storage.entry(forKey: "TUIFilePanels.showsHiddenFiles", as: Bool.self).value == true)
         // Dismiss and re-present: the next panel remembers the setting.
         driver.press(.escape)
-        #expect(caller.heard == ["cancelled (presented: false)"])
+        #expect(caller.heard == ["cancelled (presented: false)"] as [String])
         caller.isPresented = true
         let reopened = await driver.waitFor(".hidden")
         #expect(reopened.contains(".hidden"))
@@ -333,7 +333,7 @@ struct FileImporterPanelTests {
         driver.press(.enter)
         await driver.waitFor("inner.txt")
         driver.press(.escape)
-        #expect(caller.heard == ["cancelled (presented: false)"])
+        #expect(caller.heard == ["cancelled (presented: false)"] as [String])
         driver.screen()
         caller.isPresented = true
         let shown = await driver.waitFor("notes.md", timeout: .seconds(10))
@@ -361,7 +361,7 @@ struct FileImporterPanelTests {
         await driver.waitFor("notes.md")
         driver.press(.down, times: 2)
         driver.press(.enter)
-        #expect(caller.chosenPaths == [fixture.url("beta.txt").path])
+        #expect(caller.chosenPaths == [fixture.url("beta.txt").path] as [String])
     }
 
     @Test("~ goes to the home folder")

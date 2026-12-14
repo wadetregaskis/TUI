@@ -82,7 +82,7 @@ struct AppUndoTests {
             Text("page")
         }
         #expect(model.value == 1)
-        #expect(consumed == [true, true, true, true], "the third has nothing to undo, and is still undo's")
+        #expect(consumed == [true, true, true, true] as [Bool], "the third has nothing to undo, and is still undo's")
     }
 
     @Test("Bound to undo, Ctrl-Z never suspends; taken out of undo, it suspends again")
@@ -153,7 +153,7 @@ struct AppUndoTests {
         ])
         let lookup = table.lookup(commandKey: .control, onClash: { reports.append($0) })
         #expect(lookup[.key("u", .control)] == .undo)
-        #expect(reports == ["undoShortcuts binds ⌃U to both undo and redo; undo, which UndoCommand declares first, keeps it"])
+        #expect(reports == ["undoShortcuts binds ⌃U to both undo and redo; undo, which UndoCommand declares first, keeps it"] as [String])
     }
 
     @Test("A frame publishes the scene's undo keys to the input chain")
@@ -297,7 +297,7 @@ struct AppUndoTests {
         // Shift-U there (`letterHintsAreWrittenAsTheBarWritesItsItems`).
         #expect(redo.shortcut == "u")
         harness.play([KeyEvent(character: "u")], page)
-        #expect(heard == [.character("u")], "the view's handler hears u, as it does with nothing to redo")
+        #expect(heard == [.character("u")] as [Key], "the view's handler hears u, as it does with nothing to redo")
         #expect(model.value == 1)
     }
 
@@ -374,7 +374,7 @@ struct AppUndoTests {
         set(model, to: 2, on: manager)
         manager.undo()
         let items = statusBar.currentSystemItems.filter { $0.order == .undo || $0.order == .redo }
-        #expect(items.map(\.shortcut) == ["", ""])
+        #expect(items.map(\.shortcut) == ["", ""] as [String])
         let ids = Set(items.map(\.id))
         #expect(ids.count == 2, "each its own hover")
     }

@@ -263,7 +263,7 @@ struct ObservedChangeTransactionTests {
             model.a += 1
             withAnimation(fast) { model.b += 1 }
         }
-        #expect(seen == ["a=1 b=0 c=0 plain", "a=1 b=1 c=0 fast", "a=1 b=1 c=0 plain"])
+        #expect(seen == ["a=1 b=0 c=0 plain", "a=1 b=1 c=0 fast", "a=1 b=1 c=0 plain"] as [String])
     }
 
     @Test("An animated write, then a plain one: an update each, at the values between them")
@@ -272,19 +272,19 @@ struct ObservedChangeTransactionTests {
             withAnimation(fast) { model.b += 1 }
             model.a += 1
         }
-        #expect(seen == ["a=0 b=1 c=0 fast", "a=1 b=1 c=0 plain"])
+        #expect(seen == ["a=0 b=1 c=0 fast", "a=1 b=1 c=0 plain"] as [String])
     }
 
     @Test("One animated write, and one plain, are one update")
     func oneWrite() {
-        #expect(updates { model, _ in withAnimation(fast) { model.b += 1 } } == ["a=0 b=1 c=0 fast", "a=0 b=1 c=0 plain"])
-        #expect(updates { model, _ in model.a += 1 } == ["a=1 b=0 c=0 plain"])
+        #expect(updates { model, _ in withAnimation(fast) { model.b += 1 } } == ["a=0 b=1 c=0 fast", "a=0 b=1 c=0 plain"] as [String])
+        #expect(updates { model, _ in model.a += 1 } == ["a=1 b=0 c=0 plain"] as [String])
     }
 
     @Test("A plain write, then a withAnimation that writes nothing, is drawn plain")
     func plainThenEmptyScope() {
-        #expect(updates { model, _ in model.a += 1; withAnimation(fast) {} } == ["a=1 b=0 c=0 plain"])
-        #expect(updates { model, _ in model.a += 1; withAnimation(fast) { _ = 0 } } == ["a=1 b=0 c=0 plain"])
+        #expect(updates { model, _ in model.a += 1; withAnimation(fast) {} } == ["a=1 b=0 c=0 plain"] as [String])
+        #expect(updates { model, _ in model.a += 1; withAnimation(fast) { _ = 0 } } == ["a=1 b=0 c=0 plain"] as [String])
     }
 
     @Test("Three writes in one scope are one update")
@@ -296,7 +296,7 @@ struct ObservedChangeTransactionTests {
                 model.c += 1
             }
         }
-        #expect(seen == ["a=1 b=1 c=1 fast", "a=1 b=1 c=1 plain"])
+        #expect(seen == ["a=1 b=1 c=1 fast", "a=1 b=1 c=1 plain"] as [String])
     }
 
     @Test("Two scopes of different animations are an update each")
@@ -317,7 +317,7 @@ struct ObservedChangeTransactionTests {
                 model.c += 1
             }
         }
-        #expect(seen == ["a=1 b=0 c=0 fast", "a=1 b=1 c=0 slow", "a=1 b=1 c=1 fast", "a=1 b=1 c=1 plain"])
+        #expect(seen == ["a=1 b=0 c=0 fast", "a=1 b=1 c=0 slow", "a=1 b=1 c=1 fast", "a=1 b=1 c=1 plain"] as [String])
     }
 
     /// SwiftUI gives this one update, since nothing the scope did needed
@@ -353,7 +353,7 @@ struct ObservedChangeTransactionTests {
             a.wrappedValue = 1
             withAnimation(fast) { b.wrappedValue = 1 }
         }
-        #expect(seen == ["a=1 b=0 plain", "a=1 b=1 fast"])
+        #expect(seen == ["a=1 b=0 plain", "a=1 b=1 fast"] as [String])
     }
 
     @Test("`@State`: an animated write, then a plain one")
@@ -362,7 +362,7 @@ struct ObservedChangeTransactionTests {
             withAnimation(fast) { b.wrappedValue = 1 }
             a.wrappedValue = 1
         }
-        #expect(seen == ["a=0 b=1 fast", "a=1 b=1 plain"])
+        #expect(seen == ["a=0 b=1 fast", "a=1 b=1 plain"] as [String])
     }
 
     @Test("`@State`: two scopes of one animation are one update")
@@ -371,7 +371,7 @@ struct ObservedChangeTransactionTests {
             withAnimation(fast) { a.wrappedValue = 1 }
             withAnimation(fast) { b.wrappedValue = 1 }
         }
-        #expect(seen == ["a=1 b=1 fast"])
+        #expect(seen == ["a=1 b=1 fast"] as [String])
     }
 
     @Test("`@State`: a plain write, then an empty withAnimation, is drawn plain")
@@ -380,7 +380,7 @@ struct ObservedChangeTransactionTests {
             a.wrappedValue = 1
             withAnimation(fast) {}
         }
-        #expect(seen == ["a=1 b=0 plain"])
+        #expect(seen == ["a=1 b=0 plain"] as [String])
     }
 
     @Test("`@State`: a turn reads its own writes at once, whatever is yet to be drawn")
@@ -473,12 +473,12 @@ struct ObservedChangeTransactionTests {
             events { model, _ in
                 model.a += 1
                 withAnimation(fast) { model.b += 1 }
-            }.filter { $0.hasPrefix("onChange") } == ["onChange a -> 1 (b=0)", "onChange b -> 1 (a=1)"])
+            }.filter { $0.hasPrefix("onChange") } == ["onChange a -> 1 (b=0)", "onChange b -> 1 (a=1)"] as [String])
         #expect(
             events { model, _ in
                 withAnimation(fast) { model.b += 1 }
                 model.a += 1
-            }.filter { $0.hasPrefix("onChange") } == ["onChange b -> 1 (a=0)", "onChange a -> 1 (b=1)"])
+            }.filter { $0.hasPrefix("onChange") } == ["onChange b -> 1 (a=0)", "onChange a -> 1 (b=1)"] as [String])
     }
 
     /// As Apple documents: no animations are created, so the completion runs
@@ -531,7 +531,7 @@ struct ObservedChangeTransactionTests {
         }
         let (readings, log) = (Readings(), UpdateLog())
         _ = Harness { AppearsPage(readings: readings, log: log) }
-        #expect(log.updates == ["a=0 b=0 plain", "a=1 b=1 fast", "a=1 b=1 plain"])
+        #expect(log.updates == ["a=0 b=0 plain", "a=1 b=1 fast", "a=1 b=1 plain"] as [String])
     }
 
     /// `withTransaction` promises no isolation, and a task keeps the app's

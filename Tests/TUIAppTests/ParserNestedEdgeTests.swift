@@ -109,7 +109,7 @@ struct ParserNestedEdgeTests {
     /// key, as in front of a sequence cut short (`EscapeBeforeNonKeyTests`).
     @Test("An ESC before Option and a cut-short UTF-8 lead leaves the arrow alone")
     func escapeBeforeMetaOnCutShortUTF8Lead() {
-        #expect(decode(Self.esc + Self.esc + [0xC3] + Self.up) == [Self.escape, Self.upKey])
+        #expect(decode(Self.esc + Self.esc + [0xC3] + Self.up) == [Self.escape, Self.upKey] as [TerminalInput])
     }
 
     /// `ESC` and a byte that names nothing, in one read or split, is no event:
@@ -141,7 +141,7 @@ struct ParserNestedEdgeTests {
     /// a byte that names a key is that key with Option.
     @Test("ESC NUL is Control-Option-Space, and NUL alone Control-Space")
     func escapeNullIsControlOptionSpace() {
-        #expect(decode(Self.esc + [0x00]) == [.key(KeyEvent(key: .space, ctrl: true, alt: true))])
+        #expect(decode(Self.esc + [0x00]) == [.key(KeyEvent(key: .space, ctrl: true, alt: true))] as [TerminalInput])
         #expect(decode([0x00]) == [.key(KeyEvent(key: .space, ctrl: true))])
     }
 
@@ -176,7 +176,7 @@ struct ParserNestedEdgeTests {
     func legacyReportPastTheEndTypesNothing(coordinates: [UInt8]) {
         let report = Self.esc + Array("[M".utf8) + coordinates
         #expect(decode(report + Array("q".utf8)) == [.key(KeyEvent(character: "q"))])
-        #expect(decode(report + Self.up) == [Self.upKey])
+        #expect(decode(report + Self.up) == [Self.upKey] as [TerminalInput])
     }
 
     /// An `ESC` among the three bytes that an introducer follows is still a
@@ -189,6 +189,6 @@ struct ParserNestedEdgeTests {
     func legacyReportCutShortByASequence() {
         let cutShort = Self.esc + Array("[M ".utf8)
         #expect(decode(cutShort + Self.up) == [Self.upKey])
-        #expect(decode(cutShort + Self.esc + Array("OP".utf8)) == [.key(KeyEvent(key: .f1))])
+        #expect(decode(cutShort + Self.esc + Array("OP".utf8)) == [.key(KeyEvent(key: .f1))] as [TerminalInput])
     }
 }

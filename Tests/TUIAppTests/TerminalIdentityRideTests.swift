@@ -88,7 +88,7 @@ struct TerminalIdentityRideTests {
         let replies = Self.weztermVersion + Self.weztermPrimary + "q" + Self.weztermSecondary + Self.fence
         let (terminal, script) = makeTerminal(reads: [replies])
         let answers = terminal.askGraphicsSupport(timeout: 5, askingIdentity: true)
-        #expect(script.requests == [TerminalIdentityQuery.questions + TerminalGraphicsQuery.request])
+        #expect(script.requests == [TerminalIdentityQuery.questions + TerminalGraphicsQuery.request] as [String])
         #expect(answers == TerminalGraphicsQuery.Answers())
         #expect(terminal.riddenIdentity?.version == "WezTerm 20240203-110809-5046fc22")
         #expect(terminal.riddenIdentity?.answeredVersion == true)
@@ -98,7 +98,7 @@ struct TerminalIdentityRideTests {
         // The input parser drops a stray DA or DCS reply, so the events alone
         // could not show one handed back: the byte count does.
         #expect(terminal.input.count == 1, "only the typed q is handed back")
-        #expect(events(terminal) == [.key(KeyEvent(character: "q"))])
+        #expect(events(terminal) == [.key(KeyEvent(character: "q"))] as [TerminalInput])
     }
 
     @Test("Where the handshake is not made, they ride the colour exchange: first, in its one write")
@@ -108,7 +108,7 @@ struct TerminalIdentityRideTests {
         #expect(
             script.requests == [
                 TerminalIdentityQuery.questions + TerminalModeReport.request + TerminalColorQuery.nativeRequest
-            ])
+            ] as [String])
         #expect(terminal.riddenIdentity?.version == "WezTerm 20240203-110809-5046fc22")
         #expect(terminal.riddenIdentity?.secondaryAttributes == nil)
         #expect(terminal.input.isEmpty, "the answers are not handed back as typing")
@@ -119,7 +119,7 @@ struct TerminalIdentityRideTests {
         let (terminal, script) = makeTerminal(reads: [Self.weztermVersion + Self.fence, Self.fence])
         _ = terminal.askGraphicsSupport(timeout: 5)
         _ = terminal.askColors(isTmux: false)
-        #expect(script.requests == [TerminalGraphicsQuery.request, TerminalColorQuery.nativeRequest])
+        #expect(script.requests == [TerminalGraphicsQuery.request, TerminalColorQuery.nativeRequest] as [String])
         #expect(terminal.riddenIdentity == nil)
     }
 

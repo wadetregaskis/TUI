@@ -125,7 +125,7 @@ struct GoToFieldTests {
         #expect(!inside.contains("Go to:"), "the field closes")
         // The folder has the focus again: Return chooses the file under the cursor.
         driver.press(.enter)
-        #expect(caller.chosenPaths == [fixture.url("Alpha/inner.txt").path])
+        #expect(caller.chosenPaths == [fixture.url("Alpha/inner.txt").path] as [String])
     }
 
     @Test("Escape closes the field and leaves the panel up")

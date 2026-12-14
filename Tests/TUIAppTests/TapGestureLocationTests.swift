@@ -52,7 +52,7 @@ struct TapGestureLocationTests {
         let view = { page(Text("XYZ").onTapGesture { log.entries.append("tap") }) }
         harness.frame(view())
         click(harness, 3, 1)
-        #expect(log.entries == ["tap"])
+        #expect(log.entries == ["tap"] as [String])
     }
 
     @Test("The location is the release's cell in the view, or the terminal's under .global")
@@ -71,7 +71,7 @@ struct TapGestureLocationTests {
         click(harness, 3, 1)
         // A tap attached outside another ranks below it, as on macOS 15.8:
         // the inner one takes the click.
-        #expect(log.entries == ["local 1,0"])
+        #expect(log.entries == ["local 1,0"] as [String])
 
         log.entries = []
         let outer = {
@@ -79,7 +79,7 @@ struct TapGestureLocationTests {
         }
         harness.frame(outer())
         click(harness, 4, 1)
-        #expect(log.entries == ["global 4,1"])
+        #expect(log.entries == ["global 4,1"] as [String])
     }
 
     @Test("The protocol-typed spaces route as the enum cases do")
@@ -94,7 +94,7 @@ struct TapGestureLocationTests {
             log.entries.append("local \(Int(cell.x)),\(Int(cell.y))")
         }))
         click(harness, 4, 1)
-        #expect(log.entries == ["global 3,1", "local 2,0"])
+        #expect(log.entries == ["global 3,1", "local 2,0"] as [String])
     }
 
     /// SwiftUI: a tap gesture inside a disabled view never fires; one attached
@@ -109,7 +109,7 @@ struct TapGestureLocationTests {
 
         harness.frame(page(Text("XYZ").disabled(true).onTapGesture { log.entries.append("outside") }))
         click(harness, 3, 1)
-        #expect(log.entries == ["outside"])
+        #expect(log.entries == ["outside"] as [String])
 
         log.entries = []
         harness.frame(
@@ -131,6 +131,6 @@ struct TapGestureLocationTests {
         click(harness, 2, 1)
         #expect(log.entries.isEmpty)
         click(harness, 2, 1)
-        #expect(log.entries == ["0,0"])
+        #expect(log.entries == ["0,0"] as [String])
     }
 }

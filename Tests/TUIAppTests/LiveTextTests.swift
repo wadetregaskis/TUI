@@ -100,7 +100,7 @@ struct LiveTextTests {
         let (tui, context, scheduler) = harness()
         let text = Text(live: TickSource(origin: base))
         let drawn = render(text, at: base.addingTimeInterval(42.5), tui: tui, context: context, scheduler: scheduler)
-        #expect(drawn.lines.map(\.stripped) == ["tick 42"])
+        #expect(drawn.lines.map(\.stripped) == ["tick 42"] as [String])
     }
 
     @Test("A live text alone draws exactly the bytes of a plain text with its words")
@@ -125,7 +125,7 @@ struct LiveTextTests {
         let joined = Text("\(Text("Ends ").bold())\(Text(live: TickSource(origin: base)))\(Text(verbatim: "!"))")
         let plain = Text("\(Text("Ends ").bold())\(Text(verbatim: "tick 3"))\(Text(verbatim: "!"))")
         let drawn = render(joined, at: at, tui: tui, context: context, scheduler: scheduler)
-        #expect(drawn.lines.map(\.stripped) == ["Ends tick 3!"])
+        #expect(drawn.lines.map(\.stripped) == ["Ends tick 3!"] as [String])
         #expect(drawn.lines == render(plain, at: at, tui: tui, context: context, scheduler: scheduler).lines)
     }
 
@@ -237,9 +237,9 @@ struct LiveTextTests {
             Text("|")
         }
         #expect(render(row, at: base.addingTimeInterval(9), tui: tui, context: context, scheduler: scheduler)
-            .lines.map(\.stripped) == ["tick 9|"])
+            .lines.map(\.stripped) == ["tick 9|"] as [String])
         _ = render(row, at: base.addingTimeInterval(9.5), tui: tui, context: context, scheduler: scheduler)
         let later = render(row, at: base.addingTimeInterval(100), tui: tui, context: context, scheduler: scheduler)
-        #expect(later.lines.map(\.stripped) == ["tick 100|"], "the row kept the words, or the width, of the frame before")
+        #expect(later.lines.map(\.stripped) == ["tick 100|"] as [String], "the row kept the words, or the width, of the frame before")
     }
 }

@@ -173,7 +173,7 @@ struct CompositorOverNothingTests {
     @Test("A label faded below one half over text still yields to it")
     func aFadeOverTextStillYields() throws {
         let row = try #require(writtenRows(of: ZStack { Text("xy"); Text("ab").opacity(0.3) }).first)
-        #expect(row.prefix(2).map(\.glyph) == ["x", "y"])
+        #expect(row.prefix(2).map(\.glyph) == ["x", "y"] as [Character])
     }
 
     /// A custom `Layout` lays a faded label over another child's red. It composited
@@ -225,8 +225,8 @@ struct CompositorOverNothingTests {
         // A base of two painted cells, then two blank ones.
         let base = FrameBuffer(lines: [ANSIRenderer.colorize("  ", background: Self.red) + "  "])
         let split = layer.splittingClaims(overNothingIn: base, at: (x: 0, y: 0))
-        #expect(split.here.opacityRegions.map { $0.offsetX..<($0.offsetX + $0.width) } == [0..<2])
-        #expect(split.carried.map { $0.offsetX..<($0.offsetX + $0.width) } == [2..<4])
+        #expect(split.here.opacityRegions.map { $0.offsetX..<($0.offsetX + $0.width) } == [0..<2] as [Range<Int>])
+        #expect(split.carried.map { $0.offsetX..<($0.offsetX + $0.width) } == [2..<4] as [Range<Int>])
         #expect(split.setAside.map(\.offsetX) == [3])
         #expect(split.here.animatedCells.isEmpty)
     }
@@ -512,8 +512,8 @@ struct CompositorOverNothingTests {
         layer.animatedCells = [AnimatedCellRun(offsetX: 0, offsetY: 0, width: 3, frames: ["abc", "ABC"], clock: .content)]
         let split = layer.splittingClaims(overNothingIn: FrameBuffer(lines: ["xy "]), at: (x: 0, y: 0))
         #expect(split.here.opacityRegions.map { $0.offsetX..<($0.offsetX + $0.width) } == [0..<2])
-        #expect(split.carried.map { $0.offsetX..<($0.offsetX + $0.width) } == [2..<3])
-        #expect(split.here.animatedCells.map { $0.offsetX..<($0.offsetX + $0.width) } == [0..<2, 2..<3])
+        #expect(split.carried.map { $0.offsetX..<($0.offsetX + $0.width) } == [2..<3] as [Range<Int>])
+        #expect(split.here.animatedCells.map { $0.offsetX..<($0.offsetX + $0.width) } == [0..<2, 2..<3] as [Range<Int>])
         #expect(split.here.animatedCells.map(\.frames) == [["ab", "AB"], ["c", "C"]])
     }
 }

@@ -78,7 +78,7 @@ struct PressRoleTests {
         fixture.left(.pressed, 6, 3)
         #expect(fixture.control.phases == [.pressed])
         fixture.left(.released, 6, 3)
-        #expect(fixture.control.phases == [.pressed, .released])
+        #expect(fixture.control.phases == [.pressed, .released] as [MousePhase])
         #expect(fixture.background.events.isEmpty)
     }
 
@@ -102,7 +102,7 @@ struct PressRoleTests {
         ctrl(.pressed, 12, 6)
         ctrl(.dragged, 30, 6)
         ctrl(.released, 13, 7)
-        #expect(fixture.background.phases == [.pressed, .released])
+        #expect(fixture.background.phases == [.pressed, .released] as [MousePhase])
     }
 
     @Test("A double-click reaches the region with its count")

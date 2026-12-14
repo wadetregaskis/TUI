@@ -90,7 +90,7 @@ struct DynamicPropertyObjectPerValueTests {
         _ = renderToBuffer(
             StateMakingView(taps: taps), context: RenderContext(availableWidth: 20, availableHeight: 1, tuiContext: tui))
         tui.stateStorage.endRenderPass()
-        #expect(taps.made == [0])
+        #expect(taps.made == [0] as [UInt32])
     }
 
     /// The serial is the process's, not the storage's: a pass of one context
@@ -131,7 +131,7 @@ struct DynamicPropertyObjectPerValueTests {
         taps.actions.last?()
         #expect(frame(ClosurePagerView(taps: taps), tui) == ["page 1"])
         taps.actions.last?()
-        #expect(frame(ClosurePagerView(taps: taps), tui) == ["page 2"])
+        #expect(frame(ClosurePagerView(taps: taps), tui) == ["page 2"] as [String])
         // The first frame's object, still alive in its closure, writes the
         // place's state too.
         taps.actions.first?()
@@ -159,7 +159,7 @@ struct DynamicPropertyObjectPerValueTests {
         let tui = TUIContext()
         let taps = PagerTaps()
         let model = PagerModel()
-        #expect(frame(ModelPagerView(taps: taps).environment(model), tui) == ["model 0"])
+        #expect(frame(ModelPagerView(taps: taps).environment(model), tui) == ["model 0"] as [String])
         taps.page?.wrappedValue = 4
         #expect(frame(ModelPagerView(taps: taps).environment(model), tui) == ["model 4"])
     }
@@ -174,9 +174,9 @@ struct DynamicPropertyObjectPerValueTests {
         let tui = TUIContext()
         let taps = PagerTaps()
         let store = LazyPagers()
-        #expect(frame(LazyPagerParent(store: store, key: 0, taps: taps), tui) == ["page 0"])
+        #expect(frame(LazyPagerParent(store: store, key: 0, taps: taps), tui) == ["page 0"] as [String])
         taps.page?.wrappedValue = 5
-        #expect(frame(LazyPagerParent(store: store, key: 0, taps: taps), tui) == ["page 5"])
+        #expect(frame(LazyPagerParent(store: store, key: 0, taps: taps), tui) == ["page 5"] as [String])
         #expect(frame(LazyPagerParent(store: store, key: 1, taps: taps), tui) == ["page 0"])
         #expect(frame(LazyPagerParent(store: store, key: 0, taps: taps), tui) == ["page 5"])
     }
@@ -200,7 +200,7 @@ struct DynamicPropertyObjectPerValueTests {
         #expect(frame(LazyPagerParent(store: store, key: 1, taps: taps), tui) == ["page 5"])
         taps.page?.wrappedValue = 7
         #expect(frame(LazyPagerParent(store: store, key: 0, taps: taps), tui) == ["page 5"])
-        #expect(frame(LazyPagerParent(store: store, key: 1, taps: taps), tui) == ["page 7"])
+        #expect(frame(LazyPagerParent(store: store, key: 1, taps: taps), tui) == ["page 7"] as [String])
         taps.page?.wrappedValue = 8
         #expect(frame(LazyPagerParent(store: store, key: 0, taps: taps), tui) == ["page 5"])
         #expect(frame(LazyPagerParent(store: store, key: 1, taps: taps), tui) == ["page 8"])
@@ -258,7 +258,7 @@ struct DynamicPropertyObjectPerValueTests {
     func perValueObjectsWriteRedrawsItsSecondHolder() {
         let tui = TUIContext()
         let taps = PagerTaps()
-        #expect(frame(SharedPagerParent(taps: taps), tui, height: 2) == ["a 0", "b 0"])
+        #expect(frame(SharedPagerParent(taps: taps), tui, height: 2) == ["a 0", "b 0"] as [String])
         taps.page?.wrappedValue = 4
         #expect(frame(SharedPagerParent(taps: taps), tui, height: 2) == ["a 4", "b 4"])
     }

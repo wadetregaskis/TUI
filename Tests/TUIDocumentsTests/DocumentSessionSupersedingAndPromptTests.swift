@@ -131,7 +131,7 @@ struct DocumentSessionSupersedingAndPromptTests {
         await store.resumeRead(for: fileA)
         try await openingA.value
         #expect(session.fileURL == fileA)
-        #expect(store.appliedReads == [fileA])
+        #expect(store.appliedReads == [fileA] as [URL])
     }
 
     @Test("A later open supersedes an earlier slow open")
@@ -148,12 +148,12 @@ struct DocumentSessionSupersedingAndPromptTests {
 
         try await session.open(fileB)
         #expect(session.fileURL == fileB)
-        #expect(store.appliedReads == [fileB])
+        #expect(store.appliedReads == [fileB] as [URL])
 
         await store.resumeRead(for: fileA)
         await #expect(throws: CancellationError.self) { try await openingA.value }
         #expect(session.fileURL == fileB)
-        #expect(store.appliedReads == [fileB])
+        #expect(store.appliedReads == [fileB] as [URL])
     }
 
     @Test("A slower overlapping save finishes without reverting fileURL, contentType, or isEdited")

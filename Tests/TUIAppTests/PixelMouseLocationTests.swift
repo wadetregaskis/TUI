@@ -58,7 +58,7 @@ struct PixelMouseLocationTests {
         harness.mouse(report(.pressed, 3.25, 1.5))
         harness.mouse(report(.dragged, 3.75, 1.5))
         harness.mouse(report(.dragged, 5.5, 1.25))
-        #expect(log.locations == [CGPoint(x: 1.25, y: 0.5), CGPoint(x: 1.75, y: 0.5), CGPoint(x: 3.5, y: 0.25)])
+        #expect(log.locations == [CGPoint(x: 1.25, y: 0.5), CGPoint(x: 1.75, y: 0.5), CGPoint(x: 3.5, y: 0.25)] as [CGPoint])
         #expect(global.locations.last == CGPoint(x: 5.5, y: 1.25))
     }
 
@@ -84,7 +84,7 @@ struct PixelMouseLocationTests {
         harness.mouse(report(.pressed, 3.25, 1.5))
         harness.mouse(report(.dragged, 3.5, 1.5))
         harness.mouse(report(.released, 3.5, 1.5))
-        #expect(log.locations == [CGPoint(x: 1.5, y: 0.5)])
+        #expect(log.locations == [CGPoint(x: 1.5, y: 0.5)] as [CGPoint])
     }
 
     @Test("onContinuousHover hears moves within a cell, with the fraction")
@@ -94,7 +94,7 @@ struct PixelMouseLocationTests {
         harness.frame(padded(Text("hover").onContinuousHover { log.phases.append($0) }))
         harness.mouse(report(.moved, 3.25, 1, button: .none))
         harness.mouse(report(.moved, 3.75, 1, button: .none))
-        #expect(log.phases == [.active(CGPoint(x: 1.25, y: 0)), .active(CGPoint(x: 1.75, y: 0))])
+        #expect(log.phases == [.active(CGPoint(x: 1.25, y: 0)), .active(CGPoint(x: 1.75, y: 0))] as [HoverPhase])
     }
 
     @Test("A control's own handler hears only moves and drags to another cell, as ever")
@@ -113,7 +113,7 @@ struct PixelMouseLocationTests {
         harness.mouse(report(.dragged, 3.75, 1))
         harness.mouse(report(.dragged, 4.25, 1))
         harness.mouse(report(.released, 4.5, 1))
-        #expect(log.events.map(\.phase) == [.pressed, .dragged, .released], "the press's wobble within its cell is not a drag")
+        #expect(log.events.map(\.phase) == [.pressed, .dragged, .released] as [MousePhase], "the press's wobble within its cell is not a drag")
         #expect(log.events.first?.preciseX == 1.25, "and what it does hear says where, local to its region")
     }
 

@@ -305,7 +305,7 @@ struct GestureArenaLifetimeTests {
         frame(harness, at: 200, view)
         #expect(log.entries == ["hide", "outer"], "the outer tap runs the row's click at the disable")
         frame(harness, at: 1_000, view)
-        #expect(log.entries == ["hide", "outer"])
+        #expect(log.entries == ["hide", "outer"] as [String])
         harness.click(x, y, view)
         frame(harness, at: 1_100, view)
         let ran = ["hide", "outer"] + own
@@ -469,6 +469,6 @@ struct GestureArenaLifetimeTests {
         frame(harness, at: 100, view)
         harness.click(7, 0, view)
         frame(harness, at: 2_000, view)
-        #expect(log.entries == ["outer"])
+        #expect(log.entries == ["outer"] as [String])
     }
 }

@@ -109,7 +109,7 @@ struct GeometricArrowFocusTests {
         // Right from a row's end to the next row's start.
         let rows = app(.geometric) { Grid() }
         rows.press(.down, times: 2)
-        #expect(visits(rows, .down, times: 2) == ["r2c0", "r2c0", "r2c0"])
+        #expect(visits(rows, .down, times: 2) == ["r2c0", "r2c0", "r2c0"] as [String])
         let rowEnd = app(.geometric) { Grid() }
         rowEnd.press(.right, times: 2)
         #expect(visits(rowEnd, .right, times: 1) == ["r0c2", "r0c2"])

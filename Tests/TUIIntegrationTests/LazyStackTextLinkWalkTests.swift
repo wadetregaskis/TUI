@@ -116,7 +116,7 @@ struct LazyStackTextLinkWalkTests {
                 _ = shiftTab.press(.tab, modifiers: .shift)
                 seen.append(focus(shiftTab))
             }
-            #expect(seen == ["bottom", "scroll", "link"], "lazy \(lazy)")
+            #expect(seen == ["bottom", "scroll", "link"] as [String], "lazy \(lazy)")
         }
     }
 

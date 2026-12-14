@@ -76,7 +76,7 @@ struct TerminalAttentionTests {
         #expect(app.services.appState.needsRender, "the request asks for a frame")
         #expect(app.hostWrites.isEmpty, "nothing is written between frames")
         frame(app)
-        #expect(app.hostWrites == [Self.notification("Build finished")])
+        #expect(app.hostWrites == [Self.notification("Build finished")] as [String])
         #expect(app.bellsWritten == 0)
         frame(app)
         #expect(app.hostWrites.count == 1, "once")

@@ -95,7 +95,7 @@ struct PostKeyEventTests {
         // not: a posted one is delivered all the same.
         post(KeyEvent(key: .enter, phase: .release))
         app.advance(by: .milliseconds(20))
-        #expect(log.entries == ["container up \r"], "the button acts on a key going down, not on its release")
+        #expect(log.entries == ["container up \r"] as [String], "the button acts on a key going down, not on its release")
     }
 
     @Test("A key posted from inside a key handler waits for the next frame, not running the chain inside itself")

@@ -83,7 +83,7 @@ struct AnimatedRunSplicingTests {
             offsetX: 0, offsetY: 0, width: 1, frames: ["●"], clock: .cursor)
         let moving = AnimatedCellRun(
             offsetX: 0, offsetY: 0, width: 1, frames: ["●", "○"], clock: .cursor)
-        #expect([still, moving].filter(\.isAnimating) == [moving])
+        #expect([still, moving].filter(\.isAnimating) == [moving] as [AnimatedCellRun])
     }
 
     @Test("Splicing repeatedly must start from the same line every time")

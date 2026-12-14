@@ -82,8 +82,8 @@ struct AssetCatalogTests {
         let (made, bundle) = try TemporaryBundle.uncompiled()
         defer { withExtendedLifetime(made) {} }
         let set = try #require(AssetCatalog.colorSet(named: "Brand", in: bundle))
-        #expect(components(set.color(for: .light)) == [204, 102, 51, 255])
-        #expect(components(set.color(for: .dark)) == [16, 128, 255, 255])
+        #expect(components(set.color(for: .light)) == [204, 102, 51, 255] as [Float])
+        #expect(components(set.color(for: .dark)) == [16, 128, 255, 255] as [Float])
     }
 
     @Test("Color(_:bundle:) keeps both of a set's colours and draws the one for the scheme where it is drawn")
@@ -96,8 +96,8 @@ struct AssetCatalogTests {
             Issue.record("not chosen where it is drawn: \(brand)")
             return
         }
-        #expect(components(brand, in: .light) == [204, 102, 51, 255])
-        #expect(components(brand, in: .dark) == [16, 128, 255, 255])
+        #expect(components(brand, in: .light) == [204, 102, 51, 255] as [Float])
+        #expect(components(brand, in: .dark) == [16, 128, 255, 255] as [Float])
         #expect(brand.rgbComponents! == (204, 102, 51), "a body measures the light colour")
         #expect(Color("Brand", bundle: bundle) == brand, "the same set is the same colour every frame")
         #expect(Color("NoSuchColour", bundle: bundle) == .clear, "SwiftUI's missing colour is #00000000")
@@ -133,14 +133,14 @@ struct AssetCatalogTests {
         let eightBit = AssetCatalog.color(from: [
             "color-space": "srgb", "components": ["red": "204", "green": "102", "blue": "51", "alpha": "1.000"],
         ])
-        #expect(eightBit.map(components) == [204, 102, 51, 255])
+        #expect(eightBit.map(components) == [204, 102, 51, 255] as [Float])
         // Digits alone are 8-bit whatever their size, as actool reads them
         // (measured): "1" is 1/255, beside a float or an 8-bit component, in
         // the alpha too; a JSON number is taken as it is.
         let small = AssetCatalog.color(from: [
             "color-space": "srgb", "components": ["red": "128", "green": "1", "blue": "0", "alpha": "1.000"],
         ])
-        #expect(small.map(components) == [128, 1, 0, 255])
+        #expect(small.map(components) == [128, 1, 0, 255] as [Float])
         let mixed = AssetCatalog.color(from: [
             "color-space": "srgb", "components": ["red": "1", "green": "0.500", "blue": "0", "alpha": "128"],
         ])
@@ -156,7 +156,7 @@ struct AssetCatalogTests {
         let hex = AssetCatalog.color(from: [
             "color-space": "srgb", "components": ["red": "0xCC", "green": "0x66", "blue": "0x33", "alpha": "1.000"],
         ])
-        #expect(hex.map(components) == [204, 102, 51, 255])
+        #expect(hex.map(components) == [204, 102, 51, 255] as [Float])
         // A sign is no hex digit, though Int(_:radix:) takes one.
         let signed = AssetCatalog.color(from: [
             "color-space": "srgb", "components": ["red": "0x+CC", "green": "0x-01", "blue": "0x33", "alpha": "1.000"],
@@ -261,8 +261,8 @@ struct AssetCatalogTests {
             #expect(AssetCatalog.colorSet(named: "Brand", in: bundle) == nil, "precondition: nothing uncompiled")
 
             let brand = Color("Brand", bundle: bundle)
-            #expect(components(brand, in: .light) == [204, 102, 51, 255])
-            #expect(components(brand, in: .dark) == [16, 128, 255, 255], "not chosen where it is drawn")
+            #expect(components(brand, in: .light) == [204, 102, 51, 255] as [Float])
+            #expect(components(brand, in: .dark) == [16, 128, 255, 255] as [Float], "not chosen where it is drawn")
             // Held in a local: `.uncompiled().1` lets the temporary directory go
             // before the colour is read from it, and macOS 26 then finds nothing.
             let (uncompiled, uncompiledBundle) = try TemporaryBundle.uncompiled()
@@ -292,8 +292,8 @@ struct AssetCatalogTests {
                     : NSColor(srgbRed: 0.9, green: 0.8, blue: 0.7, alpha: 1)
             }
             let colour = Color(nsColor: dynamic)
-            #expect(components(colour, in: .light) == [230, 204, 179, 255])
-            #expect(components(colour, in: .dark) == [26, 51, 77, 255])
+            #expect(components(colour, in: .light) == [230, 204, 179, 255] as [Float])
+            #expect(components(colour, in: .dark) == [26, 51, 77, 255] as [Float])
             // One that is the same under both is a plain colour.
             #expect(Color(nsColor: NSColor(srgbRed: 1, green: 0, blue: 0, alpha: 1)) == .rgb(255, 0, 0))
         }

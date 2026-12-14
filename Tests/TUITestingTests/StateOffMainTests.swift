@@ -251,7 +251,7 @@ struct StateOffMainTests {
                 handoff.read.withLock { $0 = value }
             }
             #expect(finished)
-            #expect(handoff.read.withLock { $0 } == [7])
+            #expect(handoff.read.withLock { $0 } == [7] as [Int]?)
         }
 
         @Test("A write off the main actor waits for nothing, its thread reads it back at once, and the main actor's next turn sees it")
@@ -267,11 +267,11 @@ struct StateOffMainTests {
                 handoff.read.withLock { $0 = value }
             }
             #expect(finished)
-            #expect(handoff.read.withLock { $0 } == [42])
+            #expect(handoff.read.withLock { $0 } == [42] as [Int]?)
             // One turn of the main actor: whatever the write left to make there
             // was posted before it.
             await Task.yield()
-            #expect(binding.wrappedValue == [42])
+            #expect(binding.wrappedValue == [42] as [Int])
             #expect(app.screen.text == "Count: 1")
         }
 
@@ -331,7 +331,7 @@ struct StateOffMainTests {
         let reads = Reads()
         let app = TestApp(width: 20, height: 1) { WritesInBody(reads: reads, write: [5, 6, 7]) }
         #expect(app.screen.text == "Count: 3")
-        #expect(reads.bodies.first == [[], [5, 6, 7]], "\(reads.bodies)")
+        #expect(reads.bodies.first == [[], [5, 6, 7]] as [[Int]]?, "\(reads.bodies)")
     }
 
     @Test("A .task modifier sees off-main @State writes after reading the state earlier in the same task")

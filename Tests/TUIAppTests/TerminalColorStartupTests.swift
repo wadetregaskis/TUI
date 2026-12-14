@@ -119,7 +119,7 @@ struct TerminalColorStartupTests {
     func nativeHostRequest() {
         let (terminal, script) = makeTerminal(reads: [Self.fence])
         _ = terminal.askColors(isTmux: false)
-        #expect(script.requests == [TerminalColorQuery.nativeRequest])
+        #expect(script.requests == [TerminalColorQuery.nativeRequest] as [String])
     }
 
     /// tmux forwards OSC 4 to one client and holds the fence about half a
@@ -128,7 +128,7 @@ struct TerminalColorStartupTests {
     func tmuxRequest() {
         let (terminal, script) = makeTerminal(reads: [Self.fence])
         _ = terminal.askColors(isTmux: true)
-        #expect(script.requests == [TerminalColorQuery.tmuxStartupRequest])
+        #expect(script.requests == [TerminalColorQuery.tmuxStartupRequest] as [String])
         #expect(script.requests.allSatisfy { !$0.contains("\u{1B}]4;") })
     }
 
@@ -231,7 +231,7 @@ struct TerminalColorStartupTests {
         #expect(
             events(terminal) == [
                 .key(KeyEvent(character: "q")), .focusChanged(isFocused: true), .key(KeyEvent(character: "j")),
-            ])
+            ] as [TerminalInput])
     }
 
     // MARK: - The ambiguous-width probe riding the exchange
@@ -240,7 +240,7 @@ struct TerminalColorStartupTests {
     func probeRidesTheRequest() {
         let (terminal, script) = makeTerminal(reads: [Self.fence])
         _ = terminal.askColors(isTmux: false, probingAmbiguousWidth: true)
-        #expect(script.requests == [TerminalAmbiguousWidthQuery.request + TerminalColorQuery.nativeRequest])
+        #expect(script.requests == [TerminalAmbiguousWidthQuery.request + TerminalColorQuery.nativeRequest] as [String])
     }
 
     @Test(
@@ -251,7 +251,7 @@ struct TerminalColorStartupTests {
         let colours = terminal.askColors(isTmux: false, probingAmbiguousWidth: true)
         #expect(terminal.drawsAmbiguousWide == wide)
         #expect(colours.background == Self.ghosttyBackground)
-        #expect(events(terminal) == [.key(KeyEvent(character: "q"))])
+        #expect(events(terminal) == [.key(KeyEvent(character: "q"))] as [TerminalInput])
     }
 
     @Test("Not probing leaves the answer unknown, whatever report arrives")
@@ -270,7 +270,7 @@ struct TerminalColorStartupTests {
         #expect(
             script.requests == [
                 KeyboardProtocolQuery.question + TerminalModeReport.request + TerminalColorQuery.nativeRequest
-            ])
+            ] as [String])
         #expect(script.deadlines.count >= 1, "one exchange, waited on once per read")
     }
 
@@ -280,11 +280,11 @@ struct TerminalColorStartupTests {
         let (terminal, _) = makeTerminal(reads: ["q" + answers + Self.ghosttyColourReplies + Self.fence])
         let colours = terminal.askColors(isTmux: false, askingModes: true)
         #expect(
-            terminal.modeAnswers == [2004: .reset, 2026: .notRecognised, 2027: .permanentlyReset, 2031: .set])
+            terminal.modeAnswers == [2004: .reset, 2026: .notRecognised, 2027: .permanentlyReset, 2031: .set] as [Int: TerminalModeQuery.State]?)
         #expect(terminal.modeAnswers?.filter(\.value.isSupported).keys.sorted() == [2004, 2031])
         #expect(!terminal.echoesModeQueries)
         #expect(colours.background == Self.ghosttyBackground)
-        #expect(events(terminal) == [.key(KeyEvent(character: "q"))])
+        #expect(events(terminal) == [.key(KeyEvent(character: "q"))] as [TerminalInput])
     }
 
     @Test("A terminal that sends the questions back hands the app no key, and is never asked a mode again")

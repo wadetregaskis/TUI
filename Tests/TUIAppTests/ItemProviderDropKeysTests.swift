@@ -86,7 +86,7 @@
             let provider = NSItemProvider(object: "ace" as NSString)
             let harness = InputChainHarness()
             let consumed = harness.play([pickUp, KeyEvent(key: .tab), KeyEvent(key: .enter)]) { board(provider, log) }
-            #expect(consumed == [true, true, true])
+            #expect(consumed == [true, true, true] as [Bool])
             #expect(log.providers.count == 1 && log.providers.first === provider, "\(log.providers)")
             #expect(log.pressed.isEmpty, "the button between them was passed over")
             #expect(harness.tui.dragAndDropSession.active == nil)
@@ -123,7 +123,7 @@
             let consumed = harness(board).play([control("c"), KeyEvent(key: .tab), KeyEvent(key: .tab), control("v")]) {
                 self.board(provider, log)
             }
-            #expect(consumed == [true, true, true, true])
+            #expect(consumed == [true, true, true, true] as [Bool])
             #expect(log.providers.count == 1 && log.providers.first === provider, "\(log.providers)")
         }
 
@@ -136,7 +136,7 @@
                     return true
                 }
             }
-            #expect(consumed == [true, true])
+            #expect(consumed == [true, true] as [Bool])
             #expect(log.providers.count == 1)
             #expect(log.providers.first?.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) == true)
         }

@@ -310,7 +310,7 @@ struct ImageNaturalSizeTests {
             TerminalTextAreaQuery.parse(Array(text.utf8)).map { [$0.width, $0.height] }
         }
         #expect(parse("\u{1B}[4;458;570t\u{1B}[1;1R") == [570, 458])
-        #expect(parse("x\u{1B}[4;458;570t") == [570, 458])
+        #expect(parse("x\u{1B}[4;458;570t") == [570, 458] as [Int]?)
         #expect(parse("\u{1B}[1;1R") == nil)
         #expect(parse("\u{1B}[4;0;570t") == nil)
         #expect(TerminalTextAreaQuery.isReply(Array("\u{1B}[4;458;570t".utf8)[...]))

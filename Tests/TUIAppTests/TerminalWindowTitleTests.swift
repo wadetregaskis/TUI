@@ -142,7 +142,7 @@ struct TerminalWindowTitleTests {
         let app = launched(TitledApp())
         app.handBackHostState()
         frame(app)
-        #expect(app.hostWrites == [Self.save + Self.set("Notes"), Self.restore, Self.save + Self.set("Notes")])
+        #expect(app.hostWrites == [Self.save + Self.set("Notes"), Self.restore, Self.save + Self.set("Notes")] as [String])
     }
 
     @Test("A title cannot end its sequence early: its control characters are dropped and its line breaks spaced")

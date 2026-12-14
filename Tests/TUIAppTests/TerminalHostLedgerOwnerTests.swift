@@ -90,7 +90,7 @@ struct TerminalHostLedgerOwnerTests {
         output.clear()
 
         terminal.showPointerShape(.link)
-        #expect(output.writes == ["\u{1B}]22;pointer\u{1B}\\"])
+        #expect(output.writes == ["\u{1B}]22;pointer\u{1B}\\"] as [String])
         let owesPointer: (ScriptedTerminalOutput.Arming) -> Bool = {
             $0.signalDebt.contains(PointerShapeHost.reset + Terminal.inputModesOff)
         }

@@ -67,6 +67,6 @@ struct TextEditorHighlighterSPITests {
             #expect(row[..<found.lowerBound].contains(Self.red), "\(row.debugDescription)")
             #expect(!row[found.lowerBound...].contains(Self.red), "\(row.debugDescription)")
         }
-        #expect(app.screen.lines.prefix(2) == ["func body", "let value"])
+        #expect(app.screen.lines.prefix(2) == ["func body", "let value"] as ArraySlice<String>)
     }
 }

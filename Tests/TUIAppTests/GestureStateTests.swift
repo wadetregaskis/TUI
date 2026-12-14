@@ -54,7 +54,7 @@ struct GestureStateTests {
         harness.pointer([(.pressed, 1, 1), (.dragged, 4, 1)], view)
         #expect(log.entries.last == "draw 3")
         harness.pointer([(.released, 4, 1)], view)
-        #expect(log.entries.suffix(3) == ["reset from 3", "ended", "draw 0"])
+        #expect(log.entries.suffix(3) == ["reset from 3", "ended", "draw 0"] as ArraySlice<String>)
     }
 
     /// A long press that only ever reads `true` into a gesture state.

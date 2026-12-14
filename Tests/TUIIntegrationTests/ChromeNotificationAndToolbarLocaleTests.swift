@@ -63,7 +63,7 @@ struct ChromeNotificationAndToolbarLocaleTests {
         NotificationKeyboard.register(
             toasts: [id], service: service, context: focusedContext)
         let escLabels = harness.statusBar.currentItems.filter { $0.shortcut == Shortcut.escape }.map(\.label)
-        #expect(escLabels == [dismissExpected], "Expected French dismiss '\(dismissExpected)', got \(escLabels)")
+        #expect(escLabels == [dismissExpected] as [String], "Expected French dismiss '\(dismissExpected)', got \(escLabels)")
 
         // NotificationToast staysUntilDismissed with no explicit actions localizes its auto-Close button.
         service.post("Persistent message", duration: nil)

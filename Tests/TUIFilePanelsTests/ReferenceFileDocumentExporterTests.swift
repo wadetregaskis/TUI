@@ -67,7 +67,7 @@ struct ReferenceFileDocumentExporterTests {
         await driver.waitFor("notes.md")
         driver.press(.enter)
         await settle { !caller.heard.isEmpty }
-        #expect(caller.heard == ["completed (presented: false)"])
+        #expect(caller.heard == ["completed (presented: false)"] as [String])
         #expect(contents(fixture.url("Untitled.txt")) == "draft")
     }
 
@@ -88,7 +88,7 @@ struct ReferenceFileDocumentExporterTests {
         await driver.waitFor("notes.md")
         driver.press(.enter)
         await settle { !caller.heard.isEmpty }
-        #expect(caller.saved.map(\.lastPathComponent) == ["data.json"])
+        #expect(caller.saved.map(\.lastPathComponent) == ["data.json"] as [String])
     }
 
     @Test("With no document, the panel is not presented")

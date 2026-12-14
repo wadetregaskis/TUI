@@ -41,7 +41,7 @@ struct FocusableMouseTests {
         #expect(app.focusedID?.hasPrefix("button") == true, "the button starts with the focus")
         app.click(at: CellPoint(x: 20, y: 8))
         app.advance(by: .seconds(1))
-        #expect(heard.events == ["tap"])
+        #expect(heard.events == ["tap"] as [String])
         #expect(app.focusedID?.hasPrefix("focusable") == true, "the click focused the view")
     }
 
@@ -58,7 +58,7 @@ struct FocusableMouseTests {
         }
         app.click(at: CellPoint(x: 20, y: 8))
         app.advance(by: .seconds(1))
-        #expect(heard.events == ["tap"])
+        #expect(heard.events == ["tap"] as [String])
         #expect(app.focusedID?.hasPrefix("focusable") == true, "the click focused the view")
     }
 
@@ -86,7 +86,7 @@ struct FocusableMouseTests {
                 .focusable()
         }
         app.hover(at: CellPoint(x: 12, y: 6))
-        #expect(heard.events == ["active"])
+        #expect(heard.events == ["active"] as [String])
     }
 
     @Test("onMouseEvent inside .focusable() hears the left press and the pointer coming in")
@@ -109,7 +109,7 @@ struct FocusableMouseTests {
         }
         app.hover(at: CellPoint(x: 12, y: 6))
         app.click(at: CellPoint(x: 12, y: 6))
-        #expect(heard.events == ["entered", "pressed"])
+        #expect(heard.events == ["entered", "pressed"] as [String])
         #expect(app.focusedID?.hasPrefix("focusable") == true, "the click focused the view")
     }
 
@@ -142,7 +142,7 @@ struct FocusableMouseTests {
         let before = app.focusedID
         #expect(before?.hasPrefix("button") == true, "the first button has the focus")
         try? app.click("inner")
-        #expect(heard.events == ["inner"])
+        #expect(heard.events == ["inner"] as [String])
         // The button takes the focus, as a click on one does in TUI; the
         // view's click-to-focus stands aside for it.
         #expect(app.focusedID != before)

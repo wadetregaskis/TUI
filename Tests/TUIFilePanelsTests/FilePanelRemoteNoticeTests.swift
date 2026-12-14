@@ -89,7 +89,7 @@ struct FilePanelRemoteNoticeTests {
         await driver.waitFor("notes.md")
         driver.press(.character("g"))
         driver.press(.enter)
-        #expect(caller.chosenPaths == [fixture.url("gamma.pdf").path])
+        #expect(caller.chosenPaths == [fixture.url("gamma.pdf").path] as [String])
     }
 
     @Test("Browsing another machine in a save panel without a message centres the notice on the first interior row above Save As")

@@ -94,8 +94,8 @@ struct HairlineLayerTests {
         let sent = frame(layer, [[], [run(1, 22)]])
         // The strip: the screen's width by the line's thickness, raw RGB.
         #expect(sent.before.hasPrefix("\u{1B}_Ga=t,q=2,f=24,t=d,s=640,v=2,i=\(strip)"))
-        #expect(sent.moves.map(\.row) == [2])
-        #expect(sent.moves.map(\.column) == [2])
+        #expect(sent.moves.map(\.row) == [2] as [Int])
+        #expect(sent.moves.map(\.column) == [2] as [Int])
         let placement = HairlineLayer.placementID(row: 1, index: 0)
         #expect(sent.hold.contains("a=p,i=\(strip),p=\(placement),x=0,y=0,w=352,h=2,C=1,z=1,q=2"))
     }

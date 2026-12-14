@@ -52,7 +52,7 @@ struct ContainerBackgroundTests {
     func styleFillsTheArea() {
         let buffer = scene(Text("hi").containerBackground(Color.red, for: .window))
         #expect(buffer.width == 10 && buffer.height == 3)
-        #expect(buffer.lines.map(\.stripped) == ["          ", "    hi    ", "          "])
+        #expect(buffer.lines.map(\.stripped) == ["          ", "    hi    ", "          "] as [String])
         let plain = scene(Text("hi"))
         let cornerState = states(buffer.lines[0])[0]
         #expect(cornerState != states(plain.lines[0])[0], "the corner carries the background")

@@ -132,7 +132,7 @@ struct LargePasteTests {
             feeding: Self.pasteStart + content + Self.pasteEnd + Self.bytes("x"), readLimit: readLimit)
 
         let events = drain(terminal, source)
-        #expect(events == [Self.paste(content), Self.typedX])
+        #expect(events == [Self.paste(content), Self.typedX] as [TerminalInput])
         #expect(terminal.input.capacity == Terminal.baselineCapacity, "the paste's room was not given back")
         #expect(
             terminal.input.bytesMoved <= 4 * content.count,
@@ -174,7 +174,7 @@ struct LargePasteTests {
         let (terminal, source) = Self.makeTerminal(
             feeding: Self.pasteStart + content + Self.pasteEnd + Self.bytes("x"), boundaries: [markerAt + offset])
 
-        #expect(drain(terminal, source) == [Self.paste(content), Self.typedX], "a boundary \(offset) from the marker")
+        #expect(drain(terminal, source) == [Self.paste(content), Self.typedX] as [TerminalInput], "a boundary \(offset) from the marker")
     }
 
     /// A paste that is not UTF-8 arrives read a byte to a character: each
@@ -190,7 +190,7 @@ struct LargePasteTests {
         let (terminal, source) = Self.makeTerminal(
             feeding: Self.pasteStart + content + Self.pasteEnd + Self.bytes("x"), readLimit: readLimit)
         let expected = String(String.UnicodeScalarView(content.map { Unicode.Scalar($0) }))
-        #expect(drain(terminal, source) == [.key(KeyEvent(key: .paste(expected))), Self.typedX])
+        #expect(drain(terminal, source) == [.key(KeyEvent(key: .paste(expected))), Self.typedX] as [TerminalInput])
         #expect(expected.unicodeScalars.count == content.count)
         let decoded = content.withUnsafeBufferPointer { unsafe Terminal.latin1Text($0) }
         let highBytes = content.filter { $0 >= 0x80 }.count  // Named apart from the `+`, for the type checker.
@@ -210,7 +210,7 @@ struct LargePasteTests {
             pumps += 1
             if let event = terminal.readEvent() { events.append(event) }
         }
-        #expect(events == [Self.paste(content)])
+        #expect(events == [Self.paste(content)] as [TerminalInput])
         #expect(!terminal.hasPendingInput, "the stalled paste left the parser waiting")
         #expect(terminal.input.capacity == Terminal.baselineCapacity, "the paste's room was not given back")
 

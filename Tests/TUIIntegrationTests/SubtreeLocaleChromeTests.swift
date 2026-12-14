@@ -84,7 +84,7 @@ struct SubtreeLocaleChromeTests {
         _ = sheetHarness.frame(plainSheet)
         _ = sheetHarness.frame(plainSheet)
         let plainEsc = sheetHarness.statusBar.currentItems.filter { $0.shortcut == Shortcut.escape }.map(\.label)
-        #expect(plainEsc == [expectedDismiss], "plain sheet escape labels: \(plainEsc)")
+        #expect(plainEsc == [expectedDismiss] as [String], "plain sheet escape labels: \(plainEsc)")
 
         // Sheet with a Cancel button -> localized "cancel"
         let cancelHarness = InputChainHarness(width: 60, height: 14)

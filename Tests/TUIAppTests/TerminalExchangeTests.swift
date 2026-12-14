@@ -56,7 +56,7 @@ struct TerminalExchangeTests {
     func modeExchangeReadsItsReply() {
         let (terminal, script) = makeTerminal(reads: ["\u{1B}[?2027;2$y" + Self.fence])
         #expect(terminal.askMode(2027, timeout: 5) == .reset)
-        #expect(script.requests == [TerminalModeQuery.request(mode: 2027)])
+        #expect(script.requests == [TerminalModeQuery.request(mode: 2027)] as [String])
     }
 
     @Test("A terminal that answers only the fence says nothing about the mode")
@@ -72,7 +72,7 @@ struct TerminalExchangeTests {
         let (terminal, script) = makeTerminal(reads: [placement, compression + Self.fence])
         let both = TerminalGraphicsQuery.Answers(placement: true, compression: true)
         #expect(terminal.askGraphicsSupport(timeout: 5) == both)
-        #expect(script.requests == [TerminalGraphicsQuery.request])
+        #expect(script.requests == [TerminalGraphicsQuery.request] as [String])
     }
 
     @Test("An exchange stops reading once the fence is in")
@@ -80,7 +80,7 @@ struct TerminalExchangeTests {
         let (terminal, script) = makeTerminal(reads: ["\u{1B}[?2027;1$y", Self.fence, "later"])
         #expect(terminal.askMode(2027, timeout: 5) == .set)
         #expect(script.readCount == 2, "the read after the fence belongs to the input parser")
-        #expect(script.reads == [Array("later".utf8)])
+        #expect(script.reads == [Array("later".utf8)] as [[UInt8]])
     }
 
     // MARK: - What is not a reply reaches the input parser
@@ -132,7 +132,7 @@ struct TerminalExchangeTests {
         #expect(
             events(terminal) == [
                 .key(KeyEvent(character: "q")), .focusChanged(isFocused: true),
-            ])
+            ] as [TerminalInput])
     }
 
     @Test(
@@ -151,7 +151,7 @@ struct TerminalExchangeTests {
             events(terminal) == [
                 .focusChanged(isFocused: false), .key(KeyEvent(key: .up)),
                 .focusChanged(isFocused: true),
-            ])
+            ] as [TerminalInput])
     }
 
     @Test(
@@ -164,7 +164,7 @@ struct TerminalExchangeTests {
         #expect(
             events(terminal) == [
                 .focusChanged(isFocused: true), .key(KeyEvent(character: "x")),
-            ])
+            ] as [TerminalInput])
     }
 
     @Test("Replies and the fence never reach the parser", arguments: Exchange.allCases)
@@ -181,7 +181,7 @@ struct TerminalExchangeTests {
     func inputReachesTheParserWithoutAFence(exchange: Exchange) {
         let (terminal, _) = makeTerminal(reads: [exchange.reply + "q"])
         #expect(exchange.run(on: terminal))
-        #expect(events(terminal) == [.key(KeyEvent(character: "q"))])
+        #expect(events(terminal) == [.key(KeyEvent(character: "q"))] as [TerminalInput])
     }
 
     // MARK: - The split itself

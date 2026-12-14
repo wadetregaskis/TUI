@@ -61,7 +61,7 @@ struct GestureArbitrationTests {
     @Test("highPriorityGesture comes before the child's")
     func highPriority() {
         let result = clicks { AnyView($0.highPriorityGesture($1.gesture)) }
-        #expect(result.child == ["parent"])
+        #expect(result.child == ["parent"] as [String])
         #expect(result.sibling == ["parent"])
     }
 
@@ -268,7 +268,7 @@ struct GestureArbitrationTests {
         harness.click(2, 1, view)
         harness.now = 1_500 * gestureMillisecond
         harness.frame(view())
-        #expect(strayed.entries == ["single", "single"], "strayed: the third click taps on its own")
+        #expect(strayed.entries == ["single", "single"] as [String], "strayed: the third click taps on its own")
     }
 
     @Test("A long press inside a tap: held, the press wins; clicked, the tap")

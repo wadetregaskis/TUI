@@ -29,7 +29,7 @@ struct ShortcutOverlayColumnsTests {
     @Test("Sections that fit side by side each get a column")
     func sideBySide() {
         let columns = ShortcutOverlayColumns.laidOut(rowCounts: [3, 3, 3], maxColumns: 3, availableHeight: 20)
-        #expect(shape(columns) == [["0:0..<3"], ["1:0..<3"], ["2:0..<3"]])
+        #expect(shape(columns) == [["0:0..<3"], ["1:0..<3"], ["2:0..<3"]] as [[String]])
         #expect(columns.height == 4)
     }
 

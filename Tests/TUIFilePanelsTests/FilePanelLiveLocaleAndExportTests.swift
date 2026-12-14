@@ -105,7 +105,7 @@ struct FilePanelLiveLocaleAndExportTests {
         // Back to the folder: beta.txt, of a type All Files takes, is chosen.
         driver.press([KeyEvent(key: .tab, shift: true)])
         await settle(until: { driver.press(.enter); return !caller.heard.isEmpty }, timeout: .seconds(10))
-        #expect(caller.chosenPaths == [fixture.url("beta.txt").path])
+        #expect(caller.chosenPaths == [fixture.url("beta.txt").path] as [String])
     }
 
     @Test("Multi-file ExportNames localizes Untitled using subtree stringLanguage")
@@ -113,6 +113,6 @@ struct FilePanelLiveLocaleAndExportTests {
         let fixture = try FilePanelFixture()
         defer { fixture.remove() }
         let names = ExportNames.names([nil, nil], contentTypes: [[.plainText], [.plainText]], in: fixture.root, language: "de")
-        #expect(names == ["Ohne Titel.txt", "Ohne Titel 2.txt"])
+        #expect(names == ["Ohne Titel.txt", "Ohne Titel 2.txt"] as [String])
     }
 }

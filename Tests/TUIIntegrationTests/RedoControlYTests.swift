@@ -70,7 +70,7 @@ struct RedoControlYTests {
             Button("Go") {}
         }
         #expect(model.value == 2)
-        #expect(consumed == [true, true])
+        #expect(consumed == [true, true] as [Bool])
     }
 
     @Test("In a focused text field ⌃Y yanks what ⌃K killed, and redoes nothing")

@@ -154,7 +154,7 @@ struct FilePanelIconTests {
         // Typing still finds a name by its first letters, past the icon.
         driver.press(.character("g"))
         driver.press(.enter)
-        #expect(caller.chosenPaths == [fixture.url("gamma.pdf").path])
+        #expect(caller.chosenPaths == [fixture.url("gamma.pdf").path] as [String])
     }
 
     @Test("An app's icon takes the kind's place, in its two cells, and nil keeps the kind's")

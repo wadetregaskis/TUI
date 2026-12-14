@@ -143,7 +143,7 @@ struct InteractiveResizeChangeTests {
         let endsAt = 2 * Self.frame + 200_000_000
         #expect(app.nextWake(after: 2 * Self.frame) == endsAt)
         app.frame(atNanos: endsAt - 1)
-        #expect(log.calls == [true], "the burst ended before its timeout")
+        #expect(log.calls == [true] as [Bool], "the burst ended before its timeout")
         app.frame(atNanos: endsAt)
         #expect(log.calls == [true, false])
         #expect(app.nextWake(after: endsAt) == nil, "a quiet terminal still asks for frames")
@@ -172,7 +172,7 @@ struct InteractiveResizeChangeTests {
         app.setSize(width: 50, height: 10)
         app.frame(atNanos: Self.frame)
         app.frame(atNanos: Self.frame + 400_000_000)
-        #expect(log.calls == [true], "the default timeout ended the burst")
+        #expect(log.calls == [true] as [Bool], "the default timeout ended the burst")
         app.frame(atNanos: Self.frame + 500_000_000)
         #expect(log.calls == [true, false])
     }

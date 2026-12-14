@@ -45,7 +45,7 @@ struct MetaStringIntroducerTests {
     func lonelyIntroducerIsTheChord() {
         let (terminal, stage) = makeTerminal()
         stage([0x1B, 0x5F])
-        #expect(events(terminal) == [.key(KeyEvent(key: .character("_"), alt: true))])
+        #expect(events(terminal) == [.key(KeyEvent(key: .character("_"), alt: true))] as [TerminalInput])
     }
 
     @Test("Each string introducer alone is its Option chord", arguments: Array("]P^X_".utf8))
@@ -76,7 +76,7 @@ struct MetaStringIntroducerTests {
     func wholeReplySwallowed() {
         let (terminal, stage) = makeTerminal()
         stage(Array("\u{1B}_Gi=1;OK\u{1B}\\x".utf8))
-        #expect(events(terminal) == [.key(KeyEvent(character: "x"))])
+        #expect(events(terminal) == [.key(KeyEvent(character: "x"))] as [TerminalInput])
     }
 
     @Test("A reply whose tail comes on a later read is still swallowed")

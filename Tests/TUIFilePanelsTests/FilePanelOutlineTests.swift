@@ -65,7 +65,7 @@ struct FilePanelOutlineTests {
         // Down to inner.txt, and Return chooses it, from the branch.
         driver.press(.down)
         driver.press(.enter)
-        #expect(caller.chosenPaths == [fixture.url("Alpha/inner.txt").path])
+        #expect(caller.chosenPaths == [fixture.url("Alpha/inner.txt").path] as [String])
     }
 
     @Test("← goes from a branch's item to its folder, and closes it")
@@ -104,7 +104,7 @@ struct FilePanelOutlineTests {
         driver.press(.space)
         driver.press(.enter)
         #expect(
-            Set(caller.chosenPaths) == [fixture.url("Alpha/inner.txt").path, fixture.url("beta.txt").path])
+            Set(caller.chosenPaths) == [fixture.url("Alpha/inner.txt").path, fixture.url("beta.txt").path] as Set<String>)
     }
 
     @Test("Opening a folder or toggling hidden files after moving the cursor redraws without further input")

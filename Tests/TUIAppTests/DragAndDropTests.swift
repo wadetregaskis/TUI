@@ -130,7 +130,7 @@ struct DragAndDropTests {
         _ = dispatcher.dispatch(MouseEvent(button: .left, phase: .dragged, x: 3, y: 4))
         _ = dispatcher.dispatch(MouseEvent(button: .left, phase: .released, x: 3, y: 4))
 
-        #expect(log.dropped == ["apple"], "the zone saw it — and said no")
+        #expect(log.dropped == ["apple"] as [String], "the zone saw it — and said no")
         #expect(tui.dragAndDropSession.active == nil, "the drag is over either way")
         #expect(
             tui.dragAndDropSession.returnFlight != nil,
@@ -202,7 +202,7 @@ struct DragAndDropTests {
             tui.dragAndDropSession.active != nil,
             "the chip's press starts a drag despite the enclosing zone")
         _ = dispatcher.dispatch(MouseEvent(button: .left, phase: .released, x: 3, y: 4))
-        #expect(log.dropped == ["apple"], "and the drop lands on the inner zone")
+        #expect(log.dropped == ["apple"] as [String], "and the drop lands on the inner zone")
     }
 
     @Test("A drop still lands after a re-render that shifts handler ids mid-drag")
@@ -455,7 +455,7 @@ struct DragAndDropTests {
         #expect(frame?.x == 4 && frame?.y == 5, "cursor (3,4) + offset (1,1): \(String(describing: frame))")
 
         _ = dispatcher.dispatch(MouseEvent(button: .left, phase: .released, x: 3, y: 4))
-        #expect(log.dropped == ["apple"])
+        #expect(log.dropped == ["apple"] as [String])
         // The zone starts at y=4, so its local space subtracts 4 rows; the
         // preview frame arrives in that same space, sized like the chip.
         #expect(log.info?.previewX == 4 && log.info?.previewY == 1, "\(String(describing: log.info))")
@@ -634,6 +634,6 @@ struct DragAndDropTests {
 
         renderFrame()  // the hover-on re-render, exactly like the live loop
         _ = dispatcher.dispatch(MouseEvent(button: .none, phase: .moved, x: 20, y: 5))
-        #expect(log.changes == [true, false], "leaving un-hovers it, across the re-render")
+        #expect(log.changes == [true, false] as [Bool], "leaving un-hovers it, across the re-render")
     }
 }

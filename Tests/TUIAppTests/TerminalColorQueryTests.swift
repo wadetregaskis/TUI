@@ -296,12 +296,12 @@ struct TerminalColorQueryTests {
             "\\" + Self.slotReplies(0..<16) + "\u{1B}[0", "n", "later",
         ])
         let report = exchange(terminal, request: TerminalColorQuery.nativeRequest)
-        #expect(script.requests == [TerminalColorQuery.nativeRequest])
+        #expect(script.requests == [TerminalColorQuery.nativeRequest] as [String])
         #expect(script.readCount == 4, "the read after the fence belongs to the input parser")
         #expect(report.foreground == RGB(red: 0, green: 0, blue: 0))
         #expect(report.background == RGB(red: 255, green: 255, blue: 255))
         #expect(report.slots == Self.appleTerminalSlots)
-        #expect(script.reads == [Self.bytes("later")])
+        #expect(script.reads == [Self.bytes("later")] as [[UInt8]])
         #expect(!terminal.hasPendingInput, "replies and the fence are not handed back")
     }
 
@@ -323,7 +323,7 @@ struct TerminalColorQueryTests {
         #expect(
             events(terminal) == [
                 .key(KeyEvent(character: "q")), .focusChanged(isFocused: true),
-            ])
+            ] as [TerminalInput])
     }
 
     // MARK: - Resolution

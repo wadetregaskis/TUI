@@ -71,7 +71,7 @@ struct ContentShapeTests {
         #expect(log.entries.isEmpty, "the corners are outside the circle")
         click(harness, 4, 2)
         click(harness, 8, 2)
-        #expect(log.entries == ["tap", "tap"], "the middle and the middle of an edge are inside")
+        #expect(log.entries == ["tap", "tap"] as [String], "the middle and the middle of an edge are inside")
     }
 
     @Test("A control shaped by a content shape takes clicks only inside the shape")
@@ -87,7 +87,7 @@ struct ContentShapeTests {
         click(harness, 0, 0)
         #expect(log.entries.isEmpty)
         click(harness, 4, 2)
-        #expect(log.entries == ["press"])
+        #expect(log.entries == ["press"] as [String])
     }
 
     @Test("A click outside the shape reaches what is behind the view")
@@ -103,7 +103,7 @@ struct ContentShapeTests {
         harness.frame(view())
         click(harness, 0, 0)
         click(harness, 4, 2)
-        #expect(log.entries == ["behind", "front"])
+        #expect(log.entries == ["behind", "front"] as [String])
     }
 
     @Test("A rectangle keeps the whole frame, and the even-odd rule decides a ring's hole")
@@ -124,7 +124,7 @@ struct ContentShapeTests {
         click(harness, 0, 0)
         click(harness, 4, 7)
         click(harness, 0, 5)
-        #expect(log.entries == ["rectangle", "ring"], "the ring's hole, at (4, 7), takes nothing")
+        #expect(log.entries == ["rectangle", "ring"] as [String], "the ring's hole, at (4, 7), takes nothing")
     }
 
     @Test("A content shape for the drag preview cuts the preview, and leaves where a drag starts alone")
@@ -184,7 +184,7 @@ struct ContentShapeTests {
                 Text("a").tag(5).contentShape(Circle())
                 Text("b")
             }, context: context)
-        #expect(readings.tags == [5, nil])
+        #expect(readings.tags == [5, nil] as [Int?])
         // And a removal transition inside it plays from its own picture.
         let departing = departingPictureType(heldAs: _ContentShapeView<Text, Circle>.self)
         #expect(ObjectIdentifier(departing) == ObjectIdentifier(Text.self))

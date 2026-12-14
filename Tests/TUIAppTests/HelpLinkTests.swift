@@ -30,7 +30,7 @@ struct HelpLinkTests {
         let harness = InputChainHarness()
         #expect(harness.frame(HelpLink { log.entries.append("help") }).lines.joined().stripped.contains("?"))
         harness.play([KeyEvent(key: .enter)]) { HelpLink { log.entries.append("help") } }
-        #expect(log.entries == ["help"])
+        #expect(log.entries == ["help"] as [String])
     }
 
     @Test("A destination link opens its URL through the environment's openURL")
@@ -42,6 +42,6 @@ struct HelpLinkTests {
             HelpLink(destination: url)
                 .environment(\.openURL, OpenURLAction { opened in log.entries.append(opened.absoluteString) })
         }
-        #expect(log.entries == ["https://example.com/help"])
+        #expect(log.entries == ["https://example.com/help"] as [String])
     }
 }

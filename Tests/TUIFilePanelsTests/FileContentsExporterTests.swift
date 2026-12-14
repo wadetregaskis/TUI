@@ -57,7 +57,7 @@ struct FileContentsExporterTests {
         #expect(shown.contains("greeting"))
         driver.press(.enter)
         await settle { !caller.heard.isEmpty }
-        #expect(caller.saved.map(\.path) == [fixture.url("greeting.txt").path])
+        #expect(caller.saved.map(\.path) == [fixture.url("greeting.txt").path] as [String])
         #expect(data(fixture.url("greeting.txt")) == Data("héllo".utf8))
     }
 
@@ -99,7 +99,7 @@ struct FileContentsExporterTests {
         await driver.waitFor("notes.md")
         driver.press(.enter)
         await settle { !caller.heard.isEmpty }
-        #expect(caller.saved.map(\.path) == [fixture.url("settings.json").path])
+        #expect(caller.saved.map(\.path) == [fixture.url("settings.json").path] as [String])
         let written = try #require(data(fixture.url("settings.json")))
         #expect(try JSONDecoder().decode(Settings.self, from: written) == settings)
     }

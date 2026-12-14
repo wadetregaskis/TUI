@@ -86,7 +86,7 @@ struct CommandsCollectionTests {
                 CommandGroup(after: .newItem) { Button("New Note") {} }
                 CommandMenu("Alpha") { Button("A1") {} }
             })
-        #expect(titles(menus) == ["file", "view", "Zeta", "Alpha", "window", "help"])
+        #expect(titles(menus) == ["file", "view", "Zeta", "Alpha", "window", "help"] as [String])
     }
 
     @Test("A standard menu with nothing in it is left out; an app's own menu is a menu even empty")

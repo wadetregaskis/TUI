@@ -161,6 +161,6 @@ struct OnScrollPhaseChangeTests {
         frames.render(view)
         frames.handler?.userScrollFine(by: 1)
         frames.render(view)
-        #expect(heard == [.idle, .interacting])
+        #expect(heard == [.idle, .interacting] as [ScrollPhase])
     }
 }

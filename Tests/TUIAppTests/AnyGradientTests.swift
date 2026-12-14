@@ -91,11 +91,11 @@ struct AnyGradientTests {
     func fadedBaseCarriesAlphaToBothStops() {
         let concrete = Color.rgb(51, 102, 204).opacity(0.5).gradient.gradient(in: environment()).stops
         let concreteAlphas = concrete.map(\.color.alpha)
-        #expect(concreteAlphas == [128, 128], "a faded concrete colour: \(concrete)")
+        #expect(concreteAlphas == [128, 128] as [UInt8], "a faded concrete colour: \(concrete)")
 
         let role = Color.palette.accent.opacity(0.5).gradient.gradient(in: environment()).stops
         let roleAlphas = role.map(\.color.alpha)
-        #expect(roleAlphas == [128, 128], "a faded palette role: \(role)")
+        #expect(roleAlphas == [128, 128] as [UInt8], "a faded palette role: \(role)")
     }
 
     /// `mix` is the same interpolation a gradient does — asked for one point

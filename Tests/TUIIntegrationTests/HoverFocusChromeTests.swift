@@ -98,7 +98,7 @@ struct HoverFocusChromeTests {
         #expect(shows("B1", app), "the menu closed: \(app.screen.lines)")
         app.hover(at: try cell(app, "B2", from: 1))
         _ = app.press(.enter)
-        #expect(log.ran == ["b2"], "Return ran \(log.ran), not the item under the pointer")
+        #expect(log.ran == ["b2"] as [String], "Return ran \(log.ran), not the item under the pointer")
         #expect(app.focusedID == "a", "the page's focus moved to \(app.focusedID ?? "nothing")")
     }
 

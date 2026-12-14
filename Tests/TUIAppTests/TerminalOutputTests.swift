@@ -23,14 +23,14 @@ struct TerminalOutputTests {
     func immediateAndFramedWrites() {
         let (terminal, output) = ScriptedTerminalOutput.terminal()
         terminal.write("a")
-        #expect(output.writes == ["a"])
+        #expect(output.writes == ["a"] as [String])
 
         terminal.beginFrame()
         terminal.write("b")
         terminal.moveCursor(toRow: 2, column: 3)
-        #expect(output.writes == ["a"], "nothing leaves before the frame ends")
+        #expect(output.writes == ["a"] as [String], "nothing leaves before the frame ends")
         terminal.endFrame()
-        #expect(output.writes == ["a", "b\u{1B}[2;3H"])
+        #expect(output.writes == ["a", "b\u{1B}[2;3H"] as [String])
     }
 
     @Test("Raw mode on and off reaches a scripted terminal, which owes no signal anything")
@@ -286,9 +286,9 @@ extension TerminalOutputTests {
         #expect(output.bytes.contains("\u{1B}[?7l"))
         output.clear()
         terminal.keepAutowrapIfAppleTerminal(environment: ["TUI_TERM_PROGRAM": "Apple_Terminal"])
-        #expect(output.writes == ["\u{1B}[?7h"])
+        #expect(output.writes == ["\u{1B}[?7h"] as [String])
         terminal.keepAutowrapIfAppleTerminal(environment: ["TUI_TERM_PROGRAM": "Apple_Terminal"])
-        #expect(output.writes == ["\u{1B}[?7h"], "once")
+        #expect(output.writes == ["\u{1B}[?7h"] as [String], "once")
         terminal.disableRawMode()
         output.clear()
         terminal.enableRawMode()
@@ -331,7 +331,7 @@ extension TerminalOutputTests {
         defer { try? FileManager.default.removeItem(at: directory) }
 
         terminal.dumpLastFrame(inDirectory: directory.path)
-        #expect(output.writes == ["\u{1B}7\u{1B}[1;1H\u{1B}[7m[TUI] No frame data to dump\u{1B}[0m\u{1B}8"])
+        #expect(output.writes == ["\u{1B}7\u{1B}[1;1H\u{1B}[7m[TUI] No frame data to dump\u{1B}[0m\u{1B}8"] as [String])
 
         terminal.beginFrame()
         terminal.moveCursor(toRow: 3, column: 1)
@@ -364,14 +364,14 @@ extension TerminalOutputTests {
         #expect(
             output.writes == [
                 "\u{1B}7\u{1B}[?7h\u{1B}[1;1H\u{1B}[7m[TUI] No frame data to dump\u{1B}[0m\u{1B}[?7l\u{1B}8"
-            ])
+            ] as [String])
 
         let (apple, appleOutput) = ScriptedTerminalOutput.terminal(environment: ["TERM_PROGRAM": "Apple_Terminal"])
         apple.enableRawMode()
         appleOutput.clear()
         apple.dumpLastFrame(inDirectory: FileManager.default.temporaryDirectory.path)
         #expect(
-            appleOutput.writes == ["\u{1B}7\u{1B}[1;1H\u{1B}[7m[TUI] No frame data to dump\u{1B}[0m\u{1B}8"],
+            appleOutput.writes == ["\u{1B}7\u{1B}[1;1H\u{1B}[7m[TUI] No frame data to dump\u{1B}[0m\u{1B}8"] as [String],
             "where autowrap stays on there is nothing to put back")
     }
 }

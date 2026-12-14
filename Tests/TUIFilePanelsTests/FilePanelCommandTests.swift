@@ -114,7 +114,7 @@ struct FilePanelCommandTests {
         // And in the table: Return opens inner.txt's folder's first row.
         await driver.waitFor("inner.txt")
         driver.press(.enter)
-        #expect(caller.chosenPaths == [fixture.url("Alpha/inner.txt").path])
+        #expect(caller.chosenPaths == [fixture.url("Alpha/inner.txt").path] as [String])
     }
 
     @Test("⌘↑ goes to the enclosing folder, ⌘↓ opens the folder selected")
@@ -182,7 +182,7 @@ struct FilePanelCommandTests {
             // No Applications here (Linux): the chord does nothing, and the row
             // is still selected for Return to choose.
             driver.press(.enter)
-            #expect(caller.chosenPaths == [fixture.url("Alpha/inner.txt").path])
+            #expect(caller.chosenPaths == [fixture.url("Alpha/inner.txt").path] as [String])
         }
     }
 
@@ -204,7 +204,7 @@ struct FilePanelCommandTests {
         #expect(caller.heard.isEmpty)
         driver.press([chord(.cancel)])
         await settle { !caller.heard.isEmpty }
-        #expect(caller.heard == ["cancelled (presented: false)"])
+        #expect(caller.heard == ["cancelled (presented: false)"] as [String])
     }
 
     @Test("The status bar names the preview's and the views' chords only where they can arrive")

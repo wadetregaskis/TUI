@@ -81,8 +81,8 @@ struct FileDocumentExporterTests {
         #expect(shown.contains("Untitled"))
         driver.press(.enter)
         await settle { !caller.heard.isEmpty }
-        #expect(caller.heard == ["completed (presented: false)"])
-        #expect(caller.saved.map(\.path) == [fixture.url("Untitled.txt").path])
+        #expect(caller.heard == ["completed (presented: false)"] as [String])
+        #expect(caller.saved.map(\.path) == [fixture.url("Untitled.txt").path] as [String])
         #expect(contents(fixture.url("Untitled.txt")) == "draft")
     }
 
@@ -102,7 +102,7 @@ struct FileDocumentExporterTests {
         await driver.waitFor("notes.md")
         driver.press(.enter)
         await settle { !caller.heard.isEmpty }
-        #expect(caller.saved.map(\.lastPathComponent) == ["data.json"])
+        #expect(caller.saved.map(\.lastPathComponent) == ["data.json"] as [String])
     }
 
     @Test("A document that cannot be written fails, after the binding is cleared")
@@ -118,7 +118,7 @@ struct FileDocumentExporterTests {
         await driver.waitFor("notes.md")
         driver.press(.enter)
         await settle { !caller.heard.isEmpty }
-        #expect(caller.heard == ["completed (presented: false)"])
+        #expect(caller.heard == ["completed (presented: false)"] as [String])
         #expect(caller.failure != nil)
         #expect(!FileManager.default.fileExists(atPath: fixture.url("Untitled.json").path))
     }
@@ -155,7 +155,7 @@ struct FileDocumentExporterTests {
         driver.press(.tab, times: 4)
         driver.press(.enter)
         await settle { !caller.heard.isEmpty }
-        #expect(caller.saved.map(\.lastPathComponent) == ["Untitled.txt", "Untitled 2.txt"])
+        #expect(caller.saved.map(\.lastPathComponent) == ["Untitled.txt", "Untitled 2.txt"] as [String])
         #expect(contents(fixture.url("Alpha/Untitled.txt")) == "one")
     }
 }

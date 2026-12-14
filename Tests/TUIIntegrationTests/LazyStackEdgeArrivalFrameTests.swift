@@ -198,8 +198,8 @@ struct LazyStackEdgeArrivalFrameTests {
             #expect(frame.lines.first?.hasPrefix("f=row v=row") == true, "\(frame.lines)", sourceLocation: sourceLocation)
             #expect(frame.lines.contains { $0.contains(button) }, "\(frame.lines)", sourceLocation: sourceLocation)
         }
-        #expect(driver.log.focusChanges == ["row"], sourceLocation: sourceLocation)
-        #expect(driver.log.markerChanges == ["row"], sourceLocation: sourceLocation)
+        #expect(driver.log.focusChanges == ["row"] as [String], sourceLocation: sourceLocation)
+        #expect(driver.log.markerChanges == ["row"] as [String], sourceLocation: sourceLocation)
     }
 
     @Test("Tab from a button above, over 300 rows of text")
@@ -276,6 +276,6 @@ struct LazyStackEdgeArrivalFrameTests {
         batched.send(KeyEvent(key: .tab, shift: true))
         batched.log.reset()
         batched.send(KeyEvent(key: .tab, shift: true), KeyEvent(key: .enter))
-        #expect(batched.log.pressed == ["b100"], "\(batched.log.pressed)")
+        #expect(batched.log.pressed == ["b100"] as [String], "\(batched.log.pressed)")
     }
 }

@@ -94,7 +94,7 @@ struct ScrollClipDisabledTests {
         // and over it; rows 5… run on past it.
         #expect(Array(frames.lines.prefix(9)) == [
             "above", "row 0", "row 1", "row 2", "row 3", "below", "row 5", "row 6", "row 7",
-        ], "\(frames.lines)")
+        ] as [String], "\(frames.lines)")
     }
 
     @Test("Unclipped and scrolled: the content above draws over the view before the scroll view")
@@ -106,7 +106,7 @@ struct ScrollClipDisabledTests {
         frames.render(view)
         // Rows 0…2 are above the viewport: row 2 lands on "above"'s line, drawn
         // before the scroll view, and covers it.
-        #expect(Array(frames.lines.prefix(6)) == ["row 2", "row 3", "row 4", "row 5", "row 6", "below"],
+        #expect(Array(frames.lines.prefix(6)) == ["row 2", "row 3", "row 4", "row 5", "row 6", "below"] as [String],
             "\(frames.lines)")
     }
 
@@ -298,7 +298,7 @@ struct ScrollClipDisabledTests {
         layer.isOverflow = true
         let parts = layer.drawnParts()
         #expect(parts.map { [$0.offsetX, $0.offsetY, $0.content.height] } == [[0, 0, 1], [2, 1, 1], [3, 2, 1]], "\(parts)")
-        #expect(parts.map { $0.content.lines.first?.strippedLength ?? -1 } == [3, 2, 1])
+        #expect(parts.map { $0.content.lines.first?.strippedLength ?? -1 } == [3, 2, 1] as [Int])
         #expect(parts.last?.content.animatedCells.count == 1, "the run goes with its cell")
         let regions = parts.flatMap { part in
             part.content.hitTestRegions.map { [part.offsetX + $0.offsetX, part.offsetY + $0.offsetY, $0.width] }

@@ -62,7 +62,7 @@ import Testing
             let driver = FilePanelDriver { exporter(fixture, caller: caller, notes: notes) }
             await saveIntoAlpha(driver, caller: caller)
             #expect(caller.failure == nil, "\(String(describing: caller.failure))")
-            #expect(caller.saved.map(\.lastPathComponent) == ["note.txt", "note 2.txt"])
+            #expect(caller.saved.map(\.lastPathComponent) == ["note.txt", "note 2.txt"] as [String])
             #expect(contents(fixture.url("Alpha/note.txt")) == "one")
             #expect(contents(fixture.url("Alpha/note 2.txt")) == "two")
         }
@@ -76,7 +76,7 @@ import Testing
             let driver = FilePanelDriver { exporter(fixture, caller: caller, notes: [ExportedNote(text: "new")]) }
             await saveIntoAlpha(driver, caller: caller)
             #expect(caller.failure == nil, "\(String(describing: caller.failure))")
-            #expect(caller.saved.map(\.lastPathComponent) == ["note 2.txt"])
+            #expect(caller.saved.map(\.lastPathComponent) == ["note 2.txt"] as [String])
             #expect(contents(fixture.url("Alpha/note.txt")) == "kept")
             #expect(contents(fixture.url("Alpha/note 2.txt")) == "new")
         }
@@ -98,7 +98,7 @@ import Testing
             }
             await saveIntoAlpha(driver, caller: caller)
             #expect(caller.failure == nil, "\(String(describing: caller.failure))")
-            #expect(caller.saved.map(\.lastPathComponent) == ["Untitled 2.txt", "Untitled 3.txt"])
+            #expect(caller.saved.map(\.lastPathComponent) == ["Untitled 2.txt", "Untitled 3.txt"] as [String])
             #expect(contents(fixture.url("Alpha/Untitled.txt")) == "kept")
         }
     }

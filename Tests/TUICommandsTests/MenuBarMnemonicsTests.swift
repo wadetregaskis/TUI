@@ -58,7 +58,7 @@ private struct FieldApp: App {
 struct MenuBarMnemonicRuleTests {
     @Test("Each title takes its first letter not taken before it, then the next of its own")
     func uniqueInBarOrder() {
-        #expect(MenuBarMnemonics.assign([nil, "File", "Format", "Edit", "Find"]) == [nil, "f", "o", "e", "i"])
+        #expect(MenuBarMnemonics.assign([nil, "File", "Format", "Edit", "Find"]) == [nil, "f", "o", "e", "i"] as [Character?])
     }
 
     @Test("Localised titles that share a first letter get letters of their own")

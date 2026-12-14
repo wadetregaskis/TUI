@@ -30,13 +30,13 @@ struct FilePanelPathControlTests {
     @Test("A folder in the home folder is a path from ~, one outside it from /")
     func segmentsFromHomeOrRoot() {
         let inHome = Segment.all(of: URL(fileURLWithPath: "/Users/someone/Documents/Notes"), home: Self.home)
-        #expect(labels(inHome) == ["~", "Documents", "Notes"])
-        #expect(inHome.map(\.path) == ["/Users/someone", "/Users/someone/Documents", "/Users/someone/Documents/Notes"])
+        #expect(labels(inHome) == ["~", "Documents", "Notes"] as [String])
+        #expect(inHome.map(\.path) == ["/Users/someone", "/Users/someone/Documents", "/Users/someone/Documents/Notes"] as [String])
         #expect(labels(Segment.all(of: Self.home, home: Self.home)) == ["~"])
         let outside = Segment.all(of: URL(fileURLWithPath: "/usr/local/bin"), home: Self.home)
-        #expect(labels(outside) == ["/", "usr", "local", "bin"])
-        #expect(outside.map(\.path) == ["/", "/usr", "/usr/local", "/usr/local/bin"])
-        #expect(labels(Segment.all(of: URL(fileURLWithPath: "/"), home: Self.home)) == ["/"])
+        #expect(labels(outside) == ["/", "usr", "local", "bin"] as [String])
+        #expect(outside.map(\.path) == ["/", "/usr", "/usr/local", "/usr/local/bin"] as [String])
+        #expect(labels(Segment.all(of: URL(fileURLWithPath: "/"), home: Self.home)) == ["/"] as [String])
         // A folder whose name only begins with the home folder's is outside it.
         #expect(labels(Segment.all(of: URL(fileURLWithPath: "/Users/someoneelse"), home: Self.home)).first == "/")
     }
@@ -60,14 +60,14 @@ struct FilePanelPathControlTests {
         #expect(Segment.fitting(all, width: full, controlSize: .regular) == all)
         // One cell short: the first folder after ~ gives way, and … goes to it.
         let shorter = Segment.fitting(all, width: full - 1, controlSize: .regular)
-        #expect(labels(shorter) == ["~", "…", "TUI", "Sources", "TUIFilePanels"])
+        #expect(labels(shorter) == ["~", "…", "TUI", "Sources", "TUIFilePanels"] as [String])
         #expect(shorter[1].path == "/Users/someone/Projects")
         // Room for the first, the … and the last alone: … goes to Sources.
         let tight = Segment.fitting(all, width: 30, controlSize: .regular)
-        #expect(labels(tight) == ["~", "…", "TUIFilePanels"])
+        #expect(labels(tight) == ["~", "…", "TUIFilePanels"] as [String])
         #expect(tight[1].path == "/Users/someone/Projects/TUI/Sources")
         // Narrower: the … and the last; then the last's name shortened.
-        #expect(labels(Segment.fitting(all, width: 24, controlSize: .regular)) == ["…", "TUIFilePanels"])
+        #expect(labels(Segment.fitting(all, width: 24, controlSize: .regular)) == ["…", "TUIFilePanels"] as [String])
         let shortened = Segment.fitting(all, width: 16, controlSize: .regular)
         #expect(labels(shortened)[0] == "…")
         #expect(Segment.width(of: shortened, controlSize: .regular) <= 16)

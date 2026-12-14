@@ -63,7 +63,7 @@ struct MouseEventHoverTests {
         }
         try? app.hover(over: "watched")
         app.hover(at: CellPoint(x: 20, y: 10))
-        #expect(heard.events == ["entered", "exited"])
+        #expect(heard.events == ["entered", "exited"] as [String])
     }
 
     @Test("A help inside .onScrollWheel shows under the pointer")
@@ -88,6 +88,6 @@ struct MouseEventHoverTests {
         }
         app.click(at: CellPoint(x: 12, y: 6))
         app.advance(by: .seconds(1))
-        #expect(heard.events == ["tap"])
+        #expect(heard.events == ["tap"] as [String])
     }
 }

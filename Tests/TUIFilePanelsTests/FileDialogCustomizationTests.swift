@@ -48,8 +48,8 @@ struct FileDialogCustomizationTests {
         // Return on beta.txt, through the public importer's callback.
         driver.press(.down, times: 2)
         driver.press(.enter)
-        #expect(caller.heard == ["chose (presented: false)"])
-        #expect(caller.chosenPaths == [fixture.url("beta.txt").path])
+        #expect(caller.heard == ["chose (presented: false)"] as [String])
+        #expect(caller.chosenPaths == [fixture.url("beta.txt").path] as [String])
     }
 
     @Test("The message and the confirmation label are the panel's")
@@ -118,7 +118,7 @@ struct FileDialogCustomizationTests {
         #expect(caller.heard.isEmpty)
         driver.press(.down)
         driver.press(.enter)
-        #expect(caller.chosenPaths == [fixture.url("gamma.pdf").path])
+        #expect(caller.chosenPaths == [fixture.url("gamma.pdf").path] as [String])
     }
 
     @Test("Importing unresolved aliases hands back the link itself")
@@ -134,7 +134,7 @@ struct FileDialogCustomizationTests {
         driver.press(.space)
         driver.press(.tab, times: 3)
         driver.press(.enter)
-        #expect(caller.chosenPaths == [fixture.url("linked").path])
+        #expect(caller.chosenPaths == [fixture.url("linked").path] as [String])
     }
 
     @Test("A customization ID keeps the folder the panel was left in, over the default")
@@ -152,7 +152,7 @@ struct FileDialogCustomizationTests {
         driver.press(.enter)
         await driver.waitFor("inner.txt")
         driver.press(.escape)
-        #expect(caller.heard == ["cancelled (presented: false)"])
+        #expect(caller.heard == ["cancelled (presented: false)"] as [String])
         let keys = FilePanelPresenter<EmptyView>.storageKeys("notes")
         #expect(store.entry(forKey: keys.directory, as: String.self).value == fixture.url("Alpha").path)
         // Presented again, it opens in Alpha, not on the default directory.

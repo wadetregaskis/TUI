@@ -71,7 +71,7 @@ struct CarryModeTests {
         let log = Log()
         let harness = InputChainHarness()
         let consumed = harness.play([pickUp, KeyEvent(key: .tab), KeyEvent(key: .enter)]) { board(log) }
-        #expect(consumed == [true, true, true])
+        #expect(consumed == [true, true, true] as [Bool])
         #expect(log.dropped == [Card(name: "ace")])
         #expect(log.pressed.isEmpty, "the button between them was passed over")
         #expect(log.strings.isEmpty, "the destination for text was passed over")
