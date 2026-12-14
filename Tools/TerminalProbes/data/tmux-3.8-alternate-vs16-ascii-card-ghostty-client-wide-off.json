@@ -1,0 +1,51 @@
+{
+ "row_end_columns": {
+  "copyright_vs16.raw": 9,
+  "copyright_vs16.stored": 13,
+  "copyright_vs16.treated": 12,
+  "grinning.raw": 12,
+  "grinning.stored": 13,
+  "grinning.treated": 15,
+  "hash_vs16.raw": 9,
+  "hash_vs16.stored": 13,
+  "hash_vs16.treated": 12,
+  "keycap_one.raw": 9,
+  "keycap_one.stored": 13,
+  "keycap_one.treated": 12,
+  "letter_vs16.raw": 9,
+  "letter_vs16.stored": 13,
+  "letter_vs16.treated": 12,
+  "one_vs15.raw": 9,
+  "one_vs15.stored": 13,
+  "one_vs15.treated": 12,
+  "one_vs16.raw": 9,
+  "one_vs16.stored": 13,
+  "one_vs16.treated": 12,
+  "ruler.raw": 12,
+  "ruler.stored": 13,
+  "warning_vs16.raw": 9,
+  "warning_vs16.stored": 13,
+  "warning_vs16.treated": 12
+ },
+ "stamp": {
+  "env": {
+   "COLORTERM": "truecolor",
+   "GHOSTTY_RESOURCES_DIR": "/Applications/Ghostty.app/Contents/Resources/ghostty",
+   "TERM": "tmux-256color",
+   "TERMINFO": "/Applications/Ghostty.app/Contents/Resources/terminfo",
+   "TERM_PROGRAM": "tmux",
+   "TERM_PROGRAM_VERSION": "3.8",
+   "TMUX": "/private/tmp/tmux-501/tuiprobe-off,45801,0",
+   "TMUX_PANE": "%0",
+   "__CFBundleIdentifier": "com.mitchellh.ghostty"
+  },
+  "machine": "arm64",
+  "measured": "2026-12-14T11:49:04-08:00",
+  "method": "DSR cursor report \u2014 confirm any disagreement with visual_card.py",
+  "mode_2027_grapheme_clustering": "not recognised",
+  "os": "macOS 15.8.3",
+  "probe": "vs16_ascii_card.py",
+  "screen": "alternate"
+ },
+ "tmux_variation_selector_always_wide": "off"
+}

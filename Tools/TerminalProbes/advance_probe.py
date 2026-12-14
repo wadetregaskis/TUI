@@ -3,7 +3,7 @@
 of grapheme clusters using DSR (ESC[6n), and dumps the environment.
 Writes JSON to $PROBE_OUT (default: ./advance_probe.json). Run INSIDE the
 terminal under test."""
-import json, os, sys, termios, tty
+import json, os, subprocess, sys, termios, tty
 
 import probe_stamp
 
@@ -352,6 +352,28 @@ BATTERY.update({
     "vs16_base_emoji_arrow": "\u2194\uFE0F",  # \u2194\uFE0F, the contrast: an emoji base
 })
 
+BATTERY.update({
+    # Added 2026-12-14 (TMUX-VS16-OPTION): what tmux's
+    # `variation-selector-always-wide` changes beyond a lone base + U+FE0F.
+    # ZWJ sequences that carry the selector after a one-cell base, emoji-
+    # presentation bases with a redundant selector, and the nine text-default
+    # modifier bases, bare and with the selector (tmux makes them wide either
+    # way). `--only vs16_more_` takes just these; run under tmux with the
+    # option on and off.
+    "vs16_more_rainbow_flag": "\U0001F3F3\uFE0F\u200D\U0001F308",
+    "vs16_more_eye_bubble": "\U0001F441\uFE0F\u200D\U0001F5E8\uFE0F",
+    "vs16_more_trans_flag": "\U0001F3F3\uFE0F\u200D\u26A7\uFE0F",
+    "vs16_more_mending_heart": "\u2764\uFE0F\u200D\U0001FA79",
+    "vs16_more_white_flag": "\U0001F3F3\uFE0F",
+    "vs16_more_info": "\u2139\uFE0F",
+    "vs16_more_grinning": "\U0001F600\uFE0F",   # Emoji_Presentation=Yes
+    "vs16_more_watch": "\u231A\uFE0F",          # Emoji_Presentation=Yes
+    "vs16_more_keycap_mark_alone": "1\u20E3",    # the keycap without its selector
+})
+for _base in (0x261D, 0x270C, 0x270D, 0x26F9, 0x1F3CB, 0x1F3CC, 0x1F574, 0x1F575, 0x1F590):
+    BATTERY[f"vs16_more_modbase_{_base:X}"] = chr(_base) + "\uFE0F"
+    BATTERY[f"vs16_more_modbase_{_base:X}_bare"] = chr(_base)
+
 def cursor_col(fd):
     os.write(fd, b"\x1b[6n")
     buf = b""
@@ -417,7 +439,14 @@ def main():
         termios.tcsetattr(fd, termios.TCSADRAIN, old)
 
     with open(out_path, "w") as f:
-        json.dump({"stamp": provenance, "advances": results}, f, indent=1, sort_keys=True)
+        record = {"stamp": provenance, "advances": results}
+        if os.environ.get("TMUX"):
+            # tmux's advance of a cluster carrying U+FE0F is this server
+            # option's (3.6 and later): `null` where tmux has no such option.
+            option = subprocess.run(["tmux", "show-options", "-sv", "variation-selector-always-wide"],
+                                    capture_output=True, text=True)
+            record["tmux_variation_selector_always_wide"] = option.stdout.strip() or None
+        json.dump(record, f, indent=1, sort_keys=True)
 
 if __name__ == "__main__":
     main()

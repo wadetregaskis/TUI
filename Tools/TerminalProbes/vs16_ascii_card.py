@@ -20,8 +20,15 @@ The ruler row's X is at column 10 and its Y at 12; a row whose X or Y sits
 elsewhere shows how many cells each cluster took. Rows run on the alternate
 screen, where TUI apps run. Run INSIDE the terminal under test; writes JSON to
 $PROBE_OUT and holds the card for $CARD_HOLD seconds (default 240).
+
+Inside tmux (2026-12-14, TMUX-VS16-OPTION) the DSR columns are tmux's grid and
+the card is what the client draws of it; the record then also holds tmux's
+`variation-selector-always-wide`, which decides how far tmux advances these.
+Run it in a dedicated server (`tmux -L name -f conf`) with the option set in
+`conf`, attached from the terminal under test, and capture the window before
+and after `tmux -L name refresh-client`.
 """
-import json, os, sys, termios, time, tty
+import json, os, subprocess, sys, termios, time, tty
 
 import probe_stamp
 
@@ -34,6 +41,8 @@ CLUSTERS = [
     ("one_vs15", "1\uFE0E"),
     ("keycap_one", "1\uFE0F\u20E3"),
     ("copyright_vs16", "\u00A9\uFE0F"),
+    # A default-emoji pictograph, the contrast: two cells with no selector.
+    ("grinning", "\U0001F600"),
 ]
 
 
@@ -79,8 +88,15 @@ def main():
         os.write(1, b"\x1b[?1049l")
     finally:
         termios.tcsetattr(fd, termios.TCSADRAIN, old)
+    record = {"stamp": provenance, "row_end_columns": rows}
+    if os.environ.get("TMUX"):
+        # Inside tmux the advance of a cluster with U+FE0F is this server
+        # option's (3.6 and later; see the survey's "tmux and U+FE0F").
+        option = subprocess.run(["tmux", "show-options", "-sv", "variation-selector-always-wide"],
+                                capture_output=True, text=True)
+        record["tmux_variation_selector_always_wide"] = option.stdout.strip() or None
     with open(out_path, "w") as handle:
-        json.dump({"stamp": provenance, "row_end_columns": rows}, handle, indent=1, sort_keys=True)
+        json.dump(record, handle, indent=1, sort_keys=True)
 
 
 if __name__ == "__main__":

@@ -274,7 +274,7 @@ Walk: `withWarpCursorCompensation()`, model `warpCursorAdvance`.
 ## tmux
 
 **Identity:** `$TMUX` → `TerminalHost.isTmux`, checked **before** every native host (native variables leak into panes).
-Measured on 3.7b and 3.7c (Homebrew's, macOS, 2026-07 to 11), and 3.8 for U+FE0F (2026-12). tmux re-renders from its own grid, so **its** width table
+Measured on 3.7b and 3.7c (Homebrew's, macOS, 2026-07 to 11), and 3.8 for U+FE0F and `variation-selector-always-wide` (2026-12). tmux re-renders from its own grid, so **its** width table
 is the one to satisfy; the client does not change it (58 clusters, five client setups, zero differences). Model
 `String.tmuxCursorAdvance`, walk `withTmuxCursorCompensation()`.
 
@@ -306,10 +306,31 @@ is the one to satisfy; the client does not change it (58 clusters, five client s
 - **Remedy:** a selector on a base that has no emoji form asks for nothing, so under tmux the walk sends the cluster
   without it (`Character.tmuxRespelling`): `A` is one cell in tmux's grid, in the claim and on the client. The model
   (`tmuxCursorAdvance`) answers the raw 2, for the record and its test (`TmuxVariationSelectorTests`).
-- **With the option off** (`set -s variation-selector-always-wide off`, `-wide-off`) tmux widens no selector at all:
-  every VS-16 emoji (`❤️` `⚠️` `🖥️` `©️` `1️` `1️⃣`) advances 1 against a claim of 2, as on Apple Terminal, and TUI's
-  model, which assumes the default, sends no `CUF`: each such row shears a cell left. Open: TUI could read the option
-  (`TerminalHost.tmuxOption`) and model it.
+- **With the option off** (`set -s variation-selector-always-wide off`) tmux widens no selector at all: it joins the
+  selector to the cell, which keeps its first scalar's width. The whole battery, on and off, in detached sessions
+  (`data/tmux-3.8-alternate.json`, `-wide-off.json`, the option stamped in each): 46 of 244 rows differ, every one a
+  cluster carrying U+FE0F, and every one 2 on, 1 off. One: `⚠️` `ℹ️` `©️` `1️` `#️` `A️` `1️⃣` `❤️` `🖥️` `🛡️` `🏳️`, and
+  a ZWJ sequence led by one (`❤️‍🔥` `❤️‍🩹` `🏳️‍🌈` `🏳️‍⚧️` `👁️‍🗨️`). Still 2: a wide base (`〰️` `〽️` `中️` `⌚️`
+  `😀️`), the nine text-default modifier bases (`☝️` `✌️` `✍️` `⛹️` `🏋️` `🏌️` `🕴️` `🕵️` `🖐️`, which tmux 3.8 makes
+  two cells **even bare**: the model knows this of the bare `☝` alone, an over-advance it cannot repair; open for the
+  other eight), and a selector before a skin tone (4 either way).
+- **What the client then draws** (`vs16_ascii_card.py` inside tmux, attached from each terminal, alternate
+  screen, before and after `refresh-client`; `data/tmux-3.8-alternate-vs16-ascii-card-<client>-client-wide-<on|off>.json`):
+
+  | Option, client | Raw `⚠️` `1️` `#️` `©️` `1️⃣` | `ECH(2)` + cluster + `CUF(1)` | `A️` raw |
+  |---|---|---|---|
+  | on, Apple Terminal 455.1 | lands, but for `1️⃣`, 1 short each (open) | 1 long each | 1 long each (TUI drops the selector) |
+  | on, Ghostty 1.4.0 | lands | 1 long each | 1 long each (TUI drops the selector) |
+  | off, Apple Terminal 455.1 | glyphs overlap, 1 short each | **lands, glyphs whole**, after a redraw too | lands |
+  | off, Ghostty 1.4.0 | lands on screen, but tmux's grid is 1 short each | 1 long each on screen | lands |
+
+  Ghostty advances these 2 natively, so behind a tmux that advances them 1 its cursor runs ahead of tmux's: whatever
+  is sent, a row holding one is placed differently in Ghostty and in tmux's grid, and a redraw shows it (the raw row's
+  later text moves). tmux's manual calls the widening a feature of some terminals, so the option off suits one without
+  it (Apple Terminal, iTerm2 on the alternate screen); with Ghostty it should stay on. No sequence makes Ghostty and
+  tmux agree there.
+- **Model:** TUI's model assumes the default; reading the option (`TerminalHost.tmuxOption`) and modelling it is the next
+  change.
 - 24-bit SGR survives; underline styles are re-spelled per client (`Smulx`/`Setulc`).
 
 ### Identifying the clients

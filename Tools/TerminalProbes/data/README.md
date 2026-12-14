@@ -27,6 +27,19 @@ conditions. Twenty-four kinds of file live here:
   with tmux's defaults (no variant), with `variation-selector-always-wide off`
   (`-wide-off`), and inside a client attached from Apple Terminal
   (`-apple-client`). The variant is the run's only difference.
+- **`tmux-<version>-alternate<-wide-off>.json`** — tmux's advances for the whole
+  battery (`PROBE_ALT=1 advance_probe.py`, in a detached session) with its
+  `variation-selector-always-wide` on (no variant; tmux's default) and off
+  (`-wide-off`), the option as tmux answered it stamped in
+  `tmux_variation_selector_always_wide` (2026-12-14, 3.8). The `vs16_more_`
+  rows are the ones added for the option: ZWJ sequences carrying the selector,
+  emoji-presentation bases with it, and the text-default modifier bases, bare
+  and with it. Read by `TmuxVariationSelectorOptionTests`.
+- **`tmux-<version>-alternate-vs16-ascii-card-<client>-client-wide-<on|off>.json`**
+  — `vs16_ascii_card.py` run inside tmux, attached from Apple Terminal (`apple`)
+  or Ghostty (`ghostty`), with the option on or off (stamped as above). The DSR
+  columns are tmux's grid; what the client drew is read from the card, before
+  and after `tmux refresh-client` (the survey's "tmux and U+FE0F").
 - **`<terminal>-<version>-alternate-vs16-ascii-card.json`** — ROW-END records
   (`vs16_ascii_card.py`): the DSR column at the end of a row of three copies
   of each cluster between bars, drawn raw, with TUI's `ECH(2)` + `CUF(1)`,
