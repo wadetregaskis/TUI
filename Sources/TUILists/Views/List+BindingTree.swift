@@ -10,7 +10,7 @@
 import TUIFoundation
 
 // The binding twins of the hierarchical initializers in `List.swift`, one for
-// each of them and of the two in `List+RequiredSelection.swift`, as SwiftUI
+// each of them and of the two in `ListRequiredSelection.swift`, as SwiftUI
 // declares eight. Each builds the `OutlineGroup` binding form, so a row's
 // `Binding` writes into the node it draws, wherever in the tree it is.
 
@@ -117,7 +117,7 @@ extension List where Footer == EmptyView {
     }
 
     /// Creates a list of a tree held in a binding, with single selection that
-    /// cannot be emptied — see `List+RequiredSelection.swift`.
+    /// cannot be emptied — see `ListRequiredSelection.swift`.
     ///
     /// - Parameters:
     ///   - data: A binding to the elements at the top of the tree.

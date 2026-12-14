@@ -1,8 +1,15 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
-//  List+RequiredSelection.swift
+//  ListRequiredSelection.swift
 //
 //  SwiftUI's `List(selection: Binding<SelectionValue>)` family: single
 //  selection that cannot be emptied.
+//
+//  Named to sort AFTER `List.swift` (not `List+RequiredSelection.swift`, which sorts before it): the
+//  compiler meets a type's initializers in the order of the files it is given, which SwiftPM sorts, and
+//  Swift 6.2 tries them in that order. Met first, each disfavored form here was solved in full, its
+//  row or content closure included, before the optional form that wins: `List(selection:) { ForEach }`
+//  took 2.17 ms to SwiftUI's 1.33 on 6.2. Met after it, the disfavored form is dropped at once as worse than
+//  the solution in hand. Swift 6.4 sets disfavored forms aside unasked. (TC3-API-COST)
 //
 //  Created by Wade Tregaskis
 //  License: MIT
