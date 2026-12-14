@@ -1,0 +1,24 @@
+mode: shown; app active: true
+lifecycle: ["onAppear", "task"]
+window title: "Subject title"
+toolbar items: ["(a UUID) label \"\" view ToolbarItemHostingView<_ViewList_View>, 83×28, hidden false"]
+preference at the root: ["subject"]
+tooltip at the visible Text: "Visible help"
+tooltip at the subject: "Subject help"
+Command-K: ["shortcut action"]
+mode: hidden; app active: true
+lifecycle: ["onAppear", "task"]
+window title: "Subject title"
+toolbar items: ["(a UUID) label \"\" view ToolbarItemHostingView<_ViewList_View>, 83×28, hidden false"]
+preference at the root: ["subject"]
+tooltip at the visible Text: "Visible help"
+tooltip at the subject: none
+Command-K: ["shortcut action"]
+mode: hiddenFirst; app active: true
+lifecycle: ["onAppear", "task"]
+window title: "Subject title"
+toolbar items: ["(a UUID) label \"\" view ToolbarItemHostingView<_ViewList_View>, 83×28, hidden false"]
+preference at the root: ["subject"]
+tooltip at the visible Text: "Visible help"
+tooltip at the subject: none
+Command-K: ["shortcut action"]
