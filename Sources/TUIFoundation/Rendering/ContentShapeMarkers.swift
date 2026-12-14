@@ -83,8 +83,12 @@ extension HitTestRegion {
     /// alike joined; each piece keeps the region's handler, and records what
     /// was cut away above and before it, so a handler is still handed points
     /// from where the region begins (``clipped(toColumns:rows:)``).
+    ///
+    /// A geometry marker, and a divider's edge mark (``isDividerEdgeMark``),
+    /// are not cut: a content shape says where a view is hit, not what it
+    /// draws, and those say where it is drawn.
     package func cut(to kept: [[Range<Int>]]) -> [Self] {
-        guard !isGeometryMarker else { return [self] }
+        guard !isGeometryMarker, !isDividerEdgeMark else { return [self] }
         var pieces: [Self] = []
         var row = max(0, offsetY)
         let bottom = min(offsetY + height, kept.count)
