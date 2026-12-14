@@ -1,0 +1,71 @@
+app active: true; full keyboard access: false; toolbar items: ["com.apple.SwiftUI.search"]
+at launch: first responder = SwiftUIOutlineListView; query = ""; isPresented = false; isSearching = false; scope = all; scope buttons on screen = 0
+search field clicked: first responder = field editor of AppKitSearchField; query = ""; isPresented = true; isSearching = true; scope = all; scope buttons on screen = 2
+typed abc: first responder = field editor of AppKitSearchField; query = "abc"; isPresented = true; isSearching = true; scope = all; scope buttons on screen = 2
+Tab: first responder = SwiftUIOutlineListView; query = "abc"; isPresented = true; isSearching = true; scope = all; scope buttons on screen = 2
+Tab again: first responder = field editor of AppKitSearchField; query = "abc"; isPresented = true; isSearching = true; scope = all; scope buttons on screen = 2
+Tab a third time: first responder = SwiftUIOutlineListView; query = "abc"; isPresented = true; isSearching = true; scope = all; scope buttons on screen = 2
+Tab a fourth time: first responder = field editor of AppKitSearchField; query = "abc"; isPresented = true; isSearching = true; scope = all; scope buttons on screen = 2
+search field clicked: first responder = field editor of AppKitSearchField; query = "abc"; isPresented = true; isSearching = true; scope = all; scope buttons on screen = 2
+results row 2 clicked: first responder = SwiftUIOutlineListView; query = "abc"; isPresented = true; isSearching = true; scope = all; scope buttons on screen = 2
+search field clicked: first responder = field editor of AppKitSearchField; query = "abc"; isPresented = true; isSearching = true; scope = all; scope buttons on screen = 2
+scope Names made first responder: first responder = scope button Names; query = "abc"; isPresented = true; isSearching = true; scope = all; scope buttons on screen = 2
+search field clicked: first responder = field editor of AppKitSearchField; query = "abc"; isPresented = true; isSearching = true; scope = all; scope buttons on screen = 2
+scope Names clicked: first responder = field editor of AppKitSearchField; query = "abc"; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+search field clicked: first responder = field editor of AppKitSearchField; query = "abc"; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+cancel button clicked: first responder = AppKitWindow; query = ""; isPresented = false; isSearching = false; scope = names; scope buttons on screen = 0
+search field clicked: first responder = field editor of AppKitSearchField; query = ""; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+typed abc: first responder = field editor of AppKitSearchField; query = "abc"; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+field emptied by Select All, Delete: first responder = field editor of AppKitSearchField; query = ""; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+search field clicked, empty: first responder = field editor of AppKitSearchField; query = ""; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+Tab from the empty field: first responder = SwiftUIOutlineListView; query = ""; isPresented = false; isSearching = false; scope = names; scope buttons on screen = 0
+search field clicked, empty: first responder = field editor of AppKitSearchField; query = ""; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+scope Names clicked, query empty: first responder = field editor of AppKitSearchField; query = ""; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+scope Names made first responder, query empty: first responder = AppKitWindow; query = ""; isPresented = false; isSearching = false; scope = names; scope buttons on screen = 0
+search field clicked, empty: first responder = field editor of AppKitSearchField; query = ""; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+results row 3 clicked, query empty: first responder = SwiftUIOutlineListView; query = ""; isPresented = false; isSearching = false; scope = names; scope buttons on screen = 0
+app sets isPresented = true: first responder = field editor of AppKitSearchField; query = ""; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+typed abc: first responder = field editor of AppKitSearchField; query = "abc"; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+app sets isPresented = false: first responder = AppKitWindow; query = "abc"; isPresented = false; isSearching = false; scope = names; scope buttons on screen = 0
+app sets isPresented = true: first responder = field editor of AppKitSearchField; query = "abc"; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+typed abc: first responder = field editor of AppKitSearchField; query = "abc"; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+Tab: first responder = SwiftUIOutlineListView; query = "abc"; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+Escape in the results, query abc: first responder = SwiftUIOutlineListView; query = "abc"; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+search field clicked: first responder = field editor of AppKitSearchField; query = "abc"; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+Escape with text: first responder = AppKitWindow; query = ""; isPresented = false; isSearching = false; scope = names; scope buttons on screen = 0
+app active: true; full keyboard access: true; toolbar items: ["com.apple.SwiftUI.search"]
+at launch: first responder = SwiftUIOutlineListView; query = ""; isPresented = false; isSearching = false; scope = all; scope buttons on screen = 0
+search field clicked: first responder = field editor of AppKitSearchField; query = ""; isPresented = true; isSearching = true; scope = all; scope buttons on screen = 2
+typed abc: first responder = field editor of AppKitSearchField; query = "abc"; isPresented = true; isSearching = true; scope = all; scope buttons on screen = 2
+Tab: first responder = SwiftUIOutlineListView; query = "abc"; isPresented = true; isSearching = true; scope = all; scope buttons on screen = 2
+Tab again: first responder = field editor of AppKitSearchField; query = "abc"; isPresented = true; isSearching = true; scope = all; scope buttons on screen = 2
+Tab a third time: first responder = SwiftUIOutlineListView; query = "abc"; isPresented = true; isSearching = true; scope = all; scope buttons on screen = 2
+Tab a fourth time: first responder = field editor of AppKitSearchField; query = "abc"; isPresented = true; isSearching = true; scope = all; scope buttons on screen = 2
+search field clicked: first responder = field editor of AppKitSearchField; query = "abc"; isPresented = true; isSearching = true; scope = all; scope buttons on screen = 2
+results row 2 clicked: first responder = SwiftUIOutlineListView; query = "abc"; isPresented = true; isSearching = true; scope = all; scope buttons on screen = 2
+search field clicked: first responder = field editor of AppKitSearchField; query = "abc"; isPresented = true; isSearching = true; scope = all; scope buttons on screen = 2
+scope Names made first responder: first responder = scope button Names; query = "abc"; isPresented = true; isSearching = true; scope = all; scope buttons on screen = 2
+search field clicked: first responder = field editor of AppKitSearchField; query = "abc"; isPresented = true; isSearching = true; scope = all; scope buttons on screen = 2
+scope Names clicked: first responder = field editor of AppKitSearchField; query = "abc"; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+search field clicked: first responder = field editor of AppKitSearchField; query = "abc"; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+cancel button clicked: first responder = AppKitWindow; query = ""; isPresented = false; isSearching = false; scope = names; scope buttons on screen = 0
+search field clicked: first responder = field editor of AppKitSearchField; query = ""; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+typed abc: first responder = field editor of AppKitSearchField; query = "abc"; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+field emptied by Select All, Delete: first responder = field editor of AppKitSearchField; query = ""; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+search field clicked, empty: first responder = field editor of AppKitSearchField; query = ""; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+Tab from the empty field: first responder = SwiftUIOutlineListView; query = ""; isPresented = false; isSearching = false; scope = names; scope buttons on screen = 0
+search field clicked, empty: first responder = field editor of AppKitSearchField; query = ""; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+scope Names clicked, query empty: first responder = field editor of AppKitSearchField; query = ""; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+scope Names made first responder, query empty: first responder = AppKitWindow; query = ""; isPresented = false; isSearching = false; scope = names; scope buttons on screen = 0
+search field clicked, empty: first responder = field editor of AppKitSearchField; query = ""; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+results row 3 clicked, query empty: first responder = SwiftUIOutlineListView; query = ""; isPresented = false; isSearching = false; scope = names; scope buttons on screen = 0
+app sets isPresented = true: first responder = field editor of AppKitSearchField; query = ""; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+typed abc: first responder = field editor of AppKitSearchField; query = "abc"; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+app sets isPresented = false: first responder = AppKitWindow; query = "abc"; isPresented = false; isSearching = false; scope = names; scope buttons on screen = 0
+app sets isPresented = true: first responder = field editor of AppKitSearchField; query = "abc"; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+typed abc: first responder = field editor of AppKitSearchField; query = "abc"; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+Tab: first responder = SwiftUIOutlineListView; query = "abc"; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+Escape in the results, query abc: first responder = SwiftUIOutlineListView; query = "abc"; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+search field clicked: first responder = field editor of AppKitSearchField; query = "abc"; isPresented = true; isSearching = true; scope = names; scope buttons on screen = 2
+Escape with text: first responder = AppKitWindow; query = ""; isPresented = false; isSearching = false; scope = names; scope buttons on screen = 0
+measured 2026-12-14 on macOS 15.8.3 (24H241), built with Xcode's Swift 6.2.4; the first run under the Mac's own keyboard setting, the second with full keyboard access forced on in the process.
