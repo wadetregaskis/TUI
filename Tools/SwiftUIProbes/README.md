@@ -2440,3 +2440,37 @@ messages cite that path), and what cites it.
 - **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc`, the macOS 26.2 SDK, 2026-12-13.
 - **Cited by:** `Sources/TUILists/Modifiers/ListRowBackgroundReceiver.swift`,
   `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md` (V14).
+
+### Context menu on a disabled view (Q-A)
+
+- **Asks:** whether a secondary click presents a `.contextMenu` (two buttons and a submenu of one) on a `Text`, a
+  `Button` and a `VStack` that `.disabled(true)` covers, with the menu inside the disabled scope
+  (`.contextMenu { … }.disabled(true)`) and outside it (`.disabled(true).contextMenu { … }`), and in what state its
+  items come up; and whether a disabled view can take the focus SwiftUI's keyboard route to a context menu needs
+  (`ctxdisabled.swift`, `ctxdisabled.out`; owner question Q-A, 2026-12-14). A `@main` program, built alone with
+  `-parse-as-library`. The click is a right press and release sent to the window, as in `Drags and drops on a
+  disabled view (H-35)`; the menu is read when AppKit begins tracking it, and the tracking cancelled.
+- **Answers:** the menu presents in every case. Inside the disabled scope its buttons come up disabled, and a
+  submenu's own row stays enabled, its items disabled; outside it every item is enabled. No disabled view takes the
+  focus, in either order, so no key reaches its menu.
+- **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc`, 2026-12-14.
+- **Cited by:** `Sources/TUIFoundation/Modifiers/ContextMenuModifier.swift`,
+  `Sources/TUIFoundation/Modifiers/MenuPopover.swift`, `Sources/TUIFoundation/Rendering/MenuSubmenus.swift`,
+  `Tests/TUIMenusTests/ContextMenuDisabledTests.swift`,
+  `Tests/TUIListsIntegrationTests/DisabledRowContextMenuTests.swift`.
+
+### What a hidden view keeps (Q-B)
+
+- **Asks:** what a `Button` inside `.hidden()` still does besides presenting a sheet: whether its `.help` tooltip
+  would show under the pointer, whether its `.toolbar` item, `.navigationTitle` and a preference value it writes
+  still reach the window, whether `.onAppear` and `.task` run, and whether its `.keyboardShortcut` fires, with the
+  modifiers inside `.hidden()` and outside it (`hiddeneffects.swift`, `hiddeneffects.out`; owner question Q-B,
+  2026-12-14). A SwiftUI app with one `WindowGroup`, run once per arrangement (`MODE=shown`, `hidden`,
+  `hiddenFirst`). The pointer cannot be synthesised for AppKit's tooltip timer, so the probe asks the hosting view's
+  dynamic tooltip manager the question AppKit asks on a hover.
+- **Answers:** everything is kept but the tooltip: the lifecycle runs, the title, the toolbar item and the preference
+  reach the window, and Command-K fires the hidden button's shortcut. The tooltip at the hidden view is none, in both
+  orders, while the visible `Text` beside it keeps its own.
+- **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc`, 2026-12-14.
+- **Cited by:** `Sources/TUIFoundation/Modifiers/HitTestingModifier.swift`,
+  `Tests/TUIAppTests/HiddenViewHelpTests.swift`.
