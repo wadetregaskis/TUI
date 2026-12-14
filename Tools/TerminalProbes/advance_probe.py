@@ -309,6 +309,24 @@ BATTERY.update({
     "chrome_emoji_error": "\u274C",  # ❌
 })
 
+BATTERY.update({
+    # Added 2026-12-14 (owner question Q-E): VS-16 on an ASCII base, WITHOUT
+    # the keycap mark. Unicode lists 0-9 # * with U+FE0F as emoji variation
+    # sequences, but emoji-test.txt has them only inside a keycap, and
+    # `terminalWidth` claims the lone pair 2 because the base is Emoji=Yes.
+    # A letter has no variation sequence at all, so its selector should be
+    # ignored. The keycap, the VS-15 digit and the copyright sign are the
+    # contrast rows. `--only vs16_ascii_` takes just these.
+    "vs16_ascii_one": "1\uFE0F",
+    "vs16_ascii_zero": "0\uFE0F",
+    "vs16_ascii_hash": "#\uFE0F",
+    "vs16_ascii_star": "*\uFE0F",
+    "vs16_ascii_letter": "A\uFE0F",
+    "vs16_ascii_vs15_one": "1\uFE0E",
+    "vs16_ascii_keycap_one": "1\uFE0F\u20E3",
+    "vs16_ascii_copyright": "\u00A9\uFE0F",  # the text-default Latin-1 emoji
+})
+
 def cursor_col(fd):
     os.write(fd, b"\x1b[6n")
     buf = b""

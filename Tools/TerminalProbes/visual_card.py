@@ -14,7 +14,7 @@ compensates for it. See Documentation/Terminals/Terminal compatibility survey.md
 
 Run INSIDE the terminal under test and look at the X column.
 """
-import sys, time
+import os, sys, time
 
 rows = [
     ("ruler",        "12"),
@@ -56,9 +56,28 @@ rows = [
     ("tag_england",  "\U0001F3F4\U000E0067\U000E0062\U000E0065\U000E006E\U000E0067\U000E007F"),
 ]
 
+rows += [
+    # VS-16 on an ASCII base without the keycap mark (2026-12-14), against the
+    # keycap, the VS-15 digit, a VS-16 letter and the copyright sign. `visual_card.py
+    # vs16_ascii_` draws just these (plus the ruler and the CJK row).
+    ("vs16_ascii_one",        "1\uFE0F"),
+    ("vs16_ascii_hash",       "#\uFE0F"),
+    ("vs16_ascii_star",       "*\uFE0F"),
+    ("vs16_ascii_letter",     "A\uFE0F"),
+    ("vs16_ascii_vs15_one",   "1\uFE0E"),
+    ("vs16_ascii_keycap_one", "1\uFE0F\u20E3"),
+    ("vs16_ascii_copyright",  "\u00A9\uFE0F"),
+    ("vs16_ascii_plain_one",  "1"),
+]
+
+# An optional row-name prefix: just those rows, with the ruler and CJK ones.
+if len(sys.argv) > 1:
+    rows = [row for row in rows if row[0] in ("ruler", "cjk") or row[0].startswith(sys.argv[1])]
+
 print("0123456789012345678901234567890")
 for name, cluster in rows:
     print(f"|{cluster}|{cluster}|{cluster}|X  {name}")
-print("END-OF-CARD (window stays 60s)")
+hold = int(os.environ.get("CARD_HOLD", "60"))
+print(f"END-OF-CARD (window stays {hold}s)")
 sys.stdout.flush()
-time.sleep(60)
+time.sleep(hold)

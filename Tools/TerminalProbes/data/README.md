@@ -3,7 +3,7 @@
 Written by a probe and never by hand. These are the evidence behind the
 tables in `Documentation/Terminals/Terminal compatibility survey.md`. The doc explains what
 the numbers *mean*; these say who measured what, when, and under which
-conditions. Twenty-two kinds of file live here:
+conditions. Twenty-three kinds of file live here:
 
 - **`width-corpus.json`** — the shared cluster corpus: every cluster the
   probes measure and the Swift tests ask about, one id per row, duplicated
@@ -17,7 +17,13 @@ conditions. Twenty-two kinds of file live here:
   last full record, without re-taking the rest. `-chrome-emoji` holds a
   toast's style glyphs (2026-11-08), read by `ChromeGlyphAdvanceTests`;
   `-zerowidth` the zero-width characters a text input holds (ZWSP, BOM, soft
-  hyphen, a lone combining mark; 2026-11-23, H-48), on both screens.
+  hyphen, a lone combining mark; 2026-11-23, H-48), on both screens;
+  `-vs16-ascii` U+FE0F on `1` `0` `#` `*` and `A`, without the keycap mark,
+  with contrast rows (2026-12-14, Q-E), on both screens.
+- **`<terminal>-<version>-alternate-vs16-ascii-card.json`** — ROW-END records
+  (`vs16_ascii_card.py`): the DSR column at the end of a row of three copies
+  of each cluster between bars, drawn raw, with TUI's `ECH(2)` + `CUF(1)`,
+  and followed by an absolute write; the paint is read from the card itself.
 - **`<terminal>-<version>-<screen>-landing.json`** — LANDING records
   (`landing_probe.py` + `landing_analyze.py`): per corpus row, all four
   facts — advance (DSR), landing and ink (pixels), reserve (the wrap test).

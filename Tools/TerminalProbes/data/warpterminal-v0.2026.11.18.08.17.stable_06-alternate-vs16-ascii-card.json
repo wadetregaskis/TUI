@@ -1,0 +1,43 @@
+{
+ "row_end_columns": {
+  "copyright_vs16.raw": 12,
+  "copyright_vs16.stored": 13,
+  "copyright_vs16.treated": 15,
+  "hash_vs16.raw": 12,
+  "hash_vs16.stored": 13,
+  "hash_vs16.treated": 15,
+  "keycap_one.raw": 12,
+  "keycap_one.stored": 13,
+  "keycap_one.treated": 15,
+  "letter_vs16.raw": 9,
+  "letter_vs16.stored": 13,
+  "letter_vs16.treated": 12,
+  "one_vs15.raw": 9,
+  "one_vs15.stored": 13,
+  "one_vs15.treated": 12,
+  "one_vs16.raw": 12,
+  "one_vs16.stored": 13,
+  "one_vs16.treated": 15,
+  "ruler.raw": 12,
+  "ruler.stored": 13,
+  "warning_vs16.raw": 12,
+  "warning_vs16.stored": 13,
+  "warning_vs16.treated": 15
+ },
+ "stamp": {
+  "env": {
+   "COLORTERM": "truecolor",
+   "TERM": "xterm-256color",
+   "TERM_PROGRAM": "WarpTerminal",
+   "TERM_PROGRAM_VERSION": "v0.2026.11.18.08.17.stable_06",
+   "__CFBundleIdentifier": "dev.warp.Warp-Stable"
+  },
+  "machine": "arm64",
+  "measured": "2026-12-14T09:44:36-08:00",
+  "method": "DSR cursor report \u2014 confirm any disagreement with visual_card.py",
+  "mode_2027_grapheme_clustering": null,
+  "os": "macOS 15.8.3",
+  "probe": "vs16_ascii_card.py",
+  "screen": "alternate"
+ }
+}

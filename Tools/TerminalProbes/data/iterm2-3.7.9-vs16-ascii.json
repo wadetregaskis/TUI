@@ -1,0 +1,67 @@
+{
+ "advances": {
+  "ascii_a": {
+   "advance": 1,
+   "cluster": "U+0061"
+  },
+  "cjk": {
+   "advance": 2,
+   "cluster": "U+4E2D"
+  },
+  "vs16_ascii_copyright": {
+   "advance": 2,
+   "cluster": "U+00A9 U+FE0F"
+  },
+  "vs16_ascii_hash": {
+   "advance": 2,
+   "cluster": "U+0023 U+FE0F"
+  },
+  "vs16_ascii_keycap_one": {
+   "advance": 2,
+   "cluster": "U+0031 U+FE0F U+20E3"
+  },
+  "vs16_ascii_letter": {
+   "advance": 1,
+   "cluster": "U+0041 U+FE0F"
+  },
+  "vs16_ascii_one": {
+   "advance": 2,
+   "cluster": "U+0031 U+FE0F"
+  },
+  "vs16_ascii_star": {
+   "advance": 2,
+   "cluster": "U+002A U+FE0F"
+  },
+  "vs16_ascii_vs15_one": {
+   "advance": 1,
+   "cluster": "U+0031 U+FE0E"
+  },
+  "vs16_ascii_zero": {
+   "advance": 2,
+   "cluster": "U+0030 U+FE0F"
+  }
+ },
+ "stamp": {
+  "env": {
+   "COLORFGBG": "0;15",
+   "COLORTERM": "truecolor",
+   "ITERM_PROFILE": "Default",
+   "ITERM_SESSION_ID": "w0t0p0:C1B674C8-478C-4786-961E-74203BBD1818",
+   "LC_TERMINAL": "iTerm2",
+   "LC_TERMINAL_VERSION": "3.7.9",
+   "TERM": "xterm-256color",
+   "TERMINFO_DIRS": "/Applications/iTerm.app/Contents/Resources/terminfo:/usr/share/terminfo",
+   "TERM_PROGRAM": "iTerm.app",
+   "TERM_PROGRAM_VERSION": "3.7.9",
+   "TERM_SESSION_ID": "w0t0p0:C1B674C8-478C-4786-961E-74203BBD1818",
+   "__CFBundleIdentifier": "com.googlecode.iterm2"
+  },
+  "machine": "arm64",
+  "measured": "2026-12-14T09:40:23-08:00",
+  "method": "DSR cursor report \u2014 confirm any disagreement with visual_card.py",
+  "mode_2027_grapheme_clustering": "permanently reset",
+  "os": "macOS 15.8.3",
+  "probe": "advance_probe.py",
+  "screen": "primary"
+ }
+}

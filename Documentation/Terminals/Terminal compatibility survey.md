@@ -543,6 +543,35 @@ U+1F200–1F2FF and emoji, else 1) measured on all 1361 assigned non-emoji scala
   row budgeted at 2; DSR reports the reserved width. Fixed by software decomposition ([Apple Terminal](#apple-terminalapp)).
 - Warp composes tag-sequence flags but advances 3 against a claim of 2 (`flag_scotland`): uncorrectable.
 
+### VS-16 on a keycap base, without the keycap: 1️ #️ *️
+
+`1` U+FE0F (likewise `0`–`9`, `#`, `*`) is a valid emoji presentation sequence (emoji-variation-sequences.txt 18.0), but
+not RGI: no Basic_Emoji row and no emoji-test.txt row, so no qualification status; the base is Emoji=Yes only as a
+keycap base (Emoji_Component, E0.0). `A` U+FE0F is no variation sequence at all. Claim: `1️` `#️` `*️` 2 (the base is
+`isEmoji`, so `terminalWidth`'s VS-16 rule), `A️` 1, `1︎` 1. `advance_probe.py --only vs16_ascii_` (both screens) and
+`vs16_ascii_card.py` (three copies between bars, DSR at the row's end, and TUI's `ECH(2)` + cluster + `CUF(1)`), all
+2026-12-14 (`data/*-vs16-ascii*.json`):
+
+| Alternate screen | Apple Terminal 455.1 | iTerm2 3.7.9 | Ghostty 1.4.0 (2027 set) | Warp v0.2026.11.18 | tmux 3.8 |
+|---|---|---|---|---|---|
+| `1️` `0️` `#️` `*️` | paints 2, **1** | paints 2, **1** | 2 | 2 | 2 |
+| `©️` (contrast) | paints 2, **1** | paints 2, **1** | 2 | 2 | 2 |
+| `1️⃣` | 2 | **1** | 2 | 2 | 2 |
+| `A️` | 1 | 1 | 1 | 1 | **2** |
+| `1︎` | 1 | 1 | 1 | 1 | 1 |
+
+- **The digit pair is the VS-16 pictograph class** on every host: the same numbers as ⚠️ ©️ in the same run, alone
+  and at a row's end (the card's three copies end at exactly three times the lone advance), so
+  `isVS16UnderAdvancer` already covers it. Apple Terminal and iTerm2 draw a dark digit two cells wide; a raw row's
+  follower lands one cell in, under the ink, and TUI's `ECH(2)` + `CUF(1)` row lands its `X` on the ruler's column.
+  Warp draws a pale emoji-font digit in the left cell. Ghostty's ink is unread (a second Ghostty instance's window
+  could not be captured).
+- **Primary screen:** iTerm2 advances the digit pair, `©️` and `1️⃣` 2; Warp advances them 1. Apple Terminal and Ghostty
+  as above.
+- **Warp's keycap** advances 2 on the alternate screen, confirming the v0.2026.09.30 move noted in [Warp](#warp).
+- **tmux 3.8 widens any base + U+FE0F to 2**, `A️` included, against a claim of 1: an over-advance the tmux model does
+  not know (`tmuxCursorAdvance` answers the claim). Open; the cluster is rare.
+
 ### Zero-width characters a text input holds
 
 `advance_probe.py --only zerowidth_`, 2026-11-23, both screens identical
