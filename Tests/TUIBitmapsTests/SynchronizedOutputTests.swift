@@ -76,7 +76,7 @@ struct SynchronizedOutputTests {
 
         output.clear()
         frame(on: terminal, transmissions: graphics, rows: [])
-        #expect(output.writes == [graphics])
+        #expect(output.writes == [graphics] as [String])
         #expect(terminal.lastFrameData == Array(graphics.utf8))
     }
 
@@ -85,7 +85,7 @@ struct SynchronizedOutputTests {
         let (terminal, output) = ScriptedTerminalOutput.terminal(
             environment: ["TUI_SYNCHRONIZED_OUTPUT": "0"])
         frame(on: terminal, rows: [1, 2, 3])
-        #expect(output.writes == ["\u{1B}[1;1Hx\u{1B}[2;1Hx\u{1B}[3;1Hx"])
+        #expect(output.writes == ["\u{1B}[1;1Hx\u{1B}[2;1Hx\u{1B}[3;1Hx"] as [String])
         #expect(!terminal.signalDebt.contains(Self.end))
         #expect(Terminal.synchronizedOutputAllowed(environment: [:]))
         #expect(Terminal.synchronizedOutputAllowed(environment: ["TUI_SYNCHRONIZED_OUTPUT": "1"]))
@@ -100,7 +100,7 @@ struct SynchronizedOutputTests {
         #expect(!Terminal.synchronizedOutputAllowed(environment: ["TMUX": tmux, "TUI_SYNCHRONIZED_OUTPUT": "0"]))
         let (terminal, output) = ScriptedTerminalOutput.terminal(environment: ["TMUX": tmux])
         frame(on: terminal, rows: [1, 2, 3])
-        #expect(output.writes == ["\u{1B}[1;1Hx\u{1B}[2;1Hx\u{1B}[3;1Hx"])
+        #expect(output.writes == ["\u{1B}[1;1Hx\u{1B}[2;1Hx\u{1B}[3;1Hx"] as [String])
     }
 
     @Test("The end marker is the first thing the teardown sends, and leads the debt a fatal signal pays")

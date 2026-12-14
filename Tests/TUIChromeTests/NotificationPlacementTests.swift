@@ -92,7 +92,7 @@ struct NotificationPlacementTests {
         service.post("Before")
         service.defaultPlacement = .bottomLeading
         service.post("After")
-        #expect(service.activeEntries().map(\.placement) == [.topTrailing, .bottomLeading])
+        #expect(service.activeEntries().map(\.placement) == [.topTrailing, .bottomLeading] as [NotificationPlacement])
         let lines = screen(service, clock: clock)
         #expect(try #require(position(of: "After", in: lines)).column < Self.width / 2)
     }
@@ -104,7 +104,7 @@ struct NotificationPlacementTests {
         service.post("Goes", placement: .bottom)
         service.dismissAll(at: .bottom)
         clock.nanos.withLock { $0 += 2_000_000_000 }
-        #expect(service.activeEntries().map(\.message) == ["Stays"])
+        #expect(service.activeEntries().map(\.message) == ["Stays"] as [String])
     }
 
     @Test("A stack taller than the area keeps the oldest toasts that fit, and drops none it shows by half")

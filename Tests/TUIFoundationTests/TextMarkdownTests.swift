@@ -113,7 +113,7 @@ struct TextMarkdownTests {
         ])
         let text = Text("test.markdown.translated")
         #expect(text.content == "localised text")
-        #expect(runs(text) == ["localised|i", " text"])
+        #expect(runs(text) == ["localised|i", " text"] as [String])
     }
 
     // MARK: - Arguments
@@ -231,11 +231,11 @@ struct TextMarkdownTests {
         LocalizationService.shared.register(translations: [
             "en": ["test.markdown.kept": "*first* text"]
         ])
-        #expect(runs(Text("test.markdown.kept")) == ["first|i", " text"])
+        #expect(runs(Text("test.markdown.kept")) == ["first|i", " text"] as [String])
         LocalizationService.shared.register(translations: [
             "en": ["test.markdown.kept": "**second** text"]
         ])
-        #expect(runs(Text("test.markdown.kept")) == ["second|b", " text"])
+        #expect(runs(Text("test.markdown.kept")) == ["second|b", " text"] as [String])
     }
 
     @Test("A key with no live values fills the kept merge exactly as span by span")

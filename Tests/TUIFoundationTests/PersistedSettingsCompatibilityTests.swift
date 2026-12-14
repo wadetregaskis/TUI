@@ -54,7 +54,7 @@ struct PersistedSettingsCompatibilityTests {
             let ledger: [String: SceneStorageSessions.Record]? =
                 store.sceneStateStore.value(forKey: SceneStorageSessions.ledgerKey)
             #expect(
-                ledger == [Fixtures.session: .init(lastWritten: 1_762_790_400, keys: [Fixtures.sessionPageKey])])
+                ledger == [Fixtures.session: .init(lastWritten: 1_762_790_400, keys: [Fixtures.sessionPageKey])] as [String: SceneStorageSessions.Record])
         }
     }
 

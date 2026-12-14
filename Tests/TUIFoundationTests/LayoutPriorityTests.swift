@@ -198,7 +198,7 @@ struct LayoutPriorityTests {
             Text(threeLines).layoutPriority(1)
             Text(otherThree)
         }
-        #expect(Array(first.prefix(3)) == ["one", "two", "three"], "\(first)")
+        #expect(Array(first.prefix(3)) == ["one", "two", "three"] as [String], "\(first)")
         #expect(first.count == 4 && first[3].hasPrefix("four"), "\(first)")
     }
 

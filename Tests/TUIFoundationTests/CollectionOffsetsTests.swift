@@ -26,7 +26,7 @@ struct CollectionOffsetsTests {
     func removeMultiple() {
         var items = [0, 1, 2, 3, 4, 5]
         items.remove(atOffsets: IndexSet([0, 2, 5]))
-        #expect(items == [1, 3, 4])
+        #expect(items == [1, 3, 4] as [Int])
     }
 
     @Test("An empty offset set leaves the collection unchanged")
@@ -40,7 +40,7 @@ struct CollectionOffsetsTests {
     func removeOutOfRange() {
         var items = [1, 2, 3]
         items.remove(atOffsets: IndexSet([1, 99]))
-        #expect(items == [1, 3])
+        #expect(items == [1, 3] as [Int])
     }
 
     // MARK: - move(fromOffsets:toOffset:)
@@ -57,7 +57,7 @@ struct CollectionOffsetsTests {
     func moveToEnd() {
         var items = ["a", "b", "c"]
         items.move(fromOffsets: IndexSet(integer: 0), toOffset: 3)
-        #expect(items == ["b", "c", "a"])
+        #expect(items == ["b", "c", "a"] as [String])
     }
 
     @Test("Moves one element upward")
@@ -72,7 +72,7 @@ struct CollectionOffsetsTests {
         var items = [0, 1, 2, 3, 4]
         // Move offsets {1,2} to before offset 4.
         items.move(fromOffsets: IndexSet([1, 2]), toOffset: 4)
-        #expect(items == [0, 3, 1, 2, 4])
+        #expect(items == [0, 3, 1, 2, 4] as [Int])
     }
 
     @Test("Moves non-contiguous offsets, collapsing them together in order")
@@ -96,7 +96,7 @@ struct CollectionOffsetsTests {
     func moveEmpty() {
         var items = [1, 2, 3]
         items.move(fromOffsets: IndexSet(), toOffset: 0)
-        #expect(items == [1, 2, 3])
+        #expect(items == [1, 2, 3] as [Int])
     }
 
     @Test("An over-range destination clamps to the end instead of trapping")
@@ -116,10 +116,10 @@ struct CollectionOffsetsTests {
         buffer.withUnsafeMutableBufferPointer { pointer in
             unsafe pointer.move(fromOffsets: IndexSet(integer: 0), toOffset: 4)
         }
-        #expect(buffer == [20, 30, 40, 10])
+        #expect(buffer == [20, 30, 40, 10] as [Int])
 
         var slice = [1, 2, 3, 4, 5][1...3]
         slice.move(fromOffsets: IndexSet(integer: 2), toOffset: 0)
-        #expect(Array(slice) == [4, 2, 3])
+        #expect(Array(slice) == [4, 2, 3] as [Int])
     }
 }

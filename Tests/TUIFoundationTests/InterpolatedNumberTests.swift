@@ -140,15 +140,15 @@ struct InterpolatedNumberTests {
     func builtThroughTheSharedService() {
         let key: LocalizedStringKey = "v \(1_234_567)"
         let shared = LocalizationService.shared
-        #expect(key.arguments == [InterpolatedNumber(1_234_567).formatted(in: shared.currentLocale)])
-        #expect(key.numberArguments == [0: .signed(1_234_567)])
+        #expect(key.arguments == [InterpolatedNumber(1_234_567).formatted(in: shared.currentLocale)] as [String])
+        #expect(key.numberArguments == [0: .signed(1_234_567)] as [Int: InterpolatedNumber])
     }
 
     @Test("A number keeps its place among the other values")
     func place() {
         let key: LocalizedStringKey = "\("a") \(1_000) \("b") \(2.5)"
-        #expect(key.numberArguments == [1: .signed(1_000), 3: InterpolatedNumber(2.5)])
-        #expect(key.formattingNumbers(in: Self.german).arguments == ["a", "1.000", "b", "2,5"])
+        #expect(key.numberArguments == [1: .signed(1_000), 3: InterpolatedNumber(2.5)] as [Int: InterpolatedNumber])
+        #expect(key.formattingNumbers(in: Self.german).arguments == ["a", "1.000", "b", "2,5"] as [String])
     }
 
     // MARK: - A specifier
@@ -213,9 +213,9 @@ struct InterpolatedNumberTests {
     @Test("A specifier's number keeps its place and is written afresh in another locale")
     func specifierPlace() {
         let key: LocalizedStringKey = "\("a") \(2.5, specifier: "%.2f") \(1_000) \(7, specifier: "%03d")"
-        #expect(key.numberArguments.keys.sorted() == [1, 2, 3])
-        #expect(key.formattingNumbers(in: Self.german).arguments == ["a", "2,50", "1.000", "007"])
-        #expect(key.formattingNumbers(in: Self.english).arguments == ["a", "2.50", "1,000", "007"])
+        #expect(key.numberArguments.keys.sorted() == [1, 2, 3] as [Int])
+        #expect(key.formattingNumbers(in: Self.german).arguments == ["a", "2,50", "1.000", "007"] as [String])
+        #expect(key.formattingNumbers(in: Self.english).arguments == ["a", "2.50", "1,000", "007"] as [String])
     }
 
     @Test("A specifier's number is written once while unchanged, and again when the locale moves")
@@ -233,8 +233,8 @@ struct InterpolatedNumberTests {
     func specifierBuiltThroughTheSharedService() {
         let key: LocalizedStringKey = "v \(234.5, specifier: "%.2f")"
         let locale = LocalizationService.shared.currentLocale
-        #expect(key.arguments == [InterpolatedNumber(234.5, specifier: "%.2f").formatted(in: locale)])
-        #expect(key.numberArguments == [0: InterpolatedNumber(234.5, specifier: "%.2f")])
+        #expect(key.arguments == [InterpolatedNumber(234.5, specifier: "%.2f").formatted(in: locale)] as [String])
+        #expect(key.numberArguments == [0: InterpolatedNumber(234.5, specifier: "%.2f")] as [Int: InterpolatedNumber])
     }
 }
 
@@ -314,7 +314,7 @@ struct InterpolatedNumberTextTests {
             Text("\(234.5, specifier: "%.2f")").environment(\.locale, Locale(identifier: "fr_FR"))
         }
         let lines = drawn(view).split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
-        #expect(lines == ["234,50", "234.50", "234,50"], "\(lines)")
+        #expect(lines == ["234,50", "234.50", "234,50"] as [String], "\(lines)")
     }
 
     @Test("A translation keyed with the specifier is found and its number follows \\.locale")

@@ -24,8 +24,8 @@ struct DerivedImagesResamplingTests {
         let clear: [UInt8] = [0, 255, 0, 0]
         // Three to two: the second covers half of the red and all of the clear.
         let out = DerivedImages.downsampled((red + red + clear, .rgba, 3, 1), to: (2, 1))
-        #expect(Array(out[0..<4]) == [255, 0, 0, 255], "\(out)")
-        #expect(Array(out[4..<8]) == [255, 0, 0, 85], "\(out)")
+        #expect(Array(out[0..<4]) == [255, 0, 0, 255] as [UInt8], "\(out)")
+        #expect(Array(out[4..<8]) == [255, 0, 0, 85] as [UInt8], "\(out)")
     }
 
     /// A ratio that is not whole shares the pixel on the boundary between the

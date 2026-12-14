@@ -116,8 +116,8 @@ struct GlassEffectTests {
         }
         #expect(rim(.rounded) == ["╭────╮", "│Flag│", "╰────╯"])
         // A light style takes the shape's corners: a capsule is rounded.
-        #expect(rim(.line) == ["╭────╮", "│Flag│", "╰────╯"])
-        #expect(rim(.heavy) == ["┏━━━━┓", "┃Flag┃", "┗━━━━┛"])
+        #expect(rim(.line) == ["╭────╮", "│Flag│", "╰────╯"] as [String])
+        #expect(rim(.heavy) == ["┏━━━━┓", "┃Flag┃", "┗━━━━┛"] as [String])
         #expect(rim(.doubleLine) == ["╔════╗", "║Flag║", "╚════╝"])
         // No rim: the surface alone, its rounded corners quadrants of it.
         let blank = rim(.blank)
@@ -131,20 +131,20 @@ struct GlassEffectTests {
     @Test("A square glass takes square corners in light lines")
     func squareCorners() {
         let lines = screen(Text("Flag").padding().glassEffect(in: Rectangle()), width: 6, height: 3).map(\.stripped)
-        #expect(lines == ["┌────┐", "│Flag│", "└────┘"])
+        #expect(lines == ["┌────┐", "│Flag│", "└────┘"] as [String])
     }
 
     @Test("One row of glass is rimmed by its ends")
     func oneRow() {
         let capsule = screen(Text("Flag").padding(.horizontal).glassEffect(), width: 6, height: 1)
-        #expect(capsule.map(\.stripped) == ["(Flag)"])
+        #expect(capsule.map(\.stripped) == ["(Flag)"] as [String])
         let square = screen(Text("Flag").padding(.horizontal).glassEffect(in: Rectangle()), width: 6, height: 1)
-        #expect(square.map(\.stripped) == ["[Flag]"])
+        #expect(square.map(\.stripped) == ["[Flag]"] as [String])
     }
 
     @Test("The rim is behind the content: where the view draws a glyph, the glyph is the view's")
     func rimIsBehind() {
-        #expect(screen(Text("Flag").glassEffect(), width: 4, height: 1).map(\.stripped) == ["Flag"])
+        #expect(screen(Text("Flag").glassEffect(), width: 4, height: 1).map(\.stripped) == ["Flag"] as [String])
     }
 
     @Test("Under a solid appearance the rim is a band of its colour round the surface")
@@ -227,7 +227,7 @@ struct GlassEffectTests {
         let lines = ColorDepth.withCurrent(.noColor) {
             renderToScreen(Text("Flag").padding().glassEffect(), context: context(width: 6, height: 3)).lines
         }
-        #expect(lines.map(\.stripped) == ["╭────╮", "│Flag│", "╰────╯"])
+        #expect(lines.map(\.stripped) == ["╭────╮", "│Flag│", "╰────╯"] as [String])
         #expect(lines.allSatisfy { !$0.contains("\u{1B}[4") && !$0.contains("\u{1B}[3") && !$0.contains(";2;") })
     }
 
@@ -259,7 +259,7 @@ struct GlassEffectTests {
                     Text("Flag").padding().glassEffect(.regular.tint(.palette.accent)),
                     context: renderContext
                 ).lines
-                #expect(accented.map(\.stripped) == ["╭────╮", "│Flag│", "╰────╯"])
+                #expect(accented.map(\.stripped) == ["╭────╮", "│Flag│", "╰────╯"] as [String])
             }
         }
     }
@@ -332,7 +332,7 @@ struct GlassEffectTests {
             // The top row: A's part, then B's.
             [1, 4].map { paintedCells(buffer.lines[0])[$0].ink }
         }
-        #expect(frame().lines.map(\.stripped) == ["╭────╮", "│A  B│", "╰────╯"])
+        #expect(frame().lines.map(\.stripped) == ["╭────╮", "│A  B│", "╰────╯"] as [String])
         #expect(rim(frame()) == [resting, resting])
         _ = dispatcher.dispatch(MouseEvent(button: .none, phase: .moved, x: 1, y: 1))
         #expect(rim(frame()) == [lifted, lifted], "over A: B's part lifts with it")

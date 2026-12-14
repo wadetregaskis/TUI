@@ -232,7 +232,7 @@ struct TypeWalkTests {
             fields == [
                 "count:Int:struct", "action:…:function", "payload:…:existential", "shared:…:class",
                 "maybe:…:optional", "pair:…:tuple", "carrier:…:enum",
-            ])
+            ] as [String])
     }
 
     @Test("The runtime lists a class's fields only with the class option, whose raw value is the stdlib's, 1")

@@ -94,7 +94,7 @@ struct ShadowFieldTests {
         let sharp = try #require(ShadowField.inner(footprint: footprint, style: .inner(radius: 0), peak: 100))
         #expect(sharp.isEmpty, "a sharp inner shadow with no offset falls on nothing")
         let offset = try #require(ShadowField.inner(footprint: footprint, style: .inner(radius: 0, x: 1, y: 1), peak: 100))
-        #expect(offset.alphas == [100, 100, 100, 100, 0, 0, 100, 0, 0])
+        #expect(offset.alphas == [100, 100, 100, 100, 0, 0, 100, 0, 0] as [UInt8])
     }
 
     /// A shadow costs the square of its radius at every render and every frame.
@@ -116,7 +116,7 @@ struct ShadowFieldTests {
         let far = try #require(ShadowField.drop(footprint: footprint, style: .drop(radius: 0, x: .min, y: .max), peak: 84))
         #expect(far.originX == -ShadowField.offsetLimit && far.originY == ShadowField.offsetLimit)
         let inner = try #require(ShadowField.inner(footprint: footprint, style: .inner(radius: .max, x: .max), peak: 84))
-        #expect(inner.alphas == [84])
+        #expect(inner.alphas == [84] as [UInt8])
     }
 
     @Test("ShadowStyle's defaults are SwiftUI's: black at a third for a drop, a little over half inside")

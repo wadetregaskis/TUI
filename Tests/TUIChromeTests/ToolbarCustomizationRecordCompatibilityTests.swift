@@ -41,7 +41,7 @@ struct ToolbarCustomizationRecordCompatibilityTests {
         try Fixtures.withStore("settings-newer.json") { store, _ in
             let record = Record.load("editor", from: store)
             #expect(record.order == ["bold", "share", "italic", "print"])
-            #expect(record.shown == ["italic": false, "share": true])
+            #expect(record.shown == ["italic": false, "share": true] as [String: Bool])
         }
     }
 

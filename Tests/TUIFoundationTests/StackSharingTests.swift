@@ -74,7 +74,7 @@ struct StackSharingTests {
         // frame used to split the row with it.
         let widths = distributeLinearSpace(
             naturalSizes: [2, 0], isFlexible: [true, true], available: 20, isSpacer: { $0 == 1 })
-        #expect(widths == [20, 0])
+        #expect(widths == [20, 0] as [Int])
     }
 
     @Test("A frame of a fixed width keeps it, as SwiftUI's rigid frame does")
@@ -97,11 +97,11 @@ struct StackSharingTests {
         // would overflow its frame; TUI's keeps the first whole and cuts the
         // second, never going blank.
         let widths = distributeLinearSpace(naturalSizes: [3, 3], isFlexible: [false, false], available: 4)
-        #expect(widths == [3, 1])
+        #expect(widths == [3, 1] as [Int])
         // Where they can shrink, they share.
         let shared = distributeLinearSpace(
             naturalSizes: [3, 3], isFlexible: [false, false], available: 4, minimumSize: { _ in 1 })
-        #expect(shared == [2, 2])
+        #expect(shared == [2, 2] as [Int])
     }
 
     @Test("A column shares its height as a row shares its width (SwiftUI: a stack shares either axis)")
@@ -176,7 +176,7 @@ struct StackSharingTests {
         let widths = distributeLinearSpace(
             naturalSizes: [10, 10], isFlexible: [false, false], available: 12,
             minimumSize: { _ in 0 }, sizeAt: { index, offer in index == 0 ? 2 : offer })
-        #expect(widths == [2, 10])
+        #expect(widths == [2, 10] as [Int])
     }
 
     @Test("A spacer left nothing keeps no gap: a bar's item as wide as the bar is drawn whole")
@@ -186,6 +186,6 @@ struct StackSharingTests {
         let widths = distributeLinearSpace(
             naturalSizes: [0, 26], isFlexible: [true, false], available: 26, spacing: 1,
             isSpacer: { $0 == 0 }, minimumSize: { _ in 0 })
-        #expect(widths == [0, 26])
+        #expect(widths == [0, 26] as [Int])
     }
 }

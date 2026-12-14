@@ -106,8 +106,8 @@ struct ScopedTransactionTests {
             Wrapped(seen: seen).transaction(
                 { $0.animation = .linear(duration: 2) }, body: { $0.modifier(Probe(seen: seen)) }),
             atMillis: 0)
-        #expect(seen.modifier == [.linear(duration: 2)])
-        #expect(seen.content == [.easeIn(duration: 1)])
+        #expect(seen.modifier == [.linear(duration: 2)] as [Animation?])
+        #expect(seen.content == [.easeIn(duration: 1)] as [Animation?])
     }
 
     @Test("The wrapped view is drawn where it would be with the modifiers written on it")
@@ -191,6 +191,6 @@ struct ScopedTransactionTests {
             Wrapped(seen: seen).modifier(Probing(seen: seen).transaction { $0.animation = nil }),
             atMillis: 0)
         #expect(seen.modifier == [nil])
-        #expect(seen.content == [.easeIn(duration: 1)])
+        #expect(seen.content == [.easeIn(duration: 1)] as [Animation?])
     }
 }

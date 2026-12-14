@@ -82,7 +82,7 @@ struct NegativeColumnSpacingTests {
         #expect(columnSize.height == 1, "\"b\" over \"a\": one row")
         #expect(rowSize.width == 2, "\"cd\" over \"ab\": two columns")
         let outer = renderToBuffer(VStack(spacing: 0) { column; Text("z") }, context: context())
-        #expect(outer.lines.map(\.stripped) == ["b", "z"], "\(outer.lines.map(\.stripped))")
+        #expect(outer.lines.map(\.stripped) == ["b", "z"] as [String], "\(outer.lines.map(\.stripped))")
         #expect(renderToBuffer(row, context: context()).lines.map(\.stripped) == ["cd"])
     }
 

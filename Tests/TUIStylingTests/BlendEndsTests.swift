@@ -267,7 +267,7 @@ struct BlendEndsTests {
                 let ramp = Gradient(colors: [black, Self.paper], colorSpace: space)
                 #expect(ramp.color(at: 0.5) == black, "\(space)")
                 #expect(ramp.color(at: 0.75) == Self.paper, "\(space)")
-                #expect(ramp.sampled(count: 5) == [black, black, black, Self.paper, Self.paper], "\(space)")
+                #expect(ramp.sampled(count: 5) == [black, black, black, Self.paper, Self.paper] as [Color], "\(space)")
             }
         }
     }

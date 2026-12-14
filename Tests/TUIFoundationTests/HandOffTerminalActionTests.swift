@@ -83,7 +83,7 @@ struct HandOffTerminalActionTests {
         #expect(log.lines == ["out", "outer", "inner", "back"])
         // And the next call hands the terminal over again.
         action { log.lines.append("again") }
-        #expect(log.lines.suffix(3) == ["out", "again", "back"])
+        #expect(log.lines.suffix(3) == ["out", "again", "back"] as ArraySlice<String>)
     }
 
     @Test("A handler that never runs the closure still has it run, once")

@@ -58,10 +58,10 @@ struct TextParagraphAlignmentTests {
         // Held per side (never accepting both): a Mac before macOS 26 has only
         // TUI's spelling; macOS 26, Linux and Windows have both.
         if #available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *) {
-            #expect(ParagraphAlignmentSpelling.available == [.alignment, .paragraphAlignment])
-            #expect(AttributedString.TextAlignment.allCases == [.left, .center, .right])
+            #expect(ParagraphAlignmentSpelling.available == [.alignment, .paragraphAlignment] as [ParagraphAlignmentSpelling])
+            #expect(AttributedString.TextAlignment.allCases == [.left, .center, .right] as [AttributedString.TextAlignment])
         } else {
-            #expect(ParagraphAlignmentSpelling.available == [.paragraphAlignment])
+            #expect(ParagraphAlignmentSpelling.available == [.paragraphAlignment] as [ParagraphAlignmentSpelling])
         }
     }
 

@@ -42,14 +42,14 @@ struct SystemStatusBarItemFactoryTests {
         // `StatusBarItem` is not Equatable, so this compares the two fields
         // that define an entry's place in the bar.
         #expect(SystemStatusBarItem.all.map(\.shortcut) == [Shortcut.quit, "a", "t"])
-        #expect(SystemStatusBarItem.all.map(\.order) == [.quit, .appearance, .theme])
+        #expect(SystemStatusBarItem.all.map(\.order) == [.quit, .appearance, .theme] as [StatusBarItemOrder])
     }
 
     @Test("Quit alone is the whole result when nothing else is bound")
     func quitIsAlwaysPresent() {
         let items = SystemStatusBarItem.items()
         #expect(items.map(\.shortcut) == [Shortcut.quit])
-        #expect(items.map(\.order) == [.quit])
+        #expect(items.map(\.order) == [.quit] as [StatusBarItemOrder])
         // And it has no action: `nil` really means "no action", not "the
         // default one". Quitting is dispatched against
         // `StatusBarState.quitShortcut`, never through this.
@@ -59,10 +59,10 @@ struct SystemStatusBarItemFactoryTests {
     @Test("Appearance and theme appear only when given an action")
     func optionalItemsAreConditional() {
         #expect(SystemStatusBarItem.items(onAppearance: {}).map(\.shortcut) == [Shortcut.quit, "a"])
-        #expect(SystemStatusBarItem.items(onTheme: {}).map(\.shortcut) == [Shortcut.quit, "t"])
+        #expect(SystemStatusBarItem.items(onTheme: {}).map(\.shortcut) == [Shortcut.quit, "t"] as [String])
         let all = SystemStatusBarItem.items(onQuit: {}, onAppearance: {}, onTheme: {})
         #expect(all.map(\.shortcut) == [Shortcut.quit, "a", "t"])
-        #expect(all.map(\.order) == [.quit, .appearance, .theme])
+        #expect(all.map(\.order) == [.quit, .appearance, .theme] as [StatusBarItemOrder])
         #expect(all.filter(\.hasAction).count == 3)
     }
 

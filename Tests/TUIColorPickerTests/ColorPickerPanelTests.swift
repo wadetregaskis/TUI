@@ -21,7 +21,7 @@ struct ColorPickerPanelChannelTests {
 
     @Test("Each mode exposes the right channels with correct bounds")
     func modeChannels() {
-        #expect(Panel.Mode.rgb.channels.map(\.label) == ["R", "G", "B"])
+        #expect(Panel.Mode.rgb.channels.map(\.label) == ["R", "G", "B"] as [String])
         #expect(Panel.Mode.hsl.channels.map(\.label) == ["H", "S", "L"])
         #expect(Panel.Mode.hsb.channels.map(\.label) == ["H", "S", "B"])
         #expect(Panel.Mode.cmyk.channels.map(\.label) == ["C", "M", "Y", "K"])

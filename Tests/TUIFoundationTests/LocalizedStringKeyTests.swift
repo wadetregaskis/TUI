@@ -114,7 +114,7 @@ struct LocalizedStringKeyTests {
         // translator writes the sentence once.
         let key: LocalizedStringKey = "Moved \(3) rows to \("Backlog")"
         #expect(key.key == "Moved %@ rows to %@")
-        #expect(key.arguments == ["3", "Backlog"])
+        #expect(key.arguments == ["3", "Backlog"] as [String])
     }
 
     @Test("An untranslated interpolation reads as it was written")
@@ -388,7 +388,7 @@ struct LocalizedStringKeyTests {
                 String(describing: name), String(describing: empty), InterpolatedNumber(count).formatted(in: locale),
                 InterpolatedNumber(negative).formatted(in: locale), String(describing: optional),
                 String(describing: boxed), String(describing: boxedNumber),
-            ])
+            ] as [String])
         #expect(key.arguments[0] == "Ada")
         #expect(key.arguments[3] == InterpolatedNumber.signed(.min).formatted(in: locale))
         #expect(key.arguments[4] == "Optional(\"Ada\")")
@@ -403,7 +403,7 @@ struct LocalizedStringKeyTests {
         percent.locale = Locale(identifier: "en_US")
         let key: LocalizedStringKey =
             "\(word) \(2.5) \(Float(0.25)) \(UInt8(7)) \(url) \(NSNumber(value: 0.5), formatter: percent)"
-        #expect(key.arguments == ["yz", "2.5", "0.25", "7", "https://example.com/a", "50%"])
+        #expect(key.arguments == ["yz", "2.5", "0.25", "7", "https://example.com/a", "50%"] as [String])
         #expect(key.swiftUIKey == "%@ %lf %f %u %@ %@")
     }
 
@@ -412,7 +412,7 @@ struct LocalizedStringKeyTests {
         var underlined = AttributedString("Ada")
         underlined.underlineStyle = Text.LineStyle(pattern: .dash)
         let key: LocalizedStringKey = "Hello, \(underlined) and \(AttributedString("Bo"))"
-        #expect(key.arguments == ["Ada", "Bo"])
+        #expect(key.arguments == ["Ada", "Bo"] as [String])
         #expect(key.styledArguments[0]?.runs.first?.style.underline != nil)
         // A plain one says nothing about its looks, so it is words only.
         #expect(key.styledArguments[1] == nil)
@@ -434,7 +434,7 @@ struct LocalizedStringKeyTests {
         let count: Int32 = 255
         let key: LocalizedStringKey = "Total \(price, specifier: "%.2f") in \(count, specifier: "%x") parts"
         let english = Locale(identifier: "en_US")
-        #expect(key.formattingNumbers(in: english).arguments == ["3.14", "ff"])
+        #expect(key.formattingNumbers(in: english).arguments == ["3.14", "ff"] as [String])
         #expect(key.key == "Total %@ in %@ parts")
         #expect(key.swiftUIKey == "Total %.2f in %x parts")
         #expect(key.numberArguments.count == 2, "the values are kept, to be written in \\.locale")

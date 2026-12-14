@@ -51,14 +51,14 @@ struct DisabledAlertAndDialogDragTests {
         disabledAbove.environment.isEnabled = false
 
         let one = alertActions(from: Button("Only", role: .cancel) {}, in: disabledAbove)
-        #expect(one.map(\.isDisabled) == [true])
+        #expect(one.map(\.isDisabled) == [true] as [Bool])
 
         let several = alertActions(
             from: Group {
                 Button("Keep") {}
                 Button("Cancel", role: .cancel) {}
             }, in: disabledAbove)
-        #expect(several.map(\.isDisabled) == [true, true])
+        #expect(several.map(\.isDisabled) == [true, true] as [Bool])
     }
 
     @Test("Disabled DialogDrag ignores pointer drag/resize hit regions")

@@ -110,7 +110,7 @@ struct TmuxThemeChangeHookTests {
         #expect(
             TerminalHost.tmuxThemeChangeHooks.sorted() == [
                 "client-dark-theme", "client-light-theme",
-            ])
+            ] as [String])
     }
 
     @Test("Registration is global, PID-indexed, backgrounded, and self-cleaning")

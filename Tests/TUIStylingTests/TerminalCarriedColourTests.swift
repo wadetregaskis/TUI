@@ -88,7 +88,7 @@ struct TerminalCarriedColourTests {
             #expect(paperSixteen == Color.rgb(40, 44, 52).foregroundCodes(depth: .basic16))
             // A slot's own code, and not the default's, which is what the arm must avoid.
             #expect(inkSixteen.count == 1 && inkSixteen != ["49"], "got \(inkSixteen)")
-            #expect(paperSixteen.count == 1 && paperSixteen != ["39"], "got \(paperSixteen)")
+            #expect(paperSixteen.count == 1 && paperSixteen != ["39"] as [String], "got \(paperSixteen)")
         }
     }
 

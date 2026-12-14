@@ -190,7 +190,7 @@ struct TextAttributedStringTests {
         let text = Text(attributed(("first ", { $0.underlineStyle = .single }), ("second", { _ in }))).italic()
         let drawn = lines(text)
         #expect(attributes(of: "first", in: drawn) == [3, 4])
-        #expect(attributes(of: "second", in: drawn) == [3])
+        #expect(attributes(of: "second", in: drawn) == [3] as Set<Int>)
     }
 
     @Test("A modifier cannot take back what the string states")
@@ -210,7 +210,7 @@ struct TextAttributedStringTests {
         let drawn = lines(joined)
         #expect(joined.content == "alpha beta")
         #expect(parameters(of: "alpha", in: drawn).contains(codes(red)))
-        #expect(attributes(of: "beta", in: drawn) == [1])
+        #expect(attributes(of: "beta", in: drawn) == [1] as Set<Int>)
         #expect(!parameters(of: "beta", in: drawn).contains(codes(red)))
     }
 
@@ -290,8 +290,8 @@ struct TextAttributedStringTests {
                 markdown: "**strong** *em* ~~struck~~ `code`",
                 options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))
             let drawn = lines(Text(string))
-            #expect(attributes(of: "strong", in: drawn) == [1])
-            #expect(attributes(of: "em", in: drawn) == [3])
+            #expect(attributes(of: "strong", in: drawn) == [1] as Set<Int>)
+            #expect(attributes(of: "em", in: drawn) == [3] as Set<Int>)
             #expect(attributes(of: "struck", in: drawn) == [9])
             // Code is monospaced, which every cell already is.
             #expect(attributes(of: "code", in: drawn).isEmpty)

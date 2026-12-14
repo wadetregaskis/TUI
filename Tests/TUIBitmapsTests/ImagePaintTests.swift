@@ -89,33 +89,33 @@ struct ImagePaintTests {
     @Test("A fill repeats the picture from its top-leading corner, a tile its size in points over the cell's")
     func repeatsFromTheCorner() {
         let rectangle = Rectangle().fill(ImagePaint(image: Self.image)).imageCellPoints(Self.cell)
-        #expect(fields(rectangle) == ["RRGGRRGG", "BBWWBBWW"])
+        #expect(fields(rectangle) == ["RRGGRRGG", "BBWWBBWW"] as [String])
         // A shape drawn in its own cells repeats it alike.
         let rounded = RoundedRectangle(cornerRadius: 0).fill(.image(Self.image)).imageCellPoints(Self.cell)
-        #expect(fields(rounded) == ["RRGGRRGG", "BBWWBBWW"])
+        #expect(fields(rounded) == ["RRGGRRGG", "BBWWBBWW"] as [String])
     }
 
     @Test("The scale grows the tile, and the source rectangle chooses the part of the picture repeated")
     func scaleAndSourceRect() {
         let doubled = Rectangle().fill(.image(Self.image, scale: 2)).imageCellPoints(Self.cell)
-        #expect(fields(doubled, rows: 4) == ["RRRRGGGG", "RRRRGGGG", "BBBBWWWW", "BBBBWWWW"])
+        #expect(fields(doubled, rows: 4) == ["RRRRGGGG", "RRRRGGGG", "BBBBWWWW", "BBBBWWWW"] as [String])
         let trailing = Rectangle()
             .fill(.image(Self.image, sourceRect: CGRect(x: 0.5, y: 0, width: 0.5, height: 1)))
             .imageCellPoints(Self.cell)
-        #expect(fields(trailing) == ["GGGGGGGG", "WWWWWWWW"])
+        #expect(fields(trailing) == ["GGGGGGGG", "WWWWWWWW"] as [String])
     }
 
     @Test("A rectangle given with in(_:) moves where the tiles start, and its size changes nothing")
     func inMovesTheTileOrigin() {
         let paint = ImagePaint(image: Self.image)
         let anchored = Rectangle().fill(paint.in(CellRect(x: 2, y: 1, width: 8, height: 4))).imageCellPoints(Self.cell)
-        #expect(fields(anchored) == ["WWBBWWBB", "GGRRGGRR"])
+        #expect(fields(anchored) == ["WWBBWWBB", "GGRRGGRR"] as [String])
         let sized = Rectangle().fill(paint.in(CellRect(x: 0, y: 0, width: 40, height: 1))).imageCellPoints(Self.cell)
-        #expect(fields(sized) == ["RRGGRRGG", "BBWWBBWW"])
+        #expect(fields(sized) == ["RRGGRRGG", "BBWWBBWW"] as [String])
         // A background's tiles move alike, and an origin past any screen draws.
         let background = Text(String(repeating: " ", count: 8))
             .background(paint.in(CellRect(x: 1, y: 0, width: 1, height: 1))).imageCellPoints(Self.cell)
-        #expect(fields(background, rows: 1) == ["GRRGGRRG"])
+        #expect(fields(background, rows: 1) == ["GRRGGRRG"] as [String])
         let far = Rectangle().fill(paint.in(CellRect(x: .min, y: .max, width: 1, height: 1))).imageCellPoints(Self.cell)
         #expect(fields(far).allSatisfy { $0.count == 8 && !$0.contains(".") })
     }
@@ -123,16 +123,16 @@ struct ImagePaintTests {
     @Test("Where the cell's size is not known, one tile spans what is filled, across")
     func unknownCellSpansTheFill() {
         let rectangle = Rectangle().fill(.image(Self.image))
-        #expect(fields(rectangle, rows: 4) == ["RRRRGGGG", "RRRRGGGG", "BBBBWWWW", "BBBBWWWW"])
+        #expect(fields(rectangle, rows: 4) == ["RRRRGGGG", "RRRRGGGG", "BBBBWWWW", "BBBBWWWW"] as [String])
     }
 
     @Test("A background, and the letters of a text, take the picture as a fill does")
     func backgroundAndForeground() {
         let background = Text(String(repeating: " ", count: 8)).background(.image(Self.image))
             .imageCellPoints(Self.cell)
-        #expect(fields(background, rows: 1) == ["RRGGRRGG"])
+        #expect(fields(background, rows: 1) == ["RRGGRRGG"] as [String])
         let letters = Text("########").foregroundStyle(ImagePaint(image: Self.image)).imageCellPoints(Self.cell)
-        #expect(fields(letters, rows: 1, ink: true) == ["RRGGRRGG"])
+        #expect(fields(letters, rows: 1, ink: true) == ["RRGGRRGG"] as [String])
     }
 
     /// `Text`'s own `foregroundStyle` keeps the style in the text's value; it
@@ -161,7 +161,7 @@ struct ImagePaintTests {
         let fragments = Text("##\(Text("##").foregroundStyle(paint))##\(Text("##").foregroundStyle(paint))")
             .imageCellPoints(Self.cell)
         let ink = fields(fragments, rows: 1, ink: true)[0].map(String.init)
-        #expect([ink[2], ink[3], ink[6], ink[7]] == ["G", "G", "G", "G"], "\(ink)")
+        #expect([ink[2], ink[3], ink[6], ink[7]] == ["G", "G", "G", "G"] as [String], "\(ink)")
         #expect(!ink[0].contains("G") && !ink[4].contains("R"), "\(ink)")
     }
 
@@ -178,7 +178,7 @@ struct ImagePaintTests {
     @Test("A picture that has not loaded paints nothing")
     func unloadedPaintsNothing() {
         let image = Image(.file("/nonexistent/tuikit-image-paint.png"))
-        #expect(fields(Rectangle().fill(.image(image))) == ["........", "........"])
+        #expect(fields(Rectangle().fill(.image(image))) == ["........", "........"] as [String])
     }
 
     @Test("Two image paints drawn at one view each paint, and a still screen asks for no further frame")
@@ -220,8 +220,8 @@ struct ImagePaintTests {
             let (third, wrote) = frame()
             let (_, wroteNext) = frame()
             #expect(wrote == 0 && wroteNext == 0, "the second and third frames wrote state: \(wrote), \(wroteNext)")
-            if let ink { #expect(self.letters(third, columns: 8, rows: 1, ink: true) == [ink]) }
-            #expect(self.letters(third, columns: 8, rows: 1, ink: false) == [field])
+            if let ink { #expect(self.letters(third, columns: 8, rows: 1, ink: true) == [ink] as [String]) }
+            #expect(self.letters(third, columns: 8, rows: 1, ink: false) == [field] as [String])
         }
     }
 

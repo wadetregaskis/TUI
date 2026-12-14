@@ -220,7 +220,7 @@ struct AlignmentGuideModifierTests {
             },
             context: context)
 
-        #expect(indents(buffer).prefix(2) == [0, 1])
+        #expect(indents(buffer).prefix(2) == [0, 1] as ArraySlice<Int>)
     }
 
     // MARK: - Vertical

@@ -92,7 +92,7 @@ struct FrameBufferCombineScalingTests {
         result.appendVertically(FrameBuffer(lines: ["cde"]), spacing: 2)
         result.appendVertically(FrameBuffer(lines: ["f"]), spacing: 1)
 
-        #expect(result.lines == ["ab", "", "", "cde", "", "f"])
+        #expect(result.lines == ["ab", "", "", "cde", "", "f"] as [String])
         #expect(result.width == 3)
         // Ragged content: the uniform-width hint must stay conservative.
         #expect(result.linesAreUniformWidth == false)
@@ -271,7 +271,7 @@ struct FrameBufferCombineScalingTests {
             if identity != lastIdentity { freshBuffers += 1 }
             lastIdentity = identity
         }
-        #expect(result.lines == [String(repeating: "\u{1B}[31mx\u{1B}[0m", count: count)])
+        #expect(result.lines == [String(repeating: "\u{1B}[31mx\u{1B}[0m", count: count)] as [String])
         #expect(
             freshBuffers < count / 10,
             "the accumulated row was given a new buffer \(freshBuffers) times for \(count) appends")

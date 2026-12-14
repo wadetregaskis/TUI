@@ -29,8 +29,8 @@ struct ContainerShapeTests {
 
     @Test("With no container, a container-relative shape is a rectangle")
     func noContainer() {
-        #expect(glyphs(ContainerRelativeShape().stroke(.red), width: 6, height: 3) == ["┌────┐", "│    │", "└────┘"])
-        #expect(glyphs(ConcentricRectangle().stroke(.red), width: 6, height: 3) == ["┌────┐", "│    │", "└────┘"])
+        #expect(glyphs(ContainerRelativeShape().stroke(.red), width: 6, height: 3) == ["┌────┐", "│    │", "└────┘"] as [String])
+        #expect(glyphs(ConcentricRectangle().stroke(.red), width: 6, height: 3) == ["┌────┐", "│    │", "└────┘"] as [String])
     }
 
     @Test("A container-relative shape is the container's, inset by how far inside it lies")

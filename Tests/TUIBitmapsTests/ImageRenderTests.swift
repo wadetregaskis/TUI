@@ -104,7 +104,7 @@ struct ImageRenderTests {
     @Test("The loading placeholder's spinner animates, over its own cell, at the .dots interval")
     func placeholderSpinnerAnimates() throws {
         let buffer = renderToBuffer(Image(.file("/nope.png")), context: createTestContext())
-        #expect(runTicks(buffer) == [AnimationClock.frameTicks(forSeconds: SpinnerStyle.dots.interval)])
+        #expect(runTicks(buffer) == [AnimationClock.frameTicks(forSeconds: SpinnerStyle.dots.interval)] as [Int])
         let run = try #require(buffer.animatedCells.first)
         let cell = try #require(spinnerCell(in: buffer))
         #expect(run.offsetX == cell.column && run.offsetY == cell.row, "the run sits on the glyph")
@@ -116,7 +116,7 @@ struct ImageRenderTests {
         let buffer = renderToBuffer(
             Image(.file("/nope.png")).indicatorAnimationSpeed(2, for: .spinners),
             context: createTestContext())
-        #expect(runTicks(buffer) == [4], ".dots' 7 ticks at twice the speed are 3.5, which rounds to 4 ticks")
+        #expect(runTicks(buffer) == [4] as [Int], ".dots' 7 ticks at twice the speed are 3.5, which rounds to 4 ticks")
     }
 
     @Test("With the spinner off, the placeholder leaves no run")

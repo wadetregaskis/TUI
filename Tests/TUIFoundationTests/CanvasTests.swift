@@ -52,7 +52,7 @@ struct CanvasTests {
     @Test("A canvas left empty states no colour and leaves its cells to what is behind")
     func emptyCanvas() {
         let buffer = canvasDrawn(Canvas { _, _ in })
-        #expect(buffer.lines.map(\.stripped) == ["    ", "    "])
+        #expect(buffer.lines.map(\.stripped) == ["    ", "    "] as [String])
         #expect(!buffer.opacityRegions.isEmpty, "each cell is handed back")
     }
 
@@ -63,8 +63,8 @@ struct CanvasTests {
         }
         let buffer = canvasDrawn(canvas.canvasGrain(.cells))
         let cells = paintedCells(buffer.lines[0])
-        #expect(cells.map(\.state.backgroundColour) == [.rgb(255, 0, 0), .rgb(255, 0, 0), nil, nil])
-        #expect(buffer.lines.map(\.stripped) == ["    ", "    "])
+        #expect(cells.map(\.state.backgroundColour) == [.rgb(255, 0, 0), .rgb(255, 0, 0), nil, nil] as [SGRState.Colour?])
+        #expect(buffer.lines.map(\.stripped) == ["    ", "    "] as [String])
     }
 
     @Test("At half blocks a canvas draws what the same shape draws, glyph for glyph")
@@ -220,7 +220,7 @@ struct CanvasTests {
                 Path { $0.move(to: CGPoint(x: 0, y: 1)); $0.addLine(to: CGPoint(x: size.width, y: 1)) },
                 with: .color(red), lineWidth: 2)
         }
-        #expect(canvasLetters(drawn) == ["RRRRRRRR", "RRRRRRRR", "........", "........"], "two units deep, centred on one")
+        #expect(canvasLetters(drawn) == ["RRRRRRRR", "RRRRRRRR", "........", "........"] as [String], "two units deep, centred on one")
     }
 
     @Test("A linear gradient runs between its points, in the context's coordinates")

@@ -214,7 +214,7 @@ struct GradientEditorPanelMutationTests {
         // with too few stops; and a stop with an unparseable position.
         let decoded = Panel.decodeRecents("FF0000@0.000,zzz,0000FF@1.000;AABBCC;FF0000@x,0000FF@1")
         try #require(decoded.count == 2, "the one-stop entry drops, the other two survive")
-        #expect(colours(decoded[0]) == [.rgb(255, 0, 0), .rgb(0, 0, 255)])
+        #expect(colours(decoded[0]) == [.rgb(255, 0, 0), .rgb(0, 0, 255)] as [Color])
         #expect(decoded[1].stops.first?.location == 0, "an unreadable position falls back to even")
     }
 
@@ -225,7 +225,7 @@ struct GradientEditorPanelMutationTests {
     func recentsSkipSeparatorOnlyStops() throws {
         let decoded = Panel.decodeRecents("FF0000@0.000,@,0000FF@1.000")
         try #require(decoded.count == 1)
-        #expect(colours(decoded[0]) == [.rgb(255, 0, 0), .rgb(0, 0, 255)])
+        #expect(colours(decoded[0]) == [.rgb(255, 0, 0), .rgb(0, 0, 255)] as [Color])
     }
 }
 

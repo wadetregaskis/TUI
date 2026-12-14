@@ -91,7 +91,7 @@ struct StringOSCScanningTests {
             }
         }
         #expect(visible == "Hi")
-        #expect(escapes == ["\u{1B}]8;;\(Self.awkwardURI)\u{1B}\\", "\u{1B}]8;;\u{1B}\\"])
+        #expect(escapes == ["\u{1B}]8;;\(Self.awkwardURI)\u{1B}\\", "\u{1B}]8;;\u{1B}\\"] as [String])
     }
 
     /// The walker the cursor-compensation passes use. They copy escapes through

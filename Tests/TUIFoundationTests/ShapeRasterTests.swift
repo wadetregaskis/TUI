@@ -223,14 +223,14 @@ struct ShapeRasterTests {
         func box(_ columns: Int, _ rows: Int, _ corners: RoundedCorners) -> [String] {
             glyphs(ShapeBoxCells.stroke(columns: columns, rows: rows, corners: corners) { _, _ in .white })
         }
-        #expect(box(4, 3, RoundedCorners(all: true)) == ["╭──╮", "│  │", "╰──╯"])
-        #expect(box(4, 3, RoundedCorners(all: false)) == ["┌──┐", "│  │", "└──┘"])
+        #expect(box(4, 3, RoundedCorners(all: true)) == ["╭──╮", "│  │", "╰──╯"] as [String])
+        #expect(box(4, 3, RoundedCorners(all: false)) == ["┌──┐", "│  │", "└──┘"] as [String])
         let uneven = RoundedCorners(RectangleCornerRadii(topLeading: 2, bottomTrailing: 1))
-        #expect(box(3, 2, uneven) == ["╭─┐", "└─╯"])
-        #expect(box(5, 1, RoundedCorners(all: true)) == ["(───)"])
-        #expect(box(5, 1, RoundedCorners(all: false)) == ["[───]"])
-        #expect(box(1, 3, RoundedCorners(all: false)) == ["╷", "│", "╵"])
-        #expect(box(1, 1, RoundedCorners(all: true)) == ["○"])
+        #expect(box(3, 2, uneven) == ["╭─┐", "└─╯"] as [String])
+        #expect(box(5, 1, RoundedCorners(all: true)) == ["(───)"] as [String])
+        #expect(box(5, 1, RoundedCorners(all: false)) == ["[───]"] as [String])
+        #expect(box(1, 3, RoundedCorners(all: false)) == ["╷", "│", "╵"] as [String])
+        #expect(box(1, 1, RoundedCorners(all: true)) == ["○"] as [String])
     }
 
     @Test("A filled box: cells of the paint, rounded corners cut by a quadrant, one row capped")
@@ -246,18 +246,18 @@ struct ShapeRasterTests {
         }
         let frame = CGRect(x: 0, y: 0, width: 6, height: 6)
         let rounded = Path(roundedRect: frame, cornerRadius: 1)
-        #expect(filled(rounded, 6, 3, RoundedCorners(all: true)) == ["▟    ▙", "      ", "▜    ▛"])
-        #expect(filled(Path(frame), 6, 3, RoundedCorners(all: false)) == ["      ", "      ", "      "])
+        #expect(filled(rounded, 6, 3, RoundedCorners(all: true)) == ["▟    ▙", "      ", "▜    ▛"] as [String])
+        #expect(filled(Path(frame), 6, 3, RoundedCorners(all: false)) == ["      ", "      ", "      "] as [String])
         let capsule = Path(roundedRect: CGRect(x: 0, y: 0, width: 6, height: 2), cornerRadius: 1)
-        #expect(filled(capsule, 6, 1, RoundedCorners(all: true)) == ["▐    ▌"])
+        #expect(filled(capsule, 6, 1, RoundedCorners(all: true)) == ["▐    ▌"] as [String])
         // Whole cells keep the caps, and a corner is its coverage.
-        #expect(filled(capsule, 6, 1, RoundedCorners(all: true), wholeCells: true) == ["▐    ▌"])
-        #expect(filled(rounded, 6, 3, RoundedCorners(all: true), wholeCells: true) == ["      ", "      ", "      "])
+        #expect(filled(capsule, 6, 1, RoundedCorners(all: true), wholeCells: true) == ["▐    ▌"] as [String])
+        #expect(filled(rounded, 6, 3, RoundedCorners(all: true), wholeCells: true) == ["      ", "      ", "      "] as [String])
         // In ASCII the caps are parentheses (CAPSULE-TAG); a taller shape's
         // corners stay quadrants, left to the folding.
-        #expect(filled(capsule, 6, 1, RoundedCorners(all: true), ascii: true) == ["(    )"])
-        #expect(filled(capsule, 6, 1, RoundedCorners(all: true), wholeCells: true, ascii: true) == ["(    )"])
-        #expect(filled(rounded, 6, 3, RoundedCorners(all: true), ascii: true) == ["▟    ▙", "      ", "▜    ▛"])
+        #expect(filled(capsule, 6, 1, RoundedCorners(all: true), ascii: true) == ["(    )"] as [String])
+        #expect(filled(capsule, 6, 1, RoundedCorners(all: true), wholeCells: true, ascii: true) == ["(    )"] as [String])
+        #expect(filled(rounded, 6, 3, RoundedCorners(all: true), ascii: true) == ["▟    ▙", "      ", "▜    ▛"] as [String])
         let cells = ShapeBoxCells.fill(
             rounded, columns: 6, rows: 3, aspect: 2, corners: RoundedCorners(all: true), wholeCells: false,
             spellsASCII: false

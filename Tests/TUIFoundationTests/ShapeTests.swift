@@ -103,8 +103,8 @@ struct ShapeTests {
         #expect(ButtonBorderShape.capsule.inset(by: 2).path(in: frame) == Capsule().inset(by: 2).path(in: frame))
         let square = VStack { ButtonBorderShape.buttonBorder.stroke(.red) }
             .buttonBorderShape(.roundedRectangle(radius: 0))
-        #expect(text(screen(square, width: 6, height: 3)) == ["┌────┐", "│    │", "└────┘"])
-        #expect(text(screen(ButtonBorderShape.buttonBorder.stroke(.red), width: 6, height: 3)) == ["╭────╮", "│    │", "╰────╯"])
+        #expect(text(screen(square, width: 6, height: 3)) == ["┌────┐", "│    │", "└────┘"] as [String])
+        #expect(text(screen(ButtonBorderShape.buttonBorder.stroke(.red), width: 6, height: 3)) == ["╭────╮", "│    │", "╰────╯"] as [String])
     }
 
     /// Before, only `BoxDrawnShape` passed through a wrapper: an erased or
@@ -117,7 +117,7 @@ struct ShapeTests {
         func square(_ view: some View, width: Int = 6, height: Int = 3) -> [String] {
             text(screen(VStack { view }.buttonBorderShape(.roundedRectangle(radius: 0)), width: width, height: height))
         }
-        #expect(square(AnyShape(.buttonBorder).stroke(.red)) == ["┌────┐", "│    │", "└────┘"])
+        #expect(square(AnyShape(.buttonBorder).stroke(.red)) == ["┌────┐", "│    │", "└────┘"] as [String])
         // Big enough for a capsule's rounding to show in glyphs.
         let inset = square(ButtonBorderShape.buttonBorder.inset(by: 1).fill(.red), width: 10, height: 5)
         #expect(inset == square(Rectangle().inset(by: 1).fill(.red), width: 10, height: 5))
@@ -125,7 +125,7 @@ struct ShapeTests {
         func contained(_ view: some View) -> [String] {
             text(screen(view.containerShape(RoundedRectangle(cornerRadius: 3)), width: 6, height: 3))
         }
-        #expect(contained(AnyShape(ContainerRelativeShape()).stroke(.red)) == ["╭────╮", "│    │", "╰────╯"])
+        #expect(contained(AnyShape(ContainerRelativeShape()).stroke(.red)) == ["╭────╮", "│    │", "╰────╯"] as [String])
         let rounded = text(screen(RoundedRectangle(cornerRadius: 3).offset(x: 0, y: 0).fill(.red), width: 6, height: 3))
         #expect(contained(ContainerRelativeShape().offset(x: 0, y: 0).fill(.red)) == rounded)
         #expect(contained(AnyShape(ContainerRelativeShape()).offset(x: 0, y: 0).fill(.red)) == rounded)
@@ -135,15 +135,15 @@ struct ShapeTests {
 
     @Test("A rectangle-family stroke is a box of line glyphs, a corner per corner")
     func boxStrokes() {
-        #expect(text(screen(Rectangle().stroke(.red), width: 6, height: 3)) == ["┌────┐", "│    │", "└────┘"])
-        #expect(text(screen(RoundedRectangle(cornerRadius: 1).stroke(.red), width: 6, height: 3)) == ["╭────╮", "│    │", "╰────╯"])
+        #expect(text(screen(Rectangle().stroke(.red), width: 6, height: 3)) == ["┌────┐", "│    │", "└────┘"] as [String])
+        #expect(text(screen(RoundedRectangle(cornerRadius: 1).stroke(.red), width: 6, height: 3)) == ["╭────╮", "│    │", "╰────╯"] as [String])
         let uneven = UnevenRoundedRectangle(topLeadingRadius: 1, bottomTrailingRadius: 2)
-        #expect(text(screen(uneven.stroke(.red), width: 6, height: 3)) == ["╭────┐", "│    │", "└────╯"])
-        #expect(text(screen(Capsule().stroke(.red), width: 6, height: 1)) == ["(────)"])
+        #expect(text(screen(uneven.stroke(.red), width: 6, height: 3)) == ["╭────┐", "│    │", "└────╯"] as [String])
+        #expect(text(screen(Capsule().stroke(.red), width: 6, height: 1)) == ["(────)"] as [String])
         // The stroke as a shape, filled with the foreground: the same box.
-        #expect(text(screen(Rectangle().stroke(lineWidth: 1), width: 6, height: 3)) == ["┌────┐", "│    │", "└────┘"])
+        #expect(text(screen(Rectangle().stroke(lineWidth: 1), width: 6, height: 3)) == ["┌────┐", "│    │", "└────┘"] as [String])
         // strokeBorder draws the same box: it is already inside the frame.
-        #expect(text(screen(Rectangle().strokeBorder(.red), width: 6, height: 3)) == ["┌────┐", "│    │", "└────┘"])
+        #expect(text(screen(Rectangle().strokeBorder(.red), width: 6, height: 3)) == ["┌────┐", "│    │", "└────┘"] as [String])
     }
 
     @Test("A dashed or wide stroke is rasterized, not lines")
@@ -168,8 +168,8 @@ struct ShapeTests {
 
     @Test("A one-row capsule fill ends in the half-block caps; a rounded rectangle's corners are cut")
     func boxFills() {
-        #expect(text(screen(Capsule().fill(.blue), width: 6, height: 1)) == ["▐    ▌"])
-        #expect(text(screen(RoundedRectangle(cornerRadius: 1).fill(.blue), width: 6, height: 3)) == ["▟    ▙", "      ", "▜    ▛"])
+        #expect(text(screen(Capsule().fill(.blue), width: 6, height: 1)) == ["▐    ▌"] as [String])
+        #expect(text(screen(RoundedRectangle(cornerRadius: 1).fill(.blue), width: 6, height: 3)) == ["▟    ▙", "      ", "▜    ▛"] as [String])
         let lines = screen(Capsule().fill(.blue), width: 6, height: 1).lines[0]
         let cells = paintedCells(lines)
         #expect(cells[1].background == renderedBackground(of: .blue))

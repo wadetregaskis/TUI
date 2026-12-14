@@ -44,7 +44,7 @@ struct LazyGridTests {
         // 32 cells, three tracks, two single-cell gaps → 30 to divide.
         let tracks = GridItem.resolve(
             Array(repeating: GridItem(.flexible()), count: 3), available: 32)
-        #expect(tracks.map(\.extent) == [10, 10, 10])
+        #expect(tracks.map(\.extent) == [10, 10, 10] as [Int])
     }
 
     @Test("a remainder that will not divide is handed out a cell at a time")
@@ -213,7 +213,7 @@ struct LazyGridTests {
                 Text(verbatim: "three")
                 Text(verbatim: "four")
             }, width: 30, height: 4)
-        #expect(Array(drawn.prefix(2)) == ["one three", "two four"], "\(drawn)")
+        #expect(Array(drawn.prefix(2)) == ["one three", "two four"] as [String], "\(drawn)")
         // A stated spacing still wins on either axis.
         let spaced = lines(
             LazyHGrid(rows: [GridItem(.fixed(1), spacing: 1), GridItem(.fixed(1))], alignment: .top, spacing: 3) {
@@ -221,7 +221,7 @@ struct LazyGridTests {
                 Text(verbatim: "two")
                 Text(verbatim: "three")
             }, width: 30, height: 4)
-        #expect(Array(spaced.prefix(3)) == ["one   three", "", "two"], "\(spaced)")
+        #expect(Array(spaced.prefix(3)) == ["one   three", "", "two"] as [String], "\(spaced)")
     }
 
     @Test("content wraps into a new column when the rows fill up")

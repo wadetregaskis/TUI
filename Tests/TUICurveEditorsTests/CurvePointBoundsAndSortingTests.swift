@@ -41,6 +41,6 @@ struct CurvePointBoundsAndSortingTests {
             Point(input: 0.2, output: 0.2),
         ])
         let finiteInputs = ramp.points.map(\.input).filter(\.isFinite)
-        #expect(finiteInputs == [0.2, 0.5], "expected sorted finite inputs, got \(ramp.points)")
+        #expect(finiteInputs == [0.2, 0.5] as [Double], "expected sorted finite inputs, got \(ramp.points)")
     }
 }

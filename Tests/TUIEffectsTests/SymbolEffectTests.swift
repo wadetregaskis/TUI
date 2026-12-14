@@ -223,7 +223,7 @@
             let shown = renderToBuffer(_SymbolEffectGlyph(glyph: "@", effect: nil), context: context)
             let hidden = renderToBuffer(_SymbolEffectGlyph(glyph: "@", effect: .hidden), context: context)
             #expect(hidden.width == shown.width)
-            #expect(hidden.lines.map(\.stripped) == [" "])
+            #expect(hidden.lines.map(\.stripped) == [" "] as [String])
         }
 
         @Test("A breathing glyph is one run of a full breath, its ink fading and returning, drawn at the frame's step")

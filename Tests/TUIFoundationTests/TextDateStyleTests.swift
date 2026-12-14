@@ -160,7 +160,7 @@ struct TextDateStyleTests {
                 Text(base.addingTimeInterval(-65.5), style: .timer)
             }, context: context
         ).lines.map { $0.stripped.trimmingCharacters(in: .whitespaces) }
-        #expect(lines == ["2 min, 5 sec", "\u{2212}2 minutes", "1:05"])
+        #expect(lines == ["2 min, 5 sec", "\u{2212}2 minutes", "1:05"] as [String])
     }
 
     @Test("DateStyle encodes as SwiftUI's does")

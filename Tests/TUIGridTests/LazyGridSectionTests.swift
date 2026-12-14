@@ -54,7 +54,7 @@ struct LazyGridSectionTests {
                 "3",
                 "Foot",
                 "z",
-            ])
+            ] as [String])
     }
 
     @Test("A section's header sits across the grid where its alignment puts a view in a cell")
@@ -100,7 +100,7 @@ struct LazyGridSectionTests {
         #expect(
             Array(lines.prefix(9)) == [
                 "Head 0", "", "0.0        0.1", "", "0.2", "", "Head 1", "", "1.0        1.1",
-            ])
+            ] as [String])
     }
 
     /// A cell that is not `Equatable`, so its loop builds it each time a walk

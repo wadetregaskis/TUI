@@ -142,7 +142,7 @@ struct UndoHintKeepingTests {
         #expect(keys.hintResolutions == 1, "the table is worked out once")
         // Redo's name was written once, when the hints were worked out; the
         // space bar's on each read of it.
-        #expect(written == ["⌃Y", "⌥Space", "⌥Leertaste"])
+        #expect(written == ["⌃Y", "⌥Space", "⌥Leertaste"] as [String])
     }
 
     @MainActor
@@ -185,7 +185,7 @@ struct UndoHintKeepingTests {
             #expect(line.contains("⌃Z") && line.contains("⌃Y"), "both hints on the bar: '\(line)'")
         }
         let hints = statusBar.currentSystemItems.filter { $0.order == .undo || $0.order == .redo }.map(\.shortcut)
-        #expect(hints == ["⌃Z", "⌃Y"])
+        #expect(hints == ["⌃Z", "⌃Y"] as [String])
         #expect(statusBar.undoKeys.hintResolutions == 1)
     }
 }

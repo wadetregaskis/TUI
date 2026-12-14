@@ -113,7 +113,7 @@ struct SheetEscapeItemTests {
         #expect(model.contentEscapes == 1, "the content's own Escape item did not run")
         #expect(model.presented, "the content's Escape item is the content's to decide; it did not dismiss")
         #expect(model.pageWentBack == 0)
-        #expect(items(harness).filter { $0.hasPrefix("⎋") } == ["⎋ revert"], "\(items(harness))")
+        #expect(items(harness).filter { $0.hasPrefix("⎋") } == ["⎋ revert"] as [String], "\(items(harness))")
     }
 
     @Test("Where the content forbids dismissal, Escape is held, and still not the page's")

@@ -353,7 +353,7 @@ struct DynamicPropertyObjectHolderTests {
                     #expect(tests.frame(ReloadedScreen(screen: screen), tui, height: 2) == ["-", "load"])
                     screen.object.child = ScreenChild()
                     screen.object.generation += 1
-                    #expect(tests.frame(ReloadedScreen(screen: screen), tui, height: 2) == ["model", "load"])
+                    #expect(tests.frame(ReloadedScreen(screen: screen), tui, height: 2) == ["model", "load"] as [String])
                 }
             }
         }
@@ -371,7 +371,7 @@ struct DynamicPropertyObjectHolderTests {
                     let screen = Passed(object: Screen())
                     #expect(tests.frame(ModelScreenPair(showsB: false, screen: screen), tui, height: 2) == ["-"])
                     screen.object.child = ScreenChild()
-                    #expect(tests.frame(ModelScreenPair(showsB: true, screen: screen), tui, height: 2) == ["model", "model"])
+                    #expect(tests.frame(ModelScreenPair(showsB: true, screen: screen), tui, height: 2) == ["model", "model"] as [String])
                 }
             }
         }

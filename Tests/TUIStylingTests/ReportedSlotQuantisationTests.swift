@@ -78,7 +78,7 @@ struct ReportedSlotQuantisationTests {
                 }
                 #expect(Color.rgb(220, 0, 0).downsampledToANSI16() == Color.ansi(.red))
                 #expect(Color.rgb(0, 0, 255).downsampledToANSI16() == Color.ansi(.blue))
-                #expect(Color.rgb(0, 0, 255).foregroundCodes(depth: .basic16) == ["34"])
+                #expect(Color.rgb(0, 0, 255).foregroundCodes(depth: .basic16) == ["34"] as [String])
             }
         }
     }

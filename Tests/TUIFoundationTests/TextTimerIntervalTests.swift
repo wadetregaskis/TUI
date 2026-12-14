@@ -113,6 +113,6 @@ struct TextTimerIntervalTests {
         context.renderCache?.frameDate = start.addingTimeInterval(30.5)
         let interval = start...start.addingTimeInterval(90)
         let lines = renderToBuffer(Text(timerInterval: interval), context: context).lines.map(\.stripped)
-        #expect(lines == ["1:00"])
+        #expect(lines == ["1:00"] as [String])
     }
 }

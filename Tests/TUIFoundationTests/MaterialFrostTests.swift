@@ -43,7 +43,7 @@ struct MaterialFrostTests {
     @Test("The glyphs behind a material are dropped; its own content stays")
     func glyphsBehindAreDropped() {
         let frosted = glyphs(screen(overText(Color.clear.frame(width: 4, height: 2).background(.thinMaterial)), width: 6, height: 3))
-        #expect(frosted == ["    ef", "    kl", "mnopqr"])
+        #expect(frosted == ["    ef", "    kl", "mnopqr"] as [String])
         let labelled = glyphs(
             screen(overText(Text("hi").frame(width: 4, height: 2, alignment: .topLeading).background(.thinMaterial)), width: 6, height: 3))
         #expect(labelled == ["hi  ef", "    kl", "mnopqr"])

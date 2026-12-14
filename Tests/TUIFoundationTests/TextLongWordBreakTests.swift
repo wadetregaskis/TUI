@@ -45,7 +45,7 @@ struct TextLongWordBreakTests {
     func combiningMarksStayWhole() {
         let accented = String(repeating: "e\u{301}", count: 6)
         let lines = TextWrapping.wrap(accented, width: 3)
-        #expect(lines == [String(repeating: "e\u{301}", count: 3), String(repeating: "e\u{301}", count: 3)])
+        #expect(lines == [String(repeating: "e\u{301}", count: 3), String(repeating: "e\u{301}", count: 3)] as [String])
     }
 
     @Test("A Latin word inside wide text breaks too")

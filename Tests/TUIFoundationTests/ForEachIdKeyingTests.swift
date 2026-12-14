@@ -42,7 +42,7 @@ struct ForEachIdKeyingTests {
         let lines = renderToBuffer(view, context: makeRenderContext(width: 20, height: 4))
             .lines.map(\.stripped).map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
-        #expect(lines == ["at 0.0", "at 0.5"], "\(lines)")
+        #expect(lines == ["at 0.0", "at 0.5"] as [String], "\(lines)")
     }
 
     @Test("identityKey tells apart ids that print alike")

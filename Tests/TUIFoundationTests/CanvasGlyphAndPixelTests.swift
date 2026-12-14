@@ -33,7 +33,7 @@ struct CanvasGlyphAndPixelTests {
             context.draw(Text(verbatim: "Hi"), at: CGPoint(x: 1, y: 2), anchor: .topLeading)
         }
         let buffer = canvasDrawn(canvas.canvasGrain(.quadrants), columns: 4, rows: 2)
-        #expect(buffer.lines.map(\.stripped) == ["    ", " Hi "])
+        #expect(buffer.lines.map(\.stripped) == ["    ", " Hi "] as [String])
         let cell = paintedCells(buffer.lines[1])[1]
         #expect(cell.glyph == "H")
         #expect(cell.state.backgroundColour == .rgb(255, 0, 0))
@@ -58,7 +58,7 @@ struct CanvasGlyphAndPixelTests {
             context.draw(Text(verbatim: "aa bb"), in: CGRect(x: 0, y: 0, width: 2, height: 4))
         }
         let buffer = canvasDrawn(canvas, columns: 4, rows: 2)
-        #expect(buffer.lines.map(\.stripped) == ["aa  ", "bb  "])
+        #expect(buffer.lines.map(\.stripped) == ["aa  ", "bb  "] as [String])
     }
 
     @Test("A resolved text's shading is the colour it draws in")
@@ -149,7 +149,7 @@ struct CanvasGlyphAndPixelTests {
         let buffer = canvasDrawn(canvas, columns: 6, rows: 2)
         #expect(missing == nil)
         #expect(size == CGSize(width: 2, height: 2))
-        #expect(buffer.lines.map(\.stripped) == ["••    ", "   •• "])
+        #expect(buffer.lines.map(\.stripped) == ["••    ", "   •• "] as [String])
     }
 
     @Test("A foreach's rows are symbols by their elements' ids")
@@ -223,7 +223,7 @@ struct CanvasGlyphAndPixelTests {
             // Pixels are half a unit across and a unit down.
             context.drawLine(from: CGPoint(x: 0.25, y: 0.5), to: CGPoint(x: 1.75, y: 3.5), with: .color(red))
         }
-        #expect(canvasLetters(drawn) == ["R...", ".R..", "..R.", "...R"])
+        #expect(canvasLetters(drawn) == ["R...", ".R..", "..R.", "...R"] as [String])
     }
 
     @Test("drawPixels fills its rectangle with sharp blocks")
@@ -232,7 +232,7 @@ struct CanvasGlyphAndPixelTests {
             context.drawPixels([red, blue], width: 2, height: 1, in: CGRect(origin: .zero, size: size))
             context.drawPixels([red], width: 2, height: 1, in: CGRect(origin: .zero, size: size))
         }
-        #expect(canvasLetters(drawn) == ["RRBB", "RRBB"], "and a count that does not fit draws nothing")
+        #expect(canvasLetters(drawn) == ["RRBB", "RRBB"] as [String], "and a count that does not fit draws nothing")
     }
 
     @Test("setCell writes a whole cell, with its colours")

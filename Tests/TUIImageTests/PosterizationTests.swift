@@ -44,7 +44,7 @@ struct PosterizationTests {
     @Test("Four levels are 0, 85, 170 and 255, and every byte rounds to the nearest")
     func levelsAreEvenAndNearest() {
         let levels = ChannelLevels(count: 4)
-        #expect(Set(levels.table) == [0, 85, 170, 255])
+        #expect(Set(levels.table) == [0, 85, 170, 255] as Set<UInt8>)
         for value in 0...255 {
             let level = Int(levels.table[value])
             for other in [0, 85, 170, 255] {
@@ -78,7 +78,7 @@ struct PosterizationTests {
         // Two levels: black and white, in about equal measure.
         let binary = ASCIIConverter(colorMode: .trueColor, dithering: .floydSteinberg, posterizationLevels: 2)
             .recoloured(source, width: source.width, height: source.height)
-        #expect(Set(binary.pixels.map(\.r)) == [0, 255])
+        #expect(Set(binary.pixels.map(\.r)) == [0, 255] as Set<UInt8>)
     }
 
     @Test("Without dithering a posterization is a plain map: a flat field stays flat")

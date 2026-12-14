@@ -505,7 +505,7 @@ struct LayoutProtocolTests {
         #expect(log.fired == ["two"], "a click on the second Button's cells ran \(log.fired)")
         _ = frame()  // re-render between gestures, as the live loop does
         click(one)
-        #expect(log.fired == ["two", "one"], "\(log.fired)")
+        #expect(log.fired == ["two", "one"] as [String], "\(log.fired)")
     }
 
     @Test("An empty layout renders nothing and does not crash")

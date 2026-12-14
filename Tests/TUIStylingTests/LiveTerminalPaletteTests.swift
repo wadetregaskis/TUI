@@ -124,7 +124,7 @@ struct LiveTerminalPaletteTests {
                     #expect(palette.info.foregroundCodes(depth: depth) == ["36"], "\(depth)")
                     #expect(palette.border.foregroundCodes(depth: depth) == ["90"], "\(depth)")
                     #expect(palette.foreground.foregroundCodes(depth: depth) == ["39"], "\(depth)")
-                    #expect(palette.overlayBackground.backgroundCodes(depth: depth) == ["49"], "\(depth)")
+                    #expect(palette.overlayBackground.backgroundCodes(depth: depth) == ["49"] as [String], "\(depth)")
                 }
             }
         }

@@ -160,7 +160,7 @@ struct NotificationTests {
         }
         #expect(service.entryCount <= 4, "kept \(service.entryCount) posts")
         // What the host reads is the same as it was.
-        #expect(service.activeEntries().map(\.message) == ["Tick 57", "Tick 58", "Tick 59"])
+        #expect(service.activeEntries().map(\.message) == ["Tick 57", "Tick 58", "Tick 59"] as [String])
     }
 
     // MARK: - NotificationHostModifier Rendering

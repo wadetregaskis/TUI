@@ -63,7 +63,7 @@ struct CanvasImageTests {
         let canvas = Canvas { context, _ in
             context.draw(Self.picture.interpolation(.none), in: CGRect(x: 0, y: 0, width: 4, height: 4))
         }
-        #expect(fields(canvas, columns: 6, rows: 2) == ["RRGG..", "BBWW.."])
+        #expect(fields(canvas, columns: 6, rows: 2) == ["RRGG..", "BBWW.."] as [String])
     }
 
     @Test("A transform turns an image, as it could not turn a glyph")
@@ -73,7 +73,7 @@ struct CanvasImageTests {
             context.rotate(by: .degrees(180))
             context.draw(Self.picture.interpolation(.none), in: CGRect(x: -2, y: -2, width: 4, height: 4))
         }
-        #expect(fields(canvas, columns: 4, rows: 2) == ["WWBB", "GGRR"])
+        #expect(fields(canvas, columns: 4, rows: 2) == ["WWBB", "GGRR"] as [String])
     }
 
     @Test("A resolved image knows its size, and is drawn at it by its anchor")
@@ -95,7 +95,7 @@ struct CanvasImageTests {
             resolved.shading = .color(.rgb(0, 0, 255))
             context.draw(resolved, in: CGRect(x: 0, y: 0, width: 2, height: 2))
         }
-        #expect(fields(canvas, columns: 2, rows: 1) == ["BB"])
+        #expect(fields(canvas, columns: 2, rows: 1) == ["BB"] as [String])
     }
 
     @Test("A tiled image repeats from its origin")

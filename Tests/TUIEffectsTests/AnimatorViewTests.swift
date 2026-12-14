@@ -227,8 +227,8 @@ struct AnimatorViewTests {
         #expect(driver.seen == [0] && model.animatedInto.isEmpty, "at rest at the first phase: \(driver.seen)")
         model.trigger += 1
         driver.frames(60, prefix: "P")
-        #expect(driver.seen == [0, 1, 2, 0], "\(driver.seen)")
-        #expect(model.animatedInto == [1, 2, 0], "\(model.animatedInto)")
+        #expect(driver.seen == [0, 1, 2, 0] as [Int], "\(driver.seen)")
+        #expect(model.animatedInto == [1, 2, 0] as [Int], "\(model.animatedInto)")
         model.trigger += 1
         driver.frames(60, prefix: "P")
         #expect(driver.seen == [0, 1, 2, 0, 1, 2, 0], "and again: \(driver.seen)")
@@ -241,8 +241,8 @@ struct AnimatorViewTests {
         // The first step is taken as the animator appears, before its first
         // frame is written (decisions B-D5G-11): the first phase is the walk
         // the step replaced, and what animates starts from it.
-        #expect(Array(driver.seen.prefix(7)) == [1, 2, 0, 1, 2, 0, 1], "\(driver.seen)")
-        #expect(Array(CyclingApp.model.animatedInto.prefix(4)) == [1, 2, 0, 1])
+        #expect(Array(driver.seen.prefix(7)) == [1, 2, 0, 1, 2, 0, 1] as [Int], "\(driver.seen)")
+        #expect(Array(CyclingApp.model.animatedInto.prefix(4)) == [1, 2, 0, 1] as [Int])
     }
 
     @Test("A cycle with no step animated stops at the first phase, rather than spinning")
@@ -250,7 +250,7 @@ struct AnimatorViewTests {
         let driver = Driver(UnanimatedApp())
         driver.frames(40, prefix: "P")
         // The first step is in the first frame written, as `cycles` says.
-        #expect(driver.seen == [1, 2, 0], "\(driver.seen)")
+        #expect(driver.seen == [1, 2, 0] as [Int], "\(driver.seen)")
     }
 
     @Test("A step whose content does not animate still lasts its animation, rather than one frame (H66-PACE (a))")
@@ -260,7 +260,7 @@ struct AnimatorViewTests {
         // Before: a step a frame, some sixty changes in a second.
         #expect(driver.seen.count - 1 <= 3, "\(driver.seen.count - 1) changes in 60 frames: \(driver.seen)")
         driver.frames(60, prefix: "P")
-        #expect(Array(driver.seen.prefix(4)) == [1, 2, 0, 1], "cycling, not stalled: \(driver.seen)")
+        #expect(Array(driver.seen.prefix(4)) == [1, 2, 0, 1] as [Int], "cycling, not stalled: \(driver.seen)")
         // 0.5 s is 30 frames, and the frame after it draws the next step.
         #expect(!driver.gaps.isEmpty && driver.gaps.allSatisfy { (30...32).contains($0) }, "\(driver.gaps)")
     }
@@ -319,7 +319,7 @@ struct AnimatorViewTests {
         #expect(driver.app.screen.contains("P0X"), "\(driver.app.screen.lines)")
         model.trigger += 1
         driver.frames(40, prefix: "P")
-        #expect(driver.seen == [0, 1, 2, 0], "\(driver.seen)")
+        #expect(driver.seen == [0, 1, 2, 0] as [Int], "\(driver.seen)")
     }
 
     @Test("Keyframes rest at the initial value, play to the end on a trigger and rest there, and replay from the start")
@@ -332,13 +332,13 @@ struct AnimatorViewTests {
         driver.frames(40, prefix: "V")
         #expect(driver.seen.first == 0 && driver.seen.last == 10, "played to the end: \(driver.seen)")
         #expect(driver.seen == driver.seen.sorted() && driver.seen.count > 4, "rising, frame by frame: \(driver.seen)")
-        #expect(model.keyframesFrom == [0])
+        #expect(model.keyframesFrom == [0] as [Int])
         let played = driver.seen.count
         model.trigger += 1
         driver.frames(40, prefix: "V")
         let replay = Array(driver.seen.dropFirst(played))
         #expect(replay.first.map { $0 < 5 } == true && replay.last == 10, "from the start again: \(replay)")
-        #expect(model.keyframesFrom == [0, 0], "from the initial value, not the end: \(model.keyframesFrom)")
+        #expect(model.keyframesFrom == [0, 0] as [Int], "from the initial value, not the end: \(model.keyframesFrom)")
     }
 
     @Test("Keyframes played out on a trigger stop the frame clock on a test's clock, with no task left to run")
@@ -389,6 +389,6 @@ struct AnimatorViewTests {
 
         let still = Driver(NotRepeatingApp())
         still.frames(30, prefix: "V")
-        #expect(still.seen == [3], "\(still.seen)")
+        #expect(still.seen == [3] as [Int], "\(still.seen)")
     }
 }

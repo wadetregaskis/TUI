@@ -461,7 +461,7 @@ struct AnimatedImagePlaybackTests {
         let tokens = (0..<8).map {
             playback.storeToken("view", frame: $0, of: 8, pixelBytes: frame, cells: 16, store: store)
         }
-        #expect(tokens == ["view-frame-0", "view-frame-1", "view-frame-2", "view-frame-3", "view", "view", "view", "view"])
+        #expect(tokens == ["view-frame-0", "view-frame-1", "view-frame-2", "view-frame-3", "view", "view", "view", "view"] as [String])
         // Few pixels, but so many cells that the store's record of them binds.
         let cells = ImageAnimationPlayback.placedFrameBudget / 48 / 2
         #expect(playback.storeToken("view", frame: 1, of: 8, pixelBytes: 16, cells: cells, store: store) == "view-frame-1")

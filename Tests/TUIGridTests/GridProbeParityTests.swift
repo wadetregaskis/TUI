@@ -229,7 +229,7 @@ struct GridProbeParityTests {
         let grid = Grid(alignment: .topLeading) {
             GridRow { Text("a"); Text("x").alignmentGuide(.top) { _ in -2 } }
         }
-        #expect(Array(picture(grid.padding(.bottom, 3), width: 10).prefix(3)) == ["a", "", "  x"])
+        #expect(Array(picture(grid.padding(.bottom, 3), width: 10).prefix(3)) == ["a", "", "  x"] as [String])
         #expect(renderToBuffer(grid, context: makeRenderContext(width: 10, height: 6)).lines.count == 1)
     }
 

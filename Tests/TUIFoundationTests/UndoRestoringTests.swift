@@ -42,19 +42,19 @@ struct UndoRestoringTests {
         let before = items.value
         items.value.move(fromOffsets: IndexSet(integer: 0), toOffset: 3)
         manager.registerRestoring(items.binding, to: before, actionName: "Move")
-        #expect(items.value == ["b", "c", "a"])
+        #expect(items.value == ["b", "c", "a"] as [String])
         #expect(manager.canUndo)
         #expect(manager.undoActionName == "Move", "Edit ▸ Undo would not name the move")
 
         #expect(UndoCommand.undo.perform(on: manager))
-        #expect(items.value == ["a", "b", "c"], "the undo did not put the order back")
+        #expect(items.value == ["a", "b", "c"] as [String], "the undo did not put the order back")
         #expect(manager.canRedo)
         #expect(manager.redoActionName == "Move", "the redo lost the step's name")
 
         #expect(UndoCommand.redo.perform(on: manager))
-        #expect(items.value == ["b", "c", "a"], "the redo did not put the move back")
+        #expect(items.value == ["b", "c", "a"] as [String], "the redo did not put the move back")
         #expect(UndoCommand.undo.perform(on: manager), "the redo registered no undo")
-        #expect(items.value == ["a", "b", "c"])
+        #expect(items.value == ["a", "b", "c"] as [String])
     }
 
     @Test("Two changes undo one at a time, newest first")
@@ -70,10 +70,10 @@ struct UndoRestoringTests {
 
         #expect(manager.undoActionName == "Move")
         _ = UndoCommand.undo.perform(on: manager)
-        #expect(items.value == ["a", "c"])
+        #expect(items.value == ["a", "c"] as [String])
         #expect(manager.undoActionName == "Delete")
         _ = UndoCommand.undo.perform(on: manager)
-        #expect(items.value == ["a", "b", "c"])
+        #expect(items.value == ["a", "b", "c"] as [String])
         #expect(!manager.canUndo)
     }
 }

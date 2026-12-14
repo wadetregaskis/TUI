@@ -38,7 +38,7 @@ struct TransitionAnimationTests {
         }
         _ = screen.draw(false, atMillis: 0)
         _ = screen.draw(true, atMillis: 0)
-        #expect(screen.draw(true, atMillis: 500) == ["----", "XX  "], "half-way in after half its own second")
+        #expect(screen.draw(true, atMillis: 500) == ["----", "XX  "] as [String], "half-way in after half its own second")
         #expect(screen.draw(true, atMillis: 1000) == ["----", "XXXX"])
         _ = screen.draw(false, atMillis: 1000)
         #expect(screen.draw(false, atMillis: 2000) == ["----", " XXX"], "a quarter out after one of its four")

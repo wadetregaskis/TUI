@@ -37,7 +37,7 @@ struct TimelineScheduleTests {
     func everyMinuteFloors() {
         #expect(
             firstEntries(EveryMinuteTimelineSchedule(), from: base, count: 4)
-                == [799_999_980, 800_000_040, 800_000_100, 800_000_160])
+                == [799_999_980, 800_000_040, 800_000_100, 800_000_160] as [Double])
     }
 
     @Test("everyMinute ignores the mode")
@@ -52,7 +52,7 @@ struct TimelineScheduleTests {
         let boundary = Date(timeIntervalSinceReferenceDate: 800_000_040)
         #expect(
             firstEntries(EveryMinuteTimelineSchedule(), from: boundary, count: 2)
-                == [800_000_040, 800_000_100])
+                == [800_000_040, 800_000_100] as [Double])
     }
 
     // MARK: - Periodic
@@ -61,7 +61,7 @@ struct TimelineScheduleTests {
     func periodicPastAnchor() {
         let schedule = PeriodicTimelineSchedule(from: base.addingTimeInterval(-13), by: 5)
         let offsets: [Double] = firstEntries(schedule, from: base, count: 4).map { $0 - 800_000_037.25 }
-        #expect(offsets == [-3, 2, 7, 12])
+        #expect(offsets == [-3, 2, 7, 12] as [Double])
     }
 
     @Test("A future anchor starts one interval below it, not at the lattice point below now")
@@ -71,14 +71,14 @@ struct TimelineScheduleTests {
         // base − 3, which is where a floor would put it.
         let schedule = PeriodicTimelineSchedule(from: base.addingTimeInterval(7), by: 5)
         let offsets: [Double] = firstEntries(schedule, from: base, count: 4).map { $0 - 800_000_037.25 }
-        #expect(offsets == [2, 7, 12, 17])
+        #expect(offsets == [2, 7, 12, 17] as [Double])
     }
 
     @Test("Asking from the anchor itself starts at the anchor")
     func periodicFromTheAnchor() {
         let schedule = PeriodicTimelineSchedule(from: base, by: 1)
         let offsets: [Double] = firstEntries(schedule, from: base, count: 3).map { $0 - 800_000_037.25 }
-        #expect(offsets == [0, 1, 2])
+        #expect(offsets == [0, 1, 2] as [Double])
     }
 
     @Test("periodic ignores the mode")
@@ -96,7 +96,7 @@ struct TimelineScheduleTests {
         let dates = [-10.0, -3, 2, 9].map { base.addingTimeInterval($0) }
         let schedule = ExplicitTimelineSchedule(dates)
         let offsets: [Double] = firstEntries(schedule, from: base, count: 6).map { $0 - 800_000_037.25 }
-        #expect(offsets == [-10, -3, 2, 9])
+        #expect(offsets == [-10, -3, 2, 9] as [Double])
     }
 
     @Test("explicit ignores the instant it is asked about")
@@ -119,7 +119,7 @@ struct TimelineScheduleTests {
     func animationSteps() {
         let offsets: [Double] = firstEntries(AnimationTimelineSchedule(minimumInterval: 0.5), from: base, count: 4)
             .map { $0 - 800_000_037.25 }
-        #expect(offsets == [0, 0.5, 1.0, 1.5])
+        #expect(offsets == [0, 0.5, 1.0, 1.5] as [Double])
     }
 
     @Test("A paused animation schedule supplies nothing")

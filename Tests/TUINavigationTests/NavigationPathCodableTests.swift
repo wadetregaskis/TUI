@@ -48,7 +48,7 @@ struct NavigationPathCodableTests {
         path.append(42)
         let restored = try roundTrip(path)
         #expect(restored == path)
-        #expect(restored.elements.map { $0.base is PathCodableRecipe } == [true, false, false])
+        #expect(restored.elements.map { $0.base is PathCodableRecipe } == [true, false, false] as [Bool])
     }
 
     @Test("An empty path restores to an empty path")

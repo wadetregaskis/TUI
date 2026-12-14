@@ -93,7 +93,7 @@ struct VStackRenderTests {
             context: ctx()
         )
         #expect(buffer.lines.count == 2)
-        #expect(buffer.lines.map { $0.stripped } == ["A", "B"])
+        #expect(buffer.lines.map { $0.stripped } == ["A", "B"] as [String])
     }
 
     // MARK: - Empty

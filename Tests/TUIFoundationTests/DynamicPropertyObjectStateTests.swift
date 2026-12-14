@@ -299,12 +299,12 @@ struct DynamicPropertyObjectStateTests {
         let tui = TUIContext()
         let taps = StateTaps()
         let counter = Passed(object: Counter())
-        #expect(frame(MemoFirstCounterRows(counter: counter, taps: taps), tui) == ["a 0", "b 0"])
+        #expect(frame(MemoFirstCounterRows(counter: counter, taps: taps), tui) == ["a 0", "b 0"] as [String])
         taps.counts["a"]?.wrappedValue = 5
-        #expect(frame(MemoFirstCounterRows(counter: counter, taps: taps), tui) == ["a 5", "b 5"])
-        #expect(frame(MemoFirstCounterRows(counter: counter, taps: taps), tui) == ["a 5", "b 5"])
+        #expect(frame(MemoFirstCounterRows(counter: counter, taps: taps), tui) == ["a 5", "b 5"] as [String])
+        #expect(frame(MemoFirstCounterRows(counter: counter, taps: taps), tui) == ["a 5", "b 5"] as [String])
         taps.counts["a"]?.wrappedValue = 9
-        #expect(frame(MemoFirstCounterRows(counter: counter, taps: taps), tui) == ["a 9", "b 9"])
+        #expect(frame(MemoFirstCounterRows(counter: counter, taps: taps), tui) == ["a 9", "b 9"] as [String])
     }
 
     /// The holder left is served from the memo, with nothing new to draw:
@@ -317,9 +317,9 @@ struct DynamicPropertyObjectStateTests {
         let view = { (showsFirst: Bool, generation: Int) in
             TwoMemoCounterRows(showsFirst: showsFirst, generation: generation, counter: counter, taps: taps)
         }
-        #expect(frame(view(true, 0), tui, height: 2) == ["a 0", "b 0"])
+        #expect(frame(view(true, 0), tui, height: 2) == ["a 0", "b 0"] as [String])
         taps.counts["a"]?.wrappedValue = 5
-        #expect(frame(view(true, 1), tui, height: 2) == ["a 5", "b 5"])
+        #expect(frame(view(true, 1), tui, height: 2) == ["a 5", "b 5"] as [String])
         #expect(frame(view(false, 1), tui, height: 2).first == "b 5")
         taps.counts["b"]?.wrappedValue = 7
         #expect(frame(view(false, 1), tui, height: 2).first == "b 7")
@@ -334,10 +334,10 @@ struct DynamicPropertyObjectStateTests {
         let taps = StateTaps()
         let items = [Toggled(), Toggled()]
         let view = { ToggledList(items: items, selection: 0, taps: taps) }
-        #expect(frame(view(), tui) == ["r0 false", "r1 false", "detail false"])
-        #expect(frame(view(), tui) == ["r0 false", "r1 false", "detail false"])
+        #expect(frame(view(), tui) == ["r0 false", "r1 false", "detail false"] as [String])
+        #expect(frame(view(), tui) == ["r0 false", "r1 false", "detail false"] as [String])
         taps.flags["detail"]?.wrappedValue = true
-        #expect(frame(view(), tui) == ["r0 true", "r1 false", "detail true"])
+        #expect(frame(view(), tui) == ["r0 true", "r1 false", "detail true"] as [String])
     }
 
     /// The claim was dropped with the first holder's branch, and the
@@ -349,12 +349,12 @@ struct DynamicPropertyObjectStateTests {
         let taps = StateTaps()
         let counter = Passed(object: Counter())
         let view = { (showsFirst: Bool) in BranchAndMemoRow(showsFirst: showsFirst, counter: counter, taps: taps) }
-        #expect(frame(view(true), tui, height: 2) == ["a 0", "b 0"])
+        #expect(frame(view(true), tui, height: 2) == ["a 0", "b 0"] as [String])
         taps.counts["a"]?.wrappedValue = 5
-        #expect(frame(view(true), tui, height: 2) == ["a 5", "b 5"])
-        #expect(frame(view(false), tui, height: 2) == ["none", "b 5"])
+        #expect(frame(view(true), tui, height: 2) == ["a 5", "b 5"] as [String])
+        #expect(frame(view(false), tui, height: 2) == ["none", "b 5"] as [String])
         taps.counts["b"]?.wrappedValue = 7
-        #expect(frame(view(false), tui, height: 2) == ["none", "b 7"])
+        #expect(frame(view(false), tui, height: 2) == ["none", "b 7"] as [String])
     }
 
     // MARK: - No state shared between objects
@@ -369,12 +369,12 @@ struct DynamicPropertyObjectStateTests {
         let taps = StateTaps()
         let items = [Toggled(), Toggled()]
         let view = { (selection: Int) in ToggledSelection(items: items, selection: selection, taps: taps) }
-        #expect(frame(view(0), tui, height: 1) == ["detail false"])
+        #expect(frame(view(0), tui, height: 1) == ["detail false"] as [String])
         taps.flags["detail"]?.wrappedValue = true
-        #expect(frame(view(0), tui, height: 1) == ["detail true"])
-        #expect(frame(view(1), tui, height: 1) == ["detail false"])
+        #expect(frame(view(0), tui, height: 1) == ["detail true"] as [String])
+        #expect(frame(view(1), tui, height: 1) == ["detail false"] as [String])
         taps.flags["detail"]?.wrappedValue = true
-        #expect(frame(view(1), tui, height: 1) == ["detail true"])
+        #expect(frame(view(1), tui, height: 1) == ["detail true"] as [String])
         taps.flags["detail"]?.wrappedValue = false
         #expect(frame(view(0), tui, height: 1) == ["detail true"])
     }
@@ -391,20 +391,20 @@ struct DynamicPropertyObjectStateTests {
         let view = { (selection: Int, firstRow: Int) in
             DetailOverRows(counters: counters, selection: selection, firstRow: firstRow, taps: taps)
         }
-        #expect(frame(view(0, 0), tui) == ["detail 0", "row0 0", "row1 0"])
+        #expect(frame(view(0, 0), tui) == ["detail 0", "row0 0", "row1 0"] as [String])
         taps.counts["row0"]?.wrappedValue = 3
-        #expect(frame(view(0, 0), tui) == ["detail 3", "row0 3", "row1 0"])
-        #expect(frame(view(5, 0), tui) == ["detail 0", "row0 3", "row1 0"])
-        #expect(frame(view(5, 4), tui) == ["detail 0", "row4 0", "row5 0"])
-        #expect(frame(view(5, 0), tui) == ["detail 0", "row0 3", "row1 0"])
-        #expect(frame(view(5, 0), tui) == ["detail 0", "row0 3", "row1 0"])
+        #expect(frame(view(0, 0), tui) == ["detail 3", "row0 3", "row1 0"] as [String])
+        #expect(frame(view(5, 0), tui) == ["detail 0", "row0 3", "row1 0"] as [String])
+        #expect(frame(view(5, 4), tui) == ["detail 0", "row4 0", "row5 0"] as [String])
+        #expect(frame(view(5, 0), tui) == ["detail 0", "row0 3", "row1 0"] as [String])
+        #expect(frame(view(5, 0), tui) == ["detail 0", "row0 3", "row1 0"] as [String])
         #expect(isIdle(tui), "a frame with nothing written asks for none")
-        #expect(frame(view(5, 0), tui) == ["detail 0", "row0 3", "row1 0"])
+        #expect(frame(view(5, 0), tui) == ["detail 0", "row0 3", "row1 0"] as [String])
         #expect(isIdle(tui), "a frame with nothing written asks for none")
         taps.counts["row0"]?.wrappedValue = 4
-        #expect(frame(view(5, 0), tui) == ["detail 0", "row0 4", "row1 0"])
+        #expect(frame(view(5, 0), tui) == ["detail 0", "row0 4", "row1 0"] as [String])
         taps.counts["detail"]?.wrappedValue = 7
-        #expect(frame(view(5, 0), tui) == ["detail 7", "row0 4", "row1 0"])
+        #expect(frame(view(5, 0), tui) == ["detail 7", "row0 4", "row1 0"] as [String])
     }
 
     /// A value holding a `@State`, copied from one live object into another,
@@ -417,13 +417,13 @@ struct DynamicPropertyObjectStateTests {
         let first = Passed(object: TallyHolder())
         let second = Passed(object: TallyHolder())
         let view = { TwoTallies(first: first, second: second, taps: taps) }
-        #expect(frame(view(), tui, height: 2) == ["first 0", "second 0"])
+        #expect(frame(view(), tui, height: 2) == ["first 0", "second 0"] as [String])
         taps.counts["first"]?.wrappedValue = 5
-        #expect(frame(view(), tui, height: 2) == ["first 5", "second 0"])
+        #expect(frame(view(), tui, height: 2) == ["first 5", "second 0"] as [String])
         second.object.tally = first.object.tally
         #expect(frame(view(), tui, height: 2) == ["first 5", "second 0"])
         taps.counts["second"]?.wrappedValue = 2
-        #expect(frame(view(), tui, height: 2) == ["first 5", "second 2"])
+        #expect(frame(view(), tui, height: 2) == ["first 5", "second 2"] as [String])
     }
 
     /// Once every view holding the object has left, a write to its state
@@ -438,10 +438,10 @@ struct DynamicPropertyObjectStateTests {
         let taps = StateTaps()
         let counter = Passed(object: Counter())
         let view = { (showsDetail: Bool) in MemoDetailOrSummary(showsDetail: showsDetail, counter: counter, taps: taps) }
-        #expect(frame(view(true), tui, height: 1) == ["detail 0"])
-        #expect(frame(view(false), tui, height: 1) == ["summary 0"])
-        #expect(frame(view(false), tui, height: 1) == ["summary 0"])
+        #expect(frame(view(true), tui, height: 1) == ["detail 0"] as [String])
+        #expect(frame(view(false), tui, height: 1) == ["summary 0"] as [String])
+        #expect(frame(view(false), tui, height: 1) == ["summary 0"] as [String])
         counter.object.count = 4
-        #expect(frame(view(false), tui, height: 1) == ["summary 4"])
+        #expect(frame(view(false), tui, height: 1) == ["summary 4"] as [String])
     }
 }

@@ -100,6 +100,6 @@ struct LazyStackSectionLoopTests {
                     }
                 }
             })
-        #expect(Array(drawn.prefix(7)) == ["x", "", "h", "", "a", "", "b"])
+        #expect(Array(drawn.prefix(7)) == ["x", "", "h", "", "a", "", "b"] as [String])
     }
 }

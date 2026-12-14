@@ -252,7 +252,7 @@ struct TextConcatenationTests {
         var cursor = (run: 0, offset: 0)
         let first = TextRunAttribution.fragments(
             of: "aa", runTexts: ["aaaa", "bb"], cursor: &cursor)
-        #expect(first.map(\.run) == [0])
+        #expect(first.map(\.run) == [0] as [Int])
         let second = TextRunAttribution.fragments(
             of: "aabb", runTexts: ["aaaa", "bb"], cursor: &cursor)
         #expect(second.map(\.text) == ["aa", "bb"])

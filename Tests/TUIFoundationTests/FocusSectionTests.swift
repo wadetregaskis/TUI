@@ -24,7 +24,7 @@ struct FocusSectionTests {
 
         #expect(manager.isActiveSection("sidebar"))
         #expect(!manager.isActiveSection("content"))
-        #expect(manager.sectionIDs == ["sidebar", "content"])
+        #expect(manager.sectionIDs == ["sidebar", "content"] as [String])
     }
 
     @Test("Duplicate section registration is idempotent")
@@ -34,7 +34,7 @@ struct FocusSectionTests {
         manager.registerSection(id: "panel")
         manager.registerSection(id: "panel")
 
-        #expect(manager.sectionIDs == ["panel"])
+        #expect(manager.sectionIDs == ["panel"] as [String])
     }
 
     @Test("Tab cycles between sections")

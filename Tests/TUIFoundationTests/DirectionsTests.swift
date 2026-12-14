@@ -24,11 +24,11 @@ struct DirectionsTests {
 
     @Test("Raw values are SwiftUI's")
     func rawValues() {
-        #expect(HorizontalEdge.allCases.map(\.rawValue) == [0, 1])
-        #expect(HorizontalDirection.allCases.map(\.rawValue) == [0, 1])
-        #expect(VerticalDirection.allCases.map(\.rawValue) == [0, 1])
-        #expect(VerticalEdge.allCases.map(\.rawValue) == [0, 1])
-        #expect(Axis.allCases.map(\.rawValue) == [0, 1])
+        #expect(HorizontalEdge.allCases.map(\.rawValue) == [0, 1] as [Int8])
+        #expect(HorizontalDirection.allCases.map(\.rawValue) == [0, 1] as [Int8])
+        #expect(VerticalDirection.allCases.map(\.rawValue) == [0, 1] as [Int8])
+        #expect(VerticalEdge.allCases.map(\.rawValue) == [0, 1] as [Int8])
+        #expect(Axis.allCases.map(\.rawValue) == [0, 1] as [Int8])
         #expect(Edge.trailing.rawValue == 3)
     }
 

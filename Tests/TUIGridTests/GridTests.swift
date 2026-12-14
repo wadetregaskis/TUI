@@ -572,7 +572,7 @@ struct GridTests {
                     GridRow { Text("a"); Text("bbb") }
                 }
             })
-        #expect(Array(column.prefix(4)) == ["  a", "bbb", "  a", "bbb"])
+        #expect(Array(column.prefix(4)) == ["  a", "bbb", "  a", "bbb"] as [String])
 
         let counted = CellCount()
         _ = lines(

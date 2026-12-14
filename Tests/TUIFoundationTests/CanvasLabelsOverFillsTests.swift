@@ -94,7 +94,7 @@ struct CanvasLabelsOverFillsTests {
         }
         let buffer = canvasDrawn(canvas.canvasGrain(.halfBlocks), columns: 6, rows: 2)
         #expect(buffer.width == 6)
-        #expect(buffer.lines.map(\.strippedLength) == [6, 6])
+        #expect(buffer.lines.map(\.strippedLength) == [6, 6] as [Int])
         #expect(buffer.lines[0].stripped == "   abc")
         #expect(buffer.lines[1].stripped == "    x ")
         #expect(paintedCells(buffer.lines[1])[5].state.backgroundColour == .rgb(0, 160, 0), "the fill, where 日 was not drawn")
@@ -108,7 +108,7 @@ struct CanvasLabelsOverFillsTests {
             context.draw(Text(verbatim: "日"), at: CGPoint(x: size.width - 1, y: 2), anchor: .topLeading)
             context.draw(Text(verbatim: "ok"), at: CGPoint(x: 2, y: 2), anchor: .topLeading)
         }
-        #expect(surface.rows.keys.sorted() == [1])
+        #expect(surface.rows.keys.sorted() == [1] as [Int])
         #expect(surface.rows[1]?.keys.sorted() == [2, 3])
     }
 
@@ -136,7 +136,7 @@ struct CanvasLabelsOverFillsTests {
             context.draw(Text(verbatim: "BB"), at: CGPoint(x: 2, y: 0), anchor: .topLeading)
         }
         let buffer = canvasDrawn(canvas.canvasGrain(.quadrants), columns: 6, rows: 1)
-        #expect(buffer.lines.map(\.stripped) == ["aaBBa "])
+        #expect(buffer.lines.map(\.stripped) == ["aaBBa "] as [String])
         let cells = paintedCells(buffer.lines[0])
         #expect(cells[2].state.backgroundColour == .rgb(255, 0, 0), "B over the red tile")
         #expect(cells[3].state.backgroundColour == .rgb(0, 0, 255), "B over the blue tile")

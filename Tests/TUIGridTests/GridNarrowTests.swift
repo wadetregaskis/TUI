@@ -51,7 +51,7 @@ struct GridNarrowTests {
 
     @Test("At its ideal width the grid is unchanged")
     func idealWidth() {
-        #expect(lines(threeText, width: 36) == ["Name   Description           Size", "README A longer line of text 2048 KB"])
+        #expect(lines(threeText, width: 36) == ["Name   Description           Size", "README A longer line of text 2048 KB"] as [String])
     }
 
     /// 20 cells less 2 gaps: the first column, least flexible, is offered 6

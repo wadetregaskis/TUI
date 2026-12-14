@@ -31,6 +31,6 @@ struct TextVariantPreferenceTests {
         #expect(fixed == plain)
         // Eight cells cannot hold "1 hr, 2 min": the fixed preference
         // truncates the widest variant rather than choose "1h 2m".
-        #expect(fixed.map(\.stripped) == ["1 hr, 2…"])
+        #expect(fixed.map(\.stripped) == ["1 hr, 2…"] as [String])
     }
 }

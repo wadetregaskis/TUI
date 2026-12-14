@@ -140,13 +140,13 @@ struct TextParagraphLineHeightTests {
     func blankRowAfterEachLine() {
         // "one two" wraps at 4 into "one", "two"; "end" states none.
         let drawn = render(text([("one two", 2), ("end", nil)]), width: 4)
-        #expect(drawn == ["one", "", "two", "", "end"])
+        #expect(drawn == ["one", "", "two", "", "end"] as [String])
         #expect(size(text([("one two", 2), ("end", nil)]), width: 4).height == 5)
     }
 
     @Test("Nothing follows the text's last line")
     func noTrailingRows() {
-        #expect(render(text([("a", nil), ("b", 3)]), width: 4) == ["a", "b"])
+        #expect(render(text([("a", nil), ("b", 3)]), width: 4) == ["a", "b"] as [String])
         #expect(size(text([("a", nil), ("b", 3)]), width: 4).height == 2)
         #expect(size(text([("solo", 3)]), width: 8).height == 1)
     }
@@ -154,7 +154,7 @@ struct TextParagraphLineHeightTests {
     @Test("Three rows a line is two blank rows, beside the text's line spacing")
     func withLineSpacing() {
         let view = text([("a", 3), ("b", nil), ("c", nil)]).lineSpacing(1)
-        #expect(render(view, width: 4) == ["a", "", "", "", "b", "", "c"])
+        #expect(render(view, width: 4) == ["a", "", "", "", "b", "", "c"] as [String])
         #expect(size(view, width: 4).height == 7)
     }
 
@@ -193,7 +193,7 @@ struct TextParagraphLineHeightTests {
         #expect(String(string[runs[0].range].characters) == "one two\n")
         #expect(
             string[runs[0].range].drawnLineRows == 2 && runs.count == 2 && string[runs[1].range].drawnLineRows == 1)
-        #expect(render(Text(string), width: 4) == ["one", "", "two", "", "end"])
+        #expect(render(Text(string), width: 4) == ["one", "", "two", "", "end"] as [String])
     }
 }
 

@@ -164,7 +164,7 @@ struct SubviewLayoutTraitsTests {
     func layoutDimensions() {
         let captured = GuideLog()
         _ = render(GuideReader(log: captured) { ForEach(subviews: guidedRows()) { $0 } })
-        #expect(captured.leading == [0, -2, 0])
+        #expect(captured.leading == [0, -2, 0] as [Double])
     }
 
     @Test("A Layout reads a member's guides through a proxy that carries a guide of its own")
@@ -218,7 +218,7 @@ struct SubviewLayoutTraitsTests {
         let children = proxies.map { ChildView($0) }
         #expect(children.map(\.isSpacer) == [false, true])
         #expect(children.map(\.providesAlignmentGuide) == [false, false])
-        #expect(children.map(\.zIndex) == [0, 0])
+        #expect(children.map(\.zIndex) == [0, 0] as [Double])
     }
 }
 

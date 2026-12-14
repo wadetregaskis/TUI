@@ -40,11 +40,11 @@ struct BindingCollectionTests {
         #expect(binding.count == 2)
         #expect(binding.startIndex == 0)
         #expect(binding.endIndex == 2)
-        #expect(Array(binding.indices) == [0, 1])
+        #expect(Array(binding.indices) == [0, 1] as [Int])
         #expect(binding.map(\.wrappedValue) == store.rows)
         // BidirectionalCollection and RandomAccessCollection, not just Collection.
         #expect(binding.last?.wrappedValue == Row(id: 2, enabled: true))
-        #expect(binding.reversed().map(\.wrappedValue.id) == [2, 1])
+        #expect(binding.reversed().map(\.wrappedValue.id) == [2, 1] as [Int])
     }
 
     @Test("Writing through an element binding writes back through the collection")

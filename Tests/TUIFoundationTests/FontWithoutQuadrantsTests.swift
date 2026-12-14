@@ -52,7 +52,7 @@ struct FontWithoutQuadrantsTests {
 
     @Test("A one-row capsule keeps its half-block caps, which the font has")
     func capsuleCaps() {
-        #expect(glyphs(Capsule().fill(.blue), width: 6, height: 1, quadrants: false) == ["▐    ▌"])
+        #expect(glyphs(Capsule().fill(.blue), width: 6, height: 1, quadrants: false) == ["▐    ▌"] as [String])
     }
 
     @Test("A ramp down a rounded rectangle keeps its two samples a cell: the font has the half blocks")
