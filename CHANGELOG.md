@@ -23,6 +23,12 @@ unchanged and a list with a footer is the same type as one without. Code that sp
 parameter, and writes `Never` where it wrote `Int` for a list without a selection. `SelectionValue` no longer has to be
 `Sendable`.
 
+**A split view's divider beside a box cut off on its side is a rule of its own.** A box wider or taller than its pane
+of an `HSplitView`, a `VSplitView` or an inspector, cut off on the divider's side by the pane, a frame or a negative
+padding, was still taken for a box whose edge lay along the divider, so the divider drew joins into the box's lines
+where its edge wasn't, or vanished. The divider now joins only an edge that is drawn along it, and is a rule of its own
+beside a box cut off there; a box cut off on another side still gives the divider its edge.
+
 **`scrollTo` shows a list's row below its pinned section header.** A `List` that pins the header of the section
 its rows are scrolled into put a row `ScrollViewProxy.scrollTo(_:anchor:)` scrolled to at the top, or scrolled up to,
 under that header, where nobody could see it, and took a row already under it for one already shown. The row now goes

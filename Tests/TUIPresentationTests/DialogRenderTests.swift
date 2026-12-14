@@ -126,9 +126,10 @@ struct DialogRenderTests {
         #expect(lead > 1, "footer is centred, not at the leading edge (lead=\(lead))")
         #expect(abs(lead - trail) <= 1, "footer is centred: lead=\(lead) trail=\(trail)")
 
-        // The button's hit region (the lowest, in the footer) tracks the centred
-        // glyph, so a click on it still fires.
-        guard let r = buffer.hitTestRegions.max(by: { $0.offsetY < $1.offsetY }) else {
+        // The button's hit region (the lowest target, in the footer; the box's
+        // bottom-edge mark for a split's divider is lower, and no target)
+        // tracks the centred glyph, so a click on it still fires.
+        guard let r = buffer.hitTargets.max(by: { $0.offsetY < $1.offsetY }) else {
             Issue.record("no footer hit region")
             return
         }

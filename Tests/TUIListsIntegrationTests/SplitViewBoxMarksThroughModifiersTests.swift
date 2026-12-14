@@ -101,7 +101,7 @@ struct SplitViewBoxMarksThroughModifiersTests {
     func markWithoutHitTestingTakesNoClick() {
         let harness = InputChainHarness(width: 20, height: 7)
         let buffer = harness.frame(panel().allowsHitTesting(false))
-        let marked = buffer.hitTestRegions.contains { $0.handlerID == .boxMark }
+        let marked = buffer.hitTestRegions.contains { $0.handlerID == .boxColumnMark }
         let clickable = buffer.hitTestRegions.filter(\.takesClicks)
         #expect(marked)
         #expect(clickable.isEmpty)

@@ -27,20 +27,37 @@ extension FrameBuffer {
     /// of it a box (``DividerEdge/box``), or its first row a header row
     /// (``DividerEdge/headerRow``).
     ///
-    /// The mark is a region that names no handler (``HitTestRegion/HandlerID/boxMark``,
-    /// ``HitTestRegion/HandlerID/headerRowMark``), so it goes wherever the
+    /// The mark is a region that names no handler, so it goes wherever the
     /// buffer is drawn, as a text's frame does: every view that places the
     /// buffer moves it, a clip trims it. A view of the app's own, an
     /// environment modifier, a frame the buffer fills, leave it where it is; a
     /// padding, or a view drawn above in a stack, move it. A split view reads
     /// it back off each pane's buffer (`SplitPaneEdges`) and takes it only
     /// where it still lies along the pane's edge.
+    ///
+    /// A box is marked edge by edge, each the line of cells the edge is drawn
+    /// in (``HitTestRegion/HandlerID/boxColumnMark``,
+    /// ``HitTestRegion/HandlerID/boxRowMark``), so a clip that cuts an edge
+    /// away, the box wider or taller than its place, cuts its mark away too,
+    /// and a divider beside the cut is a rule of its own rather than joined
+    /// into an edge that is not drawn. A header row is one mark, its cells
+    /// (``HitTestRegion/HandlerID/headerRowMark``).
     package mutating func markDividerEdge(_ edge: DividerEdge) {
         guard width > 0, height > 0 else { return }
         switch edge {
         case .box:
             hitTestRegions.append(
-                HitTestRegion(offsetX: 0, offsetY: 0, width: width, height: height, handlerID: .boxMark))
+                HitTestRegion(offsetX: 0, offsetY: 0, width: 1, height: height, handlerID: .boxColumnMark))
+            if width > 1 {
+                hitTestRegions.append(
+                    HitTestRegion(offsetX: width - 1, offsetY: 0, width: 1, height: height, handlerID: .boxColumnMark))
+            }
+            hitTestRegions.append(
+                HitTestRegion(offsetX: 0, offsetY: 0, width: width, height: 1, handlerID: .boxRowMark))
+            if height > 1 {
+                hitTestRegions.append(
+                    HitTestRegion(offsetX: 0, offsetY: height - 1, width: width, height: 1, handlerID: .boxRowMark))
+            }
         case .headerRow:
             hitTestRegions.append(
                 HitTestRegion(offsetX: 0, offsetY: 0, width: width, height: 1, handlerID: .headerRowMark))

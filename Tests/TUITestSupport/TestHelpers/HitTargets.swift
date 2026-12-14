@@ -6,8 +6,8 @@
 //  click shields and passages of layers drawn over controls
 //  (`HitTestRegion.HandlerID.clickShield(over:)`, `.clickPassage`) and the
 //  marks a box or a table's header leaves for a split view's divider
-//  (`.boxMark`, `.headerRowMark`), which ride in the same array but take no
-//  event. What a suite asking where clicks land counts.
+//  (`.boxColumnMark`, `.boxRowMark`, `.headerRowMark`), which ride in the
+//  same array but take no event. What a suite asking where clicks land counts.
 //
 //  Created by Wade Tregaskis
 //  License: MIT

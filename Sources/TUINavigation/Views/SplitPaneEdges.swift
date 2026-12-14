@@ -37,10 +37,11 @@ struct SplitPaneEdges: Equatable {
     /// out, so a table at the split's end that reaches its outer edge at one
     /// width and not the next walks no frame again.
     ///
-    /// An edge is a box's where a box's mark lies along it, and nothing else
-    /// is drawn there: the rest of the edge is blank, a frame's or a short
-    /// box's, which the divider draws its rule over. A padding between the box
-    /// and the edge, or a view drawn beside the box along it, leaves the
+    /// An edge is a box's where the mark of a box's edge lies along it, and
+    /// nothing else is drawn there: the rest of the edge is blank, a frame's
+    /// or a short box's, which the divider draws its rule over. A padding
+    /// between the box and the edge, a view drawn beside the box along it, or
+    /// a box cut off there, wider or taller than its place, leaves the
     /// divider a rule of its own. The leading edge of a vertical split's pane
     /// is a header row where a header row's mark spans the whole top row.
     static func of(
@@ -89,20 +90,24 @@ struct SplitPaneEdges: Equatable {
     /// which the divider drawn into the edge keeps (``SplitEdgeLine``).
     static func boxCells(of buffer: FrameBuffer, leading: Bool, along axis: Axis, extent: Int, length: Int) -> [Bool] {
         var cells = [Bool](repeating: false, count: max(0, length))
-        let marks = buffer.hitTestRegions.filter { $0.handlerID == .boxMark }
-        for span in boxSpans(in: marks, leading: leading, along: axis, extent: extent) {
+        for span in boxSpans(in: buffer.hitTestRegions, leading: leading, along: axis, extent: extent) {
             for index in span where cells.indices.contains(index) { cells[index] = true }
         }
         return cells
     }
 
     /// The cells across `axis` that the boxes' marks among `marks` cover
-    /// along the leading or trailing edge of a pane `extent` cells along it.
+    /// along the leading or trailing edge of a pane `extent` cells along it:
+    /// the marks of their edges across it, a left or right edge's beside a
+    /// horizontal split's divider, a top or bottom edge's beside a vertical
+    /// one's. An edge a clip cut away left no mark, so a box cut off on the
+    /// divider's side covers none of the pane's edge there.
     private static func boxSpans(in marks: [HitTestRegion], leading: Bool, along axis: Axis, extent: Int)
         -> [Range<Int>]
     {
+        let edgeMark: HitTestRegion.HandlerID = axis == .horizontal ? .boxColumnMark : .boxRowMark
         var spans: [Range<Int>] = []
-        for mark in marks where mark.handlerID == .boxMark {
+        for mark in marks where mark.handlerID == edgeMark {
             let (start, size, across, span) =
                 axis == .horizontal
                 ? (mark.offsetX, mark.width, mark.offsetY, mark.height)

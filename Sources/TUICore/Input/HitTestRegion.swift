@@ -276,11 +276,22 @@ extension HitTestRegion {
         /// and is no target.
         package static let headerRowMark = Self(geometryMarkerBit - 4)
 
-        /// The id of a box whose edges a split view's divider beside it can be
-        /// (`FrameBuffer.markDividerEdge(_:)`), filed by the region alone: the
-        /// box's cells. Five below the geometry bit. It names no handler and
-        /// is no target.
-        package static let boxMark = Self(geometryMarkerBit - 5)
+        /// The id of a box's left or right edge, which a split view's divider
+        /// beside it can be (`FrameBuffer.markDividerEdge(_:)`), filed by the
+        /// region alone: the column of cells the box draws that edge in. Five
+        /// below the geometry bit. It names no handler and is no target.
+        ///
+        /// A mark for each edge, not one for the whole box, so a clip that cuts
+        /// an edge away takes its mark with it: a box wider than its place,
+        /// cut off at its right, leaves no mark along the place's right edge,
+        /// where a whole box's mark, trimmed to the place, still reached it.
+        package static let boxColumnMark = Self(geometryMarkerBit - 5)
+
+        /// The id of a box's top or bottom edge, which a split view's divider
+        /// above or below it can be: the row of cells the box draws that edge
+        /// in, as ``boxColumnMark`` files a left or right edge. Six below the
+        /// geometry bit. It names no handler and is no target.
+        package static let boxRowMark = Self(geometryMarkerBit - 6)
 
         /// The bit that makes an id a click shield's (``clickShield(over:)``):
         /// one the handler mint, counting up from zero, never reaches, and
@@ -320,9 +331,11 @@ extension HitTestRegion {
     package var isClickPassage: Bool { handlerID == .clickPassage }
 
     /// Whether this region marks what a split view's divider can be drawn as
-    /// (``HandlerID/headerRowMark``, ``HandlerID/boxMark``) rather than a
-    /// hit-test target.
-    package var isDividerEdgeMark: Bool { handlerID == .headerRowMark || handlerID == .boxMark }
+    /// (``HandlerID/headerRowMark``, ``HandlerID/boxColumnMark``,
+    /// ``HandlerID/boxRowMark``) rather than a hit-test target.
+    package var isDividerEdgeMark: Bool {
+        handlerID == .headerRowMark || handlerID == .boxColumnMark || handlerID == .boxRowMark
+    }
 
     /// Whether this region names no handler at all — a geometry marker, a
     /// text's frame, a click shield, a click passage or a divider's edge mark

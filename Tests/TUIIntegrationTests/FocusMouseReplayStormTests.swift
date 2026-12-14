@@ -596,7 +596,7 @@ private final class StormRun {
         // no handler by design: they are no controls.
         zip(frame.regions, lastRegionIDs)
             .filter {
-                $0.1 != .textFrame && $0.1 != .boxMark && $0.1 != .headerRowMark
+                $0.1 != .textFrame && $0.1 != .boxColumnMark && $0.1 != .boxRowMark && $0.1 != .headerRowMark
                     && tui.mouseEventDispatcher.handler(for: $0.1) == nil
             }
             .map(\.0)

@@ -21,7 +21,8 @@ import Testing
 struct BorderHugsContentTests {
     /// `view` drawn, less the marks each border leaves for a split view's
     /// divider (`FrameBuffer.markDividerEdge(_:)`): two borders leave two
-    /// where one border of two rings leaves one, and they are not drawn.
+    /// boxes' marks where one border of two rings leaves one box's, and they
+    /// are not drawn.
     private func draw<V: View>(_ view: V, width: Int = 30, height: Int = 12) -> FrameBuffer {
         var buffer = renderToBuffer(view, context: makeRenderContext(width: width, height: height))
         buffer.hitTestRegions.removeAll(where: \.isDividerEdgeMark)
