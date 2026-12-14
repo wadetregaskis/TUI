@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Each tab of the settings panel keeps its state and its own scroll position.** Showing another tab of the panel
+started the one left over, its `@State` lost, and every tab shared one scroll offset, so a tab opened scrolled to where
+the last one was. Each tab now keeps both while another is shown, as a `TabView`'s tabs do, and a tab shown for the
+first time starts at its top.
+
 **A search stays under way while the focus is in its results or its scopes, as on macOS.** `.searchable`'s
 `isPresented` and `\.isSearching` were `true` only while the search field had the focus, so Tab into the results or the
 scopes ended the search. Now the search starts as the field takes the focus and goes on wherever the focus goes, as long

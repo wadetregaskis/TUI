@@ -83,9 +83,9 @@ struct _SettingsPanelSheet: View {
 /// The panel's box — a `Dialog` titled Settings, as every presented panel
 /// of TUI's is drawn, so it stands apart from the dimmed page — holding the
 /// tab strip — a segmented control, with a heavier rule between the app's
-/// tabs and TUI's — the tab shown under it in a `ScrollView`, which the arrow
-/// and paging keys scroll while it overflows, and the Done button in its
-/// footer, for the pointer, as the list of shortcuts has.
+/// tabs and TUI's — the tab shown under it in a `ScrollView` of its own,
+/// which the arrow and paging keys scroll while it overflows, and the Done
+/// button in its footer, for the pointer, as the list of shortcuts has.
 private struct _SettingsPanelContent: View {
     let panel: SettingsPanel
     let tabs: [SettingsPanelTab]
@@ -94,12 +94,41 @@ private struct _SettingsPanelContent: View {
     let offersAllPrograms: Bool
 
     var body: some View {
+        _ContextReader { context in
+            // The rows the border, the strip and the footer leave the tab,
+            // measured with a one-row tab in its place, as the list of
+            // shortcuts measures its own. The tab is held to them, so its own
+            // scroll view scrolls it under the strip: the dialog measures its
+            // body against a budget well past the screen, and would otherwise
+            // scroll the whole of it, strip and all, one offset for every tab.
+            let chrome =
+                measureChildRememberingOnlyItself(
+                    box { Text(verbatim: " ") },
+                    proposal: ProposedViewSize(width: context.availableWidth, height: context.availableHeight),
+                    context: context
+                ).height - 1
+            let shown = tabs.isEmpty ? 0 : min(max(panel.selection, 0), tabs.count - 1)
+            return box {
+                if !tabs.isEmpty {
+                    _SettingsTabPages(
+                        content: tabs[shown].content, shown: shown, count: tabs.count,
+                        level: panel.editsAllPrograms ? .allPrograms : .thisProgram,
+                        maxHeight: max(1, context.availableHeight - chrome))
+                }
+            }
+        }
+    }
+
+    /// The dialog: the strip, and `pages` under it.
+    private func box<Pages: View>(@ViewBuilder _ pages: () -> Pages) -> some View {
         let service = LocalizationService.shared
         let panel = panel
+        let tabs = tabs
+        let offersAllPrograms = offersAllPrograms
         let shown = tabs.isEmpty ? 0 : min(max(panel.selection, 0), tabs.count - 1)
         let firstBuiltIn = tabs.firstIndex { $0.isBuiltIn } ?? tabs.count
         let title: LocalizationKey.Menu = panel.editsAllPrograms ? .settingsForAllProgramsTitle : .settingsPanel
-        Dialog(title: service.string(for: title), footerAlignment: .trailing) {
+        return Dialog(title: service.string(for: title), footerAlignment: .trailing) {
             VStack(alignment: .leading, spacing: 1) {
                 if tabs.count > 1 {
                     Picker(
@@ -117,11 +146,7 @@ private struct _SettingsPanelContent: View {
                     .pickerStyle(.segmented)
                     .labelsHidden()
                 }
-                if !tabs.isEmpty {
-                    ScrollView {
-                        tabs[shown].content.id(shown)
-                    }
-                }
+                pages()
             }
         } footer: {
             // Done leaves the settings for all programs, back to this
@@ -147,6 +172,49 @@ private struct _SettingsPanelContent: View {
     /// A tab's title in the strip: its own, or the app's name.
     private static func title(of tab: SettingsPanelTab) -> String {
         tab.title ?? QuitPrompt.applicationName
+    }
+}
+
+// MARK: - The Tabs' Pages
+
+// The owner's ruling D (2026-12-14). SwiftUI, measured in `Tools/SwiftUIProbes/
+// Settings tabs' state and scroll position (Q-D)/`, keeps a `.tabItem` tab's
+// state and makes a `Tab`'s afresh, and starts each tab shown at its top.
+/// The tab shown, in a scroll view of its own at a branch of its own, and the
+/// other tabs' branches kept, as a tab view keeps its hidden tabs
+/// (``RenderContext/retainBranches(_:)``): each tab keeps its `@State` and its
+/// own scroll position while another is shown, and a tab shown for the first
+/// time starts at its top. This program's tabs and all programs' are branches
+/// apart. No taller than `maxHeight`, the rows the panel leaves it. No state
+/// of its own.
+private struct _SettingsTabPages: View, Renderable, Layoutable {
+    let content: AnyView
+    let shown: Int
+    let count: Int
+    let level: SettingsLevel
+    let maxHeight: Int
+
+    var body: Never { fatalError("_SettingsTabPages renders via Renderable") }
+
+    /// Tab `index`'s branch.
+    private func label(_ index: Int) -> String {
+        switch level {
+        case .thisProgram: "settings-tab-\(index)"
+        case .allPrograms: "settings-all-tab-\(index)"
+        }
+    }
+
+    private var page: ScrollView<AnyView> { ScrollView { content } }
+
+    func renderToBuffer(context: RenderContext) -> FrameBuffer {
+        context.retainBranches((0..<count).lazy.filter { $0 != shown }.map(label))
+        return TUIView.renderToBuffer(page, context: context.withBranchIdentity(label(shown)))
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+        var size = measureChild(page, proposal: proposal, context: context.withBranchIdentity(label(shown)))
+        size.height = min(size.height, maxHeight)
+        return size
     }
 }
 

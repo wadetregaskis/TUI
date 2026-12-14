@@ -73,6 +73,30 @@ private struct CounterTabs<Value: Hashable>: View {
     }
 }
 
+/// Two tabs, each a scroll view over more rows than it shows.
+private struct ScrollingTabs: View {
+    @State private var selection = 0
+
+    var body: some View {
+        TabView(selection: $selection) {
+            Tab("Alpha", value: 0) { Rows(name: "A") }
+            Tab("Beta", value: 1) { Rows(name: "B") }
+        }
+    }
+
+    private struct Rows: View {
+        let name: String
+
+        var body: some View {
+            ScrollView {
+                VStack(alignment: .leading) {
+                    ForEach(0..<40, id: \.self) { Text(verbatim: "\(name) row \($0)") }
+                }
+            }
+        }
+    }
+}
+
 @MainActor
 @Suite("A tab's content keeps its state while another tab is shown")
 struct TabContentStateTests {
@@ -99,6 +123,40 @@ struct TabContentStateTests {
         try app.click("Two")
         app.press(.left)
         #expect(app.screen.contains("PUSHED 5"), "\(app.screen)")
+    }
+
+    /// The first of `name`'s rows on screen: where its scroll view stands.
+    private func firstRow(_ name: String, in app: TestApp) -> Int? {
+        let prefix = "\(name) row "
+        return app.screen.lines.compactMap { line -> Int? in
+            guard let range = line.range(of: prefix) else { return nil }
+            return Int(line[range.upperBound...].prefix { $0.isNumber })
+        }.min()
+    }
+
+    /// Turns the wheel down `ticks` times over `name`'s third row.
+    private func scroll(_ name: String, by ticks: Int, in app: TestApp) throws {
+        let row = try #require(app.screen.location(of: "\(name) row 2"), "\(app.screen)")
+        app.scroll(.down, by: ticks, at: row)
+    }
+
+    @Test("Each tab's scroll view keeps its own position across a visit to another tab")
+    func scrollPositionsAreEachTabsOwn() throws {
+        let app = TestApp(width: 50, height: 12) { ScrollingTabs() }
+        try scroll("A", by: 6, in: app)
+        let alpha = try #require(firstRow("A", in: app), "\(app.screen)")
+        #expect(alpha > 0, "sanity: the wheel scrolled the first tab: \(app.screen)")
+
+        try app.click("Beta")
+        #expect(firstRow("B", in: app) == 0, "the second tab opens at its top: \(app.screen)")
+        try scroll("B", by: 2, in: app)
+        let beta = try #require(firstRow("B", in: app), "\(app.screen)")
+        #expect(beta > 0 && beta != alpha, "sanity: the second tab scrolled somewhere else: \(app.screen)")
+
+        try app.click("Alpha")
+        #expect(firstRow("A", in: app) == alpha, "the first tab is where it was left: \(app.screen)")
+        try app.click("Beta")
+        #expect(firstRow("B", in: app) == beta, "and so is the second: \(app.screen)")
     }
 
     /// Bumps the first tab's counter twice, then shows the second tab.
