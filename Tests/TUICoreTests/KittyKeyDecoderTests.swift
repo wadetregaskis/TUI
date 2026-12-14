@@ -299,8 +299,9 @@ struct KittyKeyDecoderTests {
         let decoded = decodeInTurn(reports.map(\.0))
         for ((body, expected), inputs) in zip(reports, decoded) {
             #expect(inputs != nil, "\(body) is a key report")
-            #expect(
-                (inputs ?? []).compactMap(\.keyEvent) == (expected.map { [$0] } ?? []), "\(body)")
+            let events: [KeyEvent] = (inputs ?? []).compactMap(\.keyEvent)
+            let expectedEvents: [KeyEvent] = expected.map { (event: KeyEvent) -> [KeyEvent] in [event] } ?? []
+            #expect(events == expectedEvents, "\(body)")
         }
         // ⌃C's report leaves Control held, as it is, and nothing else.
         var memory = KittyKeyMemory()

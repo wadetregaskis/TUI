@@ -18,8 +18,8 @@ import Testing
 @MainActor
 @Suite("Swatch views ASCII textSpelling")
 struct SwatchASCIISpellingTests {
-    private let sampleSwatches: [Color] = (0..<16).map {
-        Color.rgb(UInt8($0 * 15), UInt8(($0 * 7) % 255), 80)
+    private let sampleSwatches: [Color] = (0..<16).map { (i: Int) -> Color in
+        Color.rgb(UInt8(i * 15), UInt8((i * 7) % 255), 80)
     }
 
     @Test("ASCII textSpelling uses ASCII bullet and check mark across swatch views and animated runs")

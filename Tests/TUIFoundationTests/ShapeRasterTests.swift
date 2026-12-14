@@ -136,9 +136,9 @@ struct ShapeRasterTests {
     func oddDashes() {
         let line = [CGPoint(x: 0, y: 4), CGPoint(x: 24, y: 4)]
         let single = stroked(line, StrokeStyle(lineWidth: 2, dash: [4]), size: 24)
-        #expect((0..<24).map { single.coverage(x: $0, y: 3) == 1 ? "#" : "." }.joined() == "####....####....####....")
+        #expect((0..<24).map { (x: Int) -> String in single.coverage(x: x, y: 3) == 1 ? "#" : "." }.joined() == "####....####....####....")
         let triple = stroked(line, StrokeStyle(lineWidth: 2, dash: [4, 2, 6]), size: 24)
-        #expect((0..<24).map { triple.coverage(x: $0, y: 3) == 1 ? "#" : "." }.joined() == "####..######....##......")
+        #expect((0..<24).map { (x: Int) -> String in triple.coverage(x: x, y: 3) == 1 ? "#" : "." }.joined() == "####..######....##......")
     }
 
     /// Before, the pattern was walked a dash at a time whatever its size: a

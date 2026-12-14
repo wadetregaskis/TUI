@@ -121,6 +121,6 @@ struct EdgeGuideReachTests {
             },
             context: makeRenderContext(width: 20, height: 4))
         let lines = buffer.lines.map(\.stripped)
-        #expect(lines.prefix(2).map { $0.prefix(3) } == ["ab ", " x "], "\(lines)")
+        #expect(lines.prefix(2).map { (line: String) -> Substring in line.prefix(3) } == ["ab ", " x "] as [Substring], "\(lines)")
     }
 }

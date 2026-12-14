@@ -86,7 +86,7 @@ struct CanvasTests {
         #expect(raster.width == 16 && raster.height == 8)
         // Measured through its centre, it is as many units wide as tall: 16
         // pixels of half a unit, 8 of one.
-        #expect(rows[3].filter { $0 != "." }.count == 16)
+        #expect(rows[3].filter { (letter: Character) -> Bool in letter != "." }.count == 16)
         let down = (0..<raster.height).filter { raster[8, $0].alpha > 0 }.count
         #expect(down == 8)
     }
@@ -208,7 +208,7 @@ struct CanvasTests {
         }
         // 0.5 scaled is one unit, and a pixel here is one unit down: the line,
         // centred on 1.5 units, is exactly the second row of pixels.
-        #expect(canvasLetters(drawn).filter { $0.contains("R") }.count == 1)
+        #expect(canvasLetters(drawn).filter { (row: String) -> Bool in row.contains("R") }.count == 1)
     }
 
     // MARK: Strokes and shadings

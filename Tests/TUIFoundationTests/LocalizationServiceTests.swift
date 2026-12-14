@@ -93,7 +93,8 @@ final class LocalizationServiceTests {
         sut.noteRunning(app)
         defer { sut.noteStopped(app) }
         AmbientApp.$renderState.withValue(app) { sut.setLanguage(.german) }
-        #expect(asked.withLock { $0 } == 1)
+        let askedCount = asked.withLock { (count: inout Int) -> Int in count }
+        #expect(askedCount == 1)
     }
 
     deinit {

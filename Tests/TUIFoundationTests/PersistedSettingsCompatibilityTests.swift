@@ -41,7 +41,7 @@ struct PersistedSettingsCompatibilityTests {
 
     @Test("Today's settings.json reads: every key TUI keeps, as the type it keeps it as")
     func todaysFileReads() throws {
-        try Fixtures.withStore("settings.json") { store, _ in
+        try Fixtures.withStore("settings.json") { (store: JSONFileStorage, _: URL) in
             #expect(store.value(forKey: "TUIFilePanels.viewMode") == Optional("columns"))
             #expect(store.value(forKey: "TUIFilePanels.showsHiddenFiles") == Optional(true))
             #expect(store.value(forKey: "TUIFilePanels.open.width") == Optional(96))
@@ -80,7 +80,7 @@ struct PersistedSettingsCompatibilityTests {
     /// and a reader of the real one could break unseen.
     @Test("Today's writer writes what today's settings.json holds")
     func todaysWriterWritesTheFixture() throws {
-        try Fixtures.withStore("settings.json") { _, fixture in
+        try Fixtures.withStore("settings.json") { (_: JSONFileStorage, fixture: URL) in
             let directory = FileManager.default.temporaryDirectory
                 .appendingPathComponent("tui.settings-writer.\(UUID().uuidString)", isDirectory: true)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -121,7 +121,7 @@ struct PersistedSettingsCompatibilityTests {
     /// cast, and the file read as empty: every setting back to its default.
     @Test("A later file's keys this build knows read, whatever else the file holds")
     func laterFileReadsWhatItKnows() throws {
-        try Fixtures.withStore("settings-newer.json") { store, _ in
+        try Fixtures.withStore("settings-newer.json") { (store: JSONFileStorage, _: URL) in
             #expect(store.value(forKey: "TUIFilePanels.showsHiddenFiles") == Optional(true))
             #expect(store.value(forKey: "tuikit.gradientEditor.recents") == Optional("FF0000@0.000,0000FF@1.000"))
             #expect(scenePage(in: store, session: nil).wrappedValue == "Buttons")
@@ -140,11 +140,11 @@ struct PersistedSettingsCompatibilityTests {
 
     @Test("A case a later build added to an enum kept by raw value reads as the default")
     func laterEnumCaseReadsAsDefault() throws {
-        try Fixtures.withStore("settings-newer.json") { store, _ in
+        try Fixtures.withStore("settings-newer.json") { (store: JSONFileStorage, _: URL) in
             #expect(AppStorage(wrappedValue: StoredMode.list, "TUIFilePanels.viewMode", store: store).wrappedValue == .list)
             #expect(AppStorage<StoredMode?>("TUIFilePanels.viewMode", store: store).wrappedValue == nil)
         }
-        try Fixtures.withStore("settings.json") { store, _ in
+        try Fixtures.withStore("settings.json") { (store: JSONFileStorage, _: URL) in
             #expect(AppStorage(wrappedValue: StoredMode.list, "TUIFilePanels.viewMode", store: store).wrappedValue == .columns)
         }
     }
@@ -155,7 +155,7 @@ struct PersistedSettingsCompatibilityTests {
     /// later build had kept, gone.
     @Test("A write to a later file keeps every key this build doesn't know, as it was")
     func writeKeepsWhatItDoesNotKnow() throws {
-        try Fixtures.withStore("settings-newer.json") { store, settings in
+        try Fixtures.withStore("settings-newer.json") { (store: JSONFileStorage, settings: URL) in
             let file = Fixtures.scenesFile(beside: settings)
             let before = try Fixtures.topLevel(of: file)
             scenePage(in: store, session: nil).wrappedValue = "Tables"

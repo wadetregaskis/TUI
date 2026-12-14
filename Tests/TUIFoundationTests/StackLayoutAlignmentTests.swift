@@ -116,7 +116,7 @@ struct StackLayoutAlignmentTests {
                 Text("ab").alignmentGuide(.leading) { _ in 2 }
                 Text("cdef")
             })
-        #expect(stack.prefix(2).map { $0.trimmingTrailing() } == ["ab", "  cdef"], "\(stack)")
+        #expect(stack.prefix(2).map { (line: String) -> String in line.trimmingTrailing() } == ["ab", "  cdef"] as [String], "\(stack)")
         #expect(layout == stack, "\(layout) vs \(stack)")
         let row = lines(
             HStack(alignment: .top, spacing: 0) {

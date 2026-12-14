@@ -218,7 +218,8 @@ struct GridNarrowTests {
     @Test("Squeezed, a span's width is spread over the columns it covers")
     func squeezedSpanSpreads() {
         let drawn = lines(spanning, width: 39)
-        #expect(drawn.last == "a   b" + String(repeating: " ", count: 14) + "c", "\(drawn)")
+        let expected: String = "a   b" + String(repeating: " ", count: 14) + "c"
+        #expect(drawn.last == expected, "\(drawn)")
     }
 
     /// A grid of nothing but a rigid full-width child has a column no

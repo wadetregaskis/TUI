@@ -70,8 +70,10 @@ struct ColorEffectPictureTests {
         let expected = try #require(
             store.derived(.init(id: id, row: 0, column: 0), by: ImageTransform(recolouring: recolour)))
         #expect(expected.id != id)
-        #expect(cells.prefix(4).map { $0?.id } == Array(repeating: expected.id, count: 4), "\(line.debugDescription)")
-        #expect(cells.prefix(4).map { $0?.column } == [0, 1, 2, 3])
+        #expect(
+            cells.prefix(4).map { (cell: KittyGraphics.PlaceholderCell?) -> KittyGraphics.ImageID? in cell?.id }
+                == Array(repeating: expected.id, count: 4), "\(line.debugDescription)")
+        #expect(cells.prefix(4).map { (cell: KittyGraphics.PlaceholderCell?) -> Int? in cell?.column } == [0, 1, 2, 3] as [Int?])
         // The x after the picture is text, recoloured as it is on its own.
         let text = "\u{1B}[38;2;255;0;0mx\u{1B}[0m"
         let alone = drawn(Self.effected(text, as: recolour), images: store)
@@ -108,7 +110,8 @@ struct ColorEffectPictureTests {
             store.derived(.init(id: id, row: 0, column: 0), by: ImageTransform(recolouring: .multiply(packed))))
         let line = drawn(Lines(lines: [row]).colorMultiply(.accentColor), images: store)
         #expect(
-            pictureCells(line).prefix(4).map { $0?.id } == Array(repeating: expected.id, count: 4),
+            pictureCells(line).prefix(4).map { (cell: KittyGraphics.PlaceholderCell?) -> KittyGraphics.ImageID? in cell?.id }
+                == Array(repeating: expected.id, count: 4),
             "\(line.debugDescription)")
     }
 
@@ -126,6 +129,8 @@ struct ColorEffectPictureTests {
     func noStoreKeepsThePicture() throws {
         let (_, row, id) = try redPicture()
         let line = drawn(Lines(lines: [row]).grayscale(1), images: nil)
-        #expect(pictureCells(line).prefix(4).map { $0?.id } == Array(repeating: id, count: 4), "\(line.debugDescription)")
+        #expect(
+            pictureCells(line).prefix(4).map { (cell: KittyGraphics.PlaceholderCell?) -> KittyGraphics.ImageID? in cell?.id }
+                == Array(repeating: id, count: 4), "\(line.debugDescription)")
     }
 }

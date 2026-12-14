@@ -22,7 +22,7 @@ struct ImageAdjustmentsTests {
     @Test("Nothing given changes nothing")
     func identity() {
         #expect(ImageAdjustments.none.isIdentity)
-        #expect(ImageAdjustments.none.table() == (0...255).map { UInt8($0) })
+        #expect(ImageAdjustments.none.table() == (0...255).map { (level: Int) -> UInt8 in UInt8(level) })
     }
 
     @Test("A stop of exposure doubles a channel's light, and clips at white")

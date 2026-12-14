@@ -312,7 +312,10 @@ struct PathTests {
         var state: UInt64 = 0x86_0012
         func unit() -> CGFloat {
             state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-            return CGFloat(state >> 11) / CGFloat(1 << 53) * 200 - 100
+            let high = CGFloat(state >> 11)
+            let span = CGFloat(Int(1) << 53)
+            let fraction: CGFloat = high / span
+            return fraction * 200 - 100
         }
         for count in 2...4 {
             for _ in 0..<500 {

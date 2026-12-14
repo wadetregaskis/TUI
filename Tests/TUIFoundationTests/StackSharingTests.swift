@@ -140,7 +140,7 @@ struct StackSharingTests {
             },
             context: makeRenderContext(width: 8, height: 4)
         ).lines.map(\.stripped)
-        #expect(beside.map { $0.trimmingCharacters(in: .whitespaces) } == ["r0", "r1", "r2", "r3"], "\(beside)")
+        #expect(beside.map { (line: String) -> String in line.trimmingCharacters(in: .whitespaces) } == ["r0", "r1", "r2", "r3"] as [String], "\(beside)")
 
         // As a scroll view draws its content: measured with no height offered,
         // then drawn at the height that measured, the strip a row of its own.

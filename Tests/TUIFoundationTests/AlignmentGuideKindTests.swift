@@ -79,7 +79,7 @@ struct AlignmentGuideKindTests {
             },
             context: makeRenderContext(width: 40, height: 10))
         let line = buffer.lines.last?.stripped ?? ""
-        return line.count - line.drop(while: { $0 == " " }).count
+        return line.count - line.drop(while: { (character: Character) -> Bool in character == " " }).count
     }
 
     /// Where the one-row `C` beside `inner` in a row aligned on the first
@@ -152,7 +152,7 @@ struct AlignmentGuideKindTests {
             },
             context: makeRenderContext(width: 40, height: 10))
         let line = buffer.lines.last?.stripped ?? ""
-        #expect(line.count - line.drop(while: { $0 == " " }).count == 5)
+        #expect(line.count - line.drop(while: { (character: Character) -> Bool in character == " " }).count == 5)
     }
 
     @Test("A text baseline leaves a stack or a layout of several views")

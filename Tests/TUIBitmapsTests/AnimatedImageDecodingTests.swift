@@ -67,7 +67,7 @@ struct AnimatedImageDecodingTests {
         #expect((animation.width, animation.height) == (8, 8))
         #expect(animation.plays == 2)
         // In hundredths of a second as stated, and a delay of 10 ms is 100 ms.
-        #expect(animation.frames.map { $0.delayNanos / 1_000_000 } == [50, 200, 300, 400, 100])
+        #expect(animation.frames.map { (frame: AnimatedImage.Frame) -> Int64 in frame.delayNanos / 1_000_000 } == [50, 200, 300, 400, 100] as [Int64])
         let images = animation.frames.map(\.image)
         let (back, first) = (GIFFixture.level(100), GIFFixture.level(20))
         #expect(grey(images[0], 0, 0) == back)
@@ -124,7 +124,7 @@ struct AnimatedImageDecodingTests {
             let animation = try #require(AnimatedImageDecoder.decode(data, maxPixelCount: nil))
             try #require(animation.frames.count == 3)
             #expect(animation.plays == 3)
-            #expect(animation.frames.map { $0.delayNanos / 1_000_000 } == [200, 200, 200])
+            #expect(animation.frames.map { (frame: AnimatedImage.Frame) -> Int64 in frame.delayNanos / 1_000_000 } == [200, 200, 200] as [Int64])
             #expect(grey(animation.frames[1].image, 0, 0) > grey(animation.frames[0].image, 0, 0))
         }
 
@@ -230,7 +230,7 @@ struct AnimatedImageDecodingTests {
             let greys: [UInt8] = animation.frames.map { grey($0.image, 0, 0) }
             let kept: [UInt8] = [0, 3, 6, 9].map { (frame: Int) in GIFFixture.level(UInt8(frame * 10)) }
             #expect(greys == kept)
-            #expect(animation.frames.map { $0.delayNanos / 1_000_000 } == [90, 180, 270, 110])
+            #expect(animation.frames.map { (frame: AnimatedImage.Frame) -> Int64 in frame.delayNanos / 1_000_000 } == [90, 180, 270, 110] as [Int64])
         }
     }
 

@@ -44,7 +44,8 @@ struct SynchronizedOutputTests {
     func multiRowFrameIsHeld() {
         let (terminal, output) = ScriptedTerminalOutput.terminal()
         frame(on: terminal, rows: [2, 3])
-        #expect(output.writes == [Self.begin + "\u{1B}[2;1Hx\u{1B}[3;1Hx" + Self.end])
+        let held: [String] = [Self.begin + "\u{1B}[2;1Hx\u{1B}[3;1Hx" + Self.end]
+        #expect(output.writes == held)
         #expect(terminal.lastFrameData == Array(output.bytes.utf8), "the frame dump sees what was sent")
     }
 
@@ -56,7 +57,8 @@ struct SynchronizedOutputTests {
     func singleRowFrameIsHeld() {
         let (terminal, output) = ScriptedTerminalOutput.terminal()
         frame(on: terminal, rows: [5], spansPerRow: 3)
-        #expect(output.writes == [Self.begin + "\u{1B}[5;1Hx\u{1B}[5;5Hx\u{1B}[5;9Hx" + Self.end])
+        let held: [String] = [Self.begin + "\u{1B}[5;1Hx\u{1B}[5;5Hx\u{1B}[5;9Hx" + Self.end]
+        #expect(output.writes == held)
         #expect(terminal.lastFrameData == Array(output.bytes.utf8))
     }
 
@@ -72,7 +74,8 @@ struct SynchronizedOutputTests {
         let (terminal, output) = ScriptedTerminalOutput.terminal()
         let graphics = "\u{1B}_Ga=t,i=1;AAAA\u{1B}\\"
         frame(on: terminal, transmissions: graphics, rows: [1, 2])
-        #expect(output.writes == [graphics + Self.begin + "\u{1B}[1;1Hx\u{1B}[2;1Hx" + Self.end])
+        let held: [String] = [graphics + Self.begin + "\u{1B}[1;1Hx\u{1B}[2;1Hx" + Self.end]
+        #expect(output.writes == held)
 
         output.clear()
         frame(on: terminal, transmissions: graphics, rows: [])

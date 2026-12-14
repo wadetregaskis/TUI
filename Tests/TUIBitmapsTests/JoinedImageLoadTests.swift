@@ -208,8 +208,11 @@ struct JoinedURLImageViewTests {
             lines = frame()
             return lines.filter { $0.unicodeScalars.contains(.terminalImagePlaceholder) }.count == 40
         })
+        let drawnPictures = lines.filter { (line: String) -> Bool in
+            line.unicodeScalars.contains(.terminalImagePlaceholder)
+        }
         #expect(
-            lines.filter { $0.unicodeScalars.contains(.terminalImagePlaceholder) }.count == 40,
+            drawnPictures.count == 40,
             "every view draws its picture: \(lines.map(\.stripped))")
         #expect(server.requestCount == 1, "one download for twenty views")
         #expect(tui.terminalImageStore.imageCount == 1, "one picture sent to the terminal")

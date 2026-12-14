@@ -144,7 +144,7 @@ struct AlignmentGuideWrapperTests {
                 Text("|").alignmentGuide(.wrapperProbeMark) { $0[.leading] }
             },
             context: makeRenderContext(width: 20, height: 4))
-        #expect(buffer.lines.prefix(2).map { $0.stripped.prefix(5) } == ["SSSSX", "    |"])
+        #expect(buffer.lines.prefix(2).map { (line: String) -> Substring in line.stripped.prefix(5) } == ["SSSSX", "    |"] as [Substring])
     }
 
     /// A wrapper that keeps its content's geometry but has not said what

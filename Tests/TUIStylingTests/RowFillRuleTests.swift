@@ -81,7 +81,12 @@ struct RowFillRuleTests {
     @Test("16-colour fills match the reference, against the table the terminal reports", arguments: rowFillRuleGoldens)
     func sixteen(_ golden: RowFillGolden) {
         let rule = Self.rule(for: golden)
-        let table = golden.table.map { $0.map { RowFillRule.Swatch(UInt8($0 >> 16 & 0xFF), UInt8($0 >> 8 & 0xFF), UInt8($0 & 0xFF)) } }
+        let reported: [RowFillRule.Swatch]? = golden.table.map { (rows: [UInt32]) -> [RowFillRule.Swatch] in
+            rows.map { (rgb: UInt32) -> RowFillRule.Swatch in
+                RowFillRule.Swatch(UInt8(rgb >> 16 & 0xFF), UInt8(rgb >> 8 & 0xFF), UInt8(rgb & 0xFF))
+            }
+        }
+        let table = reported
             ?? ANSIColor.allCases.map { RowFillRule.Swatch($0.xtermRGB.red, $0.xtermRGB.green, $0.xtermRGB.blue) }
         let slots = rule.sixteen(toward: rule.truecolour(), table: table)
         let (selection, focusDim, focusTop, emphasisDim, emphasisTop) = golden.sixteen

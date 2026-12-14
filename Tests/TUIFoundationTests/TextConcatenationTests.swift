@@ -56,9 +56,10 @@ struct TextConcatenationTests {
                 let text = String((0..<rnd(40)).map { _ in chars[rnd(chars.count)] })
                 for width in [1, 2, 3, 5, 8, 13, 21] {
                     let wrapped = TextWrapping.wrapMeasured(text, width: width)
+                    let drawnLetters: String = wrapped.lines.joined().filter { (letter: Character) -> Bool in !letter.isWhitespace }
+                    let sourceLetters: String = text.filter { (letter: Character) -> Bool in !letter.isWhitespace }
                     #expect(
-                        wrapped.lines.joined().filter { !$0.isWhitespace }
-                            == text.filter { !$0.isWhitespace },
+                        drawnLetters == sourceLetters,
                         "width \(width), source \(text.debugDescription)")
                 }
             }
@@ -133,8 +134,8 @@ struct TextConcatenationTests {
         }
         // Both fragments italic (SGR 3), only the first bold (SGR 1).
         #expect(parameterSets.count >= 2)
-        #expect(parameterSets.allSatisfy { $0.contains("3") }, "not every fragment is italic")
-        #expect(parameterSets.filter { $0.contains("1") }.count == 1, "bold reached both")
+        #expect(parameterSets.allSatisfy { (codes: Set<String>) -> Bool in codes.contains("3") }, "not every fragment is italic")
+        #expect(parameterSets.filter { (codes: Set<String>) -> Bool in codes.contains("1") }.count == 1, "bold reached both")
     }
 
     @Test("A fragment's colour wins over the result's")

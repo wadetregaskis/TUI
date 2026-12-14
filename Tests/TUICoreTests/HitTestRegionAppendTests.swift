@@ -32,11 +32,13 @@ struct HitTestRegionAppendTests {
         let first = region(9, 9, id: 99)
         var occupied = [first]
         occupied.appendShifted(children, byX: dx, y: dy)
-        #expect(occupied == [first] + expected)
+        let once: [HitTestRegion] = [first] + expected
+        #expect(occupied == once)
 
         // Twice over a grown receiver: the hand-grown capacity is not lost.
         occupied.appendShifted(children, byX: dx, y: dy)
-        #expect(occupied == [first] + expected + expected)
+        let twice: [HitTestRegion] = [first] + expected + expected
+        #expect(occupied == twice)
     }
 
     @Test("An adopted array is not changed by later appends to the adopter")

@@ -74,7 +74,7 @@ struct ImagePixelsOutOfStateTests {
 
     @Test("A thousand pictures scrolled through hold the cache's cap of pixels, not a thousand pictures'")
     func scrolledPicturesStayBounded() throws {
-        let fixtures = try (0..<1_000).map { index in
+        let fixtures = try (0..<1_000).map { (index: Int) -> BitmapFixture in
             try BitmapFixture(
                 width: 16, height: 16, left: (UInt8(index % 256), 40, 40), right: (40, UInt8(index % 256), 40))
         }

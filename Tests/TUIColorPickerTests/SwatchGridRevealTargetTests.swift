@@ -18,8 +18,8 @@ import Testing
 @MainActor
 @Suite("SwatchGrid scroll reveal targets")
 struct SwatchGridRevealTargetTests {
-    private let sampleSwatches: [Color] = (0..<16).map {
-        Color.rgb(UInt8($0 * 15), UInt8(($0 * 7) % 255), 80)
+    private let sampleSwatches: [Color] = (0..<16).map { (i: Int) -> Color in
+        Color.rgb(UInt8(i * 15), UInt8((i * 7) % 255), 80)
     }
 
     @Test("_SwatchGridCore revealTarget tracks the cursor swatch rather than locking to cell 0")

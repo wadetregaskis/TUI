@@ -58,24 +58,28 @@ struct SystemFormatStyleDateTests {
         let never = SystemFormatStyle.DateOffset(to: base, sign: .never)
         #expect(offset(never, -30) == "30 seconds")
         let always = SystemFormatStyle.DateOffset(to: base, sign: .always())
-        #expect([-30.0, 0, 30].map { offset(always, $0) } == ["−30 seconds", "+0 seconds", "+30 seconds"])
+        #expect(([-30.0, 0, 30] as [Double]).map { (interval: Double) -> String in offset(always, interval) }
+            == ["−30 seconds", "+0 seconds", "+30 seconds"] as [String])
         let notZero = SystemFormatStyle.DateOffset(to: base, sign: .always(includingZero: false))
-        #expect([-30.0, 0, 30].map { offset(notZero, $0) } == ["−30 seconds", "0 seconds", "+30 seconds"])
+        #expect(([-30.0, 0, 30] as [Double]).map { (interval: Double) -> String in offset(notZero, interval) }
+            == ["−30 seconds", "0 seconds", "+30 seconds"] as [String])
         #expect(offset(SystemFormatStyle.DateOffset(to: base, maxFieldCount: 1), 3_725) == "1 hour")
         #expect(offset(SystemFormatStyle.DateOffset(to: base, maxFieldCount: 1), 90_061) == "1 day")
         #expect(offset(SystemFormatStyle.DateOffset(to: base, maxFieldCount: 3), 3_725) == "1 hour, 2 minutes, 5 seconds")
         #expect(offset(SystemFormatStyle.DateOffset(to: base, maxFieldCount: 3), 90_061) == "1 day, 1 hour, 1 minute")
         // Minutes and seconds only: a clock face.
         let face = SystemFormatStyle.DateOffset(to: base, allowedFields: [.minute, .second])
-        #expect([5.0, 125, 3_725, -125].map { offset(face, $0) } == ["0:05", "2:05", "62:05", "−2:05"])
+        #expect(([5.0, 125, 3_725, -125] as [Double]).map { (interval: Double) -> String in offset(face, interval) }
+            == ["0:05", "2:05", "62:05", "−2:05"] as [String])
         let hms = SystemFormatStyle.DateOffset(to: base, allowedFields: [.hour, .minute, .second])
-        #expect([5.0, 125, 3_725, 90_061].map { offset(hms, $0) }
-            == ["5 seconds", "2 minutes, 5 seconds", "1 hour, 2 minutes", "25 hours, 1 minute"])
+        #expect(([5.0, 125, 3_725, 90_061] as [Double]).map { (interval: Double) -> String in offset(hms, interval) }
+            == ["5 seconds", "2 minutes, 5 seconds", "1 hour, 2 minutes", "25 hours, 1 minute"] as [String])
         let hm = SystemFormatStyle.DateOffset(to: base, allowedFields: [.hour, .minute])
-        #expect([5.0, 125, 90_061].map { offset(hm, $0) } == ["0 minutes", "2 minutes", "25 hours, 1 minute"])
+        #expect(([5.0, 125, 90_061] as [Double]).map { (interval: Double) -> String in offset(hm, interval) }
+            == ["0 minutes", "2 minutes", "25 hours, 1 minute"] as [String])
         let weeks = SystemFormatStyle.DateOffset(to: base, allowedFields: [.week, .day])
-        #expect([5.0, 90_061, 700_000, 2_678_400].map { offset(weeks, $0) }
-            == ["0 days", "1 day", "1 week, 1 day", "4 weeks, 3 days"])
+        #expect(([5.0, 90_061, 700_000, 2_678_400] as [Double]).map { (interval: Double) -> String in offset(weeks, interval) }
+            == ["0 days", "1 day", "1 week, 1 day", "4 weeks, 3 days"] as [String])
         #expect(String(SystemFormatStyle.DateOffset(to: base).locale(Locale(identifier: "de_DE")).format(at(3_725)).characters)
             == "1 Stunde und 2 Minuten")
     }
@@ -139,7 +143,8 @@ struct SystemFormatStyleDateTests {
         #expect(reference(three, 5_000_000, zone: la).hasPrefix("Friday, May 8 at 11"))
         #expect(reference(three, 40_000_000, zone: la) == "May 8, 2026")
         let one = SystemFormatStyle.DateReference(to: base, maxFieldCount: 1)
-        #expect([5_000_000.0, 40_000_000].map { reference(one, $0, zone: la) } == ["May", "2026"])
+        #expect(([5_000_000.0, 40_000_000] as [Double]).map { (interval: Double) -> String in reference(one, interval, zone: la) }
+            == ["May", "2026"] as [String])
     }
 
     @Test("The threshold field decides where the relative form stops")
@@ -154,8 +159,8 @@ struct SystemFormatStyleDateTests {
         #expect(reference(month, 40_000_000, zone: la) == "May 2026")
         // Allowed only minutes and seconds, it never runs out of relative.
         let seconds = SystemFormatStyle.DateReference(to: base, allowedFields: [.minute, .second], thresholdField: .minute)
-        #expect([-30.0, 30, 125, 3_725].map { reference(seconds, $0) }
-            == ["in 30 seconds", "30 seconds ago", "2 minutes ago", "62 minutes ago"])
+        #expect(([-30.0, 30, 125, 3_725] as [Double]).map { (interval: Double) -> String in reference(seconds, interval) }
+            == ["in 30 seconds", "30 seconds ago", "2 minutes ago", "62 minutes ago"] as [String])
         #expect(reference(seconds, 90_000) == "1,500 minutes ago")
     }
 
