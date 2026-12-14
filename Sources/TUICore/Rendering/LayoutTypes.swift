@@ -111,6 +111,9 @@ public struct ProposedViewSize: Equatable, Sendable {
 /// fills its width must conform to `Layoutable` to advertise it. (The fallback
 /// once guessed flexibility from a "+8" render probe, but that approximation
 /// over-reported wrapping content and was retired — it was never the contract.)
+///
+/// Two sizes are equal when they describe the same box with the same
+/// flexibility; ``isNaturalSize`` is not compared.
 public struct ViewSize: Equatable, Sendable {
     /// The width this view needs — a *minimum* when ``isWidthFlexible``, else exact.
     public var width: Int

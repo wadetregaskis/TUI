@@ -14,6 +14,8 @@ import TUIFoundation
 ///
 /// It is a value: keep one, act on the app, and compare the two. Printing one,
 /// as a failing `#expect` does, shows the screen row by row.
+///
+/// Two screens are equal when they show the same thing, styling and all.
 public struct TestScreen: Equatable, Sendable, CustomStringConvertible {
     /// The rows, top to bottom, with what terminal styling they have.
     ///

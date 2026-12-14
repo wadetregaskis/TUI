@@ -12,6 +12,9 @@
 /// decides that this particular change is worth animating, and every view
 /// affected by it animates, without any of them having been told in advance
 /// which changes to expect.
+///
+/// Two transactions are equal when every field and every custom value is.
+/// A custom value whose type is not `Equatable` is equal only to itself.
 public struct Transaction: Sendable, Equatable {
     /// The values set through ``subscript(_:)``, and the completions waiting
     /// on the change, held by reference and copied on write. `nil` for every

@@ -195,6 +195,10 @@ public struct EventModifiers: OptionSet, Hashable, Sendable {
 /// > ``CommandKeyBinding``. Under the default, Control, ⌘F is Ctrl-F, which is
 /// > also a text control's Emacs chord for forward a character. The shortcut
 /// > wins such a chord from a focused text control; see <doc:KeyboardShortcuts>.
+///
+/// Shortcuts sort the same way wherever they are listed: the semantic roles
+/// first, then chords by key and then by modifiers, so a letter's plain,
+/// Control and Option forms stay together.
 public struct KeyboardShortcut: Hashable, Sendable {
     /// What activates this shortcut.
     ///

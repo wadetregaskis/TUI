@@ -16,6 +16,10 @@
 /// - Important: This is framework infrastructure used as the rendering primitive in
 ///   ``BufferModifier/modify(buffer:context:)``. Most developers don't need to interact
 ///   with this type directly.
+///
+/// Two buffers are equal when their ``lines``, their overlays and their
+/// ``hitTestRegions`` are. Cached hints such as ``lineWidths`` are not
+/// compared: two buffers with the same lines are interchangeable.
 public struct FrameBuffer: Sendable, Equatable {
     /// The lines of rendered content (may contain ANSI escape codes).
     ///
