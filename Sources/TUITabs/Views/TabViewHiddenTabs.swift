@@ -12,19 +12,12 @@ import TUIView
 
 extension _TabViewCore {
     /// Keeps the state of the tabs not shown — a counter's count, a navigation
-    /// stack's pushed screen — for when they are shown again, as SwiftUI's tab
-    /// view does. Not drawn, a hidden tab's content was pruned at the end of
-    /// the frame, and came back started over. Each tab is a branch of its own
+    /// stack's pushed screen, a scroll view's position — for when they are
+    /// shown again, as SwiftUI's tab view does. Each tab is a branch of its own
     /// (`contentContext(_:stripHeight:available:)`), so what one keeps is never
-    /// another's. Render passes only: a measure keeps nothing.
+    /// another's (``RenderContext/retainBranches(_:)``).
     func retainHiddenTabs(besides selectedIndex: Int, context: RenderContext) {
-        guard !context.isMeasuring, let stateStorage = context.stateStorage else { return }
-        for (index, tab) in tabs.enumerated() where index != selectedIndex {
-            // The branch itself as well as what is below it: a retained subtree
-            // is its root's strict descendants.
-            let hidden = context.identity.branch("tab-\(tab.identityKey)")
-            stateStorage.markActive(hidden)
-            stateStorage.retainSubtree(hidden)
-        }
+        context.retainBranches(
+            tabs.indices.lazy.filter { $0 != selectedIndex }.map { "tab-\(tabs[$0].identityKey)" })
     }
 }
