@@ -2,7 +2,7 @@
 //  ListOwnRowIDsWithoutSelectionTests.swift
 //
 //  A `List` with no selection knows its rows by the ids they say they are
-//  (PLAIN-LIST-IDS, 2026-11-30). Its selection type is `Int`, so the id its
+//  (PLAIN-LIST-IDS, 2026-11-30). It is keyed by `Int`, so the id its
 //  selection names a `ForEach` row over strings by is the row's place: the top
 //  row a scrolled list holds as rows arrive above it was its place, and
 //  `scrollTo`, `.scrollPosition(id:)` and `.anchorPosition(.row(_:))` named

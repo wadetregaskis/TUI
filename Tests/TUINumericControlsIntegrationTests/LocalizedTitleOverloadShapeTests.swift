@@ -107,11 +107,9 @@ extension LocalizedTitleTests {
             Panel(Self.computedKey) { Text("body") } footer: { Text("f") },
             "Panel(footer:)")
 
-        // Spelled out because this overload lives on the UNCONSTRAINED
-        // `extension List`, so nothing in the call infers `SelectionValue`.
         expectLocalized(
-            List<Int, Text, Text>("test.title.control") { Text("row") } footer: { Text("f") },
-            List<Int, Text, Text>(Self.computedKey) { Text("row") } footer: { Text("f") },
+            List("test.title.control") { Text("row") } footer: { Text("f") },
+            List(Self.computedKey) { Text("row") } footer: { Text("f") },
             "List(footer:)")
         let single = Box<Int?>(nil)
         expectLocalized(

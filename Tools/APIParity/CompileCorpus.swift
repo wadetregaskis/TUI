@@ -1383,6 +1383,40 @@ private struct ListOutlineShapes: View {
     }
 }
 
+// MARK: - A List named by its type
+
+/// SwiftUI's `List<SelectionValue, Content>`, named as an app names it: a
+/// property's type, a function's return type, and an extension that applies to
+/// a list without a selection, whose `SelectionValue` is `Never`.
+private struct NamedListShapes: View {
+    struct Item: Identifiable {
+        let id: Int
+        var name: String
+    }
+
+    let items: [Item]
+    @State private var selection: Item.ID?
+
+    var plain: List<Never, Text> { List { Text("a") } }
+
+    func picker() -> List<Int, ForEach<[Item], Int, Text>> {
+        List(selection: $selection) {
+            ForEach(items) { Text($0.name) }
+        }
+    }
+
+    var body: some View {
+        VStack {
+            plain.asSelectionless
+            picker()
+        }
+    }
+}
+
+extension List where SelectionValue == Never {
+    fileprivate var asSelectionless: Self { self }
+}
+
 // MARK: - Outlines over a binding to a tree
 
 private struct BindingTreeShapes: View {

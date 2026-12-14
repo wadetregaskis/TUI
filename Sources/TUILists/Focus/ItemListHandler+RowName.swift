@@ -2,8 +2,8 @@
 //  ItemListHandler+RowName.swift
 //
 //  What a `List` or `Table` knows a row by from frame to frame: its id, or in
-//  a `List` with no selection, the id the row says it is. Such a list's
-//  selection type is `Int`, so the id its selection names a `ForEach` row over
+//  a `List` with no selection, the id the row says it is. Such a list is
+//  keyed by `Int` (`_ListCore+Selectionless.swift`), so the id its selection names a `ForEach` row over
 //  strings or UUIDs by is the row's place, which a row inserted above changes:
 //  the cursor, the top row and a `.row` anchor that followed their rows by it
 //  stayed where they were, on whichever row came to their places

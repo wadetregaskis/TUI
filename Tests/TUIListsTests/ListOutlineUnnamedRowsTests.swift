@@ -100,7 +100,7 @@ struct ListOutlineUnnamedRowsTests {
                 }
             }
             #expect(app.screen.contains("Sources"))
-            let message = _ListCore<UnnamedChoice, EmptyView, EmptyView>.selectionNamesNoRowMessage(idType: String.self)
+            let message = _ListCore<UnnamedChoice, EmptyView>.selectionNamesNoRowMessage(idType: String.self)
             #expect(SoftTrap.recorded.contains(message))
         }
     #endif

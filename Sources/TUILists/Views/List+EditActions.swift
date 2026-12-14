@@ -16,7 +16,7 @@ import TUIFoundation
 // collection must be `Int`-indexed and able to shrink, the constraint
 // `ForEach(_:editActions:content:)` carries (see there for why).
 
-extension List where Footer == EmptyView, SelectionValue == Int {
+extension List where SelectionValue == Never {
     /// Creates a list over a binding to a collection of identifiable elements,
     /// performing the named edits on the collection, without selection.
     ///
@@ -68,7 +68,7 @@ extension List where Footer == EmptyView, SelectionValue == Int {
     }
 }
 
-extension List where Footer == EmptyView {
+extension List {
     /// Creates a list over a binding to a collection of identifiable elements,
     /// performing the named edits on the collection, with single selection.
     ///

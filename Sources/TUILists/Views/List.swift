@@ -8,6 +8,8 @@ import TUIFoundation
 
 // MARK: - List (Single Selection)
 
+// Q-API-3 (owner, 2026-12-13): SwiftUI's two generic parameters. The footer was a third, `Footer`, and a
+// selectionless list's `SelectionValue` was `Int`; both are gone, the footer erased (`ListFooter`).
 /// A scrollable list with keyboard navigation and single selection.
 ///
 /// `List` displays a vertical collection of items inside a bordered container
@@ -117,7 +119,7 @@ import TUIFoundation
 ///
 /// When content extends beyond the viewport, scroll indicators (arrows)
 /// appear at the top and/or bottom edges inside the container.
-nonisolated public struct List<SelectionValue: Hashable & Sendable, Content: View, Footer: View>: View {
+nonisolated public struct List<SelectionValue: Hashable, Content: View>: View {
     /// The optional title displayed in the border.
     let title: String?
 
@@ -128,8 +130,9 @@ nonisolated public struct List<SelectionValue: Hashable & Sendable, Content: Vie
     /// The content of the list (typically ForEach).
     let content: Content
 
-    /// The footer content (optional).
-    let footer: Footer?
+    /// The footer content (optional), erased, so that a list's type is SwiftUI's
+    /// `List<SelectionValue, Content>` with a footer or without.
+    let footer: ListFooter?
 
     /// Binding for single selection (optional ID).
     let singleSelection: Binding<SelectionValue?>?
@@ -168,7 +171,7 @@ nonisolated public struct List<SelectionValue: Hashable & Sendable, Content: Vie
             title: title,
             titleSource: titleSource,
             content: content,
-            footer: footer,
+            footer: footer?.view,
             singleSelection: singleSelection,
             multiSelection: multiSelection,
             selectionMode: selectionMode,
@@ -200,7 +203,7 @@ extension List {
     ///   - selection: A binding to the selected item's ID (nil = no selection).
     ///   - content: A ViewBuilder that defines the list content.
     ///   - footer: A ViewBuilder that defines the footer content.
-    public init(
+    public init<Footer: View>(
         _ titleKey: LocalizedStringKey,
         selection: Binding<SelectionValue?>?,
         @ViewBuilder content: () -> Content,
@@ -225,7 +228,7 @@ extension List {
     ///   - content: A ViewBuilder that defines the list content.
     ///   - footer: A ViewBuilder that defines the footer content.
     @_disfavoredOverload
-    public init<S: StringProtocol>(
+    public init<S: StringProtocol, Footer: View>(
         _ title: S,
         selection: Binding<SelectionValue?>?,
         @ViewBuilder content: () -> Content,
@@ -234,7 +237,7 @@ extension List {
         self.title = String(title)
         self.titleSource = nil
         self.content = content()
-        self.footer = footer()
+        self.footer = ListFooter(footer())
         self.singleSelection = selection
         self.multiSelection = nil
         self.selectionMode = .single
@@ -249,7 +252,7 @@ extension List {
     ///   - selection: A binding to the selected item's ID (nil = no selection).
     ///   - content: A ViewBuilder that defines the list content.
     ///   - footer: A ViewBuilder that defines the footer content.
-    public init(
+    public init<Footer: View>(
         selection: Binding<SelectionValue?>?,
         @ViewBuilder content: () -> Content,
         @ViewBuilder footer: () -> Footer
@@ -257,7 +260,7 @@ extension List {
         self.title = nil
         self.titleSource = nil
         self.content = content()
-        self.footer = footer()
+        self.footer = ListFooter(footer())
         self.singleSelection = selection
         self.multiSelection = nil
         self.selectionMode = .single
@@ -269,7 +272,7 @@ extension List {
 
 // MARK: - Single Selection Initializers (without Footer)
 
-extension List where Footer == EmptyView {
+extension List {
     /// Creates a list with single selection and a localized title.
     ///
     /// - Parameters:
@@ -345,7 +348,7 @@ extension List {
     ///   - selection: A binding to the set of selected item IDs.
     ///   - content: A ViewBuilder that defines the list content.
     ///   - footer: A ViewBuilder that defines the footer content.
-    public init(
+    public init<Footer: View>(
         _ titleKey: LocalizedStringKey,
         selection: Binding<Set<SelectionValue>>?,
         @ViewBuilder content: () -> Content,
@@ -368,7 +371,7 @@ extension List {
     ///   - content: A ViewBuilder that defines the list content.
     ///   - footer: A ViewBuilder that defines the footer content.
     @_disfavoredOverload
-    public init<S: StringProtocol>(
+    public init<S: StringProtocol, Footer: View>(
         _ title: S,
         selection: Binding<Set<SelectionValue>>?,
         @ViewBuilder content: () -> Content,
@@ -377,7 +380,7 @@ extension List {
         self.title = String(title)
         self.titleSource = nil
         self.content = content()
-        self.footer = footer()
+        self.footer = ListFooter(footer())
         self.singleSelection = nil
         self.multiSelection = selection
         self.selectionMode = .multi
@@ -392,7 +395,7 @@ extension List {
     ///   - selection: A binding to the set of selected item IDs.
     ///   - content: A ViewBuilder that defines the list content.
     ///   - footer: A ViewBuilder that defines the footer content.
-    public init(
+    public init<Footer: View>(
         selection: Binding<Set<SelectionValue>>?,
         @ViewBuilder content: () -> Content,
         @ViewBuilder footer: () -> Footer
@@ -400,7 +403,7 @@ extension List {
         self.title = nil
         self.titleSource = nil
         self.content = content()
-        self.footer = footer()
+        self.footer = ListFooter(footer())
         self.singleSelection = nil
         self.multiSelection = selection
         self.selectionMode = .multi
@@ -412,7 +415,7 @@ extension List {
 
 // MARK: - Multi Selection Initializers (without Footer)
 
-extension List where Footer == EmptyView {
+extension List {
     /// Creates a list with multi-selection and a localized title.
     ///
     /// - Parameters:
@@ -480,7 +483,7 @@ extension List where Footer == EmptyView {
 
 // MARK: - Selectionless Initializers (with Footer)
 
-extension List {
+extension List where SelectionValue == Never {
     /// Creates a list without selection, with title and footer.
     ///
     /// The list still scrolls — wheel events go straight to the
@@ -494,7 +497,7 @@ extension List {
     ///   - titleKey: The key for the title displayed in the border.
     ///   - content: A ViewBuilder that defines the list content.
     ///   - footer: A ViewBuilder that defines the footer content.
-    public init(
+    public init<Footer: View>(
         _ titleKey: LocalizedStringKey,
         @ViewBuilder content: () -> Content,
         @ViewBuilder footer: () -> Footer
@@ -514,7 +517,7 @@ extension List {
     ///   - content: A ViewBuilder that defines the list content.
     ///   - footer: A ViewBuilder that defines the footer content.
     @_disfavoredOverload
-    public init<S: StringProtocol>(
+    public init<S: StringProtocol, Footer: View>(
         _ title: S,
         @ViewBuilder content: () -> Content,
         @ViewBuilder footer: () -> Footer
@@ -522,7 +525,7 @@ extension List {
         self.title = String(title)
         self.titleSource = nil
         self.content = content()
-        self.footer = footer()
+        self.footer = ListFooter(footer())
         self.singleSelection = nil
         self.multiSelection = nil
         self.selectionMode = .single
@@ -537,14 +540,14 @@ extension List {
     /// - Parameters:
     ///   - content: A ViewBuilder that defines the list content.
     ///   - footer: A ViewBuilder that defines the footer content.
-    public init(
+    public init<Footer: View>(
         @ViewBuilder content: () -> Content,
         @ViewBuilder footer: () -> Footer
     ) {
         self.title = nil
         self.titleSource = nil
         self.content = content()
-        self.footer = footer()
+        self.footer = ListFooter(footer())
         self.singleSelection = nil
         self.multiSelection = nil
         self.selectionMode = .single
@@ -554,64 +557,9 @@ extension List {
     }
 }
 
-// MARK: - Selectionless Default-Type Initializers
-
-// When the caller writes `List { Text("a") }` with no ForEach
-// inside, Swift has nothing to infer `SelectionValue` from. The
-// constrained extensions below give SelectionValue a default of
-// Int so those bare-content lists type-check without requiring
-// the caller to spell out `List<Int, _, _>(...)`. When the context
-// asks for another SelectionValue, the generic inits below are
-// picked instead.
-
-extension List where SelectionValue == Int, Footer == EmptyView {
-    /// Creates a selectionless list with a localized title and a default
-    /// SelectionValue of `Int`. See ``init(_:content:footer:)-(LocalizedStringKey,_,_)``
-    /// for the selectionless semantics.
-    public init(_ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content) {
-        let resolved = titleKey.resolvedLocalizedTitle
-        self.init(resolved.plain, content: content)
-        self.titleSource = resolved.source
-    }
-
-    /// Creates a selectionless list whose title is displayed as written.
-    ///
-    /// Generic over `StringProtocol` for the same reason as the selecting
-    /// initializers above — see ``LocalizedStringKey``.
-    @_disfavoredOverload
-    public init<S: StringProtocol>(_ title: S, @ViewBuilder content: () -> Content) {
-        self.title = String(title)
-        self.titleSource = nil
-        self.content = content()
-        self.footer = nil
-        self.singleSelection = nil
-        self.multiSelection = nil
-        self.selectionMode = .single
-        self.focusID = nil
-        self.isDisabled = false
-        self.showFooterSeparator = false
-    }
-
-    /// Creates a selectionless list with a default SelectionValue
-    /// of `Int`. See ``init(_:content:footer:)-(LocalizedStringKey,_,_)`` for the
-    /// selectionless semantics.
-    public init(@ViewBuilder content: () -> Content) {
-        self.title = nil
-        self.titleSource = nil
-        self.content = content()
-        self.footer = nil
-        self.singleSelection = nil
-        self.multiSelection = nil
-        self.selectionMode = .single
-        self.focusID = nil
-        self.isDisabled = false
-        self.showFooterSeparator = false
-    }
-}
-
 // MARK: - Selectionless Initializers (without Footer)
 
-extension List where Footer == EmptyView {
+extension List where SelectionValue == Never {
     /// Creates a list without selection, with a title. See
     /// ``init(_:content:footer:)-(LocalizedStringKey,_,_)`` for details on selectionless
     /// behaviour.
@@ -647,17 +595,12 @@ extension List where Footer == EmptyView {
         self.showFooterSeparator = false
     }
 
-    // Disfavored, and after the `SelectionValue == Int` form above, so `List { … }` is type-checked
-    // once rather than twice: both forms take the same arguments, so wherever both apply the `Int`
-    // form, the more specialized, wins already, and where only this one applies (a `List<String, _, _>`
-    // asked for by name) it is still taken. 0.96 ms to SwiftUI's 0.70 on 6.4.3 before (TC3-API-COST).
     /// Creates a list without selection or title. See
     /// ``init(_:content:footer:)-(LocalizedStringKey,_,_)`` for details on selectionless
     /// behaviour.
     ///
     /// - Parameter content: A ViewBuilder that defines the list
     ///   content.
-    @_disfavoredOverload
     public init(@ViewBuilder content: () -> Content) {
         self.title = nil
         self.titleSource = nil
@@ -676,15 +619,14 @@ extension List where Footer == EmptyView {
 
 // SwiftUI-parity `List(_:rowContent:)` sugar. Each overload builds the existing
 // `ForEach` row path internally — no new rendering — so large lists keep their
-// O(visible) windowed cost. Footer is `EmptyView` (data-driven lists take no
-// footer, as in SwiftUI).
+// O(visible) windowed cost. Data-driven lists take no footer, as in SwiftUI.
 //
 // The selection's type is its own, as SwiftUI's is, not the rows' id type. A
 // row's value for the selection is its `.tag(_:)` or, on a `NavigationLink(value:)`,
 // the link's value, and failing those its element's id, when that is of the
 // selection's type. A row with none of them draws, and cannot be selected.
 
-extension List where Footer == EmptyView, SelectionValue == Int {
+extension List where SelectionValue == Never {
     /// Creates a list from an `Identifiable` collection, without selection.
     ///
     /// - Parameters:
@@ -712,7 +654,7 @@ extension List where Footer == EmptyView, SelectionValue == Int {
     }
 }
 
-extension List where Footer == EmptyView, SelectionValue == Int {
+extension List where SelectionValue == Never {
     /// Creates a list of the rows a range of integers makes, without
     /// selection — mirrors SwiftUI's `init(_:rowContent:)` over a
     /// `Range<Int>`.
@@ -726,7 +668,7 @@ extension List where Footer == EmptyView, SelectionValue == Int {
     }
 }
 
-extension List where Footer == EmptyView {
+extension List {
     /// Creates a list of the rows a range of integers makes, with single
     /// selection.
     ///
@@ -841,7 +783,7 @@ extension List where Footer == EmptyView {
 // ancestors from code. SwiftUI's take none; see "The app's own expansion" on
 // ``OutlineGroup`` for why TUI's do.
 
-extension List where Footer == EmptyView, SelectionValue == Int {
+extension List where SelectionValue == Never {
     /// Creates a list of a tree, without selection.
     ///
     /// - Parameters:
@@ -883,7 +825,7 @@ extension List where Footer == EmptyView, SelectionValue == Int {
     }
 }
 
-extension List where Footer == EmptyView {
+extension List {
     /// Creates a list of a tree with single selection.
     ///
     /// - Parameters:
@@ -990,7 +932,7 @@ extension List {
     ///
     /// - Parameter disabled: Whether the list is disabled.
     /// - Returns: A new list with the disabled state.
-    public func disabled(_ disabled: Bool = true) -> List<SelectionValue, Content, Footer> {
+    public func disabled(_ disabled: Bool = true) -> List<SelectionValue, Content> {
         var copy = self
         copy.isDisabled = isDisabled || disabled
         return copy
@@ -1004,7 +946,7 @@ extension List {
     ///
     /// - Parameter id: The focus identifier.
     /// - Returns: A list with the specified focus identifier.
-    public func focusID(_ id: String) -> List<SelectionValue, Content, Footer> {
+    public func focusID(_ id: String) -> List<SelectionValue, Content> {
         var copy = self
         copy.focusID = id
         return copy
@@ -1014,7 +956,7 @@ extension List {
     ///
     /// - Parameter show: Whether to show the footer separator. Defaults to `true`.
     /// - Returns: A list with the specified footer separator visibility.
-    public func listFooterSeparator(_ show: Bool = true) -> List<SelectionValue, Content, Footer> {
+    public func listFooterSeparator(_ show: Bool = true) -> List<SelectionValue, Content> {
         var copy = self
         copy.showFooterSeparator = show
         return copy

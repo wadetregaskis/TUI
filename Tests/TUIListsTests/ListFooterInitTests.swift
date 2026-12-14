@@ -43,7 +43,7 @@ struct ListFooterInitTests {
     }
 
     /// The footer text sits below a `├───┤` rule, which is the whole visible
-    /// difference between a `footer:` init and a `Footer == EmptyView` one.
+    /// difference between a `footer:` init and one without.
     private func expectFooteredBox(
         _ lines: [String],
         title: String?,
@@ -177,13 +177,9 @@ struct ListFooterInitTests {
     func selectionlessFooterInits() {
         let runtimeTitle = "Files" + ""
 
-        // `SelectionValue` is spelled out: the selectionless FOOTER
-        // initializers live on the unconstrained extension, so unlike their
-        // `Footer == EmptyView` siblings (which default it to `Int`) there is
-        // nothing in the call to infer it from.
         expectFooteredBox(
             lines(
-                List<Int, _, _>("Files") {
+                List("Files") {
                     ForEach(Self.rows, id: \.self) { Text($0) }
                 } footer: {
                     Text(verbatim: "FOOT")
@@ -191,7 +187,7 @@ struct ListFooterInitTests {
 
         expectFooteredBox(
             lines(
-                List<Int, _, _>(runtimeTitle) {
+                List(runtimeTitle) {
                     ForEach(Self.rows, id: \.self) { Text($0) }
                 } footer: {
                     Text(verbatim: "FOOT")
@@ -199,7 +195,7 @@ struct ListFooterInitTests {
 
         expectFooteredBox(
             lines(
-                List<Int, _, _> {
+                List {
                     ForEach(Self.rows, id: \.self) { Text($0) }
                 } footer: {
                     Text(verbatim: "FOOT")
@@ -209,7 +205,7 @@ struct ListFooterInitTests {
     // MARK: - The other half of the same default
 
     /// Every `footer:` init sets `showFooterSeparator = true`; every
-    /// `Footer == EmptyView` one sets it `false`. Without this half, an init
+    /// init without one sets it `false`. Without this half, an init
     /// that set the flag the wrong way round in the no-footer family would go
     /// unnoticed — there is no footer, but the rule would still be drawn.
     @Test("The selectionless initializers without a footer draw no rule")

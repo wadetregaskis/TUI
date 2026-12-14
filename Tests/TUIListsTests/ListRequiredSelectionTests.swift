@@ -24,7 +24,7 @@ struct ListRequiredSelectionTests {
 
     /// The selection type a list was made with: `Int` for `Binding<Int?>` on
     /// the optional form, `Int?` had it landed on the required one.
-    private func selectionType<S, C, F>(_: List<S, C, F>) -> S.Type { S.self }
+    private func selectionType<S, C>(_: List<S, C>) -> S.Type { S.self }
 
     /// SwiftUI declares its required forms `@_disfavoredOverload`, so an
     /// optional binding keeps the optional form and a set keeps the

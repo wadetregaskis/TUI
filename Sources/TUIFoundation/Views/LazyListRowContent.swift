@@ -296,7 +296,7 @@ package final class LazyListRowContent {
     /// says none (a hand-written row, a section's header or footer).
     ///
     /// What a `List` with no selection knows its rows by (`RowSource`'s
-    /// `namesRowsByOwnID`): its selection type is `Int`, so the id its
+    /// `namesRowsByOwnID`): it is keyed by `Int`, so the id its
     /// selection names a `ForEach` row by is, for any element `id` but an
     /// `Int`, the row's place, which a row inserted above it changes. Its
     /// cursor and its top row follow their rows by this, and

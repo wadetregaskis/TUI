@@ -57,6 +57,10 @@ List("Tasks", selection: $selectedTask) {
 }
 ```
 
+The footer is TUI's own: SwiftUI's `List` has none. A list with a footer is the
+same type as one without, `List<SelectionValue, Content>`, so a property or a
+function that names the type holds either.
+
 ### Multi-Selection
 
 Use a `Set` binding for multi-selection mode:

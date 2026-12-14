@@ -31,7 +31,7 @@ import TUIFoundation
 // to a tree (`List($items, children: …)`) are in `List+BindingTree.swift`,
 // with their optional and multi-selection twins.
 
-extension List where Footer == EmptyView {
+extension List {
     /// Creates a list with single selection that cannot be emptied.
     ///
     /// - Parameters:

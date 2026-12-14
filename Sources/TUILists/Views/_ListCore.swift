@@ -41,7 +41,7 @@ private let listRowGutter = 2
 /// build of the row, and a frame that never asks — the hug measure, which
 /// wants widths — pays nothing for it.
 @MainActor
-final class RowSource<SelectionValue: Hashable & Sendable>: ListRowSeparatorDeciding {
+final class RowSource<SelectionValue: Hashable>: ListRowSeparatorDeciding {
     /// The number of rows. Known cheaply — O(1) for the windowed path
     /// (`ForEach.listRowCount`); the array length for the eager paths.
     let count: Int
@@ -582,7 +582,7 @@ final class RowSource<SelectionValue: Hashable & Sendable>: ListRowSeparatorDeci
 /// nothing. Asked for here, the answer is found when the list asks for this
 /// row's type, and ``FlattenedRowIDs`` keeps it once found.
 @MainActor
-private struct EagerListRow<SelectionValue: Hashable & Sendable> {
+private struct EagerListRow<SelectionValue: Hashable> {
     private enum Kind {
         case known(ListRowType<SelectionValue>)
         case asked(AskedRowID<SelectionValue>)
@@ -721,11 +721,11 @@ private enum StateIndex {
 /// - **Selection visibility when unfocused** defaults to hidden
 ///   (a desaturated highlight is too noisy in many contexts).
 ///   Opt-in with ``View/unfocusedSelectionVisibility(_:)``.
-struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: View>: View, Renderable, Layoutable {
+struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Layoutable {
     let title: String?
     let titleSource: LocalizedTextSource?
     let content: Content
-    let footer: Footer?
+    let footer: AnyView?
     let singleSelection: Binding<SelectionValue?>?
     let multiSelection: Binding<Set<SelectionValue>>?
     let selectionMode: SelectionMode
@@ -768,6 +768,8 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
     /// splits the column evenly. Hugging content is opt-in via
     /// `.fixedSize(horizontal:)`, which proposes an unbounded width.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+        // A list without a selection is measured as one keyed by `Int` (`_ListCore+Selectionless.swift`).
+        if let keyed = keyedByIntWithoutSelection { return keyed.sizeThatFits(proposal: proposal, context: context) }
         // In a navigation stack's covered root, no rows: what it takes building
         // none (A-NAVHIDDEN-1 (b)).
         if context.drawsNoLazyRows() { return context.coveredCollectionSize(proposal: proposal) }
@@ -1215,6 +1217,8 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
     /// (``FrameBuffer/markDividerEdge(_:drawnIn:)``), so a split view's
     /// divider beside it is drawn into its edge, as beside a bordered table.
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
+        // A list without a selection is drawn as one keyed by `Int` (`_ListCore+Selectionless.swift`).
+        if let keyed = keyedByIntWithoutSelection { return keyed.renderToBuffer(context: context) }
         // In a navigation stack's covered root, no rows, their state, the
         // scroll position and the selection kept for the pop (A-NAVHIDDEN-1 (b)).
         if context.drawsNoLazyRows() { return FrameBuffer() }
@@ -6269,7 +6273,7 @@ struct PinnedHeaderCover {
     /// entry is `first`: a header with an index above the window's is the
     /// pinned one. Asked of its TYPE as well as its index — the reorder slot
     /// is drawn under a sentinel index below every row's.
-    init<SelectionValue: Hashable & Sendable>(
+    init<SelectionValue: Hashable>(
         origin: Int, first: (Int, SelectableListRow<SelectionValue>)?, coversRows: Bool = true
     ) {
         if coversRows, let first, first.0 < origin, case .header = first.1.type {

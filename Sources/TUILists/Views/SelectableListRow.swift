@@ -13,7 +13,7 @@ import TUIFoundation
 ///
 /// Section headers and footers are non-selectable visual separators, while content rows
 /// are individually selectable and focusable. This enum provides type-safe classification.
-public enum ListRowType<SelectionValue: Hashable & Sendable>: Sendable, Equatable {
+public enum ListRowType<SelectionValue: Hashable>: Equatable {
     /// A section header (non-selectable, non-focusable).
     ///
     /// Headers render with dimmed styling and never participate in selection or focus.
@@ -45,6 +45,8 @@ public enum ListRowType<SelectionValue: Hashable & Sendable>: Sendable, Equatabl
     case unselectable
 }
 
+extension ListRowType: Sendable where SelectionValue: Sendable {}
+
 extension ListRowType {
     // Decisions B-D6L-4: stripes counted as a macOS list counts them.
     /// Whether a list's stripe count counts this row: every row but a
@@ -74,7 +76,7 @@ extension ListRowType {
 /// in the visible window are ever rendered. ``type``/``id``/``isSelectable``
 /// are resolved eagerly and cheaply, which is all the scroll/selection handler
 /// needs for off-screen rows.
-public struct SelectableListRow<SelectionValue: Hashable & Sendable>: Sendable {
+public struct SelectableListRow<SelectionValue: Hashable> {
     /// The row type (header, content with ID, or footer).
     public let type: ListRowType<SelectionValue>
 
@@ -167,3 +169,7 @@ public struct SelectableListRow<SelectionValue: Hashable & Sendable>: Sendable {
         return nil
     }
 }
+
+/// Sendable where its selection's type is: a row's type and its lazily drawn
+/// content are, and its identity is a ``SelectionValue``.
+extension SelectableListRow: Sendable where SelectionValue: Sendable {}

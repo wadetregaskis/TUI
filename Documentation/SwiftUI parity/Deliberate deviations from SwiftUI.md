@@ -3145,6 +3145,28 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   colour) instead of the colour.
 - **Decided:** Q18 (a). **Owner** (approved 2026-12-13).
 
+### V16. `List`'s type had a third generic parameter, and a selectionless list's selection was `Int` (closed 2026-12-13)
+
+- **SwiftUI (the SDK's declaration):** `List<SelectionValue: Hashable, Content: View>`;
+  the selectionless initializers are declared `where SelectionValue == Never`.
+- **TUI, until 2026-12-13:** `List<SelectionValue: Hashable & Sendable, Content: View, Footer: View>`,
+  the third parameter for TUI's own `footer:` initializers (since 2026-02-08), and a
+  selectionless list's `SelectionValue` was `Int` (extensions `where SelectionValue == Int`,
+  beside generic forms). SwiftUI code that names the type (`List<Never, some View>`, a stored
+  property, a return type, `extension List where SelectionValue == Never`) did not compile,
+  or did not apply.
+- **Closed:** lane LIST-TWO-PARAMS. `List` is `List<SelectionValue: Hashable, Content: View>`;
+  the `footer:` initializers stay, as extra initializers of TUI's own, and keep the footer
+  erased (`ListFooter`, compared as the view it erases for the plain memo); every selectionless
+  initializer is `where SelectionValue == Never`, the `Int` and generic forms gone, and such a
+  list is drawn as one keyed by `Int` with no binding (`_ListCore+Selectionless.swift`), so its
+  rows, cursor, badges, windowing and state are what they were. The
+  `Sendable` was asked by nothing but the public row types `ListRowType` and
+  `SelectableListRow`, which are now `Sendable` where their selection is. A program that spelt
+  `List<Int, …, …>` for a selectionless list, or named the footer's type, drops the third
+  parameter and writes `Never`. `Tests/TUIListsTests/ListSelectionlessInitTests.swift`.
+  Q-API-3 (**Owner**, 2026-12-13).
+
 ---
 
 ## Presentation and window chrome

@@ -3,7 +3,7 @@
 //
 //  A `List` with no selection keeps its focus cursor on its row when the rows
 //  change under it, whatever its rows are identified by (HUNT-NAVRETURN,
-//  2026-11-30). A selectionless list's selection type is `Int`, so the rows of
+//  2026-11-30). A selectionless list is keyed by `Int`, so the rows of
 //  a `ForEach` over strings have no id it can hold, and the cursor, a row
 //  index, stayed where it was: back from a pushed screen, over a row inserted
 //  above while it was covered, Return pushed the row above the one it came
@@ -37,7 +37,7 @@ private struct Names: View {
     }
 }
 
-/// The same, its rows identified by `Int`s, which its selection type holds.
+/// The same, its rows identified by `Int`s, which the list's keys hold.
 private struct Numbers: View {
     let model: Model
     var body: some View {

@@ -115,7 +115,7 @@ struct ListSelectionTypeWarningTests {
             app.press(.down)
             app.press(.space)
             #expect(warnings(about: WarnedGame.self) == 1)
-            let message = _ListCore<WarnedGame, EmptyView, EmptyView>.selectionNamesNoRowMessage(idType: String.self)
+            let message = _ListCore<WarnedGame, EmptyView>.selectionNamesNoRowMessage(idType: String.self)
             #expect(SoftTrap.recorded.contains(message))
             #expect(message.contains("identified by String"))
         }
@@ -129,14 +129,14 @@ struct ListSelectionTypeWarningTests {
             #expect(warnings(about: OutlineChoice.self) == 1)
             #expect(
                 SoftTrap.recorded.contains(
-                    _ListCore<OutlineChoice, EmptyView, EmptyView>.selectionNamesNoRowMessage(idType: String.self)))
+                    _ListCore<OutlineChoice, EmptyView>.selectionNamesNoRowMessage(idType: String.self)))
             let sections = TestApp(width: 30, height: 6) { WrongSectionSelection() }
             #expect(sections.screen.contains("strata"))
             sections.press(.down)
             #expect(warnings(about: SectionChoice.self) == 1)
             #expect(
                 SoftTrap.recorded.contains(
-                    _ListCore<SectionChoice, EmptyView, EmptyView>.selectionNamesNoRowMessage(idType: String.self)))
+                    _ListCore<SectionChoice, EmptyView>.selectionNamesNoRowMessage(idType: String.self)))
         }
     #endif
 

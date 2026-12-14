@@ -14,7 +14,7 @@ import TUIFoundation
 // declares eight. Each builds the `OutlineGroup` binding form, so a row's
 // `Binding` writes into the node it draws, wherever in the tree it is.
 
-extension List where Footer == EmptyView, SelectionValue == Int {
+extension List where SelectionValue == Never {
     /// Creates a list of a tree held in a binding, without selection.
     ///
     /// - Parameters:
@@ -65,7 +65,7 @@ extension List where Footer == EmptyView, SelectionValue == Int {
     }
 }
 
-extension List where Footer == EmptyView {
+extension List {
     /// Creates a list of a tree held in a binding, with single selection.
     ///
     /// - Parameters:

@@ -15,6 +15,14 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**List's type now matches SwiftUI's: `List<SelectionValue, Content>`; a selectionless list's `SelectionValue` is
+`Never`.** `List` had a third generic parameter, its footer's type, and a list without a selection took `Int` for its
+selection type, so SwiftUI code that names the type (a stored `List<Never, some View>`, a function returning one,
+`extension List where SelectionValue == Never`) did not compile or did not apply. The `footer:` initializers are
+unchanged and a list with a footer is the same type as one without. Code that spelt the old type drops the third
+parameter, and writes `Never` where it wrote `Int` for a list without a selection. `SelectionValue` no longer has to be
+`Sendable`.
+
 **`scrollTo` shows a list's row below its pinned section header.** A `List` that pins the header of the section
 its rows are scrolled into put a row `ScrollViewProxy.scrollTo(_:anchor:)` scrolled to at the top, or scrolled up to,
 under that header, where nobody could see it, and took a row already under it for one already shown. The row now goes
