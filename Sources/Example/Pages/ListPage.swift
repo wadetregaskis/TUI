@@ -39,12 +39,13 @@ private struct FileItem: Identifiable {
         let icons = ["📄", "📦", "📁", "⚙️", "🖼️", "🎬", "🎵", "🗜️"]
         let stems = ["report", "config", "assets", "module", "notes", "draft", "archive", "backup", "index", "manifest"]
         let exts = ["md", "swift", "txt", "json", "png"]
-        return (1...40).map { i in
-            Self(
-                id: "m\(i)",
-                name: "\(stems[i % stems.count])-\(i).\(exts[i % exts.count])",
-                size: "\((i * 37) % 900 + 1).\(i % 10) KB",
-                icon: icons[i % icons.count])
+        return (1...40).map { (i: Int) -> Self in
+            // Each part in a typed `let`: as one initialiser's arguments, the
+            // interpolations' arithmetic was too much for the type checker.
+            let name: String = "\(stems[i % stems.count])-\(i).\(exts[i % exts.count])"
+            let kilobytes: Int = (i * 37) % 900 + 1
+            let size: String = "\(kilobytes).\(i % 10) KB"
+            return Self(id: "m\(i)", name: name, size: size, icon: icons[i % icons.count])
         }
     }()
 }

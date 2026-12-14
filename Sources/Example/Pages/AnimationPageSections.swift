@@ -59,13 +59,17 @@ struct AnimationShapeSliders: View, Equatable {
     @Binding var p2y: Double
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.isSpring == rhs.isSpring
-            && lhs.isCustom == rhs.isCustom
-            && lhs.bounceValue == rhs.bounceValue
-            && lhs.p1xValue == rhs.p1xValue
-            && lhs.p1yValue == rhs.p1yValue
-            && lhs.p2xValue == rhs.p2xValue
-            && lhs.p2yValue == rhs.p2yValue
+        // A guard's conditions, not one `&&` chain: each is type-checked on
+        // its own, and seven `==` in one expression were too many.
+        guard lhs.isSpring == rhs.isSpring,
+            lhs.isCustom == rhs.isCustom,
+            lhs.bounceValue == rhs.bounceValue,
+            lhs.p1xValue == rhs.p1xValue,
+            lhs.p1yValue == rhs.p1yValue,
+            lhs.p2xValue == rhs.p2xValue,
+            lhs.p2yValue == rhs.p2yValue
+        else { return false }
+        return true
     }
 
     var body: some View {

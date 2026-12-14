@@ -101,7 +101,7 @@ struct ThemePage: View {
 
     var body: some View {
         let appearances = AppearanceRegistry.all
-        let presetSelection = Binding(
+        let presetSelection = Binding<String>(
             get: { palette.id },
             set: { id in
                 if let preset = PaletteRegistry.all.first(where: { $0.id == id }) {
@@ -109,7 +109,7 @@ struct ThemePage: View {
                 }
             }
         )
-        let appearanceSelection = Binding(
+        let appearanceSelection = Binding<String>(
             get: { appearanceManager?.current.id ?? "" },
             set: { id in
                 if let appearance = appearances.first(where: { $0.id == id }) {
@@ -121,7 +121,7 @@ struct ThemePage: View {
         )
         let chromeNames = Self.chromeNames
         // The one style every bar takes: `Scene.windowToolbarStyle(_:)`.
-        let bothChromeSelection = Binding(
+        let bothChromeSelection = Binding<String>(
             get: { chromeNames.first { $0.style == styling.toolbarStyle }?.name ?? "" },
             set: { name in
                 if let style = chromeNames.first(where: { $0.name == name })?.style {
@@ -129,11 +129,11 @@ struct ThemePage: View {
                 }
             }
         )
-        let tintSelection = Binding(
+        let tintSelection = Binding<String>(
             get: { Self.tintOptions.first { $0.color == styling.tint }?.tag ?? "None" },
             set: { tag in styling.tint = Self.tintOptions.first { $0.tag == tag }?.color }
         )
-        let checkboxSelection = Binding(
+        let checkboxSelection = Binding<String>(
             get: {
                 // `.automatic` first: it carries the same marks as `.unicode` and
                 // is distinguished only by meaning "ask the terminal", so a
@@ -155,7 +155,7 @@ struct ThemePage: View {
                 }
             }
         )
-        let languageSelection = Binding(
+        let languageSelection = Binding<String>(
             get: { LocalizationService.shared.currentLanguage.rawValue },
             set: { code in
                 if let language = LocalizationService.Language(rawValue: code) {

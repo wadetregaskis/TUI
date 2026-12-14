@@ -18,7 +18,10 @@ private let rainGlyphs = Array("ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀ
 /// The rain glyph at `column` and `row` at `step`: changing as it falls, the
 /// same for the same three, so a frame drawn twice draws alike.
 private func rainGlyph(column: Int, row: Int, step: Int) -> Character {
-    var hash = UInt64(bitPattern: Int64(column &* 7919 &+ row &* 104_729 &+ step &* 1_299_709))
+    // The mix in a typed `let`: inside `Int64(…)`, whose initialisers are many,
+    // its literals took the type checker over a second.
+    let mixed: Int = column &* 7919 &+ row &* 104_729 &+ step &* 1_299_709
+    var hash = UInt64(bitPattern: Int64(mixed))
     hash ^= hash >> 33
     hash &*= 0xff51_afd7_ed55_8ccd
     hash ^= hash >> 33

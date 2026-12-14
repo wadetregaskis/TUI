@@ -202,8 +202,14 @@ private struct Star: Shape {
         var path = Path()
         for index in 0..<10 {
             let radius = index.isMultiple(of: 2) ? outer : outer * 0.4
-            let angle = Double(index) * .pi / 5 - .pi / 2
-            let point = CGPoint(x: centre.x + radius * cos(angle), y: centre.y + radius * sin(angle))
+            // A step at a time, the conversions spelt out: as one expression,
+            // `Double(_:)`'s many initialisers, the `.pi`s and the implicit
+            // `Double`-to-`CGFloat` conversions were too much for the type checker.
+            let turns = Double(index)
+            let angle: Double = turns * .pi / 5 - .pi / 2
+            let across = radius * CGFloat(cos(angle))
+            let down = radius * CGFloat(sin(angle))
+            let point = CGPoint(x: centre.x + across, y: centre.y + down)
             if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
         }
         path.closeSubpath()

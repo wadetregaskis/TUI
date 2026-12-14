@@ -88,8 +88,12 @@ struct CanvasDemo: View {
         Canvas { context, size in
             guard let badge = context.resolveSymbol(id: "badge") else { return }
             for index in 0..<3 {
-                let place = CGPoint(x: size.width * (CGFloat(index) + 0.5) / 3, y: size.height * (CGFloat(index) + 0.5) / 3)
-                context.opacity = 1 - Double(index) * 0.3
+                // Typed `let`s, so the type checker need not try every
+                // number type for the literals.
+                let along: CGFloat = CGFloat(index) + 0.5
+                let place = CGPoint(x: size.width * along / 3, y: size.height * along / 3)
+                let opacity: Double = 1 - Double(index) * 0.3
+                context.opacity = opacity
                 context.draw(badge, at: place)
             }
         } symbols: {
@@ -121,8 +125,13 @@ struct CanvasDemo: View {
             let grid = context.pixelGrid
             for y in 0..<grid.height {
                 for x in 0..<grid.width where (x / 2 + y / 2).isMultiple(of: 2) {
-                    let level = UInt8(60 + 195 * x / max(1, grid.width))
-                    context.setPixel(x: x, y: y, to: .rgb(level, level / 2, 255 - level))
+                    // Typed `let`s, so the type checker need not try every
+                    // number type for the literals.
+                    let scaled: Int = 60 + 195 * x / max(1, grid.width)
+                    let level = UInt8(scaled)
+                    let green: UInt8 = level / 2
+                    let blue: UInt8 = 255 - level
+                    context.setPixel(x: x, y: y, to: .rgb(level, green, blue))
                 }
             }
         }

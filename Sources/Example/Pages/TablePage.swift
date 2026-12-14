@@ -110,22 +110,31 @@ private struct TransferEntry: Identifiable, Sendable {
     private static let frames = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"]
 
     static func liveTransfers(tick: Int) -> [Self] {
-        let jobs = [
+        let jobs: [(name: String, rate: Int)] = [
             (name: "assets.tar.gz", rate: 3),
             (name: "photos-2026/", rate: 2),
             (name: "backup.sqlite", rate: 1),
         ]
         let seconds = tick / 4
         let elapsed = "\(seconds / 60):\((seconds % 60).digits(width: 2))"
-        return jobs.enumerated().map { index, job in
+        // A loop and an `if`, not a `map` and a `?:`: a closure's statements
+        // and a ternary's arms are type-checked as one, which was too much for
+        // the type checker.
+        var transfers: [Self] = []
+        for (index, job) in jobs.enumerated() {
             // Progress climbs at a per-row rate, holds at 100% for a stretch,
             // then wraps and starts over — so the demo never goes static.
-            let pct = min(100, (tick * job.rate + index * 17) % 130)
-            let status = pct >= 100
-                ? "✓ 100%"
-                : "\(frames[(tick + index) % frames.count]) \(pct)%"
-            return Self(id: index, name: job.name, status: status, elapsed: elapsed)
+            let pct: Int = min(100, (tick * job.rate + index * 17) % 130)
+            let status: String
+            if pct >= 100 {
+                status = "✓ 100%"
+            } else {
+                let frame: String = frames[(tick + index) % frames.count]
+                status = "\(frame) \(pct)%"
+            }
+            transfers.append(Self(id: index, name: job.name, status: status, elapsed: elapsed))
         }
+        return transfers
     }
 }
 

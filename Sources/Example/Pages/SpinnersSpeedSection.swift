@@ -285,8 +285,11 @@ struct SpinnerSpeedSettings {
             next[ticks, default: 0] += 1
             terms = next.filter { $0.value != 0 }
         }
-        return terms.reduce(0) {
-            $0 + Double($1.value) * Double(AnimationClock.ticksPerSecond) / Double($1.key)
+        // The closure's types spelt out: inferred, with `0` as the start, they
+        // were too much for the type checker.
+        let ticksPerSecond = Double(AnimationClock.ticksPerSecond)
+        return terms.reduce(0.0) { (sum: Double, term: (key: Int, value: Int)) -> Double in
+            sum + Double(term.value) * ticksPerSecond / Double(term.key)
         }
     }
 
