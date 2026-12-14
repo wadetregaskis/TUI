@@ -1,0 +1,19 @@
+macOS Version 15.8.3 (Build 24H241)
+Text, enabled: hit NSHostingView<AnyView>; menuForEvent: menu ["Copy", "Delete", "More"]; right click presented: menu ["Copy", "Delete", "More > [\"Inner\"]"]; actions []
+Text, disabled inside: hit NSHostingView<AnyView>; menuForEvent: menu ["Copy [disabled]", "Delete [disabled]", "More"]; right click presented: menu ["Copy [disabled]", "Delete [disabled]", "More > [\"Inner [disabled]\"]"]; actions []
+Text, disabled outside: hit NSHostingView<AnyView>; menuForEvent: menu ["Copy", "Delete", "More"]; right click presented: menu ["Copy", "Delete", "More > [\"Inner\"]"]; actions []
+Button, enabled: hit SwiftUIAppKitButton; menuForEvent: menu ["Copy", "Delete", "More"]; right click presented: menu ["Copy", "Delete", "More > [\"Inner\"]"]; actions []
+Button, disabled inside: hit SwiftUIAppKitButton; menuForEvent: menu ["Copy [disabled]", "Delete [disabled]", "More"]; right click presented: menu ["Copy [disabled]", "Delete [disabled]", "More > [\"Inner [disabled]\"]"]; actions []
+Button, disabled outside: hit SwiftUIAppKitButton; menuForEvent: menu ["Copy", "Delete", "More"]; right click presented: menu ["Copy", "Delete", "More > [\"Inner\"]"]; actions []
+VStack, enabled: hit NSHostingView<AnyView>; menuForEvent: menu ["Copy", "Delete", "More"]; right click presented: menu ["Copy", "Delete", "More > [\"Inner\"]"]; actions []
+VStack, disabled inside: hit NSHostingView<AnyView>; menuForEvent: menu ["Copy [disabled]", "Delete [disabled]", "More"]; right click presented: menu ["Copy [disabled]", "Delete [disabled]", "More > [\"Inner [disabled]\"]"]; actions []
+VStack, disabled outside: hit NSHostingView<AnyView>; menuForEvent: menu ["Copy", "Delete", "More"]; right click presented: menu ["Copy", "Delete", "More > [\"Inner\"]"]; actions []
+Text, enabled, focusable, focus asked for: focused true; first responder KeyViewProxy
+Text, disabled inside, focusable, focus asked for: focused false; first responder NSWindow
+Text, disabled outside, focusable, focus asked for: focused false; first responder NSWindow
+Button, enabled, focusable, focus asked for: focused true; first responder KeyViewProxy
+Button, disabled inside, focusable, focus asked for: focused false; first responder NSWindow
+Button, disabled outside, focusable, focus asked for: focused false; first responder NSWindow
+VStack, enabled, focusable, focus asked for: focused true; first responder KeyViewProxy
+VStack, disabled inside, focusable, focus asked for: focused false; first responder NSWindow
+VStack, disabled outside, focusable, focus asked for: focused false; first responder NSWindow
