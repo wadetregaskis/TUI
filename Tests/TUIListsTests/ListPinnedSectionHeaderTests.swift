@@ -319,4 +319,36 @@ struct ListPinnedSectionHeaderTests {
             #expect(drawn.contains { $0.contains(selected) && !selected.isEmpty }, "step \(step): \(selected) is hidden: \(drawn)")
         }
     }
+
+    /// Keeps the `ScrollViewProxy` a reader hands its content.
+    private final class ProxyBox: @unchecked Sendable {
+        var proxy: ScrollViewProxy?
+    }
+
+    @Test(
+        "scrollTo shows the row below the pinned header, at the top or by the least move",
+        arguments: [UnitPoint?.some(.top), nil])
+    func scrollToClearsTheHeader(anchor: UnitPoint?) throws {
+        let (box, proxies) = (Box(), ProxyBox())
+        let harness = InputChainHarness(width: 30, height: 8)
+        let build = {
+            ScrollViewReader { proxy in
+                // swiftlint:disable:next redundant_discardable_let
+                let _ = proxies.proxy = proxy
+                view(box, style: .plain)
+            }
+        }
+        // Scrolled well into Fruit, then back up to rows above the window:
+        // each scrolled to the window's top, where the header pins over it.
+        _ = down(16, in: harness, build)
+        for target in ["fruit9", "fruit6", "veg0"] {
+            try #require(proxies.proxy != nil)
+            proxies.proxy?.scrollTo(target, anchor: anchor)
+            _ = harness.frame(build())
+            let drawn = lines(harness.frame(build()))
+            #expect(
+                drawn.contains { $0.firstMatch(of: /(?:fruit|veg)\d+/).map { String($0.output) } == target },
+                "\(target) is under the header: \(drawn)")
+        }
+    }
 }

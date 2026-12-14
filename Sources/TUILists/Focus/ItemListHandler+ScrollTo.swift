@@ -20,6 +20,11 @@ extension ItemListHandler {
     /// anchor, by the least that shows it all, and not at all where it is
     /// already shown: ``ScrollViewProxy/scrollTo(_:anchor:)``'s rule, as a
     /// `ScrollView` applies it. The focus and the selection do not move.
+    ///
+    /// A `List` that pins its section headers (``pinnedSectionHeader``) shows
+    /// the row below the header pinned over it, as it keeps its cursor: where
+    /// the anchor would put the row under the header, the row goes on the line
+    /// below it instead.
     package func scroll(toRow index: Int, anchor: UnitPoint?) {
         guard index >= 0, index < itemCount else { return }
         clearOverscroll()
@@ -32,11 +37,19 @@ extension ItemListHandler {
         } else if index < scrollOffset || (index == scrollOffset && scrollTopClipLines > 0) {
             linesAbove = 0
         } else if linesFromTop(to: index, rowHeight: rowHeight, within: slack) <= slack {
+            // Shown already, unless the header pinned over the rows covers it.
+            let before = (scrollOffset, scrollTopClipLines)
+            revealBelowPinnedHeader(from: index)
+            guard before != (scrollOffset, scrollTopClipLines) else { return }
+            clampScrollOffset()
+            clampTopClip()
             return
         } else {
             linesAbove = slack
         }
         place(row: index, linesAbove: linesAbove, rowHeight: rowHeight)
+        // A row left under the pinned header is one nobody can see.
+        revealBelowPinnedHeader(from: index)
         clampScrollOffset()
         clampTopClip()
     }

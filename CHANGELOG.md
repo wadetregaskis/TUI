@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`scrollTo` shows a list's row below its pinned section header.** A `List` that pins the header of the section
+its rows are scrolled into put a row `ScrollViewProxy.scrollTo(_:anchor:)` scrolled to at the top, or scrolled up to,
+under that header, where nobody could see it, and took a row already under it for one already shown. The row now goes
+on the line below the header, as the keyboard's cursor does.
+
 **A panel's title stays in its edge where that edge is a split view's divider.** A `Panel` whose top edge was the
 divider of a `VSplitView` above it lost its title to the divider's line, which was drawn over every cell of the edge
 that was not a line of the box's. The divider now leaves what a box writes into its edge as the box drew it.

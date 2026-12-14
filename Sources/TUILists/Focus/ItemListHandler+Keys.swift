@@ -921,7 +921,8 @@ extension ItemListHandler {
     }
 
     /// Scrolls up, where it must, so the row at `first` — the focused row, or
-    /// the top of the follow margin above it — sits BELOW the section header
+    /// the top of the follow margin above it, or a `scrollTo`'s row
+    /// (``scroll(toRow:anchor:)``) — sits BELOW the section header
     /// pinned over the top of a `List`'s rows (``pinnedSectionHeader``): the
     /// header covers as many lines as it is tall, and a cursor under it is one
     /// nobody can see.
@@ -942,7 +943,7 @@ extension ItemListHandler {
     /// - Returns: `false` where no header covers `first`, leaving the plain
     ///   reveal to it; `true` where this settled the top, scrolling or not.
     @discardableResult
-    private func revealBelowPinnedHeader(from first: Int) -> Bool {
+    func revealBelowPinnedHeader(from first: Int) -> Bool {
         guard let rowHeight, let pinnedOver = pinnedSectionHeader else { return false }
         if first >= scrollOffset {
             guard let covering = pinnedOver(scrollOffset) else { return false }
