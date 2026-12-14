@@ -706,9 +706,37 @@ extension String {
     /// which tmux widens to two cells, is sent without it
     /// (``Character/tmuxRespelling``): the selector asks for nothing there.
     /// ANSI escape sequences are preserved.
+    ///
+    /// This is the walk for tmux's default `variation-selector-always-wide`
+    /// (on); ``withTmuxCursorCompensation(widensVariationSelectors:)`` serves
+    /// either setting.
     public func withTmuxCursorCompensation() -> String {
-        withCursorForwardCompensation(
-            respelling: { $0.tmuxRespelling }, respellingWidensGate: false, advance: { $0.tmuxCursorAdvance })
+        withTmuxCursorCompensation(widensVariationSelectors: true)
+    }
+
+    // Measured 2026-12-14, tmux 3.8 with the option off, from Apple Terminal
+    // 455.1 and Ghostty 1.4.0 (`vs16_ascii_card.py`; the survey's "tmux and
+    // U+FE0F").
+    /// ``withTmuxCursorCompensation()`` for either setting of tmux's
+    /// `variation-selector-always-wide`.
+    ///
+    /// On, a one-cell cluster carrying U+FE0F goes without it, as above. Off,
+    /// tmux advances an emoji with the selector (`⚠️` `©️` `1️`) one cell
+    /// against a claim of two, and expects the terminals it draws in to do the
+    /// same, as Apple Terminal does while painting the emoji two cells wide.
+    /// So the emoji gets Apple Terminal's own repair, `ECH` + glyph + `CUF`:
+    /// tmux's grid holds a blank in the second cell, and the next character
+    /// lands where it is claimed in tmux and in such a terminal. The other
+    /// clusters tmux advances short (an SF Symbol) take the `ECH` too, which
+    /// blanks only cells they claim.
+    package func withTmuxCursorCompensation(widensVariationSelectors: Bool) -> String {
+        if widensVariationSelectors {
+            return withCursorForwardCompensation(
+                respelling: { $0.tmuxRespelling }, respellingWidensGate: false, advance: { $0.tmuxCursorAdvance })
+        }
+        return withCursorForwardCompensation(erasingUnderGlyph: true) {
+            $0.tmuxCursorAdvance(widensVariationSelectors: false)
+        }
     }
 
     // The default-background hole was measured on all four native hosts 2026-08-28.

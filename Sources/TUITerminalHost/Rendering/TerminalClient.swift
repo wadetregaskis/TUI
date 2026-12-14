@@ -584,13 +584,28 @@ public struct TerminalClient: Sendable, Equatable {
         for program: Program,
         tmuxSkinTones: String.SkinToneFallbackScope = .all
     ) -> String {
+        compensating(text, for: program, tmuxSkinTones: tmuxSkinTones, tmuxWidensVariationSelectors: true)
+    }
+
+    /// ``compensating(_:for:tmuxSkinTones:)``, for either setting of tmux's
+    /// server option `variation-selector-always-wide`: whether tmux widens a
+    /// one-cell cluster carrying U+FE0F to two cells (on, tmux's default), or
+    /// joins the selector without widening it (off). The run loop passes what
+    /// tmux answers (``TerminalHost/tmuxWidensVariationSelectors()``); off
+    /// tmux it changes nothing.
+    package static func compensating(
+        _ text: String,
+        for program: Program,
+        tmuxSkinTones: String.SkinToneFallbackScope,
+        tmuxWidensVariationSelectors: Bool
+    ) -> String {
         switch program {
         case .tmux:
             // FIRST, because tmux is a compositor: ITS grid is what our output
             // lands in, so the outer terminal's quirks apply to tmux's output,
             // not ours.
             return strippingSkinTonesIfUnclaimed(text, scope: tmuxSkinTones)
-                .withTmuxCursorCompensation()
+                .withTmuxCursorCompensation(widensVariationSelectors: tmuxWidensVariationSelectors)
         case .appleTerminal:
             return text.withTerminalAppCursorCompensation()
         case .iTerm2:

@@ -66,6 +66,15 @@ final class FrameDiffWriter {
     /// this writer before the next frame is built.
     var tmuxSkinToneScope: String.SkinToneFallbackScope = .all
 
+    /// Whether tmux widens a one-cell cluster carrying U+FE0F to two cells
+    /// (its `variation-selector-always-wide`, on by default), which decides
+    /// how the tmux walk treats such a cluster
+    /// (``TerminalClient/compensating(_:for:tmuxSkinTones:tmuxWidensVariationSelectors:)``).
+    ///
+    /// Per-frame config, set by `RenderLoop` from the push-refreshed client
+    /// capabilities, on the same terms as ``tmuxSkinToneScope``.
+    var tmuxWidensVariationSelectors = true
+
     /// Glyphs the terminal's font lacks, each with a glyph of the same shape
     /// and cells that it has, written in its place (`▶` as `►`): the classic
     /// Windows console's, where its font can be asked
@@ -707,7 +716,7 @@ extension FrameDiffWriter {
         case .program(let program):
             return TerminalClient.compensating(
                 text, for: program,
-                tmuxSkinTones: tmuxSkinToneScope)
+                tmuxSkinTones: tmuxSkinToneScope, tmuxWidensVariationSelectors: tmuxWidensVariationSelectors)
         }
     }
 

@@ -86,17 +86,24 @@ final class RenderLoopHarness {
     ///
     /// `clientCapabilities`, where given, is what the terminals in front of the
     /// user can render — the answer tmux would give about the clients attached
-    /// — in place of asking ``host``.
+    /// — in place of asking ``host``; `probe`, where given, is asked instead,
+    /// each time the loop asks, for a test of an answer that changes.
+    ///
+    /// `program`, where given, is the terminal the loop draws for in place of
+    /// ``host``'s: `.tmux` for a test of tmux's walk and of the re-asking only
+    /// tmux does.
     func loop<A: App>(
         _ app: A, isTmux: Bool = false, accessibility: AccessibilityPreferences = [],
         declinedAccessibility: AccessibilityPreferences = [],
         keyNotation: KeyNotation? = nil, clientCapabilities: ClientCapabilities? = nil,
+        probe: (@Sendable () -> ClientCapabilities?)? = nil, program: TerminalClient.Program? = nil,
         springLoadingDelay: Duration? = nil
     ) -> RenderLoop<A> {
         loop(
             app, on: terminal, isTmux: isTmux, accessibility: accessibility, declinedAccessibility: declinedAccessibility,
             keyNotation: keyNotation,
-            clientCapabilities: clientCapabilities, springLoadingDelay: springLoadingDelay)
+            clientCapabilities: clientCapabilities, probe: probe, program: program,
+            springLoadingDelay: springLoadingDelay)
     }
 
     /// A loop over another terminal: a real `Terminal` writing to a script
@@ -105,7 +112,8 @@ final class RenderLoopHarness {
         _ app: A, on terminal: any HostStateKeeping, isTmux: Bool = false,
         accessibility: AccessibilityPreferences = [], declinedAccessibility: AccessibilityPreferences = [],
         keyNotation: KeyNotation? = nil,
-        clientCapabilities: ClientCapabilities? = nil, springLoadingDelay: Duration? = nil
+        clientCapabilities: ClientCapabilities? = nil, probe: (@Sendable () -> ClientCapabilities?)? = nil,
+        program: TerminalClient.Program? = nil, springLoadingDelay: Duration? = nil
     ) -> RenderLoop<A> {
         let loop = RenderLoop(
             app: app,
@@ -116,9 +124,9 @@ final class RenderLoopHarness {
             appearanceManager: appearanceManager,
             tuiContext: tuiContext,
             isTmux: isTmux,
-            program: host.program,
+            program: program ?? host.program,
             publishTerminalColors: { [colourRecord] in colourRecord.published.append($0) },
-            probeClientCapabilities: probe(answering: clientCapabilities),
+            probeClientCapabilities: probe ?? self.probe(answering: clientCapabilities),
             requestedAccessibility: accessibility,
             declinedAccessibility: declinedAccessibility,
             keyNotation: keyNotation,

@@ -31,7 +31,7 @@
 /// One probe's answer — what the attached clients can render — plus whether
 /// it might improve on a short retry.
 ///
-/// Seven capabilities, because they genuinely differ per terminal (measured):
+/// Seven client capabilities, because they genuinely differ per terminal (measured):
 /// - `emojiChrome`: all clients draw tmux's re-emission of the ⬛︎/⬜︎ VS-15
 ///   chrome correctly (Apple Terminal, iTerm2, Warp — NOT Ghostty, whose
 ///   native support depends on a compensation that cannot cross tmux).
@@ -73,6 +73,12 @@
 ///   app and the terminal, and this is `true`: whether that terminal draws a
 ///   bar is `TerminalClient.honoursProgressReports`'s question.
 ///
+/// And one that is tmux's own, not its clients': `tmuxWidensVariationSelectors`,
+/// its server option `variation-selector-always-wide`, which decides how far
+/// tmux advances a cluster carrying U+FE0F (``TerminalHost/tmuxWidensVariationSelectors()``),
+/// asked with the clients, so a change of it is noticed at the same moments.
+/// `true`, tmux's default, off tmux.
+///
 /// `mayImproveShortly` covers a measured race: the `client-attached` tmux hook
 /// fires — and the app probes — before the new client's XTVERSION reply has
 /// arrived, so the client is silent at that instant even when it is an iTerm2
@@ -88,6 +94,9 @@ package struct ClientCapabilities: Equatable, Sendable {
     package let glyphStandIns: [Character: Character]
     package let drawsProgressBars: Bool
     package let mayImproveShortly: Bool
+    /// A `var`, unlike the clients' answers beside it, because it is the
+    /// server's: the probe sets it on the clients' answer.
+    package var tmuxWidensVariationSelectors: Bool
 
     // The run loop moved to TUIApp in module split step B3.
     /// The memberwise initializer, spelled out because the synthesized one is
@@ -97,7 +106,7 @@ package struct ClientCapabilities: Equatable, Sendable {
     package init(
         emojiChrome: Bool, skinTonesSafe: Bool, blockElementsFillTheLine: Bool, cornerTrianglesFillTheCell: Bool,
         fontHasQuadrants: Bool = true, glyphStandIns: [Character: Character] = [:], drawsProgressBars: Bool,
-        mayImproveShortly: Bool
+        mayImproveShortly: Bool, tmuxWidensVariationSelectors: Bool = true
     ) {
         self.emojiChrome = emojiChrome
         self.skinTonesSafe = skinTonesSafe
@@ -107,5 +116,6 @@ package struct ClientCapabilities: Equatable, Sendable {
         self.glyphStandIns = glyphStandIns
         self.drawsProgressBars = drawsProgressBars
         self.mayImproveShortly = mayImproveShortly
+        self.tmuxWidensVariationSelectors = tmuxWidensVariationSelectors
     }
 }

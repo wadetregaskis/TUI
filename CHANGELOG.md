@@ -34,6 +34,12 @@ SwiftUI, where a disabled view takes no focus, the keys reach it no more. A seco
 enabled, as SwiftUI's are; written inside the disabled part, as in `.contextMenu { … }.disabled(true)`, the menu still
 opens with its items disabled.
 
+**Inside tmux, an emoji with U+FE0F stays in its two cells whichever way tmux's `variation-selector-always-wide` is
+set.** With the option off, tmux advances `⚠️`, `©️` or `1️` one cell, and every one sheared the rest of its row a cell
+to the left. TUI now asks tmux for the option when it starts and again on a resize or when a terminal attaches, and
+with it off sends such an emoji as it does to Apple Terminal, which lands in tmux and in a terminal that also advances
+it one cell. A tmux too old to have the option is taken to do what its version does.
+
 **List's type now matches SwiftUI's: `List<SelectionValue, Content>`; a selectionless list's `SelectionValue` is
 `Never`.** `List` had a third generic parameter, its footer's type, and a list without a selection took `Int` for its
 selection type, so SwiftUI code that names the type (a stored `List<Never, some View>`, a function returning one,

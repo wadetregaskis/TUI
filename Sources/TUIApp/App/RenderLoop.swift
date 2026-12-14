@@ -1261,8 +1261,10 @@ extension RenderLoop {
         // renders tmux's re-emission of them (Ghostty alone). Set per frame; a change always arrives via the
         // refresher's onChange, whose full invalidation keeps the writer's
         // line-reuse cache from serving lines stripped under the old policy.
-        diffWriter.tmuxSkinToneScope =
-            capabilities.skinTonesSafe ? .keepingTmuxMerged : .all
+        diffWriter.tmuxSkinToneScope = capabilities.skinTonesSafe ? .keepingTmuxMerged : .all
+        // tmux's own `variation-selector-always-wide`, asked with the clients
+        // and on the same terms.
+        diffWriter.tmuxWidensVariationSelectors = capabilities.tmuxWidensVariationSelectors
         // The same terms: a font change that brings other stand-ins arrives
         // via that onChange too.
         diffWriter.glyphStandIns = capabilities.glyphStandIns

@@ -288,6 +288,7 @@ is the one to satisfy; the client does not change it (58 clusters, five client s
 | VS-15 chrome, CJK, emoji, ZWJ, flags, lone RI, NFD, powerline | = claim | | none |
 | Devanagari conjuncts, consonant + spacing vowel | 3 / 1 | 2 | not handled ([complex scripts](#what-the-hosts-advance)) |
 | A one-cell base + U+FE0F that is no emoji (`A️` `é️` `─️`, 3.8) | **2** | 1 | the selector dropped ([below](#tmux-and-ufe0f)) |
+| `variation-selector-always-wide off`: an emoji + U+FE0F on a one-cell base (`⚠️` `©️` `1️` `❤️‍🔥`, 3.8) | **1** | 2 | `ECH(2)` + glyph + `CUF(1)` ([below](#tmux-and-ufe0f)) |
 
 - Merge/detach is per codepoint: record `data/tmux-3.7b-tonebases.json` (`advance_probe.py --modifier-bases`), pinned by
   `TmuxCompatibilityTests`.
@@ -329,8 +330,15 @@ is the one to satisfy; the client does not change it (58 clusters, five client s
   later text moves). tmux's manual calls the widening a feature of some terminals, so the option off suits one without
   it (Apple Terminal, iTerm2 on the alternate screen); with Ghostty it should stay on. No sequence makes Ghostty and
   tmux agree there.
-- **Model:** TUI's model assumes the default; reading the option (`TerminalHost.tmuxOption`) and modelling it is the next
-  change.
+- **Model:** TUI asks tmux (`TerminalHost.tmuxWidensVariationSelectors`, `show-options -sv`, bounded) with the clients:
+  at launch and when a resize or a client change re-asks them (`ClientCapabilityRefresher`), never per frame. On: the
+  default walk, above. Off: `tmuxCursorAdvance(widensVariationSelectors: false)` (the first scalar's width in tmux)
+  and Apple Terminal's repair, `ECH(2)` + glyph + `CUF(1)`, which makes tmux's grid the claim and lands on a client
+  that advances the emoji 1. No answer (tmux before 3.6 has no such option, a timeout, an unknown value) is the
+  version's behaviour (`TERM_PROGRAM_VERSION`, which tmux sets since 3.2): tmux 3.4 and 3.5 widen unconditionally,
+  3.3a and older never (their `screen_write_combine`, read in tmux's source; CHANGES: "Add an option
+  variation-selector-always-wide" under 3.6). An unstated version is taken for a current one. Pinned by
+  `TmuxVariationSelectorOptionTests`.
 - 24-bit SGR survives; underline styles are re-spelled per client (`Smulx`/`Setulc`).
 
 ### Identifying the clients

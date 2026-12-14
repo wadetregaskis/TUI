@@ -813,7 +813,19 @@ extension Character {
     /// bare ☝ (U+261D with no selector): tmux advances 2 against a 1-cell
     /// claim, and CUF cannot claw a cursor back. It is left alone and
     /// documented, as ZWJ is on Terminal.app.
+    ///
+    /// This is tmux's advance under its default `variation-selector-always-wide`
+    /// (on); ``tmuxCursorAdvance(widensVariationSelectors:)`` answers for
+    /// either setting.
     public var tmuxCursorAdvance: Int {
+        tmuxCursorAdvance(widensVariationSelectors: true)
+    }
+
+    /// The number of columns tmux advances the text cursor by when this
+    /// character is printed, under either setting of its server option
+    /// `variation-selector-always-wide` (``tmuxCursorAdvance`` is the default,
+    /// on): only a cluster carrying U+FE0F differs between the two.
+    package func tmuxCursorAdvance(widensVariationSelectors: Bool) -> Int {
         let scalars = unicodeScalars
         if scalars.count == 1, let only = scalars.first {
             // Plane-16 PUA — SF Symbols.
@@ -840,14 +852,10 @@ extension Character {
         {
             return Self.tmuxMergedToneBases.contains(first.value) ? 2 : 4
         }
-        // A one-cell cluster carrying U+FE0F: tmux widens the cell to two,
-        // whatever the base (`A️`, `─️`), by `variation-selector-always-wide`,
-        // on by default. Raw truth, for the records' test: the walk sends the
-        // cluster without its selector (``tmuxRespelling``), which tmux
-        // advances one, as claimed.
-        let claim = terminalWidth
-        if claim == 1, scalars.count > 1, scalars.contains(where: { $0.value == 0xFE0F }) { return 2 }
-        return claim
+        // A cluster carrying U+FE0F: the option decides
+        // (``tmuxVariationSelectorAdvance(widening:)``).
+        if let advance = tmuxVariationSelectorAdvance(widening: widensVariationSelectors) { return advance }
+        return terminalWidth
     }
 
     // Measured 2026-12-14, tmux 3.8: `data/tmux-3.8-alternate-vs16-base.json`

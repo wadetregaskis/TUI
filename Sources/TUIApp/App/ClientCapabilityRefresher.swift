@@ -63,17 +63,32 @@ internal final class ClientCapabilityRefresher {
 
     /// The probe an app's render loop asks with: the static allowlist off
     /// tmux, and tmux's own answer about the clients attached under it
-    /// (``TerminalHost/probeTmuxClients()``).
+    /// (``TerminalHost/probeTmuxClients()``) and about how it advances a
+    /// cluster carrying U+FE0F (``TerminalHost/tmuxWidensVariationSelectors()``).
     nonisolated static let probeHost: @Sendable () -> ClientCapabilities? = {
         guard TerminalHost.isTmux else { return nativeCapabilities(of: TerminalHost.program) }
-        // nil propagates ("could not ask; keep the previous answer") —
-        // deliberately NOT collapsed to false. Fail-closed is right when
-        // there is nothing better (the launch seed), but wrong for a
-        // refresh, where flipping every glyph on a transient probe failure
-        // is strictly worse than keeping a possibly-stale style.
-        return TerminalHost.probeTmuxClients().map {
-            TerminalHost.clientCapabilities(tmuxClients: $0)
-        }
+        return probeTmux(
+            clients: TerminalHost.probeTmuxClients,
+            widensVariationSelectors: TerminalHost.tmuxWidensVariationSelectors)
+    }
+
+    /// tmux's answer, from its two questions: the clients attached, and its
+    /// `variation-selector-always-wide`, asked only once the first has been
+    /// answered.
+    ///
+    /// nil propagates ("could not ask; keep the previous answer") —
+    /// deliberately NOT collapsed to false. Fail-closed is right when there is
+    /// nothing better (the launch seed), but wrong for a refresh, where
+    /// flipping every glyph on a transient probe failure is strictly worse
+    /// than keeping a possibly-stale style. The option has no such failure: a
+    /// tmux that does not answer it is taken to do what its version does.
+    nonisolated static func probeTmux(
+        clients: () -> [TerminalHost.TmuxClient]?, widensVariationSelectors: () -> Bool
+    ) -> ClientCapabilities? {
+        guard let clients = clients() else { return nil }
+        var capabilities = TerminalHost.clientCapabilities(tmuxClients: clients)
+        capabilities.tmuxWidensVariationSelectors = widensVariationSelectors()
+        return capabilities
     }
 
     /// What `program` renders where nothing stands between it and the app,
@@ -178,6 +193,7 @@ internal final class ClientCapabilityRefresher {
                 || reading.cornerTrianglesFillTheCell != current?.cornerTrianglesFillTheCell
                 || reading.fontHasQuadrants != current?.fontHasQuadrants
                 || reading.glyphStandIns != current?.glyphStandIns
+                || reading.tmuxWidensVariationSelectors != current?.tmuxWidensVariationSelectors
             current = reading
             if drawsDifferently {
                 onChange()
