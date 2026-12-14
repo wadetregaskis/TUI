@@ -554,6 +554,61 @@ extension List {
     }
 }
 
+// MARK: - Selectionless Default-Type Initializers
+
+// When the caller writes `List { Text("a") }` with no ForEach
+// inside, Swift has nothing to infer `SelectionValue` from. The
+// constrained extensions below give SelectionValue a default of
+// Int so those bare-content lists type-check without requiring
+// the caller to spell out `List<Int, _, _>(...)`. When the context
+// asks for another SelectionValue, the generic inits below are
+// picked instead.
+
+extension List where SelectionValue == Int, Footer == EmptyView {
+    /// Creates a selectionless list with a localized title and a default
+    /// SelectionValue of `Int`. See ``init(_:content:footer:)-(LocalizedStringKey,_,_)``
+    /// for the selectionless semantics.
+    public init(_ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content) {
+        let resolved = titleKey.resolvedLocalizedTitle
+        self.init(resolved.plain, content: content)
+        self.titleSource = resolved.source
+    }
+
+    /// Creates a selectionless list whose title is displayed as written.
+    ///
+    /// Generic over `StringProtocol` for the same reason as the selecting
+    /// initializers above — see ``LocalizedStringKey``.
+    @_disfavoredOverload
+    public init<S: StringProtocol>(_ title: S, @ViewBuilder content: () -> Content) {
+        self.title = String(title)
+        self.titleSource = nil
+        self.content = content()
+        self.footer = nil
+        self.singleSelection = nil
+        self.multiSelection = nil
+        self.selectionMode = .single
+        self.focusID = nil
+        self.isDisabled = false
+        self.showFooterSeparator = false
+    }
+
+    /// Creates a selectionless list with a default SelectionValue
+    /// of `Int`. See ``init(_:content:footer:)-(LocalizedStringKey,_,_)`` for the
+    /// selectionless semantics.
+    public init(@ViewBuilder content: () -> Content) {
+        self.title = nil
+        self.titleSource = nil
+        self.content = content()
+        self.footer = nil
+        self.singleSelection = nil
+        self.multiSelection = nil
+        self.selectionMode = .single
+        self.focusID = nil
+        self.isDisabled = false
+        self.showFooterSeparator = false
+    }
+}
+
 // MARK: - Selectionless Initializers (without Footer)
 
 extension List where Footer == EmptyView {
@@ -592,67 +647,17 @@ extension List where Footer == EmptyView {
         self.showFooterSeparator = false
     }
 
+    // Disfavored, and after the `SelectionValue == Int` form above, so `List { … }` is type-checked
+    // once rather than twice: both forms take the same arguments, so wherever both apply the `Int`
+    // form, the more specialized, wins already, and where only this one applies (a `List<String, _, _>`
+    // asked for by name) it is still taken. 0.96 ms to SwiftUI's 0.70 on 6.4.3 before (TC3-API-COST).
     /// Creates a list without selection or title. See
     /// ``init(_:content:footer:)-(LocalizedStringKey,_,_)`` for details on selectionless
     /// behaviour.
     ///
     /// - Parameter content: A ViewBuilder that defines the list
     ///   content.
-    public init(@ViewBuilder content: () -> Content) {
-        self.title = nil
-        self.titleSource = nil
-        self.content = content()
-        self.footer = nil
-        self.singleSelection = nil
-        self.multiSelection = nil
-        self.selectionMode = .single
-        self.focusID = nil
-        self.isDisabled = false
-        self.showFooterSeparator = false
-    }
-}
-
-// MARK: - Selectionless Default-Type Initializers
-
-// When the caller writes `List { Text("a") }` with no ForEach
-// inside, Swift has nothing to infer `SelectionValue` from. The
-// constrained extensions below give SelectionValue a default of
-// Int so those bare-content lists type-check without requiring
-// the caller to spell out `List<Int, _, _>(...)`. When a ForEach
-// or other content does provide a SelectionValue type, the
-// generic inits above are picked instead.
-
-extension List where SelectionValue == Int, Footer == EmptyView {
-    /// Creates a selectionless list with a localized title and a default
-    /// SelectionValue of `Int`. See ``init(_:content:footer:)-(LocalizedStringKey,_,_)``
-    /// for the selectionless semantics.
-    public init(_ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content) {
-        let resolved = titleKey.resolvedLocalizedTitle
-        self.init(resolved.plain, content: content)
-        self.titleSource = resolved.source
-    }
-
-    /// Creates a selectionless list whose title is displayed as written.
-    ///
-    /// Generic over `StringProtocol` for the same reason as the selecting
-    /// initializers above — see ``LocalizedStringKey``.
     @_disfavoredOverload
-    public init<S: StringProtocol>(_ title: S, @ViewBuilder content: () -> Content) {
-        self.title = String(title)
-        self.titleSource = nil
-        self.content = content()
-        self.footer = nil
-        self.singleSelection = nil
-        self.multiSelection = nil
-        self.selectionMode = .single
-        self.focusID = nil
-        self.isDisabled = false
-        self.showFooterSeparator = false
-    }
-
-    /// Creates a selectionless list with a default SelectionValue
-    /// of `Int`. See ``init(_:content:footer:)-(LocalizedStringKey,_,_)`` for the
-    /// selectionless semantics.
     public init(@ViewBuilder content: () -> Content) {
         self.title = nil
         self.titleSource = nil
