@@ -28,6 +28,10 @@ package final class ContextMenuState {
     /// Whether a menu was presented since the closed content last rendered, so
     /// the section it activated may be left to tear down.
     package var needsSectionTeardown: Bool { get { _needsSectionTeardown } set { _needsSectionTeardown = newValue } }
+    /// Whether a `.disabled(true)` disabled all of the content the last time it
+    /// drew, out of the menu's own sight (`FrameBuffer.isDisabledWhole`): what
+    /// the focus stop is filed as before the content draws again.
+    package var contentWasDisabled: Bool { get { _contentWasDisabled } set { _contentWasDisabled = newValue } }
 
     // The storage under the `package` accessors: private (CONTRIBUTING.md,
     // "Crossing a module boundary").
@@ -36,6 +40,7 @@ package final class ContextMenuState {
     private var _anchorY = 0
     private var _openedByKeyboard = false
     private var _needsSectionTeardown = false
+    private var _contentWasDisabled = false
 
     /// No arguments, spelled out because the implicit initializer is internal
     /// and TUIMenus makes these, for `contextMenu(menuItems:)`, TUILists,

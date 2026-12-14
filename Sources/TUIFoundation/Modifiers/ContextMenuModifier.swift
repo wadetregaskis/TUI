@@ -179,7 +179,7 @@ private enum StateIndex {
             // caller can decide what part of it shows the focus (see
             // `EnvironmentValues.isFocused`).
             var isFocused: Bool?
-            var focusID: String?
+            var stop: ActionHandler?
             if !context.isMeasuring {
                 // Tearing down the section a closed menu left behind is a side
                 // effect no memo can make again, and only the first closed frame
@@ -194,8 +194,8 @@ private enum StateIndex {
                 // the cursor row's menu: the row reports it rather than being a
                 // stop of its own ahead of, or among, the list's rows.
                 if keyboardRoute == .ownStop, !reportsToListRow(stateBox: stateBox, context: context) {
-                    focusID = attachKeyboardTrigger(stateBox: stateBox, context: context)
-                    isFocused = focusID.map { FocusRegistration.isFocused(context: context, focusID: $0) } ?? false
+                    stop = attachKeyboardTrigger(stateBox: stateBox, context: context)
+                    isFocused = stop.map { FocusRegistration.isFocused(context: context, focusID: $0.focusID) } ?? false
                 }
             }
             // Published the way `.focusable()` publishes it, so a memo inside
@@ -204,6 +204,12 @@ private enum StateIndex {
             FocusRegistration.publishIsFocused(isFocused, context: context, into: &contentContext)
             var buffer = TUIView.renderToBuffer(content, context: contentContext)
             context.noteDepartureDrawnWhole(of: Content.self, at: contentContext.identity, by: Self.self)
+            if !context.isMeasuring, keyboardRoute == .ownStop {
+                noteContentDisabling(of: buffer, state: state, stop: stop, context: context)
+            }
+            // The click focuses the stop only where it can hold the focus: a
+            // stop that cannot would be an intent left waiting for it.
+            let focusID = stop?.canBeFocused == true ? stop?.focusID : nil
             if !context.isMeasuring, keyboardRoute != .ownStop, isEnabled {
                 attachContentStopsTrigger(stateBox: stateBox, regions: buffer.hitTestRegions, context: context)
             }
@@ -250,8 +256,10 @@ private enum StateIndex {
         // A disabled row's menu is not the list's to open: the keyboard
         // reaches no disabled view's menu, because SwiftUI's disabled view
         // takes no focus (`Tools/SwiftUIProbes/Context menu on a disabled view
-        // (Q-A)/`). The pointer still opens it.
-        guard context.environment.isEnabled, !contentIsDisabled else { return true }
+        // (Q-A)/`). The pointer still opens it. Disabled out of this
+        // modifier's sight, as its content drew last time
+        // (`noteContentDisabling`).
+        guard context.environment.isEnabled, !stateBox.value.contentWasDisabled else { return true }
         let onOpen = context.environment.menuOpenAction
         RowMenuReporter.report(stateBox: stateBox, onOpen: onOpen, context: context)
         context.environment.volatileReadTracker?.recordReplayableEffect()
@@ -264,19 +272,22 @@ private enum StateIndex {
         return true
     }
 
-    /// Whether a `.disabled(true)` among the modifiers the content is written
-    /// with disables all of it, as in `.disabled(true).contextMenu { … }`,
-    /// where this modifier's own environment is still enabled. Read through
-    /// the wrappers (``SingleContentWrapper``) as an alert reads its actions'
-    /// (`ContentDisabling`); a `.disabled` inside a view's own body is not
-    /// seen.
-    private var contentIsDisabled: Bool {
-        var current: any View = content
-        while true {
-            if let disabling = current as? any ContentDisabling, disabling.disablesContent { return true }
-            guard let wrapper = current as? any SingleContentWrapper else { return false }
-            current = wrapper.wrappedContent
-        }
+    /// Notes whether a `.disabled(true)` disabled all of the content as it
+    /// just drew, `buffer`, where this modifier's own environment is still
+    /// enabled: `.disabled(true).contextMenu { … }`, or a view disabled in its
+    /// own `body` (``FrameBuffer/isDisabledWhole``). The focus stop, filed
+    /// before the content drew as it was last time, takes no focus while it
+    /// is (``attachKeyboardTrigger(stateBox:context:)``). Where that changed,
+    /// the view is drawn again, for a list row's report, made before the
+    /// content drew, to be made as it now is.
+    private func noteContentDisabling(
+        of buffer: FrameBuffer, state: ContextMenuState, stop: ActionHandler?, context: RenderContext
+    ) {
+        let disabled = buffer.isDisabledWhole
+        stop?.canBeFocused = !disabled
+        guard disabled != state.contentWasDisabled else { return }
+        state.contentWasDisabled = disabled
+        context.requestWake(token: "contextmenu-disabling-\(context.identity.path)", afterSeconds: 0)
     }
 
     // Shift+F10 per terminal: `Documentation/Terminals/Terminal compatibility survey.md`.
@@ -298,31 +309,31 @@ private enum StateIndex {
     /// (`triggerKeys: []`), so content that is already interactive keeps every
     /// binding it had.
     ///
-    /// - Returns: The focus stop's id, or `nil` where none was registered (no
-    ///   focus manager, or the content is disabled).
+    /// - Returns: The focus stop, or `nil` where none was registered (no focus
+    ///   manager, or the menu is disabled).
     @discardableResult
-    private func attachKeyboardTrigger(stateBox: StateBox<ContextMenuState>, context: RenderContext) -> String? {
+    private func attachKeyboardTrigger(stateBox: StateBox<ContextMenuState>, context: RenderContext) -> ActionHandler? {
         // No stop on a disabled view, so no key opens its menu: because
         // SwiftUI's disabled view takes no focus (measured,
         // `Tools/SwiftUIProbes/Context menu on a disabled view (Q-A)/`), not by
         // a principle of ours. Not where the menu is written outside the
-        // disabled part either (`.disabled(true).contextMenu { … }`): SwiftUI
-        // has no stop of the menu's own, and the view inside takes no focus.
-        // The pointer still opens it.
-        guard context.environment.focusManager != nil, context.environment.isEnabled, !contentIsDisabled else {
-            return nil
-        }
+        // disabled part either (`.disabled(true).contextMenu { … }`, or a
+        // `.disabled` in the view's own body): SwiftUI has no stop of the
+        // menu's own, and the view inside takes no focus. That stop is filed,
+        // where it stands in the ring, but takes no focus, as a disabled
+        // control's is: as the content drew last time, and as it draws now
+        // once it has (`noteContentDisabling`). The pointer still opens it.
+        guard context.environment.focusManager != nil, context.environment.isEnabled else { return nil }
         let onOpen = context.environment.menuOpenAction
         let focusID = FocusRegistration.persistFocusID(
             context: context, explicitFocusID: nil,
             defaultPrefix: "contextmenu-target", propertyIndex: StateIndex.focusID)
-        FocusRegistration.register(
-            context: context,
-            handler: ActionHandler(focusID: focusID, action: {}, triggerKeys: []),
-            focusID: focusID)
+        let stop = ActionHandler(
+            focusID: focusID, action: {}, canBeFocused: !stateBox.value.contentWasDisabled, triggerKeys: [])
+        FocusRegistration.register(context: context, handler: stop, focusID: focusID)
 
         registerOpenKey(stateBox: stateBox, focusIDs: [focusID], onOpen: onOpen, context: context)
-        return focusID
+        return stop
     }
 
     /// Opens the menu on **Shift+F10** while one of the focus stops the

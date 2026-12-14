@@ -26,11 +26,28 @@ private final class Record {
     var ran: [String] = []
 }
 
+/// Where the second row's `.disabled(true)` stands against its menu.
+private enum Scope: CaseIterable, Sendable {
+    /// `.contextMenu { … }.disabled(true)`.
+    case inside
+    /// `.disabled(true).contextMenu { … }`.
+    case outside
+    /// `.contextMenu { … }` on a view whose own `body` says `.disabled(true)`.
+    case outsideInBody
+}
+
+/// A text, disabled in its own `body`.
+private struct DisabledText: View {
+    let text: String
+
+    var body: some View { Text(verbatim: text).disabled(true) }
+}
+
 /// Two rows: the first's menu enabled, the second's view disabled, the menu
 /// inside the disabled part or outside it.
 private struct Rows: View {
     let record: Record
-    let inside: Bool
+    let scope: Scope
     @State private var selection: Set<Int> = [1]
 
     var body: some View {
@@ -38,10 +55,12 @@ private struct Rows: View {
             ForEach([1, 2], id: \.self) { id in
                 if id == 1 {
                     Text(verbatim: "alpha").contextMenu { Button("Rename") { record.ran.append("Rename") } }
-                } else if inside {
-                    Text(verbatim: "beta").contextMenu { items }.disabled(true)
                 } else {
-                    Text(verbatim: "beta").disabled(true).contextMenu { items }
+                    switch scope {
+                    case .inside: Text(verbatim: "beta").contextMenu { items }.disabled(true)
+                    case .outside: Text(verbatim: "beta").disabled(true).contextMenu { items }
+                    case .outsideInBody: DisabledText(text: "beta").contextMenu { items }
+                    }
                 }
             }
         }
@@ -57,16 +76,17 @@ private struct Rows: View {
 @MainActor
 @Suite("A list row's context menu under .disabled, as SwiftUI's")
 struct DisabledRowContextMenuTests {
-    private func app(_ record: Record, inside: Bool) -> TestApp {
-        TestApp(width: 40, height: 12) { Rows(record: record, inside: inside) }
+    private func app(_ record: Record, _ scope: Scope) -> TestApp {
+        TestApp(width: 40, height: 12) { Rows(record: record, scope: scope) }
     }
 
     @Test(
         "A secondary click on the row presents its menu, the items disabled inside the disabled part, and the submenu's row not",
-        arguments: [true, false])
-    func pointer(inside: Bool) throws {
+        arguments: Scope.allCases)
+    fileprivate func pointer(scope: Scope) throws {
+        let inside = scope == .inside
         let record = Record()
-        let app = app(record, inside: inside)
+        let app = app(record, scope)
         try app.click("beta", button: .right)
         #expect(app.screen.contains("Copy"), "the menu presented: \(app.screen.lines)")
         try app.click("Copy")
@@ -79,10 +99,10 @@ struct DisabledRowContextMenuTests {
         #expect(record.ran == (inside ? [] : ["Copy", "Inner"]), "\(record.ran)")
     }
 
-    @Test("The list's Shift+F10 opens an enabled row's menu, and not the disabled row's", arguments: [true, false])
-    func keyboard(inside: Bool) {
+    @Test("The list's Shift+F10 opens an enabled row's menu, and not the disabled row's", arguments: Scope.allCases)
+    fileprivate func keyboard(scope: Scope) {
         let record = Record()
-        let app = app(record, inside: inside)
+        let app = app(record, scope)
         // The list has the focus, its cursor on the selected first row.
         app.press(.tab)
         app.press(.f10, modifiers: .shift)

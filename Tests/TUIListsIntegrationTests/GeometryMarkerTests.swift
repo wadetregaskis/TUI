@@ -72,8 +72,11 @@ private struct Frames {
 }
 
 /// The fixed markers a view says something of its whole frame with, rather
-/// than where it began: a hidden view's content shape, which keeps no cell.
-private let frameMarkerIDs: Set<HitTestRegion.HandlerID> = [.contentShapeFrameStart, .contentShapeFrameEnd]
+/// than where it began: a hidden view's content shape, which keeps no cell,
+/// and a `.disabled(true)`'s corners.
+private let frameMarkerIDs: Set<HitTestRegion.HandlerID> = [
+    .contentShapeFrameStart, .contentShapeFrameEnd, .disabledFrameStart, .disabledFrameEnd,
+]
 
 /// Every marker a buffer reports of where a view began, in order, with where
 /// it sits.

@@ -27,11 +27,12 @@ hidden view has no tooltip, it reaches nobody's help now. A hidden view's status
 hidden view's toolbar items. Nor is a hidden picture the focused view's any more: Shift+F10 on a `.focusable()` view
 opened the Copy Image menu of a hidden picture in it, unseen, and a shown picture beside a hidden one had none.
 
-**A disabled view is no focus stop for a `.contextMenu` written outside it.** In `.disabled(true).contextMenu { … }`
-the menu made the disabled view a Tab stop of its own, on which Shift+F10, the Menu key and Ctrl-Return opened the
-menu, and a list's Shift+F10 opened such a row's menu. As in SwiftUI, where a disabled view takes no focus, the keys
-reach it no more. A secondary click still opens it, its items enabled, as SwiftUI's are; written inside the disabled
-part, as in `.contextMenu { … }.disabled(true)`, the menu still opens with its items disabled.
+**A disabled view is no focus stop for a `.contextMenu` written outside it.** In `.disabled(true).contextMenu { … }`,
+and on a view that says `.disabled(true)` in its own `body`, the menu made the disabled view a Tab stop of its own, on
+which Shift+F10, the Menu key and Ctrl-Return opened the menu, and a list's Shift+F10 opened such a row's menu. As in
+SwiftUI, where a disabled view takes no focus, the keys reach it no more. A secondary click still opens it, its items
+enabled, as SwiftUI's are; written inside the disabled part, as in `.contextMenu { … }.disabled(true)`, the menu still
+opens with its items disabled.
 
 **List's type now matches SwiftUI's: `List<SelectionValue, Content>`; a selectionless list's `SelectionValue` is
 `Never`.** `List` had a third generic parameter, its footer's type, and a list without a selection took `Int` for its

@@ -35,6 +35,16 @@ private enum Scope: CaseIterable, Sendable {
     case inside
     /// `.disabled(true).contextMenu { … }`: only the content is.
     case outside
+    /// `.contextMenu { … }` on a view whose own `body` says `.disabled(true)`:
+    /// only the content is, as in ``outside``, out of the menu's sight.
+    case outsideInBody
+}
+
+/// `content`, disabled in its own `body`.
+private struct DisabledInBody<Content: View>: View {
+    let content: Content
+
+    var body: some View { content.disabled(true) }
 }
 
 /// The view the menu is on, as the probe has them.
@@ -87,6 +97,7 @@ extension View {
         case .enabled: contextMenu { items(record) }
         case .inside: contextMenu { items(record) }.disabled(true)
         case .outside: disabled(true).contextMenu { items(record) }
+        case .outsideInBody: DisabledInBody(content: self).contextMenu { items(record) }
         }
     }
 }

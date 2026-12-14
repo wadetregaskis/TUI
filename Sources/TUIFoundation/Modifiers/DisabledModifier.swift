@@ -66,7 +66,21 @@ nonisolated package struct DisabledModifier<Content: View>: View {
 
 @MainActor extension DisabledModifier: Renderable {
     public func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        TUIView.renderToBuffer(content, context: modifiedContext(context))
+        let modified = modifiedContext(context)
+        var buffer = TUIView.renderToBuffer(content, context: modified)
+        // Where this disables what was enabled, it says so at the corners of
+        // what it draws, for a modifier round it that is not itself disabled
+        // but whose content is, whether in its own body or not: an app's
+        // `.contextMenu`, which makes no focus stop of a disabled view
+        // (`FrameBuffer.isDisabledWhole`). Only inside one, the one reader:
+        // elsewhere what a disabled view draws is as it was.
+        if context.environment.hasAppContextMenu, context.environment.isEnabled, !modified.environment.isEnabled,
+            buffer.width > 0, buffer.height > 0
+        {
+            buffer.hitTestRegions.insert(
+                contentsOf: HitTestRegion.disabledFrameMarkers(width: buffer.width, height: buffer.height), at: 0)
+        }
+        return buffer
     }
 }
 
@@ -124,6 +138,59 @@ package protocol ContentDisabling {
 
 @MainActor extension DisabledModifier: ContentDisabling {
     package var disablesContent: Bool { disabled }
+}
+
+// MARK: - What a Disabled View Says of Itself
+
+extension HitTestRegion.HandlerID {
+    /// The marker `.disabled(true)` puts at the top-left of what it disables,
+    /// where its content was enabled, paired with ``disabledFrameEnd`` one cell
+    /// past the bottom-right (``FrameBuffer/isDisabledWhole``).
+    ///
+    /// Fixed rather than minted, as a content shape's corners are
+    /// (``contentShapeFrameStart``), so a buffer served from a memo needs
+    /// nothing filed again. In the geometry bit's range, below the focus
+    /// frames', which the marker mint, counting up from the bit, never reaches.
+    package static let disabledFrameStart = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFF2)
+
+    /// The marker one cell past the bottom-right of what `.disabled(true)`
+    /// disables.
+    package static let disabledFrameEnd = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFF3)
+}
+
+extension HitTestRegion {
+    /// The two markers that say a `.disabled(true)` disables all of a frame
+    /// `width` × `height` at the carrying buffer's origin: zero-area regions,
+    /// so no pointer lands on them (``geometryMarker(_:)``).
+    static func disabledFrameMarkers(width: Int, height: Int) -> [Self] {
+        [
+            Self(offsetX: 0, offsetY: 0, width: 0, height: 0, handlerID: .disabledFrameStart),
+            Self(offsetX: width, offsetY: height, width: 0, height: 0, handlerID: .disabledFrameEnd),
+        ]
+    }
+}
+
+extension FrameBuffer {
+    /// Whether a `.disabled(true)` disables all that this buffer draws, where
+    /// whoever drew it was enabled: its markers cover exactly this frame
+    /// (``HitTestRegion/HandlerID/disabledFrameStart``). However it is
+    /// written, in a view's own `body` or round it: the environment's
+    /// `isEnabled` as the content resolved it, read from what the content
+    /// drew. One that disables only a part, or a part inside a padding, is
+    /// that part's.
+    package var isDisabledWhole: Bool {
+        let regions = hitTestRegions
+        var index = regions.startIndex
+        while index + 1 < regions.endIndex {
+            let start = regions[index]
+            if start.handlerID == .disabledFrameStart, start.offsetX == 0, start.offsetY == 0 {
+                let end = regions[index + 1]
+                if end.handlerID == .disabledFrameEnd, end.offsetX == width, end.offsetY == height { return true }
+            }
+            index += 1
+        }
+        return false
+    }
 }
 
 /// Body deliberately empty: `ChildViewProvider` has the whole implementation
