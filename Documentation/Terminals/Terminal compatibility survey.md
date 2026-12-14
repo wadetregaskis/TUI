@@ -569,6 +569,10 @@ keycap base (Emoji_Component, E0.0). `A` U+FE0F is no variation sequence at all.
 - **Primary screen:** iTerm2 advances the digit pair, `©️` and `1️⃣` 2; Warp advances them 1. Apple Terminal and Ghostty
   as above.
 - **Warp's keycap** advances 2 on the alternate screen, confirming the v0.2026.09.30 move noted in [Warp](#warp).
+- **Pinned** by `VS16KeycapBaseTests`: each pair's claim under every host's traits, every alternate-screen row above
+  against its host's model (read from the records), the bytes each host is sent for `[1️]` (`ECH(2)` + pair + `CUF(1)`
+  on Apple Terminal, iTerm2 and GNOME Terminal, whose model is the class's though these rows were not measured there;
+  as written on Ghostty, Warp and tmux), and conservation on every host.
 - **tmux 3.8 widens any base + U+FE0F to 2**, `A️` included, against a claim of 1: an over-advance the tmux model does
   not know (`tmuxCursorAdvance` answers the claim). Open; the cluster is rare.
 
