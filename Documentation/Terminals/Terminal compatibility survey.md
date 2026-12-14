@@ -566,6 +566,13 @@ keycap base (Emoji_Component, E0.0). `A` U+FE0F is no variation sequence at all.
   follower lands one cell in, under the ink, and TUI's `ECH(2)` + `CUF(1)` row lands its `X` on the ruler's column.
   Warp draws a pale emoji-font digit in the left cell. Ghostty's ink is unread (a second Ghostty instance's window
   could not be captured).
+- **Colour** (`vs16_colour_card.py`, the pairs in red, green and dark grey beside plain digits, 2026-12-14): Apple
+  Terminal draws `1️` `#️` `*️` as text, in the foreground colour; iTerm2 draws them black and Warp pale grey whatever
+  the colour, as it does `©️` and `⚠️`: emoji-font glyphs, which no colour or fade reaches. Ghostty unread (as above).
+  So `Character.isEmojiPresented` (and with it a toast's emoji hiding during its fades) counts the pair as an emoji,
+  as the width rule does: blank during a fade on Apple Terminal costs nothing, and full strength on iTerm2 and Warp was
+  the defect the hiding exists for. The ASCII spelling (`TUI_PLAIN_TEXT=transliterate`) spells it as the key alone,
+  `1`, not as the keycap's `[1]`.
 - **Primary screen:** iTerm2 advances the digit pair, `©️` and `1️⃣` 2; Warp advances them 1. Apple Terminal and Ghostty
   as above.
 - **Warp's keycap** advances 2 on the alternate screen, confirming the v0.2026.09.30 move noted in [Warp](#warp).

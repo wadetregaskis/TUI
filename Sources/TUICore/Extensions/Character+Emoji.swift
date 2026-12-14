@@ -16,13 +16,22 @@ extension Character {
     /// is text alone, and an emoji with one (`☝🏽`).
     ///
     /// `©` and `™` are not: they are text by default, and are emoji only with
-    /// the selector. Nor is an ASCII digit, `#` or `*`, which Unicode counts
-    /// as an emoji base only for the keycap it starts.
+    /// the selector. Nor is a bare digit, `#` or `*`; with the selector and no
+    /// keycap mark (`1️`) one is, as it is two cells wide
+    /// (``terminalWidth``), and iTerm2 and Warp draw it from the emoji font,
+    /// in colours of its own. A letter's selector asks for nothing.
     package var isEmojiPresented: Bool {
         let scalars = unicodeScalars
         guard let first = scalars.first else { return false }
         // A keycap: the key, a digit or `#` or `*`, the selector, then U+20E3.
-        if first.isASCII { return scalars.contains("\u{20E3}") }
+        // Or the key and the selector alone, which `terminalWidth`'s VS-16 rule
+        // makes two cells, as it is an emoji base. Measured 2026-12-14
+        // (`vs16_colour_card.py`): Apple Terminal draws it in the text's colour,
+        // iTerm2 black and Warp pale whatever the colour; blank during a fade
+        // costs the first nothing, and full strength was the others' defect.
+        if first.isASCII {
+            return scalars.contains("\u{20E3}") || (first.properties.isEmoji && scalars.contains("\u{FE0F}"))
+        }
         return first.properties.isEmojiPresentation
             || (first.properties.isEmoji && scalars.contains("\u{FE0F}"))
             || (first.properties.isEmojiModifierBase

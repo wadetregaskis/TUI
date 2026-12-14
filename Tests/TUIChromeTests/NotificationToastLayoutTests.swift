@@ -82,6 +82,25 @@ struct NotificationToastLayoutTests {
         #expect(fading == blanked, "\(fading)")
     }
 
+    /// A digit with the emoji selector and no keycap mark is two cells, and
+    /// iTerm2 and Warp draw it from the emoji font, which no fade reaches
+    /// (`vs16_colour_card.py`): it waits with the rest.
+    @Test("A digit asking for emoji presentation waits for the fade-in as an emoji does")
+    func selectedDigitWaitsForTheFadeIn() throws {
+        let clock = StepClock()
+        let service = NotificationService(nowNanos: { clock.nanos.withLock { $0 } })
+        service.post("Step 1\u{FE0F} done", style: .success, duration: 5)
+        defer { clock.nanos.withLock { $0 += 3_600_000_000_000 } }
+        clock.nanos.withLock { $0 += 100_000_000 }
+        let fading = try row("Step", in: screen(service))
+        clock.nanos.withLock { $0 += 1_000_000_000 }
+        let shown = try row("Step", in: screen(service))
+        #expect(shown.contains("Step 1\u{FE0F} done"), "\(shown)")
+        let blanked = shown.replacingOccurrences(of: "\u{2705}", with: "  ")
+            .replacingOccurrences(of: "1\u{FE0F}", with: "  ")
+        #expect(fading == blanked, "\(fading)")
+    }
+
     @Test("A toast's emoji go as soon as its fade-out starts")
     func emojiGoWithTheFadeOut() throws {
         let clock = StepClock()

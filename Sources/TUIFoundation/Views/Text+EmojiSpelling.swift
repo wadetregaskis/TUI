@@ -20,7 +20,9 @@ import TUICore
 /// - Every other emoji is its Unicode name, lowercased, with `_` for spaces and
 ///   without a trailing "sign": `🚀` `:rocket:`, `🦋` `:butterfly:`. The
 ///   standard library carries the names, so this needs no ICU.
-/// - A flag is its region's code, `🇯🇵` `[JP]`; a keycap its key, `1️⃣` `[1]`.
+/// - A flag is its region's code, `🇯🇵` `[JP]`; a keycap its key, `1️⃣` `[1]`,
+///   and a key asking for emoji presentation without the keycap mark the key
+///   alone, `1️` `1`.
 /// - Skin tones and the emoji presentation selector are dropped; a sequence
 ///   joined with zero-width joiners names each part, `:man_woman_girl:`.
 ///
@@ -54,7 +56,10 @@ enum EmojiSpelling {
         let scalars = Array(character.unicodeScalars)
         guard character.isEmojiPresented, let first = scalars.first else { return nil }
         // A keycap: the key, a digit or `#` or `*`, the selector, then U+20E3.
-        if first.isASCII { return "[\(Character(first))]" }
+        // The key and the selector alone are an emoji but no keycap: the key.
+        if first.isASCII {
+            return scalars.contains("\u{20E3}") ? "[\(Character(first))]" : String(Character(first))
+        }
         if let flag = flagSpelling(scalars) { return flag }
         return named(scalars)
     }

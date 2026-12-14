@@ -150,6 +150,12 @@ when unset), the visual/aspect probes print to the terminal.
   paint alone, and was wrong). Confirm a divergence with the wrap test and
   `landing_probe.py`/`treatment_card.py` before compensating — no single
   instrument settles it.
+- `vs16_colour_card.py` — does a foreground colour reach a VS-16 cluster? The
+  keycap bases with U+FE0F (`1️` `#️` `*️`), the keycap, `©` and `©️`, `⚠️` and
+  `A️` beside plain digits, in red, green and dark grey (256-colour: Apple
+  Terminal reads a 24-bit colour's `40` as a black background), once twice as
+  tall. A glyph that keeps its own colours in every row is drawn from an emoji
+  font, which no fade reaches. Read by eye; writes no record.
 - `background_probe.py` — does the cell an under-advancing cluster's `CUF`
   skipped keep the background in force? Draws each compensation strategy as a
   RUN of clusters, so a one-cell hole reads as stripes on a screenshot, and

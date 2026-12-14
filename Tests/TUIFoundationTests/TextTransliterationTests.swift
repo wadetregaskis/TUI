@@ -141,6 +141,9 @@ struct TextTransliterationTests {
         #expect(EmojiSpelling.spelled("👨‍👩‍👧") == ":man_woman_girl:")
         // Text by default: left for `Latin-ASCII`, which knows them.
         #expect(EmojiSpelling.spelled("© ™ ↩︎ 1") == "© ™ ↩︎ 1")
+        // A key asking for emoji presentation, without the keycap mark, is
+        // an emoji, but not a keycap: the key alone, not "[1]".
+        #expect(EmojiSpelling.spelled("1\u{FE0F} #\u{FE0F} *\u{FE0F} 1\u{FE0F}\u{20E3}") == "1 # * [1]")
     }
 
     @Test("The marks Latin-ASCII keeps become an apostrophe, or go")
