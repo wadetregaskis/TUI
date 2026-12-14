@@ -233,9 +233,11 @@ struct ControlGroupInMenuTests {
         #expect(app.screen.contains("▸"), "still a submenu:\n\(app.screen.text)")
     }
 
-    @Test("A palette's buttons show only their icons where they have them")
-    func paletteShowsIcons() throws {
-        let app = TestApp(width: 40, height: 16) {
+    /// A palette in a menu whose first button has a symbol icon and whose
+    /// second has none. Whether symbols draw is stated, not left to the
+    /// platform: off Apple platforms they don't by default.
+    private func paletteMenu(drawingSymbols: Bool) -> TestApp {
+        TestApp(width: 40, height: 16) {
             Menu("Edit") {
                 ControlGroup("Marks") {
                     Button("Favourite", systemImage: "star") {}
@@ -243,9 +245,23 @@ struct ControlGroupInMenuTests {
                 }
                 .controlGroupStyle(.palette)
             }
+            .environment(\.drawsSFSymbols, drawingSymbols)
         }
+    }
+
+    @Test("A palette's buttons show only their icons where they have them")
+    func paletteShowsIcons() throws {
+        let app = paletteMenu(drawingSymbols: true)
         try app.click("Edit")
         #expect(!app.screen.contains("Favourite"), "the icon, not the title:\n\(app.screen.text)")
+        #expect(app.screen.contains("Plain"), "a button with no icon keeps its title:\n\(app.screen.text)")
+    }
+
+    @Test("A palette button whose symbol can't be drawn shows its title")
+    func paletteShowsTitleWhereSymbolsDoNotDraw() throws {
+        let app = paletteMenu(drawingSymbols: false)
+        try app.click("Edit")
+        #expect(app.screen.contains("Favourite"), "the title, as there is no icon to show:\n\(app.screen.text)")
         #expect(app.screen.contains("Plain"), "a button with no icon keeps its title:\n\(app.screen.text)")
     }
 
