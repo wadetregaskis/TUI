@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A disabled view is no focus stop for a `.contextMenu` written outside it.** In `.disabled(true).contextMenu { … }`
+the menu made the disabled view a Tab stop of its own, on which Shift+F10, the Menu key and Ctrl-Return opened the
+menu, and a list's Shift+F10 opened such a row's menu. As in SwiftUI, where a disabled view takes no focus, the keys
+reach it no more. A secondary click still opens it, its items enabled, as SwiftUI's are; written inside the disabled
+part, as in `.contextMenu { … }.disabled(true)`, the menu still opens with its items disabled.
+
 **List's type now matches SwiftUI's: `List<SelectionValue, Content>`; a selectionless list's `SelectionValue` is
 `Never`.** `List` had a third generic parameter, its footer's type, and a list without a selection took `Int` for its
 selection type, so SwiftUI code that names the type (a stored `List<Never, some View>`, a function returning one,

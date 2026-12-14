@@ -333,6 +333,11 @@ package func presentMenuPopover<Items: View>(
         sectionID: sectionID)
     attachMenuKeys(controller: controller, sectionID: sectionID, dismiss: dismiss, context: context)
 
+    // The items keep the presenter's `isEnabled`: a context menu written
+    // inside `.disabled(true)` opens with its items disabled, and one written
+    // outside it with them enabled, because SwiftUI's does (measured,
+    // `Tools/SwiftUIProbes/Context menu on a disabled view (Q-A)/`), not by a
+    // principle of ours.
     var menuContext = context
         .withChildIdentity(erasedType: Items.self, index: itemsIndex)
         .withAvailableWidth(context.environment.terminalWidth)

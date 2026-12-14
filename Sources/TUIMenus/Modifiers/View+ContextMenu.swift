@@ -49,6 +49,12 @@ extension View {
     /// A `Menu` or a `Picker` written in it is a submenu, as in a pop-up
     /// ``Menu``.
     ///
+    /// On a disabled view the menu still opens to a secondary click. Written
+    /// inside the disabled part, as in `.contextMenu { … }.disabled(true)`, its
+    /// items are disabled too, though a submenu still opens to show its own;
+    /// written outside it, as in `.disabled(true).contextMenu { … }`, they work.
+    /// A disabled view takes no focus, so the keyboard can't open its menu.
+    ///
     /// - Parameter menuItems: A view builder of the menu's `Button`s (and
     ///   `Divider`s, `Toggle`s, and `Menu`s and `Picker`s as submenus).
     /// - Returns: A view that shows the context menu on secondary-click.

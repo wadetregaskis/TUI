@@ -158,6 +158,12 @@ private enum StateIndex {
         if !context.isMeasuring { stateStorage.markActive(context.identity) }
 
         let isEnabled = !isDisabled && context.environment.isEnabled
+        // An app's `.contextMenu` (`.ownStop`) opens, and stays open, on a
+        // disabled view: because SwiftUI's does (measured,
+        // `Tools/SwiftUIProbes/Context menu on a disabled view (Q-A)/`), not by
+        // a principle of ours. Its items are as disabled as the scope it is
+        // written in (`presentMenuPopover`). A control's own menu (a link's,
+        // a text field's) goes with the control.
         if state.isOpen, !isEnabled, keyboardRoute != .ownStop {
             state.close()
         }
@@ -206,6 +212,9 @@ private enum StateIndex {
                     ContextMenuPresentation.attachTriggerOverStops(to: &buffer, stateBox: stateBox, context: context)
                 }
             } else if !context.isMeasuring, keyboardRoute == .ownStop || isEnabled {
+                // The secondary click opens an app's menu on a disabled view
+                // too, because SwiftUI's does (`Tools/SwiftUIProbes/Context
+                // menu on a disabled view (Q-A)/`).
                 ContextMenuPresentation.attachTrigger(
                     to: &buffer, stateBox: stateBox, focusID: focusID, context: context)
             }
@@ -238,7 +247,11 @@ private enum StateIndex {
     private func reportsToListRow(stateBox: StateBox<ContextMenuState>, context: RenderContext) -> Bool {
         guard let restrictions = context.environment.listRowEditRestrictions, restrictions.currentRowIndex != nil
         else { return false }
-        guard context.environment.isEnabled else { return true }
+        // A disabled row's menu is not the list's to open: the keyboard
+        // reaches no disabled view's menu, because SwiftUI's disabled view
+        // takes no focus (`Tools/SwiftUIProbes/Context menu on a disabled view
+        // (Q-A)/`). The pointer still opens it.
+        guard context.environment.isEnabled, !contentIsDisabled else { return true }
         let onOpen = context.environment.menuOpenAction
         RowMenuReporter.report(stateBox: stateBox, onOpen: onOpen, context: context)
         context.environment.volatileReadTracker?.recordReplayableEffect()
@@ -249,6 +262,21 @@ private enum StateIndex {
                 })
         }
         return true
+    }
+
+    /// Whether a `.disabled(true)` among the modifiers the content is written
+    /// with disables all of it, as in `.disabled(true).contextMenu { … }`,
+    /// where this modifier's own environment is still enabled. Read through
+    /// the wrappers (``SingleContentWrapper``) as an alert reads its actions'
+    /// (`ContentDisabling`); a `.disabled` inside a view's own body is not
+    /// seen.
+    private var contentIsDisabled: Bool {
+        var current: any View = content
+        while true {
+            if let disabling = current as? any ContentDisabling, disabling.disablesContent { return true }
+            guard let wrapper = current as? any SingleContentWrapper else { return false }
+            current = wrapper.wrappedContent
+        }
     }
 
     // Shift+F10 per terminal: `Documentation/Terminals/Terminal compatibility survey.md`.
@@ -274,7 +302,14 @@ private enum StateIndex {
     ///   focus manager, or the content is disabled).
     @discardableResult
     private func attachKeyboardTrigger(stateBox: StateBox<ContextMenuState>, context: RenderContext) -> String? {
-        guard context.environment.focusManager != nil, context.environment.isEnabled else {
+        // No stop on a disabled view, so no key opens its menu: because
+        // SwiftUI's disabled view takes no focus (measured,
+        // `Tools/SwiftUIProbes/Context menu on a disabled view (Q-A)/`), not by
+        // a principle of ours. Not where the menu is written outside the
+        // disabled part either (`.disabled(true).contextMenu { … }`): SwiftUI
+        // has no stop of the menu's own, and the view inside takes no focus.
+        // The pointer still opens it.
+        guard context.environment.focusManager != nil, context.environment.isEnabled, !contentIsDisabled else {
             return nil
         }
         let onOpen = context.environment.menuOpenAction

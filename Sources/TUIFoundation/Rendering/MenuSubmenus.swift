@@ -91,6 +91,11 @@ nonisolated package struct _MenuSubmenuRow<Label: View, Items: View>: View, Rend
     /// the submenu, which the row's button publishes with its ordinal.
     @MainActor private func rowContext(_ context: RenderContext) -> RenderContext {
         var row = context.withChildIdentity(erasedType: Label.self, index: MenuSubmenuChildIndex.row)
+        // Enabled even in a disabled scope, so a context menu written inside
+        // `.disabled(true)` still opens its submenus, their items disabled:
+        // because SwiftUI's does (measured, `Tools/SwiftUIProbes/Context menu
+        // on a disabled view (Q-A)/`), not by a principle of ours. The items
+        // are drawn in `itemsContext`, which keeps the scope's `isEnabled`.
         row.environment.isEnabled = true
         row.environment.menuRowOpensSubmenu = true
         if !context.isMeasuring {
