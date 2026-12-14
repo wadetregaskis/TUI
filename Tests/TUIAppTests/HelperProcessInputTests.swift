@@ -12,7 +12,6 @@
 // are the system's API, and `runBounded`'s `/usr/bin/env` is not there).
 #if !canImport(WASILibc) && !os(Windows)
 
-import Foundation
 import Testing
 
 @testable import TUIApp
