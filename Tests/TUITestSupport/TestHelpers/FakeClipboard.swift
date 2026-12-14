@@ -12,7 +12,6 @@
 // Built for tests only: a plain `swift build -c release` compiles this file empty (see TUITestSupport in Package.swift).
 #if TUI_TEST_SUPPORT && canImport(Testing)
 
-import Foundation
 @testable import TUIFoundation
 
 /// Records what a text control hands the clipboard, and answers reads from the

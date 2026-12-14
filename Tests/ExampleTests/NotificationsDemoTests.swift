@@ -7,7 +7,6 @@
 // Only where the package can depend on the app (see Package.swift).
 #if canImport(Example)
 
-import Foundation
 import Testing
 
 @testable import Example
