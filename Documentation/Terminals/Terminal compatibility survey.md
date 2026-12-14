@@ -274,7 +274,7 @@ Walk: `withWarpCursorCompensation()`, model `warpCursorAdvance`.
 ## tmux
 
 **Identity:** `$TMUX` → `TerminalHost.isTmux`, checked **before** every native host (native variables leak into panes).
-Measured on 3.7b and 3.7c (Homebrew's, macOS, 2026-07 to 11). tmux re-renders from its own grid, so **its** width table
+Measured on 3.7b and 3.7c (Homebrew's, macOS, 2026-07 to 11), and 3.8 for U+FE0F (2026-12). tmux re-renders from its own grid, so **its** width table
 is the one to satisfy; the client does not change it (58 clusters, five client setups, zero differences). Model
 `String.tmuxCursorAdvance`, walk `withTmuxCursorCompensation()`.
 
@@ -287,10 +287,29 @@ is the one to satisfy; the client does not change it (58 clusters, five client s
 | Skin tone on a base tmux **merges** (70, `Character.tmuxMergedToneBases`) | 2 | 2 | kept only when every client is Ghostty |
 | VS-15 chrome, CJK, emoji, ZWJ, flags, lone RI, NFD, powerline | = claim | | none |
 | Devanagari conjuncts, consonant + spacing vowel | 3 / 1 | 2 | not handled ([complex scripts](#what-the-hosts-advance)) |
+| A one-cell base + U+FE0F that is no emoji (`A️` `é️` `─️`, 3.8) | **2** | 1 | the selector dropped ([below](#tmux-and-ufe0f)) |
 
 - Merge/detach is per codepoint: record `data/tmux-3.7b-tonebases.json` (`advance_probe.py --modifier-bases`), pinned by
   `TmuxCompatibilityTests`.
 - tmux paints BMP skin-tone and ZWJ rows scrambled even with TUI absent (its arithmetic is right): a tmux bug.
+
+### tmux and U+FE0F
+
+`advance_probe.py --only vs16_`, alternate screen, tmux 3.8, 2026-12-14 (`data/tmux-3.8-alternate-vs16-base*.json`):
+
+- **Any one-cell cell followed by U+FE0F becomes two** (`screen_write_combine`: `variation-selector-always-wide`, added
+  in 3.6, default **on**): a letter (`A` `é` `Ω` `Ж`), an arrow that is no emoji (`→`), `─` `█`, a BMP Private Use
+  glyph, `±`, a space, a decomposed `é`, two selectors: all 2. A wide base stays 2 (`中️`); U+FE0E and U+FE00 widen
+  nothing. Every native host advances all of these 1 on both screens (`data/*-vs16-base.json`, Apple Terminal 455.1,
+  iTerm2 3.7.9, Ghostty 1.4.0, Warp v0.2026.11.18), as the claim says.
+- **Client-independent:** the same 41 rows inside a client attached from Apple Terminal and with none (`-apple-client`).
+- **Remedy:** a selector on a base that has no emoji form asks for nothing, so under tmux the walk sends the cluster
+  without it (`Character.tmuxRespelling`): `A` is one cell in tmux's grid, in the claim and on the client. The model
+  (`tmuxCursorAdvance`) answers the raw 2, for the record and its test (`TmuxVariationSelectorTests`).
+- **With the option off** (`set -s variation-selector-always-wide off`, `-wide-off`) tmux widens no selector at all:
+  every VS-16 emoji (`❤️` `⚠️` `🖥️` `©️` `1️` `1️⃣`) advances 1 against a claim of 2, as on Apple Terminal, and TUI's
+  model, which assumes the default, sends no `CUF`: each such row shears a cell left. Open: TUI could read the option
+  (`TerminalHost.tmuxOption`) and model it.
 - 24-bit SGR survives; underline styles are re-spelled per client (`Smulx`/`Setulc`).
 
 ### Identifying the clients
@@ -580,8 +599,9 @@ keycap base (Emoji_Component, E0.0). `A` U+FE0F is no variation sequence at all.
   against its host's model (read from the records), the bytes each host is sent for `[1️]` (`ECH(2)` + pair + `CUF(1)`
   on Apple Terminal, iTerm2 and GNOME Terminal, whose model is the class's though these rows were not measured there;
   as written on Ghostty, Warp and tmux), and conservation on every host.
-- **tmux 3.8 widens any base + U+FE0F to 2**, `A️` included, against a claim of 1: an over-advance the tmux model does
-  not know (`tmuxCursorAdvance` answers the claim). Open; the cluster is rare.
+- **tmux 3.8 widens any one-cell base + U+FE0F to 2**, `A️` included, against a claim of 1: its
+  `variation-selector-always-wide`, which is on by default. See [tmux and U+FE0F](#tmux-and-ufe0f): TUI drops the
+  selector from such a cluster under tmux.
 
 ### Zero-width characters a text input holds
 

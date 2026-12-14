@@ -71,12 +71,10 @@ struct VS16KeycapBaseTests {
 
     /// Where a host's advance is measured to differ from its model, and the
     /// difference is known: recorded rather than skipped, so it stays visible
-    /// and a new one still fails.
-    ///
-    /// - tmux 3.8 widens any one-cell base followed by U+FE0F to two cells
-    ///   (its `variation-selector-always-wide`, on by default), `A️` included,
-    ///   against a claim of one.
-    private static let knownDivergences: Set<String> = ["tmux/vs16_ascii_letter"]
+    /// and a new one still fails. None now: tmux's `A️` (2, against a claim
+    /// of 1) is in its model, and its walk drops the selector
+    /// (`TmuxVariationSelectorTests`).
+    private static let knownDivergences: Set<String> = []
 
     /// The cluster a record row names as `U+0031 U+FE0F`.
     private static func cluster(spelled: String) throws -> Character {
@@ -137,10 +135,10 @@ struct VS16KeycapBaseTests {
                 #expect(emitted == expected, "\(program.rawValue): \(emitted.debugDescription)")
             }
             // A letter's selector is ignored by every native host, so it is
-            // sent as written to all of them.
-            if program != .tmux {
-                #expect(TerminalClient.compensating("[A\u{FE0F}]", for: program) == "[A\u{FE0F}]")
-            }
+            // sent as written to all of them; tmux would widen it, and is sent
+            // the letter alone.
+            let letter = TerminalClient.compensating("[A\u{FE0F}]", for: program)
+            #expect(letter == (program == .tmux ? "[A]" : "[A\u{FE0F}]"), "\(program.rawValue)")
         }
     }
 

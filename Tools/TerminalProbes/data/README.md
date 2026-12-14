@@ -3,7 +3,7 @@
 Written by a probe and never by hand. These are the evidence behind the
 tables in `Documentation/Terminals/Terminal compatibility survey.md`. The doc explains what
 the numbers *mean*; these say who measured what, when, and under which
-conditions. Twenty-three kinds of file live here:
+conditions. Twenty-four kinds of file live here:
 
 - **`width-corpus.json`** — the shared cluster corpus: every cluster the
   probes measure and the Swift tests ask about, one id per row, duplicated
@@ -19,7 +19,14 @@ conditions. Twenty-three kinds of file live here:
   `-zerowidth` the zero-width characters a text input holds (ZWSP, BOM, soft
   hyphen, a lone combining mark; 2026-11-23, H-48), on both screens;
   `-vs16-ascii` U+FE0F on `1` `0` `#` `*` and `A`, without the keycap mark,
-  with contrast rows (2026-12-14, Q-E), on both screens.
+  with contrast rows (2026-12-14, Q-E), on both screens; `-vs16-base` U+FE0F on
+  one-cell bases that are no emoji (a letter, `─`, a space, …; 2026-12-14), on
+  both screens.
+- **`tmux-<version>-alternate-vs16-base<-variant>.json`** — tmux's advances for
+  every `vs16_` row (`advance_probe.py --only vs16_`, in a detached session):
+  with tmux's defaults (no variant), with `variation-selector-always-wide off`
+  (`-wide-off`), and inside a client attached from Apple Terminal
+  (`-apple-client`). The variant is the run's only difference.
 - **`<terminal>-<version>-alternate-vs16-ascii-card.json`** — ROW-END records
   (`vs16_ascii_card.py`): the DSR column at the end of a row of three copies
   of each cluster between bars, drawn raw, with TUI's `ECH(2)` + `CUF(1)`,

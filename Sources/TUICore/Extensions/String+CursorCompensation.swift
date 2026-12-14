@@ -701,9 +701,14 @@ extension String {
     /// ``withSkinToneFallback(scope:)`` — the last live customer of the
     /// strip, per the measured ``Character/tmuxMergedToneBases`` set; a bare
     /// ☝ remains uncorrectable (see ``Character/tmuxCursorAdvance``).
+    ///
+    /// A one-cell cluster carrying the emoji presentation selector (`A️`),
+    /// which tmux widens to two cells, is sent without it
+    /// (``Character/tmuxRespelling``): the selector asks for nothing there.
     /// ANSI escape sequences are preserved.
     public func withTmuxCursorCompensation() -> String {
-        withCursorForwardCompensation { $0.tmuxCursorAdvance }
+        withCursorForwardCompensation(
+            respelling: { $0.tmuxRespelling }, respellingWidensGate: false, advance: { $0.tmuxCursorAdvance })
     }
 
     // The default-background hole was measured on all four native hosts 2026-08-28.
@@ -796,6 +801,10 @@ extension String {
     ///     of the walk see the same cells. A host given one has more to rewrite
     ///     than the narrower gate admits (an accent composed into its letter),
     ///     so the walk then takes every row that is not ASCII.
+    ///   - respellingWidensGate: `false` for a respelling that only ever
+    ///     rewrites a cluster the narrower gate already admits (tmux's, which
+    ///     rewrites clusters carrying U+FE0F, whose UTF-8 lead byte `EF` the
+    ///     gate takes), so a row of CJK or accented text stays off the walk.
     ///   - advance: The host's cursor advance for a character.
     func withCursorForwardCompensation(
         erasingUnderGlyph: Bool = false,
@@ -803,6 +812,7 @@ extension String {
         flagsAsCountryCodes: Bool = false,
         admittingSpacingMarks: Bool = false,
         respelling: ((Character) -> Character?)? = nil,
+        respellingWidensGate: Bool = true,
         advance: (Character) -> Int
     ) -> String {
         // Fast path: every quirk cluster is non-ASCII (same reasoning and
@@ -810,7 +820,8 @@ extension String {
         // keeps a box-drawing border off this path). A host that advances a
         // spacing vowel sign short needs more than the shared gate lets in.
         guard utf8ContainsNonASCII,
-            respelling != nil || utf8MayNeedCompensation || (admittingSpacingMarks && utf8MayHoldSpacingMark)
+            (respelling != nil && respellingWidensGate) || utf8MayNeedCompensation
+                || (admittingSpacingMarks && utf8MayHoldSpacingMark)
         else { return self }
 
         let traits = TerminalWidthTraits.current

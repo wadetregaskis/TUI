@@ -1,0 +1,186 @@
+{
+ "advances": {
+  "ascii_a": {
+   "advance": 1,
+   "cluster": "U+0061"
+  },
+  "cjk": {
+   "advance": 2,
+   "cluster": "U+4E2D"
+  },
+  "vs16_ascii_copyright": {
+   "advance": 2,
+   "cluster": "U+00A9 U+FE0F"
+  },
+  "vs16_ascii_hash": {
+   "advance": 2,
+   "cluster": "U+0023 U+FE0F"
+  },
+  "vs16_ascii_keycap_one": {
+   "advance": 2,
+   "cluster": "U+0031 U+FE0F U+20E3"
+  },
+  "vs16_ascii_letter": {
+   "advance": 2,
+   "cluster": "U+0041 U+FE0F"
+  },
+  "vs16_ascii_one": {
+   "advance": 2,
+   "cluster": "U+0031 U+FE0F"
+  },
+  "vs16_ascii_star": {
+   "advance": 2,
+   "cluster": "U+002A U+FE0F"
+  },
+  "vs16_ascii_vs15_one": {
+   "advance": 1,
+   "cluster": "U+0031 U+FE0E"
+  },
+  "vs16_ascii_zero": {
+   "advance": 2,
+   "cluster": "U+0030 U+FE0F"
+  },
+  "vs16_base_ambiguous": {
+   "advance": 2,
+   "cluster": "U+00B1 U+FE0F"
+  },
+  "vs16_base_arrow": {
+   "advance": 2,
+   "cluster": "U+2192 U+FE0F"
+  },
+  "vs16_base_block": {
+   "advance": 2,
+   "cluster": "U+2588 U+FE0F"
+  },
+  "vs16_base_box": {
+   "advance": 2,
+   "cluster": "U+2500 U+FE0F"
+  },
+  "vs16_base_cjk": {
+   "advance": 2,
+   "cluster": "U+4E2D U+FE0F"
+  },
+  "vs16_base_cyrillic": {
+   "advance": 2,
+   "cluster": "U+0416 U+FE0F"
+  },
+  "vs16_base_emoji_arrow": {
+   "advance": 2,
+   "cluster": "U+2194 U+FE0F"
+  },
+  "vs16_base_greek": {
+   "advance": 2,
+   "cluster": "U+03A9 U+FE0F"
+  },
+  "vs16_base_latin1": {
+   "advance": 2,
+   "cluster": "U+00E9 U+FE0F"
+  },
+  "vs16_base_letter": {
+   "advance": 2,
+   "cluster": "U+0041 U+FE0F"
+  },
+  "vs16_base_letter_twice": {
+   "advance": 2,
+   "cluster": "U+0041 U+FE0F U+FE0F"
+  },
+  "vs16_base_letter_vs1": {
+   "advance": 1,
+   "cluster": "U+0041 U+FE00"
+  },
+  "vs16_base_letter_vs15": {
+   "advance": 1,
+   "cluster": "U+0041 U+FE0E"
+  },
+  "vs16_base_nfd": {
+   "advance": 2,
+   "cluster": "U+0065 U+0301 U+FE0F"
+  },
+  "vs16_base_pua": {
+   "advance": 2,
+   "cluster": "U+E000 U+FE0F"
+  },
+  "vs16_base_space": {
+   "advance": 2,
+   "cluster": "U+0020 U+FE0F"
+  },
+  "vs16_check": {
+   "advance": 2,
+   "cluster": "U+2714 U+FE0F"
+  },
+  "vs16_gear": {
+   "advance": 2,
+   "cluster": "U+2699 U+FE0F"
+  },
+  "vs16_hammer_pick": {
+   "advance": 2,
+   "cluster": "U+2692 U+FE0F"
+  },
+  "vs16_heart": {
+   "advance": 2,
+   "cluster": "U+2764 U+FE0F"
+  },
+  "vs16_part_alt": {
+   "advance": 2,
+   "cluster": "U+303D U+FE0F"
+  },
+  "vs16_pencil": {
+   "advance": 2,
+   "cluster": "U+270F U+FE0F"
+  },
+  "vs16_phone": {
+   "advance": 2,
+   "cluster": "U+260E U+FE0F"
+  },
+  "vs16_scissors": {
+   "advance": 2,
+   "cluster": "U+2702 U+FE0F"
+  },
+  "vs16_screen": {
+   "advance": 2,
+   "cluster": "U+1F5A5 U+FE0F"
+  },
+  "vs16_shield": {
+   "advance": 2,
+   "cluster": "U+1F6E1 U+FE0F"
+  },
+  "vs16_smp_joystick": {
+   "advance": 2,
+   "cluster": "U+1F579 U+FE0F"
+  },
+  "vs16_smp_shield": {
+   "advance": 2,
+   "cluster": "U+1F6E1 U+FE0F"
+  },
+  "vs16_umbrella": {
+   "advance": 2,
+   "cluster": "U+2602 U+FE0F"
+  },
+  "vs16_warning": {
+   "advance": 2,
+   "cluster": "U+26A0 U+FE0F"
+  },
+  "vs16_wavydash": {
+   "advance": 2,
+   "cluster": "U+3030 U+FE0F"
+  }
+ },
+ "stamp": {
+  "env": {
+   "COLORTERM": "truecolor",
+   "TERM": "tmux-256color",
+   "TERM_PROGRAM": "tmux",
+   "TERM_PROGRAM_VERSION": "3.8",
+   "TMUX": "/private/tmp/tmux-501/vs16on,54641,0",
+   "TMUX_PANE": "%0",
+   "__CFBundleIdentifier": "com.anthropic.claudefordesktop"
+  },
+  "machine": "arm64",
+  "measured": "2026-12-14T09:59:12-08:00",
+  "method": "DSR cursor report \u2014 confirm any disagreement with visual_card.py",
+  "mode_2027_grapheme_clustering": "not recognised",
+  "os": "macOS 15.8.3",
+  "probe": "advance_probe.py",
+  "screen": "alternate"
+ }
+}

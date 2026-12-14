@@ -1,0 +1,94 @@
+{
+ "advances": {
+  "ascii_a": {
+   "advance": 1,
+   "cluster": "U+0061"
+  },
+  "cjk": {
+   "advance": 2,
+   "cluster": "U+4E2D"
+  },
+  "vs16_base_ambiguous": {
+   "advance": 1,
+   "cluster": "U+00B1 U+FE0F"
+  },
+  "vs16_base_arrow": {
+   "advance": 1,
+   "cluster": "U+2192 U+FE0F"
+  },
+  "vs16_base_block": {
+   "advance": 1,
+   "cluster": "U+2588 U+FE0F"
+  },
+  "vs16_base_box": {
+   "advance": 1,
+   "cluster": "U+2500 U+FE0F"
+  },
+  "vs16_base_cjk": {
+   "advance": 2,
+   "cluster": "U+4E2D U+FE0F"
+  },
+  "vs16_base_cyrillic": {
+   "advance": 1,
+   "cluster": "U+0416 U+FE0F"
+  },
+  "vs16_base_emoji_arrow": {
+   "advance": 2,
+   "cluster": "U+2194 U+FE0F"
+  },
+  "vs16_base_greek": {
+   "advance": 1,
+   "cluster": "U+03A9 U+FE0F"
+  },
+  "vs16_base_latin1": {
+   "advance": 1,
+   "cluster": "U+00E9 U+FE0F"
+  },
+  "vs16_base_letter": {
+   "advance": 1,
+   "cluster": "U+0041 U+FE0F"
+  },
+  "vs16_base_letter_twice": {
+   "advance": 1,
+   "cluster": "U+0041 U+FE0F U+FE0F"
+  },
+  "vs16_base_letter_vs1": {
+   "advance": 1,
+   "cluster": "U+0041 U+FE00"
+  },
+  "vs16_base_letter_vs15": {
+   "advance": 1,
+   "cluster": "U+0041 U+FE0E"
+  },
+  "vs16_base_nfd": {
+   "advance": 1,
+   "cluster": "U+0065 U+0301 U+FE0F"
+  },
+  "vs16_base_pua": {
+   "advance": 1,
+   "cluster": "U+E000 U+FE0F"
+  },
+  "vs16_base_space": {
+   "advance": 1,
+   "cluster": "U+0020 U+FE0F"
+  }
+ },
+ "stamp": {
+  "env": {
+   "COLORTERM": "truecolor",
+   "GHOSTTY_RESOURCES_DIR": "/Applications/Ghostty.app/Contents/Resources/ghostty",
+   "TERM": "xterm-ghostty",
+   "TERMINFO": "/Applications/Ghostty.app/Contents/Resources/terminfo",
+   "TERM_PROGRAM": "ghostty",
+   "TERM_PROGRAM_VERSION": "1.4.0",
+   "__CFBundleIdentifier": "com.mitchellh.ghostty"
+  },
+  "machine": "arm64",
+  "measured": "2026-12-14T10:00:14-08:00",
+  "method": "DSR cursor report \u2014 confirm any disagreement with visual_card.py",
+  "mode_2027_grapheme_clustering": "set",
+  "os": "macOS 15.8.3",
+  "probe": "advance_probe.py",
+  "screen": "primary"
+ }
+}

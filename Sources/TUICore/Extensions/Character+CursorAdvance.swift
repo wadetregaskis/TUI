@@ -840,7 +840,43 @@ extension Character {
         {
             return Self.tmuxMergedToneBases.contains(first.value) ? 2 : 4
         }
-        return terminalWidth
+        // A one-cell cluster carrying U+FE0F: tmux widens the cell to two,
+        // whatever the base (`A️`, `─️`), by `variation-selector-always-wide`,
+        // on by default. Raw truth, for the records' test: the walk sends the
+        // cluster without its selector (``tmuxRespelling``), which tmux
+        // advances one, as claimed.
+        let claim = terminalWidth
+        if claim == 1, scalars.count > 1, scalars.contains(where: { $0.value == 0xFE0F }) { return 2 }
+        return claim
+    }
+
+    // Measured 2026-12-14, tmux 3.8: `data/tmux-3.8-alternate-vs16-base.json`
+    // (defaults), `-wide-off` (the option off), `-apple-client` (a client
+    // attached); every native host advances the same clusters 1
+    // (`data/*-vs16-base.json`). tmux's `screen_write_combine` widens the last
+    // cell when it is one cell wide and the option is on, and asks nothing of
+    // the base.
+    /// This character without its emoji presentation selector, where tmux
+    /// would widen it past its one-cell claim for carrying one; `nil` for
+    /// anything else.
+    ///
+    /// tmux makes any one-cell cell followed by U+FE0F two cells
+    /// (`variation-selector-always-wide`, on by default): a letter, a box
+    /// drawing line, a space. A selector on a base with no emoji form asks
+    /// for nothing, and every other host ignores it, so the cluster is sent
+    /// without it and is one cell everywhere. An emoji base with the selector
+    /// is claimed two cells, which is what tmux gives it, and is not
+    /// respelled.
+    var tmuxRespelling: Character? {
+        let scalars = unicodeScalars
+        guard scalars.count > 1, scalars.contains(where: { $0.value == 0xFE0F }), terminalWidth == 1 else {
+            return nil
+        }
+        var kept = String.UnicodeScalarView()
+        kept.append(contentsOf: scalars.lazy.filter { $0.value != 0xFE0F })
+        let respelled = String(kept)
+        guard respelled.count == 1, let candidate = respelled.first, candidate.terminalWidth == 1 else { return nil }
+        return candidate
     }
 
     // Measured 2026-08-28 by `Tools/TerminalProbes/advance_probe.py

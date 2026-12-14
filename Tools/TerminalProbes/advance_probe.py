@@ -327,6 +327,31 @@ BATTERY.update({
     "vs16_ascii_copyright": "\u00A9\uFE0F",  # the text-default Latin-1 emoji
 })
 
+BATTERY.update({
+    # Added 2026-12-14 (Q-E follow-up 3): tmux 3.8 advanced "A" U+FE0F 2. Which
+    # bases does it widen? Bases that are NOT emoji, of every kind a row may
+    # hold (Latin, Greek, Cyrillic, an arrow, box drawing, a block, a BMP PUA
+    # glyph, an East Asian Ambiguous sign, a space, a decomposed letter, a wide
+    # ideograph), the other selectors on a letter, and an emoji text-default
+    # base as the contrast. `--only vs16_base_` takes just these.
+    "vs16_base_letter": "A\uFE0F",
+    "vs16_base_latin1": "\u00E9\uFE0F",      # \u00E9, composed
+    "vs16_base_greek": "\u03A9\uFE0F",       # \u03A9
+    "vs16_base_cyrillic": "\u0416\uFE0F",    # \u0416
+    "vs16_base_arrow": "\u2192\uFE0F",       # \u2192 (not emoji; \u2194 is)
+    "vs16_base_box": "\u2500\uFE0F",         # \u2500
+    "vs16_base_block": "\u2588\uFE0F",       # \u2588
+    "vs16_base_pua": "\uE000\uFE0F",         # BMP Private Use
+    "vs16_base_ambiguous": "\u00B1\uFE0F",   # \u00B1 (East Asian Ambiguous)
+    "vs16_base_space": " \uFE0F",
+    "vs16_base_nfd": "e\u0301\uFE0F",        # \u00E9, decomposed
+    "vs16_base_cjk": "\u4E2D\uFE0F",         # \u4E2D (already wide)
+    "vs16_base_letter_vs15": "A\uFE0E",
+    "vs16_base_letter_vs1": "A\uFE00",
+    "vs16_base_letter_twice": "A\uFE0F\uFE0F",
+    "vs16_base_emoji_arrow": "\u2194\uFE0F",  # \u2194\uFE0F, the contrast: an emoji base
+})
+
 def cursor_col(fd):
     os.write(fd, b"\x1b[6n")
     buf = b""
