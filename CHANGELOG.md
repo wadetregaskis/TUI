@@ -19,7 +19,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 hidden part of a `.focusable()` view was that view's help while it held the focus: the status bar showed it for the
 help key, and it stood in front of the view's own `.help`, which the help key then didn't show. As in SwiftUI, where a
 hidden view has no tooltip, it reaches nobody's help now. A hidden view's status-bar items stay, as SwiftUI keeps a
-hidden view's toolbar items.
+hidden view's toolbar items. Nor is a hidden picture the focused view's any more: Shift+F10 on a `.focusable()` view
+opened the Copy Image menu of a hidden picture in it, unseen, and a shown picture beside a hidden one had none.
 
 **A disabled view is no focus stop for a `.contextMenu` written outside it.** In `.disabled(true).contextMenu { … }`
 the menu made the disabled view a Tab stop of its own, on which Shift+F10, the Menu key and Ctrl-Return opened the

@@ -145,8 +145,14 @@ nonisolated private struct _HiddenView<Content: View>: View, Renderable, Layouta
         // Gathered, it was the help key's and the status bar's, and stood in
         // front of the view's own help. A hidden view has no tooltip in
         // SwiftUI (measured, `Tools/SwiftUIProbes/What a hidden view keeps
-        // (Q-B)/`), so its help reaches nobody's here either.
+        // (Q-B)/`), so its help reaches nobody's here either. Nor is a picture
+        // in here one of that view's, whose Shift+F10 opens the Copy Image
+        // menu of the one picture it holds
+        // (`EnvironmentValues.focusStopPictures`): gathered, a hidden picture
+        // was opened by it, its menu not drawn, having gone with this view's
+        // drawing, and beside a shown one it made two, so that none opened.
         if environment.focusStopHelp != nil { environment.focusStopHelp = nil }
+        if environment.focusStopPictures != nil { environment.focusStopPictures = nil }
         // Nor does it ask for frames for a picture it throws away (Opacity as
         // composition §92). Its content's requests go to a scheduler of its
         // own and its reads are counted, and both are handed on only if a

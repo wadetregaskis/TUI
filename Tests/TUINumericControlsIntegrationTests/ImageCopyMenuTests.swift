@@ -323,4 +323,40 @@ struct ImageCopyMenuTests {
         _ = harness.press(KeyEvent(key: .f10, shift: true))
         #expect(!Self.showsCopyImage(harness, view))
     }
+
+    // A hidden view is not there to point at (SwiftUI's takes no interaction,
+    // and shows no tooltip: `Tools/SwiftUIProbes/What a hidden view keeps
+    // (Q-B)/`), so its picture is none of the focused view's.
+    @Test("Shift+F10 on a focused .focusable() view opens no Copy Image of a hidden picture", arguments: [true, false])
+    func keyboardNotForAHiddenPicture(hides: Bool) {
+        let (harness, writer) = Self.clipboardHarness()
+        let view = HStack {
+            Text("card")
+            if hides { Self.picture("hidden").hidden() } else { Self.picture("hidden") }
+        }
+        .focusable()
+        _ = harness.frame(view)
+        _ = harness.frame(view)
+        _ = harness.press(KeyEvent(key: .f10, shift: true))
+        // A menu a hidden picture opened would not show, having gone with the
+        // picture's drawing, so what tells is whether Return then copies.
+        _ = harness.frame(view)
+        _ = harness.press(KeyEvent(key: .enter))
+        _ = harness.frame(view)
+        // The control: shown, it is the view's one picture.
+        let copied = writer.takePendingSequences().contains("\u{1B}]5522;")
+        #expect(copied == !hides, "Copy Image copied: \(copied)")
+    }
+
+    @Test("A hidden picture does not count beside the focused view's one shown picture")
+    func keyboardBesideAHiddenPicture() throws {
+        let (harness, writer) = Self.clipboardHarness()
+        let view = HStack {
+            Self.picture("shown")
+            Self.picture("hidden").hidden()
+        }
+        .focusable()
+        let copied = try Self.copiedFromTheKeyboard(view, harness: harness, writer: writer)
+        #expect(copied.pixels == Self.sampleImage.pixels)
+    }
 }
