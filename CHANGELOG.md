@@ -512,7 +512,7 @@ and each edge remembers the size you left the inspector at there.
 completion, as in SwiftUI.** `Button(title, action: closure)`, with `title` a `String` and `closure` a plain
 `() -> Void`, didn't compile in the Swift 6 language mode and drew a warning in the Swift 5 mode, though SwiftUI takes
 it. Nor did `Button(title, role:action:)`, `Button(title, systemImage:action:)` or
-`Button(title, systemImage:role:action:)`, nor `.onHover(perform:)`, `.onContinuousHover(perform:)`,
+`Button(title, systemImage:role:action:)`, nor `.onHover(perform:)`, `.onContinuousHover(coordinateSpace:perform:)`,
 `withAnimation(_:_:completion:)` or `Transaction.addAnimationCompletion(_:)` given such a closure. Now each takes it
 and runs it on the main actor. A literal title is still a key that's looked up, and a closure written in place is still
 the main actor's wherever you write it.
@@ -523,7 +523,7 @@ without a warning, as in SwiftUI.** In a
 `@MainActor () -> Void` it holds, drew "converting non-Sendable function value to '@MainActor @Sendable () -> Void' may
 introduce data races" in the Swift 5 mode, where SwiftUI says nothing. So did `Button(_:role:action:)`,
 `Button(role:action:)`, `Button(action:label:)`, `Button(role:action:label:)`, `Button(_:systemImage:action:)` and
-`Button(_:systemImage:role:action:)`, and `.onHover(perform:)`, `.onContinuousHover(perform:)`,
+`Button(_:systemImage:role:action:)`, and `.onHover(perform:)`, `.onContinuousHover(coordinateSpace:perform:)`,
 `withAnimation(_:_:completion:)` and `Transaction.addAnimationCompletion(_:)` given such a method. Now none does, and
 the action still runs on the main actor.
 

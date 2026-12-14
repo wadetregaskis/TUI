@@ -236,12 +236,15 @@ extension View {
         }
     }
 
-    // Owner's ruling of 2026-10-12: no deprecated SwiftUI API.
+    // Owner's ruling of 2026-10-12: no deprecated SwiftUI API. No default
+    // space: with one, a `@testable` import, which sees this, found
+    // `.onContinuousHover { … }` ambiguous between it and the hidden pair
+    // below, which takes any space.
     /// The hover action with its space given as a ``CoordinateSpace`` value —
     /// the form SwiftUI deprecated for the protocol one, internal here: what
     /// the public form attaches by.
     nonisolated func onContinuousHover(
-        coordinateSpace: CoordinateSpace = .local, perform action: @escaping @MainActor (HoverPhase) -> Void
+        coordinateSpace: CoordinateSpace, perform action: @escaping @MainActor (HoverPhase) -> Void
     ) -> some View {
         OnHoverModifier(content: self, coordinateSpace: coordinateSpace, readsLocation: true) { transition in
             switch transition {
@@ -308,41 +311,41 @@ extension View {
         onHover(perform: assumedMainActorHandler(plainHandler(action)))
     }
 
+    // `onContinuousHover(coordinateSpace:perform:)` again, as a pair of its
+    // own that is not generic: the space is `any CoordinateSpaceProtocol`,
+    // which takes every space the generic modifier does, `.local`, `.global`
+    // and `.named(_:)` included, and with none given is local. Between two
+    // overloads generic over the space, a Swift 5 client's closure value,
+    // plain or a `@MainActor` one, took the `@MainActor` one and its warning
+    // on 6.2.4 and 6.3.3 (6.4.3 took the twin): in statements always, and
+    // inside a view builder of more than one view too once `ViewBuilder` lost
+    // its `buildExpression` taking an optional, which SwiftUI's hasn't.
+    // Between these two a value takes the twin and a literal the `@MainActor`
+    // one, as with `onHover`, and a non-generic overload ranks above a generic
+    // one, so every call reaches this pair, with a space or without (measured
+    // in each language mode, in statements and in view builders of one view
+    // and of several, on Xcode's and swift.org's 6.2.4, 6.3.3 and 6.4.3;
+    // `CompileCorpusHandlerValues.swift` keeps it so). The generic modifier
+    // stays as SwiftUI declares it, the one the documentation shows.
+
+    /// As ``View/onContinuousHover(coordinateSpace:perform:)``.
+    @_documentation(visibility: private)
+    nonisolated public func onContinuousHover(
+        coordinateSpace: any CoordinateSpaceProtocol = .local,
+        perform action: @escaping @MainActor (HoverPhase) -> Void
+    ) -> some View {
+        onContinuousHover(coordinateSpace: coordinateSpace.coordinateSpace, perform: action)
+    }
+
     /// As the modifier of the same shape taking a `@MainActor` action, for a
     /// closure value that is not one.
     @_documentation(visibility: private)
     nonisolated public func onContinuousHover(
-        coordinateSpace: some CoordinateSpaceProtocol = .local,
+        coordinateSpace: any CoordinateSpaceProtocol = .local,
         perform action: @escaping @isolated(any) (HoverPhase) -> Void
     ) -> some View {
         onContinuousHover(
             coordinateSpace: coordinateSpace.coordinateSpace, perform: assumedMainActorHandler(plainHandler(action)))
-    }
-
-    // `onContinuousHover(perform:)` again, as a pair of its own that is not
-    // generic. The pair above is generic over the space, and between two
-    // generic overloads a Swift 5 client's `@MainActor` value took the
-    // `@MainActor` one, and its warning, everywhere but inside a view builder
-    // of more than one view (measured on 6.2.4, 6.3.3 and 6.4.3); between these
-    // two it takes the twin, as `onHover`'s does, and a literal still takes
-    // the `@MainActor` one. With a space given, such a value still warns: the
-    // one pair that would fix it takes a `CoordinateSpace`, SwiftUI's
-    // deprecated spelling, which TUI doesn't offer.
-
-    /// As ``View/onContinuousHover(coordinateSpace:perform:)`` measured from
-    /// the view's own top-left cell.
-    @_documentation(visibility: private)
-    nonisolated public func onContinuousHover(perform action: @escaping @MainActor (HoverPhase) -> Void) -> some View {
-        onContinuousHover(coordinateSpace: CoordinateSpace.local, perform: action)
-    }
-
-    /// As the modifier of the same shape taking a `@MainActor` action, for a
-    /// closure value that is not one.
-    @_documentation(visibility: private)
-    nonisolated public func onContinuousHover(
-        perform action: @escaping @isolated(any) (HoverPhase) -> Void
-    ) -> some View {
-        onContinuousHover(coordinateSpace: CoordinateSpace.local, perform: assumedMainActorHandler(plainHandler(action)))
     }
 }
 

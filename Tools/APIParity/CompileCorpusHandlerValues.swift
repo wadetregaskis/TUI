@@ -56,6 +56,7 @@ struct CorpusHandlerValuesView: View {
             Text("Hover").onHover(perform: hover)
             Text("Hover").onContinuousHover(perform: phase)
             Text("Hover").onContinuousHover(coordinateSpace: .global, perform: phase)
+            Text("Hover").onContinuousHover(coordinateSpace: .named("grid"), perform: phase)
         }
         .onAppear {
             withAnimation(.default, {}, completion: closure)
@@ -68,7 +69,8 @@ struct CorpusHandlerValuesView: View {
 // MARK: - In a main-actor function
 
 @MainActor func corpusHandlerValuesOnMainActor(
-    title: String, closure: @escaping () -> Void, hover: @escaping (Bool) -> Void
+    title: String, closure: @escaping () -> Void, hover: @escaping (Bool) -> Void,
+    phase: @escaping (HoverPhase) -> Void
 ) -> some View {
     VStack {
         Button(title, action: closure)
@@ -78,13 +80,16 @@ struct CorpusHandlerValuesView: View {
         Button("Save", action: closure)
         Button(action: closure) { Text("Label") }
         Text("Hover").onHover(perform: hover)
+        Text("Hover").onContinuousHover(perform: phase)
+        Text("Hover").onContinuousHover(coordinateSpace: .global, perform: phase)
     }
 }
 
 // MARK: - In a nonisolated function
 
 nonisolated func corpusHandlerValuesNonisolated(
-    title: String, closure: @escaping () -> Void, hover: @escaping (Bool) -> Void
+    title: String, closure: @escaping () -> Void, hover: @escaping (Bool) -> Void,
+    phase: @escaping (HoverPhase) -> Void
 ) {
     _ = Button(title, action: closure)
     _ = Button(title, role: .destructive, action: closure)
@@ -98,6 +103,8 @@ nonisolated func corpusHandlerValuesNonisolated(
     _ = Button(action: closure) { Text("Label") }
     _ = Button(role: .cancel, action: closure) { Text("Label") }
     _ = Text("Hover").onHover(perform: hover)
+    _ = Text("Hover").onContinuousHover(perform: phase)
+    _ = Text("Hover").onContinuousHover(coordinateSpace: .global, perform: phase)
     withAnimation(.default, {}, completion: closure)
     var transaction = Transaction()
     transaction.addAnimationCompletion(closure)
@@ -146,7 +153,9 @@ struct CorpusHandlerMainActorValues: View {
             Text("Hover").onHover(perform: mainActorHover)
             Text("Hover").onContinuousHover(perform: moved)
             Text("Hover").onContinuousHover(coordinateSpace: .global, perform: moved)
+            Text("Hover").onContinuousHover(coordinateSpace: .global, perform: mainActorPhase)
             single
+            singleInSpace
         }
         .onAppear {
             withAnimation(.default, {}, completion: duplicate)
@@ -158,11 +167,13 @@ struct CorpusHandlerMainActorValues: View {
     }
 
     // The same as statements and as a lone expression, where which overload a
-    // value takes has differed from inside a view builder. Not
-    // `.onContinuousHover(coordinateSpace:perform:)` with a method: it still
-    // warns outside a view builder (see OnHoverModifier.swift).
+    // value takes has differed from inside a view builder of several views.
     var single: some View {
         Text("Hover").onContinuousHover(perform: moved)
+    }
+
+    var singleInSpace: some View {
+        Text("Hover").onContinuousHover(coordinateSpace: .global, perform: moved)
     }
 
     func statements() {
@@ -175,6 +186,8 @@ struct CorpusHandlerMainActorValues: View {
         _ = Text("Hover").onHover(perform: hovered)
         _ = Text("Hover").onContinuousHover(perform: moved)
         _ = Text("Hover").onContinuousHover(perform: mainActorPhase)
+        _ = Text("Hover").onContinuousHover(coordinateSpace: .global, perform: moved)
+        _ = Text("Hover").onContinuousHover(coordinateSpace: .named("grid"), perform: mainActorPhase)
     }
 }
 
@@ -225,8 +238,22 @@ nonisolated func corpusHandlerLiterals(title: String, model: CorpusHandlerModel)
     _ = Text("Hover").onHover { model.isHovered = $0 }
     _ = Text("Hover").onContinuousHover { _ in model.add() }
     _ = Text("Hover").onContinuousHover(coordinateSpace: .global) { _ in model.add() }
+    _ = Text("Hover").onContinuousHover(coordinateSpace: .named("grid"), perform: { _ in model.add() })
     withAnimation(.default, {}, completion: { model.add() })
     withAnimation(.default) {} completion: { model.add() }
     var transaction = Transaction()
     transaction.addAnimationCompletion { model.add() }
+}
+
+/// The same inside a view builder of more than one view, where which overload
+/// a closure takes has differed from a statement's.
+nonisolated func corpusHandlerLiteralsInViewBuilder(title: String, model: CorpusHandlerModel) -> some View {
+    VStack {
+        Button(title) { model.add() }
+        Button("Add", action: { model.add() })
+        Button(role: .destructive) { model.add() } label: { Text("Delete") }
+        Text("Hover").onHover { model.isHovered = $0 }
+        Text("Hover").onContinuousHover { _ in model.add() }
+        Text("Hover").onContinuousHover(coordinateSpace: .global) { _ in model.add() }
+    }
 }
