@@ -29,6 +29,9 @@ import TUIView
 /// The value is `nil` unless an ancestor applied
 /// ``View/refreshable(action:)``, which is what makes
 /// `refresh == nil` a usable "there is nothing to refresh here" test.
+///
+/// Two values are equal when they come from the same `.refreshable`; either
+/// one runs the action that modifier was given most recently.
 public struct RefreshAction: Equatable, Sendable {
     /// Whether a run is in flight, and the identity of the `.refreshable` this
     /// handle belongs to.

@@ -40,6 +40,8 @@
     /// conforms to the parent given and has no extension; to type an app's
     /// files by their extension, use ``init(filenameExtension:conformingTo:)``,
     /// which works on every platform.
+    ///
+    /// Two types are equal when their identifiers are.
     public struct UTType: Sendable {
         /// The type's identifier: `public.png`, or a dynamic type's.
         public let identifier: String

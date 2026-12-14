@@ -109,6 +109,10 @@ extension ShapeStyle where Self == ImagePaint {
 /// An ``ImagePaint`` resolved: the image, the region and the scale, and — once
 /// whatever draws with it has asked (`Paint.materializingImages(in:owner:)`) —
 /// the image's pixels.
+///
+/// Two sources are equal when they describe the same image in the same way
+/// and hold the same pixels, so one whose pixels have arrived differs from one
+/// still waiting for them.
 public struct ImagePaintSource: Equatable, Sendable {
     /// The image: a picture, or a symbol, which has no pixels.
     package var content: Image.Content

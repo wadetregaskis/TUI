@@ -36,6 +36,8 @@ import TUICore
 ///
 /// Equal to another when both reach the same app: the memos below a view that
 /// reads it stay on.
+///
+/// Two actions are equal when they reach the same app.
 public struct OpenSettingsAction: Sendable, Equatable {
     /// Where the action goes, or `nil` outside a running app.
     private let handler: SceneActionHandler?

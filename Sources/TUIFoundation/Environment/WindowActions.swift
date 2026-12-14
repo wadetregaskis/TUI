@@ -102,6 +102,8 @@ package enum WindowDismissal {
 ///
 /// Equal to another when both reach the same app: the memos below a view that
 /// reads it stay on.
+///
+/// Two actions are equal when they reach the same app.
 public struct OpenWindowAction: Sendable, Equatable {
     /// Where the action goes, or `nil` outside a running app.
     private let handler: SceneActionHandler?
@@ -178,6 +180,8 @@ public struct OpenWindowAction: Sendable, Equatable {
 /// A window showing a sheet, a cover or an alert is not dismissed, unless the
 /// action is called in a transaction whose ``Transaction/dismissBehavior`` is
 /// ``DismissBehavior/destructive``.
+///
+/// Two actions are equal when they reach the same window of the same app.
 public struct DismissWindowAction: Sendable, Equatable {
     /// Where the action goes, or `nil` outside a running app.
     private let handler: SceneActionHandler?
