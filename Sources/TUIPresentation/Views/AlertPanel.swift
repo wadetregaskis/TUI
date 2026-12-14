@@ -266,7 +266,15 @@ struct _AlertPanelCore<Actions: View>: View, Renderable, Layoutable {
             proposal: alertProposal, context: alertContext)
     }
 
+    /// Draws the alert, marked as a box (``FrameBuffer/markDividerEdge(_:drawnIn:)``),
+    /// so a split view's divider beside it is drawn into its edge.
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
+        var buffer = drawn(context: context)
+        if config.hasBorder { buffer.markDividerEdge(.box, drawnIn: context) }
+        return buffer
+    }
+
+    private func drawn(context: RenderContext) -> FrameBuffer {
         // Limit alert width
         var alertContext = context
         alertContext.availableWidth = min(context.availableWidth, Self.maxWidth)

@@ -20,6 +20,10 @@ its rows are scrolled into put a row `ScrollViewProxy.scrollTo(_:anchor:)` scrol
 under that header, where nobody could see it, and took a row already under it for one already shown. The row now goes
 on the line below the header, as the keyboard's cursor does.
 
+**A bordered `List`, a `Card` or an `AlertPanel` is a split view's divider too.** Beside a pane of an `HSplitView`, a
+`VSplitView` or an inspector that draws one along the divider's side, the box's edge is the divider, as a `Panel`'s or
+a bordered `Table`'s already was, rather than a rule in a column (or row) of its own beside it.
+
 **A panel's title stays in its edge where that edge is a split view's divider.** A `Panel` whose top edge was the
 divider of a `VSplitView` above it lost its title to the divider's line, which was drawn over every cell of the edge
 that was not a line of the box's. The divider now leaves what a box writes into its edge as the box drew it.

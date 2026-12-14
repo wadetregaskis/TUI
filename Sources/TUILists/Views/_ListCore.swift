@@ -1210,6 +1210,10 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
     /// The list's frame, drawn as the owner of `.scrollView` for its rows, as
     /// SwiftUI's list is itself the scroll view its rows are in: a reader in a row asking `.scrollView` is answered in the
     /// list's content window, not by a scroll view around the list.
+    ///
+    /// A list whose style draws a border round it is marked as a box
+    /// (``FrameBuffer/markDividerEdge(_:drawnIn:)``), so a split view's
+    /// divider beside it is drawn into its edge, as beside a bordered table.
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         // In a navigation stack's covered root, no rows, their state, the
         // scroll position and the selection kept for the pop (A-NAVHIDDEN-1 (b)).
@@ -1218,10 +1222,11 @@ struct _ListCore<SelectionValue: Hashable & Sendable, Content: View, Footer: Vie
         // what a kept buffer cannot, as its rows' live timelines do (see the
         // breath in `renderRow`). A pulled list's rows build their breath whole.
         let redraw = RedrawForecast(context)
-        return context.drawingAsVerticalScroller {
+        var buffer = context.drawingAsVerticalScroller {
             renderPulledFrame(context: context) ?? renderFrame(context: context, redraw: redraw)
         }
-        .drawnDisabled(if: isDisabled(in: context))
+        if context.environment.listStyle.showsBorder { buffer.markDividerEdge(.box, drawnIn: context) }
+        return buffer.drawnDisabled(if: isDisabled(in: context))
     }
 
     /// The container the list draws its rows in: its border, padding and

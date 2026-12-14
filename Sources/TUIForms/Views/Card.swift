@@ -299,14 +299,18 @@ private struct _CardCore<Content: View, Footer: View>: View, Renderable, Layouta
         )
     }
 
+    /// Draws the card, marked as a box (``FrameBuffer/markDividerEdge(_:drawnIn:)``),
+    /// so a split view's divider beside it is drawn into its edge.
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        renderContainer(
+        var buffer = renderContainer(
             title: resolvedTitle(in: context),
             config: config,
             content: bodyContent,
             footer: footer,
             context: context
         )
+        if config.hasBorder { buffer.markDividerEdge(.box, drawnIn: context) }
+        return buffer
     }
 }
 

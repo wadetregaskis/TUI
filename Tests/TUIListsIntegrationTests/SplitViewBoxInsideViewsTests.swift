@@ -16,7 +16,9 @@ import Testing
 @testable import TUICore
 import TUIForms
 @testable import TUIFoundation
+import TUILists
 @testable import TUINavigation
+import TUIPresentation
 import TUITesting
 @testable import TUITestSupport
 
@@ -52,6 +54,32 @@ private struct BorderedPane: View {
 private struct GroupedPane: View {
     var body: some View {
         GroupBox { Text("g").frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) }
+    }
+}
+
+/// A bordered list, filling its place, in a view of the app's own.
+private struct ListedPane: View {
+    var body: some View {
+        List {
+            Text("one")
+            Text("two")
+        }
+        .listStyle(.bordered)
+    }
+}
+
+/// A card filling its place, in a view of the app's own.
+private struct CardPane: View {
+    var body: some View {
+        Card { Text("c").frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) }
+    }
+}
+
+/// An alert panel at the top of its place, narrower than it.
+private struct AlertPane: View {
+    var body: some View {
+        AlertPanel(title: "Hi", message: "m") { Button("OK") {} }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 }
 
@@ -128,6 +156,32 @@ struct SplitViewBoxInsideViewsTests {
         let drawn = drawn(width: 20, height: 10) { VSplitView { plain("a"); GroupedPane() } }
         let top = try #require(drawn.firstIndex { $0.first == "╭" || $0.first == "┌" }, "\(drawn.map { String($0) })")
         #expect(top == 5 && drawn[top].contains("═"), "\(drawn.map { String($0) })")
+        #expect(!drawn.contains(where: isRule), "no rule of its own: \(drawn.map { String($0) })")
+    }
+
+    @Test("A bordered list in a view of the app's own is a horizontal split's divider: its right edge, with the grip")
+    func borderedListBeforeHorizontalDivider() throws {
+        let drawn = drawn(width: 20, height: 7) { HSplitView { ListedPane(); plain("b") } }
+        // An even split of all 20 columns: the list 10 wide, its right edge
+        // the divider, the plain pane from column 10.
+        #expect(drawn[0][9] == "╮" && drawn[6][9] == "╯", "\(drawn.map { String($0) })")
+        #expect(drawn[3][9] == "║", "the grip in the list's edge")
+        #expect(drawn[0][10] == "b")
+    }
+
+    @Test("A card in a view of the app's own is a vertical split's divider")
+    func cardBelowVerticalDivider() throws {
+        let drawn = drawn(width: 20, height: 10) { VSplitView { plain("a"); CardPane() } }
+        let top = try #require(drawn.firstIndex { $0.first == "╭" }, "\(drawn.map { String($0) })")
+        #expect(top == 5 && drawn[top].contains("═"), "\(drawn.map { String($0) })")
+        #expect(!drawn.contains(where: isRule), "no rule of its own: \(drawn.map { String($0) })")
+    }
+
+    @Test("An alert panel narrower than its pane is a vertical split's divider where it reaches it")
+    func alertPanelBelowVerticalDivider() throws {
+        let drawn = drawn(width: 30, height: 14) { VSplitView { plain("a"); AlertPane() } }
+        let top = try #require(drawn.firstIndex { $0.contains("╭") }, "\(drawn.map { String($0) })")
+        #expect(top == 7 && drawn[top].contains("═"), "\(drawn.map { String($0) })")
         #expect(!drawn.contains(where: isRule), "no rule of its own: \(drawn.map { String($0) })")
     }
 

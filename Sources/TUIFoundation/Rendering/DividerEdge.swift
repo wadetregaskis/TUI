@@ -53,7 +53,8 @@ extension FrameBuffer {
     /// scroll view has got to.
     ///
     /// Every view that draws what a divider can be marks it here: a `Panel`,
-    /// a `Dialog`, a `.border()` (and so a `GroupBox`), a `Table`.
+    /// a `Card`, a `Dialog`, an `AlertPanel`, a `.border()` (and so a
+    /// `GroupBox` and a bordered text field), a bordered `List`, a `Table`.
     @MainActor package mutating func markDividerEdge(_ edge: DividerEdge, drawnIn context: RenderContext) {
         guard !context.isMeasuring, context.scrollContentOriginDepth == 0 else { return }
         markDividerEdge(edge)
