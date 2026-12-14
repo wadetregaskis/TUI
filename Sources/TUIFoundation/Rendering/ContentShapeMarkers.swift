@@ -136,6 +136,14 @@ extension FrameBuffer {
         return kept
     }
 
+    /// Whether nothing in this buffer's frame can be pointed at: a content
+    /// shape covers the frame and keeps no cell of it, as a hidden view's does
+    /// (``View/hidden()``), so ``frameHitRegions(handlerID:focusID:width:height:)``
+    /// registers nothing.
+    package var keepsNoInteractionCell: Bool {
+        contentShapeRuns(.interaction)?.allSatisfy(\.isEmpty) == true
+    }
+
     /// The regions a modifier registers over this buffer's frame for
     /// `handlerID`: one rectangle `width` × `height` — or, where a content
     /// shape covers the frame (``View/contentShape(_:eoFill:)``), the cells it

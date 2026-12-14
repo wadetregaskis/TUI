@@ -71,10 +71,17 @@ private struct Frames {
     }
 }
 
-/// Every marker a buffer reports, in order, with where it sits.
+/// The fixed markers a view says something of its whole frame with, rather
+/// than where it began: a hidden view's content shape, which keeps no cell.
+private let frameMarkerIDs: Set<HitTestRegion.HandlerID> = [.contentShapeFrameStart, .contentShapeFrameEnd]
+
+/// Every marker a buffer reports of where a view began, in order, with where
+/// it sits.
 private func markers(in buffer: FrameBuffer) -> [(id: HitTestRegion.HandlerID, x: Int, y: Int)] {
     var found: [(id: HitTestRegion.HandlerID, x: Int, y: Int)] = []
-    buffer.forEachGeometryMarker { found.append(($0, $1, $2)) }
+    buffer.forEachGeometryMarker { id, x, y in
+        if !frameMarkerIDs.contains(id) { found.append((id, x, y)) }
+    }
     return found
 }
 

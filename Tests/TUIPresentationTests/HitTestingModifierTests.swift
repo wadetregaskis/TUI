@@ -153,7 +153,10 @@ struct HitTestingModifierTests {
     func takesNoInput() {
         let live = buffer(Button("Press") {})
         #expect(!live.hitTestRegions.isEmpty, "the fixture really is clickable")
-        #expect(buffer(Button("Press") {}.hidden()).hitTestRegions.isEmpty)
+        // Its geometry markers stay, the content shape that keeps no cell
+        // among them; nothing else does.
+        let hiddenTargets = buffer(Button("Press") {}.hidden()).hitTargets.filter { !$0.isGeometryMarker }
+        #expect(hiddenTargets.isEmpty)
 
         let popping = Text(verbatim: "page")
             .popover(isPresented: .constant(true)) { Button("Inside") {} }

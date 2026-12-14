@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A hidden view takes no pointer, and has no tooltip.** A tap gesture, a hover or a `.help` written round a `.hidden()`
+view, as in `.hidden().onTapGesture { … }`, still heard the pointer over the blank it left, and its help showed as a
+tooltip, under the pointer, under `.always` and for a focused view's help key. As in SwiftUI, where a hidden view can't
+be interacted with and shows no tooltip in either order of `.hidden()` and `.help`, they hear nothing there now.
+
 **A help inside a `.hidden()` view is no longer the help of a focused view round it.** A `.help` written inside a
 hidden part of a `.focusable()` view was that view's help while it held the focus: the status bar showed it for the
 help key, and it stood in front of the view's own `.help`, which the help key then didn't show. As in SwiftUI, where a

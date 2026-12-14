@@ -60,12 +60,28 @@ nonisolated package struct HelpModifier<Content: View>: View {
         // the innermost wins, as under the pointer. A render side effect: a
         // memo between here and the stop must not serve a frame that would
         // not write it again.
-        if !context.isMeasuring, let gathering = context.environment.focusStopHelp {
+        let gathering = context.isMeasuring ? nil : context.environment.focusStopHelp
+        let gatheredBefore = gathering.map { (text: $0.text, owner: $0.owner) }
+        if let gathering {
             gathering.text = text
             gathering.owner = owner
             context.environment.volatileReadTracker?.recordRenderSideEffect()
         }
         var buffer = TUIView.renderToBuffer(content, context: childContext)
+
+        // Help on a view nothing can point at, a hidden one above all, is no
+        // tooltip by any route, as SwiftUI's hidden view has none, in either
+        // order of `.hidden()` and `.help(_:)` (measured,
+        // `Tools/SwiftUIProbes/What a hidden view keeps (Q-B)/`). So it is not
+        // a focused `.focusable()` view's help after all, and nothing inside a
+        // hidden view holds the focus to claim it either.
+        if buffer.keepsNoInteractionCell {
+            if let gathering, let gatheredBefore {
+                gathering.text = gatheredBefore.text
+                gathering.owner = gatheredBefore.owner
+            }
+            return buffer
+        }
 
         // `isEnabled` is NOT checked, unlike `.onHover`'s SwiftUI-parity gate:
         // SwiftUI shows a disabled control's help, and explaining why a control

@@ -83,7 +83,9 @@ extension View {
     /// What goes with the picture is what belonged to it: the view's own cells,
     /// its clicks, its place in the focus ring, and any ANCHORED pop-up (a
     /// popover, an `.offset` child) — which is this view's drawing, displaced,
-    /// and has nothing left to hang off.
+    /// and has nothing left to hang off. Nor can it be pointed at: a tap
+    /// gesture, a hover or a `help(_:)` written round it hears nothing over it,
+    /// and its help is no tooltip, in whichever order the modifiers are written.
     ///
     /// > Note: This is not ``View/dimmed()``. That one makes a
     /// > subtree genuinely inert — no focus, no keys, no shortcuts, no
@@ -186,6 +188,20 @@ nonisolated private struct _HiddenView<Content: View>: View, Renderable, Layouta
         // is (`HitTestRegion.geometryMarker(_:)`).
         if !drawn.hitTestRegions.isEmpty {
             hidden.hitTestRegions = drawn.hitTestRegions.filter(\.isGeometryMarker)
+        }
+        // Nor can it be pointed at from outside: SwiftUI's hidden view takes no
+        // interaction, and has no tooltip (measured, `Tools/SwiftUIProbes/What
+        // a hidden view keeps (Q-B)/`). So it says it is a content shape that
+        // keeps no cell, and a tap, a hover, a help or a mouse handler written
+        // round it registers over nothing (`FrameBuffer.frameHitRegions`). In
+        // front, so a modifier round it finds this before any shape its
+        // content carries.
+        if drawn.width > 0, drawn.height > 0 {
+            hidden.hitTestRegions.insert(
+                contentsOf: HitTestRegion.contentShapeMarkers(
+                    .interaction, keeping: Array(repeating: [], count: drawn.height), width: drawn.width,
+                    height: drawn.height),
+                at: 0)
         }
         return hidden
     }
