@@ -337,6 +337,7 @@ public struct FrameBuffer: Sendable, Equatable {
 // MARK: - Equatable
 
 extension FrameBuffer {
+    // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
     /// Equality compares rendered content only: ``lines``, ``overlays``, and
     /// ``hitTestRegions``.
     ///
@@ -347,7 +348,8 @@ extension FrameBuffer {
     /// describes those lines. Including them would spuriously distinguish
     /// otherwise-equal buffers and could defeat the render / measure memo that
     /// keys on buffer equality.
-    public static func == (lhs: FrameBuffer, rhs: FrameBuffer) -> Bool {
+    @_implements(Equatable, ==(_:_:))
+    public static func _isEqual(_ lhs: FrameBuffer, _ rhs: FrameBuffer) -> Bool {
         lhs.lines == rhs.lines
             && lhs.overlays == rhs.overlays
             && lhs.hitTestRegions == rhs.hitTestRegions

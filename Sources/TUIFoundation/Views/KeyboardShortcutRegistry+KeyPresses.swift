@@ -36,7 +36,7 @@ package struct KeyPressListing {
     ///
     /// The keys go through ``KeyboardShortcut``, so they are spelled with the
     /// glyphs a shortcut is spelled with, Return and Escape included, and
-    /// listed in a shortcut list's order (``KeyboardShortcut/<(_:_:)``).
+    /// listed in a shortcut list's order (as ``KeyboardShortcut`` sorts).
     @MainActor
     func named(in context: RenderContext) -> Named {
         let words = label.reading(in: context).content

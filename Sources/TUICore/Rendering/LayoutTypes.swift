@@ -172,12 +172,14 @@ public struct ViewSize: Equatable, Sendable {
         return copy
     }
 
+    // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
     /// Two sizes are equal when they describe the same box with the same
     /// flexibility. ``isNaturalSize`` is deliberately *not* compared: it records
     /// what the measurement was allowed to depend on, not what it says, and two
     /// measurements that agree on the box agree — whatever budget each ran under.
     @inlinable
-    public static func == (lhs: Self, rhs: Self) -> Bool {
+    @_implements(Equatable, ==(_:_:))
+    public static func _isEqual(_ lhs: Self, _ rhs: Self) -> Bool {
         lhs.width == rhs.width && lhs.height == rhs.height
             && lhs.isWidthFlexible == rhs.isWidthFlexible
             && lhs.isHeightFlexible == rhs.isHeightFlexible

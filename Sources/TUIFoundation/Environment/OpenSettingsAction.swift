@@ -60,8 +60,10 @@ public struct OpenSettingsAction: Sendable, Equatable {
         handler?.hasSettings() ?? false
     }
 
+    // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
     /// Whether the two reach the same app, or are both outside one.
-    public static func == (lhs: Self, rhs: Self) -> Bool {
+    @_implements(Equatable, ==(_:_:))
+    public static func _isEqual(_ lhs: Self, _ rhs: Self) -> Bool {
         lhs.handler === rhs.handler
     }
 }

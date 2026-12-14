@@ -134,11 +134,13 @@ public struct ImagePaintSource: Equatable, Sendable {
         self.cellPoints = cellPoints
     }
 
+    // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
     /// Every stored property; the pixels by identity, so their arrival is a
     /// change to whatever compares paints — a memo below a foreground style
     /// among them — and a frame drawn with them is not mistaken for one drawn
     /// while they loaded.
-    public static func == (lhs: Self, rhs: Self) -> Bool {
+    @_implements(Equatable, ==(_:_:))
+    public static func _isEqual(_ lhs: Self, _ rhs: Self) -> Bool {
         lhs.content == rhs.content && lhs.sourceRect == rhs.sourceRect && lhs.scale == rhs.scale
             && lhs.opacity == rhs.opacity && lhs.cellPoints == rhs.cellPoints && lhs.tileOrigin == rhs.tileOrigin
             && lhs.pixels === rhs.pixels
@@ -156,7 +158,7 @@ public struct ImagePaintSource: Equatable, Sendable {
 /// row, and the image's size in points.
 ///
 /// A class, shared and never changed, so a paint holding it compares by its
-/// identity (``ImagePaintSource/==(_:_:)``) and copies cost nothing.
+/// identity (in ``ImagePaintSource``'s equality) and copies cost nothing.
 package final class ImagePaintPixels: Sendable {
     package let width: Int
     package let height: Int

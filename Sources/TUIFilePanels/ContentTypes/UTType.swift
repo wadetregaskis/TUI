@@ -257,9 +257,11 @@
     // MARK: - Conformances
 
     extension UTType: Hashable {
+        // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
         /// Two types are equal when their identifiers are, as UniformTypeIdentifiers'
         /// are.
-        public static func == (lhs: UTType, rhs: UTType) -> Bool {
+        @_implements(Equatable, ==(_:_:))
+        public static func _isEqual(_ lhs: UTType, _ rhs: UTType) -> Bool {
             lhs.identifier == rhs.identifier
         }
 

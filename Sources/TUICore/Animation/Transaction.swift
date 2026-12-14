@@ -227,11 +227,13 @@ public struct Transaction: Sendable, Equatable {
         return unique
     }
 
+    // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
     /// Two transactions are equal when every field is, and every custom value
     /// is: the same value set once (a copy of the transaction), or two values
     /// their key's `_valuesEqual(_:_:)` calls equal. A value
     /// whose type is not `Equatable` is equal only to itself.
-    public static func == (lhs: Self, rhs: Self) -> Bool {
+    @_implements(Equatable, ==(_:_:))
+    public static func _isEqual(_ lhs: Self, _ rhs: Self) -> Bool {
         lhs.animation == rhs.animation && lhs.flags == rhs.flags
             && lhs.scrollAnchorX == rhs.scrollAnchorX && lhs.scrollAnchorY == rhs.scrollAnchorY
             && TransactionExtras.equal(lhs.extras, rhs.extras)

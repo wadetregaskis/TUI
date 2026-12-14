@@ -58,7 +58,6 @@ ASCIIConverter.targetSize(imageWidth:imageHeight:maxWidth:maxHeight:contentMode:
 ASCIIPalette | conforms to Swift.Equatable
 ASCIIPalette | conforms to Swift.Sendable
 ASCIIPalette | struct ASCIIPalette
-ASCIIPalette.==(_:_:) | static func == (lhs: ASCIIPalette, rhs: ASCIIPalette) -> Bool
 ASCIIPalette.Adaptation | conforms to Swift.CaseIterable
 ASCIIPalette.Adaptation | conforms to Swift.Equatable
 ASCIIPalette.Adaptation | conforms to Swift.Hashable
@@ -81,6 +80,7 @@ ASCIIPalette.Adaptive | struct Adaptive
 ASCIIPalette.Adaptive.count | let count: Int
 ASCIIPalette.Adaptive.method | let method: ASCIIPalette.Adaptation
 ASCIIPalette.Adaptive.target | let target: ASCIIPalette.AdaptationTarget
+ASCIIPalette._isEqual(_:_:) | static func _isEqual(_ lhs: ASCIIPalette, _ rhs: ASCIIPalette) -> Bool
 ASCIIPalette.adaptive(_:by:target:) | static func adaptive(_ count: Int, by method: ASCIIPalette.Adaptation, target: ASCIIPalette.AdaptationTarget = .automatic) -> ASCIIPalette
 ASCIIPalette.ansi16 | static var ansi16: ASCIIPalette { get }
 ASCIIPalette.asToneRamp() | func asToneRamp() -> ASCIIPalette
@@ -102,7 +102,6 @@ ASCIIToneCurve | conforms to Swift.Equatable
 ASCIIToneCurve | conforms to Swift.ExpressibleByArrayLiteral
 ASCIIToneCurve | conforms to Swift.Sendable
 ASCIIToneCurve | struct ASCIIToneCurve
-ASCIIToneCurve.==(_:_:) | static func == (lhs: ASCIIToneCurve, rhs: ASCIIToneCurve) -> Bool
 ASCIIToneCurve.Channels | conforms to Swift.Equatable
 ASCIIToneCurve.Channels | conforms to Swift.Sendable
 ASCIIToneCurve.Channels | struct Channels
@@ -140,6 +139,7 @@ ASCIIToneCurve.Stop.init(at:to:) | init(at position: Double, to: Color)
 ASCIIToneCurve.Stop.init(from:to:) | init(from: Color, to: Color)
 ASCIIToneCurve.Stop.position | var position: Double? { get }
 ASCIIToneCurve.Stop.to | let to: Color
+ASCIIToneCurve._isEqual(_:_:) | static func _isEqual(_ lhs: ASCIIToneCurve, _ rhs: ASCIIToneCurve) -> Bool
 ASCIIToneCurve.channels | let channels: ASCIIToneCurve.Channels?
 ASCIIToneCurve.channels(red:green:blue:) | static func channels(red: ASCIIToneCurve.Ramp, green: ASCIIToneCurve.Ramp, blue: ASCIIToneCurve.Ramp) -> ASCIIToneCurve
 ASCIIToneCurve.color(atTone:) | func color(atTone tone: Double) -> Color

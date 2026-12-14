@@ -131,7 +131,6 @@ Optional.body | var body: [SliderTick<Wrapped.Value>] { get } [extension where W
 ProgressView | conforms to Swift.Equatable [where Label : Equatable, Label : View, CurrentValueLabel : Equatable, CurrentValueLabel : View]
 ProgressView | conforms to View
 ProgressView | nonisolated struct ProgressView<Label, CurrentValueLabel> where Label : View, CurrentValueLabel : View
-ProgressView.==(_:_:) | static func == (lhs: ProgressView<Label, CurrentValueLabel>, rhs: ProgressView<Label, CurrentValueLabel>) -> Bool [extension where Label : Equatable, Label : View, CurrentValueLabel : Equatable, CurrentValueLabel : View]
 ProgressView.body | @ViewBuilder @MainActor var body: some View { get }
 ProgressView.init() | init() [extension where Label == EmptyView, CurrentValueLabel == EmptyView]
 ProgressView.init(_:) | init(_ configuration: ProgressViewStyleConfiguration) [extension where Label == ProgressViewStyleConfiguration.Label, CurrentValueLabel == ProgressViewStyleConfiguration.CurrentValueLabel]
@@ -194,11 +193,11 @@ SliderTick | conforms to Swift.Comparable [where V : BinaryFloatingPoint]
 SliderTick | conforms to Swift.Equatable [where V : BinaryFloatingPoint]
 SliderTick | conforms to Swift.Identifiable
 SliderTick | struct SliderTick<V> where V : BinaryFloatingPoint
-SliderTick.<(_:_:) | static func < (lhs: SliderTick<V>, rhs: SliderTick<V>) -> Bool [extension where V : BinaryFloatingPoint]
-SliderTick.==(_:_:) | static func == (lhs: SliderTick<V>, rhs: SliderTick<V>) -> Bool [extension where V : BinaryFloatingPoint]
 SliderTick.Body | typealias Body = [SliderTick<V>] [extension where V : BinaryFloatingPoint]
 SliderTick.ID | typealias ID = V
 SliderTick.Value | typealias Value = V
+SliderTick._isEqual(_:_:) | static func _isEqual(_ lhs: SliderTick<V>, _ rhs: SliderTick<V>) -> Bool [extension where V : BinaryFloatingPoint]
+SliderTick._isLess(_:_:) | static func _isLess(_ lhs: SliderTick<V>, _ rhs: SliderTick<V>) -> Bool [extension where V : BinaryFloatingPoint]
 SliderTick.body | var body: [SliderTick<V>] { get } [extension where V : BinaryFloatingPoint]
 SliderTick.id | var id: V { get }
 SliderTick.init(_:) | init(_ value: V)

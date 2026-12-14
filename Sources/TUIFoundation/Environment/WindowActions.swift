@@ -148,8 +148,10 @@ public struct OpenWindowAction: Sendable, Equatable {
         _ = handler?.openWindow(WindowTarget(id: id, value: AnyHashable(value), valueType: D.self))
     }
 
+    // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
     /// Whether the two reach the same app, or are both outside one.
-    public static func == (lhs: Self, rhs: Self) -> Bool {
+    @_implements(Equatable, ==(_:_:))
+    public static func _isEqual(_ lhs: Self, _ rhs: Self) -> Bool {
         lhs.handler === rhs.handler
     }
 }
@@ -234,8 +236,10 @@ public struct DismissWindowAction: Sendable, Equatable {
         Transaction.ambient?.dismissBehavior ?? .interactive
     }
 
+    // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
     /// Whether the two reach the same app's same window.
-    public static func == (lhs: Self, rhs: Self) -> Bool {
+    @_implements(Equatable, ==(_:_:))
+    public static func _isEqual(_ lhs: Self, _ rhs: Self) -> Bool {
         lhs.handler === rhs.handler && lhs.window == rhs.window
     }
 }

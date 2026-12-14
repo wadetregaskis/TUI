@@ -120,9 +120,11 @@ public struct DismissAction: Sendable, Equatable {
         }
     }
 
+    // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
     /// Whether the two are the same action: the same box, or both the
     /// top-level one that names no app.
-    public static func == (lhs: Self, rhs: Self) -> Bool {
+    @_implements(Equatable, ==(_:_:))
+    public static func _isEqual(_ lhs: Self, _ rhs: Self) -> Bool {
         lhs.box === rhs.box
     }
 }

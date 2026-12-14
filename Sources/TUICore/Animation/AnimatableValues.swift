@@ -51,7 +51,9 @@ public struct AnimatableValues<each Value: VectorArithmetic>: VectorArithmetic {
         lhs = lhs - rhs
     }
 
-    public static func == (lhs: Self, rhs: Self) -> Bool {
+    // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
+    @_implements(Equatable, ==(_:_:))
+    public static func _isEqual(_ lhs: Self, _ rhs: Self) -> Bool {
         // A guard rather than a `where`: pack iteration takes no clause.
         for (left, right) in repeat (each lhs.value, each rhs.value) {
             guard left == right else { return false }

@@ -53,7 +53,9 @@ public struct Angle: Sendable, Equatable, Hashable, Comparable, Codable {
         Self(degrees: degrees)
     }
 
-    public static func < (lhs: Self, rhs: Self) -> Bool {
+    // Not `<`: an explicit `<` is one more overload in every `a < b` an importer type-checks (Q-API-1, 2026-12-13).
+    @_implements(Comparable, <(_:_:))
+    public static func _isLess(_ lhs: Self, _ rhs: Self) -> Bool {
         lhs.radians < rhs.radians
     }
 

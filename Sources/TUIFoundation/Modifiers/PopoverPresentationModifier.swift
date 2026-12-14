@@ -23,9 +23,11 @@ public enum PopoverAttachmentAnchor: Sendable, Equatable {
     /// Attach at a point within the presenting view's frame.
     case point(UnitPoint)
 
+    // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
     /// Two anchors attach a popover to the same place. Written out because
     /// `Anchor.Source` is not `Equatable` — SwiftUI's is not.
-    public static func == (lhs: Self, rhs: Self) -> Bool {
+    @_implements(Equatable, ==(_:_:))
+    public static func _isEqual(_ lhs: Self, _ rhs: Self) -> Bool {
         switch (lhs, rhs) {
         case (.rect(let left), .rect(let right)): left.geometry == right.geometry
         case (.point(let left), .point(let right)): left == right

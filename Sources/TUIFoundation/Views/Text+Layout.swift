@@ -58,7 +58,9 @@ import TUICore
 
             @inlinable init(offset: Int) { self.offset = offset }
 
-            public static func < (lhs: Self, rhs: Self) -> Bool { lhs.offset < rhs.offset }
+            // Not `<`: an explicit `<` is one more overload in every `a < b` an importer type-checks (Q-API-1, 2026-12-13).
+            @_implements(Comparable, <(_:_:))
+            public static func _isLess(_ lhs: Self, _ rhs: Self) -> Bool { lhs.offset < rhs.offset }
             public func advanced(by n: Int) -> Self { Self(offset: offset + n) }
             public func distance(to other: Self) -> Int { other.offset - offset }
         }

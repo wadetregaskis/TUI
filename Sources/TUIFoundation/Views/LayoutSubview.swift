@@ -96,7 +96,9 @@ public struct LayoutSubview: Equatable, Sendable {
     /// The views of the pass this subview belongs to.
     let storage: LayoutSubviewsStorage
 
-    public static func == (lhs: Self, rhs: Self) -> Bool {
+    // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
+    @_implements(Equatable, ==(_:_:))
+    public static func _isEqual(_ lhs: Self, _ rhs: Self) -> Bool {
         lhs.index == rhs.index && lhs.storage.placements === rhs.storage.placements
     }
 
@@ -286,7 +288,9 @@ public struct LayoutSubviews: RandomAccessCollection, Equatable, Sendable {
         subviewCount = children.count
     }
 
-    public static func == (lhs: Self, rhs: Self) -> Bool { lhs.storage === rhs.storage }
+    // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
+    @_implements(Equatable, ==(_:_:))
+    public static func _isEqual(_ lhs: Self, _ rhs: Self) -> Bool { lhs.storage === rhs.storage }
 
     public var startIndex: Int { 0 }
     public var endIndex: Int { subviewCount }

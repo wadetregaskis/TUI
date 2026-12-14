@@ -55,7 +55,9 @@ public struct NewDocumentAction: Sendable, Equatable {
         session?.new(contentType: contentType)
     }
 
-    public static func == (lhs: Self, rhs: Self) -> Bool {
+    // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
+    @_implements(Equatable, ==(_:_:))
+    public static func _isEqual(_ lhs: Self, _ rhs: Self) -> Bool {
         lhs.session === rhs.session
     }
 }
@@ -88,7 +90,9 @@ public struct OpenDocumentAction: Sendable, Equatable {
         try await session.open(url)
     }
 
-    public static func == (lhs: Self, rhs: Self) -> Bool {
+    // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
+    @_implements(Equatable, ==(_:_:))
+    public static func _isEqual(_ lhs: Self, _ rhs: Self) -> Bool {
         lhs.session === rhs.session
     }
 }

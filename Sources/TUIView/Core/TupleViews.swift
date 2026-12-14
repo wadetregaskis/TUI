@@ -79,7 +79,9 @@ nonisolated public struct TupleView<each V: View>: View {
 // requirement is actor-isolated, as the main-actor `==` is here. Xcode's 6.2.4
 // compiles either spelling. See Tools/CompilerBugs/README.md, section 3.
 extension TupleView: @MainActor Equatable where repeat each V: Equatable {
-    public static func == (lhs: TupleView, rhs: TupleView) -> Bool {
+    // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
+    @_implements(Equatable, ==(_:_:))
+    public static func _isEqual(_ lhs: TupleView, _ rhs: TupleView) -> Bool {
         func isEqual<T: Equatable>(_ left: T, _ right: T) -> Bool { left == right }
         var result = true
         repeat result = result && isEqual(each lhs.children, each rhs.children)

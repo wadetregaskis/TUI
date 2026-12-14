@@ -39,7 +39,7 @@ AnimationStore.removeAll() | func removeAll()
 AnimationStore.removeDescendants(of:includingItself:) | func removeDescendants(of ancestor: ViewIdentity, includingItself: Bool = false)
 AnimationStore.triggerChanged(_:for:isMeasuring:) | func triggerChanged<V>(_ value: V, for key: AnimationStore.Key, isMeasuring: Bool) -> Bool where V : Equatable
 AnimationStore.value(for:target:animation:nowNanos:isMeasuring:) | func value<D>(for key: AnimationStore.Key, target: D, animation: Animation?, nowNanos: Int64, isMeasuring: Bool) -> D where D : VectorArithmetic
-AnyEquatableBox.==(_:_:) | static func == (lhs: AnyEquatableBox, rhs: AnyEquatableBox) -> Bool
+AnyEquatableBox._isEqual(_:_:) | static func _isEqual(_ lhs: AnyEquatableBox, _ rhs: AnyEquatableBox) -> Bool
 AnyEquatableBox.extends(_:) | func extends(_ previous: AnyEquatableBox) -> Bool
 AnyEquatableBox.init(_:) | init<E>(_ value: E) where E : Equatable
 AnyView | conforms to Layoutable
@@ -624,8 +624,8 @@ TupleView | conforms to Renderable [where each V : View]
 TupleView | conforms to Swift.Equatable [where each V : Equatable, each V : View]
 TupleView | conforms to View
 TupleView | nonisolated struct TupleView<each V> where repeat each V : View
-TupleView.==(_:_:) | static func == (lhs: TupleView<repeat each V>, rhs: TupleView<repeat each V>) -> Bool [extension where each V : Equatable, each V : View]
 TupleView._handsOverChildren | @MainActor static var _handsOverChildren: Bool { get } [extension where each V : View]
+TupleView._isEqual(_:_:) | static func _isEqual(_ lhs: TupleView<repeat each V>, _ rhs: TupleView<repeat each V>) -> Bool [extension where each V : Equatable, each V : View]
 TupleView._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get } [extension where each V : View]
 TupleView._statesSpacingPreference | @MainActor static var _statesSpacingPreference: Bool { get } [extension where each V : View]
 TupleView.body | @MainActor var body: Never { get }

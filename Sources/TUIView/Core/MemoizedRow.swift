@@ -25,7 +25,9 @@ import TUICore
         self.value = value
     }
 
-    public static func == (lhs: Self, rhs: Self) -> Bool {
+    // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
+    @_implements(Equatable, ==(_:_:))
+    public static func _isEqual(_ lhs: Self, _ rhs: Self) -> Bool {
         // Open `lhs`'s existential to its concrete type, then compare against
         // `rhs` cast to that same type. This is exactly the old stored `isEqual`
         // closure — `(rhs as? typeof(lhs)) == lhs` — but without allocating a
@@ -301,7 +303,7 @@ package protocol _ValueMemoWrapping {
 /// ``AnyEquatableBox``, whose payload is an existential, and a same-type
 /// requirement cannot be called through one. The `Any` is narrowed by a cast in
 /// each conformance, and a dynamic-type mismatch answers `false` — the same
-/// shape, and the same conservatism, as ``AnyEquatableBox/==(_:_:)``.
+/// shape, and the same conservatism, as ``AnyEquatableBox``'s equality.
 package protocol PrefixExtending {
     /// Whether `previous` is a prefix of this value.
     func extends(_ previous: Any) -> Bool

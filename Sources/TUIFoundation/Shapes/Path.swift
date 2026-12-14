@@ -94,8 +94,10 @@ public struct Path: Equatable, Sendable {
         elements.forEach(body)
     }
 
+    // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
     /// Two paths are equal when they are made of the same elements.
-    public static func == (lhs: Self, rhs: Self) -> Bool {
+    @_implements(Equatable, ==(_:_:))
+    public static func _isEqual(_ lhs: Self, _ rhs: Self) -> Bool {
         lhs.elements == rhs.elements
     }
 }

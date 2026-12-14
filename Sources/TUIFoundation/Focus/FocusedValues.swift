@@ -98,7 +98,9 @@ public struct FocusedValues: Equatable {
         entries.merge(other.entries) { _, new in new }
     }
 
-    public static func == (lhs: Self, rhs: Self) -> Bool {
+    // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
+    @_implements(Equatable, ==(_:_:))
+    public static func _isEqual(_ lhs: Self, _ rhs: Self) -> Bool {
         guard lhs.entries.count == rhs.entries.count else { return false }
         for (key, left) in lhs.entries {
             guard let right = rhs.entries[key], Self.sameValue(left, right) else { return false }

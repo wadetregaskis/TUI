@@ -82,7 +82,9 @@ public enum ColorDepth: Int, Sendable, Comparable, AtomicRepresentable {
     /// 24-bit true color / 16.7 million colors (SGR 38;2;r;g;b).
     case truecolor = 3
 
-    public static func < (lhs: Self, rhs: Self) -> Bool {
+    // Not `<`: an explicit `<` is one more overload in every `a < b` an importer type-checks (Q-API-1, 2026-12-13).
+    @_implements(Comparable, <(_:_:))
+    public static func _isLess(_ lhs: Self, _ rhs: Self) -> Bool {
         lhs.rawValue < rhs.rawValue
     }
 }

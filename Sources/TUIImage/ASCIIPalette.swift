@@ -182,7 +182,9 @@ public struct ASCIIPalette: Sendable, Equatable {
     /// See ``ASCIIPaletteMapping/toneRamp``.
     public func asToneRamp() -> Self { Self(colors, mapping: .toneRamp, adaptive: adaptive) }
 
-    public static func == (lhs: Self, rhs: Self) -> Bool {
+    // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
+    @_implements(Equatable, ==(_:_:))
+    public static func _isEqual(_ lhs: Self, _ rhs: Self) -> Bool {
         guard lhs.colors == rhs.colors, lhs.mapping == rhs.mapping else { return false }
         return lhs.adaptive == rhs.adaptive
     }

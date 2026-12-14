@@ -253,6 +253,12 @@ identifier_name:
     - _erased
     # `TransactionKey`'s comparison of two values, SwiftUI's own witness name.
     - _valuesEqual
+    # A hand-written public equality or ordering, `@_implements(Equatable,
+    # ==(_:_:))` or `@_implements(Comparable, <(_:_:))`: the witness of the
+    # protocol's operator without being one more overload of it for every
+    # `a == b` or `a < b` an app type-checks (Q-API-1, 2026-12-13).
+    - _isEqual
+    - _isLess
     # A `VisualEffect` applied to the buffer its view drew, and the same
     # effect with its offsets held at their end under reduce motion.
     - _applied

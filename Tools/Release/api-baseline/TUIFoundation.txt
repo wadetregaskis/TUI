@@ -69,8 +69,8 @@ Angle | conforms to Swift.Equatable
 Angle | conforms to Swift.Hashable
 Angle | conforms to Swift.Sendable
 Angle | struct Angle
-Angle.<(_:_:) | static func < (lhs: Angle, rhs: Angle) -> Bool
 Angle.AnimatableData | typealias AnimatableData = Double
+Angle._isLess(_:_:) | static func _isLess(_ lhs: Angle, _ rhs: Angle) -> Bool
 Angle.animatableData | var animatableData: Angle.AnimatableData { get set }
 Angle.degrees | var degrees: Double { get set }
 Angle.degrees(_:) | static func degrees(_ degrees: Double) -> Angle
@@ -745,7 +745,6 @@ ControlSize | conforms to Swift.Equatable
 ControlSize | conforms to Swift.Hashable
 ControlSize | conforms to Swift.Sendable
 ControlSize | enum ControlSize
-ControlSize.<(_:_:) | static func < (lhs: ControlSize, rhs: ControlSize) -> Bool
 ControlSize.extraLarge | case extraLarge
 ControlSize.large | case large
 ControlSize.mini | case mini
@@ -887,7 +886,7 @@ DisclosureGroupStyleConfiguration.label | let label: DisclosureGroupStyleConfigu
 DismissAction | conforms to Swift.Equatable
 DismissAction | conforms to Swift.Sendable
 DismissAction | struct DismissAction
-DismissAction.==(_:_:) | static func == (lhs: DismissAction, rhs: DismissAction) -> Bool
+DismissAction._isEqual(_:_:) | static func _isEqual(_ lhs: DismissAction, _ rhs: DismissAction) -> Bool
 DismissAction.callAsFunction() | @MainActor func callAsFunction()
 DismissAction.init() | init()
 DismissAction.init(_:) | init(_ action: @escaping @MainActor () -> Void)
@@ -899,7 +898,7 @@ DismissBehavior.interactive | static let interactive: DismissBehavior
 DismissWindowAction | conforms to Swift.Equatable
 DismissWindowAction | conforms to Swift.Sendable
 DismissWindowAction | struct DismissWindowAction
-DismissWindowAction.==(_:_:) | static func == (lhs: DismissWindowAction, rhs: DismissWindowAction) -> Bool
+DismissWindowAction._isEqual(_:_:) | static func _isEqual(_ lhs: DismissWindowAction, _ rhs: DismissWindowAction) -> Bool
 DismissWindowAction.callAsFunction() | @MainActor func callAsFunction()
 DismissWindowAction.callAsFunction(id:) | @MainActor func callAsFunction(id: String)
 DismissWindowAction.callAsFunction(id:value:) | @MainActor func callAsFunction<D>(id: String, value: D) where D : Decodable, D : Encodable, D : Hashable
@@ -1101,7 +1100,6 @@ DynamicTypeSize | conforms to Swift.Equatable
 DynamicTypeSize | conforms to Swift.Hashable
 DynamicTypeSize | conforms to Swift.Sendable
 DynamicTypeSize | enum DynamicTypeSize
-DynamicTypeSize.<(_:_:) | static func < (lhs: DynamicTypeSize, rhs: DynamicTypeSize) -> Bool
 DynamicTypeSize.accessibility1 | case accessibility1
 DynamicTypeSize.accessibility2 | case accessibility2
 DynamicTypeSize.accessibility3 | case accessibility3
@@ -1557,7 +1555,7 @@ FocusedValueKey | protocol FocusedValueKey
 FocusedValueKey.Value | associatedtype Value
 FocusedValues | conforms to Swift.Equatable
 FocusedValues | struct FocusedValues
-FocusedValues.==(_:_:) | static func == (lhs: FocusedValues, rhs: FocusedValues) -> Bool
+FocusedValues._isEqual(_:_:) | static func _isEqual(_ lhs: FocusedValues, _ rhs: FocusedValues) -> Bool
 FocusedValues.subscript(_:) | subscript<Key>(key: Key.Type) -> Key.Value? where Key : FocusedValueKey { get set }
 Font | conforms to Swift.Equatable
 Font | conforms to Swift.Hashable
@@ -2133,7 +2131,7 @@ HierarchicalShapeStyleModifier.paint(in:) | func paint(in environment: Environme
 HorizontalAlignment | conforms to Swift.Equatable
 HorizontalAlignment | conforms to Swift.Sendable
 HorizontalAlignment | struct HorizontalAlignment
-HorizontalAlignment.==(_:_:) | static func == (lhs: HorizontalAlignment, rhs: HorizontalAlignment) -> Bool
+HorizontalAlignment._isEqual(_:_:) | static func _isEqual(_ lhs: HorizontalAlignment, _ rhs: HorizontalAlignment) -> Bool
 HorizontalAlignment.center | static let center: HorizontalAlignment
 HorizontalAlignment.combineExplicit(_:) | func combineExplicit<S>(_ values: S) -> Double? where S : Sequence, S.Element == Double?
 HorizontalAlignment.init(_:) | init(_ id: any AlignmentID.Type)
@@ -2261,7 +2259,7 @@ ImagePaint.sourceRect | var sourceRect: CGRect
 ImagePaintSource | conforms to Swift.Equatable
 ImagePaintSource | conforms to Swift.Sendable
 ImagePaintSource | struct ImagePaintSource
-ImagePaintSource.==(_:_:) | static func == (lhs: ImagePaintSource, rhs: ImagePaintSource) -> Bool
+ImagePaintSource._isEqual(_:_:) | static func _isEqual(_ lhs: ImagePaintSource, _ rhs: ImagePaintSource) -> Bool
 IndicatorAnimationSpeed | conforms to Swift.Equatable
 IndicatorAnimationSpeed | conforms to Swift.ExpressibleByFloatLiteral
 IndicatorAnimationSpeed | conforms to Swift.ExpressibleByIntegerLiteral
@@ -2349,9 +2347,9 @@ KeyEquivalent | conforms to Swift.ExpressibleByUnicodeScalarLiteral
 KeyEquivalent | conforms to Swift.Hashable
 KeyEquivalent | conforms to Swift.Sendable
 KeyEquivalent | struct KeyEquivalent
-KeyEquivalent.<(_:_:) | static func < (lhs: KeyEquivalent, rhs: KeyEquivalent) -> Bool
 KeyEquivalent.ExtendedGraphemeClusterLiteralType | typealias ExtendedGraphemeClusterLiteralType = Character
 KeyEquivalent.UnicodeScalarLiteralType | typealias UnicodeScalarLiteralType = Character
+KeyEquivalent._isLess(_:_:) | static func _isLess(_ lhs: KeyEquivalent, _ rhs: KeyEquivalent) -> Bool
 KeyEquivalent.character | var character: Character
 KeyEquivalent.delete | static let delete: KeyEquivalent
 KeyEquivalent.deleteForward | static let deleteForward: KeyEquivalent
@@ -2425,7 +2423,6 @@ KeyboardShortcut | conforms to Swift.Equatable
 KeyboardShortcut | conforms to Swift.Hashable
 KeyboardShortcut | conforms to Swift.Sendable
 KeyboardShortcut | struct KeyboardShortcut
-KeyboardShortcut.<(_:_:) | static func < (lhs: KeyboardShortcut, rhs: KeyboardShortcut) -> Bool
 KeyboardShortcut.Localization | conforms to Swift.Equatable
 KeyboardShortcut.Localization | conforms to Swift.Hashable
 KeyboardShortcut.Localization | conforms to Swift.Sendable
@@ -2433,6 +2430,7 @@ KeyboardShortcut.Localization | struct Localization
 KeyboardShortcut.Localization.automatic | static let automatic: KeyboardShortcut.Localization
 KeyboardShortcut.Localization.custom | static let custom: KeyboardShortcut.Localization
 KeyboardShortcut.Localization.withoutMirroring | static let withoutMirroring: KeyboardShortcut.Localization
+KeyboardShortcut._isLess(_:_:) | static func _isLess(_ lhs: KeyboardShortcut, _ rhs: KeyboardShortcut) -> Bool
 KeyboardShortcut.cancelAction | static let cancelAction: KeyboardShortcut
 KeyboardShortcut.defaultAction | static let defaultAction: KeyboardShortcut
 KeyboardShortcut.displayString | var displayString: String { get }
@@ -2499,7 +2497,7 @@ LayoutProperties.stackOrientation | var stackOrientation: Axis?
 LayoutSubview | conforms to Swift.Equatable
 LayoutSubview | conforms to Swift.Sendable
 LayoutSubview | struct LayoutSubview
-LayoutSubview.==(_:_:) | static func == (lhs: LayoutSubview, rhs: LayoutSubview) -> Bool
+LayoutSubview._isEqual(_:_:) | static func _isEqual(_ lhs: LayoutSubview, _ rhs: LayoutSubview) -> Bool
 LayoutSubview.containerValues | var containerValues: ContainerValues { get }
 LayoutSubview.dimensions(in:) | func dimensions(in proposal: ProposedViewSize) -> ViewDimensions
 LayoutSubview.place(at:anchor:proposal:) | func place(at position: CellPoint, anchor: UnitPoint = .topLeading, proposal: ProposedViewSize)
@@ -2515,10 +2513,10 @@ LayoutSubviews | conforms to Swift.RandomAccessCollection
 LayoutSubviews | conforms to Swift.Sendable
 LayoutSubviews | conforms to Swift.Sequence
 LayoutSubviews | struct LayoutSubviews
-LayoutSubviews.==(_:_:) | static func == (lhs: LayoutSubviews, rhs: LayoutSubviews) -> Bool
 LayoutSubviews.Element | typealias Element = LayoutSubview
 LayoutSubviews.Index | typealias Index = Int
 LayoutSubviews.Indices | typealias Indices = Range<Int>
+LayoutSubviews._isEqual(_:_:) | static func _isEqual(_ lhs: LayoutSubviews, _ rhs: LayoutSubviews) -> Bool
 LayoutSubviews.endIndex | var endIndex: Int { get }
 LayoutSubviews.layoutDirection | var layoutDirection: LayoutDirection { get }
 LayoutSubviews.startIndex | var startIndex: Int { get }
@@ -2926,7 +2924,7 @@ OnSubmitModifier.wrappedContentContext(_:) | @MainActor func wrappedContentConte
 OpenSettingsAction | conforms to Swift.Equatable
 OpenSettingsAction | conforms to Swift.Sendable
 OpenSettingsAction | struct OpenSettingsAction
-OpenSettingsAction.==(_:_:) | static func == (lhs: OpenSettingsAction, rhs: OpenSettingsAction) -> Bool
+OpenSettingsAction._isEqual(_:_:) | static func _isEqual(_ lhs: OpenSettingsAction, _ rhs: OpenSettingsAction) -> Bool
 OpenSettingsAction.callAsFunction() | @MainActor func callAsFunction()
 OpenURLAction | conforms to Swift.Sendable
 OpenURLAction | struct OpenURLAction
@@ -2946,12 +2944,12 @@ OpenURLAction.init(handler:) | init(handler: @escaping (URL) -> Void)
 OpenWindowAction | conforms to Swift.Equatable
 OpenWindowAction | conforms to Swift.Sendable
 OpenWindowAction | struct OpenWindowAction
-OpenWindowAction.==(_:_:) | static func == (lhs: OpenWindowAction, rhs: OpenWindowAction) -> Bool
 OpenWindowAction.SharingBehavior | conforms to Swift.Equatable
 OpenWindowAction.SharingBehavior | conforms to Swift.Sendable
 OpenWindowAction.SharingBehavior | struct SharingBehavior
 OpenWindowAction.SharingBehavior.requested | static let requested: OpenWindowAction.SharingBehavior
 OpenWindowAction.SharingBehavior.required | static let required: OpenWindowAction.SharingBehavior
+OpenWindowAction._isEqual(_:_:) | static func _isEqual(_ lhs: OpenWindowAction, _ rhs: OpenWindowAction) -> Bool
 OpenWindowAction.callAsFunction(id:) | @MainActor func callAsFunction(id: String)
 OpenWindowAction.callAsFunction(id:sharingBehavior:) | @MainActor func callAsFunction(id: String, sharingBehavior: OpenWindowAction.SharingBehavior) async throws
 OpenWindowAction.callAsFunction(id:value:) | @MainActor func callAsFunction<D>(id: String, value: D) where D : Decodable, D : Encodable, D : Hashable
@@ -3012,7 +3010,6 @@ Path | conforms to Swift.LosslessStringConvertible
 Path | conforms to Swift.Sendable
 Path | conforms to View
 Path | struct Path
-Path.==(_:_:) | static func == (lhs: Path, rhs: Path) -> Bool
 Path.AnimatableData | typealias AnimatableData = EmptyAnimatableData
 Path.Element | conforms to Swift.Equatable
 Path.Element | conforms to Swift.Sendable
@@ -3022,6 +3019,7 @@ Path.Element.curve(to:control1:control2:) | case curve(to: CGPoint, control1: CG
 Path.Element.line(to:) | case line(to: CGPoint)
 Path.Element.move(to:) | case move(to: CGPoint)
 Path.Element.quadCurve(to:control:) | case quadCurve(to: CGPoint, control: CGPoint)
+Path._isEqual(_:_:) | static func _isEqual(_ lhs: Path, _ rhs: Path) -> Bool
 Path.addArc(center:radius:startAngle:endAngle:clockwise:transform:) | mutating func addArc(center: CGPoint, radius: CGFloat, startAngle: Angle, endAngle: Angle, clockwise: Bool, transform: CGAffineTransform = .identity)
 Path.addArc(tangent1End:tangent2End:radius:transform:) | mutating func addArc(tangent1End: CGPoint, tangent2End: CGPoint, radius: CGFloat, transform: CGAffineTransform = .identity)
 Path.addCurve(to:control1:control2:) | mutating func addCurve(to end: CGPoint, control1: CGPoint, control2: CGPoint)
@@ -3122,7 +3120,7 @@ PointingHandCursorScope.links | case links
 PopoverAttachmentAnchor | conforms to Swift.Equatable
 PopoverAttachmentAnchor | conforms to Swift.Sendable
 PopoverAttachmentAnchor | enum PopoverAttachmentAnchor
-PopoverAttachmentAnchor.==(_:_:) | static func == (lhs: PopoverAttachmentAnchor, rhs: PopoverAttachmentAnchor) -> Bool
+PopoverAttachmentAnchor._isEqual(_:_:) | static func _isEqual(_ lhs: PopoverAttachmentAnchor, _ rhs: PopoverAttachmentAnchor) -> Bool
 PopoverAttachmentAnchor.point(_:) | case point(UnitPoint)
 PopoverAttachmentAnchor.rect(_:) | case rect(Anchor<CellRect>.Source)
 PositionView._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get } [extension where Content : View]
@@ -3248,13 +3246,13 @@ RedactionReasons.rawValue | let rawValue: Int
 RefreshAction | conforms to Swift.Equatable
 RefreshAction | conforms to Swift.Sendable
 RefreshAction | struct RefreshAction
-RefreshAction.==(_:_:) | static func == (lhs: RefreshAction, rhs: RefreshAction) -> Bool
+RefreshAction._isEqual(_:_:) | static func _isEqual(_ lhs: RefreshAction, _ rhs: RefreshAction) -> Bool
 RefreshAction.callAsFunction() | func callAsFunction() async
 RefreshAction.isRunning | var isRunning: Bool { get }
 RefreshIndicator | conforms to Swift.Equatable
 RefreshIndicator | conforms to Swift.Sendable
 RefreshIndicator | struct RefreshIndicator
-RefreshIndicator.==(_:_:) | static func == (lhs: RefreshIndicator, rhs: RefreshIndicator) -> Bool
+RefreshIndicator._isEqual(_:_:) | static func _isEqual(_ lhs: RefreshIndicator, _ rhs: RefreshIndicator) -> Bool
 RefreshIndicator.color | var color: Color?
 RefreshIndicator.init(style:color:) | init(style: SpinnerStyle = .dots, color: Color? = nil)
 RefreshIndicator.style | var style: SpinnerStyle
@@ -3600,8 +3598,8 @@ ScrollTargetBehaviorPropertiesContext.environment | let environment: Environment
 ScrollView | conforms to Swift.Equatable [where Content : Equatable, Content : View]
 ScrollView | conforms to View
 ScrollView | nonisolated struct ScrollView<Content> where Content : View
-ScrollView.==(_:_:) | static func == (lhs: ScrollView<Content>, rhs: ScrollView<Content>) -> Bool [extension where Content : Equatable, Content : View]
 ScrollView._fillsItsOffer | @MainActor static var _fillsItsOffer: Bool { get } [extension where Content : View]
+ScrollView._isEqual(_:_:) | static func _isEqual(_ lhs: ScrollView<Content>, _ rhs: ScrollView<Content>) -> Bool [extension where Content : Equatable, Content : View]
 ScrollView.axes | var axes: Axis.Set
 ScrollView.body | @MainActor var body: some View { get }
 ScrollView.content | var content: Content
@@ -4091,7 +4089,7 @@ StatusBarItemOrder | conforms to Swift.Comparable
 StatusBarItemOrder | conforms to Swift.Equatable
 StatusBarItemOrder | conforms to Swift.Sendable
 StatusBarItemOrder | struct StatusBarItemOrder
-StatusBarItemOrder.<(_:_:) | static func < (lhs: StatusBarItemOrder, rhs: StatusBarItemOrder) -> Bool
+StatusBarItemOrder._isLess(_:_:) | static func _isLess(_ lhs: StatusBarItemOrder, _ rhs: StatusBarItemOrder) -> Bool
 StatusBarItemOrder.appearance | static let appearance: StatusBarItemOrder
 StatusBarItemOrder.default | static let `default`: StatusBarItemOrder
 StatusBarItemOrder.early | static let early: StatusBarItemOrder
@@ -4431,8 +4429,8 @@ Text.Layout.CharacterIndex | conforms to Swift.Equatable
 Text.Layout.CharacterIndex | conforms to Swift.Hashable
 Text.Layout.CharacterIndex | conforms to Swift.Sendable
 Text.Layout.CharacterIndex | conforms to Swift.Strideable
-Text.Layout.CharacterIndex.<(_:_:) | static func < (lhs: Text.Layout.CharacterIndex, rhs: Text.Layout.CharacterIndex) -> Bool
 Text.Layout.CharacterIndex.Stride | typealias Stride = Int
+Text.Layout.CharacterIndex._isLess(_:_:) | static func _isLess(_ lhs: Text.Layout.CharacterIndex, _ rhs: Text.Layout.CharacterIndex) -> Bool
 Text.Layout.CharacterIndex.advanced(by:) | func advanced(by n: Int) -> Text.Layout.CharacterIndex
 Text.Layout.CharacterIndex.distance(to:) | func distance(to other: Text.Layout.CharacterIndex) -> Int
 Text.Layout.DrawingOptions | @frozen struct DrawingOptions
@@ -4992,7 +4990,7 @@ VStackLayout.spacing | var spacing: Int?
 VerticalAlignment | conforms to Swift.Equatable
 VerticalAlignment | conforms to Swift.Sendable
 VerticalAlignment | struct VerticalAlignment
-VerticalAlignment.==(_:_:) | static func == (lhs: VerticalAlignment, rhs: VerticalAlignment) -> Bool
+VerticalAlignment._isEqual(_:_:) | static func _isEqual(_ lhs: VerticalAlignment, _ rhs: VerticalAlignment) -> Bool
 VerticalAlignment.bottom | static let bottom: VerticalAlignment
 VerticalAlignment.center | static let center: VerticalAlignment
 VerticalAlignment.combineExplicit(_:) | func combineExplicit<S>(_ values: S) -> Double? where S : Sequence, S.Element == Double?

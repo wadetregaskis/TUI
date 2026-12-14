@@ -62,6 +62,8 @@ public enum UserInterfaceSizeClass: Hashable, Sendable {
     case regular
 }
 
+// `Comparable` synthesized, the cases in declaration order: an explicit `<` is one more overload in every
+// `a < b` an importer type-checks, and a synthesized one is none (Q-API-1, 2026-12-13).
 /// A Dynamic Type size, the text size a user has asked for, smallest first.
 public enum DynamicTypeSize: Hashable, Comparable, CaseIterable, Sendable {
     /// An extra small size.
@@ -94,13 +96,9 @@ public enum DynamicTypeSize: Hashable, Comparable, CaseIterable, Sendable {
         self >= .accessibility1
     }
 
-    /// The size's position from the smallest, for ordering.
+    /// The size's position from the smallest, for measuring how far apart two are.
     private var ordinal: Int {
         Self.allCases.firstIndex(of: self) ?? 0
-    }
-
-    public static func < (lhs: Self, rhs: Self) -> Bool {
-        lhs.ordinal < rhs.ordinal
     }
 
     /// The size in `range` closest to this one: this size if the range holds

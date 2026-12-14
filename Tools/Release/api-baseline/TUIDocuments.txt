@@ -22,14 +22,14 @@ FileDocumentConfiguration.isEditable | var isEditable: Bool
 NewDocumentAction | conforms to Swift.Equatable
 NewDocumentAction | conforms to Swift.Sendable
 NewDocumentAction | struct NewDocumentAction
-NewDocumentAction.==(_:_:) | static func == (lhs: NewDocumentAction, rhs: NewDocumentAction) -> Bool
+NewDocumentAction._isEqual(_:_:) | static func _isEqual(_ lhs: NewDocumentAction, _ rhs: NewDocumentAction) -> Bool
 NewDocumentAction.callAsFunction(_:) | @MainActor @preconcurrency func callAsFunction<D>(_ newDocument: @autoclosure @escaping () -> D) where D : FileDocument
 NewDocumentAction.callAsFunction(_:) | @MainActor @preconcurrency func callAsFunction<D>(_ newDocument: @escaping () -> D) where D : ReferenceFileDocument
 NewDocumentAction.callAsFunction(contentType:) | @MainActor @preconcurrency func callAsFunction(contentType: UTType)
 OpenDocumentAction | conforms to Swift.Equatable
 OpenDocumentAction | conforms to Swift.Sendable
 OpenDocumentAction | struct OpenDocumentAction
-OpenDocumentAction.==(_:_:) | static func == (lhs: OpenDocumentAction, rhs: OpenDocumentAction) -> Bool
+OpenDocumentAction._isEqual(_:_:) | static func _isEqual(_ lhs: OpenDocumentAction, _ rhs: OpenDocumentAction) -> Bool
 OpenDocumentAction.callAsFunction(at:) | @MainActor func callAsFunction(at url: URL) async throws
 ReferenceFileDocumentConfiguration | @MainActor @preconcurrency struct ReferenceFileDocumentConfiguration<Document> where Document : ReferenceFileDocument
 ReferenceFileDocumentConfiguration | conforms to Swift.Sendable

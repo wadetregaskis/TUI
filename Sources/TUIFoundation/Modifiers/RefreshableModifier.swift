@@ -157,11 +157,13 @@ public struct RefreshAction: Equatable, Sendable {
         state.finish()
     }
 
+    // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
     /// Two handles to the same `.refreshable` are equal. The run state carries
     /// that identity — it is the part that persists across frames — and the
     /// action, refreshed by every render, so either handle runs the closure
     /// the latest render gave.
-    public static func == (lhs: Self, rhs: Self) -> Bool {
+    @_implements(Equatable, ==(_:_:))
+    public static func _isEqual(_ lhs: Self, _ rhs: Self) -> Bool {
         lhs.state === rhs.state
     }
 }

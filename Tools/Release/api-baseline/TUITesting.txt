@@ -54,7 +54,7 @@ TestClock.Instant | conforms to Swift.Hashable
 TestClock.Instant | conforms to Swift.InstantProtocol
 TestClock.Instant | conforms to Swift.Sendable
 TestClock.Instant | struct Instant
-TestClock.Instant.<(_:_:) | static func < (lhs: TestClock.Instant, rhs: TestClock.Instant) -> Bool
+TestClock.Instant._isLess(_:_:) | static func _isLess(_ lhs: TestClock.Instant, _ rhs: TestClock.Instant) -> Bool
 TestClock.Instant.advanced(by:) | func advanced(by duration: Duration) -> TestClock.Instant
 TestClock.Instant.duration(to:) | func duration(to other: TestClock.Instant) -> Duration
 TestClock.advance(by:) | func advance(by duration: Duration)
@@ -67,7 +67,6 @@ TestScreen | conforms to Swift.CustomStringConvertible
 TestScreen | conforms to Swift.Equatable
 TestScreen | conforms to Swift.Sendable
 TestScreen | struct TestScreen
-TestScreen.==(_:_:) | static func == (lhs: TestScreen, rhs: TestScreen) -> Bool
 TestScreen.CellStyle | conforms to Swift.Equatable
 TestScreen.CellStyle | conforms to Swift.Sendable
 TestScreen.CellStyle | struct CellStyle
@@ -85,6 +84,7 @@ TestScreen.CellStyle.isItalic | var isItalic: Bool
 TestScreen.CellStyle.isReversed | var isReversed: Bool
 TestScreen.CellStyle.isStruckThrough | var isStruckThrough: Bool
 TestScreen.CellStyle.underline | var underline: Int?
+TestScreen._isEqual(_:_:) | static func _isEqual(_ lhs: TestScreen, _ rhs: TestScreen) -> Bool
 TestScreen.compareToSnapshot(_:filePath:) | func compareToSnapshot(_ name: String, filePath: String = #filePath) throws
 TestScreen.contains(_:) | func contains(_ text: String) -> Bool
 TestScreen.description | var description: String { get }

@@ -60,8 +60,10 @@ public struct StatusBarItemOrder: Comparable, Sendable {
         self.value = value
     }
 
+    // Not `<`: an explicit `<` is one more overload in every `a < b` an importer type-checks (Q-API-1, 2026-12-13).
     /// Compares two orders by their numeric value.
-    public static func < (lhs: Self, rhs: Self) -> Bool {
+    @_implements(Comparable, <(_:_:))
+    public static func _isLess(_ lhs: Self, _ rhs: Self) -> Bool {
         lhs.value < rhs.value
     }
 

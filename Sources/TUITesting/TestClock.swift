@@ -45,7 +45,9 @@ public final class TestClock: Clock {
 
         public func advanced(by duration: Duration) -> Self { Self(offset: offset + duration) }
         public func duration(to other: Self) -> Duration { other.offset - offset }
-        public static func < (lhs: Self, rhs: Self) -> Bool { lhs.offset < rhs.offset }
+        // Not `<`: an explicit `<` is one more overload in every `a < b` an importer type-checks (Q-API-1, 2026-12-13).
+        @_implements(Comparable, <(_:_:))
+        public static func _isLess(_ lhs: Self, _ rhs: Self) -> Bool { lhs.offset < rhs.offset }
     }
 
     /// A task asleep on the clock.

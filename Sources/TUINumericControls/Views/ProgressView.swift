@@ -329,17 +329,12 @@ extension ProgressView {
 
 // MARK: - Equatable Conformance
 
-extension ProgressView: Equatable where Label: Equatable, CurrentValueLabel: Equatable {
-    public static func == (lhs: ProgressView<Label, CurrentValueLabel>, rhs: ProgressView<Label, CurrentValueLabel>) -> Bool {
-        // Every stored property: two timers over different intervals draw
-        // different bars, and a memo keyed on this answer serves one for the
-        // other if the interval is left out.
-        guard lhs.fraction == rhs.fraction, lhs.flags == rhs.flags, lhs.timerStart == rhs.timerStart,
-            lhs.timerEnd == rhs.timerEnd, lhs.style == rhs.style, lhs.label == rhs.label
-        else { return false }
-        return lhs.currentValueLabel == rhs.currentValueLabel
-    }
-}
+// Synthesized, so every stored property: two timers over different intervals
+// draw different bars, and a memo keyed on this answer would serve one for the
+// other if the interval were left out. Not written out: an explicit `==` is
+// one more overload in every `a == b` an importer type-checks, and a
+// synthesized one is none (Q-API-1, 2026-12-13).
+extension ProgressView: Equatable where Label: Equatable, CurrentValueLabel: Equatable {}
 
 // MARK: - Normalization Helper
 

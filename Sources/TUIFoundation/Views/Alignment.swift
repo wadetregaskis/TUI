@@ -129,7 +129,9 @@ public struct HorizontalAlignment: Equatable, Sendable {
         self.key = AlignmentKey(id)
     }
 
-    public static func == (lhs: Self, rhs: Self) -> Bool { lhs.key == rhs.key }
+    // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
+    @_implements(Equatable, ==(_:_:))
+    public static func _isEqual(_ lhs: Self, _ rhs: Self) -> Bool { lhs.key == rhs.key }
 }
 
 private enum LeadingID: AlignmentID {
@@ -179,7 +181,9 @@ public struct VerticalAlignment: Equatable, Sendable {
         self.key = AlignmentKey(id)
     }
 
-    public static func == (lhs: Self, rhs: Self) -> Bool { lhs.key == rhs.key }
+    // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
+    @_implements(Equatable, ==(_:_:))
+    public static func _isEqual(_ lhs: Self, _ rhs: Self) -> Bool { lhs.key == rhs.key }
 }
 
 private enum TopID: AlignmentID {

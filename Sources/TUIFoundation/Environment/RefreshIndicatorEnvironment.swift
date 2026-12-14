@@ -38,7 +38,9 @@ public struct RefreshIndicator: Sendable, Equatable {
         self.color = color
     }
 
-    public static func == (lhs: Self, rhs: Self) -> Bool {
+    // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
+    @_implements(Equatable, ==(_:_:))
+    public static func _isEqual(_ lhs: Self, _ rhs: Self) -> Bool {
         // `SpinnerStyle` carries a custom-frames case, so compare what is drawn
         // rather than requiring the enum itself to be Equatable. The interval as
         // well as the frames: `.custom` with `.line`'s frames still steps at

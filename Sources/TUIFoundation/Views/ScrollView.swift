@@ -260,7 +260,9 @@ nonisolated public struct ScrollView<Content: View>: View {
 // MARK: - Equatable
 
 extension ScrollView: Equatable where Content: Equatable {
-    public static func == (lhs: ScrollView<Content>, rhs: ScrollView<Content>) -> Bool {
+    // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
+    @_implements(Equatable, ==(_:_:))
+    public static func _isEqual(_ lhs: ScrollView<Content>, _ rhs: ScrollView<Content>) -> Bool {
         guard lhs.axes == rhs.axes,
             lhs.content == rhs.content,
             lhs.explicitFocusID == rhs.explicitFocusID,

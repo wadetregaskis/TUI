@@ -31,7 +31,9 @@ package enum OverlayLevel: Int, Sendable, Comparable, CaseIterable {
     /// A transient notification or toast.
     case notification
 
-    public static func < (lhs: Self, rhs: Self) -> Bool {
+    // Not `<`: an explicit `<` is one more overload in every `a < b` an importer type-checks (Q-API-1, 2026-12-13).
+    @_implements(Comparable, <(_:_:))
+    public static func _isLess(_ lhs: Self, _ rhs: Self) -> Bool {
         lhs.rawValue < rhs.rawValue
     }
 }

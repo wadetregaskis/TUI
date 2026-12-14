@@ -58,22 +58,10 @@ public enum ControlSize: CaseIterable, Sendable, Hashable {
     case extraLarge
 }
 
-extension ControlSize: Comparable {
-    public static func < (lhs: Self, rhs: Self) -> Bool {
-        lhs.rank < rhs.rank
-    }
-
-    /// The size's place in `allCases`, smallest first.
-    private var rank: Int {
-        switch self {
-        case .mini: 0
-        case .small: 1
-        case .regular: 2
-        case .large: 3
-        case .extraLarge: 4
-        }
-    }
-}
+// Synthesized: the cases in declaration order, smallest first. Not written
+// out: an explicit `<` is one more overload in every `a < b` an importer
+// type-checks, and a synthesized one is none (Q-API-1, 2026-12-13).
+extension ControlSize: Comparable {}
 
 private struct ControlSizeKey: EnvironmentKey {
     static let defaultValue = ControlSize.regular

@@ -34,7 +34,7 @@ AnimatableValues.+(_:_:) | static func + (lhs: AnimatableValues<repeat each Valu
 AnimatableValues.+=(_:_:) | static func += (lhs: inout AnimatableValues<repeat each Value>, rhs: AnimatableValues<repeat each Value>)
 AnimatableValues.-(_:_:) | static func - (lhs: AnimatableValues<repeat each Value>, rhs: AnimatableValues<repeat each Value>) -> AnimatableValues<repeat each Value>
 AnimatableValues.-=(_:_:) | static func -= (lhs: inout AnimatableValues<repeat each Value>, rhs: AnimatableValues<repeat each Value>)
-AnimatableValues.==(_:_:) | static func == (lhs: AnimatableValues<repeat each Value>, rhs: AnimatableValues<repeat each Value>) -> Bool
+AnimatableValues._isEqual(_:_:) | static func _isEqual(_ lhs: AnimatableValues<repeat each Value>, _ rhs: AnimatableValues<repeat each Value>) -> Bool
 AnimatableValues.init(_:) | init(_ value: repeat each Value)
 AnimatableValues.magnitudeSquared | var magnitudeSquared: Double { get }
 AnimatableValues.scale(by:) | mutating func scale(by rhs: Double)
@@ -265,7 +265,7 @@ Float.scale(by:) | mutating func scale(by rhs: Double)
 FrameBuffer | conforms to Swift.Equatable
 FrameBuffer | conforms to Swift.Sendable
 FrameBuffer | struct FrameBuffer
-FrameBuffer.==(_:_:) | static func == (lhs: FrameBuffer, rhs: FrameBuffer) -> Bool
+FrameBuffer._isEqual(_:_:) | static func _isEqual(_ lhs: FrameBuffer, _ rhs: FrameBuffer) -> Bool
 FrameBuffer.animatedCells | var animatedCells: [AnimatedCellRun]
 FrameBuffer.appendHorizontally(_:spacing:) | mutating func appendHorizontally(_ other: FrameBuffer, spacing: Int = 0)
 FrameBuffer.appendVertically(_:spacing:) | mutating func appendVertically(_ other: FrameBuffer, spacing: Int = 0)
@@ -549,7 +549,7 @@ OverlayLayer.offsetY | var offsetY: Int
 OverlayLayer.placed(maxWidth:maxHeight:) | func placed(maxWidth: Int, maxHeight: Int) -> (content: FrameBuffer, x: Int, y: Int)
 OverlayLayer.shifted(byX:y:) | func shifted(byX dx: Int, y dy: Int) -> OverlayLayer
 OverlayLayer.zIndex | var zIndex: Double
-OverlayLevel.<(_:_:) | static func < (lhs: OverlayLevel, rhs: OverlayLevel) -> Bool
+OverlayLevel._isLess(_:_:) | static func _isLess(_ lhs: OverlayLevel, _ rhs: OverlayLevel) -> Bool
 PreferenceKey | protocol PreferenceKey
 PreferenceKey.Value | associatedtype Value
 PreferenceKey.defaultValue | static var defaultValue: Self.Value { get }
@@ -807,7 +807,7 @@ Transaction | conforms to Swift.Equatable
 Transaction | conforms to Swift.Sendable
 Transaction | struct Transaction
 Transaction.$ambient | static let $ambient: TaskLocal<Transaction?>
-Transaction.==(_:_:) | static func == (lhs: Transaction, rhs: Transaction) -> Bool
+Transaction._isEqual(_:_:) | static func _isEqual(_ lhs: Transaction, _ rhs: Transaction) -> Bool
 Transaction.addAnimationCompletion(criteria:_:) | mutating func addAnimationCompletion(criteria: AnimationCompletionCriteria = .logicallyComplete, _ completion: @escaping @MainActor () -> Void)
 Transaction.ambient | static var ambient: Transaction? { get }
 Transaction.animation | var animation: Animation?
@@ -851,7 +851,7 @@ VectorArithmetic.scaled(by:) | func scaled(by rhs: Double) -> Self
 ViewSize | conforms to Swift.Equatable
 ViewSize | conforms to Swift.Sendable
 ViewSize | struct ViewSize
-ViewSize.==(_:_:) | static func == (lhs: ViewSize, rhs: ViewSize) -> Bool
+ViewSize._isEqual(_:_:) | static func _isEqual(_ lhs: ViewSize, _ rhs: ViewSize) -> Bool
 ViewSize.fixed(_:_:) | static func fixed(_ width: Int, _ height: Int) -> ViewSize
 ViewSize.flexible(minWidth:minHeight:) | static func flexible(minWidth: Int = 0, minHeight: Int = 0) -> ViewSize
 ViewSize.flexibleHeight(width:minHeight:) | static func flexibleHeight(width: Int, minHeight: Int = 0) -> ViewSize

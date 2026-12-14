@@ -301,7 +301,7 @@ ColorDepth | conforms to Swift.RawRepresentable
 ColorDepth | conforms to Swift.Sendable
 ColorDepth | conforms to Synchronization.AtomicRepresentable
 ColorDepth | enum ColorDepth
-ColorDepth.<(_:_:) | static func < (lhs: ColorDepth, rhs: ColorDepth) -> Bool
+ColorDepth._isLess(_:_:) | static func _isLess(_ lhs: ColorDepth, _ rhs: ColorDepth) -> Bool
 ColorDepth.basic16 | case basic16
 ColorDepth.cap | static var cap: ColorDepth { get set }
 ColorDepth.current | static var current: ColorDepth { get set }

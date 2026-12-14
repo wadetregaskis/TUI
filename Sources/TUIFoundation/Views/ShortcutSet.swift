@@ -75,12 +75,15 @@ public struct ShortcutSet: Hashable, Sendable, ExpressibleByArrayLiteral {
 // MARK: - Ordering
 
 extension KeyEquivalent: Comparable {
-    public static func < (lhs: Self, rhs: Self) -> Bool {
+    // Not `<`: an explicit `<` is one more overload in every `a < b` an importer type-checks (Q-API-1, 2026-12-13).
+    @_implements(Comparable, <(_:_:))
+    public static func _isLess(_ lhs: Self, _ rhs: Self) -> Bool {
         lhs.character < rhs.character
     }
 }
 
 extension KeyboardShortcut: Comparable {
+    // Not `<`: an explicit `<` is one more overload in every `a < b` an importer type-checks (Q-API-1, 2026-12-13).
     /// A total order, so that everything which lists bindings — a help section,
     /// a status-bar hint, a settings screen — presents them the same way.
     ///
@@ -92,7 +95,8 @@ extension KeyboardShortcut: Comparable {
     /// It is deliberately an ordering of the *shortcut*, not of the order some
     /// call site listed them in: a display order that depends on authoring order
     /// is stable only while every call site is careful.
-    public static func < (lhs: Self, rhs: Self) -> Bool {
+    @_implements(Comparable, <(_:_:))
+    public static func _isLess(_ lhs: Self, _ rhs: Self) -> Bool {
         lhs.sortKey < rhs.sortKey
     }
 
