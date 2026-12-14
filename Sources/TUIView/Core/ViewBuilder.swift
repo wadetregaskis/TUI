@@ -102,9 +102,4 @@ public struct ViewBuilder {
     public static func buildExpression<Content: View>(_ expression: Content) -> Content {
         expression
     }
-
-    /// Supports optional expressions.
-    public static func buildExpression<Content: View>(_ expression: Content?) -> Content? {
-        expression
-    }
 }

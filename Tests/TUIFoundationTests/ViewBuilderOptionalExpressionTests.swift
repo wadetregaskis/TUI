@@ -37,6 +37,16 @@ private func passing(_ view: Text?) -> Text? {
     view
 }
 
+/// Only `Optional` conforms, so ``isOptional(_:)`` can ask whether a type is
+/// an optional of any wrapped type.
+private protocol _OptionalMarker {}
+extension Optional: _OptionalMarker {}
+
+/// Whether `type` is `Optional` of something.
+private func isOptional(_ type: Any.Type) -> Bool {
+    type is any _OptionalMarker.Type
+}
+
 /// What a view draws, one string a line, colour stripped.
 @MainActor
 private func drawn(_ view: some View) -> [String] {
@@ -46,23 +56,17 @@ private func drawn(_ view: some View) -> [String] {
 /// Every way an optional view reaches a `@ViewBuilder` closure builds the
 /// optional itself, `Optional<V>`, and draws its view or nothing.
 ///
-/// `ViewBuilder` has two `buildExpression`s: SwiftUI's `(Content) -> Content`
-/// and a TUI-only `(Content?) -> Content?`. `Optional` is a `View` when its
-/// wrapped type is, so SwiftUI's alone takes every optional expression, with
-/// the same type and value as the second gives. These pin that, so the result
-/// is the same with the second overload and without it — and is SwiftUI's
-/// (each type below is the one SwiftUI's `ViewBuilder` builds, measured on
-/// macOS 26's SDK).
+/// `ViewBuilder` has SwiftUI's one `buildExpression`, `(Content) -> Content`.
+/// `Optional` is a `View` when its wrapped type is, so that one takes every
+/// optional expression too. Each type below is the one SwiftUI's `ViewBuilder`
+/// builds (measured on macOS 26's SDK).
 ///
-/// What the second overload does differently is not pinned here, because it
-/// is about expressions that are not optional, or do not compile without it:
-/// a bare implicit member, `.some(view)` as a statement, compiles only through
-/// it (SwiftUI: "type 'View' has no member 'some'"); and where the solver ties
-/// the two, it prefers the second, so a view that is not optional can be built
-/// wrapped in one. `_EditorPanelChrome.body` is `Optional<Dialog<…>>` and a
-/// sidebar `TabView`'s branch `Optional<EnvironmentModifier<…>>` with it, and
-/// the bare types without it, as in SwiftUI; so is `counted { Text("x") }`
-/// for `func counted<C: View>(@ViewBuilder _ content: () -> C) -> C`.
+/// TUI's builder once had a second, `(Content?) -> Content?`, which built the
+/// same for all of these, but where the solver tied the two it took the second,
+/// so a view that is NOT optional could be built wrapped in one (the last test
+/// pins that it no longer is). It also let `.some(view)` stand as a statement,
+/// which SwiftUI rejects ("type 'View' has no member 'some'"); that is a
+/// compile error now, so no test can pin it.
 @MainActor
 @Suite("An optional expression in a @ViewBuilder builds the optional")
 struct ViewBuilderOptionalExpressionTests {
@@ -204,5 +208,32 @@ struct ViewBuilderOptionalExpressionTests {
         #expect(type(of: four) == TupleView<Text, Text?, Text?, Text?>.self)
         #expect(drawn(VStack { two }) == ["b", "c"])
         #expect(drawn(VStack { four }) == ["a", "b", "d"])
+    }
+
+    @Test("A view that is not optional builds its own type, not an optional of it")
+    func notOptional() {
+        // `built` is generic in what it builds, as an app's own
+        // `func counted<C: View>(@ViewBuilder _: () -> C) -> C` is. Called as
+        // an expression in another builder, it builds the bare type, as
+        // SwiftUI's builder does, never `Text?`.
+        let nested = built { built { Text("x") } }
+        let pair = built {
+            built {
+                Text("x")
+                Text("y")
+            }
+        }
+        let declared = built {
+            built {
+                let title = "declared"
+                Text(title).bold()
+            }
+        }
+        #expect(type(of: nested) == Text.self)
+        #expect(type(of: pair) == TupleView<Text, Text>.self)
+        #expect(!isOptional(type(of: declared)))
+        #expect(isOptional(Text?.self))
+        #expect(drawn(nested) == ["x"])
+        #expect(drawn(declared) == ["declared"])
     }
 }

@@ -206,4 +206,13 @@ struct EditorPanelChromeTests {
         harness.frame(host)
         #expect(tally.applies == 1, "once on Done, got \(tally.applies)")
     }
+
+    @Test("The chrome's body is its dialog, not an optional of it")
+    func bodyIsTheDialog() {
+        // A body of one view builds that view's own type, as SwiftUI's
+        // builder does. It was `Optional<Dialog<…>>` while TUI's builder had a
+        // second, optional `buildExpression`, which the solver preferred here.
+        let body = String(reflecting: _EditorPanelChrome<Int, Text>.Body.self)
+        #expect(body.hasPrefix("TUIPresentation.Dialog<"), "\(body)")
+    }
 }

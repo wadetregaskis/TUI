@@ -29,6 +29,11 @@ padding, was still taken for a box whose edge lay along the divider, so the divi
 where its edge wasn't, or vanished. The divider now joins only an edge that is drawn along it, and is a rule of its own
 beside a box cut off there; a box cut off on another side still gives the divider its edge.
 
+**A `@ViewBuilder` builds what SwiftUI's builds.** It no longer accepts `.some(view)` as a statement, and no longer
+wraps a view in `Optional` when its result type is generic, as SwiftUI's doesn't: given
+`func counted<C: View>(@ViewBuilder _ content: () -> C) -> C`, `counted { Text("x") }` is now a `Text`, not a
+`Text?`. An optional expression still builds the optional, as before.
+
 **`scrollTo` shows a list's row below its pinned section header.** A `List` that pins the header of the section
 its rows are scrolled into put a row `ScrollViewProxy.scrollTo(_:anchor:)` scrolled to at the top, or scrolled up to,
 under that header, where nobody could see it, and took a row already under it for one already shown. The row now goes

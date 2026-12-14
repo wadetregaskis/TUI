@@ -692,7 +692,6 @@ ViewBuilder.buildBlock(_:) | static func buildBlock<each C>(_ content: repeat ea
 ViewBuilder.buildEither(first:) | static func buildEither<TrueContent, FalseContent>(first content: TrueContent) -> ConditionalView<TrueContent, FalseContent> where TrueContent : View, FalseContent : View
 ViewBuilder.buildEither(second:) | static func buildEither<TrueContent, FalseContent>(second content: FalseContent) -> ConditionalView<TrueContent, FalseContent> where TrueContent : View, FalseContent : View
 ViewBuilder.buildExpression(_:) | static func buildExpression<Content>(_ expression: Content) -> Content where Content : View
-ViewBuilder.buildExpression(_:) | static func buildExpression<Content>(_ expression: Content?) -> Content? where Content : View
 ViewBuilder.buildIf(_:) | static func buildIf<Content>(_ content: Content?) -> Content? where Content : View
 ViewBuilder.buildLimitedAvailability(_:) | static func buildLimitedAvailability<Content>(_ content: Content) -> Content where Content : View
 ViewBuilder.buildOptional(_:) | static func buildOptional<Content>(_ content: Content?) -> Content? where Content : View

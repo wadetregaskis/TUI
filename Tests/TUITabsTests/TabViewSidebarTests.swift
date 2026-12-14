@@ -297,4 +297,19 @@ struct TabViewSidebarTests {
             .lines.map(\.stripped).joined()
         #expect(!strip.contains("NEW FOLDER") && !strip.contains("LONE"), "\(strip)")
     }
+
+    @Test("The sidebar's branch of a tab view's body is no optional")
+    func sidebarBranchIsNotOptional() {
+        // The sidebar branch is a declaration and one view; it builds that
+        // view's own type, as SwiftUI's builder does. It was
+        // `Optional<EnvironmentModifier<…>>` while TUI's builder had a second,
+        // optional `buildExpression`, which the solver preferred there.
+        let body = String(reflecting: TabView<Int, EmptyView>.Body.self)
+        // The branch, bare: an environment modifier straight after the
+        // conditional (`Swift.Optional<TabBarPlacement>` is the value it sets).
+        let branch = "ConditionalView<TUIView.EnvironmentModifier<TUIView.EnvironmentModifier<"
+            + "TUITabs._TabViewSidebarAccessoryModifier<TUITabs._TabSidebarLayout>"
+        #expect(body.contains(branch), "\(body)")
+        #expect(!body.contains("Swift.Optional<TUIView."), "\(body)")
+    }
 }
