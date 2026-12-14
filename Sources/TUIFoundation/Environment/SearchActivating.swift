@@ -13,7 +13,7 @@
 /// the object `dismissSearch` ends, in the `.searchDismissal` slot.
 @MainActor
 package protocol SearchActivating: AnyObject {
-    /// Whether the search field holds the focus (`\.isSearching`).
+    /// Whether search is presented (`\.isSearching`).
     var isSearching: Bool { get }
 
     /// Whether the search's query is empty: as `dismissSearch` leaves it.

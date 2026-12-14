@@ -98,6 +98,38 @@ private struct PresentedPage: View {
     }
 }
 
+/// What the searchable's content reads of the search, drawn, and a button
+/// that ends it.
+private struct SearchStatus: View {
+    @Environment(\.isSearching) private var isSearching
+    @Environment(\.dismissSearch) private var dismissSearch
+
+    var body: some View {
+        VStack {
+            Text(isSearching ? "SEARCHING" : "IDLE")
+            Button("Done") { dismissSearch() }
+        }
+    }
+}
+
+private enum Produce: Hashable { case fruit, vegetable }
+
+/// A searchable page presented through `isPresented`, with scopes, whose
+/// content shows `isSearching` and can end the search.
+private struct ScopedPage: View {
+    let probe: Probe
+    @State private var scope = Produce.fruit
+
+    var body: some View {
+        SearchStatus()
+            .searchable(text: probe.text, isPresented: probe.isPresented)
+            .searchScopes($scope) {
+                Text("Fruit").tag(Produce.fruit)
+                Text("Vegetable").tag(Produce.vegetable)
+            }
+    }
+}
+
 @MainActor
 @Suite("Search focus and presentation", .rendersEnglishUI)
 struct SearchPresentationTests {
@@ -147,7 +179,7 @@ struct SearchPresentationTests {
         #expect(last == .list)
     }
 
-    @Test("isPresented follows the field's focus, and presenting from the app focuses the field")
+    @Test("isPresented starts with the field's focus, and presenting from the app focuses the field")
     func isPresentedBothWays() async {
         let probe = Probe()
         let app = TestApp(width: 40, height: 12) { PresentedPage(probe: probe) }
@@ -157,8 +189,12 @@ struct SearchPresentationTests {
         #expect(probe.presented, "Find put the focus in the field, so search is presented")
 
         app.press(.tab)
-        #expect(!probe.presented, "the focus left the field")
+        #expect(probe.presented, "the focus went to the results with a query: the search goes on, as on macOS")
         #expect(probe.query == "hello", "leaving the field is not cancelling the search")
+        probe.presented = false
+        app.advance(by: .zero)
+        await Task.yield()
+        app.advance(by: .zero)
 
         probe.presented = true
         app.advance(by: .zero)
@@ -168,7 +204,10 @@ struct SearchPresentationTests {
         #expect(probe.query == "hello!", "presenting moved the focus to the field")
     }
 
-    @Test("Ending the search from the app empties the query and moves the focus on")
+    /// As macOS's does (`Tools/SwiftUIProbes/Search presentation past the
+    /// field (Q-C)`): the app writing `false` ends the search and takes the
+    /// focus out of the field, and the query stays.
+    @Test("Ending the search from the app keeps the query and moves the focus on")
     func endingFromTheApp() async {
         let probe = Probe()
         let app = TestApp(width: 40, height: 12) { PresentedPage(probe: probe) }
@@ -179,9 +218,129 @@ struct SearchPresentationTests {
         app.advance(by: .zero)
         await Task.yield()
         app.advance(by: .zero)
-        #expect(probe.query.isEmpty, "the search was dismissed")
+        #expect(!probe.presented, "the search stays ended")
+        #expect(probe.query == "hello", "the query stays")
         app.press(.enter)
         #expect(probe.pressed == 1, "and the focus moved on to the content")
+    }
+
+    // MARK: - Presented past the field (Q-C)
+
+    // Each as measured on macOS 15.8.3: `Tools/SwiftUIProbes/Search
+    // presentation past the field (Q-C)/`.
+
+    @Test("With a query, the search stays presented with the focus in the results and in the scopes")
+    func presentedPastTheField() {
+        let probe = Probe()
+        let app = TestApp(width: 50, height: 12) { ScopedPage(probe: probe) }
+        app.press(.character("f"), modifiers: .control)
+        #expect(probe.presented)
+        #expect(app.screen.contains("SEARCHING"))
+
+        app.press(.tab)
+        #expect(app.screen.contains("Vegetable"), "sanity: the scopes show")
+        #expect(probe.presented, "the focus is in the scopes")
+        #expect(app.screen.contains("SEARCHING"))
+
+        app.press(.tab)
+        #expect(probe.presented, "the focus is in the results")
+        #expect(app.screen.contains("SEARCHING"), "and isSearching says so")
+        #expect(app.screen.contains("Vegetable"), "the scopes show while the search goes on")
+        #expect(probe.query == "hello")
+    }
+
+    @Test("The focus leaving an empty field ends the search")
+    func leavingAnEmptyFieldEnds() {
+        let probe = Probe()
+        probe.query = ""
+        let app = TestApp(width: 50, height: 12) { ScopedPage(probe: probe) }
+        app.press(.character("f"), modifiers: .control)
+        #expect(probe.presented)
+        app.press(.tab, times: 2)
+        #expect(!probe.presented, "the focus left the field with nothing typed")
+        #expect(app.screen.contains("IDLE"))
+        #expect(!app.screen.contains("Vegetable"), "and the scopes went with the search")
+    }
+
+    @Test("Emptying the field by keys keeps the search until the focus leaves")
+    func emptyingByKeysKeepsTheSearch() {
+        let probe = Probe()
+        let app = TestApp(width: 50, height: 12) { ScopedPage(probe: probe) }
+        app.press(.character("f"), modifiers: .control)
+        app.press(.character("u"), modifiers: .control)
+        #expect(probe.query.isEmpty, "sanity: Ctrl-U emptied the field")
+        #expect(probe.presented, "the field still has the focus")
+        #expect(app.screen.contains("SEARCHING"))
+        app.press(.tab, times: 2)
+        #expect(!probe.presented, "the focus left the empty field")
+    }
+
+    @Test("Escape in the field empties it and ends the search")
+    func escapeEndsThePresentation() {
+        let probe = Probe()
+        let app = TestApp(width: 50, height: 12) { ScopedPage(probe: probe) }
+        app.press(.character("f"), modifiers: .control)
+        app.press(.escape)
+        #expect(probe.query.isEmpty)
+        #expect(!probe.presented)
+        #expect(app.screen.contains("IDLE"))
+    }
+
+    @Test("Escape in the results leaves the search alone")
+    func escapeInTheResults() {
+        let probe = Probe()
+        let app = TestApp(width: 50, height: 12) { ScopedPage(probe: probe) }
+        app.press(.character("f"), modifiers: .control)
+        app.press(.tab, times: 2)
+        #expect(probe.presented, "sanity: the focus is in the results, the search going on")
+        app.press(.escape)
+        #expect(probe.presented)
+        #expect(probe.query == "hello")
+        #expect(app.screen.contains("SEARCHING"))
+    }
+
+    @Test("The ✗ empties the field and ends the search, as macOS's cancel button does")
+    func clearButtonEnds() throws {
+        let probe = Probe()
+        let app = TestApp(width: 50, height: 12) { ScopedPage(probe: probe) }
+        app.press(.character("f"), modifiers: .control)
+        #expect(probe.presented)
+        try app.click("✗")
+        #expect(probe.query.isEmpty)
+        #expect(!probe.presented)
+        #expect(app.screen.contains("IDLE"))
+        #expect(!app.screen.contains("Vegetable"))
+    }
+
+    @Test("dismissSearch from the results empties the field and ends the search")
+    func dismissSearchEnds() {
+        let probe = Probe()
+        let app = TestApp(width: 50, height: 12) { ScopedPage(probe: probe) }
+        app.press(.character("f"), modifiers: .control)
+        app.press(.tab, times: 2)
+        #expect(probe.presented, "sanity: the focus is on Done, the search going on")
+        app.press(.space)
+        #expect(probe.query.isEmpty)
+        #expect(!probe.presented)
+        #expect(app.screen.contains("IDLE"))
+        #expect(!app.screen.contains("Vegetable"))
+    }
+
+    @Test("The app ending the search from the results keeps the query and hides the scopes")
+    func endingFromTheAppInTheResults() async {
+        let probe = Probe()
+        let app = TestApp(width: 50, height: 12) { ScopedPage(probe: probe) }
+        app.press(.character("f"), modifiers: .control)
+        app.press(.tab, times: 2)
+        #expect(probe.presented)
+        probe.presented = false
+        app.advance(by: .zero)
+        await Task.yield()
+        app.advance(by: .zero)
+        #expect(!probe.presented)
+        #expect(probe.query == "hello")
+        #expect(app.screen.contains("IDLE"))
+        #expect(!app.screen.contains("Vegetable"), "the scopes show only while the search is under way")
     }
 
     /// The guarantee `searchPresentationToolbarBehavior(.avoidHidingContent)`

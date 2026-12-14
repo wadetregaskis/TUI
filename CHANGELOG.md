@@ -15,6 +15,14 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A search stays under way while the focus is in its results or its scopes, as on macOS.** `.searchable`'s
+`isPresented` and `\.isSearching` were `true` only while the search field had the focus, so Tab into the results or the
+scopes ended the search. Now the search starts as the field takes the focus and goes on wherever the focus goes, as long
+as the query is not empty. It ends with Escape in the field, the field's ✗ (which now ends the search as well as
+emptying the field, as macOS's cancel button does), `dismissSearch`, or the focus leaving the field with nothing typed.
+An app writing `isPresented = false` ends the search and keeps the query, where it used to empty it. Scopes show while
+the search is under way, so a query left from a finished search no longer shows them.
+
 **On Linux, ⌃Z and `fg` in a program the app hands the terminal to take the terminal back once.** The `fg`'s
 continue could still reach the app after the hand-off ended, passed on late by the system's signal handling, and the
 app took the terminal back a second time. The app now ignores a continue while the terminal is handed over, as it

@@ -18,20 +18,27 @@ struct SearchableModifier<Content: View> {
     let prompt: Text?
 
     /// Whether search is presented, for the `isPresented:` forms: kept equal to
-    /// ``isSearching`` from the field's side, and acted on from the app's.
+    /// ``isSearching``, and acted on when the app writes it.
     var isPresented: Binding<Bool>?
 
     /// The tokens, for the `tokens:` forms — see `View+SearchTokens.swift`.
     var tokens: SearchTokenRow?
 
-    /// Whether the field holds focus — the value ``EnvironmentValues/isSearching``
-    /// publishes to `content`.
+    // Measured: `Tools/SwiftUIProbes/Search presentation past the field (Q-C)/`
+    // (the owner's ruling C, 2026-12-14).
+    /// Whether search is presented — the value ``EnvironmentValues/isSearching``
+    /// publishes to `content`, and `isPresented` follows.
     ///
-    /// State rather than a focus query, because the field's focus ID is
-    /// generated from its own render identity and nothing out here knows it.
-    /// `onEditingChanged` is precisely the focus transition (``TextFieldHandler``
-    /// fires it from `onFocusReceived`/`onFocusLost`), so the state tracks
-    /// focus rather than approximating it.
+    /// As on macOS, the search starts as the field takes the focus and stays
+    /// while the focus is in the results or the scopes, as long as the query
+    /// is not empty. It ends with Escape in the field, the ✗, `dismissSearch`,
+    /// the app writing `isPresented = false`, or the focus leaving the field
+    /// with nothing typed. Its writes go through ``SearchDismissal``, which
+    /// keeps the app's binding in step.
+    ///
+    /// `onEditingChanged` is precisely the field's focus transition
+    /// (``TextFieldHandler`` fires it from `onFocusReceived`/`onFocusLost`),
+    /// which is where a search starts and, with an empty query, ends.
     @State private var isSearching = false
 
     /// What ending this search does, handed to the content — see
@@ -87,6 +94,8 @@ struct SearchableModifier<Content: View> {
         dismissal.text = text
         dismissal.focusManager = focusManager
         dismissal.isSearching = isSearching
+        dismissal.presentation = $isSearching
+        dismissal.isPresented = isPresented
         return presentationSync(searchStack)
     }
 
@@ -163,18 +172,20 @@ struct SearchableModifier<Content: View> {
     // Measured: `Tools/SwiftUIProbes/Search field clear button`. Widths: Terminal
     // compatibility survey, "The search field's ✕".
     /// macOS's cancel button: a ✕ at the field's trailing end while it holds
-    /// text, which empties it (measured on macOS 15.8.1). Not a Tab stop, as macOS's is not in the
-    /// key view loop: its keyboard route is Ctrl-U, which kills everything
-    /// before the caret, so with the caret at the end, where typing leaves
-    /// it, empties the field.
+    /// text, which empties the field and ends the search, as `dismissSearch`
+    /// does (measured on macOS 15.8.1 and 15.8.3). Not a Tab stop, as macOS's
+    /// is not in the key view loop: its keyboard route is Escape in the field,
+    /// which does the same. Ctrl-U, which kills everything before the caret,
+    /// empties the field and leaves the search under way, as emptying it by
+    /// keys does on macOS.
     /// Drawn as `Shortcut.cross` (✗, U+2717), the framework's cancel symbol, in
     /// the secondary ink: a Dingbat of neutral East Asian width, so one cell
     /// everywhere, where macOS's ⓧ (U+24E7) is ambiguous-width and two cells in
     /// a CJK terminal.
     @MainActor private var clearButton: some View {
-        let text = text
+        let dismissal = dismissal
         return Button {
-            text.wrappedValue = ""
+            dismissal.dismiss()
         } label: {
             Text(verbatim: Shortcut.cross)
         }
@@ -185,8 +196,9 @@ struct SearchableModifier<Content: View> {
 
     /// The row under the field — the scopes — when it shows now, or `nil`.
     ///
-    /// It stays while the focus is in it, or Tab from the field would hide
-    /// what it was heading for.
+    /// The scopes show while search is presented, and also while the focus is
+    /// in them: Tab from an empty field ends the search, as leaving it empty
+    /// does, and would otherwise hide what it was heading for.
     @MainActor private var accessories: AnyView? {
         let hasQuery = !text.wrappedValue.isEmpty
         let focusInRows = dismissal.focusIsInAccessories
@@ -230,7 +242,8 @@ struct SearchableModifier<Content: View> {
     }
 
     /// For the `isPresented:` forms, acts on the app's writes: presenting
-    /// moves the focus to the field, and ending the search dismisses it.
+    /// moves the focus to the field, and ending the search takes the focus
+    /// out of it and keeps the query, as on macOS.
     ///
     /// After the frame, not during it: the focus move needs the ring this
     /// render is still building, and dismissing writes the query, which is
@@ -244,7 +257,7 @@ struct SearchableModifier<Content: View> {
                 if presented, !isSearching {
                     Task { @MainActor in dismissal.focusField() }
                 } else if !presented, isSearching {
-                    Task { @MainActor in dismissal.dismiss() }
+                    Task { @MainActor in dismissal.endPresentation() }
                 }
             }
         } else {
@@ -288,14 +301,16 @@ struct SearchableModifier<Content: View> {
             offered.append(.divider)
         }
         offered += suggestions.entries
-        let isPresented = isPresented
+        let dismissal = dismissal
         let field = baseField(prompt: prompt ?? defaultPrompt)
             .onEditingChanged { began in
-                isSearching = began
-                // The field's side of `isPresented`: presented while it holds
-                // the focus, as `isSearching` is.
-                if let isPresented, isPresented.wrappedValue != began {
-                    isPresented.wrappedValue = began
+                // Taking the focus starts the search; leaving with nothing
+                // typed ends it, and leaving with a query is going to its
+                // results, which keeps it.
+                if began {
+                    dismissal.setPresented(true)
+                } else if dismissal.hasEmptyQuery {
+                    dismissal.setPresented(false)
                 }
             }
             .transformEnvironment(\.textInputSuggestions) { inherited in

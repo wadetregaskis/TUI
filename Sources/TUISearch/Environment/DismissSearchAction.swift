@@ -14,8 +14,9 @@ import TUIFoundation
 ///
 /// Read it with `@Environment(\.dismissSearch)` from anywhere inside a
 /// ``View/searchable(text:placement:prompt:)-(_,_,LocalizedStringKey)`` subtree, and call it like a
-/// function. It clears the query and hands the keyboard back to the content —
-/// the two halves of "stop searching".
+/// function. It clears the query, ends the search, so
+/// ``EnvironmentValues/isSearching`` becomes `false`, and hands the keyboard
+/// back to the content if the search field had it.
 ///
 /// ```swift
 /// struct Results: View {
@@ -68,8 +69,8 @@ public struct DismissSearchAction: Sendable {
 /// it, and a closure cannot be compared. As a closure it was, and the whole of
 /// every searchable's content was drawn from scratch on every frame. One object
 /// for the modifier's life compares by identity, and the modifier refreshes it
-/// with the query binding, the focus manager and whether the field is being
-/// typed in each time its body runs — so an action read on an earlier frame
+/// with the query binding, the focus manager and whether search is presented
+/// each time its body runs — so an action read on an earlier frame
 /// and called now does what ending the search means NOW, where a captured
 /// closure would have done what it meant then.
 @MainActor
@@ -78,7 +79,16 @@ final class SearchDismissal: Equatable {
 
     var text: Binding<String>?
     weak var focusManager: FocusManager?
+
+    /// Whether search is presented, as the modifier's last body saw it, and
+    /// as ``setPresented(_:)`` has written it since.
     var isSearching = false
+
+    /// The modifier's own presentation state, `\.isSearching`'s source.
+    var presentation: Binding<Bool>?
+
+    /// The app's binding to the presentation, for the `isPresented:` forms.
+    var isPresented: Binding<Bool>?
 
     /// Where the search field last rendered — recorded by `_SearchFieldFocus`,
     /// so the field can be found to give it the focus.
@@ -104,29 +114,69 @@ final class SearchDismissal: Equatable {
         return accessories == focused || accessories.isAncestor(of: focused)
     }
 
+    /// Starts or ends the search: the modifier's state, which
+    /// `\.isSearching` reads, and the app's `isPresented`, kept equal.
+    func setPresented(_ presented: Bool) {
+        isSearching = presented
+        if let presentation, presentation.wrappedValue != presented {
+            presentation.wrappedValue = presented
+        }
+        if let isPresented, isPresented.wrappedValue != presented {
+            isPresented.wrappedValue = presented
+        }
+    }
+
     /// Moves the focus to the search field: what setting a searchable's
     /// `isPresented` to `true` does. Between frames, where the ring is the
     /// last frame's and complete.
     func focusField() {
-        guard let manager = focusManager, let identity = fieldIdentity,
-            let id = manager.firstFocusableID(inside: identity)
-        else { return }
+        guard let manager = focusManager, let identity = fieldIdentity else { return }
+        // Already there, so no focus transition will start the search.
+        if focusIsInField {
+            setPresented(true)
+            return
+        }
+        guard let id = manager.firstFocusableID(inside: identity) else { return }
         manager.focus(id: id)
     }
 
-    /// Ending the search: empty the query, and give the keyboard back.
+    /// What the app writing `isPresented = false` does: the search ends and
+    /// the field gives up the keyboard, and the query stays, as on macOS.
+    func endPresentation() {
+        let fieldHadFocus = focusIsInField
+        setPresented(false)
+        if fieldHadFocus { giveKeyboardBack() }
+    }
+
+    /// Ending the search: empty the query, end the presentation, and give the
+    /// keyboard back.
     ///
     /// The focus move is conditional because the action is callable from
     /// anywhere in the content — a Clear button in a results list is the
     /// canonical shape — and moving focus off a control the user is actually
-    /// using would be a bug, not a dismissal. Focus goes to the *next*
-    /// focusable, which is the content: the field is drawn above it, so this is
-    /// the same step Tab would take out of the field — and on past the rows
-    /// under the field, the scopes, which ending the search hides.
+    /// using would be a bug, not a dismissal.
     func dismiss() {
         let hadQuery = !(text?.wrappedValue.isEmpty ?? true)
         text?.wrappedValue = ""
-        guard isSearching, let focusManager else { return }
+        let fieldHadFocus = focusIsInField
+        setPresented(false)
+        guard fieldHadFocus, let focusManager else { return }
+        giveKeyboardBack()
+        // When clearing a query is what restores filtered-out content, focus
+        // wraps straight back onto the search field before the next pass.
+        // Relinquishing lets `endRenderPass()` focus the first restored result
+        // (or fall back to the search field when no content controls appear).
+        if hadQuery, focusIsInField {
+            focusManager.relinquishFocus()
+        }
+    }
+
+    /// Moves the focus out of the field to the *next* focusable, which is the
+    /// content: the field is drawn above it, so this is the same step Tab
+    /// would take out of the field — and on past the rows under the field, the
+    /// scopes, which ending the search hides.
+    private func giveKeyboardBack() {
+        guard let focusManager else { return }
         focusManager.focusNext()
         // Each step moves the focus on, and the ring holds the field, which is
         // not in the rows, so this ends: at the content, or back at the field
@@ -134,13 +184,6 @@ final class SearchDismissal: Equatable {
         while focusIsInAccessories, let before = focusManager.currentFocusedID {
             focusManager.focusNext()
             if focusManager.currentFocusedID == before { break }
-        }
-        // When clearing a query is what restores filtered-out content, focus
-        // wraps straight back onto the search field before the next pass.
-        // Relinquishing lets `endRenderPass()` focus the first restored result
-        // (or fall back to the search field when no content controls appear).
-        if hadQuery, focusIsInField {
-            focusManager.relinquishFocus()
         }
     }
 
@@ -169,11 +212,14 @@ private struct IsSearchingKey: EnvironmentKey {
 extension EnvironmentValues {
     /// Whether the user is currently searching — SwiftUI's `\.isSearching`.
     ///
-    /// True while the search field of an enclosing
-    /// ``View/searchable(text:placement:prompt:)-(_,_,LocalizedStringKey)`` holds keyboard focus. As in
-    /// SwiftUI it is readable only from that modifier's *content*: it answers
-    /// "is the person typing at me right now", which is what lets results
-    /// distinguish an empty query from a search nobody has started.
+    /// True while the search of an enclosing
+    /// ``View/searchable(text:placement:prompt:)-(_,_,LocalizedStringKey)`` is
+    /// under way: from the moment its field takes the focus, and on while the
+    /// focus moves to the results or the scopes, as long as the query is not
+    /// empty. Escape in the field, its ✗, ``dismissSearch``, or leaving the
+    /// field with nothing typed ends it. As in SwiftUI it is readable only from
+    /// that modifier's *content*, which is what lets results distinguish an
+    /// empty query from a search nobody has started.
     ///
     /// ```swift
     /// @Environment(\.isSearching) private var isSearching

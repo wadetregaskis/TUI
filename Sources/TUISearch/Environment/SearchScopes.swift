@@ -27,11 +27,11 @@ public struct SearchScopeActivation: Equatable, Sendable {
     public static var automatic: Self { Self(kind: .automatic) }
 
     /// Show the scopes once something is typed in the field; hide them when
-    /// the search is cancelled.
+    /// the search ends.
     public static var onTextEntry: Self { Self(kind: .onTextEntry) }
 
     /// Show the scopes as soon as search is presented — the field takes the
-    /// focus — and hide them when the search is cancelled.
+    /// focus — and hide them when the search ends.
     public static var onSearchPresentation: Self { Self(kind: .onSearchPresentation) }
 }
 
@@ -71,17 +71,20 @@ extension View {
     /// Adds a row of scopes under this view's search field, and says when they
     /// show. Mirrors SwiftUI's `searchScopes(_:activation:_:)`.
     ///
-    /// The search field is always on screen here, so the scopes' showing and
-    /// hiding follows what the reader does with it:
+    /// The search field is always on screen here, so the scopes follow the
+    /// search, ``EnvironmentValues/isSearching``: it starts as the field takes
+    /// the focus, and goes on while the focus is in the results or the scopes,
+    /// as long as the query is not empty.
     ///
     /// - ``SearchScopeActivation/onSearchPresentation`` (and
-    ///   ``SearchScopeActivation/automatic``): shown while the field holds the
-    ///   focus, while the query is not empty, and while the focus is in the
-    ///   scopes themselves — so Tab from the field reaches them.
-    /// - ``SearchScopeActivation/onTextEntry``: shown while the query is not
-    ///   empty, and while the focus is in the scopes.
+    ///   ``SearchScopeActivation/automatic``): shown while the search is
+    ///   under way.
+    /// - ``SearchScopeActivation/onTextEntry``: shown while the search is
+    ///   under way and the query is not empty.
     ///
-    /// Cancelling the search — `dismissSearch`, or leaving an empty field —
+    /// Under both they also show while the focus is in them, so Tab from an
+    /// empty field reaches them. Ending the search — Escape in the field, its
+    /// ✗, `dismissSearch`, `isPresented = false`, or leaving an empty field —
     /// hides them.
     ///
     /// - Parameters:
@@ -168,14 +171,15 @@ struct _SearchAccessoryFrame<Content: View>: View, Renderable, Layoutable {
 }
 
 extension SearchScopeActivation {
-    /// Whether the scopes show, for a field that does or does not hold the
-    /// focus, over a query that is or is not empty, with the focus in the
-    /// scopes or not.
+    /// Whether the scopes show, for a search that is or is not under way,
+    /// over a query that is or is not empty, with the focus in the scopes or
+    /// not.
     func showsScopes(isSearching: Bool, hasQuery: Bool, focusInScopes: Bool) -> Bool {
-        if hasQuery || focusInScopes { return true }
+        if focusInScopes { return true }
+        guard isSearching else { return false }
         switch kind {
-        case .automatic, .onSearchPresentation: return isSearching
-        case .onTextEntry: return false
+        case .automatic, .onSearchPresentation: return true
+        case .onTextEntry: return hasQuery
         }
     }
 }

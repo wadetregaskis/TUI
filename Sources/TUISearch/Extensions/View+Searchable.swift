@@ -73,11 +73,16 @@ extension View {
     /// Mirrors SwiftUI's
     /// `searchable(text:isPresented:placement:prompt:)`.
     ///
-    /// `isPresented` is `true` while the search field holds the focus, as
-    /// ``EnvironmentValues/isSearching`` is. Setting it to `true` moves the
-    /// focus to the field; setting it to `false` ends the search, as
-    /// ``DismissSearchAction`` does — the query is emptied and the focus moves
-    /// on to the content.
+    /// `isPresented` is `true` while the search is under way, as
+    /// ``EnvironmentValues/isSearching`` is: from the moment the field takes
+    /// the focus, and on while the focus is in the results or the scopes, as
+    /// long as the query is not empty. Escape in the field, its ✗,
+    /// ``DismissSearchAction``, or leaving the field with nothing typed sets
+    /// it to `false`.
+    ///
+    /// Setting it to `true` moves the focus to the field. Setting it to
+    /// `false` ends the search and takes the focus out of the field, and
+    /// leaves the query as it is.
     ///
     /// - Parameters:
     ///   - text: The query, which the field shows and the reader edits.

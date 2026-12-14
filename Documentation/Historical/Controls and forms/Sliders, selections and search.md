@@ -110,6 +110,20 @@ since a terminal's field is never hidden. That reads well for a dedicated
 search page but makes `.onTextEntry` meaningless, so it would have to be a
 TUI-only activation rather than a reading of SwiftUI's.
 
+**Since 2026-12-14** (the owner's ruling C, from the probe `Tools/SwiftUIProbes/Search
+presentation past the field (Q-C)`): "presented" is macOS's measured
+presentation, not the field's focus. The search starts as the field takes the
+focus and stays while the focus is in the results or the scopes, as long as
+the query is not empty. It ends with Escape in the field or its ✗ (both empty
+it), `dismissSearch`, the app writing `isPresented = false` (which keeps the
+query), or the focus leaving the field with nothing typed. The scopes show
+while `isSearching` is true: under `.automatic` and `.onSearchPresentation`
+whenever the search is under way, under `.onTextEntry` while it is and the
+query is not empty. They still show while the focus is in them, so Tab from an
+empty field, which ends the search, does not hide what it was heading for;
+macOS's Tab never reaches its scopes, and its measured `isPresented` is `false`
+there too.
+
 ### SEARCH-FOCUS. A search field is not where the focus starts (2026-11-15)
 
 *`View.searchable(text:placement:prompt:)` and its siblings, `AutomaticFocusDeclining`*
