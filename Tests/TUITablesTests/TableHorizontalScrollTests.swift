@@ -177,12 +177,12 @@ struct TableHorizontalWindowArithmeticTests {
         // Widths 5, 5, 7, 5 spaced by 1: starts 0, 6, 12, 20; total 25.
         let (stops, extent) = TableHorizontalWindow.stops(of: [5, 5, 7, 5], spacing: 1, viewport: 13)
         // From 12 the rest are 13 wide: the window fits them, and goes no further.
-        #expect(stops == [0, 6, 12])
+        #expect(stops == [0, 6, 12] as [Int])
         #expect(extent == 25)
         // A last window that leaves blank space past the last column: the extent
         // counts it, so the thumb can reach the end.
         let wide = TableHorizontalWindow.stops(of: [10, 10, 10], spacing: 1, viewport: 15)
-        #expect(wide.stops == [0, 11, 22])
+        #expect(wide.stops == [0, 11, 22] as [Int])
         #expect(wide.extent == 37)
     }
 
@@ -226,7 +226,7 @@ struct TableHorizontalWindowArithmeticTests {
         // what is left, so the window is always filled.
         #expect(TableHorizontalWindow.shownWidths(from: 0, of: [6, 6, 6], spacing: 1, viewport: 13) == [6, 6])
         #expect(TableHorizontalWindow.shownWidths(from: 0, of: [6, 5, 6], spacing: 1, viewport: 13) == [6, 6])
-        #expect(TableHorizontalWindow.shownWidths(from: 1, of: [9, 4, 4], spacing: 1, viewport: 13) == [4, 8])
+        #expect(TableHorizontalWindow.shownWidths(from: 1, of: [9, 4, 4], spacing: 1, viewport: 13) == [4, 8] as [Int])
     }
 }
 
@@ -351,7 +351,7 @@ struct TableHorizontalScrollTests {
         let delta = try #require(harness.column(of: "Delta", on: y), "\(harness.screen)")
         harness.drag(y: y, from: charlie + 1, to: delta + 2)
         #expect(
-            model.order == ["alpha", "bravo", "delta", "charlie", "echo", "foxtrot"],
+            model.order == ["alpha", "bravo", "delta", "charlie", "echo", "foxtrot"] as [String],
             "\(model.order)\n\(harness.screen)")
     }
 

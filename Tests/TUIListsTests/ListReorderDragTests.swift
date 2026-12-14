@@ -42,7 +42,7 @@ struct ListReorderDragTests {
         let fixture = ListReorderFixture()
         fixture.drag(from: "e", to: "b")
         // "e" (4) dragged up onto "b" (1) lands before it.
-        #expect(fixture.items == ["a", "e", "b", "c", "d"])
+        #expect(fixture.items == ["a", "e", "b", "c", "d"] as [String])
     }
 
     @Test("A press/release with no motion selects — it does not reorder")
@@ -54,7 +54,7 @@ struct ListReorderDragTests {
         fixture.dispatcher.dispatch(MouseEvent(button: .left, phase: .pressed, x: 2, y: yA))
         fixture.dispatcher.dispatch(MouseEvent(button: .left, phase: .released, x: 2, y: yA))
         fixture.render()
-        #expect(fixture.items == ["a", "b", "c", "d", "e"], "order is untouched by a click")
+        #expect(fixture.items == ["a", "b", "c", "d", "e"] as [String], "order is untouched by a click")
     }
 
     @Test("Dropping a row back onto itself is a no-op")
@@ -68,7 +68,7 @@ struct ListReorderDragTests {
     func noOnMoveDoesNotReorder() {
         let fixture = ListReorderFixture(reorderable: false)
         fixture.drag(from: "a", to: "c")
-        #expect(fixture.items == ["a", "b", "c", "d", "e"], "a plain list is never reordered")
+        #expect(fixture.items == ["a", "b", "c", "d", "e"] as [String], "a plain list is never reordered")
     }
 
     // MARK: - .live: the list is the preview
@@ -82,7 +82,7 @@ struct ListReorderDragTests {
         fixture.dispatcher.dispatch(
             MouseEvent(button: .left, phase: .dragged, x: 2, y: fixture.rowY(buffer, "c")))
         #expect(
-            fixture.items == ["b", "c", "a", "d", "e"],
+            fixture.items == ["b", "c", "a", "d", "e"] as [String],
             "the point of `.live`: no release yet, and the row has already moved")
     }
 
@@ -121,7 +121,7 @@ struct ListReorderDragTests {
         // Back to the top row — which, the rows having shuffled, is now "b".
         fixture.dispatcher.dispatch(MouseEvent(button: .left, phase: .dragged, x: 2, y: yA))
         fixture.dispatcher.dispatch(MouseEvent(button: .left, phase: .released, x: 2, y: yA))
-        #expect(fixture.items == ["a", "b", "c", "d", "e"])
+        #expect(fixture.items == ["a", "b", "c", "d", "e"] as [String])
     }
 
     @Test("A live drag hit-tests against the CURRENT rows, not the press frame")
@@ -138,14 +138,14 @@ struct ListReorderDragTests {
         fixture.dispatcher.dispatch(
             MouseEvent(button: .left, phase: .dragged, x: 2, y: fixture.rowY(buffer, "b")))
         fixture.render()
-        #expect(fixture.items == ["b", "a", "c", "d"], "…and now 'a' spans the three lines below 'b'")
+        #expect(fixture.items == ["b", "a", "c", "d"] as [String], "…and now 'a' spans the three lines below 'b'")
 
         // Nudge back up ONE line — still within the dragged row's own (now
         // three-line) band, so nothing should move.
         fixture.dispatcher.dispatch(MouseEvent(button: .left, phase: .dragged, x: 2, y: yA + 2))
         fixture.dispatcher.dispatch(MouseEvent(button: .left, phase: .released, x: 2, y: yA + 2))
         #expect(
-            fixture.items == ["b", "a", "c", "d"],
+            fixture.items == ["b", "a", "c", "d"] as [String],
             "the cursor is still over the dragged row itself — a live drag holds still there")
     }
 
@@ -159,10 +159,10 @@ struct ListReorderDragTests {
             MouseEvent(button: .left, phase: .pressed, x: 2, y: fixture.rowY(buffer, "a")))
         fixture.dispatcher.dispatch(
             MouseEvent(button: .left, phase: .dragged, x: 2, y: fixture.rowY(buffer, "c")))
-        #expect(fixture.items == ["a", "b", "c", "d", "e"], "nothing has moved yet")
+        #expect(fixture.items == ["a", "b", "c", "d", "e"] as [String], "nothing has moved yet")
         fixture.dispatcher.dispatch(
             MouseEvent(button: .left, phase: .released, x: 2, y: fixture.rowY(buffer, "c")))
-        #expect(fixture.items == ["b", "c", "a", "d", "e"])
+        #expect(fixture.items == ["b", "c", "a", "d", "e"] as [String])
         #expect(fixture.moves == 1, "one move for the whole gesture")
     }
 
@@ -181,7 +181,7 @@ struct ListReorderDragTests {
         #expect(rows.count == 1, "the row is drawn ONCE — at the slot, not in its old place")
         #expect(rows.first?.contains(ANSIRenderer.dim) == true, "…and it is the faint copy")
         #expect(
-            rowLabels(dragging, of: fixture.items) == ["b", "c", "a", "d", "e"],
+            rowLabels(dragging, of: fixture.items) == ["b", "c", "a", "d", "e"] as [String],
             "so the preview IS the result: this is the order the drop produces")
         #expect(dragging.height == height, "the list keeps its length — nothing was inserted")
         #expect(fixture.items == ["a", "b", "c", "d", "e"], "the data has not moved yet")
@@ -205,7 +205,7 @@ struct ListReorderDragTests {
         #expect(
             !dragging.lines.contains { $0.stripped.contains("a") },
             "the row is not drawn anywhere — the gap is where it would land")
-        #expect(rowLabels(dragging, of: fixture.items) == ["b", "c", "d", "e"])
+        #expect(rowLabels(dragging, of: fixture.items) == ["b", "c", "d", "e"] as [String])
         #expect(dragging.height == height, "the list keeps its length")
     }
 
@@ -227,7 +227,7 @@ struct ListReorderDragTests {
                 slots.append(slotLine(fixture.render(), feedback: feedback))
             }
             #expect(
-                slots == [1, 2, 3, 4],
+                slots == [1, 2, 3, 4] as [Int],
                 "\(feedback): one row per step, monotonically — got \(slots)")
         }
     }
@@ -274,7 +274,7 @@ struct ListReorderDragTests {
         let labels = fixture.items
         let (dragging, y) = midDrag(fixture, from: "a", to: "c")
         #expect(
-            rowLabels(dragging, of: labels) == ["b", "c", "a", "d", "e"],
+            rowLabels(dragging, of: labels) == ["b", "c", "a", "d", "e"] as [String],
             "dropping on 'c' from above puts the row past it")
         // And the preview is the promise: what it shows, minus the place the
         // row is going to vacate, is the order the drop produces.
@@ -289,7 +289,7 @@ struct ListReorderDragTests {
         let labels = fixture.items
         let (dragging, y) = midDrag(fixture, from: "e", to: "b")
         #expect(
-            rowLabels(dragging, of: labels) == ["a", "e", "b", "c", "d"],
+            rowLabels(dragging, of: labels) == ["a", "e", "b", "c", "d"] as [String],
             "dropping on 'b' from below puts the row before it")
         let promised = rowLabels(dragging, of: labels)
         fixture.dispatcher.dispatch(MouseEvent(button: .left, phase: .released, x: 2, y: y))
@@ -327,7 +327,7 @@ struct ListReorderDragTests {
                 "…and it is the dimmed preview, not the row itself")
         case .cursor:
             #expect(
-                rowLabels(dragging, of: labels) == ["b", "c", "d", "e"],
+                rowLabels(dragging, of: labels) == ["b", "c", "d", "e"] as [String],
                 "the row is carried, leaving a blank slot where it would land")
         case .live:
             break
@@ -389,7 +389,7 @@ struct ListReorderDragTests {
             MouseEvent(
                 button: .left, phase: .released, x: movedX, y: fixture.rowY(buffer, "delta")))
         #expect(session.active == nil, "the drop puts the row back in the list — nothing floats on")
-        #expect(fixture.items == ["bravo", "charlie", "delta", "alpha"])
+        #expect(fixture.items == ["bravo", "charlie", "delta", "alpha"] as [String])
     }
 
     /// With the pointer off the rows there is no drop slot, but the row is still
@@ -422,7 +422,7 @@ struct ListReorderDragTests {
 
         fixture.dispatcher.dispatch(MouseEvent(button: .left, phase: .released, x: 0, y: 0))
         #expect(session.active == nil, "the cancelled drop ends the drag too")
-        #expect(fixture.items == ["a", "b", "c", "d", "e"])
+        #expect(fixture.items == ["a", "b", "c", "d", "e"] as [String])
     }
 
     // MARK: - Keys during a mouse drag
@@ -511,7 +511,7 @@ struct ListReorderDragTests {
         #expect(fixture.items != ["a", "b", "c", "d", "e"], "live has already moved it")
 
         fixture.handler?.cancelMouseDragReorder()
-        #expect(fixture.items == ["a", "b", "c", "d", "e"], "the cancel puts it back")
+        #expect(fixture.items == ["a", "b", "c", "d", "e"] as [String], "the cancel puts it back")
         #expect(session.active == nil, "and takes the floating row down at once")
 
         // The button is still down — the release must not land as a click, nor
@@ -519,7 +519,7 @@ struct ListReorderDragTests {
         fixture.dispatcher.dispatch(
             MouseEvent(button: .left, phase: .released, x: 2, y: fixture.rowY(buffer, "c")))
         fixture.render()
-        #expect(fixture.items == ["a", "b", "c", "d", "e"], "nothing moved on the way out")
+        #expect(fixture.items == ["a", "b", "c", "d", "e"] as [String], "nothing moved on the way out")
     }
 
     @Test("Dragging a cursor-mode row out of the list cancels the drop")
@@ -534,7 +534,7 @@ struct ListReorderDragTests {
         fixture.dispatcher.dispatch(MouseEvent(button: .left, phase: .dragged, x: 0, y: 0))
         fixture.dispatcher.dispatch(MouseEvent(button: .left, phase: .released, x: 0, y: 0))
         #expect(
-            fixture.items == ["a", "b", "c", "d", "e"],
+            fixture.items == ["a", "b", "c", "d", "e"] as [String],
             "releasing where no slot is shown leaves the order alone")
     }
 
@@ -560,7 +560,7 @@ struct ListReorderDragTests {
             "\(feedback): the slot comes back to the line the pointer is on")
         fixture.dispatcher.dispatch(MouseEvent(button: .left, phase: .released, x: 2, y: yA))
         #expect(
-            fixture.items == ["a", "b", "c", "d", "e"],
+            fixture.items == ["a", "b", "c", "d", "e"] as [String],
             "\(feedback): and the drop honours the preview — the row goes back where it was")
     }
 
@@ -587,7 +587,7 @@ struct ListReorderDragTests {
                     MouseEvent(button: .left, phase: .dragged, x: 2, y: yA + step))
                 slots.append(slotLine(fixture.render(), feedback: feedback))
             }
-            #expect(slots == [3, 2, 1, 0], "\(feedback): coming back up — got \(slots)")
+            #expect(slots == [3, 2, 1, 0] as [Int], "\(feedback): coming back up — got \(slots)")
         }
     }
 
@@ -602,6 +602,6 @@ struct ListReorderDragTests {
             pressed.lines.filter { $0.stripped.contains("a") }.count == 1,
             "a press alone might still turn out to be a click, so it shows nothing")
         fixture.dispatcher.dispatch(MouseEvent(button: .left, phase: .released, x: 2, y: yA))
-        #expect(fixture.items == ["a", "b", "c", "d", "e"])
+        #expect(fixture.items == ["a", "b", "c", "d", "e"] as [String])
     }
 }

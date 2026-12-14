@@ -74,7 +74,7 @@ struct TableColumnStandardOrderTests {
         for column in columns {
             #expect(names(sortedBy: column.sortComparator) == Self.natural)
         }
-        #expect(columns.map(\.title) == ["Name", "Name", "Name", "Name"])
+        #expect(columns.map(\.title) == ["Name", "Name", "Name", "Name"] as [String])
     }
 
     @Test("A comparator named is the one sorted by")
@@ -106,8 +106,8 @@ struct TableColumnStandardOrderTests {
 
     @Test("The order sorts as localizedStandardCompare does, and reverses")
     func localizedStandardOrder() {
-        #expect(["item10", "item2"].sorted(using: LocalizedStandardOrder()) == ["item2", "item10"])
-        #expect(["item2", "item10"].sorted(using: LocalizedStandardOrder(order: .reverse)) == ["item10", "item2"])
+        #expect(["item10", "item2"].sorted(using: LocalizedStandardOrder()) == ["item2", "item10"] as [String])
+        #expect(["item2", "item10"].sorted(using: LocalizedStandardOrder(order: .reverse)) == ["item10", "item2"] as [String])
         #expect(LocalizedStandardOrder().compare("a", "a") == .orderedSame)
     }
 }

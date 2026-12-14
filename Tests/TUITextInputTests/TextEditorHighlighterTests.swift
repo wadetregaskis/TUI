@@ -272,7 +272,7 @@ struct TextEditorHighlighterTests {
         let next = try #require(await session.nextUpdate())
         #expect(next.visibleLines == first.visibleLines, "the screen is where it was")
         #expect(next.change?.newLines == 0..<1, "and the change is the one line typed on")
-        #expect(next.linesToStyle == [0..<8], "but every line of the window is to style")
+        #expect(next.linesToStyle == [0..<8] as [Range<Int>], "but every line of the window is to style")
         // The changed line and the lines to style, as a tree styler publishes them: the screen styled again.
         styler.step(next, in: session)
         #expect(styler.steps.last?.published == Set(0..<8))

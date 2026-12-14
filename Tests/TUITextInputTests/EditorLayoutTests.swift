@@ -22,19 +22,19 @@ struct EditorLayoutTests {
 
     @Test("Lines, an empty text, and a trailing newline")
     func lines() {
-        #expect(EditorLayout(text: "a\nbc").lines == [["a"], ["b", "c"]])
+        #expect(EditorLayout(text: "a\nbc").lines == [["a"], ["b", "c"]] as [TextCharacters])
         #expect(EditorLayout(text: "").lines == [[]])
-        #expect(EditorLayout(text: "a\n").lines == [["a"], []])
+        #expect(EditorLayout(text: "a\n").lines == [["a"], []] as [TextCharacters])
     }
 
     @Test("CRLF and lone CR split into lines correctly and preserve line separator")
     func crlfAndLoneCR() {
         let crlf = EditorLayout(text: "line1\r\nline2\r\n")
-        #expect(crlf.lines == [["l", "i", "n", "e", "1"], ["l", "i", "n", "e", "2"], []])
+        #expect(crlf.lines == [["l", "i", "n", "e", "1"], ["l", "i", "n", "e", "2"], []] as [TextCharacters])
         #expect(crlf.lineEnding == "\r\n")
 
         let cr = EditorLayout(text: "alpha\rbeta")
-        #expect(cr.lines == [["a", "l", "p", "h", "a"], ["b", "e", "t", "a"]])
+        #expect(cr.lines == [["a", "l", "p", "h", "a"], ["b", "e", "t", "a"]] as [TextCharacters])
         #expect(cr.lineEnding == "\r")
     }
 
@@ -261,7 +261,7 @@ struct EditorLayoutTests {
         _ = handler.handleKeyEvent(KeyEvent(key: .character("e")))
         let layout = handler.layout()
         #expect(layout.text == "ab\ncde")
-        #expect(layout.lines == [["a", "b"], ["c", "d", "e"]])
+        #expect(layout.lines == [["a", "b"], ["c", "d", "e"]] as [TextCharacters])
         #expect(handler.layout() === layout)
     }
 

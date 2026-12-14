@@ -554,7 +554,7 @@ struct TextSelectionRowDragTests {
     @Test("An app's mouse handler that takes the left press on draggable selectable text has it")
     func appHandlerTakesThePress() throws {
         let outcome = try drag(.draggableTextWithMouseEventInScope(takesLeftPress: true), onText: true)
-        #expect(outcome.moves == ["pressed"])
+        #expect(outcome.moves == ["pressed"] as [String])
         #expect(!outcome.dragged)
         #expect(outcome.selected == nil)
     }

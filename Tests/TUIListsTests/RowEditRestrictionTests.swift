@@ -96,7 +96,7 @@ struct RowEditRestrictionTests {
 
         handler.focusedIndex = 0
         #expect(handler.handleKeyEvent(KeyEvent(key: .delete)) == true)
-        #expect(fixture.deletes == [IndexSet(integer: 0)])
+        #expect(fixture.deletes == [IndexSet(integer: 0)] as [IndexSet])
     }
 
     /// The row buffer can be served from the value memo without re-rendering,
@@ -192,7 +192,7 @@ struct RowEditRestrictionTests {
 
         #expect(handler.nudgeFocusedRow(by: 1) == false)
         #expect(handler.moveFocusedRow(to: 0) == false)
-        #expect(fixture.rows.map(\.name) == ["a", "pinned", "c"], "the pinned row travelled")
+        #expect(fixture.rows.map(\.name) == ["a", "pinned", "c"] as [String], "the pinned row travelled")
     }
 
     @Test("Pick-up on a pinned row does not latch keyboard-move mode")
@@ -314,6 +314,6 @@ struct RowEditRestrictionTests {
             .frame(height: 8))
 
         fixture.handler?.onMove?(IndexSet(integer: 0), 3)
-        #expect(fixture.rows.map(\.name) == ["pinned", "c", "a"])
+        #expect(fixture.rows.map(\.name) == ["pinned", "c", "a"] as [String])
     }
 }

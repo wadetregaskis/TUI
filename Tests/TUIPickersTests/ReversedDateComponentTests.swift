@@ -332,7 +332,7 @@ struct ReversedDateComponentTests {
                 let run = try #require(drawn.animatedCells.first, "the component does not breathe")
                 let (reversed, bold) = breath(of: run, depth: .noColor)
                 #expect(reversed == Array(0..<16))
-                #expect(bold == [0, 1, 2, 3, 4, 12, 13, 14, 15])
+                #expect(bold == [0, 1, 2, 3, 4, 12, 13, 14, 15] as [Int])
             }
         }
     }

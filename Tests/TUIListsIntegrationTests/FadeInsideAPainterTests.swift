@@ -508,7 +508,7 @@ struct FadeInsideAPainterTests {
             .padding(.horizontal, 1)
             .background(Color.rgb(0, 0, 200).opacity(0.5))
         let row = try #require(writtenRows(of: view).first)
-        #expect(row.prefix(6).map(\.glyph) == [" ", "a", "b", "c", "d", " "])
+        #expect(row.prefix(6).map(\.glyph) == [" ", "a", "b", "c", "d", " "] as [Character])
         #expect(
             row[1].background == row[3].background,
             "a is on \(row[1].background.debugDescription), c on \(row[3].background.debugDescription)")

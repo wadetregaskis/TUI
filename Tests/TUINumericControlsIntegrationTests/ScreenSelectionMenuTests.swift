@@ -77,7 +77,7 @@ struct ScreenSelectionMenuTests {
         frame(app, clock)
         app.send(KeyEvent(key: .enter))
         frame(app, clock)
-        #expect(log.writes == ["alpha"])
+        #expect(log.writes == ["alpha"] as [String])
         #expect(app.services.screenSelection.menuAnchor == nil)
         #expect(!app.screen.lines.contains { $0.contains(copyTitle) })
         // The selection outlives its menu, as on a Mac.

@@ -160,7 +160,7 @@ struct TableViewCellPointerTests {
         // still reach the button on a row whose line came from the memo.
         harness.frame()
         harness.click(try harness.position(of: "Go2"))
-        #expect(harness.ledger.pressed == ["go 2"], "pressed \(harness.ledger.pressed)")
+        #expect(harness.ledger.pressed == ["go 2"] as [String], "pressed \(harness.ledger.pressed)")
         #expect(harness.ledger.selection == nil, "the click selected row \(String(describing: harness.ledger.selection))")
     }
 
@@ -182,7 +182,7 @@ struct TableViewCellPointerTests {
     func tapGestureFires() throws {
         let harness = Harness()
         harness.click(try harness.position(of: "tap0"))
-        #expect(harness.ledger.pressed == ["tap 0"], "pressed \(harness.ledger.pressed)")
+        #expect(harness.ledger.pressed == ["tap 0"] as [String], "pressed \(harness.ledger.pressed)")
     }
 
     @Test("A context menu on a cell's view opens on a right-click and draws its menu")
@@ -197,7 +197,7 @@ struct TableViewCellPointerTests {
         harness.frame()
         harness.app.send(KeyEvent(key: .enter))
         harness.frame()
-        #expect(harness.ledger.pressed == ["rename 1"], "pressed \(harness.ledger.pressed)")
+        #expect(harness.ledger.pressed == ["rename 1"] as [String], "pressed \(harness.ledger.pressed)")
     }
 
     @Test("A left click on a cell with a context menu selects the row: the trigger passes it down")
@@ -212,7 +212,7 @@ struct TableViewCellPointerTests {
     func multiLineCellButton() throws {
         let harness = Harness(tall: true)
         harness.click(try harness.position(of: "Go1"))
-        #expect(harness.ledger.pressed == ["go 1"], "pressed \(harness.ledger.pressed)")
+        #expect(harness.ledger.pressed == ["go 1"] as [String], "pressed \(harness.ledger.pressed)")
         #expect(harness.ledger.selection == nil)
         harness.click(try harness.position(of: "row 2"))
         #expect(harness.ledger.selection == 2)

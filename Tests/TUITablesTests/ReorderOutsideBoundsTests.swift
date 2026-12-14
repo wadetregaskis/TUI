@@ -87,7 +87,7 @@ struct ReorderOutsideBoundsTests {
     func tableCursorReleaseOutsideCancels() {
         let fixture = TableReorderFixture(feedback: .cursor)
         _ = dragOut(fixture, from: "b", via: "d", escapeBy: { bottomBorder($0) + 2 })
-        #expect(fixture.rows == ["a", "b", "c", "d", "e"])
+        #expect(fixture.rows == ["a", "b", "c", "d", "e"] as [String])
     }
 
     /// `.dimmed` keeps showing the row at the slot it was last over — it has
@@ -190,7 +190,7 @@ struct ReorderOutsideBoundsTests {
     func tableInsideStillDrops() {
         let fixture = TableReorderFixture(feedback: .cursor)
         fixture.drag(from: "a", to: "c")
-        #expect(fixture.rows == ["b", "c", "a", "d", "e"])
+        #expect(fixture.rows == ["b", "c", "a", "d", "e"] as [String])
     }
 
     /// The auto-scroll case, which is where this actually bit. A drag held past
@@ -288,7 +288,7 @@ struct ReorderOutsideBoundsTests {
         #expect(
             fixture.rowY(landed, "b") >= 0,
             "and never came back: \(landed.lines.map(\.stripped))")
-        #expect(fixture.items == ["a", "b", "c", "d", "e"], "the order changed")
+        #expect(fixture.items == ["a", "b", "c", "d", "e"] as [String], "the order changed")
     }
 
     /// The same for the twin. `Table` draws its rows itself rather than from
@@ -315,7 +315,7 @@ struct ReorderOutsideBoundsTests {
         #expect(
             fixture.rowY(landed, "b") >= 0,
             "and never came back: \(landed.lines.map(\.stripped))")
-        #expect(fixture.rows == ["a", "b", "c", "d", "e"], "the order changed")
+        #expect(fixture.rows == ["a", "b", "c", "d", "e"] as [String], "the order changed")
     }
 
     @Test("List (.cursor): the gap does not follow the cursor out of the list")
@@ -330,7 +330,7 @@ struct ReorderOutsideBoundsTests {
     func listCursorReleaseOutsideCancels() {
         let fixture = ListReorderFixture(feedback: .cursor)
         _ = dragOut(fixture, from: "b", via: "d", escapeBy: { bottomBorder($0) + 2 })
-        #expect(fixture.items == ["a", "b", "c", "d", "e"])
+        #expect(fixture.items == ["a", "b", "c", "d", "e"] as [String])
     }
 
     @Test("List (.dimmed): releasing below the list commits the slot it was showing")
@@ -344,21 +344,21 @@ struct ReorderOutsideBoundsTests {
     func listLiveReleaseOutsideCommits() {
         let fixture = ListReorderFixture(feedback: .live)
         _ = dragOut(fixture, from: "a", via: "c", escapeBy: { bottomBorder($0) + 2 })
-        #expect(fixture.items == ["b", "c", "a", "d", "e"])
+        #expect(fixture.items == ["b", "c", "a", "d", "e"] as [String])
     }
 
     @Test("List: the bottom border is not the last row")
     func listBorderIsNotARow() {
         let fixture = ListReorderFixture(feedback: .cursor)
         _ = dragOut(fixture, from: "b", via: "d", escapeBy: { bottomBorder($0) })
-        #expect(fixture.items == ["a", "b", "c", "d", "e"])
+        #expect(fixture.items == ["a", "b", "c", "d", "e"] as [String])
     }
 
     @Test("List: a drag that stays on the rows still moves them")
     func listInsideStillDrops() {
         let fixture = ListReorderFixture(feedback: .cursor)
         fixture.drag(from: "a", to: "c")
-        #expect(fixture.items == ["b", "c", "a", "d", "e"])
+        #expect(fixture.items == ["b", "c", "a", "d", "e"] as [String])
     }
 
     /// The `Table` twin above, through a `List`'s geometry.

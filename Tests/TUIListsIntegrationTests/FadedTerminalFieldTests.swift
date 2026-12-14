@@ -184,7 +184,7 @@ struct FadedTerminalFieldTests {
         let faded = try #require(rows(label.opacity(alpha)).first)
         // Not vacuous: unfaded, the label is on the terminal's own field.
         #expect(opaque.prefix(2).allSatisfy(Self.showsTerminalField))
-        #expect(faded.prefix(2).map(\.glyph) == ["a", "b"])
+        #expect(faded.prefix(2).map(\.glyph) == ["a", "b"] as [Character])
         let fields = faded.prefix(2).map(\.background)
         if alpha >= 0.5 {
             #expect(fields == ["", ""], "at \(alpha) the label is drawn on \(fields)")
@@ -227,7 +227,7 @@ struct FadedTerminalFieldTests {
             Text("d").opacity(alpha)
         }
         let row = try #require(rows(view).first)
-        #expect(row.prefix(4).map(\.glyph) == ["a", "b", "c", "d"])
+        #expect(row.prefix(4).map(\.glyph) == ["a", "b", "c", "d"] as [Character])
         // Not vacuous: `b` is on the terminal's own field, faded or not.
         #expect(Self.showsTerminalField(row[1]))
         #expect(row[2].background == Self.rgbPage, "at \(alpha) c is drawn on \(row[2].background.debugDescription)")
@@ -262,7 +262,7 @@ struct FadedTerminalFieldTests {
         // Not vacuous: on the RGB page the opacity fade keeps the terminal's own
         // field above one half and the page below it.
         if !terminalPage {
-            #expect(reference.prefix(2).map(\.glyph) == ["a", "b"])
+            #expect(reference.prefix(2).map(\.glyph) == ["a", "b"] as [Character])
             #expect(reference.prefix(2).allSatisfy(Self.showsTerminalField) == (phase >= 0.5))
         }
         #expect(
@@ -280,7 +280,7 @@ struct FadedTerminalFieldTests {
             Text("xy").opacity(0)
         }
         let row = try #require(rows(view).first)
-        #expect(row.prefix(2).map(\.glyph) == ["a", "b"])
+        #expect(row.prefix(2).map(\.glyph) == ["a", "b"] as [Character])
         #expect(row.prefix(2).allSatisfy(Self.showsTerminalField), "revealed on \(row.prefix(2).map(\.background))")
     }
 
@@ -293,7 +293,7 @@ struct FadedTerminalFieldTests {
             Text("xy").opacity(0)
         }
         let row = try #require(rows(view).first)
-        #expect(row.prefix(2).map(\.glyph) == ["a", "b"])
+        #expect(row.prefix(2).map(\.glyph) == ["a", "b"] as [Character])
         #expect(Self.showsTerminalField(row[0]), "a is revealed on \(row[0].background.debugDescription)")
         #expect(row[1].background == Self.rgbPage, "b is revealed on \(row[1].background.debugDescription)")
     }

@@ -35,7 +35,7 @@ struct ClipboardMIMETests {
             ClipboardSequence.write(
                 "hi", representations: [ClipboardRepresentation(type: "text/html", text: "<b>hi</b>")]))
         let mime = { (type: String) in "type=wdata:mime=" + Data(type.utf8).base64EncodedString() }
-        #expect(packets(sequence).map(\.metadata) == ["type=write", mime("text/plain"), mime("text/html"), "type=wdata"])
+        #expect(packets(sequence).map(\.metadata) == ["type=write", mime("text/plain"), mime("text/html"), "type=wdata"] as [String])
         #expect(packets(sequence)[1].payload == Data("hi".utf8).base64EncodedString())
         #expect(packets(sequence)[2].payload == Data("<b>hi</b>".utf8).base64EncodedString())
         #expect(sequence.hasSuffix("\u{1B}]5522;type=wdata\u{1B}\\"), "the close carries no type and no data")
@@ -48,7 +48,7 @@ struct ClipboardMIMETests {
             ClipboardSequence.write("x", representations: [ClipboardRepresentation(type: "image/png", data: bytes)]))
         let png = packets(sequence).filter { $0.metadata.hasSuffix(Data("image/png".utf8).base64EncodedString()) }
         let decoded = try png.map { try #require(Data(base64Encoded: $0.payload)) }
-        #expect(decoded.map(\.count) == [4096, 4096, 1808])
+        #expect(decoded.map(\.count) == [4096, 4096, 1808] as [Int])
         #expect(decoded.reduce(Data(), +) == bytes)
     }
 
@@ -76,7 +76,7 @@ struct ClipboardMIMETests {
         let png = ClipboardRepresentation(type: "image/png", data: Data([0x89, 0x50, 0x4E, 0x47]))
         let sequence = try #require(ClipboardSequence.write("", representations: [png]))
         let mime = { (type: String) in "type=wdata:mime=" + Data(type.utf8).base64EncodedString() }
-        #expect(packets(sequence).map(\.metadata) == ["type=write", mime("image/png"), "type=wdata"])
+        #expect(packets(sequence).map(\.metadata) == ["type=write", mime("image/png"), "type=wdata"] as [String])
         let writer = ClipboardWriter.stated(terminal: .honoured, isLocal: false, mime: true)
         #expect(writer.write("", representations: [png], announcingSuccess: false) == .copied)
         #expect(writer.takePendingSequences().contains(Data("image/png".utf8).base64EncodedString()))
@@ -140,7 +140,7 @@ struct ClipboardMIMETests {
         let log = SystemClipboardLog()
         let local = ClipboardWriter.stated(terminal: .unsupported, isLocal: true, log: log, mime: true)
         local.write("a", representations: [markdown], announcingSuccess: false)
-        #expect(log.writes == ["a"])
+        #expect(log.writes == ["a"] as [String])
         #expect(local.takePendingSequences().isEmpty)
     }
 

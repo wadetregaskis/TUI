@@ -207,6 +207,6 @@ struct PulledTableChromeTests {
             let name = top.contains("First") ? "First" : top.contains("Second") ? "Second" : "-"
             if seen.last != name { seen.append(name) }
         }
-        #expect(seen == ["First", "-", "Second"], "\(seen)\n\(app.screen)")
+        #expect(seen == ["First", "-", "Second"] as [String], "\(seen)\n\(app.screen)")
     }
 }

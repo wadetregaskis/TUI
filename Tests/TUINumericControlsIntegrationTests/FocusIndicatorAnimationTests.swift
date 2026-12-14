@@ -47,7 +47,7 @@ struct FocusIndicatorAnimationTests {
 
         // The caps are the ends of the control and nothing between them.
         let width = buffer.lines[0].strippedLength
-        #expect(buffer.animatedCells.map(\.offsetX).sorted() == [0, width - 1])
+        #expect(buffer.animatedCells.map(\.offsetX).sorted() == [0, width - 1] as [Int])
         #expect(buffer.animatedCells.allSatisfy { $0.width == 1 })
     }
 
@@ -76,7 +76,7 @@ struct FocusIndicatorAnimationTests {
         let buffer = focusedRender((Button {} label: { Text("Save") }).appearance(.block))
         expectAnimates(buffer, runs: 2, "view-label button")
         let width = buffer.lines[0].strippedLength
-        #expect(buffer.animatedCells.map(\.offsetX).sorted() == [0, width - 1])
+        #expect(buffer.animatedCells.map(\.offsetX).sorted() == [0, width - 1] as [Int])
     }
 
     @Test("An unfocused button animates nothing")

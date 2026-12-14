@@ -104,8 +104,8 @@ struct ListGroupEditingTests {
 
         // header, a1, a2, a3, header, b1, b2, b3 — "b2" is row 6, data offset 1.
         #expect(fixture.pressDelete(onRow: 6, named: "b2") == true)
-        #expect(beta.value == ["b1", "b3"], "got \(beta.value)")
-        #expect(alpha.value == ["a1", "a2", "a3"], "the other section is untouched: \(alpha.value)")
+        #expect(beta.value == ["b1", "b3"] as [String], "got \(beta.value)")
+        #expect(alpha.value == ["a1", "a2", "a3"] as [String], "the other section is untouched: \(alpha.value)")
     }
 
     // MARK: - Move
@@ -170,7 +170,7 @@ struct ListGroupEditingTests {
             .frame(height: 10))
 
         #expect(fixture.pressDelete(onRow: 2, named: "beta") == true)
-        #expect(items.value == ["alpha", "gamma"], "got \(items.value)")
+        #expect(items.value == ["alpha", "gamma"] as [String], "got \(items.value)")
     }
 
     @Test("An if/else as the List's content: the pick-up reorders its collection")

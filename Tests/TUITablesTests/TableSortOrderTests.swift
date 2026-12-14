@@ -380,7 +380,7 @@ struct TableSortOrderTests {
                 ["charlie", "alpha", "bravo"].first { line.contains($0) }
             }
         }
-        #expect(rowOrder(before) == ["charlie", "alpha", "bravo"])
+        #expect(rowOrder(before) == ["charlie", "alpha", "bravo"] as [String])
         #expect(rowOrder(after) == rowOrder(before))
     }
 
@@ -390,11 +390,11 @@ struct TableSortOrderTests {
         var order = [KeyPathComparator(\Row.name, order: .forward)]
         var rows = Self.rows
         rows.sort(using: order)
-        #expect(rows.map(\.name) == ["alpha", "bravo", "charlie"])
+        #expect(rows.map(\.name) == ["alpha", "bravo", "charlie"] as [String])
 
         order = [KeyPathComparator(\Row.size, order: .reverse)]
         rows.sort(using: order)
-        #expect(rows.map(\.size) == [30, 20, 10])
+        #expect(rows.map(\.size) == [30, 20, 10] as [Int])
     }
 
     // MARK: - Where the click has to land

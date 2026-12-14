@@ -88,6 +88,6 @@ struct RowMenuSeparatorTests {
         let app = TestApp(width: 60, height: 20) { SeparatedTable(items: SectionedItems()) }
         app.press(.f10, modifiers: .shift)
         let (rows, _) = try menuRows(app)
-        #expect(rows == ["First", "-", "Second"], "\(app.screen)")
+        #expect(rows == ["First", "-", "Second"] as [String], "\(app.screen)")
     }
 }

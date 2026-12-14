@@ -70,6 +70,6 @@ struct ChordOnSymbolKeyTests {
         ]) {
             DatePicker("When", selection: .constant(Date(timeIntervalSince1970: 0)), displayedComponents: .date)
         }
-        #expect(consumed == [false, false])
+        #expect(consumed == [false, false] as [Bool])
     }
 }

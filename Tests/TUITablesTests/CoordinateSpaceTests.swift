@@ -501,11 +501,11 @@ struct CoordinateSpaceTests {
             .coordinateSpace(.named("s"))
         }
         harness.frame(view(2))
-        #expect(reports == ["2→2"])
+        #expect(reports == ["2→2"] as [String])
         harness.frame(view(2))
         #expect(reports == ["2→2"])
         harness.frame(view(4))
-        #expect(reports == ["2→2", "2→4"])
+        #expect(reports == ["2→2", "2→4"] as [String])
         // A reporter is never corrected: it asks again at the end.
         #expect(harness.geometryCorrections.total == 0)
     }
@@ -547,7 +547,7 @@ struct CoordinateSpaceTests {
         // row is drawn — below the header and its rule — and the initial
         // report is that place. Until 2026-10-06 they were left behind, and
         // each was told the origin.
-        #expect(reports == ["0: 2→2", "1: 3→3"])
+        #expect(reports == ["0: 2→2", "1: 3→3"] as [String])
         harness.frame(table)
         #expect(reports == ["0: 2→2", "1: 3→3"])
     }

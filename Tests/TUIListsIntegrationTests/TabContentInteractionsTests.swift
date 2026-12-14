@@ -236,7 +236,7 @@ struct TabContentInteractionsTests {
         harness.play([]) { view() }
         hasMenu = false
         let taken = harness.play([KeyEvent(key: .f10, shift: true)]) { view() }
-        #expect(taken == [false], "Shift+F10 was taken for a menu the tab no longer has")
+        #expect(taken == [false] as [Bool], "Shift+F10 was taken for a menu the tab no longer has")
         #expect(!overlayText(harness.frame(view())).contains("Pin"))
     }
 
@@ -273,7 +273,7 @@ struct TabContentInteractionsTests {
         harness.play([]) { view() }
         hasMenu = false
         let taken = harness.play([KeyEvent(key: .f10, shift: true)]) { view() }
-        #expect(taken == [false], "Shift+F10 was taken for a menu the tab no longer has")
+        #expect(taken == [false] as [Bool], "Shift+F10 was taken for a menu the tab no longer has")
         let shown = overlayText(harness.frame(view()))
         #expect(!shown.contains("Pin") && !shown.contains("Keep"), "\(shown)")
         // The third tab's menu still opens from the keyboard.
@@ -386,6 +386,6 @@ struct TabContentInteractionsTests {
         harness.frame(tabs(log, look))
         harness.mouse(MouseEvent(button: .left, phase: .released, x: two.x + 1, y: two.y))
         harness.frame(tabs(log, look))
-        #expect(log.entries == ["tab [\"apple\"]"], "\(log.entries)")
+        #expect(log.entries == ["tab [\"apple\"]"] as [String], "\(log.entries)")
     }
 }

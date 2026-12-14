@@ -117,7 +117,7 @@ struct ScrollTargetBehaviorTests {
         // the first page, with no "▲", reads lines 0–8; each step after it is
         // the eight lines between the pair, so the line under "▲" is the one
         // after the last read; the last page runs to the end.
-        #expect(stops == [0, 8, 16, 20, 20], "\(stops)")
+        #expect(stops == [0, 8, 16, 20, 20] as [Int], "\(stops)")
         #expect(read == Set(0..<30), "never readable: \(Set(0..<30).subtracting(read).sorted())")
     }
 
@@ -145,7 +145,7 @@ struct ScrollTargetBehaviorTests {
         // reads lines 0–8, rows 0–2 whole; the next reads 9–16, rows 3 and 4,
         // and row 5 at 15 would be cut, so it is drawn blank and starts the
         // page after, under "▲" at 14; the last page runs to the end.
-        #expect(stops == [0, 8, 14, 20], "\(stops)")
+        #expect(stops == [0, 8, 14, 20] as [Int], "\(stops)")
         #expect(seen.sorted() == Array(0..<10), "every row read whole, once: \(seen)")
         var back = [frames.scrollView?.scrollOffset ?? -1]
         for _ in 0..<3 {
@@ -153,7 +153,7 @@ struct ScrollTargetBehaviorTests {
             frames.render(view)
             back.append(frames.scrollView?.scrollOffset ?? -1)
         }
-        #expect(back == [20, 14, 8, 0], "the same pages back: \(back)")
+        #expect(back == [20, 14, 8, 0] as [Int], "the same pages back: \(back)")
     }
 
     /// SwiftUI's paging idiom: pages as tall as the scroll view's container.
@@ -572,8 +572,8 @@ struct ScrollTargetBehaviorTests {
         frames.wheel(.scrollDown)
         frames.render(view)
         #expect(frames.scrollView?.scrollOffset == 10)
-        #expect(asked.originals == [0, 5])
-        #expect(asked.proposals == [3, 8])
+        #expect(asked.originals == [0, 5] as [Int])
+        #expect(asked.proposals == [3, 8] as [Int])
         #expect(asked.velocities == [CellVector(dx: 0, dy: 3), CellVector(dx: 0, dy: 3)])
         #expect(asked.containers.first == CellSize(width: 30, height: 10))
         #expect(asked.contents.first == CellSize(width: 30, height: 95))
@@ -596,8 +596,8 @@ struct ScrollTargetBehaviorTests {
         // margin's two lines over content lines 3 and 4, and row 5 below them.
         #expect(frames.scrollView?.scrollOffset == 5)
         #expect(frames.last.lines.map(\.stripped)[2].hasPrefix(" row 5"))
-        #expect(asked.originals == [0])
-        #expect(asked.proposals == [3])
+        #expect(asked.originals == [0] as [Int])
+        #expect(asked.proposals == [3] as [Int])
         #expect(asked.containers.first == CellSize(width: 28, height: 6))
         #expect(asked.contents.first == CellSize(width: 28, height: 95))
     }

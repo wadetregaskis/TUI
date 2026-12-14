@@ -40,14 +40,14 @@ struct GesturesDemoTests {
 
     @Test("Nothing has been heard to begin with")
     func startsAtZero() {
-        #expect(counts(makeApp()) == ["child 0 · parent 0", "child 0 · parent 0"])
+        #expect(counts(makeApp()) == ["child 0 · parent 0", "child 0 · parent 0"] as [String])
     }
 
     @Test(".highPriorityGesture lets the parent's tap win over the child's: only the parent hears the click on the counts")
     func highPriority() throws {
         let app = makeApp()
         try app.click("child 0 · parent 0")
-        #expect(counts(app) == ["child 0 · parent 1", "child 0 · parent 0"], "\(app.screen)")
+        #expect(counts(app) == ["child 0 · parent 1", "child 0 · parent 0"] as [String], "\(app.screen)")
     }
 
     @Test(".simultaneousGesture lets the parent and the child both hear the click on the counts")
@@ -56,7 +56,7 @@ struct GesturesDemoTests {
         // The right box: the left one reads the same until it is clicked.
         let right = try #require(app.screen.location(of: "both"), "no second box: \(app.screen)")
         app.click(at: CellPoint(x: right.x + 2, y: right.y + 1))
-        #expect(counts(app) == ["child 0 · parent 0", "child 1 · parent 1"], "\(app.screen)")
+        #expect(counts(app) == ["child 0 · parent 0", "child 1 · parent 1"] as [String], "\(app.screen)")
     }
 
     @Test("A click on a box's title is the parent's alone, in both boxes")
@@ -64,7 +64,7 @@ struct GesturesDemoTests {
         let app = makeApp()
         try app.click("high")
         try app.click("both")
-        #expect(counts(app) == ["child 0 · parent 1", "child 0 · parent 1"], "\(app.screen)")
+        #expect(counts(app) == ["child 0 · parent 1", "child 0 · parent 1"] as [String], "\(app.screen)")
     }
 }
 

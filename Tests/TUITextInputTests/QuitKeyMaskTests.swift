@@ -326,7 +326,7 @@ struct QuitKeyMaskTests {
         // unchanged, only what counts as declared.
         #expect(harness.handler.handle(KeyEvent(key: .character("4"))))
         #expect(harness.handler.handle(KeyEvent(key: .character("4"), ctrl: true)))
-        #expect(typed.characters == ["4", "4"])
+        #expect(typed.characters == ["4", "4"] as [String])
     }
 
     /// What a handler took.

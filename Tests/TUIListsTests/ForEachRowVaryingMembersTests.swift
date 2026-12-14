@@ -175,7 +175,7 @@ struct ForEachRowVaryingMembersTests {
             .frame(height: 8),
             context: makeRenderContext(width: 20, height: 8)
         ).lines.map(\.stripped).map { $0.trimmingCharacters(in: .whitespaces) }
-        #expect(Array(drawn.prefix(7)) == ["a", "", "b", "", "detail", "", "c"], "\(drawn)")
+        #expect(Array(drawn.prefix(7)) == ["a", "", "b", "", "detail", "", "c"] as [String], "\(drawn)")
     }
 
     @Test("An if around one view as a loop's whole row is still one child, empty while false")

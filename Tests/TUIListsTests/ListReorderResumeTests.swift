@@ -141,7 +141,7 @@ struct ListReorderResumeTests {
         // Read off the SCREEN, not off a counter: the move has to land in the
         // state the visible list draws from, which is the half an orphaned
         // handler gets wrong while still reporting that it moved something.
-        #expect(fixture.rows(fixture.render(showsList: true)) == ["b", "c", "a", "d", "e"])
+        #expect(fixture.rows(fixture.render(showsList: true)) == ["b", "c", "a", "d", "e"] as [String])
     }
 
     @Test("Releasing while the list is off the page moves nothing")
@@ -162,7 +162,7 @@ struct ListReorderResumeTests {
         let back = fixture.render(showsList: true)
         fixture.release(back, on: "c")
         #expect(fixture.moves == 0)
-        #expect(fixture.rows(fixture.render(showsList: true)) == ["a", "b", "c", "d", "e"])
+        #expect(fixture.rows(fixture.render(showsList: true)) == ["a", "b", "c", "d", "e"] as [String])
     }
 
     /// Leave TWICE. The first departure orphans the press-captured handler and
@@ -201,7 +201,7 @@ struct ListReorderResumeTests {
         let back = fixture.render(showsList: true)
         fixture.release(back, on: "c")
         #expect(fixture.moves == 0)
-        #expect(fixture.rows(fixture.render(showsList: true)) == ["a", "b", "c", "d", "e"])
+        #expect(fixture.rows(fixture.render(showsList: true)) == ["a", "b", "c", "d", "e"] as [String])
     }
 
     @Test("A reorder that never leaves its page still drops where it points")
@@ -212,6 +212,6 @@ struct ListReorderResumeTests {
         fixture.drag(buffer, to: "c")
         fixture.release(buffer, on: "c")
         #expect(fixture.moves == 1)
-        #expect(fixture.rows(fixture.render(showsList: true)) == ["b", "c", "a", "d", "e"])
+        #expect(fixture.rows(fixture.render(showsList: true)) == ["b", "c", "a", "d", "e"] as [String])
     }
 }

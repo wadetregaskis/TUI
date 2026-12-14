@@ -67,7 +67,7 @@ struct ListUnownedEditActionTests {
             fixture.pressDelete(onRow: 5, named: "weddell") == false,
             "no row of a section is the section itself")
         try #require(regions.value.count == 2, "no region was deleted: \(regions.value.map(\.id))")
-        #expect(regions.value[1].seas == ["sargasso", "weddell"], "got \(regions.value[1].seas)")
+        #expect(regions.value[1].seas == ["sargasso", "weddell"] as [String], "got \(regions.value[1].seas)")
     }
 
     /// `.onMove`'s twin of the same gap, and the more dangerous half: a
@@ -115,10 +115,10 @@ struct ListUnownedEditActionTests {
             _ = handler.handleKeyEvent(KeyEvent(key: .enter))
         }
         #expect(
-            regions.value.map(\.id) == ["North", "South"],
+            regions.value.map(\.id) == ["North", "South"] as [String],
             "the regions kept their order: \(regions.value.map(\.id))")
         #expect(
-            regions.value.map(\.seas) == [["coral", "philippine"], ["sargasso", "weddell"]],
+            regions.value.map(\.seas) == [["coral", "philippine"], ["sargasso", "weddell"]] as [[String]],
             "and no sea moved either: \(regions.value.map(\.seas))")
     }
 
@@ -201,7 +201,7 @@ struct ListUnownedEditActionTests {
                 handler.handleKeyEvent(KeyEvent(key: .delete)) == false,
                 "row \(row) claimed Delete")
         }
-        #expect(items.value == ["alpha", "beta", "gamma"], "nothing was deleted: \(items.value)")
+        #expect(items.value == ["alpha", "beta", "gamma"] as [String], "nothing was deleted: \(items.value)")
     }
 
     /// `.onMove` refuses the same arrangement for the same reason, and refuses
@@ -236,7 +236,7 @@ struct ListUnownedEditActionTests {
             _ = handler.handleKeyEvent(KeyEvent(key: .down))
             _ = handler.handleKeyEvent(KeyEvent(key: .enter))
         }
-        #expect(items.value == ["alpha", "beta", "gamma"], "nothing moved: \(items.value)")
+        #expect(items.value == ["alpha", "beta", "gamma"] as [String], "nothing moved: \(items.value)")
     }
 
     /// The same refusal without a `Section` in sight: it is the FLATTENING
@@ -304,7 +304,7 @@ struct ListUnownedEditActionTests {
             _ = handler.handleKeyEvent(KeyEvent(key: .down))
             _ = handler.handleKeyEvent(KeyEvent(key: .enter))
         }
-        #expect(items.value == ["alpha", "beta", "gamma"], "nothing moved: \(items.value)")
+        #expect(items.value == ["alpha", "beta", "gamma"] as [String], "nothing moved: \(items.value)")
     }
 
     /// The refusal does not rest on the looped rows being out of reach. Under
@@ -337,7 +337,7 @@ struct ListUnownedEditActionTests {
                 fixture.pickUpMoveAndPlace(row: row, named: name, by: 1) == false,
                 "\(name) claimed the pick-up chord")
         }
-        #expect(items.value == ["alpha", "beta", "gamma"], "nothing changed: \(items.value)")
+        #expect(items.value == ["alpha", "beta", "gamma"] as [String], "nothing changed: \(items.value)")
     }
 
     /// The flat `List`'s twin, down `_ListCore`'s own child walk.
@@ -420,7 +420,7 @@ struct ListUnownedEditActionTests {
             _ = handler.handleKeyEvent(KeyEvent(key: .down))
             _ = handler.handleKeyEvent(KeyEvent(key: .enter))
         }
-        #expect(starts.value == ["alpha", "beta"], "the first loop is untouched: \(starts.value)")
+        #expect(starts.value == ["alpha", "beta"] as [String], "the first loop is untouched: \(starts.value)")
         #expect(ends.value == ["chi", "psi"], "the second loop is untouched: \(ends.value)")
     }
 
@@ -464,6 +464,6 @@ struct ListUnownedEditActionTests {
             _ = handler.handleKeyEvent(KeyEvent(key: .enter))
         }
         #expect(starts.value == ["alpha", "beta"], "the first loop is untouched: \(starts.value)")
-        #expect(ends.value == ["chi", "psi"], "the second loop is untouched: \(ends.value)")
+        #expect(ends.value == ["chi", "psi"] as [String], "the second loop is untouched: \(ends.value)")
     }
 }

@@ -108,7 +108,7 @@ struct TableColumnFormatTests {
                 Issue.record("expected KeyPathComparator on column \(index)")
                 continue
             }
-            #expect(Self.sample.sorted(using: comparator).map(\.size) == [-20, 5, 12])
+            #expect(Self.sample.sorted(using: comparator).map(\.size) == [-20, 5, 12] as [Int])
         }
         // Fourth column has a non-Comparable value, so it takes the unsortable overload inside a sortable table.
         #expect(columns[3].namesAProperty)
@@ -125,7 +125,7 @@ struct TableColumnFormatTests {
                 Issue.record("expected KeyPathComparator")
                 continue
             }
-            #expect(Self.sample.sorted(using: comparator).map(\.size) == [5, 12, -20])
+            #expect(Self.sample.sorted(using: comparator).map(\.size) == [5, 12, -20] as [Int])
         }
     }
 

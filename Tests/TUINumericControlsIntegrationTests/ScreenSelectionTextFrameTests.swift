@@ -195,12 +195,12 @@ struct ScreenSelectionDrawnSpansTests {
     @Test("Frames exactly; drawing that is no text by its characters, bridged to its neighbours; walls never")
     func rule() {
         // A button's brackets and a text beside it, across a gap.
-        #expect(spans("│ [ OK ]   Ada  │", frames: [11..<14]) == ["[ OK ]   Ada"])
+        #expect(spans("│ [ OK ]   Ada  │", frames: [11..<14]) == ["[ OK ]   Ada"] as [String])
         // Two texts: the gap between them is not bridged.
-        #expect(spans("│ left    right │", frames: [2..<6, 10..<15]) == ["left", "right"])
+        #expect(spans("│ left    right │", frames: [2..<6, 10..<15]) == ["left", "right"] as [String])
         // A picture's cells are drawing, whatever their characters.
-        #expect(spans("ab      ", frames: [0..<2], pictures: [2..<5]) == ["ab   "])
-        #expect(spans("ab      ", frames: [0..<2]) == ["ab"])
+        #expect(spans("ab      ", frames: [0..<2], pictures: [2..<5]) == ["ab   "] as [String])
+        #expect(spans("ab      ", frames: [0..<2]) == ["ab"] as [String])
     }
 
     @Test("A selection that crosses no frame is highlighted as it always was")
@@ -210,13 +210,13 @@ struct ScreenSelectionDrawnSpansTests {
             anchor: .init(x: 1, y: 0), head: .init(x: 8, y: 1), clip: .init(x: 1, y: 0, width: 8, height: 2),
             shape: .stream, unit: .character, text: "")
         let spans = ScreenSelection.highlightedSpans(of: selection, frames: []) { ScreenSelection.cells(of: lines[$0]) }
-        #expect(spans.map(\.row) == [0, 1])
-        #expect(spans.map(\.spans) == [[1..<9], [1..<9]])
+        #expect(spans.map(\.row) == [0, 1] as [Int])
+        #expect(spans.map(\.spans) == [[1..<9], [1..<9]] as [[Range<Int>]])
         // Crossing one, the blank row is not highlighted at all.
         let framed = ScreenSelection.highlightedSpans(of: selection, frames: [CellRect(x: 3, y: 0, width: 3, height: 1)]) {
             ScreenSelection.cells(of: lines[$0])
         }
-        #expect(framed.map(\.row) == [0])
-        #expect(framed.map(\.spans) == [[3..<6]])
+        #expect(framed.map(\.row) == [0] as [Int])
+        #expect(framed.map(\.spans) == [[3..<6]] as [[Range<Int>]])
     }
 }

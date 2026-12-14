@@ -181,7 +181,7 @@ struct ListCustomRowsViewTests {
         }
         #expect(handler.itemCount == 3, "rows: \(handler.itemCount)")
         #expect(
-            (0..<handler.itemCount).map { handler.id(at: $0) } == ["alpha", "beta", "gamma"],
+            (0..<handler.itemCount).map { handler.id(at: $0) } == ["alpha", "beta", "gamma"] as [String?],
             "ids: \((0..<handler.itemCount).map { handler.id(at: $0) })")
         handler.focusedIndex = 1
         _ = handler.handleKeyEvent(KeyEvent(key: .space))
@@ -198,7 +198,7 @@ struct ListCustomRowsViewTests {
             List(selection: .constant(String?.none)) { Rows(items: items) }.frame(height: 10))
 
         #expect(fixture.pressDelete(onRow: 1, named: "beta") == true)
-        #expect(items.value == ["alpha", "gamma"], "got \(items.value)")
+        #expect(items.value == ["alpha", "gamma"] as [String], "got \(items.value)")
     }
 
     @Test("In a Section: Delete removes the element the row draws")
@@ -213,7 +213,7 @@ struct ListCustomRowsViewTests {
 
         // header, alpha, beta, gamma — "beta" is row 2 and data offset 1.
         #expect(fixture.pressDelete(onRow: 2, named: "beta") == true)
-        #expect(items.value == ["alpha", "gamma"], "got \(items.value)")
+        #expect(items.value == ["alpha", "gamma"] as [String], "got \(items.value)")
     }
 
     @Test("As the List's content: the pick-up reorders its collection")
@@ -244,7 +244,7 @@ struct ListCustomRowsViewTests {
         // header, a1, a2, a3, header, b1, b2, b3 — "b2" is row 6, data offset 1.
         #expect(fixture.pressDelete(onRow: 6, named: "b2") == true)
         #expect(beta.value == ["b1", "b3"], "got \(beta.value)")
-        #expect(alpha.value == ["a1", "a2", "a3"], "the other section is untouched: \(alpha.value)")
+        #expect(alpha.value == ["a1", "a2", "a3"] as [String], "the other section is untouched: \(alpha.value)")
     }
 
     @Test("A body that is an if/else around the loop, in a Section: Delete removes the element")
@@ -284,7 +284,7 @@ struct ListCustomRowsViewTests {
                 .frame(height: 10))
 
         #expect(fixture.pressDelete(onRow: 1, named: "beta") == true)
-        #expect(items.value == ["alpha", "gamma"], "got \(items.value)")
+        #expect(items.value == ["alpha", "gamma"] as [String], "got \(items.value)")
     }
 
     /// `if showAll { Rows() }` — the `if` is an `Optional` around the view,

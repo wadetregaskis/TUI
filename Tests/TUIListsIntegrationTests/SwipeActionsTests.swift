@@ -123,7 +123,7 @@ struct SwipeActionsTests {
         #expect(delete.y == row.y && delete.x > row.x, "\(harness.screen)")
         #expect(harness.shows("Flag"))
         harness.key(.enter)
-        #expect(harness.mail.ran == ["delete1"])
+        #expect(harness.mail.ran == ["delete1"] as [String])
         #expect(!harness.shows("Delete"), "pressing slid them away: \(harness.screen)")
     }
 
@@ -133,7 +133,7 @@ struct SwipeActionsTests {
         harness.key(.left, shift: true)
         harness.key(.right)
         harness.key(.enter)
-        #expect(harness.mail.ran == ["flag1"])
+        #expect(harness.mail.ran == ["flag1"] as [String])
     }
 
     @Test("⇧→ reveals the leading actions, at the row's start")
@@ -145,7 +145,7 @@ struct SwipeActionsTests {
         let row = try #require(harness.app.screen.styledLines.firstIndex { $0.stripped.contains("message2") || $0.stripped.contains("Unread") })
         #expect(unread.y == row, "\(harness.screen)")
         harness.key(.enter)
-        #expect(harness.mail.ran == ["unread2"])
+        #expect(harness.mail.ran == ["unread2"] as [String])
     }
 
     @Test("The same chord again is the full swipe; where it is not allowed it only slides them away")

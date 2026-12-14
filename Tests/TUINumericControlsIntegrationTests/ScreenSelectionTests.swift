@@ -38,8 +38,8 @@ struct ScreenSelectionReadingTests {
 
     @Test("A line's cells: escapes skipped, a wide character's second cell empty, a picture blank")
     func cells() {
-        #expect(ScreenSelection.cells(of: "a\u{1B}[31mb界c\u{1B}[0m") == ["a", "b", "界", nil, "c"])
-        #expect(ScreenSelection.cells(of: "x\u{10EEEE}y") == ["x", " ", "y"])
+        #expect(ScreenSelection.cells(of: "a\u{1B}[31mb界c\u{1B}[0m") == ["a", "b", "界", nil, "c"] as [Character?])
+        #expect(ScreenSelection.cells(of: "x\u{10EEEE}y") == ["x", " ", "y"] as [Character?])
     }
 
     @Test("A stream runs to the row's clip edge and on from the next row's, trailing blanks dropped")
@@ -443,7 +443,7 @@ struct ScreenSelectionGestureTests {
             try #require(drawn[row].hasPrefix(shift.isMultiple(of: 2) ? "OK" : "step"))
             highlighted.append(selection.current?.isHighlighted ?? false)
         }
-        #expect(highlighted == [false, false, false, false])
+        #expect(highlighted == [false, false, false, false] as [Bool])
         #expect(selection.handleKey(KeyEvent(key: .escape)) == nil)
     }
 
@@ -531,7 +531,7 @@ struct ScreenSelectionGestureTests {
         first.value = "omega beta gamma"
         harness.frame(page)
         #expect(harness.press(KeyEvent(key: .character("c"), ctrl: true)))
-        #expect(log.writes == ["the rows"])
+        #expect(log.writes == ["the rows"] as [String])
     }
 
     @Test("With copy-on-release, the release copies")
@@ -542,7 +542,7 @@ struct ScreenSelectionGestureTests {
         harness.tui.screenSelection.copiesOnRelease = true
         let alpha = try find("alpha", in: harness, page)
         drag(harness, from: alpha, to: (alpha.x + 4, alpha.y), page: page)
-        #expect(log.writes == ["alpha"])
+        #expect(log.writes == ["alpha"] as [String])
     }
 
     struct FieldPage: View {
@@ -576,7 +576,7 @@ struct ScreenSelectionGestureTests {
         left(harness, .dragged, column + 4, row)
         left(harness, .released, column + 4, row)
         harness.press(KeyEvent(key: .character("c"), ctrl: true))
-        #expect(log.writes == ["plain"])
+        #expect(log.writes == ["plain"] as [String])
         #expect(board.writes.isEmpty)
         // A key the field takes makes the field's selection the newest again.
         harness.press(KeyEvent(key: .left, shift: true))

@@ -82,8 +82,8 @@ struct RichTextEditorAlignmentTests {
         let rows = try #require(drawn.handler.wrappedRows())
         // "hi" is drawn in cells 4 and 5.
         let columns = [5, 1, 9].map { drawn.handler.position(atScreenRow: 1, column: $0, in: rows) }
-        #expect(columns.map(\.line) == [1, 1, 1])
-        #expect(columns.map(\.column) == [1, 0, 2])
+        #expect(columns.map(\.line) == [1, 1, 1] as [Int])
+        #expect(columns.map(\.column) == [1, 0, 2] as [Int])
     }
 
     @Test("Up and Down keep the column across the screen, not in the row", arguments: ParagraphAlignmentSpelling.available)

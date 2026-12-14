@@ -123,16 +123,16 @@ struct FindMatchSetTests {
     func namedEdits() {
         let set = FindMatchSet(query: "cat", options: FindOptions(), text: "a cat\nthe CAT sat\ncat")
         func carried(_ replacement: TextEditorReplacement) -> [Range<Int>] { Self.carry(set, through: replacement).carried.utf8 }
-        #expect(set.utf8 == [2..<5, 10..<13, 18..<21])
+        #expect(set.utf8 == [2..<5, 10..<13, 18..<21] as [Range<Int>])
         // Before: everything after moves.
-        #expect(carried(TextEditorReplacement(line: 0, columns: 0..<0, with: ["x"])) == [3..<6, 11..<14, 19..<22])
+        #expect(carried(TextEditorReplacement(line: 0, columns: 0..<0, with: ["x"])) == [3..<6, 11..<14, 19..<22] as [Range<Int>])
         // Inside: the match is gone, the others stay or move.
-        #expect(carried(TextEditorReplacement(line: 1, columns: 5..<5, with: ["x"])) == [2..<5, 19..<22])
+        #expect(carried(TextEditorReplacement(line: 1, columns: 5..<5, with: ["x"])) == [2..<5, 19..<22] as [Range<Int>])
         // After, at the end of a match: it stays, its neighbour moves.
-        #expect(carried(TextEditorReplacement(line: 1, columns: 7..<7, with: ["s"])) == [2..<5, 10..<13, 19..<22])
+        #expect(carried(TextEditorReplacement(line: 1, columns: 7..<7, with: ["s"])) == [2..<5, 10..<13, 19..<22] as [Range<Int>])
         // A line split inside a match, and a join that makes one.
         #expect(carried(TextEditorReplacement(
-            from: TextEditorPosition(line: 0, column: 3), to: TextEditorPosition(line: 0, column: 3), with: [[], []])) == [11..<14, 19..<22])
+            from: TextEditorPosition(line: 0, column: 3), to: TextEditorPosition(line: 0, column: 3), with: [[], []])) == [11..<14, 19..<22] as [Range<Int>])
         let joined = FindMatchSet(query: "cat", options: FindOptions(), text: "ca\nt")
         let join = Self.carry(
             joined, through: TextEditorReplacement(
@@ -172,7 +172,7 @@ struct FindMatchSetTests {
         #expect(found.utf8 == FindMatchSet(query: "two", options: FindOptions(), text: text.value).utf8)
         #expect(found.count == 202, "the 200 lines' and the two typed")
         // "one xtwo two " and "two three", split by the Return.
-        #expect(handler.findColumns(ofLine: 100) == [5..<8, 9..<12])
+        #expect(handler.findColumns(ofLine: 100) == [5..<8, 9..<12] as [Range<Int>])
         #expect(handler.findColumns(ofLine: 101) == [0..<3])
     }
 
@@ -214,7 +214,7 @@ struct FindMatchSetTests {
         let found = cache.matches(of: "two", options: FindOptions(), in: characters)
         #expect(found.utf8 == FindMatchSet(query: "two", options: FindOptions(), text: characters).utf8)
         #expect(found.count == 202, "the 200 lines' and the two typed")
-        #expect(handler.findColumns(ofLine: 100) == [5..<8, 9..<12])
+        #expect(handler.findColumns(ofLine: 100) == [5..<8, 9..<12] as [Range<Int>])
         #expect(handler.findColumns(ofLine: 101) == [0..<3])
         // The app's own value, written whole, is searched once, and read by
         // the editor's source as it takes it and twice by the undo history

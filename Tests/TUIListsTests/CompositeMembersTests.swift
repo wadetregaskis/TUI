@@ -286,7 +286,7 @@ struct CompositeMembersTests {
         #expect(lines(HStack(spacing: 1) { Loop() }).first == "l0 l1 l2")
         let stacked = VStack(alignment: .leading, spacing: 1) { Pair(tag: "r"); Text("c") }
         let stackedLines: [String] = Array(lines(stacked).prefix(5))
-        #expect(stackedLines == ["ra", "", "rb", "", "c"])
+        #expect(stackedLines == ["ra", "", "rb", "", "c"] as [String])
     }
 
     @Test("A List draws each of a body's views as a row")
@@ -351,9 +351,9 @@ struct CompositeMembersTests {
             }
             .frame(height: 10))
         let ids = (0..<(fixture.handler?.itemCount ?? 0)).map { fixture.handler?.id(at: $0) }
-        #expect(ids == [nil, "x", nil, "alpha", "beta"], "\(ids)")
+        #expect(ids == [nil, "x", nil, "alpha", "beta"] as [String?], "\(ids)")
         #expect(fixture.pressDelete(onRow: 4, named: "beta"))
-        #expect(deleted == [IndexSet(integer: 1)])
+        #expect(deleted == [IndexSet(integer: 1)] as [IndexSet])
     }
 
     @Test("A body that is an if/else of several views is those views, as SwiftUI's is")

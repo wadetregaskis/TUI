@@ -51,7 +51,7 @@ struct ASCIIFastPathTests {
         let ascii = TextCharacters("a\tb")
         #expect((0..<3).map { ascii.asciiByte(at: $0) } == [0x61, 0x09, 0x62])
         let mixed = TextCharacters("é\tx漢\r\n")
-        #expect((0..<mixed.count).map { mixed.asciiByte(at: $0) } == [nil, 0x09, 0x78, nil, nil])
+        #expect((0..<mixed.count).map { mixed.asciiByte(at: $0) } == [nil, 0x09, 0x78, nil, nil] as [UInt8?])
         // `unsafe` outside `#expect`: the closures take an `UnsafeBufferPointer`,
         // which Swift 6.4's strict memory safety flags inside the macro too.
         let asciiBytes = unsafe TextCharacters("ab").withASCIIBytes { unsafe Array($0) }

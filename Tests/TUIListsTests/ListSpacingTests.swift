@@ -59,9 +59,9 @@ struct ListSpacingTests {
 
     @Test("listRowSpacing puts blank lines between rows, and none after the last")
     func rowSpacingSeparatesRows() {
-        #expect(lines(rows()) == [" Alpha", " Bravo", " Charlie"], "the control: no spacing of its own")
-        #expect(lines(rows().listRowSpacing(1)) == [" Alpha", "", " Bravo", "", " Charlie"])
-        #expect(lines(rows().listRowSpacing(2)) == [" Alpha", "", "", " Bravo", "", "", " Charlie"])
+        #expect(lines(rows()) == [" Alpha", " Bravo", " Charlie"] as [String], "the control: no spacing of its own")
+        #expect(lines(rows().listRowSpacing(1)) == [" Alpha", "", " Bravo", "", " Charlie"] as [String])
+        #expect(lines(rows().listRowSpacing(2)) == [" Alpha", "", "", " Bravo", "", "", " Charlie"] as [String])
     }
 
     @Test("nil, zero and a negative spacing are the list's own: none")
@@ -115,7 +115,7 @@ struct ListSpacingTests {
             Section("Three") { Text("C") }
         }
         let drawn = lines(list)
-        #expect(drawn == [" One", " A", "", " Two", " B", " Three", " C"], "\(drawn)")
+        #expect(drawn == [" One", " A", "", " Two", " B", " Three", " C"] as [String], "\(drawn)")
     }
 
     @Test("A section's footer ends it: the gap is under the footer")

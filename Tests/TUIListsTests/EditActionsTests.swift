@@ -86,7 +86,7 @@ struct EditActionsTests {
         #expect(handler.onDelete == nil, ".move alone does not arm deletion")
 
         handler.onMove?(IndexSet(integer: 0), 3)
-        #expect(names(fixture) == ["b", "c", "a"])
+        #expect(names(fixture) == ["b", "c", "a"] as [String])
     }
 
     @Test(".delete fills in the removal")
@@ -106,7 +106,7 @@ struct EditActionsTests {
         #expect(handler.onMove == nil, ".delete alone does not arm reordering")
 
         handler.onDelete?(IndexSet(integer: 1))
-        #expect(names(fixture) == ["a", "c"])
+        #expect(names(fixture) == ["a", "c"] as [String])
     }
 
     @Test(".all arms both")
@@ -162,7 +162,7 @@ struct EditActionsTests {
 
         #expect(captured.count == 2)
         captured.first?.name.wrappedValue = "edited"
-        #expect(names(fixture) == ["edited", "b"])
+        #expect(names(fixture) == ["edited", "b"] as [String])
     }
 
     @Test("The id: form takes edit actions too")
@@ -190,12 +190,12 @@ struct EditActionsTests {
             ForEach(fixture.binding, editActions: .all) { $row in Text(row.name) }
         #expect(loop.data.startIndex == 0 && loop.data.endIndex == 3)
         #expect(loop.data.map(\.index) == [0, 1, 2])
-        #expect(loop.data.map(\.id) == [7, 9, 4])
+        #expect(loop.data.map(\.id) == [7, 9, 4] as [Int])
         #expect(loop.data[loop.data.index(before: loop.data.endIndex)].id == 4)
         #expect(loop.data.index(after: 0) == 1)
         let byName: ForEach<IndexedIdentifierCollection<[Row], String>, String, Text> =
             ForEach(fixture.binding, id: \.name, editActions: .move) { $row in Text(row.name) }
-        #expect(byName.data.map(\.id) == ["a", "b", "c"])
+        #expect(byName.data.map(\.id) == ["a", "b", "c"] as [String])
     }
 
     // MARK: - List(_:editActions:)
@@ -213,9 +213,9 @@ struct EditActionsTests {
             return
         }
         handler.onMove?(IndexSet(integer: 0), 3)
-        #expect(names(fixture) == ["b", "c", "a"])
+        #expect(names(fixture) == ["b", "c", "a"] as [String])
         handler.onDelete?(IndexSet(integer: 0))
-        #expect(names(fixture) == ["c", "a"])
+        #expect(names(fixture) == ["c", "a"] as [String])
     }
 
     @Test("The selection forms bind the elements' ids", arguments: [false, true])
@@ -320,18 +320,18 @@ struct EditActionsTests {
             return
         }
         handler.onMove?(IndexSet(integer: 0), 3)
-        #expect(names(fixture) == ["b", "c", "a"])
+        #expect(names(fixture) == ["b", "c", "a"] as [String])
         #expect(undo.canUndo)
 
         handler.onDelete?(IndexSet(integer: 1))
-        #expect(names(fixture) == ["b", "a"])
+        #expect(names(fixture) == ["b", "a"] as [String])
 
         undo.undo()
-        #expect(names(fixture) == ["b", "c", "a"])
+        #expect(names(fixture) == ["b", "c", "a"] as [String])
         undo.undo()
-        #expect(names(fixture) == ["a", "b", "c"])
+        #expect(names(fixture) == ["a", "b", "c"] as [String])
         undo.redo()
-        #expect(names(fixture) == ["b", "c", "a"])
+        #expect(names(fixture) == ["b", "c", "a"] as [String])
     }
 
     @Test("A multi-slot .live pointer drag coalesces into a single undo step")
@@ -362,10 +362,10 @@ struct EditActionsTests {
         #expect(names(fixture) == ["b", "c", "d", "a"])
 
         undo.undo()
-        #expect(names(fixture) == ["a", "b", "c", "d"])
+        #expect(names(fixture) == ["a", "b", "c", "d"] as [String])
         #expect(!undo.canUndo)
         undo.redo()
-        #expect(names(fixture) == ["b", "c", "d", "a"])
+        #expect(names(fixture) == ["b", "c", "d", "a"] as [String])
     }
 
     @Test("Cancelling an in-flight .live pointer drag restores the order and removes its undo step")
@@ -389,11 +389,11 @@ struct EditActionsTests {
         handler.dragReorder(toContentY: 1)
         fixture.render(view)
         handler.dragReorder(toContentY: 2)
-        #expect(names(fixture) == ["b", "c", "a"])
+        #expect(names(fixture) == ["b", "c", "a"] as [String])
         #expect(undo.canUndo)
 
         handler.cancelReorder()
-        #expect(names(fixture) == ["a", "b", "c"])
+        #expect(names(fixture) == ["a", "b", "c"] as [String])
         #expect(!undo.canUndo)
     }
 }

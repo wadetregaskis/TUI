@@ -202,7 +202,7 @@ struct ViewRendererTests {
         #expect(visibleWrites(mock).contains { $0.contains("x") }, "the field was not drawn")
         // The arrival is the snapshot's auto-focus, as before the teardown
         // existed; it is the departure that must not come.
-        #expect(log.editing == [true], "the snapshot's teardown reported an edit's end: \(log.editing)")
+        #expect(log.editing == [true] as [Bool], "the snapshot's teardown reported an edit's end: \(log.editing)")
     }
 
     /// A snapshot is a second screen root, and the root is where a displaced
@@ -221,7 +221,7 @@ struct ViewRendererTests {
         // the one-cell placeholder out to three and inserts the layer at x = 2.
         // `stripped` removes ANSI and not whitespace, so this pins the COLUMN —
         // a composite at x = 0 still fails.
-        #expect(visibleWrites(mock) == ["  A"])
+        #expect(visibleWrites(mock) == ["  A"] as [String])
     }
 
     /// …and the other half of the same root: `.opacity` records a region for a
@@ -362,7 +362,7 @@ struct ViewRendererInlineTests {
         let written = mock.writtenOutput.joined()
         #expect(written.hasSuffix("\n"))
         #expect(!written.contains("\u{1B}[1;1H"))
-        #expect(written.stripped.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) } == ["one", "two"])
+        #expect(written.stripped.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) } == ["one", "two"] as [String])
     }
 
     @Test("Takes the height it asks for, not the terminal's: a Spacer is the least it can be")
@@ -400,7 +400,7 @@ struct ViewRendererInlineTests {
                 Text("wider row")
             },
             plainText: true)
-        #expect(mock.writtenOutput == ["bold\n", "wider row\n"])
+        #expect(mock.writtenOutput == ["bold\n", "wider row\n"] as [String])
     }
 
     @Test("Styled rows end their styling before the newline, so a scroll does not smear a colour")

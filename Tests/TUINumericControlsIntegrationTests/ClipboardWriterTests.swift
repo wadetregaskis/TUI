@@ -337,7 +337,7 @@ struct ClipboardWriterTests {
         let log = SystemClipboardLog()
         let writer = ClipboardWriter.stated(terminal: .unconfirmed, isLocal: true, log: log)
         #expect(writer.write("hi", announcingSuccess: false) == .copied)
-        #expect(log.writes == ["hi"])
+        #expect(log.writes == ["hi"] as [String])
         #expect(writer.takePendingSequences().isEmpty)
     }
 
@@ -587,7 +587,7 @@ struct ClipboardWriterAppTests {
                 .copyable([Token(name: "ace")])
                 .pasteDestination(for: Token.self) { tokens.pasted += $0 }
         }
-        #expect(consumed == [true, true])
+        #expect(consumed == [true, true] as [Bool])
         #expect(tokens.pasted == [Token(name: "ace")])
         _ = harness().play([KeyEvent(key: .enter)]) {
             PasteButton(payloadType: Token.self) { tokens.buttoned += $0 }

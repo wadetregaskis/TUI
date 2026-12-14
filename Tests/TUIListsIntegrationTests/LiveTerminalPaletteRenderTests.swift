@@ -285,7 +285,7 @@ struct LiveTerminalPaletteRenderTests {
                 #expect(palette.warning.foregroundCodes(depth: .truecolor) == ["33"], "\(host)")
                 #expect(palette.error.foregroundCodes(depth: .truecolor) == ["31"], "\(host)")
                 #expect(palette.info.foregroundCodes(depth: .truecolor) == ["36"], "\(host)")
-                #expect(palette.border.foregroundCodes(depth: .truecolor) == ["90"], "\(host)")
+                #expect(palette.border.foregroundCodes(depth: .truecolor) == ["90"] as [String], "\(host)")
             }
         }
     }

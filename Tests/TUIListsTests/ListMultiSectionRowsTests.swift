@@ -144,7 +144,7 @@ struct ListMultiSectionRowsTests {
             handler.itemIDs == [
                 nil, Self.regions[0].id, Self.regions[1].id, nil, Self.seas[0].id,
                 Self.seas[1].id,
-            ],
+            ] as [UUID?],
             "each row carries its own element's id: \(handler.itemIDs)")
 
         guard let sargasso = handler.itemIDs.firstIndex(of: Self.seas[1].id) else {
@@ -255,7 +255,7 @@ struct ListMultiSectionRowsTests {
             handler.itemIDs == [
                 nil, Self.oceanRegions[0].seas[0].id, Self.oceanRegions[0].seas[1].id, nil,
                 sargassoID,
-            ],
+            ] as [UUID?],
             "the rows carry SEA ids, not the regions': \(handler.itemIDs)")
 
         guard let sargasso = handler.itemIDs.firstIndex(of: sargassoID) else {

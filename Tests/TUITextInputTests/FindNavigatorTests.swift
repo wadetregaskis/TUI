@@ -33,7 +33,7 @@ struct FindNavigatorTests {
 
     @Test("Matches are found without regard to case, as character offsets")
     func matching() {
-        #expect(Offsets.offsets("one", in: "One two ONE") == [0..<3, 8..<11])
+        #expect(Offsets.offsets("one", in: "One two ONE") == [0..<3, 8..<11] as [Range<Int>])
         #expect(Offsets.offsets("", in: "anything").isEmpty)
         #expect(FindMatches.replacing([4..<7], in: "one two one", with: "2") == "one 2 one")
     }
@@ -41,17 +41,17 @@ struct FindNavigatorTests {
     @Test("The options: case, a word's start, a whole word")
     func matchingOptions() {
         let text = "One bone ONE one_two"
-        #expect(Offsets.offsets("one", in: text) == [0..<3, 5..<8, 9..<12, 13..<16])
+        #expect(Offsets.offsets("one", in: text) == [0..<3, 5..<8, 9..<12, 13..<16] as [Range<Int>])
         var options = FindOptions()
         options.ignoresCase = false
-        #expect(Offsets.offsets("one", in: text, options: options) == [5..<8, 13..<16])
+        #expect(Offsets.offsets("one", in: text, options: options) == [5..<8, 13..<16] as [Range<Int>])
         options = FindOptions()
         options.placement = .startsWith
         // "bone" contains it mid-word; "one_two" starts with it.
-        #expect(Offsets.offsets("one", in: text, options: options) == [0..<3, 9..<12, 13..<16])
+        #expect(Offsets.offsets("one", in: text, options: options) == [0..<3, 9..<12, 13..<16] as [Range<Int>])
         options.placement = .fullWord
         // An underscore is part of a word, as in an identifier.
-        #expect(Offsets.offsets("one", in: text, options: options) == [0..<3, 9..<12])
+        #expect(Offsets.offsets("one", in: text, options: options) == [0..<3, 9..<12] as [Range<Int>])
     }
 
     @Test("Typing a query selects the first match; Return the next; Escape closes the bar")
@@ -450,6 +450,6 @@ struct FindNavigatorTests {
         #expect(count() == "1/4")
         press(KeyEvent(key: .space))
         #expect(count() == "1/3")
-        #expect(selected() == [0, 4, 0, 7])
+        #expect(selected() == [0, 4, 0, 7] as [Int])
     }
 }

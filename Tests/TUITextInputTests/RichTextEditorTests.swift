@@ -73,7 +73,7 @@ struct RichTextEditorTests {
         type("X", into: drawn.handler)
         #expect(String(text.value.characters) == "aaaXbbb")
         // The character before the caret decides (B-ATTRED-16).
-        #expect(inks(text.value) == [Runs.red, Runs.red, Runs.red, Runs.red, Runs.blue, Runs.blue, Runs.blue])
+        #expect(inks(text.value) == [Runs.red, Runs.red, Runs.red, Runs.red, Runs.blue, Runs.blue, Runs.blue] as [Color?])
     }
 
     @Test("At a paragraph's start typing takes its first character's attributes, and at the text's start too")
@@ -99,7 +99,7 @@ struct RichTextEditorTests {
         drawn.handler.moveCursor(toLine: 0, column: 5)
         type("X", into: drawn.handler)
         #expect(String(text.value.characters) == "aaXc")
-        #expect(inks(text.value) == [Runs.red, Runs.red, Runs.blue, Runs.green])
+        #expect(inks(text.value) == [Runs.red, Runs.red, Runs.blue, Runs.green] as [Color?])
     }
 
     @Test("Typing attributes the app gives an insertion point are typed, until the caret moves")
@@ -112,7 +112,7 @@ struct RichTextEditorTests {
         _ = drawn.render()
         type("xy", into: drawn.handler)
         #expect(String(text.value.characters) == "aaaxy")
-        #expect(inks(text.value) == [Runs.red, Runs.red, Runs.red, Runs.green, Runs.green])
+        #expect(inks(text.value) == [Runs.red, Runs.red, Runs.red, Runs.green, Runs.green] as [Color?])
         // The editor wrote its caret back, in the new value, with no typing attributes of its own.
         #expect(selection.value.indices(in: text.value) == .insertionPoint(text.value.endIndex))
         #expect(selection.value.storedTypingAttributes == nil)
@@ -129,7 +129,7 @@ struct RichTextEditorTests {
         #expect(String(text.value.characters) == "a")
         _ = drawn.handler.handleKeyEvent(KeyEvent(key: .character("z"), ctrl: true))
         #expect(String(text.value.characters) == "aabb")
-        #expect(inks(text.value) == [Runs.red, Runs.red, Runs.blue, Runs.blue])
+        #expect(inks(text.value) == [Runs.red, Runs.red, Runs.blue, Runs.blue] as [Color?])
         drawn.handler.redo()
         #expect(String(text.value.characters) == "a")
     }
@@ -146,7 +146,7 @@ struct RichTextEditorTests {
         drawn.handler.dragText(to: TextEditorPosition(line: 0, column: 9))
         #expect(drawn.handler.endTextDrag(clickedAt: TextEditorPosition(line: 0, column: 3)))
         #expect(String(text.value.characters) == "aabbcccab")
-        #expect(inks(text.value) == [Runs.red, Runs.red, Runs.blue, Runs.blue, nil, nil, nil, Runs.red, Runs.blue])
+        #expect(inks(text.value) == [Runs.red, Runs.red, Runs.blue, Runs.blue, nil, nil, nil, Runs.red, Runs.blue] as [Color?])
         // Typed next to it, text takes the typing attributes again, the moved
         // text's no longer held.
         drawn.handler.clearSelection()
@@ -156,7 +156,7 @@ struct RichTextEditorTests {
         _ = drawn.handler.handleKeyEvent(KeyEvent(key: .character("z"), ctrl: true))
         _ = drawn.handler.handleKeyEvent(KeyEvent(key: .character("z"), ctrl: true))
         #expect(String(text.value.characters) == "aaabbbccc")
-        #expect(inks(text.value) == [Runs.red, Runs.red, Runs.red, Runs.blue, Runs.blue, Runs.blue, nil, nil, nil])
+        #expect(inks(text.value) == [Runs.red, Runs.red, Runs.red, Runs.blue, Runs.blue, Runs.blue, nil, nil, nil] as [Color?])
     }
 
     @Test("Ctrl-T swaps two characters with their own attributes")
@@ -166,7 +166,7 @@ struct RichTextEditorTests {
         drawn.handler.moveCursor(toLine: 0, column: 1)
         _ = drawn.handler.handleKeyEvent(KeyEvent(key: .character("t"), ctrl: true))
         #expect(String(text.value.characters) == "ba")
-        #expect(inks(text.value) == [Runs.blue, Runs.red])
+        #expect(inks(text.value) == [Runs.blue, Runs.red] as [Color?])
     }
 
     @Test("Replacing the last character with a two-character string keeps its attributes without trapping")
@@ -201,7 +201,7 @@ struct RichTextEditorTests {
         // Characters the app replaced: laid out afresh, and the history forgotten.
         text.value = AttributedString("new")
         _ = drawn.render()
-        #expect(drawn.handler.readLines() == [TextCharacters("new")])
+        #expect(drawn.handler.readLines() == [TextCharacters("new")] as [TextCharacters])
     }
 
     @Test("The selection is written as the caret moves and after every edit, and the app's moves the caret")

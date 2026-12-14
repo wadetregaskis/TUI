@@ -51,7 +51,7 @@ struct ListEditingCursorLandingTests {
         // header, only, header, x, y — "only" is row 1, data offset 0.
         #expect(fixture.pressDelete(onRow: 1, named: "only") == true)
         #expect(alpha.value.isEmpty, "got \(alpha.value)")
-        #expect(beta.value == ["x", "y"], "the other section is untouched: \(beta.value)")
+        #expect(beta.value == ["x", "y"] as [String], "the other section is untouched: \(beta.value)")
 
         // header, header, x, y — the next row a cursor can stand on is "x",
         // two rows of chrome below where it was.

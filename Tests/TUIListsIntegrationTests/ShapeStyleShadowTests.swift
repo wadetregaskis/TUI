@@ -45,8 +45,8 @@ struct ShapeStyleShadowTests {
         // rectangle through the shapes' own cells. Both cast alike.
         for shape in [AnyShape(Rectangle()), AnyShape(RoundedRectangle(cornerRadius: 0))] {
             let screen = screen(shape.fill(style).frame(width: 2, height: 1).padding(2))
-            #expect(screen.fields(row: 2, 1..<6) == [Self.page, 255, 255, Self.page, Self.page])
-            #expect(screen.fields(row: 3, 1..<6) == [Self.page, Self.page, half, half, Self.page])
+            #expect(screen.fields(row: 2, 1..<6) == [Self.page, 255, 255, Self.page, Self.page] as [Int])
+            #expect(screen.fields(row: 3, 1..<6) == [Self.page, Self.page, half, half, Self.page] as [Int])
         }
     }
 
@@ -57,7 +57,7 @@ struct ShapeStyleShadowTests {
         // The box's bottom line, at row 4, casts onto row 5; its hollow middle,
         // row 3's middle cell, is under the top line's shadow.
         #expect(screen.glyph(2, 4) == "└")
-        #expect(screen.fields(row: 5, 2..<5) == [half, half, half])
+        #expect(screen.fields(row: 5, 2..<5) == [half, half, half] as [Int])
         #expect(screen.field(3, 3) == half)
     }
 
@@ -77,8 +77,8 @@ struct ShapeStyleShadowTests {
         let veiled = ShadowScreen.darkened(128.0 / 255, from: 255)
         // The edges the offset points away from — the top and the leading — are
         // veiled, the rest is the fill.
-        #expect(screen.fields(row: 1, 1..<3) == [veiled, veiled])
-        #expect(screen.fields(row: 2, 1..<3) == [veiled, 255])
+        #expect(screen.fields(row: 1, 1..<3) == [veiled, veiled] as [Int])
+        #expect(screen.fields(row: 2, 1..<3) == [veiled, 255] as [Int])
         // The letters in front of the fill keep their ink, as SwiftUI draws them.
         #expect(screen.glyph(1, 1) == "a")
         #expect(screen.ink(1, 1) == 255)
@@ -88,7 +88,7 @@ struct ShapeStyleShadowTests {
     func foregroundStyleCastsFromLetters() {
         let style = Color.rgb(255, 255, 255).shadow(.drop(color: Self.ink, radius: 0, x: 1))
         let screen = screen(Text("a b").foregroundStyle(style).padding(2))
-        #expect(screen.fields(row: 2, 2..<6) == [Self.page, half, Self.page, half])
+        #expect(screen.fields(row: 2, 2..<6) == [Self.page, half, Self.page, half] as [Int])
     }
 
     @Test("A text with a colour of its own casts no shadow from the foreground style above it")
@@ -102,7 +102,7 @@ struct ShapeStyleShadowTests {
     func dividerCasts() {
         let style = Color.rgb(255, 255, 255).shadow(.drop(color: Self.ink, radius: 0, y: 1))
         let screen = screen(VStack { Divider() }.frame(width: 3).foregroundStyle(style).padding(2))
-        #expect(screen.fields(row: 3, 2..<5) == [half, half, half])
+        #expect(screen.fields(row: 3, 2..<5) == [half, half, half] as [Int])
     }
 
     private struct Row: Identifiable {

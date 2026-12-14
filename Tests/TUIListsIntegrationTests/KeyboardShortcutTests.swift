@@ -153,7 +153,7 @@ struct KeyboardShortcutTests {
         let (_, shortcuts) = render(view)
 
         #expect(shortcuts.trigger(for: KeyEvent(key: .enter)))
-        #expect(box.fired == ["dialog"], "the later (topmost) registration wins")
+        #expect(box.fired == ["dialog"] as [String], "the later (topmost) registration wins")
     }
 
     // MARK: - Focused-control precedence (the contract's heart)
@@ -194,7 +194,7 @@ struct KeyboardShortcutTests {
         let (focus, shortcuts) = render(view)
 
         #expect(dispatch(KeyEvent(key: .enter), focus: focus, shortcuts: shortcuts))
-        #expect(box.opened == ["a"], "the list opened its focused row")
+        #expect(box.opened == ["a"] as [String], "the list opened its focused row")
         #expect(box.fired == 0, "the default button must NOT fire")
     }
 
@@ -211,7 +211,7 @@ struct KeyboardShortcutTests {
 
         // Focus sits on the first button; Return activates IT.
         #expect(dispatch(KeyEvent(key: .enter), focus: focus, shortcuts: shortcuts))
-        #expect(box.fired == ["first"])
+        #expect(box.fired == ["first"] as [String])
     }
 
     @Test("A focused TextField WITHOUT onSubmit lets Return trigger the default")
@@ -613,7 +613,7 @@ struct KeyboardShortcutLockStateTests {
         // Caps Lock typing a capital reads as that capital, as a legacy
         // terminal's uppercase byte does.
         #expect(registry.trigger(for: KeyEvent(key: .character("A"), capsLock: true)))
-        #expect(fired == ["^s", "5", "A"])
+        #expect(fired == ["^s", "5", "A"] as [String])
     }
 
     @Test("Escape with Caps Lock on is still the exit command")
@@ -676,7 +676,7 @@ struct KeyboardShortcutMemberTests {
         #expect(registry.trigger(for: KeyEvent(character: "A")))
         registry.register(KeyboardShortcut("a", modifiers: .shift)) { fired.append("shift a") }
         #expect(registry.trigger(for: KeyEvent(character: "A")))
-        #expect(fired == ["A", "shift a"], "one chord: the later registration replaced the earlier")
+        #expect(fired == ["A", "shift a"] as [String], "one chord: the later registration replaced the earlier")
     }
 
     @Test("A changed key or modifier changes what the shortcut fires on")
@@ -713,7 +713,7 @@ struct KeyboardShortcutMemberTests {
                 .keyboardShortcut("o", modifiers: [])
             }
         }
-        #expect(log.fired == ["localized", "outer"])
+        #expect(log.fired == ["localized", "outer"] as [String])
     }
 
     // MARK: The environment value

@@ -215,7 +215,7 @@ struct TableRowDragAndDropTests {
         #expect(hovering.lines[pear].stripped.contains("pear"))
         harness.mouse(MouseEvent(button: .left, phase: .released, x: 3, y: pear))
         let after = harness.frame(build())
-        #expect(log.entries == ["pear got [\"seed\"]"])
+        #expect(log.entries == ["pear got [\"seed\"]"] as [String])
         #expect(after.lines[pear] == resting.lines[pear], "and drawn as before once the drag is over")
     }
 
@@ -250,7 +250,7 @@ struct TableRowDragAndDropTests {
         harness.frame(build())
         // The gap opens before the row under the pointer: "pear", the table's
         // third row and the loop's second.
-        #expect(log.entries == ["insert [\"seed\"] at 1"], "\(resting.lines.map(\.stripped))")
+        #expect(log.entries == ["insert [\"seed\"] at 1"] as [String], "\(resting.lines.map(\.stripped))")
     }
 
     /// The same rule as a hierarchical table's (below): the slot before the
@@ -355,13 +355,13 @@ struct TableRowDragAndDropTests {
     @Test("In a hierarchical table a drop goes to the loop whose rows it falls among")
     func outlineInsertion() {
         // The gap opens before the row under the pointer.
-        #expect(dropInOutline(on: "a2", filesTake: true) == ["A [\"seed\"] at 1"])
-        #expect(dropInOutline(on: "A", filesTake: true) == ["roots [\"seed\"] at 0"])
-        #expect(dropInOutline(on: "b1", filesTake: true) == ["B [\"seed\"] at 0"])
+        #expect(dropInOutline(on: "a2", filesTake: true) == ["A [\"seed\"] at 1"] as [String])
+        #expect(dropInOutline(on: "A", filesTake: true) == ["roots [\"seed\"] at 0"] as [String])
+        #expect(dropInOutline(on: "b1", filesTake: true) == ["B [\"seed\"] at 0"] as [String])
         // Before B is also after A's last file: the files', the deeper loop.
-        #expect(dropInOutline(on: "B", filesTake: true) == ["A [\"seed\"] at 2"])
+        #expect(dropInOutline(on: "B", filesTake: true) == ["A [\"seed\"] at 2"] as [String])
         // Where the files take nothing, the roots' loop has that slot.
-        #expect(dropInOutline(on: "B", filesTake: false) == ["roots [\"seed\"] at 1"])
+        #expect(dropInOutline(on: "B", filesTake: false) == ["roots [\"seed\"] at 1"] as [String])
     }
 
     /// The common tree: a loop that takes drops among each branch's rows and
@@ -405,7 +405,7 @@ struct TableRowDragAndDropTests {
         #expect(log.entries.isEmpty, "\(log.entries)")
         #expect(harness.tui.dragAndDropSession.returnFlight != nil, "the drop was taken: nothing flies home")
         // Among a branch's rows the loop takes it, as ever.
-        #expect(dropInOutline(on: "a2", filesTake: true) == ["A [\"seed\"] at 1"])
+        #expect(dropInOutline(on: "a2", filesTake: true) == ["A [\"seed\"] at 1"] as [String])
     }
 
     #if canImport(UniformTypeIdentifiers)
@@ -439,7 +439,7 @@ struct TableRowDragAndDropTests {
             let plum = line(of: "plum", in: buffer)
             let kiwi = line(of: "kiwi", in: buffer)
             carry(harness, from: (x: 4, y: plum), to: (x: 3, y: kiwi), build)
-            #expect(log.entries == ["insert 1 at 1"], "\(buffer.lines.map(\.stripped))")
+            #expect(log.entries == ["insert 1 at 1"] as [String], "\(buffer.lines.map(\.stripped))")
         }
     #endif
 }

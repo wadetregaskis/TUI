@@ -70,7 +70,7 @@ struct GroupWrapperTests {
                 .lines.map(\.stripped).map { $0.trimmingCharacters(in: .whitespaces) }
         }
         let drawn = opened(wrapper.apply(Group { Text(verbatim: "A"); Text(verbatim: "B") }))
-        #expect(Array(drawn.prefix(3)) == ["A", "", "B"], "\(wrapper): \(drawn)")
+        #expect(Array(drawn.prefix(3)) == ["A", "", "B"] as [String], "\(wrapper): \(drawn)")
     }
 
     // MARK: - A List

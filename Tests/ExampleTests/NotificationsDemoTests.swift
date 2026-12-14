@@ -46,7 +46,7 @@ struct NotificationsDemoTests {
             app.screen.contains("page.overlays.notifications.desktopNote"),
             "clients without known desktop notification support show a warning note")
         try app.click("page.overlays.notifications.underSheet")
-        #expect(service.activeEntries().map(\.layer) == [.belowPresentations])
+        #expect(service.activeEntries().map(\.layer) == [.belowPresentations] as [NotificationLayer])
         #expect(app.screen.contains("page.overlays.notifications.sheetExplain"))
         app.advance(by: .milliseconds(300))
         // The toast's own words: "…under" alone matched the page's
@@ -79,7 +79,7 @@ struct NotificationsDemoTests {
         defer { Self.release(service) }
         try app.click("page.overlays.notifications.undo")
         let posted = service.activeEntries()
-        #expect(posted.map(\.message) == ["page.overlays.notifications.undoMessage"])
+        #expect(posted.map(\.message) == ["page.overlays.notifications.undoMessage"] as [String])
         #expect(posted.first?.actions.count == 1)
         app.advance(by: .milliseconds(500))
         _ = app.press(.f6)

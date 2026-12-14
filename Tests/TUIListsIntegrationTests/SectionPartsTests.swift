@@ -69,7 +69,7 @@ struct SectionPartsTests {
                 }
                 Text("y")
             })
-        #expect(drawn == ["x", "", "h", "", "a", "", "b", "", "f", "", "y"])
+        #expect(drawn == ["x", "", "h", "", "a", "", "b", "", "f", "", "y"] as [String])
     }
 
     @Test("In an HStack the parts lie along the row")

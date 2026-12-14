@@ -173,7 +173,7 @@ struct HostileNumbersLayoutTests {
         let both = FrameBuffer(emptyWithWidth: -3, height: -2)
         #expect(both.width == 0 && both.height == 0)
         #expect(FrameBuffer(emptyWithWidth: 4, height: -1).height == 0)
-        #expect(FrameBuffer(emptyWithWidth: -4, height: 2).lines == ["", ""])
+        #expect(FrameBuffer(emptyWithWidth: -4, height: 2).lines == ["", ""] as [String])
         #expect(FrameBuffer(emptyWithHeight: -1).height == 0)
     }
 

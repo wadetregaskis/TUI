@@ -48,12 +48,12 @@ struct TableMoveUndoTests {
             return
         }
         handler.onMove?(IndexSet(integer: 0), 3)
-        #expect(rows.map(\.id) == [2, 3, 1])
+        #expect(rows.map(\.id) == [2, 3, 1] as [Int])
         #expect(undo.canUndo)
 
         undo.undo()
-        #expect(rows.map(\.id) == [1, 2, 3])
+        #expect(rows.map(\.id) == [1, 2, 3] as [Int])
         undo.redo()
-        #expect(rows.map(\.id) == [2, 3, 1])
+        #expect(rows.map(\.id) == [2, 3, 1] as [Int])
     }
 }

@@ -194,7 +194,7 @@ struct GradientPaletteResolutionTests {
     func lightDarkColoursFollowTheScheme() throws {
         let brand = try #require(Color.lightDark(light: .rgb(204, 102, 51), dark: .rgb(16, 128, 255)))
         let resolved = Gradient(colors: [brand, .rgb(1, 2, 3)]).resolvingStops(with: SystemPalette.green)
-        #expect(resolved.stops.map(\.color) == [.rgb(16, 128, 255), .rgb(1, 2, 3)])
+        #expect(resolved.stops.map(\.color) == [.rgb(16, 128, 255), .rgb(1, 2, 3)] as [Color])
     }
 
     /// `resolvingStops` returns the same value when there is nothing to look

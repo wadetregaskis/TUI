@@ -165,7 +165,7 @@ struct GraphicalDatePickerStyleTests {
                 }
             }
         }
-        #expect(reversed == ["7"], "\(lines.map(\.stripped))")
+        #expect(reversed == ["7"] as [String], "\(lines.map(\.stripped))")
     }
 
     /// A date field beside the calendar, or the app itself, can move the

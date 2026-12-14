@@ -369,7 +369,7 @@ struct QuitConfirmationTests {
     func warningsDistinct() {
         let prompt = QuitPrompt(requestFrame: {})
         prompt.noteWarnings(["Saving", "Uploading", "Saving"])
-        #expect(prompt.warnings == ["Saving", "Uploading"])
+        #expect(prompt.warnings == ["Saving", "Uploading"] as [String])
         #expect(prompt.message.contains("• Saving\n• Uploading"))
     }
 
@@ -384,7 +384,7 @@ struct QuitConfirmationTests {
         prompt.confirmation = .whenWarned
         #expect(keys.map(prompt.asks(before:)) == [false, false])
         prompt.noteWarnings(["Saving"])
-        #expect(keys.map(prompt.asks(before:)) == [true, true])
+        #expect(keys.map(prompt.asks(before:)) == [true, true] as [Bool])
     }
 }
 
@@ -584,7 +584,7 @@ struct UnreadQuitKeyWatchTests {
         _ = unsafe write(rig.writeEnd, &byte, 1)
         // The watch has seen the key waiting; then the loop reads it.
         #expect(clock.awaitWaiter(), "watching the key")
-        #expect(read(rig) == [0x1C])
+        #expect(read(rig) == [0x1C] as [UInt8])
         // Twice the grace (0.3 s), and the watch looks.
         clock.advance(by: 0.6)
         #expect(rig.quits.raised == 0)
@@ -609,7 +609,7 @@ struct UnreadQuitKeyWatchTests {
         clock.advance(by: 0.4)
         #expect(clock.awaitWaiter(timed: false), "and waiting still")
         #expect(rig.quits.raised == 0)
-        #expect(read(rig) == [0x1C])
+        #expect(read(rig) == [0x1C] as [UInt8])
     }
 }
 #endif

@@ -57,7 +57,7 @@ struct ListSectionEditingTests {
 
         // header, alpha, beta, gamma — so "beta" is row 2 and data offset 1.
         #expect(fixture.pressDelete(onRow: 2, named: "beta") == true)
-        #expect(items.value == ["alpha", "gamma"], "got \(items.value)")
+        #expect(items.value == ["alpha", "gamma"] as [String], "got \(items.value)")
     }
 
     // MARK: - Several Sections
@@ -71,7 +71,7 @@ struct ListSectionEditingTests {
 
         // header, a1, a2, a3, header, b1, b2, b3 — "b2" is row 6, data offset 1.
         #expect(fixture.pressDelete(onRow: 6, named: "b2") == true)
-        #expect(beta.value == ["b1", "b3"], "got \(beta.value)")
+        #expect(beta.value == ["b1", "b3"] as [String], "got \(beta.value)")
         #expect(alpha.value == ["a1", "a2", "a3"], "the other section is untouched: \(alpha.value)")
     }
 
@@ -85,8 +85,8 @@ struct ListSectionEditingTests {
         #expect(
             fixture.pressDelete(onRow: 6, named: "b2") == false,
             "Delete must fall through on a row nothing can delete")
-        #expect(beta.value == ["b1", "b2", "b3"], "got \(beta.value)")
-        #expect(alpha.value == ["a1", "a2", "a3"], "got \(alpha.value)")
+        #expect(beta.value == ["b1", "b2", "b3"] as [String], "got \(beta.value)")
+        #expect(alpha.value == ["a1", "a2", "a3"] as [String], "got \(alpha.value)")
     }
 
     // MARK: - A ForEach of Sections
@@ -118,9 +118,9 @@ struct ListSectionEditingTests {
 
         // header, coral, philippine, header, sargasso, weddell.
         #expect(fixture.pressDelete(onRow: 5, named: "weddell") == true)
-        #expect(regions.value[1].seas == ["sargasso"], "got \(regions.value[1].seas)")
+        #expect(regions.value[1].seas == ["sargasso"] as [String], "got \(regions.value[1].seas)")
         #expect(
-            regions.value[0].seas == ["coral", "philippine"],
+            regions.value[0].seas == ["coral", "philippine"] as [String],
             "the other region is untouched: \(regions.value[0].seas)")
     }
 
@@ -151,12 +151,12 @@ struct ListSectionEditingTests {
 
         // "b2" refuses, and refusing leaves the key alone.
         #expect(fixture.pressDelete(onRow: 6, named: "b2") == false)
-        #expect(beta.value == ["b1", "b2", "b3"], "b2 refused: \(beta.value)")
+        #expect(beta.value == ["b1", "b2", "b3"] as [String], "b2 refused: \(beta.value)")
 
         // Its neighbours do not — including "a2", which sits at the same data
         // offset (1) inside the OTHER section and must not inherit the refusal.
         #expect(fixture.pressDelete(onRow: 2, named: "a2") == true)
-        #expect(alpha.value == ["a1", "a3"], "got \(alpha.value)")
+        #expect(alpha.value == ["a1", "a3"] as [String], "got \(alpha.value)")
     }
 
     // MARK: - Reordering
@@ -194,7 +194,7 @@ struct ListSectionEditingTests {
 
         // header, alpha, beta, gamma — "alpha" is row 1 and data offset 0.
         #expect(fixture.pickUpMoveAndPlace(row: 1, named: "alpha", by: 1))
-        #expect(items.value == ["beta", "alpha", "gamma"], "got \(items.value)")
+        #expect(items.value == ["beta", "alpha", "gamma"] as [String], "got \(items.value)")
     }
 
     @Test("The second Section's rows reorder the SECOND Section's collection")
@@ -206,8 +206,8 @@ struct ListSectionEditingTests {
 
         // header, a1, a2, a3, header, b1, b2, b3 — "b1" is row 5, data offset 0.
         #expect(fixture.pickUpMoveAndPlace(row: 5, named: "b1", by: 1))
-        #expect(beta.value == ["b2", "b1", "b3"], "got \(beta.value)")
-        #expect(alpha.value == ["a1", "a2", "a3"], "the other section is untouched: \(alpha.value)")
+        #expect(beta.value == ["b2", "b1", "b3"] as [String], "got \(beta.value)")
+        #expect(alpha.value == ["a1", "a2", "a3"] as [String], "the other section is untouched: \(alpha.value)")
     }
 
     /// Pushed five rows down in an eight-row list, a row of the first section
@@ -220,8 +220,8 @@ struct ListSectionEditingTests {
         fixture.render(twoReorderableSections(alpha: alpha, beta: beta, betaMovable: true))
 
         #expect(fixture.pickUpMoveAndPlace(row: 1, named: "a1", by: 5))
-        #expect(alpha.value == ["a2", "a3", "a1"], "the end of its OWN section: \(alpha.value)")
-        #expect(beta.value == ["b1", "b2", "b3"], "and nothing arrived here: \(beta.value)")
+        #expect(alpha.value == ["a2", "a3", "a1"] as [String], "the end of its OWN section: \(alpha.value)")
+        #expect(beta.value == ["b1", "b2", "b3"] as [String], "and nothing arrived here: \(beta.value)")
     }
 
     @Test("A Section a ForEach produced reorders within that section's own collection")
@@ -252,9 +252,9 @@ struct ListSectionEditingTests {
 
         // header, coral, philippine, header, sargasso, weddell.
         #expect(fixture.pickUpMoveAndPlace(row: 4, named: "sargasso", by: 1))
-        #expect(regions.value[1].seas == ["weddell", "sargasso"], "got \(regions.value[1].seas)")
+        #expect(regions.value[1].seas == ["weddell", "sargasso"] as [String], "got \(regions.value[1].seas)")
         #expect(
-            regions.value[0].seas == ["coral", "philippine"],
+            regions.value[0].seas == ["coral", "philippine"] as [String],
             "the other region is untouched: \(regions.value[0].seas)")
     }
 
@@ -268,8 +268,8 @@ struct ListSectionEditingTests {
         #expect(
             fixture.pickUpMoveAndPlace(row: 5, named: "b1", by: 1) == false,
             "the pick-up chord must fall through on a row nothing can move")
-        #expect(beta.value == ["b1", "b2", "b3"], "got \(beta.value)")
-        #expect(alpha.value == ["a1", "a2", "a3"], "got \(alpha.value)")
+        #expect(beta.value == ["b1", "b2", "b3"] as [String], "got \(beta.value)")
+        #expect(alpha.value == ["a1", "a2", "a3"] as [String], "got \(alpha.value)")
     }
 
     /// The mouse half, end to end: a `.live` drag moves the data at every step,
@@ -296,7 +296,7 @@ struct ListSectionEditingTests {
             return
         }
         handler.dragReorder(toContentY: lastBetaRow.yStart)
-        #expect(beta.value == ["b2", "b3", "b1"], "got \(beta.value)")
+        #expect(beta.value == ["b2", "b3", "b1"] as [String], "got \(beta.value)")
         #expect(alpha.value == ["a1", "a2", "a3"], "got \(alpha.value)")
 
         // Now drag on up into Alpha. Alpha's rows are not drop targets for this
@@ -312,7 +312,7 @@ struct ListSectionEditingTests {
             handler.dropTarget(atContentY: alphaRow.yStart) == nil,
             "a row of the other section is not a drop target for this drag")
         handler.dragReorder(toContentY: alphaRow.yStart)
-        #expect(alpha.value == ["a1", "a2", "a3"], "Alpha is never written to: \(alpha.value)")
-        #expect(beta.value == ["b1", "b2", "b3"], "the row went to Beta's top: \(beta.value)")
+        #expect(alpha.value == ["a1", "a2", "a3"] as [String], "Alpha is never written to: \(alpha.value)")
+        #expect(beta.value == ["b1", "b2", "b3"] as [String], "the row went to Beta's top: \(beta.value)")
     }
 }

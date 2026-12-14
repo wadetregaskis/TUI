@@ -54,8 +54,8 @@ struct TableRowContentTests {
                 }
             }
         }
-        #expect(names(table(withLast: true)) == ["first", "alpha", "bravo", "charlie", "last"])
-        #expect(names(table(withLast: false)) == ["first", "alpha", "bravo", "charlie"])
+        #expect(names(table(withLast: true)) == ["first", "alpha", "bravo", "charlie", "last"] as [String])
+        #expect(names(table(withLast: false)) == ["first", "alpha", "bravo", "charlie"] as [String])
     }
 
     @Test("ForEach(_:) alone builds one TableRow per element")
@@ -65,7 +65,7 @@ struct TableRowContentTests {
         } rows: {
             ForEach(Self.people)
         }
-        #expect(names(table) == ["alpha", "bravo", "charlie"])
+        #expect(names(table) == ["alpha", "bravo", "charlie"] as [String])
     }
 
     @Test("A Group and an if/else contribute their rows in place")
@@ -85,8 +85,8 @@ struct TableRowContentTests {
                 }
             }
         }
-        #expect(names(table(reversed: true)) == ["alpha", "bravo", "yes"])
-        #expect(names(table(reversed: false)) == ["alpha", "bravo", "no"])
+        #expect(names(table(reversed: true)) == ["alpha", "bravo", "yes"] as [String])
+        #expect(names(table(reversed: false)) == ["alpha", "bravo", "no"] as [String])
     }
 
     /// Row content of an app's own type, its rows in its body.
@@ -129,7 +129,7 @@ struct TableRowContentTests {
     @Test("ForEach exposes the data and the content function it was built with")
     func forEachDataAndContent() {
         let loop = ForEach(Self.people) { TableRow($0) }
-        #expect(loop.data.map(\.id) == [1, 2, 3])
+        #expect(loop.data.map(\.id) == [1, 2, 3] as [Int])
         #expect(loop.content(Self.people[1]).value.name == "bravo")
         let dynamic: some DynamicTableRowContent = loop
         #expect(dynamic.data.count == 3)

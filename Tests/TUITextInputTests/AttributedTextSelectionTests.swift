@@ -173,7 +173,7 @@ struct AttributedTextSelectionTests {
         #expect(Array(ranges.attributes(in: text)[\.foregroundColor]) == [Sample.red, Sample.green])
 
         let caret = AttributedTextSelection(insertionPoint: Sample.index(5, in: text))
-        #expect(Array(caret.attributes(in: text)) == [caret.typingAttributes(in: text)])
+        #expect(Array(caret.attributes(in: text)) == [caret.typingAttributes(in: text)] as [AttributeContainer])
     }
 
     // MARK: Affinity and equality

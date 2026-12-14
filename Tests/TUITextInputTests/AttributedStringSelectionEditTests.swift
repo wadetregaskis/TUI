@@ -240,7 +240,7 @@ struct AttributedStringSelectionEditTests {
             seen.append(attributes.foregroundColor)
             attributes[SelectionTestKey.self] = 1
         }
-        #expect(seen == [Sample.red, Sample.blue])
+        #expect(seen == [Sample.red, Sample.blue] as [Color?])
         #expect(SelectedOffsets(selection, in: text) == .ranges([2..<5]))
         #expect(text[Sample.range(2..<5, in: text)].runs.allSatisfy { $0[SelectionTestKey.self] == 1 })
         #expect(text[Sample.range(0..<2, in: text)].runs.allSatisfy { $0[SelectionTestKey.self] == nil })

@@ -305,7 +305,7 @@ struct ListRowTagTests {
         // this is the accessor that answers on both of the handler's id paths.
         let ids = (0..<handler.itemCount).map { handler.id(at: $0) }
         #expect(
-            ids == [.nuts, .cookies, .blueberries],
+            ids == [.nuts, .cookies, .blueberries] as [ListRowTagTests.Topping?],
             "every row is keyed by its own tag: \(ids)")
 
         _ = handler.handleKeyEvent(KeyEvent(key: .down))
@@ -340,7 +340,7 @@ struct ListRowTagTests {
         }
         let ids = (0..<handler.itemCount).map { handler.id(at: $0) }
         #expect(
-            ids == ["topping-nuts", "topping-cookies", "topping-blueberries"],
+            ids == ["topping-nuts", "topping-cookies", "topping-blueberries"] as [String?],
             "the tags, not the Flavor ids (chocolate, vanilla, strawberry): \(ids)")
 
         #expect(handler.handleKeyEvent(KeyEvent(key: .enter)) == true)

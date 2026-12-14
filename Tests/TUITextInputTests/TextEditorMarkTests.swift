@@ -146,11 +146,11 @@ struct TextEditorMarkTests {
     func keptMarksAreCarried() {
         let rig = Rig("abc def\n")
         rig.marks = [4..<7]
-        #expect(rig.marked() == [4, 5, 6])
+        #expect(rig.marked() == [4, 5, 6] as [Int])
         rig.type("X", at: 0)
         #expect(rig.marked() == [5, 6, 7])
         rig.type("Y", at: 0)
-        #expect(rig.marked() == [6, 7, 8])
+        #expect(rig.marked() == [6, 7, 8] as [Int])
     }
 
     // MARK: - Unknown
@@ -162,7 +162,7 @@ struct TextEditorMarkTests {
         rig.stated = "abc dex\n"
         #expect(rig.marked().isEmpty, "a text the editor never had")
         rig.stated = rig.text.value
-        #expect(rig.marked() == [4, 5, 6])
+        #expect(rig.marked() == [4, 5, 6] as [Int])
         // The app writes a text of its own: the marks stated before are of
         // a text the editor did not edit into this one.
         let before = rig.text.value
@@ -336,9 +336,9 @@ struct TextEditorMarkTests {
         rig.handler.noteMarks(
             app: nil, find: cache.matches(of: "one", options: FindOptions(), in: rig.text.value),
             environment: rig.context.environment)
-        #expect(rig.handler.findColumns(ofLine: 0) == [0..<3, 8..<11])
+        #expect(rig.handler.findColumns(ofLine: 0) == [0..<3, 8..<11] as [Range<Int>])
         rig.type("X", at: 4)
-        #expect(rig.handler.findColumns(ofLine: 0) == [0..<3, 9..<12])
+        #expect(rig.handler.findColumns(ofLine: 0) == [0..<3, 9..<12] as [Range<Int>])
         #expect(cache.searches == 1, "carried, not searched for again")
         // Found again by the next frame: none, since the bar is down.
         rig.draw()

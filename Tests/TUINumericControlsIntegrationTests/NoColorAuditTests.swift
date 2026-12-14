@@ -401,7 +401,7 @@ struct NoColorAuditTests {
             let selected = typed.screen.styledLines.flatMap { paintedCells($0).cells }.filter {
                 $0.attributes.contains("reverse")
             }
-            #expect(selected.map(\.glyph) == ["d", "a"], "\(typed.screen)")
+            #expect(selected.map(\.glyph) == ["d", "a"] as [Character], "\(typed.screen)")
         }
     }
 

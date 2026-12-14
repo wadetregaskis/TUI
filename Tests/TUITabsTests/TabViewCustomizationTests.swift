@@ -66,7 +66,7 @@ struct TabViewCustomizationTests {
     @Test("A section's stated tab order and the stated section order arrange the sidebar")
     func statedOrders() throws {
         let natural = order(["Inbox", "Drafts", "Folders", "Work", "Home", "Tags", "Red"], in: tabs(TabViewCustomization()))
-        #expect(natural == ["Inbox", "Drafts", "Folders", "Work", "Home", "Tags", "Red"])
+        #expect(natural == ["Inbox", "Drafts", "Folders", "Work", "Home", "Tags", "Red"] as [String])
         let customization = try decoded(#"{"tabOrder": {"folders": ["home", "work"]}, "sectionOrder": ["tags", "folders"]}"#)
         #expect(customization[section: "folders"].tabOrder == ["home", "work"])
         let arranged = order(["Inbox", "Drafts", "Folders", "Work", "Home", "Tags", "Red"], in: tabs(customization))

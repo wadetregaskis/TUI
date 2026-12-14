@@ -168,7 +168,7 @@ struct BugClassSiblingTests {
         #expect(box.sel.isEmpty, "right-border click must not select, got \(box.sel)")
         // Sanity: a content click still selects.
         click(x: 4)
-        #expect(box.sel == [2], "content clicks still select, got \(box.sel)")
+        #expect(box.sel == [2] as Set<Int>, "content clicks still select, got \(box.sel)")
     }
 
     // MARK: - Asymmetric press/release
@@ -220,7 +220,7 @@ struct BugClassSiblingTests {
         // …but Terminal.app can emit the RELEASE as an X10 'any release', which
         // the parser decodes as .left. The capture must still end.
         _ = dispatcher.dispatch(MouseEvent(button: .left, phase: .released, x: 1, y: 0))
-        #expect(got == [.pressed, .released], "the capture saw its release: \(got)")
+        #expect(got == [.pressed, .released] as [MousePhase], "the capture saw its release: \(got)")
 
         // The right-button capture is gone: a later right event routes fresh
         // (hit-tested), not to a stale capture.

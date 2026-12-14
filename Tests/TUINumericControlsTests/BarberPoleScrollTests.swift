@@ -108,7 +108,7 @@ struct BarberPoleScrollTests {
         let accent = escapes(of: accent)
         let filled = escapes(of: filled)
         #expect(accent != filled)
-        #expect(row.prefix(4).map(\.escapes) == [accent, accent, filled, filled])
+        #expect(row.prefix(4).map(\.escapes) == [accent, accent, filled, filled] as [String])
     }
 
     /// Every stripe colour a configuration names is painted, a stripe of each in turn.
@@ -128,7 +128,7 @@ struct BarberPoleScrollTests {
         let row = cells(shown(cycle, atTick: 0))
         try #require(row.count == 20)
         let (r, g, b) = (escapes(of: red), escapes(of: green), escapes(of: blue))
-        #expect(row.prefix(6).map(\.escapes) == [r, r, g, g, b, b])
+        #expect(row.prefix(6).map(\.escapes) == [r, r, g, g, b, b] as [String])
     }
 
     /// A barberPole whose stripe colours repeat is its first row again once its stripes

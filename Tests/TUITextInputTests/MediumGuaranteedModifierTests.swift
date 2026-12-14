@@ -146,7 +146,7 @@ struct TextMonospacedTests {
                 Text("a")
                 Text("bb")
             }.padding(.leading, step))
-            #expect(drawn.prefix(2).map { $0.prefix(while: { $0 == " " }).count } == [step, step])
+            #expect(drawn.prefix(2).map { $0.prefix(while: { $0 == " " }).count } == [step, step] as [Int])
         }
         #expect(lines(Text("a").geometryGroup()) == lines(Text("a")))
     }

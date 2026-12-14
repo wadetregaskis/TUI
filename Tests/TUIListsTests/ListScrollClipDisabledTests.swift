@@ -71,7 +71,7 @@ struct ListScrollClipDisabledTests {
     func clippedByDefault() {
         let frames = Frames()
         frames.render(page(clipDisabled: false))
-        #expect(Array(frames.lines.prefix(8)) == ["top", "", "row 0", "row 1", "row 2", "row 3", "", "bottom"],
+        #expect(Array(frames.lines.prefix(8)) == ["top", "", "row 0", "row 1", "row 2", "row 3", "", "bottom"] as [String],
             "\(frames.lines)")
     }
 
@@ -80,11 +80,11 @@ struct ListScrollClipDisabledTests {
         let frames = Frames()
         let view = page(clipDisabled: true)
         frames.render(view)
-        #expect(Array(frames.lines.prefix(8)) == ["top", "", "row 0", "row 1", "row 2", "row 3", "row 4", "bottom"],
+        #expect(Array(frames.lines.prefix(8)) == ["top", "", "row 0", "row 1", "row 2", "row 3", "row 4", "bottom"] as [String],
             "\(frames.lines)")
         frames.list?.scrollToOffset(3)
         frames.render(view)
-        #expect(Array(frames.lines.prefix(8)) == ["top", "row 2", "row 3", "row 4", "row 5", "row 6", "row 7", "bottom"],
+        #expect(Array(frames.lines.prefix(8)) == ["top", "row 2", "row 3", "row 4", "row 5", "row 6", "row 7", "bottom"] as [String],
             "\(frames.lines)")
     }
 }

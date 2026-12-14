@@ -217,7 +217,7 @@ struct DynamicPropertyObjectIdentityTests {
         _ = frame(ChangingIdentityRow(counter: counter, taps: taps), tui, height: 1)
         taps.counts["row"]?.wrappedValue = 4
         for _ in 0..<4 {
-            #expect(frame(ChangingIdentityRow(counter: counter, taps: taps), tui, height: 1) == ["row 4"])
+            #expect(frame(ChangingIdentityRow(counter: counter, taps: taps), tui, height: 1) == ["row 4"] as [String])
         }
         #expect(isIdle(tui), "a frame with nothing written asks for none")
     }
@@ -334,11 +334,11 @@ struct DynamicPropertyObjectIdentityTests {
         let tui = TUIContext()
         let taps = IdentityTaps()
         var counter: Counter? = Counter()
-        #expect(frame(WeakCounterRow(counter: counter, taps: taps), tui, height: 1) == ["weak 0"])
+        #expect(frame(WeakCounterRow(counter: counter, taps: taps), tui, height: 1) == ["weak 0"] as [String])
         taps.counts["weak"]?.wrappedValue = 3
-        #expect(frame(WeakCounterRow(counter: counter, taps: taps), tui, height: 1) == ["weak 3"])
+        #expect(frame(WeakCounterRow(counter: counter, taps: taps), tui, height: 1) == ["weak 3"] as [String])
         counter = nil
-        #expect(frame(WeakCounterRow(counter: counter, taps: taps), tui, height: 1) == ["weak -1"])
+        #expect(frame(WeakCounterRow(counter: counter, taps: taps), tui, height: 1) == ["weak -1"] as [String])
         #expect(frame(WeakCounterRow(counter: counter, taps: taps), tui, height: 1) == ["weak -1"])
     }
 

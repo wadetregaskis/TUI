@@ -154,7 +154,7 @@ struct AnyViewMembersTests {
         // along the row, each erased row stacks its two in a column.
         let drawn = lines(HStack(alignment: .top, spacing: 1) { AnyView(Group { Text("a"); Text("b") }); loop })
             .map { String($0.reversed().drop { $0 == " " }.reversed()) }
-        #expect(Array(drawn.prefix(2)) == ["a b r0 r1", "    s0 s1"], "\(drawn)")
+        #expect(Array(drawn.prefix(2)) == ["a b r0 r1", "    s0 s1"] as [String], "\(drawn)")
     }
 
     /// What the second of two frames of `view` composed and served, under the

@@ -198,7 +198,7 @@ struct CompositedFieldPerColumnTests {
         #expect(String(row.prefix(4).map(\.glyph)) == "abcd")
         #expect(
             row.prefix(5).map(\.background)
-                == [Self.redField, Self.redField, Self.redField, Self.blueField, Self.blueField],
+                == [Self.redField, Self.redField, Self.redField, Self.blueField, Self.blueField] as [String],
             "drawn on \(row.prefix(5).map(\.background))")
         let run = try #require(runs.first, "the spinner left no run")
         #expect(run.offsetX == 4)
@@ -217,7 +217,7 @@ struct CompositedFieldPerColumnTests {
             })
         #expect(String(row.prefix(3).map(\.glyph)) == "abc")
         #expect(
-            row.prefix(4).map(\.background) == [Self.redField, Self.redField, Self.redField, Self.blueField],
+            row.prefix(4).map(\.background) == [Self.redField, Self.redField, Self.redField, Self.blueField] as [String],
             "drawn on \(row.prefix(4).map(\.background))")
         let run = try #require(runs.first, "the spinner left no run")
         #expect(run.offsetX == 3)

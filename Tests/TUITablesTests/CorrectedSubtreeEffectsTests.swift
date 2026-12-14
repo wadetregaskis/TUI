@@ -146,8 +146,8 @@ struct CorrectedSubtreeEffectsTests {
         for effect in ["appear", "task", "keys", "resizing true", "scroll geometry", "scroll phase"] {
             #expect(log.count("kept \(effect)") == 1, "kept \(effect): \(log.lines)")
         }
-        #expect(log.lines.filter { $0.hasPrefix("preference") } == ["preference 1"], "\(log.lines)")
-        #expect(log.lines.filter { $0.hasPrefix("width") } == ["width 2→2"], "\(log.lines)")
+        #expect(log.lines.filter { $0.hasPrefix("preference") } == ["preference 1"] as [String], "\(log.lines)")
+        #expect(log.lines.filter { $0.hasPrefix("width") } == ["width 2→2"] as [String], "\(log.lines)")
 
         // The next frame is predicted right: nothing new, and the guess,
         // never on screen, does not disappear.
@@ -170,9 +170,9 @@ struct CorrectedSubtreeEffectsTests {
         // neither where the reader was nor where it is.
         harness.frame(page(log, lead: 1, top: 3, in: .named("s")))
         #expect(harness.geometryCorrections.named == before + 1, "the move was not corrected")
-        #expect(log.lines.filter { $0.hasPrefix("change") } == ["change 1→4"], "\(log.lines)")
-        #expect(log.lines.filter { $0.hasPrefix("preference") } == ["preference 4"], "\(log.lines)")
-        #expect(log.lines.filter { $0.hasPrefix("width") } == ["width 2→5"], "\(log.lines)")
+        #expect(log.lines.filter { $0.hasPrefix("change") } == ["change 1→4"] as [String], "\(log.lines)")
+        #expect(log.lines.filter { $0.hasPrefix("preference") } == ["preference 4"] as [String], "\(log.lines)")
+        #expect(log.lines.filter { $0.hasPrefix("width") } == ["width 2→5"] as [String], "\(log.lines)")
         #expect(!log.lines.contains { $0.hasPrefix("kept") }, "the kept views were drawn in both: \(log.lines)")
     }
 

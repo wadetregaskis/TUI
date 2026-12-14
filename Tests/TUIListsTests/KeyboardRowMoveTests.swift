@@ -65,7 +65,7 @@ struct KeyboardRowMoveTests {
         #expect(press(handler, .down))
         #expect(press(handler, .down))
         #expect(press(handler, .enter))
-        #expect(rows.items == ["b", "c", "a", "d", "e"])
+        #expect(rows.items == ["b", "c", "a", "d", "e"] as [String])
         #expect(!handler.isKeyboardMove, "and the row is out of hand")
     }
 
@@ -78,7 +78,7 @@ struct KeyboardRowMoveTests {
         #expect(press(handler, .down))
         #expect(press(handler, .down))
         #expect(press(handler, .escape))
-        #expect(rows.items == ["a", "b", "c", "d", "e"])
+        #expect(rows.items == ["a", "b", "c", "d", "e"] as [String])
         #expect(handler.focusedIndex == 1, "…and the cursor goes back with it")
     }
 
@@ -129,7 +129,7 @@ struct KeyboardRowMoveTests {
         #expect(press(handler, .down))
         handler.onFocusLost()
         #expect(!handler.isKeyboardMove)
-        #expect(rows.items == ["a", "b", "c", "d", "e"], "put back, not left half-moved")
+        #expect(rows.items == ["a", "b", "c", "d", "e"] as [String], "put back, not left half-moved")
     }
 
     // MARK: - Keys during a mouse drag
@@ -201,7 +201,7 @@ struct KeyboardRowMoveTests {
 
         #expect(press(handler, .home))
         #expect(press(handler, .enter))
-        #expect(rows.items == ["b", "d", "e", "a", "c"], "one block, original order")
+        #expect(rows.items == ["b", "d", "e", "a", "c"] as [String], "one block, original order")
     }
 
     /// Dragging an UNSELECTED row takes only it — which is what makes it
@@ -215,7 +215,7 @@ struct KeyboardRowMoveTests {
         #expect(handler.heldRowCount == 1)
         #expect(press(handler, .end))
         #expect(press(handler, .enter))
-        #expect(rows.items == ["b", "c", "d", "e", "a"])
+        #expect(rows.items == ["b", "c", "d", "e", "a"] as [String])
     }
 
     /// `.live` moves the data at every step, which several rows must not do:
@@ -230,7 +230,7 @@ struct KeyboardRowMoveTests {
         #expect(pickUp(handler))
         #expect(handler.effectiveReorderFeedback == .dimmed)
         #expect(press(handler, .end))
-        #expect(rows.items == ["a", "b", "c", "d", "e"], "nothing moved yet")
+        #expect(rows.items == ["a", "b", "c", "d", "e"] as [String], "nothing moved yet")
         #expect(press(handler, .escape))
         #expect(rows.items == ["a", "b", "c", "d", "e"], "and the cancel is free")
     }
@@ -282,13 +282,13 @@ struct KeyboardRowMoveTests {
         let handler = makeHandler(rows)
         handler.focusedIndex = 2
         #expect(press(handler, .down, ctrl: true))
-        #expect(rows.items == ["a", "b", "d", "c", "e"])
+        #expect(rows.items == ["a", "b", "d", "c", "e"] as [String])
         #expect(handler.focusedIndex == 3, "the cursor rides along with the row")
         #expect(!handler.isKeyboardMove, "nothing to leave")
 
         #expect(press(handler, .up, ctrl: true))
         #expect(press(handler, .up, ctrl: true))
-        #expect(rows.items == ["a", "c", "b", "d", "e"])
+        #expect(rows.items == ["a", "c", "b", "d", "e"] as [String])
     }
 
     @Test("A nudge at the end of the list is a no-op, not a wrap")
@@ -297,10 +297,10 @@ struct KeyboardRowMoveTests {
         let handler = makeHandler(rows)
         handler.focusedIndex = 0
         #expect(press(handler, .up, ctrl: true))
-        #expect(rows.items == ["a", "b", "c", "d", "e"], "nowhere above the first row")
+        #expect(rows.items == ["a", "b", "c", "d", "e"] as [String], "nowhere above the first row")
         handler.focusedIndex = 4
         #expect(press(handler, .down, ctrl: true))
-        #expect(rows.items == ["a", "b", "c", "d", "e"], "nor below the last")
+        #expect(rows.items == ["a", "b", "c", "d", "e"] as [String], "nor below the last")
     }
 
     /// Without `onMove` there is nothing to reorder, and the chord is not the
@@ -311,7 +311,7 @@ struct KeyboardRowMoveTests {
         let rows = RowBox()
         let handler = makeHandler(rows, reorderable: false)
         #expect(!press(handler, .down, ctrl: true))
-        #expect(rows.items == ["a", "b", "c", "d", "e"])
+        #expect(rows.items == ["a", "b", "c", "d", "e"] as [String])
         #expect(handler.focusedIndex == 0, "neither the cursor nor the rows moved")
     }
 
@@ -323,10 +323,10 @@ struct KeyboardRowMoveTests {
         let handler = makeHandler(rows, feedback: .dimmed)
         #expect(pickUp(handler))
         #expect(press(handler, .down, ctrl: true))
-        #expect(rows.items == ["a", "b", "c", "d", "e"], "the slot moved, not the data")
+        #expect(rows.items == ["a", "b", "c", "d", "e"] as [String], "the slot moved, not the data")
         #expect(handler.reorderPlaceholder?.slot == 1)
         #expect(press(handler, .enter))
-        #expect(rows.items == ["b", "a", "c", "d", "e"])
+        #expect(rows.items == ["b", "a", "c", "d", "e"] as [String])
     }
 
     /// macOS binds ⌃↑/⌃↓ to Mission Control, so on a stock Mac the editor
@@ -337,9 +337,9 @@ struct KeyboardRowMoveTests {
         let handler = makeHandler(rows)
         handler.focusedIndex = 0
         #expect(handler.handleKeyEvent(KeyEvent(key: .down, alt: true)))
-        #expect(rows.items == ["b", "a", "c", "d", "e"])
+        #expect(rows.items == ["b", "a", "c", "d", "e"] as [String])
         #expect(handler.handleKeyEvent(KeyEvent(key: .up, alt: true)))
-        #expect(rows.items == ["a", "b", "c", "d", "e"])
+        #expect(rows.items == ["a", "b", "c", "d", "e"] as [String])
     }
 
     /// Shift is the coarse step everywhere else in the framework; it rides on
@@ -351,7 +351,7 @@ struct KeyboardRowMoveTests {
         handler.shiftStepMultiplier = 3
         handler.focusedIndex = 0
         #expect(handler.handleKeyEvent(KeyEvent(key: .down, alt: true, shift: true)))
-        #expect(rows.items == ["b", "c", "d", "a", "e"], "three places, not one")
+        #expect(rows.items == ["b", "c", "d", "a", "e"] as [String], "three places, not one")
         #expect(handler.focusedIndex == 3, "and the cursor rode along")
     }
 
@@ -365,12 +365,12 @@ struct KeyboardRowMoveTests {
         #expect(handler.handleKeyEvent(KeyEvent(key: .end, alt: true)))
         #expect(rows.items == ["a", "b", "d", "e", "c"])
         #expect(handler.handleKeyEvent(KeyEvent(key: .home, alt: true)))
-        #expect(rows.items == ["c", "a", "b", "d", "e"])
+        #expect(rows.items == ["c", "a", "b", "d", "e"] as [String])
 
         handler.focusedIndex = 0
         handler.viewportHeight = 3  // a screenful is two rows
         #expect(handler.handleKeyEvent(KeyEvent(key: .pageDown, alt: true)))
-        #expect(rows.items == ["a", "b", "c", "d", "e"], "c moved down two")
+        #expect(rows.items == ["a", "b", "c", "d", "e"] as [String], "c moved down two")
     }
 
     @Test("Shift makes the held row jump by the multiplier too")
@@ -385,7 +385,7 @@ struct KeyboardRowMoveTests {
         #expect(handler.handleKeyEvent(KeyEvent(key: .down, shift: true)))
         #expect(handler.reorderPlaceholder?.slot == 3, "three slots down, not one")
         #expect(press(handler, .enter))
-        #expect(rows.items == ["b", "c", "d", "a", "e"])
+        #expect(rows.items == ["b", "c", "d", "a", "e"] as [String])
     }
 
     // MARK: - Feedback
@@ -401,18 +401,18 @@ struct KeyboardRowMoveTests {
         #expect(pickUp(liveHandler))
         #expect(liveHandler.effectiveReorderFeedback == .dimmed)
         #expect(press(liveHandler, .down))
-        #expect(live.items == ["a", "b", "c", "d", "e"], "not yet — the slot moved")
+        #expect(live.items == ["a", "b", "c", "d", "e"] as [String], "not yet — the slot moved")
         #expect(press(liveHandler, .enter))
-        #expect(live.items == ["b", "a", "c", "d", "e"], "…now")
+        #expect(live.items == ["b", "a", "c", "d", "e"] as [String], "…now")
 
         let dimmed = RowBox()
         let dimmedHandler = makeHandler(dimmed, feedback: .dimmed)
         #expect(pickUp(dimmedHandler))
         #expect(press(dimmedHandler, .down))
-        #expect(dimmed.items == ["a", "b", "c", "d", "e"], "not yet — the slot moved")
+        #expect(dimmed.items == ["a", "b", "c", "d", "e"] as [String], "not yet — the slot moved")
         #expect(dimmedHandler.reorderPlaceholder?.slot == 1)
         #expect(press(dimmedHandler, .enter))
-        #expect(dimmed.items == ["b", "a", "c", "d", "e"], "…now")
+        #expect(dimmed.items == ["b", "a", "c", "d", "e"] as [String], "…now")
     }
 
     /// `.cursor` puts the row on the pointer, and a keyboard move has no
@@ -583,7 +583,7 @@ struct KeyboardRowMoveTests {
         #expect(press(handler, .up))
         #expect(handler.reorder?.targetOffset == 2, "one Up is one place")
         #expect(press(handler, .enter))
-        #expect(rows.items == ["a", "d", "b", "c", "e"])
+        #expect(rows.items == ["a", "d", "b", "c", "e"] as [String])
     }
 
     /// An element of two rows at the end of its section has nowhere further
@@ -613,7 +613,7 @@ struct KeyboardRowMoveTests {
         handler.focusedIndex = 3  // x2a
         #expect(press(handler, .down, ctrl: true))
         #expect(moves == 0)
-        #expect(rows.items == ["hdrA", "x1a", "x1b", "x2a", "x2b", "hdrB", "y1a", "y1b"])
+        #expect(rows.items == ["hdrA", "x1a", "x1b", "x2a", "x2b", "hdrB", "y1a", "y1b"] as [String])
         #expect(handler.focusedIndex == 3)
     }
 

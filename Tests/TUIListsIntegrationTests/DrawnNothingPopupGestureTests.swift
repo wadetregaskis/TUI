@@ -201,7 +201,7 @@ struct DrawnNothingPopupGestureTests {
         let picker = try harness.position(of: DropdownMenu.closedCaret)
         let beta = try harness.position(of: "Beta", below: picker.y + 1)
         harness.pressFrameDragRelease(at: picker, to: (beta.x + 1, beta.y))
-        #expect(harness.model.sortOrder == [KeyPathComparator(\Row.alpha)], "the release sorted:\n\(harness.screen)")
+        #expect(harness.model.sortOrder == [KeyPathComparator(\Row.alpha)] as [KeyPathComparator<Row>], "the release sorted:\n\(harness.screen)")
     }
 
     @Test("A press on the suggestions of a field that cannot hold the focus, let go on a list's row, selects nothing")

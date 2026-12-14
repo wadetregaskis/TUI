@@ -128,7 +128,7 @@ struct TerminalURLOpeningTests {
         OpenURLAction { _ in .handled }(url) { answers.append($0) }
         OpenURLAction { _ in .discarded }(url) { answers.append($0) }
         OpenURLAction { _ in .systemAction(prefersInApp: true) }(url) { answers.append($0) }
-        #expect(answers == [true, false, false])
+        #expect(answers == [true, false, false] as [Bool])
     }
 
     @Test("Preferring an in-app browser still runs the handler")
@@ -213,7 +213,7 @@ struct URLOpenerBackendTests {
 
                     EnvironmentValues().openURL(url) { answers.append($0) }
                     #expect(answers == [true, false])
-                    #expect(opener.opened == [url], "the bare environment's action reached no opener")
+                    #expect(opener.opened == [url] as [URL], "the bare environment's action reached no opener")
                 }
             }
         }
@@ -249,7 +249,7 @@ struct URLOpenerBackendTests {
                     environment.urlOpener = own
                     environment.openURL(url)
                     #expect(own.opened == [url], "a context's opener comes first")
-                    #expect(running.opened == [url])
+                    #expect(running.opened == [url] as [URL])
                 }
             }
         }

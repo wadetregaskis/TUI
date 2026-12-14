@@ -329,7 +329,7 @@ struct NavigationLinkListRowTests {
         driver.press(.down)
         driver.press(.enter)
         #expect(model.category == .vegetables)
-        #expect(model.path == [.vegetables])
+        #expect(model.path == [.vegetables] as [Category])
         #expect(driver.shows("pushed vegetables"), "\(driver.app.screen.styledLines)")
     }
 
@@ -349,7 +349,7 @@ struct NavigationLinkListRowTests {
         let driver = Driver(SelectingStack(model: model))
         driver.click("nuts")
         #expect(model.category == .nuts)
-        #expect(model.path == [.nuts], "\(driver.app.screen.styledLines)")
+        #expect(model.path == [.nuts] as [Category], "\(driver.app.screen.styledLines)")
     }
 
     // MARK: - A list without a selection

@@ -70,13 +70,13 @@ struct TableCompactTests {
 
     @Test("Wide enough for every column, a compact table draws them all, as a regular one does")
     func wideEnough() {
-        #expect(headers(lines(width: 64)) == ["Name", "Type", "Moons", "Orbit"])
+        #expect(headers(lines(width: 64)) == ["Name", "Type", "Moons", "Orbit"] as [String])
         #expect(headers(lines(.regular, width: 64)) == ["Name", "Type", "Moons", "Orbit"])
     }
 
     @Test("Narrower, the columns give way from the right, and the header stays")
     func fitOrder() {
-        #expect(headers(lines(width: 50)) == ["Name", "Type", "Moons"])
+        #expect(headers(lines(width: 50)) == ["Name", "Type", "Moons"] as [String])
         #expect(headers(lines(width: 40)) == ["Name", "Type"])
     }
 
@@ -95,15 +95,15 @@ struct TableCompactTests {
         let drawn = lines(width: 40, sortedByOrbit: true)
         #expect(headers(drawn) == ["Name", "Orbit"], "\(drawn)")
         #expect(drawn.contains { $0.contains("88 days") }, "\(drawn)")
-        #expect(headers(lines(width: 50, sortedByOrbit: true)) == ["Name", "Type", "Orbit"])
+        #expect(headers(lines(width: 50, sortedByOrbit: true)) == ["Name", "Type", "Orbit"] as [String])
     }
 
     @Test("A column's compact priority keeps it before the columns to its left, which stay in their order")
     func appPriority() {
         #expect(headers(lines(width: 40, moonsPriority: 1)) == ["Name", "Moons"])
-        #expect(headers(lines(width: 50, moonsPriority: 1)) == ["Name", "Type", "Moons"])
+        #expect(headers(lines(width: 50, moonsPriority: 1)) == ["Name", "Type", "Moons"] as [String])
         // A negative priority gives way before the columns at 0.
-        #expect(headers(lines(width: 50, moonsPriority: -1)) == ["Name", "Type", "Orbit"])
+        #expect(headers(lines(width: 50, moonsPriority: -1)) == ["Name", "Type", "Orbit"] as [String])
     }
 
     @Test("A first column too wide for the others is cut to its room before any of them gives way")
@@ -139,7 +139,7 @@ struct TableCompactTests {
             }
             .environment(\.horizontalSizeClass, .compact)
         }
-        #expect(headers(app.screen.lines) == ["Name", "Type"], "\(app.screen.text)")
+        #expect(headers(app.screen.lines) == ["Name", "Type"] as [String], "\(app.screen.text)")
         // Ctrl-K picks Name, and Right goes no further than Type, the last
         // column drawn: Moons and Orbit gave way, and a key that picked one
         // would move or widen a column no one can see. `<` moves Type before
@@ -149,7 +149,7 @@ struct TableCompactTests {
         app.press(.character("<"))
         app.press(.escape)
         // Type is now the first column, so which others fit beside it may change.
-        #expect(headers(app.screen.lines).prefix(2) == ["Type", "Name"], "\(app.screen.text)")
+        #expect(headers(app.screen.lines).prefix(2) == ["Type", "Name"] as ArraySlice<String>, "\(app.screen.text)")
     }
 
     @Test("Copy copies every column the table shows, not only the ones kept; Ctrl-S sorts among the kept ones")
@@ -169,7 +169,7 @@ struct TableCompactTests {
             .tableCopyCommands(.visible)
             .environment(\.horizontalSizeClass, .compact)
         }
-        #expect(headers(app.screen.lines) == ["Name", "Type"], "\(app.screen.text)")
+        #expect(headers(app.screen.lines) == ["Name", "Type"] as [String], "\(app.screen.text)")
         app.press(KeyEvent(key: .character("c"), ctrl: true))
         #expect(app.clipboard == "Name\tType\tMoons\tOrbit\nEarth\tRocky\tLuna\t365 days")
         // Name, Type, then Name again: Moons gave way, so the chord passes it by.
@@ -207,7 +207,7 @@ struct TableCompactTests {
                 .map(\.0)
         }
         #expect(headers(sortedBy: []) == ["Name", "Kind", "Size"])
-        #expect(headers(sortedBy: [KeyPathComparator(\File.modified)]) == ["Name", "Size", "Modified"])
+        #expect(headers(sortedBy: [KeyPathComparator(\File.modified)]) == ["Name", "Size", "Modified"] as [String])
     }
 
     @Test("A table with one column draws it as a regular one does")
@@ -243,7 +243,7 @@ struct TableColumnFitTests {
             TableColumnFit.kept(
                 widths: widths, firstRoom: 20, priorities: priorities, sortColumn: sort, spacing: 2, room: room)
         }
-        #expect(kept(52) == [0, 1, 2, 3])
+        #expect(kept(52) == [0, 1, 2, 3] as [Int])
         #expect(kept(40) == [0, 1, 2])
         #expect(kept(30) == [0, 1])
         #expect(kept(29) == [0])

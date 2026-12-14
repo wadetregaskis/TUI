@@ -41,7 +41,7 @@ struct LabeledContentTests {
             ["short", "a much longer line"].lazy.compactMap { line.range(of: $0) }.first
                 .map { line.distance(from: line.startIndex, to: $0.lowerBound) }
         }
-        #expect(starts == [6, 6], "both lines start after \"Notes \": \(lines)")
+        #expect(starts == [6, 6] as [Int], "both lines start after \"Notes \": \(lines)")
     }
 
     @Test("In a list's row, a fixed value sits at the trailing edge")

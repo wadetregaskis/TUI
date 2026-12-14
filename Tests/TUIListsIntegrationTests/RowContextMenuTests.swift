@@ -384,7 +384,7 @@ struct RowContextMenuTests {
         #expect(harness.rows.selection == [2, 3], "the Ctrl-click toggled a row instead")
         harness.key(KeyEvent(key: .down))
         harness.key(KeyEvent(key: .enter))
-        #expect(harness.rows.ran == ["sel [4]"])
+        #expect(harness.rows.ran == ["sel [4]"] as [String])
         #expect(!harness.shows("sel [4]"))
     }
 
@@ -426,19 +426,19 @@ struct RowContextMenuTests {
         harness.cursorToFirstRow()
         harness.key(KeyEvent(key: .down))
         harness.key(KeyEvent(key: .enter))
-        #expect(harness.rows.opened == [[2, 3]])
+        #expect(harness.rows.opened == [[2, 3]] as [[Int]])
         harness.key(KeyEvent(key: .down))
         harness.key(KeyEvent(key: .down))
         harness.key(KeyEvent(key: .enter))
-        #expect(harness.rows.opened == [[2, 3], [4]])
-        #expect(harness.rows.selection == [2, 3], "Return selected as well as activating")
+        #expect(harness.rows.opened == [[2, 3], [4]] as [[Int]])
+        #expect(harness.rows.selection == [2, 3] as Set<Int>, "Return selected as well as activating")
         let row = try harness.position(of: "item1")
         for _ in 0..<2 {
             harness.app.send(MouseEvent(button: .left, phase: .pressed, x: row.x, y: row.y))
             harness.app.send(MouseEvent(button: .left, phase: .released, x: row.x, y: row.y))
             harness.frame()
         }
-        #expect(harness.rows.opened == [[2, 3], [4], [1]], "\(harness.rows.opened)")
+        #expect(harness.rows.opened == [[2, 3], [4], [1]] as [[Int]], "\(harness.rows.opened)")
     }
 
     @Test("A row's own menu opens on it; a row without one leaves the click to the menu around the table")
@@ -600,14 +600,14 @@ struct RowContextMenuTests {
         let harness = Harness(.selectionlessTable)
         harness.key(KeyEvent(key: .down))
         harness.key(KeyEvent(key: .enter))
-        #expect(harness.rows.opened == [[2]], "\(harness.rows.opened)")
+        #expect(harness.rows.opened == [[2]] as [[Int]], "\(harness.rows.opened)")
         let row = try harness.position(of: "item3")
         for _ in 0..<2 {
             harness.app.send(MouseEvent(button: .left, phase: .pressed, x: row.x, y: row.y))
             harness.app.send(MouseEvent(button: .left, phase: .released, x: row.x, y: row.y))
             harness.frame()
         }
-        #expect(harness.rows.opened == [[2], [3]], "\(harness.rows.opened)")
+        #expect(harness.rows.opened == [[2], [3]] as [[Int]], "\(harness.rows.opened)")
         harness.secondaryClick(try harness.position(of: "item4"))
         #expect(harness.shows("sel [4]"), "\(harness.screen)")
     }

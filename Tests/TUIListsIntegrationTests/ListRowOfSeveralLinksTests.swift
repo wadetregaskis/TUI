@@ -136,7 +136,7 @@ struct ListRowOfSeveralLinksTests {
             let model = Model()
             let app = app(model, selecting: selecting)
             try app.click(link)
-            #expect(model.path == [link], "\(app.screen)")
+            #expect(model.path == [link] as [String], "\(app.screen)")
         }
     }
 
@@ -204,6 +204,6 @@ struct ListRowOfSeveralLinksTests {
         app.press(.down)
         app.press(.down)
         app.press(.enter)
-        #expect(model.path == ["only-c"], "\(app.screen)")
+        #expect(model.path == ["only-c"] as [String], "\(app.screen)")
     }
 }

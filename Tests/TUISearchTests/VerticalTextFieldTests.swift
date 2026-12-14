@@ -271,7 +271,7 @@ struct VerticalTextFieldTests {
         let unfocused = rows(
             InputChainHarness(width: 12).frame(
                 VStack { TextField("first", text: .constant("")); field(model).lineLimit(2) }))
-        #expect(unfocused.dropFirst().map { $0.trimmingTrailingSpaces } == ["1", "2"])
+        #expect(unfocused.dropFirst().map { $0.trimmingTrailingSpaces } == ["1", "2"] as [String])
     }
 
     @Test("The wheel scrolls a capped field's rows and leaves the caret, until a key or a click")

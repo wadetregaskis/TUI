@@ -70,7 +70,7 @@ struct ListDropGapHeightTests {
 
         let open = hover(["x", "y", "z"], y: top, harness: harness, build)
         #expect(line(of: "c", in: open) == top + 3, "\(open)")
-        #expect(Array(open[top..<(top + 3)]) == ["", "", ""], "the gap holds nothing: \(open)")
+        #expect(Array(open[top..<(top + 3)]) == ["", "", ""] as [String], "the gap holds nothing: \(open)")
         #expect(line(of: "b", in: open) == top - 1, "\(open)")
 
         // Anywhere in the gap holds it; on the row after it, it moves past that row.
@@ -163,7 +163,7 @@ struct ListDropGapHeightTests {
         harness.frame(build())
         let open = harness.frame(build()).lines.map(body)
         let first = line(of: "a", in: open) ?? -1
-        #expect(Array(open[first..<(first + 6)]) == ["a", "c", "e", "", "", "f"], "\(gathered) then \(open)")
+        #expect(Array(open[first..<(first + 6)]) == ["a", "c", "e", "", "", "f"] as [String], "\(gathered) then \(open)")
 
         harness.mouse(MouseEvent(button: .left, phase: .released, x: columnB, y: lineOfE))
         harness.frame(build())

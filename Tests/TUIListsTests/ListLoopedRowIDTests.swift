@@ -108,7 +108,7 @@ struct ListLoopedRowIDTests {
         }
         fixture.render(list())
         #expect(
-            fixture.rowIDs == [nil, "all", "alpha", "beta", "gamma"],
+            fixture.rowIDs == [nil, "all", "alpha", "beta", "gamma"] as [String?],
             "the header, the tagged row, then each looped row by its element: \(fixture.rowIDs)")
         guard let handler = fixture.handler else {
             Issue.record("the list took focus")
@@ -149,7 +149,7 @@ struct ListLoopedRowIDTests {
         }
         fixture.render(list())
         #expect(
-            fixture.rowIDs == ["all", "alpha", "beta", "gamma"],
+            fixture.rowIDs == ["all", "alpha", "beta", "gamma"] as [String?],
             "the tagged row, then each looped row by its element: \(fixture.rowIDs)")
         guard let handler = fixture.handler else {
             Issue.record("the list took focus")
@@ -223,7 +223,7 @@ struct ListLoopedRowIDTests {
             }
             .frame(height: 8))
         #expect(
-            fixture.rowIDs == ["all", "tag-alpha", "tag-beta"],
+            fixture.rowIDs == ["all", "tag-alpha", "tag-beta"] as [String?],
             "each looped row by its own tag: \(fixture.rowIDs)")
     }
 
@@ -243,7 +243,7 @@ struct ListLoopedRowIDTests {
             }
             .frame(height: 8))
         #expect(
-            fixture.rowIDs == [0, 10, 20, 30],
+            fixture.rowIDs == [0, 10, 20, 30] as [Int?],
             "the untagged row keeps its ordinal, the looped rows are their elements: \(fixture.rowIDs)")
         guard let handler = fixture.handler else {
             Issue.record("the list took focus")
@@ -268,7 +268,7 @@ struct ListLoopedRowIDTests {
                     .foregroundStyle(.red)
             }
             .frame(height: 8))
-        #expect(fixture.rowIDs == [10, 20, 30], "the List's loop: \(fixture.rowIDs)")
+        #expect(fixture.rowIDs == [10, 20, 30] as [Int?], "the List's loop: \(fixture.rowIDs)")
 
         let sectioned = Fixture<Int>()
         sectioned.render(
@@ -279,7 +279,7 @@ struct ListLoopedRowIDTests {
                 }
             }
             .frame(height: 8))
-        #expect(sectioned.rowIDs == [nil, 40, 50], "the Section's loop: \(sectioned.rowIDs)")
+        #expect(sectioned.rowIDs == [nil, 40, 50] as [Int?], "the Section's loop: \(sectioned.rowIDs)")
     }
 
     // MARK: - Providers that flatten a loop
@@ -307,7 +307,7 @@ struct ListLoopedRowIDTests {
             }
             .frame(height: 10))
         #expect(
-            fixture.rowIDs == ["all", "a1", "a2", "b1", "c1", "d1"],
+            fixture.rowIDs == ["all", "a1", "a2", "b1", "c1", "d1"] as [String?],
             "every looped row by its element: \(fixture.rowIDs)")
     }
 
@@ -330,12 +330,12 @@ struct ListLoopedRowIDTests {
         let shown = Fixture<String>()
         shown.render(list(showsPinned: true))
         #expect(
-            shown.rowIDs == ["all", "p1", "p2", "q1", "q2"],
+            shown.rowIDs == ["all", "p1", "p2", "q1", "q2"] as [String?],
             "the optional loop present: \(shown.rowIDs)")
 
         let hidden = Fixture<String>()
         hidden.render(list(showsPinned: false))
-        #expect(hidden.rowIDs == ["all", "q1", "q2"], "the optional loop absent: \(hidden.rowIDs)")
+        #expect(hidden.rowIDs == ["all", "q1", "q2"] as [String?], "the optional loop absent: \(hidden.rowIDs)")
     }
 
     // MARK: - Rows spelled alike
@@ -364,7 +364,7 @@ struct ListLoopedRowIDTests {
             }
             .frame(height: 12))
         #expect(
-            fixture.rowIDs == [nil, "all-tags", "p", "q", nil, "all-spellings", "1", nil],
+            fixture.rowIDs == [nil, "all-tags", "p", "q", nil, "all-spellings", "1", nil] as [String?],
             "each row by its own loop, the Int row naming nothing a String can hold: \(fixture.rowIDs)")
     }
 
@@ -399,7 +399,7 @@ struct ListLoopedRowIDTests {
         #expect(
             fixture.rowIDs == [
                 .all, .project(1), .project(2), .project(3), .person(1), .person(2),
-            ],
+            ] as [ListLoopedRowIDTests.Pick?],
             "each row by its own loop's tag: \(fixture.rowIDs)")
         guard let handler = fixture.handler else {
             Issue.record("the list took focus")
@@ -437,7 +437,7 @@ struct ListLoopedRowIDTests {
         }
         fixture.render(list())
         #expect(
-            fixture.rowIDs == ["all", "1", "2", "pinned 1", "pinned 2"],
+            fixture.rowIDs == ["all", "1", "2", "pinned 1", "pinned 2"] as [String?],
             "the nodes name themselves, the loop's rows their tags: \(fixture.rowIDs)")
 
         fixture.click(rowShowing: "node 1")
@@ -463,7 +463,7 @@ struct ListLoopedRowIDTests {
             }
             .frame(height: 8))
         #expect(
-            fixture.rowIDs == [nil, 0, 1, 2],
+            fixture.rowIDs == [nil, 0, 1, 2] as [Int?],
             "None names nothing, each item its element: \(fixture.rowIDs)")
         guard let handler = fixture.handler else {
             Issue.record("the list took focus")
@@ -480,7 +480,7 @@ struct ListLoopedRowIDTests {
         #expect(handler.handleKeyEvent(KeyEvent(key: .space)) == true)
         #expect(selection == 0, "Space on item 0: \(String(describing: selection))")
         #expect(
-            (0..<handler.itemCount).map { handler.isSelected(at: $0) } == [false, true, false, false],
+            (0..<handler.itemCount).map { handler.isSelected(at: $0) } == [false, true, false, false] as [Bool],
             "the rows a selection of 0 highlights")
 
         // …and focus returning to that selection lands on item 0, not None.
@@ -570,6 +570,6 @@ struct ListLoopedRowIDTests {
             }
             .frame(height: 12))
         let firstThree: [Int?] = Array(mixed.rowIDs.prefix(3))
-        #expect(firstThree == [0, 5, 6], "Inbox keeps 0 beside rows that answer 5 and 6: \(mixed.rowIDs)")
+        #expect(firstThree == [0, 5, 6] as [Int?], "Inbox keeps 0 beside rows that answer 5 and 6: \(mixed.rowIDs)")
     }
 }

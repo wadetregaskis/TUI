@@ -197,7 +197,7 @@ struct TableColumnContentTests {
     ])
     func alignmentPlacement(_ alignment: TableColumnAlignment, _ expected: HorizontalAlignment) {
         let columns = tableColumns(of: TableColumn("Name", value: \Row.name).alignment(alignment))
-        #expect(columns.map(\.alignment) == [expected])
+        #expect(columns.map(\.alignment) == [expected] as [HorizontalAlignment])
     }
 
     @Test("A numeric column right-aligns its header and its cells")
@@ -222,7 +222,7 @@ struct TableColumnContentTests {
                 TableColumn("B", value: \Row.name)
             }
             .alignment(.trailing))
-        #expect(columns.map(\.alignment) == [.center, .trailing])
+        #expect(columns.map(\.alignment) == [.center, .trailing] as [HorizontalAlignment])
     }
 
     // MARK: Width
@@ -249,15 +249,15 @@ struct TableColumnContentTests {
         #expect(
             TableFlexibleWidths.widths(
                 [(40, 90, 200), (nil, 120, nil), (nil, 100, nil)], sharing: 457)
-                == [139, 169, 149])
+                == [139, 169, 149] as [Int])
         // Unbounded columns split evenly, the first taking the odd cells.
-        #expect(TableFlexibleWidths.widths([(nil, nil, nil), (nil, nil, nil)], sharing: 7) == [4, 3])
+        #expect(TableFlexibleWidths.widths([(nil, nil, nil), (nil, nil, nil)], sharing: 7) == [4, 3] as [Int])
         // A maximum caps a column and hands its share to the others.
-        #expect(TableFlexibleWidths.widths([(nil, nil, 2), (nil, nil, nil)], sharing: 10) == [2, 8])
+        #expect(TableFlexibleWidths.widths([(nil, nil, 2), (nil, nil, nil)], sharing: 10) == [2, 8] as [Int])
         // Ideals that do not fit shrink toward the minimums.
-        #expect(TableFlexibleWidths.widths([(2, 10, nil), (4, 10, nil)], sharing: 10) == [4, 6])
+        #expect(TableFlexibleWidths.widths([(2, 10, nil), (4, 10, nil)], sharing: 10) == [4, 6] as [Int])
         // Minimums that do not fit are kept, and the row clips.
-        #expect(TableFlexibleWidths.widths([(8, nil, nil), (8, nil, nil)], sharing: 10) == [8, 8])
+        #expect(TableFlexibleWidths.widths([(8, nil, nil), (8, nil, nil)], sharing: 10) == [8, 8] as [Int])
     }
 
     @Test("A bounded column is laid out within its bounds")

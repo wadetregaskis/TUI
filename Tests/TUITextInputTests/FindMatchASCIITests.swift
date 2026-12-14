@@ -119,6 +119,6 @@ struct FindMatchASCIITests {
         let options = FindOptions(ignoresCase: true, placement: .fullWord)
         let pair = Self.both("ab", options, in: "ab\r\nAB\rab")
         #expect(pair.found == pair.foundation)
-        #expect(pair.found == [0..<2, 4..<6, 7..<9])
+        #expect(pair.found == [0..<2, 4..<6, 7..<9] as [Range<Int>])
     }
 }

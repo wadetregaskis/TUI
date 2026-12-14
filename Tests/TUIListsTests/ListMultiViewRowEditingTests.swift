@@ -65,7 +65,7 @@ struct ListMultiViewRowEditingTests {
         fixture.render(view)
         #expect(fixture.pressDelete(onRow: 1, named: "a"))
         #expect(fixture.pressDelete(onRow: 4, named: "c"))
-        #expect(edits.deleted == [IndexSet(integer: 0), IndexSet(integer: 2)], "\(edits.deleted)")
+        #expect(edits.deleted == [IndexSet(integer: 0), IndexSet(integer: 2)] as [IndexSet], "\(edits.deleted)")
     }
 
     @Test("Delete on a row of a loop whose rows vary deletes the element it draws")
@@ -79,7 +79,7 @@ struct ListMultiViewRowEditingTests {
         fixture.render(view)
         #expect(fixture.pressDelete(onRow: 2, named: "b"))
         #expect(fixture.pressDelete(onRow: 3, named: "c"))
-        #expect(edits.deleted == [IndexSet(integer: 1), IndexSet(integer: 2)], "\(edits.deleted)")
+        #expect(edits.deleted == [IndexSet(integer: 1), IndexSet(integer: 2)] as [IndexSet], "\(edits.deleted)")
     }
 
     @Test("In a Section, Delete on any of an element's rows deletes that element, for both row shapes")
@@ -154,7 +154,7 @@ struct ListMultiViewRowEditingTests {
         #expect(handler.handleKeyEvent(KeyEvent(key: .down, ctrl: true)))
         handler.focusedIndex = 2
         #expect(handler.handleKeyEvent(KeyEvent(key: .up, ctrl: true)))
-        #expect(moves(edits) == ["[1] -> 3", "[1] -> 0"], "\(moves(edits))")
+        #expect(moves(edits) == ["[1] -> 3", "[1] -> 0"] as [String], "\(moves(edits))")
     }
 
     @Test("A loop whose rows vary moves its elements whole, in a Section too")
@@ -178,6 +178,6 @@ struct ListMultiViewRowEditingTests {
         sectioned.render(sectionView)
         // The detail row of "b" (row 3 after the header), one step down: after "c".
         #expect(sectioned.pickUpMoveAndPlace(row: 3, named: "b", by: 1))
-        #expect(moves(edits) == ["[2] -> 1", "[1] -> 3"], "\(moves(edits))")
+        #expect(moves(edits) == ["[2] -> 1", "[1] -> 3"] as [String], "\(moves(edits))")
     }
 }

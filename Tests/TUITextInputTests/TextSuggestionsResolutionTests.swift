@@ -62,12 +62,12 @@ struct TextSuggestionsResolutionTests {
 
     @Test("Suggestions inside a view of the app's own are found")
     func appsOwnView() {
-        #expect(described(entries(CitySuggestions())) == ["Paris", "Rome"])
+        #expect(described(entries(CitySuggestions())) == ["Paris", "Rome"] as [String])
     }
 
     @Test("A suggestion that is a view of the app's own fills the field with its text")
     func appsOwnRow() {
-        #expect(described(entries(CityRow(name: "Oslo"))) == ["Oslo"])
+        #expect(described(entries(CityRow(name: "Oslo"))) == ["Oslo"] as [String])
     }
 
     @Test("Suggestions inside a Group or an AnyView are found")
@@ -93,7 +93,7 @@ struct TextSuggestionsResolutionTests {
                 Text("Paris").textInputCompletion("paris, fr").bold()
                 Text("Rome").textInputCompletion("roma, it").padding(.leading, 1)
             })
-        #expect(described(found) == ["paris, fr", "roma, it"])
+        #expect(described(found) == ["paris, fr", "roma, it"] as [String])
     }
 
     @Test("Each section's suggestions are found, a rule setting each apart")

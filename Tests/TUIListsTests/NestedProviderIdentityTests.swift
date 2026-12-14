@@ -280,7 +280,7 @@ struct NestedProviderIdentityTests {
     func twoLoopsInASplicedGroupDrawTheirOwnRows() {
         let rows = render(TwoLoopsInAGroup())
         #expect(
-            rows == ["Legend", "fg 0", "fg 1", "bg 0", "bg 1"],
+            rows == ["Legend", "fg 0", "fg 1", "bg 0", "bg 1"] as [String],
             "the second loop drew the first loop's rows: \(rows)")
     }
 

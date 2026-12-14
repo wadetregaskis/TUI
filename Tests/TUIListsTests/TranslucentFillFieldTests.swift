@@ -93,7 +93,7 @@ struct TranslucentFillFieldTests {
             .padding(.horizontal, 1)
             .background(Self.fill)
         let row = try #require(writtenRows(of: view).first)
-        #expect(row.prefix(7).map(\.glyph) == [" ", "a", " ", "b", "c", "d", " "])
+        #expect(row.prefix(7).map(\.glyph) == [" ", "a", " ", "b", "c", "d", " "] as [Character])
         let landed = Self.landed(Self.fill, over: Self.page)
         for column in 0..<7 {
             #expect(
@@ -125,7 +125,7 @@ struct TranslucentFillFieldTests {
         .padding(.horizontal, 1)
         .background(fill)
         let row = try #require(writtenRows(of: view).first)
-        #expect(row.prefix(7).map(\.glyph) == [" ", "r", "d", "f", "n", "c", " "])
+        #expect(row.prefix(7).map(\.glyph) == [" ", "r", "d", "f", "n", "c", " "] as [Character])
         let landed = Self.landed(fill, over: Self.page)
         #expect(row[1].background == Self.field(Self.red), "r is on \(row[1].background.debugDescription)")
         #expect(row[2].background.isEmpty, "d is on \(row[2].background.debugDescription), not the terminal's own")

@@ -26,14 +26,14 @@ struct GradientStopsCodecTests {
     @Test("A non-finite stop position reads as evenly spaced")
     func nonFinitePositionsReadAsEven() {
         let decoded = GradientStopsCodec.decode("FF0000@nan,00FF00@inf,0000FF@1.000", fallback: fallback)
-        #expect(decoded.stops.map(\.location) == [0, 0.5, 1])
+        #expect(decoded.stops.map(\.location) == [0, 0.5, 1] as [Double])
         #expect(decoded.stops.allSatisfy { $0.location.isFinite })
     }
 
     @Test("A stop that is only a separator is skipped")
     func separatorOnlyStopIsSkipped() {
         let decoded = GradientStopsCodec.decode("FF0000@0.000,@,0000FF@1.000", fallback: fallback)
-        #expect(decoded.stops.map(\.color) == [.rgb(255, 0, 0), .rgb(0, 0, 255)])
+        #expect(decoded.stops.map(\.color) == [.rgb(255, 0, 0), .rgb(0, 0, 255)] as [Color])
     }
 }
 

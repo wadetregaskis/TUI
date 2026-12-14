@@ -242,7 +242,7 @@ struct WalkDepthAgreementTests {
         #expect(audit.disagreements.isEmpty, "\(audit.disagreements.joined(separator: "\n"))")
         // A measure one deeper than any walk draws is still one.
         visit(4, walk: 2, measuring: true)
-        #expect(audit.disagreements == ["AnyView at Root/Row: measured at 2,3,4, drawn at 2,3"])
+        #expect(audit.disagreements == ["AnyView at Root/Row: measured at 2,3,4, drawn at 2,3"] as [String])
     }
 }
 

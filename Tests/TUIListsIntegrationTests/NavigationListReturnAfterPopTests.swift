@@ -216,7 +216,7 @@ struct NavigationListReturnAfterPopTests {
         #expect(driver.model.selection == 1, "the pop cleared the selection")
         driver.press(.enter)
         #expect(driver.model.selection == 1, "Return on the selected link row cleared it")
-        #expect(driver.model.path == [1])
+        #expect(driver.model.path == [1] as [Int])
     }
 
     @Test("Space on the selected row still clears it and pushes nothing", arguments: [ReturnAfterPopRoot.selectingList])

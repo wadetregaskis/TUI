@@ -57,7 +57,7 @@ struct RefreshableRowPickUpTests {
         app.press(KeyEvent(key: .down))
         app.press(KeyEvent(key: .enter))
         await yieldToSpawnedWork()
-        #expect(rows(app) == ["beta", "alpha", "gamma"], "\(app.screen.lines)")
+        #expect(rows(app) == ["beta", "alpha", "gamma"] as [String], "\(app.screen.lines)")
         #expect(counter.refreshes == 0)
     }
 

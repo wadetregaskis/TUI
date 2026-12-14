@@ -86,7 +86,7 @@ struct UnreportedANSISlotTests {
                 // The cube and the grey ramp are not slots, and keep their table.
                 #expect(Self.channels(Color.palette256(16).rgbComponents) == [0, 0, 0])
                 #expect(Self.channels(Color.palette256(196).rgbComponents) == [255, 0, 0])
-                #expect(Self.channels(Color.palette256(244).rgbComponents) == [128, 128, 128])
+                #expect(Self.channels(Color.palette256(244).rgbComponents) == [128, 128, 128] as [UInt8]?)
             }
         }
     }

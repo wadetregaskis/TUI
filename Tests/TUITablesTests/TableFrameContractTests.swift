@@ -502,6 +502,6 @@ struct TableFrameContractTests {
         // And it is still drawing the right thing.
         let drawn = TableMatrixHarness.drawnRowIDs(in: harness.frame())
         let firstTwo: [Int] = Array(drawn.prefix(2))
-        #expect(firstTwo == [0, 1], "the touched row is no longer second, got \(drawn.prefix(2))")
+        #expect(firstTwo == [0, 1] as [Int], "the touched row is no longer second, got \(drawn.prefix(2))")
     }
 }

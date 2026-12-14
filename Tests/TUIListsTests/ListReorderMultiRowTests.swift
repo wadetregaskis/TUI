@@ -133,7 +133,7 @@ struct ListReorderMultiRowTests {
             MouseEvent(button: .left, phase: .dragged, x: 2, y: fixture.rowY(buffer, "d")))
         fixture.render()
         let floating = (session.active?.preview.lines ?? []).map { $0.stripped.filter(\.isLetter) }
-        #expect(floating == ["a", "b"], "both rows ride the pointer, without their rules")
+        #expect(floating == ["a", "b"] as [String], "both rows ride the pointer, without their rules")
         #expect(session.active?.grabY == 0, "held by a's last line, not by the line past it")
     }
 
@@ -174,19 +174,19 @@ struct ListReorderMultiRowTests {
         fixture.dispatcher.dispatch(
             MouseEvent(button: .left, phase: .dragged, x: 2, y: fixture.rowY(buffer, "c")))
         buffer = fixture.render()
-        #expect(fixture.items == ["c", "a", "b", "d", "e"], "no release needed — that is `.live`")
+        #expect(fixture.items == ["c", "a", "b", "d", "e"] as [String], "no release needed — that is `.live`")
 
         // And again, from where the rows are NOW.
         fixture.dispatcher.dispatch(
             MouseEvent(button: .left, phase: .dragged, x: 2, y: fixture.rowY(buffer, "d")))
         buffer = fixture.render()
-        #expect(fixture.items == ["c", "d", "a", "b", "e"], "the block moves as one")
+        #expect(fixture.items == ["c", "d", "a", "b", "e"] as [String], "the block moves as one")
 
         fixture.dispatcher.dispatch(
             MouseEvent(button: .left, phase: .released, x: 2, y: fixture.rowY(buffer, "b")))
         fixture.render()
         #expect(
-            fixture.items == ["c", "d", "a", "b", "e"],
+            fixture.items == ["c", "d", "a", "b", "e"] as [String],
             "and the drop commits nothing further — live already arrived")
     }
 
@@ -203,7 +203,7 @@ struct ListReorderMultiRowTests {
         fixture.dispatcher.dispatch(
             MouseEvent(button: .left, phase: .dragged, x: 2, y: fixture.rowY(buffer, "b")))
         fixture.render()
-        #expect(fixture.items == ["a", "d", "e", "b", "c"])
+        #expect(fixture.items == ["a", "d", "e", "b", "c"] as [String])
     }
 
     /// Dragging a row straight DOWN out of the list is the ordinary way to

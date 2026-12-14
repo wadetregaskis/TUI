@@ -70,7 +70,7 @@ struct TextEditorWrapTests {
         #expect(Array(drawn.prefix(9)) == [
             "aaaa bbbb cccc", "dddd eeee ffff", "gggg hhhh iiii", "jjjj kkkk llll", "short",
             "aaaa bbbb cccc", "dddd eeee ffff", "gggg hhhh iiii", "jjjj kkkk llll",
-        ])
+        ] as [String])
     }
 
     @Test("Down moves a row at a time, keeping the column through a short line")

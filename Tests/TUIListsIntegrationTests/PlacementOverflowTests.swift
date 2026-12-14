@@ -115,7 +115,7 @@ struct PlacementOverflowTests {
                     Text("3").alignmentGuide(.top) { _ in 1 }.alignmentGuide(.trailing) { _ in 0 }
                 }
                 .padding(1))
-        #expect(Array(lines.prefix(2)) == ["      3", " Inbox"], "\(lines)")
+        #expect(Array(lines.prefix(2)) == ["      3", " Inbox"] as [String], "\(lines)")
     }
 
     @Test("A frame its content's size keeps the content as it is unless the content's guide places it")
@@ -132,9 +132,9 @@ struct PlacementOverflowTests {
             }
         }
         let text = Text("aaaa\nbb")
-        #expect(render(text.alignmentGuide(.leading) { _ in 0 }.frame(minWidth: 0)) == ["aaaa", "bb"])
-        #expect(render(ForEach(subviews: text) { $0.frame(minWidth: 0) }) == ["aaaa", "bb"])
-        #expect(render(text.alignmentGuide(.leading) { _ in 0 }.frame(minHeight: 0)) == ["aaaa", "bb"])
+        #expect(render(text.alignmentGuide(.leading) { _ in 0 }.frame(minWidth: 0)) == ["aaaa", "bb"] as [String])
+        #expect(render(ForEach(subviews: text) { $0.frame(minWidth: 0) }) == ["aaaa", "bb"] as [String])
+        #expect(render(text.alignmentGuide(.leading) { _ in 0 }.frame(minHeight: 0)) == ["aaaa", "bb"] as [String])
         // A guide that applies still places it, in a frame its own size too:
         // SwiftUI's 4-wide view whose leading guide is 3 sits 3 cells left.
         let screen = Screen()
@@ -156,13 +156,13 @@ struct PlacementOverflowTests {
         let screen = Screen()
         var lines = screen.render(
             text.alignmentGuide(.top) { _ in 0 }.frame(minWidth: 0, alignment: .top))
-        #expect(Array(lines.prefix(2)) == ["aaaa", "bb"], "\(lines)")
+        #expect(Array(lines.prefix(2)) == ["aaaa", "bb"] as [String], "\(lines)")
         // The same when the guide puts the content past the frame's bottom:
         // the content's top on the frame's centre, one row down, so "bb" is
         // drawn below the frame, where its line is.
         lines = screen.render(
             text.alignmentGuide(VerticalAlignment.center) { $0[.top] }.frame(minWidth: 0))
-        #expect(Array(lines.prefix(3)) == ["", "aaaa", "bb"], "\(lines)")
+        #expect(Array(lines.prefix(3)) == ["", "aaaa", "bb"] as [String], "\(lines)")
     }
 
     @Test("A view drawn past its frame is over the view before it")
@@ -207,9 +207,9 @@ struct PlacementOverflowTests {
         }
         // A top guide of 1 puts the view a row above its frame, over "aaaa";
         // one of -1 a row below it, under "bbbb".
-        #expect(column(guide: 1) == ["xaaa", "", "bbbb"])
-        #expect(column(guide: -1) == ["aaaa", "", "bbbb"])
-        #expect(column(guide: 0) == ["aaaa", "x", "bbbb"])
+        #expect(column(guide: 1) == ["xaaa", "", "bbbb"] as [String])
+        #expect(column(guide: -1) == ["aaaa", "", "bbbb"] as [String])
+        #expect(column(guide: 0) == ["aaaa", "x", "bbbb"] as [String])
     }
 
     @Test("What a view floats is drawn over the part of it past its region, as over the part inside")
@@ -381,7 +381,7 @@ struct PlacementOverflowTests {
         let lines = table([2, 12])
         let pushed = lines[row].range(of: "rrrr").map { lines[row].distance(from: lines[row].startIndex, to: $0.lowerBound) }
         #expect(pushed == column + 2, "two cells right of the frame, inside the cell: \(lines)")
-        #expect(lines.filter { $0.contains("r") } == [lines[row]], "the second row's view is past the cell, cut: \(lines)")
+        #expect(lines.filter { $0.contains("r") } == [lines[row]] as [String], "the second row's view is past the cell, cut: \(lines)")
         #expect(!lines.contains { $0.dropFirst(12).contains("r") }, "nothing past the table: \(lines)")
     }
 
@@ -463,7 +463,7 @@ struct PlacementOverflowTests {
         }
         let screen = Screen()
         let lines = screen.render(Section { badged("cccc") } header: { badged("hhhh") } footer: { Text("FFFF") })
-        #expect(Array(lines.prefix(3)) == ["hhhh", "cccc", "FFFF"], "\(lines)")
+        #expect(Array(lines.prefix(3)) == ["hhhh", "cccc", "FFFF"] as [String], "\(lines)")
     }
 
     @Test("A window bar's rules are drawn over what its content draws past its region")
@@ -544,7 +544,7 @@ struct PlacementOverflowTests {
             .frame(width: 20)
             .padding(.trailing, 10))
         #expect(
-            Array(lines.prefix(3)) == [String(repeating: " ", count: 20) + "GGG", String(repeating: " ", count: 14) + "SSSSSS", "f"],
+            Array(lines.prefix(3)) == [String(repeating: " ", count: 20) + "GGG", String(repeating: " ", count: 14) + "SSSSSS", "f"] as [String],
             "\(lines)")
     }
 
@@ -560,7 +560,7 @@ struct PlacementOverflowTests {
             .padding(.bottom, 4))
         // The run is four rows (g three below s); the row is two, so g is
         // drawn a row below it, in the padding, rather than cut away.
-        #expect(Array(lines.prefix(4)) == [" s", "", "", "g"], "\(lines)")
+        #expect(Array(lines.prefix(4)) == [" s", "", "", "g"] as [String], "\(lines)")
     }
 
     @Test("A ragged column pushed below its row keeps its width, so the overhang is drawn and the columns after it stay")
@@ -577,7 +577,7 @@ struct PlacementOverflowTests {
             }
             .frame(height: 2)
             .padding(.bottom, 4))
-        #expect(Array(lines.prefix(3)) == ["g      t", " ab", " abcdef"], "\(lines)")
+        #expect(Array(lines.prefix(3)) == ["g      t", " ab", " abcdef"] as [String], "\(lines)")
         // A measure pass cuts the overhang instead, and the column wholly past
         // the row still stands as wide as it is: `s` stays in column 1.
         let row = HStack(alignment: .top, spacing: 0) {
@@ -660,7 +660,7 @@ struct PlacementOverflowTests {
             }
             .frame(height: 2)
             .padding(.bottom, 4))
-        #expect(Array(lines.prefix(4)) == [" s", "", "", "g"], "\(lines)")
+        #expect(Array(lines.prefix(4)) == [" s", "", "", "g"] as [String], "\(lines)")
 
         let pushed = LazyHStack(alignment: .top, spacing: 0) {
             Text("g").alignmentGuide(.top) { _ in -100_000 }
@@ -779,7 +779,7 @@ struct PlacementOverflowTests {
         var context = makeBareRenderContext(width: 20, height: 4)
         context.isMeasuring = true
         let measured = renderToBuffer(view, context: context)
-        #expect(measured.lines.map(\.stripped) == ["rrrr"])
+        #expect(measured.lines.map(\.stripped) == ["rrrr"] as [String])
         #expect(measured.overlays.isEmpty)
     }
 }

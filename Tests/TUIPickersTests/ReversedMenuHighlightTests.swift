@@ -463,7 +463,7 @@ struct ReversedMenuHighlightTests {
                 let run = try #require(popup.animatedCells.first { $0.offsetY == row }, "the row does not breathe")
                 let (reversed, bold, _) = frames(of: run, depth: .noColor, interiorOnly: true)
                 #expect(reversed == Array(0..<16))
-                #expect(bold == [0, 1, 2, 3, 4, 12, 13, 14, 15])
+                #expect(bold == [0, 1, 2, 3, 4, 12, 13, 14, 15] as [Int])
             }
         }
     }

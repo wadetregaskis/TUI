@@ -45,9 +45,9 @@
                         [NSItemProvider(object: "first" as NSString), NSItemProvider(object: "second" as NSString)]
                     }
             }
-            #expect(consumed == [true])
+            #expect(consumed == [true] as [Bool])
             await settle(until: { !board.writes.isEmpty })
-            #expect(board.writes == ["first\nsecond"])
+            #expect(board.writes == ["first\nsecond"] as [String])
         }
 
         @Test("Cut runs its action and writes what it returns; a nil one keeps the key and does nothing")
@@ -121,7 +121,7 @@
                         log.entries.append("performed \(count)")
                     }
             }
-            #expect(log.entries == ["validated", "performed 1", "validated", "performed 3"])
+            #expect(log.entries == ["validated", "performed 1", "validated", "performed 3"] as [String])
         }
 
         @Test("A focused text field keeps its own copy and paste")

@@ -65,7 +65,7 @@ struct LabeledContentStyleTests {
     @Test("A custom style lays the row out")
     func customStyle() {
         #expect(Array(lines(LabeledContent("Name", value: "Ada").labeledContentStyle(Stacked())).prefix(2))
-            == ["Name", "Ada"])
+            == ["Name", "Ada"] as [String])
     }
 
     @Test("A custom style takes a form's row over too")

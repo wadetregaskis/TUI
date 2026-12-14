@@ -37,10 +37,10 @@ struct DateFieldModelTests {
 
     @Test("Ordered kinds follow the component set (empty falls back to date)")
     func orderedKinds() {
-        #expect(model(.date).orderedKinds() == [.year, .month, .day])
-        #expect(model(.hourAndMinute).orderedKinds() == [.hour, .minute])
-        #expect(model([.date, .hourAndMinute]).orderedKinds() == [.year, .month, .day, .hour, .minute])
-        #expect(model([]).orderedKinds() == [.year, .month, .day])
+        #expect(model(.date).orderedKinds() == [.year, .month, .day] as [DateFieldModel.Kind])
+        #expect(model(.hourAndMinute).orderedKinds() == [.hour, .minute] as [DateFieldModel.Kind])
+        #expect(model([.date, .hourAndMinute]).orderedKinds() == [.year, .month, .day, .hour, .minute] as [DateFieldModel.Kind])
+        #expect(model([]).orderedKinds() == [.year, .month, .day] as [DateFieldModel.Kind])
     }
 
     @Test("Component text is zero-padded (year 4 digits, others 2)")

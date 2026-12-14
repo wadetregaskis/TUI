@@ -193,7 +193,7 @@ struct TextEditorHighlightSessionTests {
         #expect(session.publish(Self.tokens([(0, .word)]), forLine: 14, of: update.text.version) != .refused)
         #expect(frames.asked == 2)
         // The runs: the tokens interned in order, from 1.
-        #expect(session.runs(ofLine: 12).map(\.style) == [1, 2, 3])
+        #expect(session.runs(ofLine: 12).map(\.style) == [1, 2, 3] as [UInt16])
         #expect(session.token(2) == .gap)
         #expect(session.tokenCount == 3)
         // A scroll drops what leaves the window.
@@ -239,7 +239,7 @@ struct TextEditorHighlightSessionTests {
         #expect(next.change?.oldLines == 1..<2)
         styler.step(next, in: session)
         #expect(session.keptLine(1) == EditorHighlightLine(runs: session.runs(ofLine: 1)))
-        #expect(session.runs(ofLine: 1).map(\.utf8Offset) == [0, 1, 4])
+        #expect(session.runs(ofLine: 1).map(\.utf8Offset) == [0, 1, 4] as [Int32])
     }
 
     @Test("Offsets that go back or past the line are clamped; a line past the limit is drawn unstyled")
@@ -248,7 +248,7 @@ struct TextEditorHighlightSessionTests {
         _ = session.show(lines: 0..<2)
         let update = try #require(await session.nextUpdate())
         #expect(session.publish(Self.tokens([(2, .word), (1, .number), (100, .gap)]), forLine: 0, of: 0) != .refused)
-        #expect(session.runs(ofLine: 0).map(\.utf8Offset) == [2, 2, 4])
+        #expect(session.runs(ofLine: 0).map(\.utf8Offset) == [2, 2, 4] as [Int32])
         #expect(session.publish(Self.tokens([(0, .number)]), forLine: 1, of: update.text.version) == .kept(1..<2))
         #expect(session.keptLine(1) == EditorHighlightLine(runs: []), "12 bytes, past 10: kept unstyled")
         _ = session.show(lines: 0..<1)  // a scroll, for an update: the window is still both lines
@@ -286,7 +286,7 @@ struct TextEditorHighlightSessionTests {
         _ = try Self.edit(session, typed, to: typed.replacingOccurrences(of: "line 20\n", with: "line 20\nnew\n"))
         let edited = try #require(await session.nextUpdate())
         // The lines from 21 moved one on with their tokens: 30 is 29's.
-        #expect(edited.linesToStyle == [12..<13, 21..<22, 31..<35])
+        #expect(edited.linesToStyle == [12..<13, 21..<22, 31..<35] as [Range<Int>])
     }
 
     @Test("A publish says which of its lines it kept: those in the window, none for a window moved away")
@@ -319,7 +319,7 @@ struct TextEditorHighlightSessionTests {
         let typed = try Self.edit(session, text, to: "one\nkeyXY = word\nlast")
         let carried = try #require(session.keptLine(1))
         #expect(carried.isProvisional)
-        #expect(carried.runs.map(\.utf8Offset) == [0, 5, 8])
+        #expect(carried.runs.map(\.utf8Offset) == [0, 5, 8] as [Int32])
         #expect(session.keptLine(2)?.isProvisional == false, "a line the edit left: kept as published")
         // A line put in above: the lines below move with it.
         _ = session.show(lines: 0..<4)
@@ -340,7 +340,7 @@ struct TextEditorHighlightSessionTests {
         #expect(shift == EditorLineShift(from: Array("abcdef".utf8), to: Array("abXYZef".utf8)))
         #expect((shift.prefix, shift.oldSuffixStart, shift.delta, shift.newLength) == (2, 4, 1, 7))
         let runs = [0, 2, 3, 4, 6].map { EditorHighlightRun(utf8Offset: $0, style: 1) }
-        #expect(shift.shifted(runs).map(\.utf8Offset) == [0, 2, 2, 5, 7])
+        #expect(shift.shifted(runs).map(\.utf8Offset) == [0, 2, 2, 5, 7] as [Int32])
     }
 
     // MARK: - The end of a session

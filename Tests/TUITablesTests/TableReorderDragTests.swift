@@ -34,14 +34,14 @@ struct TableReorderDragTests {
     func dragDown() {
         let fixture = TableReorderFixture()
         fixture.drag(from: "a", to: "c")
-        #expect(fixture.rows == ["b", "c", "a", "d", "e"])
+        #expect(fixture.rows == ["b", "c", "a", "d", "e"] as [String])
     }
 
     @Test("Dragging a row upward drops it before the target")
     func dragUp() {
         let fixture = TableReorderFixture()
         fixture.drag(from: "d", to: "b")
-        #expect(fixture.rows == ["a", "d", "b", "c", "e"])
+        #expect(fixture.rows == ["a", "d", "b", "c", "e"] as [String])
     }
 
     @Test("A table with no onMove does not reorder", arguments: [true, false])
@@ -485,7 +485,7 @@ struct TableReorderDragTests {
         fixture.dispatcher.dispatch(
             MouseEvent(button: .left, phase: .released, x: 2, y: fixture.rowY(scrolled, "f")))
         #expect(
-            fixture.rows == ["b", "c", "d", "e", "f", "a", "g", "h", "i", "j"],
+            fixture.rows == ["b", "c", "d", "e", "f", "a", "g", "h", "i", "j"] as [String],
             "landed on the row under the cursor — got \(fixture.rows)")
     }
     /// The `List` twin of this lives in ListReorderDragTests: `.live` under the
@@ -505,7 +505,7 @@ struct TableReorderDragTests {
         fixture.dispatcher.dispatch(
             MouseEvent(button: .left, phase: .dragged, x: 2, y: fixture.rowY(buffer, "c")))
         let dragging = fixture.render()
-        #expect(fixture.rows == ["c", "a", "b", "d", "e"], "the block moved, live")
+        #expect(fixture.rows == ["c", "a", "b", "d", "e"] as [String], "the block moved, live")
         #expect(
             !dragging.lines.contains { $0.contains("\u{1b}[2m") },
             "and nothing is dimmed — a pointer is its own indicator")

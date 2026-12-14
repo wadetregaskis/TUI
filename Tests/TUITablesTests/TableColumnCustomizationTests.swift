@@ -60,13 +60,13 @@ struct TableColumnCustomizationTests {
                 TableColumn("Fixed", value: \Row.name)
             }
         }
-        #expect(headers(table()) == ["Name", "Fixed"])
+        #expect(headers(table()) == ["Name", "Fixed"] as [String])
         customization[visibility: "age"] = .visible
-        #expect(headers(table()) == ["Name", "Age", "Fixed"])
+        #expect(headers(table()) == ["Name", "Age", "Fixed"] as [String])
         customization[visibility: "name"] = .hidden
-        #expect(headers(table()) == ["Age", "Fixed"])
+        #expect(headers(table()) == ["Age", "Fixed"] as [String])
         customization[visibility: "age"] = .automatic
-        #expect(headers(table()) == ["Fixed"])
+        #expect(headers(table()) == ["Fixed"] as [String])
     }
 
     @Test("A customization reads automatic until something is stated, whatever the column's default")
@@ -102,9 +102,9 @@ struct TableColumnCustomizationTests {
             .customizationID("group")
             .defaultVisibility(.hidden)
             .disabledCustomizationBehavior(.resize))
-        #expect(columns.map(\.customizationID) == ["a", "group"])
-        #expect(columns.map(\.defaultVisibility) == [.visible, .hidden])
-        #expect(columns.map(\.disabledCustomizationBehavior) == [.resize, .resize])
+        #expect(columns.map(\.customizationID) == ["a", "group"] as [String?])
+        #expect(columns.map(\.defaultVisibility) == [.visible, .hidden] as [Visibility?])
+        #expect(columns.map(\.disabledCustomizationBehavior) == [.resize, .resize] as [TableColumnCustomizationBehavior?])
     }
 
     @Test("The customization behaviors are a set")

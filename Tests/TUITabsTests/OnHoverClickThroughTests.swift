@@ -434,7 +434,7 @@ struct HoverReshapeTests {
         // next reshape slides under the cursor.
         frame([(hovering, 3)])
         frame([(other, 2), (hovering, 3)])
-        #expect(Array(events.suffix(2)) == ["hovering exited", "other entered"], "the newcomer: \(events)")
+        #expect(Array(events.suffix(2)) == ["hovering exited", "other entered"] as [String], "the newcomer: \(events)")
     }
 
     /// Found by the INPUT lane's review: an input forgot every control a

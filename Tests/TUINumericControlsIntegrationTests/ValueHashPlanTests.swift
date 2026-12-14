@@ -239,18 +239,18 @@ struct ValueHashPlanTests {
     @Test("A tuple's padding is skipped as a struct's is")
     func paddedTuple() {
         let found = plan((Bool, Int, UInt8, Int32).self)
-        #expect(found.definedRanges == [0..<1, 8..<17, 20..<24])
+        #expect(found.definedRanges == [0..<1, 8..<17, 20..<24] as [Range<Int>])
     }
 
     @Test("A field of no size has nothing to read, wherever the runtime puts it")
     func zeroSizeFields() {
         // Offset 0 for both empty fields, under `count`: taken as an overlap,
         // this bypassed a view with nothing wrong with it.
-        #expect(RuntimeFields.fields(of: HoldsMarker.self).map(\.offset) == [0, 0, 0])
+        #expect(RuntimeFields.fields(of: HoldsMarker.self).map(\.offset) == [0, 0, 0] as [Int])
         #expect(plan(HoldsMarker.self).shape == .dense)
         // A tuple's layout is worked out at run time, which puts an empty
         // element at the end so far instead.
-        #expect(plan((Int, Marker, UInt8).self).definedRanges == [0..<9])
+        #expect(plan((Int, Marker, UInt8).self).definedRanges == [0..<9] as [Range<Int>])
     }
 
     /// The runtime's field list for a struct imported from C is the one the
@@ -259,7 +259,7 @@ struct ValueHashPlanTests {
     /// alignment padding may be a dropped field's bytes.
     @Test("A gap in a struct imported from C is never taken for padding")
     func importedStructGaps() {
-        #expect(RuntimeFields.fields(of: CTestBitfields.self).map(\.offset) == [0, 4])
+        #expect(RuntimeFields.fields(of: CTestBitfields.self).map(\.offset) == [0, 4] as [Int])
         let found = plan(HoldsBitfields.self)
         #expect(found.shape == .bypass)
         #expect(found.bypassReason?.contains("imported from C") == true, "\(found.bypassReason ?? "")")
@@ -324,7 +324,7 @@ struct ValueHashPlanTests {
         for type in [String?.self, [Int]?.self, (() -> Void)?.self, PaddedRow?.self, AnyView?.self] as [Any.Type] {
             let found = plan(type)
             #expect(found.shape == .steps, "\(type)")
-            #expect(found.stepDescriptions == ["0: \(type)"], "\(type)")
+            #expect(found.stepDescriptions == ["0: \(type)"] as [String], "\(type)")
         }
         // One builtin, but wider than a word: only scalars of a word or less
         // are measured to write their `nil` whole.
@@ -346,14 +346,14 @@ struct ValueHashPlanTests {
     func existentialFields() {
         #expect(plan(AnyEquatableBox.self).stepDescriptions == ["0: existential equatable"])
         let found = plan(HoldsExistentials.self)
-        #expect(found.definedRanges == [0..<1])
+        #expect(found.definedRanges == [0..<1] as [Range<Int>])
         #expect(found.stepDescriptions.count == 2)
         #expect(found.stepDescriptions.last == "48: existential any")
     }
 
     @Test("A weak or unowned reference is read as its bytes, never loaded as the type it is declared as")
     func weakField() {
-        #expect(RuntimeFields.fields(of: HoldsWeak.self).map(\.isStrong) == [false, false, false, false, true])
+        #expect(RuntimeFields.fields(of: HoldsWeak.self).map(\.isStrong) == [false, false, false, false, true] as [Bool])
         let found = plan(HoldsWeak.self)
         #expect(found.shape == .dense)
         #expect(found.stepDescriptions.isEmpty)
@@ -375,7 +375,7 @@ struct ValueHashPlanTests {
         #expect(MemoryLayout<HoldsMetatypeOptionalAlone>.size == 1)
         #expect(MemoryLayout<Int.Type>.size == pointerSize)
         #expect(MemoryLayout<Int.Type?>.size == pointerSize)
-        #expect(RuntimeFields.fields(of: (UInt8, Int.Type?).self).map(\.offset) == [0, pointerSize])
+        #expect(RuntimeFields.fields(of: (UInt8, Int.Type?).self).map(\.offset) == [0, pointerSize] as [Int])
         // A type parameter's is a pointer, and bypasses too: nothing the
         // runtime says tells it from a thin one, nor a class's from either.
         let types: [Any.Type] = [
@@ -735,7 +735,7 @@ struct ValueHashPlanTests {
             TrackStyle.self, SegmentColoring.self, StyleScope.self, TrackConfiguration.Background.self,
         ]
         for type in types {
-            #expect(plan(type).stepDescriptions == ["0: \(type)"], "\(type)")
+            #expect(plan(type).stepDescriptions == ["0: \(type)"] as [String], "\(type)")
         }
         let styles: [TrackStyle] = [
             .bar, .block, .shadeRamp(gradient: nil), .shadeRamp(gradient: Gradient(colors: [.red, .blue])),

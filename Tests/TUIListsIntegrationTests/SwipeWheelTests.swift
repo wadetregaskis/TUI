@@ -113,7 +113,7 @@ struct SwipeWheelTests {
         #expect(harness.app.screen.styledLines[delete.y].stripped.contains("message2"), "\(harness.screen)")
         harness.app.send(KeyEvent(key: .enter))
         harness.frame()
-        #expect(harness.inbox.ran == ["delete2"], "one burst revealed and pressed nothing: \(harness.inbox.ran)")
+        #expect(harness.inbox.ran == ["delete2"] as [String], "one burst revealed and pressed nothing: \(harness.inbox.ran)")
     }
 
     @Test("A second burst the same way is the full swipe; one the other way slides them away")
@@ -121,14 +121,14 @@ struct SwipeWheelTests {
         let harness = Harness()
         try harness.burst(.scrollRight, over: "message1")
         try harness.burst(.scrollRight, over: "message1")
-        #expect(harness.inbox.ran == ["delete1"])
+        #expect(harness.inbox.ran == ["delete1"] as [String])
         #expect(!harness.shows("Delete"), "\(harness.screen)")
         let third = try harness.position(of: "message3")
         try harness.burst(.scrollLeft, at: third)
         #expect(harness.shows("Unread"), "\(harness.screen)")
         try harness.burst(.scrollRight, at: third)
         #expect(!harness.shows("Unread"), "\(harness.screen)")
-        #expect(harness.inbox.ran == ["delete1"])
+        #expect(harness.inbox.ran == ["delete1"] as [String])
     }
 
     @Test("Sideways ticks inside a vertical scroll reveal nothing")
@@ -181,7 +181,7 @@ struct SwipeWheelTests {
         swipe()
         #expect(harness.shows("Delete"), "\(harness.screen)")
         swipe()
-        #expect(harness.inbox.ran == ["delete1"], "\(harness.inbox.ran)")
+        #expect(harness.inbox.ran == ["delete1"] as [String], "\(harness.inbox.ran)")
     }
 }
 

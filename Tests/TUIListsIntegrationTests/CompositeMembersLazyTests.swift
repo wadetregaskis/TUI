@@ -208,7 +208,7 @@ struct CompositeMembersLazyTests {
         let handler = fixture.handler(Int.self)
         let ids = (0..<(handler?.itemCount ?? 0)).map { handler?.id(at: $0) }
         // Each group's header, then its rows, selected by their own ids.
-        #expect(ids == [nil, 0, nil, 0, 1], "\(ids)")
+        #expect(ids == [nil, 0, nil, 0, 1] as [Int?], "\(ids)")
 
         var counts: [Int] = []
         _ = renderToBuffer(

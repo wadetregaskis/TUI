@@ -254,7 +254,7 @@ struct TableColumnGestureTests {
         harness.frame()
         harness.frame()
         #expect(harness.column(of: "Beta", on: y) == beta + 3, "the width is kept from frame to frame")
-        #expect(harness.columns.sortOrder == [KeyPathComparator(\Entry.alpha)], "a resize must not sort")
+        #expect(harness.columns.sortOrder == [KeyPathComparator(\Entry.alpha)] as [KeyPathComparator<Entry>], "a resize must not sort")
     }
 
     @Test("Without a customization binding, Ctrl-K picks a column and - and + resize it; nothing moves")
@@ -509,7 +509,7 @@ struct TableColumnGestureTests {
         sort.app.send(MouseEvent(button: .left, phase: .pressed, x: beta + 1, y: y, ctrl: true))
         sort.app.send(MouseEvent(button: .left, phase: .released, x: beta + 1, y: y))
         sort.frame()
-        #expect(sort.columns.sortOrder == [KeyPathComparator(\Entry.alpha)], "the release sorted")
+        #expect(sort.columns.sortOrder == [KeyPathComparator(\Entry.alpha)] as [KeyPathComparator<Entry>], "the release sorted")
     }
 
     @Test(

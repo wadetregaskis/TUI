@@ -474,7 +474,7 @@ extension GradientExtentTests {
         ).lines
         let rows = lines.dropFirst().prefix(4).map { rowInk($0) }
         #expect(
-            rows == ["255;0;0", "170;0;85", "85;0;170", "0;0;255"],
+            rows == ["255;0;0", "170;0;85", "85;0;170", "0;0;255"] as [String?],
             "the ramp did not span the rows: \(rows)")
     }
 
@@ -495,7 +495,7 @@ extension GradientExtentTests {
         ).lines
         let rows = lines.dropFirst().prefix(4).map { rowInk($0) }
         #expect(
-            rows == ["255;0;0", "170;0;85", "85;0;170", "0;0;255"],
+            rows == ["255;0;0", "170;0;85", "85;0;170", "0;0;255"] as [String?],
             "the ramp did not span the rows: \(rows)")
     }
 
@@ -628,7 +628,7 @@ extension GradientExtentTests {
         // Border, header, then the four rows.
         let cells = lines.dropFirst(2).prefix(4).map { ink($0, atColumn: 4) }
         #expect(
-            cells == ["255;0;0", "170;0;85", "85;0;170", "0;0;255"],
+            cells == ["255;0;0", "170;0;85", "85;0;170", "0;0;255"] as [String?],
             "the ramp did not span the rows: \(cells)")
     }
 
@@ -720,11 +720,11 @@ extension GradientExtentTests {
         }
 
         let three = frame(["b", "c", "d"])
-        #expect(three == ["255;0;0", "128;0;128", "0;0;255"], "\(three)")
+        #expect(three == ["255;0;0", "128;0;128", "0;0;255"] as [String?], "\(three)")
         // The same three rows, one row further down a ramp that is now four
         // rows long. Every one of them has moved.
         let four = frame(["a", "b", "c", "d"])
-        #expect(four == ["255;0;0", "170;0;85", "85;0;170", "0;0;255"], "stale ink: \(four)")
+        #expect(four == ["255;0;0", "170;0;85", "85;0;170", "0;0;255"] as [String?], "stale ink: \(four)")
     }
 
     /// A lazy stack under the default extent is still SwiftUI's meaning.

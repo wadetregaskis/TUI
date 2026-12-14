@@ -160,6 +160,6 @@ struct DynamicRowActionsTests {
         render()  // re-render so the handler's per-frame state is current
         let consumed = focusManager.dispatchKeyEvent(KeyEvent(key: .delete))
         #expect(consumed == true)
-        #expect(items.value == ["a", "c", "d"], "the focused row was removed via onDelete")
+        #expect(items.value == ["a", "c", "d"] as [String], "the focused row was removed via onDelete")
     }
 }

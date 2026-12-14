@@ -58,7 +58,7 @@ struct OnKeyPressTests {
         }
         // A hears the Tab that moves the focus away, as SwiftUI's does: the
         // handler is asked before the focus system, and ignored it.
-        #expect(log.entries == ["A x", "A \t", "B y"])
+        #expect(log.entries == ["A x", "A \t", "B y"] as [String])
     }
 
     @Test("A view that neither holds nor contains the focus never hears a press")
@@ -90,7 +90,7 @@ struct OnKeyPressTests {
             }
             .onKeyPress { press in log.entries.append("container \(press.characters)"); return .ignored }
         }
-        #expect(log.entries == ["container x"])
+        #expect(log.entries == ["container x"] as [String])
     }
 
     // MARK: - In what order
@@ -256,7 +256,7 @@ struct OnKeyPressTests {
             log.entries == [
                 // Outermost first: the default handler is the last modifier.
                 "default .down", "down .down", "default .repeat", "repeat .repeat", "up .up",
-            ])
+            ] as [String])
     }
 
     @Test("In a legacy encoding a press may be a repeat, so a repeat handler still hears it")

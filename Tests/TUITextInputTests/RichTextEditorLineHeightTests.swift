@@ -123,7 +123,7 @@ struct RichTextEditorLineHeightTests {
     func drawn(_ spelling: LineRowsSpelling) {
         // "alpha beta gamma" wraps at 12 into "alpha beta" and "gamma".
         let drawn = editor(document([("alpha beta gamma", 2), ("hi", nil), ("yo", 3)], spelling), spelling)
-        #expect(drawn.render() == ["alpha beta", "", "gamma", "", "hi", "yo"])
+        #expect(drawn.render() == ["alpha beta", "", "gamma", "", "hi", "yo"] as [String])
         #expect(drawn.handler.wrappedRows()?.rowCount == 6, "none after the last row")
     }
 
@@ -158,8 +158,8 @@ struct RichTextEditorLineHeightTests {
         let drawn = editor(document([("alpha", 3), ("hi", nil)], spelling), spelling)
         let rows = try #require(drawn.handler.wrappedRows())
         let landed = [1, 2, 3].map { drawn.handler.position(atScreenRow: $0, column: 2, in: rows) }
-        #expect(landed.map(\.line) == [0, 0, 1])
-        #expect(landed.map(\.column) == [2, 2, 2])
+        #expect(landed.map(\.line) == [0, 0, 1] as [Int])
+        #expect(landed.map(\.column) == [2, 2, 2] as [Int])
     }
 
     @Test(
@@ -176,7 +176,7 @@ struct RichTextEditorLineHeightTests {
         drawn.handler.moveCursor(toLine: 0, column: 0)
         #expect(drawn.render().first == "a")
         #expect(drawn.handler.scrollByWheel(1, height: 4))
-        #expect(drawn.render() == ["", "b", "", "c"])
+        #expect(drawn.render() == ["", "b", "", "c"] as [String])
     }
 
     @Test(
@@ -190,7 +190,7 @@ struct RichTextEditorLineHeightTests {
             _ = drawn.handler.handleKeyEvent(KeyEvent(key: key))
         }
         #expect(String(text.value.characters) == "al!\nxpha\nhi")
-        #expect(drawn.render() == ["al!", "", "xpha", "", "hi", ""])
+        #expect(drawn.render() == ["al!", "", "xpha", "", "hi", ""] as [String])
         #expect(drawn.handler.lineGaps() == [1, 1, 0])
     }
 
@@ -234,7 +234,7 @@ struct RichTextEditorLineHeightTests {
         arguments: LineRowsSpelling.available)
     func sideways(_ spelling: LineRowsSpelling) {
         let drawn = editor(document([("alpha", 2), ("hi", 3), ("yo", nil)], spelling), spelling, height: 4, wraps: false)
-        #expect(drawn.render() == ["alpha", "", "hi", ""])
+        #expect(drawn.render() == ["alpha", "", "hi", ""] as [String])
         drawn.handler.moveCursor(toLine: 1, column: 1)
         _ = drawn.render()
         #expect(drawn.handler.insertionPoint == CellPoint(x: 1, y: 2))
@@ -258,8 +258,8 @@ struct RichTextEditorLineHeightTests {
     func takenWhole(_ spelling: LineRowsSpelling) {
         let text = document([("alpha", nil), ("hi", nil)], spelling)
         let drawn = editor(text, spelling)
-        #expect(drawn.render().prefix(3) == ["alpha", "hi", ""])
+        #expect(drawn.render().prefix(3) == ["alpha", "hi", ""] as ArraySlice<String>)
         spelling.set(&text.value, text.value.range(of: "alpha")!, rows: 2)
-        #expect(drawn.render().prefix(3) == ["alpha", "", "hi"])
+        #expect(drawn.render().prefix(3) == ["alpha", "", "hi"] as ArraySlice<String>)
     }
 }

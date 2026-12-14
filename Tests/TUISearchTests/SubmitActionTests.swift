@@ -29,7 +29,7 @@ struct SubmitActionTests {
         let combined = combinedSubmitAction(
             perField: { log.append("field") }, cascading: actions, role: .text)
         combined?()
-        #expect(log == ["field", "inner", "outer"])
+        #expect(log == ["field", "inner", "outer"] as [String])
     }
 
     @Test("Nil when there is neither a per-field closure nor a matching entry")

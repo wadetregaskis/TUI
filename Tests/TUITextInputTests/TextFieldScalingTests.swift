@@ -60,7 +60,7 @@ struct TextFieldScalingTests {
     func displayMappingIsUnchanged() {
         let plain = TextFieldContentRenderer.displayCellWidths(
             of: "ab", displayCharacter: { $0 })
-        #expect(plain == [1, 1])
+        #expect(plain == [1, 1] as [Int])
         // A wide character still measures two cells through the mapping.
         let wide = TextFieldContentRenderer.displayCellWidths(
             of: "漢字", displayCharacter: { $0 })

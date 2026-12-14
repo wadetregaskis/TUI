@@ -175,7 +175,7 @@ struct TableOutlineSpliceTests {
         #expect(first.setExpanded(AnyHashable(2_000), to: true, includingDescendants: false))
         let opened = cache.outline(of: roots, expansion: expansion)
         #expect(cache.listed == 1_002 + 3, "the small branch's three rows, its own open one's among them")
-        #expect(opened.values.suffix(4).map(\.id) == [2_000, 2_001, 2_002, 2_003])
+        #expect(opened.values.suffix(4).map(\.id) == [2_000, 2_001, 2_002, 2_003] as [Int])
         #expect(opened.setExpanded(AnyHashable(2_000), to: false, includingDescendants: false))
         _ = cache.outline(of: roots, expansion: expansion)
         #expect(cache.listed == 1_002 + 3 + 3)

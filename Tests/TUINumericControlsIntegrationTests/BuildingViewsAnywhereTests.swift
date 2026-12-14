@@ -305,7 +305,7 @@ struct BuildingViewsAnywhereTests {
         for title in titles {
             try app.click(title)
         }
-        #expect(presses.onMainActor == [true, true, true, true], "\(app.screen)")
+        #expect(presses.onMainActor == [true, true, true, true] as [Bool], "\(app.screen)")
     }
 
     @Test("A literal title given with a plain closure value is still a key looked up")

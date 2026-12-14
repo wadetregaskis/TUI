@@ -29,16 +29,16 @@ struct MarkedEditorDemoTests {
         let sample = MarkedEditorDemo.sample
         let ranges = MarkedEditorDemo.unmatchedBrackets(in: sample)
         let extra = try #require(sample.range(of: "]]"))
-        #expect(ranges == [sample.index(after: extra.lowerBound)..<extra.upperBound])
+        #expect(ranges == [sample.index(after: extra.lowerBound)..<extra.upperBound] as [Range<String.Index>])
     }
 
     @Test("Closers that close nothing or the other kind, and openers left open, are found; brackets in strings are not")
     func brackets() {
         #expect(Self.found(in: "{[]}").isEmpty)
-        #expect(Self.found(in: "]") == [0])
-        #expect(Self.found(in: "[}") == [0, 1], "the closer of the wrong kind, and the opener it leaves open")
+        #expect(Self.found(in: "]") == [0] as [Int])
+        #expect(Self.found(in: "[}") == [0, 1] as [Int], "the closer of the wrong kind, and the opener it leaves open")
         #expect(Self.found(in: #"{"a": "]\"}"}"#).isEmpty, "inside a string, past an escaped quote")
-        #expect(Self.found(in: "\"open\n]") == [6], "a string ends at its line's end")
+        #expect(Self.found(in: "\"open\n]") == [6] as [Int], "a string ends at its line's end")
     }
 
     @Test("The Text Input page has the section, which counts the sample's one problem")

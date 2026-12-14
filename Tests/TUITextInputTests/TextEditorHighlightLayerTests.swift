@@ -300,7 +300,7 @@ struct TextEditorHighlightLayerTests {
             prepare: { spelling.prepare($0) }
         ).rows()
         let text = rows.map { String($0.map(\.character)).trimmingCharacters(in: .whitespaces) }
-        #expect(Array(text.prefix(3)) == ["ab", "", "cd"])
+        #expect(Array(text.prefix(3)) == ["ab", "", "cd"] as [String])
         #expect(rows[0][1].state.backgroundColour == Self.drawn(field: Self.yellow).backgroundColour)
         #expect(rows[1].allSatisfy { $0.state.backgroundColour != Self.drawn(field: Self.yellow).backgroundColour })
         for cell in rows[2][0..<2] { #expect(cell.state.foregroundColour == Self.drawn(ink: Sample.green).foregroundColour, "\(cell.character)") }
