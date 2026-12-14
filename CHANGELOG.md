@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A panel's title stays in its edge where that edge is a split view's divider.** A `Panel` whose top edge was the
+divider of a `VSplitView` above it lost its title to the divider's line, which was drawn over every cell of the edge
+that was not a line of the box's. The divider now leaves what a box writes into its edge as the box drew it.
+
 **A `Panel`, a `.border()` or a `GroupBox` inside views of your own is a split view's divider too.** Where a pane of
 an `HSplitView`, a `VSplitView` or an inspector draws a box along the divider's side, the box's edge is the divider
 wherever the box sits in the pane's views, as a bordered table's already was. A padding between the box and the

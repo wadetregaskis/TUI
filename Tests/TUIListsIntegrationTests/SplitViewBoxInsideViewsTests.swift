@@ -55,6 +55,12 @@ private struct GroupedPane: View {
     }
 }
 
+/// A panel titled `title`, filling its place.
+@MainActor
+private func titled(_ title: String) -> some View {
+    Panel(title) { Text("in").frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) }
+}
+
 /// A panel with a padding round it, in a view of the app's own.
 private struct PaddedPane: View {
     var body: some View { InnerPane().padding(1) }
@@ -123,6 +129,20 @@ struct SplitViewBoxInsideViewsTests {
         let top = try #require(drawn.firstIndex { $0.first == "╭" || $0.first == "┌" }, "\(drawn.map { String($0) })")
         #expect(top == 5 && drawn[top].contains("═"), "\(drawn.map { String($0) })")
         #expect(!drawn.contains(where: isRule), "no rule of its own: \(drawn.map { String($0) })")
+    }
+
+    @Test(
+        "A panel's title in the edge that is a vertical split's divider is kept, spaces and wide characters too",
+        arguments: ["Title", "中文标题"])
+    func titleInTheDividersEdgeIsKept(title: String) throws {
+        let drawn = drawn(width: 30, height: 10) {
+            VSplitView { plain("a"); titled(title) }
+        }
+        let top = try #require(drawn.firstIndex { $0.first == "╭" }, "\(drawn.map { String($0) })")
+        // The panel draws its title into its top edge between a space each
+        // side, as `╭─ Title ───╮`, and the divider leaves those cells as drawn.
+        #expect(String(drawn[top]).contains(" \(title) "), "\(drawn.map { String($0) })")
+        #expect(drawn[top].contains("═"), "the grip in the panel's edge")
     }
 
     @Test("A padding round the panel keeps a vertical split's rule, a row of its own above the padding")

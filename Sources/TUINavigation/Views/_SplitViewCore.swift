@@ -149,7 +149,8 @@ struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
         let composite = CompositeEnvironment(context.environment)
         var result = FrameBuffer(emptyWithWidth: width, height: height)
         // The dividers drawn over a box's edge, drawn once every pane is.
-        var edges: [(mark: SplitDividerMark, at: Int, before: [Character?], after: [Character?])] = []
+        // Each with the cells of the edge shown that a box's mark covers.
+        var edges: [(mark: SplitDividerMark, at: Int, before: [Character?], after: [Character?], boxed: [Bool])] = []
         // A divider drawn as the header row of the pane after it.
         var header: SplitDividerMark?
         var offset = 0
@@ -165,6 +166,8 @@ struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
             if index > 0, joins[index - 1].usesPaneAfter {
                 edges[edges.count - 1].after = SplitEdgeLine.edge(
                     of: buffer, leading: true, across: axis, extent: size, length: across)
+                edges[edges.count - 1].boxed = SplitPaneEdges.boxCells(
+                    of: buffer, leading: true, along: axis, extent: size, length: across)
             }
             if let mark = header.take() {
                 drawHeaderDivider(mark, index: index - 1, over: &buffer, length: across, context: context)
@@ -192,14 +195,16 @@ struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
             let before =
                 join.usesPaneBefore
                 ? SplitEdgeLine.edge(of: buffer, leading: false, across: axis, extent: size, length: across) : []
-            edges.append((mark, join.usesPaneBefore ? offset - 1 : offset, before, []))
+            let boxed =
+                join.usesPaneBefore
+                ? SplitPaneEdges.boxCells(of: buffer, leading: false, along: axis, extent: size, length: across) : []
+            edges.append((mark, join.usesPaneBefore ? offset - 1 : offset, before, [], boxed))
             // Two boxes' edges overlap in one line.
             if join == .shared { offset -= 1 }
         }
         for edge in edges {
-            drawEdgeDivider(
-                edge.mark, line: SplitEdgeLine(across: axis, before: edge.before, after: edge.after), at: edge.at,
-                into: &result, environment: context.environment)
+            let line = SplitEdgeLine(across: axis, before: edge.before, after: edge.after, boxed: edge.boxed)
+            drawEdgeDivider(edge.mark, line: line, at: edge.at, into: &result, environment: context.environment)
         }
         keep(edgesDrawn, in: reported, panes: panes, context: context)
         return result.clamped(toWidth: width, height: height)

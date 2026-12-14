@@ -75,6 +75,32 @@ struct SplitPaneEdges: Equatable {
     private static func isBoxEdge(
         of buffer: FrameBuffer, marks: [HitTestRegion], leading: Bool, along axis: Axis, extent: Int, length: Int
     ) -> Bool {
+        let spans = boxSpans(in: marks, leading: leading, along: axis, extent: extent)
+        guard !spans.isEmpty else { return false }
+        let edge = SplitEdgeLine.edge(of: buffer, leading: leading, across: axis, extent: extent, length: length)
+        return edge.indices.allSatisfy { index in
+            edge[index] == nil || edge[index] == " " || spans.contains { $0.contains(index) }
+        }
+    }
+
+    /// For each of the `length` cells of `buffer`'s leading or trailing edge
+    /// along `axis`, whether a box's mark covers it: the cells that are a
+    /// box's edge, its line and whatever it writes into it (a panel's title),
+    /// which the divider drawn into the edge keeps (``SplitEdgeLine``).
+    static func boxCells(of buffer: FrameBuffer, leading: Bool, along axis: Axis, extent: Int, length: Int) -> [Bool] {
+        var cells = [Bool](repeating: false, count: max(0, length))
+        let marks = buffer.hitTestRegions.filter { $0.handlerID == .boxMark }
+        for span in boxSpans(in: marks, leading: leading, along: axis, extent: extent) {
+            for index in span where cells.indices.contains(index) { cells[index] = true }
+        }
+        return cells
+    }
+
+    /// The cells across `axis` that the boxes' marks among `marks` cover
+    /// along the leading or trailing edge of a pane `extent` cells along it.
+    private static func boxSpans(in marks: [HitTestRegion], leading: Bool, along axis: Axis, extent: Int)
+        -> [Range<Int>]
+    {
         var spans: [Range<Int>] = []
         for mark in marks where mark.handlerID == .boxMark {
             let (start, size, across, span) =
@@ -84,10 +110,6 @@ struct SplitPaneEdges: Equatable {
             guard size > 0, span > 0, leading ? start == 0 : start + size == extent else { continue }
             spans.append(across..<(across + span))
         }
-        guard !spans.isEmpty else { return false }
-        let edge = SplitEdgeLine.edge(of: buffer, leading: leading, across: axis, extent: extent, length: length)
-        return edge.indices.allSatisfy { index in
-            edge[index] == nil || edge[index] == " " || spans.contains { $0.contains(index) }
-        }
+        return spans
     }
 }

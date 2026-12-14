@@ -19,7 +19,8 @@ import TUIFoundation
 /// `╮` and a `╭` are a `┬`. A cell no box drew a line in — past the end of a
 /// box shorter than its pane, or beside one narrower than it — is the
 /// divider's own rule, and a box's corner beside the rule reaches out to it:
-/// `╰` above a rule is `├`.
+/// `╰` above a rule is `├`. What a box writes into its edge between its
+/// lines, as a panel's title, is left as the box drew it.
 struct SplitEdgeLine {
     /// The ways a box-drawing glyph's lines leave its cell.
     struct Arms: OptionSet, Hashable {
@@ -55,8 +56,12 @@ struct SplitEdgeLine {
     /// side-by-side panes, a row between stacked ones — over `before`, the
     /// trailing edge of the box before it, and `after`, the leading edge of
     /// the box after it: a character per cell, `nil` where a pane drew
-    /// nothing there or is not drawn into.
-    init(across axis: Axis, before: [Character?], after: [Character?]) {
+    /// nothing there or is not drawn into. `boxed` says which cells of the
+    /// edge shown, the after pane's where both are drawn into, a box's mark
+    /// covers (``SplitPaneEdges/boxCells(of:leading:along:extent:length:)``):
+    /// what a box writes into its edge there, between its lines — a panel's
+    /// title and the space either side of it — is kept as the box drew it.
+    init(across axis: Axis, before: [Character?], after: [Character?], boxed: [Bool] = []) {
         let length = max(before.count, after.count)
         // Along the line, and across it, in screen terms.
         let (previous, next): (Arms, Arms) = axis == .horizontal ? (.up, .down) : (.left, .right)
@@ -74,7 +79,11 @@ struct SplitEdgeLine {
             }
         }
         let isBox = arms.map { !$0.isEmpty }
-        for index in 0..<length where !isBox[index] { arms[index] = [previous, next] }
+        // What the pane drawn last shows in each cell, the after pane where
+        // both are drawn into.
+        let shown = after.isEmpty ? before : after
+        let isKept = Self.keptCells(shown: shown, boxed: boxed)
+        for index in 0..<length where !isBox[index] && !isKept[index] { arms[index] = [previous, next] }
         // A box's glyph reaches along the line to a neighbour that reaches
         // back: a corner beside the rule becomes a tee.
         var joined = arms
@@ -84,10 +93,11 @@ struct SplitEdgeLine {
         }
         let weight = family ?? .light
         let rule: Character = axis == .horizontal ? "│" : "─"
-        // What each cell shows before the divider draws: the pane drawn last
-        // over it, the after pane where both are drawn into.
-        let shown = after.isEmpty ? before : after
         cells = (0..<length).map { index in
+            if isKept[index] {
+                let drawn = shown.indices.contains(index) ? shown[index] ?? " " : " "
+                return Cell(glyph: drawn, isDrawn: false, isRule: false)
+            }
             guard isBox[index], let original = originals[index] else {
                 return Cell(glyph: rule, isDrawn: true, isRule: true)
             }
@@ -97,6 +107,39 @@ struct SplitEdgeLine {
             let isShown = shown.indices.contains(index) && shown[index] == glyph
             return Cell(glyph: glyph, isDrawn: !isShown, isRule: false)
         }
+    }
+
+    /// For each cell of `shown`, the edge of the pane drawn last, whether it
+    /// is one a box wrote into its edge between its lines (a panel's title,
+    /// the space either side of it, a wide character's second cell), which the
+    /// divider leaves as drawn: no line of a box's, covered by a box's mark
+    /// (`boxed`, that pane's), and between two cells of that covered run that
+    /// show something, in a run holding a line of a box's. A blank past the
+    /// last of them, where a box's edge is shorter than the line, is the
+    /// divider's rule, as is the whole edge of a box that draws no line (a
+    /// border of style `.none`).
+    private static func keptCells(shown: [Character?], boxed: [Bool]) -> [Bool] {
+        let length = min(shown.count, boxed.count)
+        var kept = [Bool](repeating: false, count: shown.count)
+        let isLine = shown.map { $0.map { glyphs[$0] != nil } ?? false }
+        let isInked = shown.indices.map { isLine[$0] || shown[$0].map { $0 != " " } ?? false }
+        var start = 0
+        while start < length {
+            guard boxed[start] else {
+                start += 1
+                continue
+            }
+            var end = start
+            while end < length, boxed[end] { end += 1 }
+            let run = start..<end
+            if run.contains(where: { isLine[$0] }), let first = run.first(where: { isInked[$0] }),
+                let last = run.last(where: { isInked[$0] })
+            {
+                for index in first...last where !isLine[index] { kept[index] = true }
+            }
+            start = end
+        }
+        return kept
     }
 
     /// Every box-drawing glyph a line can hold, with its weight and its arms.
