@@ -82,6 +82,10 @@ package struct DialogBorder: Equatable, Sendable {
     }
 }
 
+private struct DialogButtonAxisKey: EnvironmentKey {
+    static let defaultValue: Axis? = nil
+}
+
 private struct DialogPresentsErrorKey: EnvironmentKey {
     static let defaultValue = false
 }
@@ -99,6 +103,14 @@ extension EnvironmentValues {
     package var dialogIcon: Image? {
         get { self[DialogIconKey.self] }
         set { self[DialogIconKey.self] = newValue }
+    }
+
+    /// How the dialogs presented in this environment lay out their buttons —
+    /// set by ``View/dialogButtonAxis(_:)`` — or `nil` for each dialog's own
+    /// way: an alert's in a row, a confirmation dialog's in a column.
+    package var dialogButtonAxis: Axis? {
+        get { self[DialogButtonAxisKey.self] }
+        set { self[DialogButtonAxisKey.self] = newValue }
     }
 
     /// The border the dialogs presented in this environment are drawn with —
@@ -188,6 +200,38 @@ extension View {
         _ color: Color? = nil, style: BorderStyle? = nil, titleColor: Color? = nil
     ) -> some View {
         environment(\.dialogBorder, DialogBorder(color: color, style: style, titleColor: titleColor))
+    }
+
+    /// Lays out the buttons of the dialogs presented within this view side by
+    /// side, or one above another.
+    ///
+    /// A confirmation dialog stacks its buttons, as macOS 26's do, and an
+    /// alert puts them in a row. Side by side takes less room, and reads as
+    /// the save question of an older Mac:
+    ///
+    /// ```swift
+    /// ContentView()
+    ///     .confirmationDialog("Delete the photo?", isPresented: $confirming) {
+    ///         Button("Delete", role: .destructive) { delete() }
+    ///     }
+    ///     .dialogButtonAxis(.horizontal)
+    /// ```
+    ///
+    /// A confirmation dialog laid out in a row keeps its column's keyboard:
+    /// it opens on its first button, the one Return answers, which sits at
+    /// the trailing end, with Cancel before it and the others leading. An
+    /// alert stacked in a column opens on its first button that isn't Cancel,
+    /// with Cancel at the bottom.
+    ///
+    /// TUI-specific: SwiftUI's dialogs are drawn by the system. Apply it
+    /// outside the presenting modifier, as ``dialogSeverity(_:)``; it reaches
+    /// every `alert` and `confirmationDialog` presented within the view. One
+    /// nearer the dialog replaces one further out.
+    ///
+    /// - Parameter axis: `.horizontal` for a row, `.vertical` for a column.
+    /// - Returns: A view whose presented dialogs lay their buttons out that way.
+    nonisolated public func dialogButtonAxis(_ axis: Axis) -> some View {
+        environment(\.dialogButtonAxis, axis)
     }
 }
 

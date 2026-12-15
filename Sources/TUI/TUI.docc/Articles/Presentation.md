@@ -48,6 +48,25 @@ ContentView()
     .dialogBorder(.palette.accent, style: .doubleLine)
 ```
 
+An alert puts its buttons side by side, and a confirmation dialog stacks
+them, one to a line, as macOS 26 does. ``View/dialogButtonAxis(_:)`` chooses
+for every dialog presented within the view. A row takes less room: a
+confirmation dialog laid out in one keeps its stack's keyboard, opening on its
+first button, which goes at the trailing end with Cancel just before it, as a
+Mac's save question has long had them.
+
+```swift
+DocumentView()
+    .confirmationDialog("Close without saving?", isPresented: $closing) {
+        Button("Close") { close() }
+        Button("Cancel", role: .cancel) {}
+    }
+    .dialogButtonAxis(.horizontal)
+```
+
+A document's own question, whether to save its changes, is always laid out in
+a row.
+
 Choosing **any** action dismisses the alert, as in SwiftUI — the action closure
 does not flip `isPresented` itself. <kbd>Esc</kbd> *is* the `.cancel`-role
 button: it runs that action if there is one (a disabled one is skipped) and

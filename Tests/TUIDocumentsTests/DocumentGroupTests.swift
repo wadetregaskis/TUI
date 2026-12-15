@@ -260,6 +260,20 @@ struct DocumentSceneTests {
         #expect(folder.read("a.txt") == "one!")
     }
 
+    @Test("The save question's buttons are side by side: Don't Save, Cancel, then Save")
+    func saveQuestionInARow() async throws {
+        let folder = try DocumentFolder()
+        let app = await launched(opening: try folder.write("one", "a.txt"))
+        app.tap("change")
+        DocumentProbe.shared.url = try folder.write("two", "b.txt")
+        app.tap("load")
+        await app.see("Do you want to save")
+        let row = try #require(app.screen.lines.first { $0.contains("Cancel") }, "\(app.text)")
+        let dontSave = try #require(row.range(of: "Don’t Save")), cancel = try #require(row.range(of: "Cancel"))
+        let save = try #require(row.range(of: "Save", range: cancel.upperBound..<row.endIndex), "\(row)")
+        #expect(dontSave.lowerBound < cancel.lowerBound && cancel.lowerBound < save.lowerBound, "\(row)")
+    }
+
     @Test("Answering Save for an untitled document goes by the panel, and cancelling it keeps everything")
     func savePanelCancelled() async throws {
         let folder = try DocumentFolder()

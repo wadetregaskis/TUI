@@ -51,6 +51,11 @@ nonisolated package struct AlertPresentationModifier<Content: View, Actions: Vie
     /// rather than the default horizontal alert row.
     var verticalButtons: Bool = false
 
+    /// The way the buttons are laid out whatever the environment says
+    /// (``View/dialogButtonAxis(_:)``): TUI's own dialogs that choose one.
+    /// `nil` to go by the environment, else the dialog's own way.
+    var buttonAxis: Axis?
+
     /// Whether the alert describes an error — the `error:` forms — which is
     /// what a ``DialogSeverity/automatic`` severity makes critical.
     var presentsError: Bool = false
@@ -136,14 +141,17 @@ nonisolated package struct AlertPresentationModifier<Content: View, Actions: Vie
 
         let messageString = renderedMessage(context: context)
 
-        // Build the alert view
-        let alert = AlertPanel(
+        // Build the alert view. A confirmation dialog laid out in a row keeps
+        // its column's order and focus (`AlertButtonRow`).
+        let stacked = (buttonAxis ?? context.environment.dialogButtonAxis).map { $0 == .vertical } ?? verticalButtons
+        var alert = AlertPanel(
             title: title,
             message: messageString,
-            verticalButtons: verticalButtons,
+            verticalButtons: stacked,
             actions: { shownActions }
         )
         .withSources(title: titleSource, message: nil)
+        alert.confirmationOrder = verticalButtons && !stacked
 
         // Register the alert focus section and activate it FIRST, so the page
         // beneath registers its controls in the now-inactive page section (and
@@ -521,6 +529,7 @@ struct _ImplicitDialogActions<A: View>: View, ButtonProvider {
     package func rewrappingFormRow<V: View>(_ row: V) -> any View {
         AlertPresentationModifier<V, Actions, Message>(
             content: row, isPresented: isPresented, title: title, message: message, actions: actions,
-            verticalButtons: verticalButtons, presentsError: presentsError, titleSource: titleSource)
+            verticalButtons: verticalButtons, buttonAxis: buttonAxis, presentsError: presentsError,
+            titleSource: titleSource)
     }
 }

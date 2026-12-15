@@ -170,6 +170,7 @@ extension _DialogSuppressionModifier: View {}
 struct _AlertFooter: View, Renderable, Layoutable {
     let buttons: [AlertAction]
     let verticalButtons: Bool
+    var confirmationOrder = false
     let suppression: DialogSuppression?
 
     var body: Never {
@@ -182,7 +183,7 @@ struct _AlertFooter: View, Renderable, Layoutable {
     }
 
     private var buttonsView: _AlertButtons {
-        _AlertButtons(buttons: buttons, vertical: verticalButtons)
+        _AlertButtons(buttons: buttons, vertical: verticalButtons, confirmationOrder: confirmationOrder)
     }
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
@@ -228,12 +229,13 @@ struct _AlertFooter: View, Renderable, Layoutable {
 struct _AlertButtons: View {
     let buttons: [AlertAction]
     let vertical: Bool
+    var confirmationOrder = false
 
     @ViewBuilder var body: some View {
         if vertical {
             AlertButtonColumn(actions: buttons)
         } else {
-            AlertButtonRow(actions: buttons)
+            AlertButtonRow(actions: buttons, confirmationOrder: confirmationOrder)
         }
     }
 }

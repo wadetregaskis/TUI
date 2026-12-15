@@ -65,6 +65,7 @@ Move between screens with stacks, split views and tabs, and present sheets, dial
 - ``AlertScene``
 - ``DialogSeverity``
 - ``View/dialogBorder(_:style:titleColor:)``
+- ``View/dialogButtonAxis(_:)``
 
 ### Notifications
 

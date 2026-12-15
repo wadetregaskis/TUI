@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`dialogButtonAxis(_:)` lays a dialog's buttons out side by side, or stacked**, for every `alert` and
+`confirmationDialog` presented within a view. A confirmation dialog in a row keeps its stack's keyboard: it opens on
+its first button, drawn at the trailing end with Cancel before it. A document's save question now always puts its
+buttons in a row: Don't Save, Cancel, Save.
+
 **`TestApp.bellsRung` counts the terminal bells an app has rung**, so a test can check that a refusal rang, as
 `desktopNotifications` lets it check a notification.
 

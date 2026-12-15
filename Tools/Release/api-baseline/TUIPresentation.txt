@@ -138,6 +138,7 @@ View.confirmationDialog(_:isPresented:titleVisibility:presenting:actions:message
 View.confirmationDialog(_:isPresented:titleVisibility:presenting:actions:message:) | nonisolated func confirmationDialog<Actions, Message, T>(_ titleKey: LocalizedStringKey, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic, presenting data: T?, @ViewBuilder actions: @escaping (T) -> Actions, @ViewBuilder message: @escaping (T) -> Message) -> some View where Actions : View, Message : View
 View.confirmationDialog(_:isPresented:titleVisibility:presenting:actions:message:) | nonisolated func confirmationDialog<S, Actions, Message, T>(_ title: S, isPresented: Binding<Bool>, titleVisibility: Visibility = .automatic, presenting data: T?, @ViewBuilder actions: @escaping (T) -> Actions, @ViewBuilder message: @escaping (T) -> Message) -> some View where S : StringProtocol, Actions : View, Message : View
 View.dialogBorder(_:style:titleColor:) | nonisolated func dialogBorder(_ color: Color? = nil, style: BorderStyle? = nil, titleColor: Color? = nil) -> some View
+View.dialogButtonAxis(_:) | nonisolated func dialogButtonAxis(_ axis: Axis) -> some View
 View.dialogIcon(_:) | nonisolated func dialogIcon(_ icon: Image?) -> some View
 View.dialogPreferredWidth(_:) | nonisolated func dialogPreferredWidth(_ width: Int) -> some View
 View.dialogPreventsAppTermination(_:) | nonisolated func dialogPreventsAppTermination(_ prevents: Bool?) -> some View

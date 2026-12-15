@@ -576,14 +576,19 @@ extension View {
     /// Presents an alert or confirmation dialog whose `title` may carry a
     /// ``LocalizedTextSource`` so subtree `\.locale` changes re-read it at
     /// render time.
+    ///
+    /// `buttonAxis` lays the buttons out that way whatever the environment
+    /// says (``View/dialogButtonAxis(_:)``): for TUI's own dialogs that
+    /// choose one.
     nonisolated package func sourcedDialog<Actions: View, Message: View>(
         title: String, titleSource: LocalizedTextSource?, isPresented: Binding<Bool>,
-        actions: Actions, message: Message?, verticalButtons: Bool = false
+        actions: Actions, message: Message?, verticalButtons: Bool = false, buttonAxis: Axis? = nil
     ) -> AlertPresentationModifier<Self, Actions, Message> {
         var modifier = AlertPresentationModifier(
             content: self, isPresented: isPresented, title: title, message: message,
             actions: actions, verticalButtons: verticalButtons)
         modifier.titleSource = titleSource
+        modifier.buttonAxis = buttonAxis
         return modifier
     }
 }

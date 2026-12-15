@@ -89,6 +89,11 @@ nonisolated public struct AlertPanel<Actions: View>: View {
     /// confirmation-dialog column) rather than the default horizontal row.
     let verticalButtons: Bool
 
+    /// Whether the buttons, in a row, keep a confirmation dialog's column
+    /// order and focus (``AlertButtonRow``): a confirmation dialog laid out
+    /// side by side (``View/dialogButtonAxis(_:)``).
+    var confirmationOrder = false
+
     /// The sign the title starts with, where a preset gives one: ⚠️ for
     /// ``warning(title:message:actions:)``, 🛑 for an error, ℹ️ for info and ✅
     /// for success. A plain alert has none. A critical dialog's caution sign
@@ -203,6 +208,7 @@ nonisolated public struct AlertPanel<Actions: View>: View {
             config: config,
             actions: actions,
             verticalButtons: verticalButtons,
+            confirmationOrder: confirmationOrder,
             titleMark: titleMark,
             titleSource: titleSource,
             messageSource: messageSource
@@ -222,6 +228,7 @@ struct _AlertPanelCore<Actions: View>: View, Renderable, Layoutable {
     let config: ContainerConfig
     let actions: Actions
     var verticalButtons: Bool = false
+    var confirmationOrder = false
     var titleMark: String?
     var titleSource: LocalizedTextSource?
     var messageSource: LocalizedTextSource?
@@ -251,7 +258,8 @@ struct _AlertPanelCore<Actions: View>: View, Renderable, Layoutable {
             return measureContainer(
                 title: shownTitle, config: config, content: body,
                 footer: _AlertFooter(
-                    buttons: buttons, verticalButtons: verticalButtons, suppression: suppression),
+                    buttons: buttons, verticalButtons: verticalButtons, confirmationOrder: confirmationOrder,
+                    suppression: suppression),
                 proposal: alertProposal, context: alertContext)
         }
         if verticalButtons {
@@ -262,7 +270,7 @@ struct _AlertPanelCore<Actions: View>: View, Renderable, Layoutable {
         }
         return measureContainer(
             title: shownTitle, config: config, content: body,
-            footer: buttons.isEmpty ? nil : AlertButtonRow(actions: buttons),
+            footer: buttons.isEmpty ? nil : AlertButtonRow(actions: buttons, confirmationOrder: confirmationOrder),
             proposal: alertProposal, context: alertContext)
     }
 
@@ -289,7 +297,8 @@ struct _AlertPanelCore<Actions: View>: View, Renderable, Layoutable {
             return renderContainer(
                 title: shownTitle, config: config, content: body,
                 footer: _AlertFooter(
-                    buttons: buttons, verticalButtons: verticalButtons, suppression: suppression),
+                    buttons: buttons, verticalButtons: verticalButtons, confirmationOrder: confirmationOrder,
+                    suppression: suppression),
                 context: alertContext)
         }
         if verticalButtons {
@@ -300,7 +309,7 @@ struct _AlertPanelCore<Actions: View>: View, Renderable, Layoutable {
         }
         return renderContainer(
             title: shownTitle, config: config, content: body,
-            footer: buttons.isEmpty ? nil : AlertButtonRow(actions: buttons),
+            footer: buttons.isEmpty ? nil : AlertButtonRow(actions: buttons, confirmationOrder: confirmationOrder),
             context: alertContext)
     }
 
@@ -356,8 +365,17 @@ struct _AlertPanelCore<Actions: View>: View, Renderable, Layoutable {
 /// Internal view that renders buttons horizontally for alerts, or stacked one
 /// to a row, as ``AlertButtonColumn`` stacks them, where they do not fit on
 /// one.
+///
+/// In `confirmationOrder`, a confirmation dialog laid out in a row
+/// (``View/dialogButtonAxis(_:)``), the buttons keep the column's focus order:
+/// they are drawn, and so join the focus ring, as ``AlertButtonColumn`` draws
+/// them, the first button first and Cancel last, so the dialog opens on the
+/// first, which Return answers. They are placed as a Mac's save question
+/// places them: the first at the trailing end, Cancel before it, the rest
+/// leading. Tab goes on from the first to the leading end.
 struct AlertButtonRow: View, Renderable {
     let actions: [AlertAction]
+    var confirmationOrder = false
 
     var body: Never {
         fatalError("AlertButtonRow renders via Renderable")
@@ -368,8 +386,9 @@ struct AlertButtonRow: View, Renderable {
             return FrameBuffer(lines: [])
         }
 
-        // Sort buttons: cancel on left, others on right
-        let sortedButtons = actions.sorted { lhs, rhs in
+        // Sort buttons: cancel on left, others on right; in a confirmation's
+        // order, cancel last, as the column has it.
+        let sortedButtons = confirmationOrder ? AlertButtonColumn.ordered(actions) : actions.sorted { lhs, rhs in
             let lhsIsCancel = lhs.role == .cancel
             let rhsIsCancel = rhs.role == .cancel
             if lhsIsCancel != rhsIsCancel {
@@ -405,8 +424,8 @@ struct AlertButtonRow: View, Renderable {
         // reached a button not on screen and Return ran it. Stacked from the
         // buffers just drawn, in the row's order: each button is drawn once,
         // at the identity it registered its focus under, so the Tab order
-        // runs top to bottom and the alert opens on Cancel whichever way its
-        // buttons are laid out. This row has no `sizeThatFits`, so the alert
+        // runs top to bottom and the alert opens on Cancel (a confirmation's,
+        // on its first button) whichever way its buttons are laid out. This row has no `sizeThatFits`, so the alert
         // measures it by rendering it and sizes itself for what is drawn.
         guard totalNeededWidth <= availableWidth else {
             return AlertButtonColumn.stacked(buttonBuffers, width: availableWidth)
@@ -433,7 +452,13 @@ struct AlertButtonRow: View, Renderable {
             resultLines[lineIndex] = String.spaces(leftPadding)
         }
 
-        for (index, buffer) in buttonBuffers.enumerated() {
+        // Where each drawn button goes, leading to trailing: in a confirmation's
+        // order the first, drawn first for the focus, goes to the trailing end.
+        let placed = confirmationOrder
+            ? Array(buttonBuffers.indices.dropFirst()) + buttonBuffers.indices.prefix(1)
+            : Array(buttonBuffers.indices)
+        for (index, drawn) in placed.enumerated() {
+            let buffer = buttonBuffers[drawn]
             if index > 0 {
                 for lineIndex in 0..<maxHeight {
                     resultLines[lineIndex] += spacer
@@ -481,13 +506,10 @@ struct AlertButtonColumn: View, Renderable {
         fatalError("AlertButtonColumn renders via Renderable")
     }
 
-    func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        guard !actions.isEmpty else {
-            return FrameBuffer(lines: [])
-        }
-
-        // Cancel goes last (bottom), matching action-sheet convention.
-        let sortedButtons = actions.sorted { lhs, rhs in
+    /// The buttons in the column's order, which is its focus order too: Cancel
+    /// last (bottom), matching action-sheet convention, the rest as given.
+    static func ordered(_ actions: [AlertAction]) -> [AlertAction] {
+        actions.sorted { lhs, rhs in
             let lhsIsCancel = lhs.role == .cancel
             let rhsIsCancel = rhs.role == .cancel
             if lhsIsCancel != rhsIsCancel {
@@ -495,6 +517,14 @@ struct AlertButtonColumn: View, Renderable {
             }
             return false
         }
+    }
+
+    func renderToBuffer(context: RenderContext) -> FrameBuffer {
+        guard !actions.isEmpty else {
+            return FrameBuffer(lines: [])
+        }
+
+        let sortedButtons = Self.ordered(actions)
 
         // Each button renders under its OWN child identity. A `Button`'s
         // default focus ID is derived from `context.identity.path`, so rendering

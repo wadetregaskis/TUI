@@ -72,16 +72,18 @@ struct DocumentWindow<Content: View>: View {
             panels(page(session), session)
             // A confirmation dialog, as `dismissalConfirmationDialog`'s question
             // is: an alert draws Cancel first and starts the focus there, which
-            // would make Return lose the question's answer on macOS, Save.
-            .confirmationDialog(
-                LocalizationService.shared.string(for: LocalizationKey.Document.unsavedChanges),
+            // would make Return lose the question's answer on macOS, Save. Its
+            // buttons side by side, as a Mac's save question had them before
+            // macOS 26, Save at the end and opened on: the stack took room and
+            // read badly (the owner, 12-14).
+            .sourcedDialog(
+                title: LocalizationService.shared.string(for: LocalizationKey.Document.unsavedChanges),
+                titleSource: nil,
                 isPresented: Self.binding(session, \.isAskingToSave),
-                titleVisibility: .visible
-            ) {
-                unsavedActions(session)
-            } message: {
-                Text(Self.unsavedMessage(session))
-            }
+                actions: unsavedActions(session),
+                message: Text(Self.unsavedMessage(session)),
+                verticalButtons: true,
+                buttonAxis: .horizontal)
             .alert(
                 session.failure?.title ?? "",
                 isPresented: Binding(
