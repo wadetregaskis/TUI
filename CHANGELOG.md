@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A large pop-up `Picker`'s title sits beside its value**, on the middle row of its three-row face, not the top.
+
 **A button-style `Toggle` shows its state by more than colour**: the checkbox's mark before its label, ■ when on and
 □ when off, so the label doesn't move; under the blank control style, a bold label, underlined too on a terminal that
 may not draw bold.
