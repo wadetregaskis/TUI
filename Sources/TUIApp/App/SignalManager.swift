@@ -410,10 +410,15 @@ final class SignalManager {
     ///   (libdispatch blocks a signal on the thread it lands on, and reads it
     ///   from a `signalfd`), so that it can stop the process at all.
     ///
-    /// `SIGCONT`'s source is cancelled too, so the `fg` that continues the
+    /// `SIGCONT`'s source is cancelled too, and `SIGCONT` ignored, as across a
+    /// suspend's stop (``stopForSuspend(_:)``), so the `fg` that continues the
     /// app after a ⌃Z in the other program leaves nothing pending: the app
     /// takes the terminal back once, as the closure returns, and not a second
-    /// time for the continue. `SIGTERM` and `SIGWINCH` are
+    /// time for the continue. The `fg` continues the process all the same, as
+    /// it is sent, whatever its action. Cancelling the source alone was not
+    /// enough on Linux, where libdispatch's handler stays installed and could
+    /// send the continue on to the source made again after the hand-off.
+    /// `SIGTERM` and `SIGWINCH` are
     /// watched as ever: a termination ends the app once the closure returns,
     /// and a resize repaints at the new size.
     func beginHandOff() {
@@ -421,6 +426,7 @@ final class SignalManager {
         handOffState = pause(Self.pausedForHandOff, saving: [SIGINT, SIGQUIT, SIGTSTP, SIGCONT])
         signal(SIGINT, SIG_IGN)
         signal(SIGQUIT, SIG_IGN)
+        signal(SIGCONT, SIG_IGN)
     }
 
     /// Puts back what ``beginHandOff()`` changed, as the app takes the

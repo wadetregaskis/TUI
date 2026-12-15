@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**On Linux, ⌃Z and `fg` in a program the app hands the terminal to take the terminal back once.** The `fg`'s
+continue could still reach the app after the hand-off ended, passed on late by the system's signal handling, and the
+app took the terminal back a second time. The app now ignores a continue while the terminal is handed over, as it
+already did across its own suspend.
+
 **A frame dump is named `tui-frame (…).ansi`.** The file `Terminal`'s frame dump writes was still named
 `tuikit-frame (…).ansi`, after the project TUI grew from; it is named for TUI now, and so is the Example's prefix for
 pictures pasted into it.

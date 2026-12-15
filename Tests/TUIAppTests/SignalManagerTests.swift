@@ -188,12 +188,19 @@ struct SignalManagerTests {
         await signals.install(wake: { continuation.yield() })
         var iterator = wakes.makeAsyncIterator()
 
+        let continues = disposition(SIGCONT)
         signals.beginHandOff()
+        // Ignored, not only unwatched: on Linux libdispatch's handler stays
+        // installed with the source cancelled, and could send the continue on
+        // late to the source made again after the hand-off (CI run 131, Linux
+        // 6.3 arm64). Darwin ignores it all along.
+        #expect(disposition(SIGCONT) == 1, "SIGCONT is ignored while the terminal is handed over")
         // What `fg` sends the job after a ⌃Z in the other program. A process
         // that is running just goes on.
         kill(getpid(), SIGCONT)
         signals.endHandOff()
         await signals.awaitRearmed()
+        #expect(disposition(SIGCONT) == continues, "and is back as it was")
 
         kill(getpid(), SIGWINCH)
         _ = await iterator.next()
