@@ -185,7 +185,7 @@ way the tool cannot see. Three sections:
 
 | Section | Means | Requires |
 |---|---|---|
-| `renamed` | the capability exists under another name | `tuikit`: that name. The tool checks it still exists |
+| `renamed` | the capability exists under another name | `tui`: that name. The tool checks it still exists |
 | `notImplemented` | deliberately absent | `why`: what a **character grid** cannot express |
 | `families` | glob patterns sharing one reason | `match`, `why` |
 

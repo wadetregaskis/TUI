@@ -2,7 +2,7 @@
   "comment": [
     "Why a SwiftUI symbol is absent from TUI, on purpose.",
     "",
-    "renamed        - the capability exists under a different name. 'tuikit' is that",
+    "renamed        - the capability exists under a different name. 'tui' is that",
     "                 name, and the tool checks it still exists.",
     "notImplemented - deliberately absent. 'why' must say what a CHARACTER GRID cannot",
     "                 express, not merely that the API sounds graphical.",
@@ -547,19 +547,19 @@
   ],
   "renamed": {
     "Font.Weight": {
-      "tuikit": "FontWeight",
+      "tui": "FontWeight",
       "why": "Sources/TUIFoundation/Styling/StyleAttributes.swift:24 — the enum is spelled `FontWeight` at the top level, and `Font.Weight` is a typealias to it (Sources/TUIFoundation/Styling/Font.swift), so SwiftUI's spelling and every case (`Font.Weight.bold`, `.light`, …) compile verbatim. The audit reads declarations rather than resolving typealiases, so it sees the members only under the top-level name."
     },
     "GlobalCoordinateSpace": {
-      "tuikit": "CoordinateSpace.global",
+      "tui": "CoordinateSpace.global",
       "why": "`CoordinateSpace.global`, the terminal's top-left cell: the screen, the window's bars included (the space pointer locations are reported in). SwiftUI spells the protocol form as a struct; TUI has the struct too, and the tool sees the enum case it resolves to. Exact on the frame that draws it: the scene root finds the reader once it has drawn and corrects it in the same frame (decisions A2)."
     },
     "ImageRenderer": {
-      "tuikit": "renderToBuffer(_:context:)",
+      "tui": "renderToBuffer(_:context:)",
       "why": "Rendering a view off screen into an inspectable result is public: `renderToBuffer(_:context:) -> FrameBuffer`, whose output reads as `FrameBuffer.lines`. There is no image to make: the result is cells."
     },
     "LocalCoordinateSpace": {
-      "tuikit": "CoordinateSpace.local",
+      "tui": "CoordinateSpace.local",
       "why": "Sources/TUIFoundation/Views/GeometryReader.swift:99-100 — `case local`, \"Relative to the GeometryReader itself, whose origin is (0, 0)\", consumed by `frame(in:)` at :49-58 where it is documented as \"always exact\". SwiftUI's struct is just the protocol-based spelling of the same case."
     }
   },

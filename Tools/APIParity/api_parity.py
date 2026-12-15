@@ -469,34 +469,34 @@ def declarations(directory, modules, keys):
     return found
 
 
-def deprecated_hits(deprecated, live, tuikit, tuikit_defaults):
+def deprecated_hits(deprecated, live, tui, tui_defaults):
     """The deprecated SwiftUI keys TUI spells: exactly, or by a call that
     compiles against a TUI overload with more, defaulted, parameters (the
     `source_compatible` rule). Each with the TUI key it reached, and whether
     a live SwiftUI overload shares the deprecated key."""
     compatible = source_compatible({key: entries[0]["kind"] for key, entries in deprecated.items()},
-                                   tuikit, tuikit_defaults)
+                                   tui, tui_defaults)
     hits = []
     for key in sorted(deprecated):
-        reached = key if key in tuikit else compatible.get(key)
+        reached = key if key in tui else compatible.get(key)
         if reached:
-            hits.append({"key": key, "tuikit": reached, "shared": key in live,
+            hits.append({"key": key, "tui": reached, "shared": key in live,
                          "swiftui": deprecated[key]})
     return hits
 
 
-def deprecated_report(hits, tuikit_declarations):
+def deprecated_report(hits, tui_declarations):
     print(f"SwiftUI declarations deprecated on macOS that TUI still has: {len(hits)}")
     print("A key collapses overloads: where a live SwiftUI overload shares one, compare the")
     print("declarations to see which TUI implements.")
     for hit in hits:
         ways = sorted({entry["how"] for entry in hit["swiftui"]})
         shared = "  (a live SwiftUI overload shares the key)" if hit["shared"] else ""
-        reached = "" if hit["tuikit"] == hit["key"] else f" — reached through {hit['tuikit']}"
+        reached = "" if hit["tui"] == hit["key"] else f" — reached through {hit['tui']}"
         print(f"\n  [{', '.join(ways)}] {hit['key']}{reached}{shared}")
         for entry in hit["swiftui"]:
             print(f"      SwiftUI  {entry['decl']}   ({entry['how']})")
-        for declaration, where in tuikit_declarations.get(hit["tuikit"], []):
+        for declaration, where in tui_declarations.get(hit["tui"], []):
             print(f"      TUI   {declaration}   {where}")
 
 
@@ -540,7 +540,7 @@ def signature(key):
     return base, tuple(label for label in rest.rstrip(")").split(":") if label)
 
 
-def label_deviations(swiftui, tuikit, compatible=None):
+def label_deviations(swiftui, tui, compatible=None):
     """Absent SwiftUI symbols whose name AND arity TUI has, spelled
     differently.
 
@@ -568,7 +568,7 @@ def label_deviations(swiftui, tuikit, compatible=None):
     """
     compatible = compatible or {}
     by_name = {}
-    for key in tuikit:
+    for key in tui:
         if key in swiftui:
             continue
         name, labels = signature(key)
@@ -576,7 +576,7 @@ def label_deviations(swiftui, tuikit, compatible=None):
             by_name.setdefault(name, []).append((labels, key))
     found = {}
     for key in swiftui:
-        if key in tuikit or key in compatible:
+        if key in tui or key in compatible:
             continue
         name, labels = signature(key)
         if labels is None or name not in by_name:
@@ -590,7 +590,7 @@ def label_deviations(swiftui, tuikit, compatible=None):
     return found
 
 
-def source_compatible(swiftui, tuikit, tuikit_defaults):
+def source_compatible(swiftui, tui, tui_defaults):
     """Absent SwiftUI symbols that a SwiftUI call site nonetheless compiles to.
 
     TUI is aiming at SOURCE compatibility, not identical declarations, so a
@@ -617,7 +617,7 @@ def source_compatible(swiftui, tuikit, tuikit_defaults):
     also appears in `CompileCorpus.swift`, where the compiler has the last word.
     """
     by_name = {}
-    for key in tuikit:
+    for key in tui:
         name, labels = signature(key)
         if labels is not None:
             by_name.setdefault(name, []).append((labels, key))
@@ -628,7 +628,7 @@ def source_compatible(swiftui, tuikit, tuikit_defaults):
     # out; this can only ever say "something here accepts those labels".
     satisfied = {}
     for key in sorted(swiftui):
-        if key in tuikit:
+        if key in tui:
             continue
         name, labels = signature(key)
         if labels is None or name not in by_name:
@@ -639,7 +639,7 @@ def source_compatible(swiftui, tuikit, tuikit_defaults):
             # One entry per overload sharing the key; any of them satisfying
             # the call is enough, and only the one whose arity matches its own
             # flag list can be judged at all.
-            for defaulted in tuikit_defaults.get(other, []):
+            for defaulted in tui_defaults.get(other, []):
                 if len(defaulted) != len(other_labels):
                     continue
                 if omittable(labels, other_labels, defaulted):
@@ -650,8 +650,8 @@ def source_compatible(swiftui, tuikit, tuikit_defaults):
     return satisfied
 
 
-def compare(swiftui, tuikit, parity_map, compatible=None):
-    absent = {key: kind for key, kind in swiftui.items() if key not in tuikit}
+def compare(swiftui, tui, parity_map, compatible=None):
+    absent = {key: kind for key, kind in swiftui.items() if key not in tui}
     compatible = compatible or {}
     gaps, explained = {}, {}
     for key, kind in sorted(absent.items()):
@@ -666,21 +666,21 @@ def compare(swiftui, tuikit, parity_map, compatible=None):
     return gaps, explained
 
 
-def audit_map(swiftui, tuikit, parity_map):
+def audit_map(swiftui, tui, parity_map):
     """The map, checked against reality. Three ways an entry rots."""
     stale = []
     for key, entry in sorted(parity_map["renamed"].items()):
         if key not in swiftui:
             stale.append((key, "renamed", "SwiftUI no longer has this symbol"))
-        elif entry["tuikit"] not in tuikit:
+        elif entry["tui"] not in tui:
             stale.append(
                 (key, "renamed",
-                 f"TUI no longer has the replacement `{entry['tuikit']}`"))
+                 f"TUI no longer has the replacement `{entry['tui']}`"))
     for section in ("notImplemented", "differentShape"):
         for key in sorted(parity_map[section]):
             if key not in swiftui:
                 stale.append((key, section, "SwiftUI no longer has this symbol"))
-            elif key in tuikit:
+            elif key in tui:
                 stale.append((key, section,
                               "TUI has this symbol now — delete the entry"))
     # A family pattern that matches nothing absent is either obsolete or was
@@ -689,7 +689,7 @@ def audit_map(swiftui, tuikit, parity_map):
     # a dead one indefinitely. `View.gesture` sat dead in the gesture family for
     # as long as `*Gesture` next to it kept matching, and the nine symbols it
     # was written for were reported as unexplained gaps the whole time.
-    absent = {key for key in swiftui if key not in tuikit}
+    absent = {key for key in swiftui if key not in tui}
     for rule in parity_map["families"]:
         for pattern in rule["match"]:
             if not any(fnmatch.fnmatch(key, pattern) for key in absent):
@@ -697,17 +697,17 @@ def audit_map(swiftui, tuikit, parity_map):
     return stale
 
 
-def report(swiftui, tuikit, gaps, explained, stale, deviations, baseline, compatible=None,
-           tuikit_modules=()):
+def report(swiftui, tui, gaps, explained, stale, deviations, baseline, compatible=None,
+           tui_modules=()):
     print(f"toolchain:  {toolchain_version()}")
     recorded = baseline.get("toolchain")
     if recorded and recorded != toolchain_version():
         print(f"  BASELINE RECORDED AGAINST: {recorded}")
     print(f"SwiftUI:    {len(swiftui):>5} live public symbols "
           f"({'+'.join(SWIFTUI_MODULES)})")
-    print(f"TUI:     {len(tuikit):>5} live public symbols "
-          f"({', '.join(tuikit_modules)})")
-    shared = len(set(swiftui) & set(tuikit))
+    print(f"TUI:     {len(tui):>5} live public symbols "
+          f"({', '.join(tui_modules)})")
+    shared = len(set(swiftui) & set(tui))
     print(f"shared:     {shared:>5} symbols by name")
     if compatible:
         print(f"compatible: {len(compatible):>5} spelled with extra OPTIONAL arguments "
@@ -826,43 +826,43 @@ def main():
     keep = bool(args.work_dir)
     try:
         swiftui_dir = os.path.join(work, "swiftui")
-        tuikit_dir = os.path.join(work, "tuikit")
+        tui_dir = os.path.join(work, "tui")
 
         extract(SWIFTUI_MODULES, swiftui_dir, [], sdk, args.target)
-        tuikit_modules = sorted(library_modules())
-        extract(tuikit_modules, tuikit_dir, tui_search_paths(build=not args.skip_build), sdk,
+        tui_modules = sorted(library_modules())
+        extract(tui_modules, tui_dir, tui_search_paths(build=not args.skip_build), sdk,
                 args.target)
 
         swiftui = load_symbols(swiftui_dir, SWIFTUI_MODULES)
-        tuikit, tuikit_defaults = load_symbols(
-            tuikit_dir, tuikit_modules, collect_defaults=True, follow_aliases=True)
+        tui, tui_defaults = load_symbols(
+            tui_dir, tui_modules, collect_defaults=True, follow_aliases=True)
         if args.deprecated:
-            hits = deprecated_hits(load_deprecated(swiftui_dir, SWIFTUI_MODULES), swiftui, tuikit,
-                                   tuikit_defaults)
-            deprecated_report(hits, declarations(tuikit_dir, tuikit_modules, {hit["tuikit"] for hit in hits}))
+            hits = deprecated_hits(load_deprecated(swiftui_dir, SWIFTUI_MODULES), swiftui, tui,
+                                   tui_defaults)
+            deprecated_report(hits, declarations(tui_dir, tui_modules, {hit["tui"] for hit in hits}))
             if args.json:
                 with open(args.json, "w") as handle:
                     json.dump({"toolchain": toolchain_version(), "deprecated": hits}, handle, indent=1)
             return 0
-        compatible = source_compatible(swiftui, tuikit, tuikit_defaults)
+        compatible = source_compatible(swiftui, tui, tui_defaults)
         parity_map = load_map()
 
-        stale = audit_map(swiftui, tuikit, parity_map)
+        stale = audit_map(swiftui, tui, parity_map)
         if args.stale:
             for key, section, why in stale:
                 print(f"[{section}] {key}: {why}")
             print(f"{len(stale)} stale entries")
             return 1 if (stale and args.check) else 0
 
-        gaps, explained = compare(swiftui, tuikit, parity_map, compatible)
+        gaps, explained = compare(swiftui, tui, parity_map, compatible)
         baseline = {}
         if os.path.exists(BASELINE_PATH):
             with open(BASELINE_PATH) as handle:
                 baseline = json.load(handle)
-        deviations = label_deviations(swiftui, tuikit, compatible)
+        deviations = label_deviations(swiftui, tui, compatible)
         new, fixed = report(
-            swiftui, tuikit, gaps, explained, stale, deviations, baseline,
-            compatible, tuikit_modules)
+            swiftui, tui, gaps, explained, stale, deviations, baseline,
+            compatible, tui_modules)
         new_deviations = sorted(
             set(deviations) - set(baseline.get("labelDeviations", [])))
 
@@ -870,7 +870,7 @@ def main():
             with open(args.json, "w") as handle:
                 json.dump({
                     "toolchain": toolchain_version(),
-                    "counts": {"swiftui": len(swiftui), "tuikit": len(tuikit),
+                    "counts": {"swiftui": len(swiftui), "tui": len(tui),
                                "gaps": len(gaps), "explained": len(explained)},
                     "gaps": sorted(gaps),
                     "labelDeviations": {k: v for k, v in sorted(deviations.items())},

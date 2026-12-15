@@ -29,49 +29,49 @@ class LabelDeviationTests(unittest.TestCase):
         # `toolbar(removing:)` is exact SwiftUI API. That TUI lacks
         # `toolbar(content:)` does not make the one it has a misspelling.
         swiftui = symbols("View.toolbar(content:)", "View.toolbar(removing:)")
-        tuikit = symbols("View.toolbar(removing:)")
-        self.assertEqual(api_parity.label_deviations(swiftui, tuikit), {})
+        tui = symbols("View.toolbar(removing:)")
+        self.assertEqual(api_parity.label_deviations(swiftui, tui), {})
 
     def test_a_genuine_misspelling_is_still_flagged(self):
         swiftui = symbols("View.onHover(perform:)")
-        tuikit = symbols("View.onHover(action:)")
+        tui = symbols("View.onHover(action:)")
         self.assertEqual(
-            api_parity.label_deviations(swiftui, tuikit),
+            api_parity.label_deviations(swiftui, tui),
             {"View.onHover(perform:)": ["View.onHover(action:)"]})
 
     def test_only_the_misspelt_candidates_are_kept(self):
         # Two TUI overloads with the same name and arity: one is SwiftUI's
         # own `toolbar(removing:)`, the other is TUI's own spelling.
         swiftui = symbols("View.toolbar(content:)", "View.toolbar(removing:)")
-        tuikit = symbols("View.toolbar(removing:)", "View.toolbar(items:)")
+        tui = symbols("View.toolbar(removing:)", "View.toolbar(items:)")
         self.assertEqual(
-            api_parity.label_deviations(swiftui, tuikit),
+            api_parity.label_deviations(swiftui, tui),
             {"View.toolbar(content:)": ["View.toolbar(items:)"]})
 
     def test_a_different_arity_is_not_a_misspelling(self):
         # A missing overload with more or fewer arguments is an absence, not a
         # misspelling of the overload that exists.
         swiftui = symbols("Button.init(_:image:action:)", "View.alert(_:isPresented:)")
-        tuikit = symbols("Button.init(_:action:)", "View.alert(_:isPresented:actions:message:)")
-        self.assertEqual(api_parity.label_deviations(swiftui, tuikit), {})
+        tui = symbols("Button.init(_:action:)", "View.alert(_:isPresented:actions:message:)")
+        self.assertEqual(api_parity.label_deviations(swiftui, tui), {})
 
     def test_a_call_that_compiles_is_not_a_deviation(self):
         # `border(_:width:)` binds to `border(_:style:width:)` by skipping the
         # defaulted `style:`; `border(style:width:)` sharing its arity does not
         # make the working call a misspelling.
         swiftui = symbols("View.border(_:width:)")
-        tuikit = symbols("View.border(_:style:width:)", "View.border(style:width:)")
+        tui = symbols("View.border(_:style:width:)", "View.border(style:width:)")
         compatible = {"View.border(_:width:)": "View.border(_:style:width:)"}
         self.assertEqual(
-            api_parity.label_deviations(swiftui, tuikit, compatible), {})
+            api_parity.label_deviations(swiftui, tui, compatible), {})
         self.assertEqual(
-            api_parity.label_deviations(swiftui, tuikit),
+            api_parity.label_deviations(swiftui, tui),
             {"View.border(_:width:)": ["View.border(style:width:)"]})
 
-    def test_a_symbol_tuikit_has_is_not_a_deviation(self):
+    def test_a_symbol_tui_has_is_not_a_deviation(self):
         swiftui = symbols("View.padding(_:)", "View.padding(_:_:)")
-        tuikit = symbols("View.padding(_:)", "View.padding(_:_:)")
-        self.assertEqual(api_parity.label_deviations(swiftui, tuikit), {})
+        tui = symbols("View.padding(_:)", "View.padding(_:_:)")
+        self.assertEqual(api_parity.label_deviations(swiftui, tui), {})
 
 
 class SynthesizedConformanceTests(unittest.TestCase):
@@ -130,10 +130,10 @@ class DeprecationTests(unittest.TestCase):
         deprecated = {"View.frame()": [{"kind": "func", "how": "unconditionally", "decl": "func frame()"}],
                       "View.gone(_:)": [{"kind": "func", "how": "soft", "decl": "func gone(_:)"}],
                       "View.animation(_:)": [{"kind": "func", "how": "macOS 12.0", "decl": "func animation(_:)"}]}
-        tuikit = symbols("View.frame(width:height:)", "View.animation(_:)")
+        tui = symbols("View.frame(width:height:)", "View.animation(_:)")
         defaults = {"View.frame(width:height:)": [[True, True]], "View.animation(_:)": [[False]]}
-        hits = api_parity.deprecated_hits(deprecated, symbols("View.animation(_:)"), tuikit, defaults)
-        self.assertEqual([(h["key"], h["tuikit"], h["shared"]) for h in hits],
+        hits = api_parity.deprecated_hits(deprecated, symbols("View.animation(_:)"), tui, defaults)
+        self.assertEqual([(h["key"], h["tui"], h["shared"]) for h in hits],
                          [("View.animation(_:)", "View.animation(_:)", True),
                           ("View.frame()", "View.frame(width:height:)", False)])
 
