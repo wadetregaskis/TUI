@@ -348,6 +348,42 @@ struct ImageCopyMenuTests {
         #expect(copied == !hides, "Copy Image copied: \(copied)")
     }
 
+    // As for a focused view, so for a list row: a hidden picture in a row is
+    // none of the row's, for its Shift+F10 or its list's Copy menu.
+    @Test("Shift+F10 on a list's cursor row opens no Copy Image of a hidden picture", arguments: [true, false])
+    func rowKeyboardNotForAHiddenPicture(hides: Bool) {
+        let (harness, writer) = Self.clipboardHarness()
+        let view = List {
+            HStack {
+                Text("Row")
+                if hides { Self.picture("hidden").hidden() } else { Self.picture("hidden") }
+            }
+        }
+        _ = harness.frame(view)
+        _ = harness.frame(view)
+        _ = harness.press(KeyEvent(key: .f10, shift: true))
+        // What tells is whether Return then copies, as above.
+        _ = harness.frame(view)
+        _ = harness.press(KeyEvent(key: .enter))
+        _ = harness.frame(view)
+        // The control: shown, it is the row's one picture.
+        let copied = writer.takePendingSequences().contains("\u{1B}]5522;")
+        #expect(copied == !hides, "Copy Image copied: \(copied)")
+    }
+
+    @Test("A hidden picture does not count beside a list row's one shown picture")
+    func rowKeyboardBesideAHiddenPicture() throws {
+        let (harness, writer) = Self.clipboardHarness()
+        let view = List {
+            HStack {
+                Self.picture("shown")
+                Self.picture("hidden").hidden()
+            }
+        }
+        let copied = try Self.copiedFromTheKeyboard(view, harness: harness, writer: writer)
+        #expect(copied.pixels == Self.sampleImage.pixels)
+    }
+
     @Test("A hidden picture does not count beside the focused view's one shown picture")
     func keyboardBesideAHiddenPicture() throws {
         let (harness, writer) = Self.clipboardHarness()

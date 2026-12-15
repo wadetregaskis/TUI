@@ -153,8 +153,11 @@ nonisolated private struct _HiddenView<Content: View>: View, Renderable, Layouta
         // (`EnvironmentValues.focusStopPictures`): gathered, a hidden picture
         // was opened by it, its menu not drawn, having gone with this view's
         // drawing, and beside a shown one it made two, so that none opened.
+        // Nor, for the same reasons, is it the list row's it is drawn in
+        // (`EnvironmentValues.offersRowPictures`).
         if environment.focusStopHelp != nil { environment.focusStopHelp = nil }
         if environment.focusStopPictures != nil { environment.focusStopPictures = nil }
+        if environment.offersRowPictures { environment.offersRowPictures = false }
         // Nor does it ask for frames for a picture it throws away (Opacity as
         // composition §92). Its content's requests go to a scheduler of its
         // own and its reads are counted, and both are handed on only if a

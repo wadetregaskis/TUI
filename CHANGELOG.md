@@ -52,7 +52,9 @@ hidden part of a `.focusable()` view was that view's help while it held the focu
 help key, and it stood in front of the view's own `.help`, which the help key then didn't show. As in SwiftUI, where a
 hidden view has no tooltip, it reaches nobody's help now. A hidden view's status-bar items stay, as SwiftUI keeps a
 hidden view's toolbar items. Nor is a hidden picture the focused view's any more: Shift+F10 on a `.focusable()` view
-opened the Copy Image menu of a hidden picture in it, unseen, and a shown picture beside a hidden one had none.
+opened the Copy Image menu of a hidden picture in it, unseen, and a shown picture beside a hidden one had none. Nor
+is it a list row's: the cursor row's Shift+F10 and a list's Copy menu offered a hidden picture's Copy Image in the same
+way.
 
 **A disabled view is no focus stop for a `.contextMenu` written outside it.** In `.disabled(true).contextMenu { … }`,
 and on a view that says `.disabled(true)` in its own `body`, the menu made the disabled view a Tab stop of its own, on

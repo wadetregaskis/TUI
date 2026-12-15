@@ -109,7 +109,9 @@ extension _ImageCore {
         if let pictures = context.environment.focusStopPictures {
             pictures.add { ContextMenuPresentation.openFromKeyboard(stateBox, onOpen: onOpen) }
             context.environment.volatileReadTracker?.recordRenderSideEffect()
-        } else if context.environment.listRowEditRestrictions?.currentRowIndex != nil {
+        } else if context.environment.offersRowPictures,
+            context.environment.listRowEditRestrictions?.currentRowIndex != nil
+        {
             let copy = copyImageAction(image: image, reloadFullFile: reloadFullFile, context: context)
             RowPictureReporter.report(stateBox: stateBox, onOpen: onOpen, copy: copy, context: context)
             context.environment.volatileReadTracker?.recordReplayableEffect()
