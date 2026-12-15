@@ -38,7 +38,7 @@ struct _ButtonStyleBody: View, Renderable {
     /// This body with its appearance at the ``ControlSize`` and
     /// ``ButtonBorderShape`` in force under `context` — read here, at the one
     /// place a measure and a render both pass, so the two cannot disagree.
-    private func sized(in context: RenderContext) -> Self {
+    func sized(in context: RenderContext) -> Self {
         // A plain appearance has no face to size, only, under
         // `.focusable(false)`, the cells of a focus bullet to give up.
         guard !isSized, !appearance.isPlain else { return isSized ? self : decliningFocus(in: context) }
@@ -66,13 +66,13 @@ struct _ButtonStyleBody: View, Renderable {
     /// buttons, AppKit's, do not; measured on macOS 15.8).
     /// Colouring the bordered ones too is a deliberate deviation from macOS.
     /// A destructive role's error colour stays load-bearing, and wins over both.
-    private func statedForeground(_ cascaded: StyleAttributes, in environment: EnvironmentValues) -> Color? {
+    func statedForeground(_ cascaded: StyleAttributes, in environment: EnvironmentValues) -> Color? {
         configuration.role == .destructive ? nil : cascaded.foreground ?? environment.statedForegroundStyle?.representative
     }
 
     /// The style-cascade scopes a button's label reads: `.control(.button)` and
     /// this style's variant.
-    private var cascadeScopes: Set<StyleScope> { [.all, .text, .control(.button), .buttonVariant(appearance.variant)] }
+    var cascadeScopes: Set<StyleScope> { [.all, .text, .control(.button), .buttonVariant(appearance.variant)] }
 
     private func draw(context: RenderContext) -> FrameBuffer {
         // A `@ViewBuilder` label renders via view composition, preserving its own
@@ -321,7 +321,7 @@ struct _ButtonStyleBody: View, Renderable {
     /// The breath of this button's outline face, its label `label`, drawn as
     /// stated where it is `authored` — worked out once, for the drawing and
     /// for the measure's probe of it.
-    private func outlineBreath(label: Color, authored: Bool, context: RenderContext) -> OutlineBreath {
+    func outlineBreath(label: Color, authored: Bool, context: RenderContext) -> OutlineBreath {
         // A glass button's lines are its glass's rim; disabled, they fade as
         // every button's do.
         let rim =
@@ -347,7 +347,7 @@ struct _ButtonStyleBody: View, Renderable {
     /// The breath of this button's solid face drawn whole, and its label's ink:
     /// focused, a label colour the framework chose is floored against the
     /// accent it then sits on, and an `authored` one is left as it is.
-    private func wholeBreath(
+    func wholeBreath(
         face: Color, label: Color, authored: Bool, context: RenderContext
     ) -> (breath: FaceBreath, ink: Color) {
         let focused = configuration.isFocused && configuration.isEnabled
@@ -365,7 +365,7 @@ struct _ButtonStyleBody: View, Renderable {
     /// and the label keeps its colour wherever the face can be measured
     /// (``Palette/hoveredLabel(_:)``); an outline face has none, so its label
     /// lifts as a plain button's does (``Palette/hoveredForeground(_:)``).
-    private func hoverLift(_ ink: Color, palette: any Palette) -> Color {
+    func hoverLift(_ ink: Color, palette: any Palette) -> Color {
         appearance.edges.isOutline ? palette.hoveredForeground(ink) : palette.hoveredLabel(ink)
     }
 
@@ -500,396 +500,6 @@ struct _ButtonStyleBody: View, Renderable {
         return buffer
     }
 
-    /// What a `@ViewBuilder` label is drawn in: the palette and the surface
-    /// under the button, and the two colours the style resolves for it.
-    struct ViewLabelInk {
-        let palette: any Palette
-        /// What the ink lands on, which is not the page wherever a container
-        /// painted one.
-        let surface: Color
-        /// The label's colour.
-        let label: Color
-        /// The standard variant's face. The plain variant draws none.
-        let face: Color
-        /// Whether ``label`` is the app's own colour (a cascade's), drawn as
-        /// stated rather than breathed.
-        let authored: Bool
-    }
-
-    /// The colours a `@ViewBuilder` label is drawn in under `context`, by the
-    /// string path's rules.
-    func viewLabelInk(context: RenderContext) -> ViewLabelInk {
-        let palette = context.environment.palette
-        // …as in the string path: what the ink lands on, not the page.
-        let surface = context.environment.enclosingSurface
-        let isDisabled = !configuration.isEnabled
-        // Both, for the reason given in the string path above.
-        let isHovered = configuration.isHovered
-
-        let cascadeForeground = statedForeground(
-            context.environment.styleCascade.resolve(for: cascadeScopes), in: context.environment)
-
-        // Computed up front so the standard path can floor its default label
-        // colour against the face it sits on; the plain path ignores it.
-        let prominent = prominentFill(base: styleForeground, palette: palette, surface: surface)
-        let buttonBg = face(prominent: prominent, palette: palette, surface: surface)
-
-        // Same rules as the string path: cascade wins untouched; framework
-        // colours are floored against the face (see makeStandardBody).
-        let labelFg: Color
-        if isDisabled {
-            // See makeStandardBody. Floored only for the STANDARD variant: a
-            // plain button has no face, so its label sits on the page
-            // background and flooring it against `buttonBg` — a fill that is
-            // never drawn — would brighten it against nothing.
-            let faded = palette.foregroundTertiary
-                .opacity(ViewConstants.disabledForeground, over: palette.background)
-            labelFg = appearance.isPlain
-                ? faded
-                : faded.ensuringRenderedContrast(
-                    atLeast: ViewConstants.disabledLabelContrastFloor, against: buttonBg)
-        } else if appearance.isPlain {
-            // Ahead of the cascade branch, not after it: a plain button's only
-            // affordance IS the colour of its label — no caps, no fill, it
-            // draws straight onto the page — so the pointer has to be able to
-            // lift whatever colour is in force, the app's included. The lift
-            // keeps the hue, so the label still reads as itself.
-            let resting =
-                cascadeForeground?.resolve(with: palette)
-                ?? styleForeground?.resolve(with: palette) ?? palette.foregroundSecondary
-            labelFg = isHovered ? palette.hoveredForeground(resting) : resting
-        } else if let cascadeForeground {
-            // On a face that cannot be measured the hover has no fill to show, so the
-            // label lifts instead, the app's colour too: it is then the only thing that
-            // can answer the pointer, as on a plain button (Opacity as composition §82).
-            let ink = cascadeForeground.resolve(with: palette)
-            labelFg = isHovered ? hoverLift(ink, palette: palette) : ink
-        } else if let prominent, !appearance.edges.isOutline {
-            labelFg = prominent.label
-        } else {
-            let ink = (styleForeground?.resolve(with: palette) ?? palette.foregroundSecondary)
-                .ensuringRenderedContrast(atLeast: ViewConstants.labelContrastFloor, against: buttonBg)
-            labelFg = isHovered ? hoverLift(ink, palette: palette) : ink
-        }
-        return ViewLabelInk(
-            palette: palette, surface: surface, label: labelFg, face: buttonBg, authored: cascadeForeground != nil)
-    }
-
-    /// Renders a `@ViewBuilder` button label (``ButtonStyleConfiguration/labelView``)
-    /// by composing TUI views, so the label's own styling and structure are
-    /// preserved. A plain `Text` label still picks up the style's tint because it
-    /// is rendered under a `.foregroundStyle(_:)` the explicit colours override.
-    /// The procedural string path above is left untouched for string labels.
-    private func renderViewLabel(_ labelView: AnyView, context: RenderContext) -> FrameBuffer {
-        let ink = viewLabelInk(context: context)
-        let (palette, surface, labelFg) = (ink.palette, ink.surface, ink.label)
-        let isDisabled = !configuration.isEnabled
-        let isFocused = configuration.isFocused
-
-        // Plain: focus-indicator prefix + the label, no caps or background.
-        if appearance.isPlain {
-            let indicating = isFocused && !isDisabled
-            let cycle = context.environment.selectionEmphasis.cycle(indicating)
-
-            // The label breathes, and reserves nothing in front of itself —
-            // see ``_ButtonAppearance/indicatesFocusInLabel``. Rendered once
-            // per frame of the cycle rather than recoloured after the fact,
-            // because the label is a VIEW: its cells can carry an underline (a
-            // link's does), a symbol, or bold, and a string-level recolour
-            // would have to reproduce all of it. That is `frames.count`
-            // renders of a short label, for the one control that holds the
-            // focus, on the passes where it re-renders.
-            if appearance.indicatesFocusInLabel {
-                let ends = BorderRenderer.breathEnds(from: labelFg, on: surface)
-                return BreathingLabel.draw(
-                    ends: ends,
-                    cycle: cycle, indicating: indicating, isMeasuring: context.isMeasuring
-                ) { colour in
-                    // A picture in the label keeps the bright end while the
-                    // glyphs breathe. See ``PictureInkHold``.
-                    TUIView.renderToBuffer(
-                        labelView.breathingForegroundStyle(colour, holdingPicturesAt: ends.bright),
-                        context: plainLabelContext(labelView, context: context))
-                }
-            }
-
-            // One ramp for the cycle, not one per frame: `focusIndicatorPrefix`
-            // used to resolve its own colour from a `SelectionEmphasis`, so
-            // drawing sixteen frames rebuilt the identical ramp sixteen times.
-            let ends = BorderRenderer.focusIndicatorEnds(palette: palette, on: surface)
-            let prefixes = cycle.colors(dim: ends.dim, bright: ends.bright).map {
-                BorderRenderer.focusIndicatorPrefix(isFocused: indicating, color: $0)
-            }
-            let body = TUIView.renderToBuffer(
-                labelView.foregroundStyle(labelFg),
-                context: plainLabelContext(labelView, context: context))
-            // The marker on the label's first row only, as a `List` marks a
-            // multi-line row: repeated down a tall label — a picture, say —
-            // it drew a column of dots. The rows below keep its width blank,
-            // so the label stays square.
-            let blank = BorderRenderer.focusIndicatorPrefix(isFocused: false, color: ends.dim)
-            var buffer = FrameBuffer(
-                lines: body.lines.enumerated().map { row, line in
-                    (row == 0 ? prefixes[cycle.step % prefixes.count] : blank) + line
-                })
-            guard !context.isMeasuring else { return buffer }
-            // The label's own runs ride the prefix's width to the right.
-            buffer.animatedCells = body.shiftedAnimatedCells(
-                byX: BorderRenderer.focusIndicatorWidth, y: 0)
-            buffer.opacityRegions = body.shiftedOpacityRegions(
-                byX: BorderRenderer.focusIndicatorWidth, y: 0)
-            // All FOUR payloads, not the two that were remembered: a label that
-            // presents a sheet or holds a control has overlays and hit regions
-            // of its own, and they ride the prefix's width exactly as the runs
-            // and regions above do.
-            buffer.overlays = body.shiftedOverlays(byX: BorderRenderer.focusIndicatorWidth, y: 0)
-            buffer.hitTestRegions = body.shiftedHitTestRegions(
-                byX: BorderRenderer.focusIndicatorWidth, y: 0)
-            // The ends asked too, as for a string label: one colour is a still prefix.
-            if cycle.isAnimating(dim: ends.dim, bright: ends.bright), !body.lines.isEmpty {
-                buffer.animatedCells.append(
-                    AnimatedCellRun(
-                        offsetX: 0, offsetY: 0,
-                        width: BorderRenderer.focusIndicatorWidth, frames: prefixes,
-                        frameTicks: cycle.frameTicks, clock: cycle.clock))
-            }
-            return buffer
-        }
-
-        // A rounded rectangle: lines and the label, no field.
-        if appearance.edges.isOutline {
-            return outlineViewFace(labelView, ink: ink, context: context)
-        }
-
-        // A face with no caps (`.mini`): the label breathes, as a link's does.
-        if appearance.edges.caps == nil {
-            return caplessViewLabel(labelView, ink: ink, context: context)
-        }
-
-        // A face whose ends are its own cells, drawn whole and breathing whole.
-        if appearance.edges.capsAreFace {
-            return wholeViewFace(labelView, ink: ink, context: context)
-        }
-
-        // Standard: half-block caps around the background-tinted, padded label.
-        let row = standardRow(labelView, ink: ink, context: context)
-        return drawStandardRow(row.view, caps: row.caps, context: context)
-    }
-
-    /// A solid face drawn whole round a `@ViewBuilder` label: ``wholeRow(_:label:face:fills:)``,
-    /// in one colour throughout, with the shape's rows above and below where
-    /// it is three rows tall, breathing whole while the button holds the
-    /// focus — the label drawn once per colour of the breath, as a plain
-    /// button's breathing label is (``BreathingLabel``).
-    private func wholeViewFace(_ labelView: AnyView, ink: ViewLabelInk, context: RenderContext) -> FrameBuffer {
-        let ring = appearance.edges.ring
-        let (breath, label) = wholeBreath(face: ink.face, label: ink.label, authored: ink.authored, context: context)
-        return Self.breathingFace(breath, context: context) { colour in
-            let middle = TUIView.renderToBuffer(
-                wholeRow(labelView, label: label, face: colour, fills: context.environment.buttonSizing.fills),
-                context: context)
-            guard case .solid(let shape, let raster)? = ring else { return middle }
-            return Self.solidFace(around: middle, shape: shape, raster: raster, face: colour)
-        }
-    }
-
-    /// An outline face round a `@ViewBuilder` label: ``outlineRow(_:lines:label:resting:fills:)``
-    /// with any box round it, the lines and the label breathing together while
-    /// the button holds the focus — the label drawn once per step of the
-    /// breath, as a plain button's breathing label is (``BreathingLabel``).
-    private func outlineViewFace(_ labelView: AnyView, ink: ViewLabelInk, context: RenderContext) -> FrameBuffer {
-        let fills = context.environment.buttonSizing.fills
-        let resting = ink.label
-        let breath = outlineBreath(label: resting, authored: ink.authored, context: context)
-        return Self.breathingOutline(breath, context: context) { line, label in
-            let middle = TUIView.renderToBuffer(
-                outlineRow(labelView, lines: line, label: label, resting: resting, fills: fills),
-                context: context)
-            return Self.outline(around: middle, edges: appearance.edges, lines: line)
-        }
-    }
-
-    /// An outline face's label row for a `@ViewBuilder` label: the label,
-    /// padded, between its caps drawn in `lines` — no field. A picture in the
-    /// label keeps its `resting` ink while the glyphs breathe (``PictureInkHold``).
-    private func outlineRow(
-        _ labelView: AnyView, lines: Color, label: Color, resting: Color, fills: Bool
-    ) -> some View {
-        HStack(spacing: 0) {
-            if let caps = appearance.edges.caps {
-                Text(String(caps.open)).foregroundStyle(lines)
-            }
-            centred(underlined(labelView, lines: lines), fills: fills)
-                .breathingForegroundStyle(label, holdingPicturesAt: resting)
-                .padding(.horizontal, appearance.horizontalPadding)
-            if let caps = appearance.edges.caps {
-                Text(String(caps.close)).foregroundStyle(lines)
-            }
-        }
-    }
-
-    /// `labelView` over a line in `lines` where the face underlines its label
-    /// (``ButtonBorderShape/underline``), and as it is where it does not.
-    private func underlined(_ labelView: AnyView, lines: Color) -> AnyView {
-        appearance.edges.underlinesLabel ? AnyView(labelView.underline(color: lines)) : labelView
-    }
-
-    /// A whole solid face's label row for a `@ViewBuilder` label: the label,
-    /// padded, on the face, between two cells of the face.
-    private func wholeRow(_ labelView: AnyView, label: Color, face: Color, fills: Bool) -> some View {
-        let caps = appearance.edges.caps ?? (" ", " ")
-        return HStack(spacing: 0) {
-            wholeRowCap(caps.open, face: face)
-            centred(labelView, fills: fills)
-                .foregroundStyle(label)
-                .padding(.horizontal, appearance.horizontalPadding)
-                .background(face)
-            wholeRowCap(caps.close, face: face)
-        }
-    }
-
-    /// A whole face's cap for a `@ViewBuilder` label, as
-    /// ``wholeFaceCap(_:_:)`` draws one for a string.
-    @ViewBuilder
-    private func wholeRowCap(_ glyph: Character, face: Color) -> some View {
-        if glyph == " " {
-            Text(" ").background(face)
-        } else {
-            Text(String(glyph)).foregroundStyle(face)
-        }
-    }
-
-    /// A `.mini` face around a `@ViewBuilder` label: the label padded on the
-    /// face, breathing while the button holds the focus. See
-    /// ``capless(_:label:face:bold:context:focused:)``.
-    private func caplessViewLabel(_ labelView: AnyView, ink: ViewLabelInk, context: RenderContext) -> FrameBuffer {
-        let focused = configuration.isFocused && configuration.isEnabled
-        let ends = BorderRenderer.breathEnds(from: ink.label, on: ink.face)
-        return BreathingLabel.draw(
-            ends: ends, cycle: context.environment.selectionEmphasis.cycle(focused),
-            indicating: focused, isMeasuring: context.isMeasuring
-        ) { colour in
-            TUIView.renderToBuffer(
-                HStack(spacing: 0) {
-                    centred(labelView, fills: context.environment.buttonSizing.fills)
-                        .breathingForegroundStyle(colour, holdingPicturesAt: ends.bright)
-                        .padding(.horizontal, appearance.horizontalPadding)
-                        .background(ink.face)
-                },
-                context: context)
-        }
-    }
-
-    /// The standard variant's row for a `@ViewBuilder` label in `ink`, and the
-    /// cycle its caps breathe on: full accent at the bright end, and the
-    /// tertiary tier at rest on a face the terminal decides — see
-    /// ``ButtonCapCycle``.
-    private func standardRow(
-        _ labelView: AnyView, ink: ViewLabelInk, context: RenderContext
-    ) -> (view: some View, caps: ButtonCapCycle) {
-        let caps = ButtonCapCycle(
-            isFocused: configuration.isFocused && configuration.isEnabled,
-            // A prominent face breathes deeper, not to the accent it is filled with.
-            background: ink.face, palette: ink.palette, context: context, peak: prominentFill(context: context)?.peak)
-        let row = standardRow(
-            labelView, caps: caps.colorNow, label: ink.label, face: ink.face,
-            fills: context.environment.buttonSizing.fills)
-        return (row, caps)
-    }
-
-    /// Draws the standard variant's row, and hands its caps' breath to the run
-    /// loop when there is one.
-    private func drawStandardRow<Row: View>(
-        _ row: Row, caps: ButtonCapCycle, context: RenderContext
-    ) -> FrameBuffer {
-        var buffer = TUIView.renderToBuffer(row, context: context)
-        if !context.isMeasuring, caps.isAnimating { handCapsOver(&buffer, caps: caps, context: context) }
-        return buffer
-    }
-
-    /// Hands a drawn row's caps' breath to the run loop: as runs on a one-row
-    /// face, and otherwise by saying the frame consulted the clock.
-    private func handCapsOver(_ buffer: inout FrameBuffer, caps: ButtonCapCycle, context: RenderContext) {
-
-        // A run has to name the row it sits on, and these caps are single-line
-        // `Text`s that the HStack centres against whatever height the label
-        // turns out to be — so only a one-row button can hand them over. A
-        // taller label (rare, and never from the string path) keeps the old
-        // cost: say the frame consulted the clock, and the loop goes on
-        // rendering every tick exactly as it does today.
-        if buffer.lines.count == 1, let capGlyphs = appearance.edges.caps {
-            buffer.animatedCells += caps.runs(width: buffer.lines[0].strippedLength, caps: capGlyphs, row: 0)
-        } else {
-            context.environment.volatileReadTracker?.recordVolatileRead()
-        }
-    }
-
-    // The @State collision below is 778699f5's collision class, missed here.
-    /// Where a plain variant draws a `@ViewBuilder` label, and at what width.
-    ///
-    /// Under a child identity: the plain path renders the caller's label
-    /// directly (the standard path's HStack pushes one implicitly), and at the
-    /// core's identity a composite label's @State landed on the
-    /// focusID/isHovered slots.
-    ///
-    /// Offered what the chrome leaves (``chromeWidth(for:)``), as the string
-    /// path's `fitLabel` offers its text. Offered the whole width, a label as
-    /// wide as that — one that fills it, or a long `Text` truncated to it —
-    /// was drawn with the focus prefix in front and lost its last two cells to
-    /// the parent's clip: `Text`, `Spacer`, `Text` lost the end of its second
-    /// text, and a truncated one its ellipsis.
-    func plainLabelContext(_ labelView: AnyView, context: RenderContext) -> RenderContext {
-        var labelContext = context.withChildIdentity(erasedType: type(of: labelView), index: 0)
-        labelContext.availableWidth = max(0, context.availableWidth - Self.chromeWidth(for: appearance))
-        return labelContext
-    }
-
-    /// The standard variant's row for a `@ViewBuilder` label: the label,
-    /// padded on the button's face, between the two half-block caps.
-    ///
-    /// When buttons are flexible (``ButtonSizing/flexible``) the label is
-    /// centred between spacers, which the face is painted under too, so the
-    /// face widens to what the row is offered.
-    private func standardRow(
-        _ labelView: AnyView, caps: Color, label: Color, face: Color, fills: Bool
-    ) -> some View {
-        // Only a face with caps is drawn here (``renderViewLabel(_:context:)``).
-        let glyphs = appearance.edges.caps ?? (TerminalSymbols.openCap, TerminalSymbols.closeCap)
-        return HStack(spacing: 0) {
-            Text(String(glyphs.open)).foregroundStyle(caps)
-            centred(labelView, fills: fills)
-                .foregroundStyle(label)
-                .padding(.horizontal, appearance.horizontalPadding)
-                .background(face)
-            Text(String(glyphs.close)).foregroundStyle(caps)
-        }
-    }
-
-    /// The label between spacers when the button fills its offer, and the
-    /// label alone — no stack to lay out — when it fits it, which is nearly
-    /// every button.
-    @ViewBuilder
-    private func centred(_ labelView: AnyView, fills: Bool) -> some View {
-        if fills {
-            HStack(spacing: 0) {
-                Spacer(minLength: 0)
-                labelView
-                Spacer(minLength: 0)
-            }
-        } else {
-            labelView
-        }
-    }
-
-    /// Truncates a button label so it fits in `availableWidth` after
-    /// reserving `chrome` cells for the button's chrome (caps + padding).
-    ///
-    /// Labels that already fit are returned unchanged. Labels longer than
-    /// the available space are truncated to one less than their budget and
-    /// suffixed with `…` so the user can see the truncation. If the cell
-    /// is so narrow that even the chrome doesn't fit, the label is
-    /// dropped entirely — the parent's clamping safety net will then clip
-    /// the chrome itself.
     /// The cells this style's chrome occupies around the label.
     ///
     /// The ONE place the arithmetic lives. Both string branches of
@@ -920,7 +530,16 @@ struct _ButtonStyleBody: View, Renderable {
             + String.spaces(spare - spare / 2)
     }
 
-    fileprivate static func fitLabel(_ label: String, into availableWidth: Int, chrome: Int) -> String {
+    /// Truncates a button label so it fits in `availableWidth` after
+    /// reserving `chrome` cells for the button's chrome (caps + padding).
+    ///
+    /// Labels that already fit are returned unchanged. Labels longer than
+    /// the available space are truncated to one less than their budget and
+    /// suffixed with `…` so the user can see the truncation. If the cell
+    /// is so narrow that even the chrome doesn't fit, the label is
+    /// dropped entirely — the parent's clamping safety net will then clip
+    /// the chrome itself.
+    static func fitLabel(_ label: String, into availableWidth: Int, chrome: Int) -> String {
         let labelBudget = availableWidth - chrome
         guard labelBudget > 0 else { return "" }
         let labelWidth = label.strippedLength
@@ -928,194 +547,5 @@ struct _ButtonStyleBody: View, Renderable {
         // truncatedToWidth places the ellipsis itself; with a tiny budget it
         // returns just `…` which still keeps the chrome aligned.
         return label.truncatedToWidth(labelBudget)
-    }
-}
-
-extension _ButtonStyleBody: Layoutable {
-    /// The size ``renderToBuffer(context:)`` produces, without producing it.
-    ///
-    /// Both string branches draw exactly `chromeWidth + the fitted label`, on
-    /// one line, and both numbers come from the same two helpers the render
-    /// uses — so this is the render's own arithmetic, asked without the cells.
-    /// `ButtonMeasureParityTests` renders the matrix and compares, because
-    /// "same arithmetic" is a claim about code that has to be checked against
-    /// what it actually draws.
-    ///
-    /// A `@ViewBuilder` label is deliberately left to render: measuring it would
-    /// go through `AnyView`, where a flexible child measures to the whole
-    /// available width rather than to what it draws. The SIZE is left to it,
-    /// that is (``viewLabelSize(_:proposal:context:)``); the flexibility is the
-    /// label's (``drawnViewFills(_:width:proposal:context:)``), as `_ToggleCore`
-    /// and `_CollapsingLabel` take theirs. A label that fills
-    /// — a `Spacer` between two texts, which is every navigation row — makes
-    /// the button fill too, and reported rigid at the width it happened to be
-    /// offered, it could not be told from a button that wide: a windowed stack
-    /// of navigation links kept that width and answered a wider ask with it,
-    /// and an `HStack` gave such a button its whole offer and its sibling
-    /// none. Asked only of a button that drew its whole offer — one narrower
-    /// than that is not filling it, keeps the answer it always had, and pays
-    /// for no second measure.
-    ///
-    /// The labels left to their measure are the standard variant's `Text`
-    /// whose row answers rigid and natural (``ViewSize/isNaturalSize``) inside
-    /// its offer, and its row of any label that fills its offer: none of that
-    /// flexibility is in the one, the other is the flexibility the drawing
-    /// would ask the same measure about, and the drawing could only find the
-    /// same size.
-    func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        sized(in: context).measure(proposal: proposal, context: context)
-    }
-
-    /// ``sizeThatFits(proposal:context:)`` once the appearance is sized.
-    private func measure(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        if let labelView = configuration.labelView {
-            return viewLabelSize(labelView, proposal: proposal, context: context)
-        }
-        let chrome = Self.chromeWidth(for: appearance)
-        let label = Self.fitLabel(
-            configuration.title, into: context.availableWidth, chrome: chrome)
-        let natural = chrome + label.strippedLength
-        let rows = appearance.isPlain ? 1 : appearance.edges.rows
-        // Both answers are the size the button chose (``ViewSize/isNaturalSize``):
-        // its rows are its face's, and nothing here reads the vertical budget.
-        guard !appearance.isPlain, context.environment.buttonSizing.fills else {
-            return ViewSize.fixed(natural, rows).declaringNaturalSize()
-        }
-        // A flexible button with a face fills what it is offered, and says so.
-        return ViewSize(width: max(natural, context.availableWidth), height: rows, isWidthFlexible: true)
-            .declaringNaturalSize()
-    }
-
-    /// A `@ViewBuilder` label's button: drawn under the context
-    /// `measureFixedByRendering` draws in (``fixedMeasureContext(proposal:context:)``)
-    /// for its size, and, when it drew its whole offer, asked whether it fills
-    /// of the view it drew the label in.
-    ///
-    /// The standard variant is drawn here rather than through
-    /// `measureFixedByRendering` — the same row, resolved from the same ink,
-    /// drawn by the same function its render uses — so that the row it drew
-    /// is the row it asks. Every child of that row is then a view the drawing
-    /// has just laid out, byte for byte, and the pass's memo serves the probe
-    /// all of them: the probe measures the row and nothing in it. It used to
-    /// ask a copy of the row in placeholder colours, whose caps and label
-    /// wrappers the memo had never seen, and measured them all again.
-    ///
-    /// Unless the row's own measure, asked first, is an answer the drawing
-    /// must agree with: a `Text` label's, rigid, natural and inside the offer,
-    /// or any label's that fills the offer. Then the row is not drawn here at
-    /// all, and a stack's second measure of the button, under the height it
-    /// deals it, is served (H-99b). Such a row redrawn every frame was drawn
-    /// three times a frame, twice to be measured. A rigid label other than a
-    /// `Text` is measured and then drawn, the drawing taking the row's layout
-    /// from that measure (`HStackRowComposition`).
-    private func viewLabelSize(
-        _ labelView: AnyView, proposal: ProposedViewSize, context: RenderContext
-    ) -> ViewSize {
-        let measureContext = fixedMeasureContext(proposal: proposal, context: context)
-        let width = measureContext.availableWidth
-        if appearance.edges.isOutline {
-            let ink = viewLabelInk(context: measureContext)
-            // Clamped as `renderToBuffer` clamps a `Renderable`'s buffer.
-            let drawn = outlineViewFace(labelView, ink: ink, context: measureContext)
-                .clamped(toWidth: width, height: measureContext.availableHeight)
-            guard drawn.width >= width else { return ViewSize.fixed(drawn.width, drawn.height) }
-            // The row the drawing drew, in the colours it drew it in, so the
-            // pass's memo serves the probe everything in it.
-            let now = outlineBreath(label: ink.label, authored: ink.authored, context: measureContext).now
-            let row = outlineRow(
-                labelView, lines: now.lines, label: now.label, resting: ink.label,
-                fills: measureContext.environment.buttonSizing.fills)
-            return ViewSize(
-                width: drawn.width, height: drawn.height,
-                isWidthFlexible: drawnViewFills(row, width: width, proposal: proposal, context: measureContext))
-        }
-        if appearance.isPlain || appearance.edges.caps == nil {
-            let size = measureFixedByRendering(self, proposal: proposal, context: context)
-            guard size.width >= width else { return size }
-            // A `.mini` face draws its label in the whole of its offer.
-            let fills =
-                appearance.isPlain
-                ? plainLabelFills(labelView, proposal: proposal, context: measureContext)
-                : drawnViewFills(labelView, width: width, proposal: proposal, context: measureContext)
-            return ViewSize(width: size.width, height: size.height, isWidthFlexible: fills)
-        }
-        let ink = viewLabelInk(context: measureContext)
-        if appearance.edges.capsAreFace {
-            // Clamped as `renderToBuffer` clamps a `Renderable`'s buffer.
-            let drawn = wholeViewFace(labelView, ink: ink, context: measureContext)
-                .clamped(toWidth: width, height: measureContext.availableHeight)
-            guard drawn.width >= width else { return ViewSize.fixed(drawn.width, drawn.height) }
-            // The row the drawing drew, in the colours it drew it in, so the
-            // pass's memo serves the probe everything in it.
-            let (breath, label) = wholeBreath(
-                face: ink.face, label: ink.label, authored: ink.authored, context: measureContext)
-            let row = wholeRow(
-                labelView, label: label, face: breath.now, fills: measureContext.environment.buttonSizing.fills)
-            return ViewSize(
-                width: drawn.width, height: drawn.height,
-                isWidthFlexible: drawnViewFills(row, width: width, proposal: proposal, context: measureContext))
-        }
-        let row = standardRow(labelView, ink: ink, context: measureContext)
-        // What a label of this type's row did when last sized (``TypeVerdicts``):
-        // one that filled, or was never sized, is measured first, and one that
-        // did not fill is only drawn. A `Text`'s row is always measured first.
-        let labelType = labelView.erasedViewType, isText = labelType == Text.self
-        let verdicts = isText ? nil : context.renderCache?.bodyKeep.labelRowFills
-        // The row measured, not drawn, where its answer is one a drawing must
-        // agree with — a measure and a render agree to the cell, so it is the
-        // size the drawing below would find. A rigid label measured and then
-        // drawn cost `case:timeline-beside` (a fixed frame round a canvas) 5%
-        // a frame, 6.5% when it was every label: hence the verdicts.
-        if verdicts?.verdict(for: labelType) != false {
-            let measured = measureChild(
-                row.view, proposal: ProposedViewSize(width: width, height: proposal.height), context: measureContext)
-            let fits = !measured.isHeightFlexible && measured.height <= measureContext.availableHeight
-            // A `Text` label's row that fits: a size no budget shaped
-            // (``ViewSize/isNaturalSize``), rigid, inside the offer.
-            if isText, fits, measured.isNaturalSize, !measured.isWidthFlexible, measured.width <= width {
-                return ViewSize.fixed(measured.width, measured.height).declaringNaturalSize()
-            }
-            // A row that fills its offer, whatever its label: the drawing
-            // below would draw it the whole width and then ask this same
-            // measure whether it fills (``drawnViewFills(_:width:proposal:context:)``),
-            // which it does. A navigation row (`Text`, `Spacer`, `Text`) in a
-            // link was drawn here to be measured and drawn again to be shown:
-            // 16.7% of `session/notes` (REBUILD-ONCE).
-            let fills = fits && measured.isWidthFlexible && measured.width >= width
-            verdicts?.note(fills, for: labelType)
-            if fills { return ViewSize(width: width, height: measured.height, isWidthFlexible: true) }
-        }
-        // Clamped as `renderToBuffer` clamps a `Renderable`'s buffer.
-        let drawn = drawStandardRow(row.view, caps: row.caps, context: measureContext)
-            .clamped(toWidth: width, height: measureContext.availableHeight)
-        guard drawn.width >= width else { return ViewSize.fixed(drawn.width, drawn.height) }
-        // A label drawn because its type's row did not fill last time, and
-        // fills now, is measured first next time.
-        let fills = drawnViewFills(row.view, width: width, proposal: proposal, context: measureContext)
-        verdicts?.note(fills, for: labelType)
-        return ViewSize(width: drawn.width, height: drawn.height, isWidthFlexible: fills)
-    }
-
-    /// Whether `drawn` — the view the style drew a `@ViewBuilder` label in,
-    /// under `context`, at `width` — grows with its offer.
-    ///
-    /// Asked of the view the label is drawn in, at the identity it is drawn
-    /// at, so a label whose filling depends on its own `@State` is asked with
-    /// the state it is drawn with: the standard variant draws its label inside
-    /// an `HStack` (``standardRow(_:ink:context:)``), which gives it a child
-    /// identity of its own, and a label probed at any other identity bound its
-    /// `@State` afresh and was reported rigid while it was drawn filling. At
-    /// the width it was drawn at, stated: a nil width under the ideal-width
-    /// mark would ask a different question.
-    ///
-    /// A probe, and measured as one (`measureChildRememberingOnlyItself`): the
-    /// pass's measure memo keeps its answer and nothing it finds on the way,
-    /// and serves it what the drawing just measured.
-    func drawnViewFills(
-        _ drawn: some View, width: Int, proposal: ProposedViewSize, context: RenderContext
-    ) -> Bool {
-        measureChildRememberingOnlyItself(
-            drawn, proposal: ProposedViewSize(width: width, height: proposal.height), context: context
-        ).isWidthFlexible
     }
 }
