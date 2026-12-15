@@ -388,6 +388,17 @@ its rule; shrinking, it draws past its frame as overflow, and what lay inside
 its old outline is cut at the rule. A box at rest asks one dictionary lookup a
 frame. Backgrounds and overlays (the brief's phase 2) are not built.
 
+A sheet's own box was left out at first, a presentation sizing itself by rules
+of its own. **Owner's answer, 2026-12-15 (Q1215-GLIDE-SHEET): glide sheets
+too.** A modal sheet's detent height glides instead of its box's drawing: the
+height is a size glide keyed below the presenter's identity
+(`ModalPresentationModifier+DetentGlide.swift`), and the sheet is laid out at
+each height on the way, against the bottom edge it rests on, so its content,
+grabber and dimming are what they are at rest on every frame. Only while it
+moves; a grabber's step is not animated and still jumps. A live sheet's dock
+does not glide: its page is laid out short by the dock's rows in a pass of its
+own, which would have to glide with it.
+
 ### B-FB16-1. Glides live in the eager stacks, `ZStack` and `Layout`
 
 *`_VStackCore`, `_HStackCore` (`.clip`), `_ZStackCore`, `_LayoutCore`*

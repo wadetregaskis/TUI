@@ -71,6 +71,9 @@ enum LiveSheet {
         let gate: DismissalGate
         let escape: (_ isRepeat: Bool) -> Void
         let dismissIsDisabled: Bool
+        /// The height a modal sheet's detent glides through on this frame
+        /// (`glidingDetentHeight`), or `nil` where it is drawn at its detent's.
+        var glidingHeight: Int?
     }
 }
 

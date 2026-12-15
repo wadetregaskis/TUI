@@ -19,6 +19,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 beside it moving together: a `.border()`, a `GroupBox`, a grouped form's section. What leaves it is cut at its border
 rather than drawn past it. Under reduce motion, or with no animation, it still takes its new size at once.
 
+**A sheet moved to another detent under an animation rises or sinks to it a row at a time**, its content laid out
+at each height on the way. A sheet docked beside a live page still moves at once.
+
 **A `TextEditor`'s find bar leaves a blank row between itself and the text**, so its last field no longer runs into
 the text's background.
 

@@ -2209,7 +2209,12 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   was — is cut at the rule, and what it carried past its old outline is
   drawn as before (`SizeGlide`, `ContainerViewCore+Glide.swift`,
   `BorderGlideTests`; owner, A-FB16-1 option 2, 2026-12-14). Its layout is
-  the new size from the frame of the change. Any other view's own size — a
+  the new size from the frame of the change. A modal sheet whose detent
+  changes under an animation glides to its new height a row at a time
+  against the bottom edge, its content laid out at each height on the way
+  (`ModalPresentationModifier+DetentGlide.swift`, `SheetDetentGlideTests`;
+  owner, Q1215-GLIDE-SHEET, 2026-12-15); a live sheet's dock, and a sheet's
+  size the reader or a presentation sizing changes, still jump. Any other view's own size — a
   background, a frame — changes at once. A child that comes to draw nothing — a stack whose only
   content has left — stands where it was while the change plays, and one
   that comes to draw something is placed directly, so the view leaving or

@@ -277,7 +277,8 @@ nonisolated package struct ModalPresentationModifier<Content: View, Modal: View>
         modalContext.environment.isInModalPresentation = true
         let presented = LiveSheet.Presented(
             sectionID: sectionID, modalContext: modalContext, detents: detents, isGrabbed: isGrabbed,
-            gate: gate, escape: escape, dismissIsDisabled: dismissIsDisabled)
+            gate: gate, escape: escape, dismissIsDisabled: dismissIsDisabled,
+            glidingHeight: detents?.height.flatMap { Self.glidingDetentHeight($0, context: context) })
 
         // Register the modal focus section and activate it FIRST — so the page
         // rendered beneath registers its controls in the now-inactive page
@@ -409,7 +410,9 @@ nonisolated package struct ModalPresentationModifier<Content: View, Modal: View>
             renderModal(
                 modal, style: style, context: context, modalContext: presented.modalContext,
                 overlayHeight: context.environment.overlayContentHeight,
-                detentHeight: detents?.height.map { isGrabbed && !inTopBorder ? max(1, $0 - 1) : $0 })
+                detentHeight: (presented.glidingHeight ?? detents?.height).map {
+                    isGrabbed && !inTopBorder ? max(1, $0 - 1) : $0
+                })
         }
         // Registered before the content drew, the ESC item is named again for
         // what Escape does now it has: "cancel" where it presses the content's
