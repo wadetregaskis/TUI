@@ -57,7 +57,7 @@ import TUIFoundation
         /// has no getters — so they are read off its stored properties by
         /// reflection, and a layout that ever stops matching falls back to the
         /// defaults rather than failing.
-        var tuikitSpeed: Double {
+        var tuiSpeed: Double {
             (Mirror(reflecting: self).children.first { $0.label == "speed" }?.value as? Double) ?? 1
         }
 
@@ -72,7 +72,7 @@ import TUIFoundation
         /// names the private type and would drop the count silently if its
         /// printed form changed; `SymbolEffectTests` pins the reading on every
         /// SDK the tests run against.
-        var tuikitRepeatCount: Int {
+        var tuiRepeatCount: Int {
             Self.repeatCount(stored: Mirror(reflecting: self).children.first { $0.label == "repeat" }?.value)
         }
 
@@ -139,7 +139,7 @@ import TUIFoundation
             _ effect: T, options: SymbolEffectOptions = .default, isActive: Bool = true
         ) -> some View {
             let breath = isActive ? SymbolBreath(effect) : nil
-            let frameTicks = SymbolBreath.frameTicks(speed: options.tuikitSpeed)
+            let frameTicks = SymbolBreath.frameTicks(speed: options.tuiSpeed)
             // An effect a glyph shows only as it changes plays from a change
             // of `isActive`, as a discrete effect plays from a change of its
             // value, and rests as it says once the play is over.
@@ -172,8 +172,8 @@ import TUIFoundation
         ) -> some View {
             _DiscreteSymbolEffectModifier(
                 content: self, breath: SymbolBreath(effect),
-                frameTicks: SymbolBreath.frameTicks(speed: options.tuikitSpeed),
-                cycles: options.tuikitRepeatCount, value: value)
+                frameTicks: SymbolBreath.frameTicks(speed: options.tuiSpeed),
+                cycles: options.tuiRepeatCount, value: value)
         }
 
         /// Stops the symbol effects set further out from reaching the images

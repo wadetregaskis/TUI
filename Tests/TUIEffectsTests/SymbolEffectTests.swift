@@ -157,14 +157,14 @@
 
         @Test("The options' speed and repeat count are read, and default to 1")
         func optionsAreRead() {
-            #expect(SymbolEffectOptions.default.tuikitSpeed == 1)
-            #expect(SymbolEffectOptions.speed(2).tuikitSpeed == 2)
-            #expect(SymbolEffectOptions.default.tuikitRepeatCount == 1)
-            #expect(SymbolEffectOptions.repeat(3).tuikitRepeatCount == 3)
-            #expect(SymbolEffectOptions.nonRepeating.tuikitRepeatCount == 1)
-            #expect(SymbolEffectOptions.repeating.tuikitRepeatCount == 1, "an indefinite repeat has no count")
-            #expect(SymbolEffectOptions.speed(2).repeat(4).tuikitRepeatCount == 4)
-            #expect(SymbolEffectOptions.repeat(.periodic(5, delay: 1)).tuikitRepeatCount == 5)
+            #expect(SymbolEffectOptions.default.tuiSpeed == 1)
+            #expect(SymbolEffectOptions.speed(2).tuiSpeed == 2)
+            #expect(SymbolEffectOptions.default.tuiRepeatCount == 1)
+            #expect(SymbolEffectOptions.repeat(3).tuiRepeatCount == 3)
+            #expect(SymbolEffectOptions.nonRepeating.tuiRepeatCount == 1)
+            #expect(SymbolEffectOptions.repeating.tuiRepeatCount == 1, "an indefinite repeat has no count")
+            #expect(SymbolEffectOptions.speed(2).repeat(4).tuiRepeatCount == 4)
+            #expect(SymbolEffectOptions.repeat(.periodic(5, delay: 1)).tuiRepeatCount == 5)
             // By its shape, not its printed form.
             let spelled: RepeatOptionSpelledOtherwise? = .count(6)
             #expect(SymbolEffectOptions.repeatCount(stored: spelled as Any) == 6)

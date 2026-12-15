@@ -74,14 +74,14 @@ struct ValueHashOpenerTests {
         let layout = AnyLayout(HStackLayout())
         #expect(hash(layout, opened) != nil)
         #expect(hash(layout, opened) == hash(layout, cast))
-        let boxType = ValueHashPlans.tuikitOpeners.first { "\($0.existential)" == "AnyLayoutBox" }?.existential
+        let boxType = ValueHashPlans.tuiOpeners.first { "\($0.existential)" == "AnyLayoutBox" }?.existential
         // Out of `#expect`: see CONTRIBUTING, "Testing".
         let foundBox = boxType != nil
         #expect(foundBox)
         if let boxType { checked.insert(ObjectIdentifier(boxType)) }
         #expect(opened.plan(for: AnyLayout.self).stepDescriptions == ["0: existential opened by AnyLayoutBox"])
         // A new opener fails here until it is checked above.
-        let openers = Set(ValueHashPlans.tuikitOpeners.map { ObjectIdentifier($0.existential) })
+        let openers = Set(ValueHashPlans.tuiOpeners.map { ObjectIdentifier($0.existential) })
         #expect(openers == checked)
     }
 

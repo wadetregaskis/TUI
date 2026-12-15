@@ -80,6 +80,6 @@ enum InternalVariables {
     /// String literals in capitals, in a file that reads the environment, that aren't
     /// the name of a variable.
     static let notVariables: Set<String> = [
-        "A", "B", "ESC", "FAIL", "P", "SCREEN", "SS", "TUI", "TUI_", "TUIKIT_", "VERSION", "X",
+        "A", "B", "ESC", "FAIL", "P", "SCREEN", "SS", "TUI", "TUI_", "VERSION", "X",
     ]
 }

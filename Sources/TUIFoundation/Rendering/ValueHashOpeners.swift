@@ -11,11 +11,11 @@ import TUIView
 
 extension ValueHashPlans {
     /// A plan table that opens the existentials of TUI's own protocols a
-    /// view holds directly (``tuikitOpeners``) — what an app's render caches
+    /// view holds directly (``tuiOpeners``) — what an app's render caches
     /// are made with. Whoever makes one keeps it for every cache it makes: a
     /// plan is a fact about a type (see `RenderCache.valueHashPlans`).
     package static func tui() -> ValueHashPlans {
-        ValueHashPlans(openers: tuikitOpeners)
+        ValueHashPlans(openers: tuiOpeners)
     }
 
     /// One opener for each protocol of this module that a view stores as an
@@ -28,7 +28,7 @@ extension ValueHashPlans {
     /// buttons each hold an `any ButtonStyle`. Each opener mixes the words the
     /// cast would have (`ValueHashOpenerTests` holds them to it), so a table
     /// without them hashes every value the same, only slower.
-    package static var tuikitOpeners: [any ValueHashOpener.Type] {
+    package static var tuiOpeners: [any ValueHashOpener.Type] {
         [
             ButtonStyleOpener.self,
             FormStyleOpener.self,

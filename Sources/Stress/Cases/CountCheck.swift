@@ -44,7 +44,7 @@ enum CountCheck {
     /// The colour depth is pinned per frame (``CasePlayer``).
     static func pinEnvironment() {
         for name in ProcessInfo.processInfo.environment.keys
-        where (name.hasPrefix("TUI_") || name.hasPrefix("TUIKIT_")) && name != recordVariable {
+        where name.hasPrefix("TUI_") && name != recordVariable {
             set(name, to: nil)
         }
         for name in ["NO_COLOR", "FORCE_COLOR", "CLICOLOR_FORCE", "COLUMNS", "LINES"] { set(name, to: nil) }

@@ -572,7 +572,7 @@ public final class LocalizationService: Sendable {
         if let value = state.bundleTables.string(for: key, tableName: nil, bundle: nil, language: code) {
             return value
         }
-        return spelledAsSwiftUI ? nil : _tuikitValue(key, in: code, state: &state)
+        return spelledAsSwiftUI ? nil : _tuiValue(key, in: code, state: &state)
     }
 
     /// `key` in the tables as Foundation picks them for the bundle, the named
@@ -693,7 +693,7 @@ public final class LocalizationService: Sendable {
 
     /// TUI's word for `key` in the language `code`, as the app has set it:
     /// the app's `TUI` table, then TUI's own translation.
-    private func _tuikitValue(_ key: String, in code: String, state: inout State) -> String? {
+    private func _tuiValue(_ key: String, in code: String, state: inout State) -> String? {
         // The table costs a stored Bool for an app that ships none.
         if let value = state.bundleTables.string(
             for: key, tableName: BundleStringTables.frameworkTableName, bundle: nil, language: code)
@@ -710,7 +710,7 @@ public final class LocalizationService: Sendable {
         if let value = state.appTranslations[code]?[key] {
             return value
         }
-        if let value = _tuikitValue(key, in: code, state: &state) {
+        if let value = _tuiValue(key, in: code, state: &state) {
             return value
         }
         return state.bundleTables.string(for: key, tableName: nil, bundle: nil, language: code)
