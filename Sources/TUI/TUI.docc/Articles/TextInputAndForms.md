@@ -88,6 +88,17 @@ TextEditor(text: $notes)
 
 Since Return starts a new line there, a ``TextEditor`` doesn't take part in `onSubmit`.
 
+### Indenting code
+
+For code, or anything else written in indented lines, ``View/textEditorIndentation(_:)`` makes an editor indent as a code editor does. Tab indents the caret's line, or every line the selection touches, Shift-Tab outdents them, and Return starts the new line as indented as the one it breaks. Each indent is one step to undo. Option-Tab still types a tab, and Ctrl-Tab moves to the next control.
+
+```swift
+TextEditor(text: $source)
+    .textEditorIndentation("  ")
+```
+
+SwiftUI has no such setting: it's TUI's own.
+
 ### Marking ranges of the text
 
 A ``TextEditorMark`` is a range of an editor's text drawn in attributes of its own: a parse error's curly underline, a diagnostic, a search result. ``View/textEditorMarks(_:in:)`` gives marks to the editors in a view, with the text their ranges were found in. They are drawn over the text and never written into it, so the bound value stays as the person typed it.

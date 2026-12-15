@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`textEditorIndentation(_:)` makes a `TextEditor` indent as a code editor does**: Tab and Shift-Tab indent and
+outdent the caret's line or the selected lines, each one step to undo, and Return keeps the line's indentation. Without
+it, Tab moves the focus, as before.
+
 **`dialogButtonAxis(_:)` lays a dialog's buttons out side by side, or stacked**, for every `alert` and
 `confirmationDialog` presented within a view. A confirmation dialog in a row keeps its stack's keyboard: it opens on
 its first button, drawn at the trailing end with Cancel before it. A document's save question now always puts its

@@ -181,6 +181,11 @@ final class TextEditorHandler: PersistedFocusable {
     /// tab puts the columns after it.
     var tabWidth: TabWidth = .periodic(4)
 
+    /// One level of indentation, where the app asked the editor to indent as
+    /// a code editor does (``View/textEditorIndentation(_:)``); `nil`, the
+    /// default, where Tab moves the focus. Set from the environment each frame.
+    var indentUnit: String?
+
     /// The characters the editor takes, from `.textContentType(_:)` — synced
     /// by the rendering core each frame (``admitted(_:)-(KeyEvent)``).
     var textContentType: TextContentType?
@@ -625,6 +630,9 @@ final class TextEditorHandler: PersistedFocusable {
         // Shift with a motion key selects, and a plain Left or Right lands at
         // the selection's edge (`TextEditorHandler+KeyboardSelection.swift`).
         if handleSelectionKey(event) { return true }
+        // Tab and Shift-Tab indent the selection's lines, where the editor
+        // indents, so before the selection is typed over.
+        if handleIndentationKey(event) { return true }
         // A selection, however it was made, is consumed by the next edit
         // (delete, or delete-then-insert) and cleared by any other key.
         if let span = selectionRange {
@@ -887,10 +895,13 @@ final class TextEditorHandler: PersistedFocusable {
     /// Splits the current line at the cursor.
     private func insertNewline() {
         let caret = cursor
+        // Where the editor indents, the new line starts as indented as this.
+        let indentation = carriedIndentation(of: readLines()[caret.line], breakingAt: caret.column)
         cursorLine += 1
-        cursorColumn = 0
+        cursorColumn = indentation.count
         desiredColumn = 0
-        writeReplacing([TextEditorReplacement(from: caret, to: caret, with: [[], []])])
+        writeReplacing([TextEditorReplacement(from: caret, to: caret, with: [[], indentation])])
+        if !indentation.isEmpty { syncDesiredColumn() }
     }
 
     /// Deletes the character before the cursor, joining with the previous line

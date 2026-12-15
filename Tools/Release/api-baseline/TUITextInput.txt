@@ -145,6 +145,7 @@ View.tabWidth(_:) | nonisolated func tabWidth(_ width: TabWidth) -> some View
 View.textContentType(_:) | nonisolated func textContentType(_ type: TextContentType?) -> some View
 View.textCursor(_:) | nonisolated func textCursor(_ style: TextCursorStyle) -> some View
 View.textCursor(_:animation:) | nonisolated func textCursor(_ shape: TextCursorStyle.Shape, animation: TextCursorStyle.Animation = .pulse) -> some View
+View.textEditorIndentation(_:) | nonisolated func textEditorIndentation(_ indent: String?) -> some View
 View.textEditorMarks(_:in:) | nonisolated func textEditorMarks(_ marks: [TextEditorMark], in text: String) -> some View
 View.textEditorStyle(_:) | nonisolated func textEditorStyle<S>(_ style: S) -> some View where S : TextEditorStyle
 View.textEditorWrapsLines(_:) | nonisolated func textEditorWrapsLines(_ wraps: Bool = true) -> some View

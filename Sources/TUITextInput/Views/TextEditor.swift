@@ -51,6 +51,7 @@ import TUIFoundation
 /// | Option-B / F | Move by a word (Emacs) |
 /// | Option-Backspace / Delete | Delete the word before / after the cursor (the selection, if there is one) |
 /// | Option-Tab | Insert a literal tab (plain Tab moves focus) |
+/// | Tab / Shift-Tab | Indent / outdent the line or the selected lines, where ``View/textEditorIndentation(_:)`` asks; Return then keeps the line's indentation |
 ///
 /// ``TextField`` and ``SecureField`` read the Emacs chords from the same
 /// table, and they differ where a field is one line with a keyboard selection.

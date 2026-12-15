@@ -32,12 +32,14 @@ extension TextEditorHandler {
     }
 
     // Decisions B-ATTRED-10.
-    /// Takes the frame's text, or the attributed value's, and with a
+    /// Takes the frame's text, or the attributed value's, and the
+    /// indentation the environment asks for (``indentUnit``); and with a
     /// highlighter resolves its styles in `environment`, unless they are
     /// already, forgetting the runs drawn in the old ones: a palette change
     /// restyles, and asks the highlighter for nothing.
     @MainActor
     func adopt(text: Binding<String>, attributed: AttributedTextBinding?, environment: EnvironmentValues) {
+        indentUnit = environment.textEditorIndentation
         if let attributed { adoptAttributed(attributed, environment: environment) } else { self.text = text }
         guard highlightLayer != nil else { return }
         let styling = attributedSource != nil ? attributedStyling : nil
