@@ -99,8 +99,8 @@ def reported_title(fd):
 
 
 LEAK_ROWS = [
-    ("osc2_st", set_title("tuikit-leak", ST), "OSC 2 ended by ST, as TUI sends it"),
-    ("osc2_bel", set_title("tuikit-leak", BEL), "OSC 2 ended by BEL"),
+    ("osc2_st", set_title("tui-leak", ST), "OSC 2 ended by ST, as TUI sends it"),
+    ("osc2_bel", set_title("tui-leak", BEL), "OSC 2 ended by BEL"),
     ("push", PUSH, "XTWINOPS 22;2: push the window title"),
     ("pop", POP, "XTWINOPS 23;2: pop it"),
     ("report", REPORT, "XTWINOPS 21: report the title (its answer read and dropped)"),
@@ -138,7 +138,7 @@ def leaks(fd, use_alt, rows=LEAK_ROWS):
 def stack(fd, steps):
     """Set, push, set, pop: what the report says at each step."""
     nonce = f"{os.getpid()}-{int(time.time())}"
-    first, second = f"tuikit-probe-A-{nonce}", f"tuikit-probe-B-{nonce}"
+    first, second = f"tui-probe-A-{nonce}", f"tui-probe-B-{nonce}"
     os.write(fd, set_title(first).encode())
     steps["after_set"] = reported_title(fd)
     os.write(fd, PUSH.encode())

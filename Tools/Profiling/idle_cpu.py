@@ -64,7 +64,7 @@ def on_alarm(signum, frame):
 signal.signal(signal.SIGALRM, on_alarm)
 signal.alarm(int(settle + window + len(keys) * 0.12 + 30))
 
-config_dir = tempfile.mkdtemp(prefix="tuikit-idle-cpu-")
+config_dir = tempfile.mkdtemp(prefix="tui-idle-cpu-")
 argv = [binary] + (["--page", args.page] if args.page else [])
 
 master, slave = pty.openpty()

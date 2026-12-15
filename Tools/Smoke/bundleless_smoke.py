@@ -83,7 +83,7 @@ def main():
         return 1
     english, german = word("en"), word("de")
     failures = []
-    with tempfile.TemporaryDirectory(prefix="tuikit-bundleless-") as scratch:
+    with tempfile.TemporaryDirectory(prefix="tui-bundleless-") as scratch:
         bare = os.path.join(scratch, "bare")
         installed = os.path.join(scratch, "installed")
         linked = os.path.join(scratch, "linked")

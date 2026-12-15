@@ -4,7 +4,7 @@ import Foundation
 // (macOS 15) name the newest step, so a text control can ask whether its
 // typing run's step is still the newest one in the app's undo manager?
 final class Mark: NSObject {}
-let key = UndoManager.UserInfoKey("tuikit.textStep")
+let key = UndoManager.UserInfoKey("tui.textStep")
 
 @MainActor
 func run() {

@@ -77,7 +77,7 @@ STRIPPED = (
 
 failures = []
 
-SCRATCH = tempfile.mkdtemp(prefix="tuikit-hand-off-smoke-")
+SCRATCH = tempfile.mkdtemp(prefix="tui-hand-off-smoke-")
 atexit.register(shutil.rmtree, SCRATCH, ignore_errors=True)
 
 # Says which line a stuck run was stuck on, and fails, rather than sitting out

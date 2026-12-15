@@ -182,7 +182,7 @@ class Toolchain:
     def environment(self):
         env = dict(os.environ)
         if self.uses_swiftly:
-            env['TUIKIT_SWIFT'] = 'swiftly'  # slot.py: keep this compiler rather than Xcode's.
+            env['TUI_SWIFT'] = 'swiftly'  # slot.py: keep this compiler rather than Xcode's.
         return env
 
     def command(self, *args):

@@ -195,7 +195,7 @@ def main():
     parser.add_argument("--keep", action="store_true", help="leave the config dir behind")
     args = parser.parse_args()
 
-    config_dir = os.path.join(os.environ.get("TMPDIR", "/tmp"), f"tuikit-language-{os.getpid()}")
+    config_dir = os.path.join(os.environ.get("TMPDIR", "/tmp"), f"tui-language-{os.getpid()}")
     os.makedirs(config_dir, exist_ok=True)
     failures = []
 

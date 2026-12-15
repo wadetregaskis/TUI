@@ -176,9 +176,9 @@ class TestSaysWhatItSkipped(unittest.TestCase):
         self.assertEqual(run.call_args_list[1][0][1:], ())  # the test step: env() as it was, the caller's
 
     def test_a_wrapper_gets_the_callers_environment_for_its_own_settings(self):
-        caller = {"HOME": "/h", "PATH": "/usr/bin", "TUIKIT_SLOT_PRIORITY": "1"}
+        caller = {"HOME": "/h", "PATH": "/usr/bin", "TUI_SLOT_PRIORITY": "1"}
         self.assertEqual(quick.build_env(caller, wrapper="slot.py"), caller)
-        self.assertNotIn("TUIKIT_SLOT_PRIORITY", quick.build_env(caller, wrapper=""))
+        self.assertNotIn("TUI_SLOT_PRIORITY", quick.build_env(caller, wrapper=""))
 
     def test_all_reads_a_commit_as_base_with_or_without_the_separator(self):
         is_commit = {"origin/main", "HEAD~2"}.__contains__

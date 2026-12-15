@@ -331,7 +331,7 @@ def write_and_read(fd, board, text, label, **spelling):
     }
 
 
-def nonce(prefix="tuikit-osc52"):
+def nonce(prefix="tui-osc52"):
     return f"{prefix}-{secrets.token_hex(6)}"
 
 

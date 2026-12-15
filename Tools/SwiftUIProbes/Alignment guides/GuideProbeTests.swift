@@ -26,7 +26,7 @@ private struct Column: View {
 struct GuideProbeTests {
     static let guides: [Double] = [0, 1, 2, 5, 10, 15, 25, -1, -3, -10]
     /// Relative to the package root, where `swift test` runs; it overwrites the recorded output.
-    static let out = "Tools/SwiftUIProbes/Alignment guides/tuikit.out"
+    static let out = "Tools/SwiftUIProbes/Alignment guides/tui.out"
 
     private func firstColumn(of char: Character, in buffer: FrameBuffer) -> Int {
         for line in buffer.lines {

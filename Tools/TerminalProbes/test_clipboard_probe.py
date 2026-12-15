@@ -77,7 +77,7 @@ class PreservingTests(unittest.TestCase):
         board = self.clipboard.board()
 
         def writes():
-            self.clipboard.write("tuikit-osc52-nonce")
+            self.clipboard.write("tui-osc52-nonce")
             raise RuntimeError("a helper failed")
 
         with self.assertRaises(RuntimeError):

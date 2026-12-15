@@ -85,7 +85,7 @@ def on_alarm(signum, frame):
 signal.signal(signal.SIGALRM, on_alarm)
 signal.alarm(int(args.seconds + args.warm + 30))
 
-config_dir = tempfile.mkdtemp(prefix="tuikit-animation-rate-")
+config_dir = tempfile.mkdtemp(prefix="tui-animation-rate-")
 pid, fd = pty.fork()
 if pid == 0:
     try:

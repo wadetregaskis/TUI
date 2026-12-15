@@ -115,8 +115,8 @@ WEIGHTS = os.path.join(WORK, "weights.json")
 # no /tmp, and its user's temporary directory is the nearest it has to one.
 LOCK_PATH = os.environ.get(
     "TUI_PARALLEL_TEST_LOCK",
-    os.path.join(tempfile.gettempdir(), "tuikit-parallel-test.lock") if WINDOWS
-    else "/tmp/tuikit-parallel-test.lock")
+    os.path.join(tempfile.gettempdir(), "tui-parallel-test.lock") if WINDOWS
+    else "/tmp/tui-parallel-test.lock")
 # How long a test process may write nothing before it counts as hung (`kill_stalled`).
 STALL_SECONDS = int(os.environ.get("TUI_PARALLEL_TEST_STALL_SECONDS", "1800"))
 

@@ -289,7 +289,7 @@ def run_clients(args):
     directory = out_dir()
     control = tempfile.mkdtemp(prefix="tmux_colour_clients-")
     atexit.register(shutil.rmtree, control, ignore_errors=True)  # however the run ends; the pane is another process
-    socket = "tuikit-colour-%d" % os.getpid()
+    socket = "tui-colour-%d" % os.getpid()
     first, second = args.order[0], args.order[1]
     clients = clients_for(args.order)
     log = Log()
@@ -427,7 +427,7 @@ def run_batch(args):
     directory = out_dir()
     control = tempfile.mkdtemp(prefix="tmux_colour_batch-")
     atexit.register(shutil.rmtree, control, ignore_errors=True)  # after pane.json is read; the pane is another process
-    socket = "tuikit-colour-%d" % os.getpid()
+    socket = "tui-colour-%d" % os.getpid()
     pane_path = os.path.join(control, "pane.json")
     client = ScriptedClient(args.client, b"abab/b2b2/bfbf", b"2828/2c2c/3434", scheme=1,
                             answers_osc4=args.client == "answering")

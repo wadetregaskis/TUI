@@ -395,7 +395,7 @@ def check(scan, addr_of, at, manifest, dm, plain_addr=None):
             continue
         d = cnames.get(c, c)
         hit = next((k for k in listed if re.search(k, d)), None)
-        k2.append({'function': d, 'entry_points': sorted(e['targets']), 'manifest': hit, 'tuikit': e['checked'],
+        k2.append({'function': d, 'entry_points': sorted(e['targets']), 'manifest': hit, 'tui': e['checked'],
                    'modules': sorted(e['modules'])})
         if manifest_given and hit is None and e['checked']:
             findings.append(f'K2 new key-path equality/hash consumer: {d}')
@@ -413,7 +413,7 @@ def check(scan, addr_of, at, manifest, dm, plain_addr=None):
         hit = next((k for k in clisted if re.search(k, d)), None)
         others = sorted(at.get(addr_of.get(f), set()) - {f}) if f in addr_of else []
         f1.append({'function': d, 'references': sorted(e['references']), 'manifest': hit,
-                   'shares_address_with': others, 'tuikit': e['checked'], 'modules': sorted(e['modules'])})
+                   'shares_address_with': others, 'tui': e['checked'], 'modules': sorted(e['modules'])})
         if manifest_given and hit is None and e['checked']:
             findings.append(f'F1 new address-taken C function: {d} ({", ".join(sorted(e["references"]))})')
     report['F1'] = f1
@@ -461,7 +461,7 @@ def print_report(scan, report, findings, manifest_given, out=sys.stdout):
     for g in report['K3'][:60]:
         p(f'   {g["root"]} -> {g["value"]}: {", ".join(g["properties"])}')
     def tag(r):
-        if not r['tuikit']:
+        if not r['tui']:
             return 'app'
         if not manifest_given:
             return 'tk '

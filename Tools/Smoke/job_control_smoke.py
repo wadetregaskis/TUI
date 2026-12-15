@@ -54,7 +54,7 @@ STRIPPED = (
 
 failures = []
 
-SCRATCH = tempfile.mkdtemp(prefix="tuikit-job-control-smoke-")
+SCRATCH = tempfile.mkdtemp(prefix="tui-job-control-smoke-")
 atexit.register(shutil.rmtree, SCRATCH, ignore_errors=True)
 
 # How long to wait for something that happens: a prompt, a frame, the terminal

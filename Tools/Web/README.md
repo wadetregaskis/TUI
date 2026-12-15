@@ -74,11 +74,11 @@ away.
 The page exposes a small handle for when something does not arrive:
 
 ```js
-__tuikit.pending()      // keystroke bytes the guest has not taken yet
-__tuikit.indices()      // [wake sequence, write index, read index, spare]
-__tuikit.send("q")      // put bytes in without going through the keyboard
-__tuikit.writes()       // batches of output so far: a rate says whether frames are flowing
-__tuikit.screen()       // the screen as text, whichever renderer is drawing it
+__tui.pending()      // keystroke bytes the guest has not taken yet
+__tui.indices()      // [wake sequence, write index, read index, spare]
+__tui.send("q")      // put bytes in without going through the keyboard
+__tui.writes()       // batches of output so far: a rate says whether frames are flowing
+__tui.screen()       // the screen as text, whichever renderer is drawing it
 ```
 
 ## Emoji

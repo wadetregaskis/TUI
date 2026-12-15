@@ -122,7 +122,7 @@ def main():
     parser.add_argument("--bound", type=float, default=pty_harness.BOUND)
     args = parser.parse_args()
 
-    config_dir = os.path.join(os.environ.get("TMPDIR", "/tmp"), "tuikit-mode-pin-smoke")
+    config_dir = os.path.join(os.environ.get("TMPDIR", "/tmp"), "tui-mode-pin-smoke")
     failures = 0
     for termtype, decrpm, expect_asked, expect_set, label in CASES:
         out, started, closed = run(args.binary, termtype, decrpm, config_dir, args.bound)

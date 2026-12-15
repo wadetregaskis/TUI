@@ -38,7 +38,7 @@ import pyte
 
 BINARY = sys.argv[1] if len(sys.argv) > 1 else "./.build/debug/IdleProbe"
 EXIT_ALT = b"\x1b[?1049l"
-SCRATCH = tempfile.mkdtemp(prefix="tuikit-output-smoke-")
+SCRATCH = tempfile.mkdtemp(prefix="tui-output-smoke-")
 atexit.register(shutil.rmtree, SCRATCH, ignore_errors=True)
 
 failures = []

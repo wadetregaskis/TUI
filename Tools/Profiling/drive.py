@@ -280,7 +280,7 @@ def config_directory():
     chosen = os.environ.get("TUI_CONFIG_DIR")
     if chosen:
         return chosen
-    fresh = tempfile.mkdtemp(prefix="tuikit-drive-")
+    fresh = tempfile.mkdtemp(prefix="tui-drive-")
     # atexit, not a `finally` around `main`: it also runs on the SystemExit
     # the splitdrag check raises. The forked child never runs it — it either
     # execs or leaves through `os._exit`.

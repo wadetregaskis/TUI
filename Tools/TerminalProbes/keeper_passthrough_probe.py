@@ -160,7 +160,7 @@ def screen_cases():
             script = writer_script(directory, text)
             rc = os.path.join(directory, "screenrc")
             open(rc, "w").close()
-            argv = [exe, "-c", rc, "-S", f"tuikit-probe-{os.getpid()}", sys.executable, script]
+            argv = [exe, "-c", rc, "-S", f"tui-probe-{os.getpid()}", sys.executable, script]
             out = run_on_pty(argv, environment(), 4)
         whole, starts = received(out, data)
         results.append({"case": name, "bytes": len(text), "passed_on_whole": whole, "osc52_starts": starts})
@@ -191,7 +191,7 @@ def tmux_cases():
                 handle.write(f"set -s set-clipboard {options['set-clipboard']}\n")
                 if "allow-passthrough" in options:
                     handle.write(f"set -gw allow-passthrough {options['allow-passthrough']}\n")
-            socket = f"tuikit-probe-{os.getpid()}-{name}"
+            socket = f"tui-probe-{os.getpid()}-{name}"
             argv = [exe, "-L", socket, "-f", conf, "new-session", f"{sys.executable} {script}"]
             out = run_on_pty(argv, environment(), 4)
             subprocess.run([exe, "-L", socket, "kill-server"], capture_output=True)

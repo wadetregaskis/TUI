@@ -131,10 +131,10 @@
       }
 
       // The comparison is against TUI's OWN width for each cluster —
-      // `String.strippedLength`, dumped to `tuikit-widths.json` — not a table
+      // `String.strippedLength`, dumped to `tui-widths.json` — not a table
       // written here. A hand-written expectation is a second opinion about
       // Unicode, and the only opinion that matters is the one the layout uses.
-      const oracle = (await data("tuikit-widths.json")).widths;
+      const oracle = (await data("tui-widths.json")).widths;
 
       // The same question asked of the terminals this project has measured, on
       // the clusters their probes covered — the only fair comparison, and the

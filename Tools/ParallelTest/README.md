@@ -163,8 +163,8 @@ and its `HEAD` last: `… with 0 known issues, in /path/to/tree @ 0f745bd88`.
 
 ## One run at a time
 
-A run takes a machine-wide lock (`/tmp/tuikit-parallel-test.lock`, on Windows
-`tuikit-parallel-test.lock` in the user's temporary directory, or
+A run takes a machine-wide lock (`/tmp/tui-parallel-test.lock`, on Windows
+`tui-parallel-test.lock` in the user's temporary directory, or
 `$TUI_PARALLEL_TEST_LOCK`) before it builds, so a second run — from another
 worktree, or an agent — waits for the first and says whose run it is waiting
 for. One run already fills half the cores with test processes; on the 16 GiB

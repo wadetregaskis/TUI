@@ -34,7 +34,7 @@ def _typecheck(module, source_root, modules, sdk, toolchain, slot, out):
                         '-target', f'arm64-apple-macosx{_deployment_target(source_root)}.0', '-sdk', sdk, '-I', modules, '-I', include,
                         '-Xcc', f'-I{include}'] + files
     done = subprocess.run((['python3', slot] if slot else []) + command, cwd=sources, capture_output=True, text=True,
-                          env={**os.environ, 'TUIKIT_SWIFT': 'swiftly'})
+                          env={**os.environ, 'TUI_SWIFT': 'swiftly'})
     text = done.stdout + done.stderr
     with open(os.path.join(out, f'{module}.log'), 'w') as log:
         log.write(text)

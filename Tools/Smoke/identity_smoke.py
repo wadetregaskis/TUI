@@ -155,7 +155,7 @@ def main():
     parser.add_argument("--bound", type=float, default=pty_harness.BOUND)
     args = parser.parse_args()
 
-    config_dir = os.path.join(os.environ.get("TMPDIR", "/tmp"), "tuikit-identity-smoke")
+    config_dir = os.path.join(os.environ.get("TMPDIR", "/tmp"), "tui-identity-smoke")
     hosts = list(HOSTS) if args.host == "all" else [args.host]
     failures = 0
     for host in hosts:

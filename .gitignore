@@ -93,4 +93,4 @@ Tools/Web/site/glyph-probe.html
 /Package.resolved
 
 # The gates' preferences, beside the worktree they test
-.tuikit-test-config/
+.tui-test-config/

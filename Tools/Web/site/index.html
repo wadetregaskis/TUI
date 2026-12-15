@@ -587,11 +587,11 @@
         }
 
         // A handle for poking at the bridge from the console when something
-        // does not arrive: `__tuikit.pending()` is how many keystroke bytes the
-        // worker has not taken yet, and `__tuikit.send("q")` puts bytes in
+        // does not arrive: `__tui.pending()` is how many keystroke bytes the
+        // worker has not taken yet, and `__tui.send("q")` puts bytes in
         // without going through the keyboard at all.
         let writes = 0;
-        window.__tuikit = {
+        window.__tui = {
           send,
           pending: () => Atomics.load(controlView, 1) - Atomics.load(controlView, 2),
           indices: () => [...controlView],

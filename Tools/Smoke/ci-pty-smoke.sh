@@ -37,7 +37,7 @@ BUILD_DIR="${2:-.build/debug}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
 case "$BUILD_DIR" in /*) ;; *) BUILD_DIR="$REPO/$BUILD_DIR" ;; esac
-VENV="${TMPDIR:-/tmp}/tuikit-smoke-venv"
+VENV="${TMPDIR:-/tmp}/tui-smoke-venv"
 
 # `full` asks each app how many pages it has rather than carrying a literal.
 # The literals drifted: Stress gained two scenarios and `STRESS_ITEMS` stayed at
@@ -63,7 +63,7 @@ else
 fi
 
 # Never the developer's — or the runner's — real preferences.
-export TUI_CONFIG_DIR="${TUI_CONFIG_DIR:-${TMPDIR:-/tmp}/tuikit-smoke-config}"
+export TUI_CONFIG_DIR="${TUI_CONFIG_DIR:-${TMPDIR:-/tmp}/tui-smoke-config}"
 
 # Item counts are entries in each app's top-level menu. An empty count means
 # "ask the app": `Example --pages` prints `DemoPage.allCases.count` and

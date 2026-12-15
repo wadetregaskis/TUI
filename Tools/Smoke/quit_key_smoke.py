@@ -120,7 +120,7 @@ failures = []
 # runs on the SystemExit at the end, and on an exception, too. A forked child
 # never runs it: it execs, or, as a job's shell, ends by os._exit or a signal,
 # and ends by os._exit if exec fails.
-SCRATCH = tempfile.mkdtemp(prefix="tuikit-quit-smoke-")
+SCRATCH = tempfile.mkdtemp(prefix="tui-quit-smoke-")
 atexit.register(shutil.rmtree, SCRATCH, ignore_errors=True)
 
 

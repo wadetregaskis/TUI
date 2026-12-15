@@ -131,7 +131,7 @@ def run_case(exe, mode, fmt, directory):
     with open(recorder, "w") as handle:
         handle.write(RECORDER)
     record = os.path.join(directory, "reads.json")
-    socket = f"tuikit-h60-{os.getpid()}-{mode}-{fmt}"
+    socket = f"tui-h60-{os.getpid()}-{mode}-{fmt}"
     sends = [(key, spelling, SPELLINGS[spelling](mods, code, legacy))
              for key, mods, code, legacy in KEYS for spelling in SPELLINGS]
     gap = 0.35

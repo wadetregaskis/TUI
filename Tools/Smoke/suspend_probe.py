@@ -99,7 +99,7 @@ def finish() -> None:
 env = dict(os.environ)
 env["TERM"] = "xterm-256color"
 env["LANG"] = "en_US.UTF-8"
-env["TUI_CONFIG_DIR"] = tempfile.mkdtemp(prefix="tuikit-suspend-probe-")
+env["TUI_CONFIG_DIR"] = tempfile.mkdtemp(prefix="tui-suspend-probe-")
 # Removed when the probe ends, however it ends; the forked child execs, or ends by os._exit if exec fails, so
 # never runs it.
 atexit.register(shutil.rmtree, env["TUI_CONFIG_DIR"], ignore_errors=True)

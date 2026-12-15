@@ -271,7 +271,7 @@ class DedupCheckTests(unittest.TestCase):
         self.assertEqual(status, 2)
         self.assertIn('lipo -thin arm64', out)
 
-    def test_without_tuikit_objects_the_check_cannot_run(self):
+    def test_without_tui_objects_the_check_cannot_run(self):
         status, out = self.run_check(module='Stress')
         self.assertEqual(status, 2)
         self.assertIn("none of the 1 objects is of a module the manifest's `modules` names", out)

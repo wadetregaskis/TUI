@@ -52,7 +52,7 @@ ANY_ESCAPE = b"\x1b"
 # IdleProbe's text mode, the default: its first frame is up, and it reads keys.
 FIRST_FRAME = b"idle probe"
 
-SCRATCH = tempfile.mkdtemp(prefix="tuikit-no-terminal-smoke-")
+SCRATCH = tempfile.mkdtemp(prefix="tui-no-terminal-smoke-")
 atexit.register(shutil.rmtree, SCRATCH, ignore_errors=True)
 
 failures = []

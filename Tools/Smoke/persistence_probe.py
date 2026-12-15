@@ -157,7 +157,7 @@ def main():
     parser.add_argument("--keep", action="store_true", help="leave the config dirs behind")
     args = parser.parse_args()
 
-    base = os.path.join(os.environ.get("TMPDIR", "/tmp"), f"tuikit-persistence-{os.getpid()}")
+    base = os.path.join(os.environ.get("TMPDIR", "/tmp"), f"tui-persistence-{os.getpid()}")
     shared = os.path.join(base, "shared")
     control = os.path.join(base, "control")
     os.makedirs(shared, exist_ok=True)

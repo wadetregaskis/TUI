@@ -51,7 +51,7 @@ def env():
     if os.name != "nt":
         # Windows's toolchains find their SDK, and parallel_test.py its swift-testing, through SDKROOT.
         environment.pop("SDKROOT", None)
-    environment.setdefault("TUI_CONFIG_DIR", os.path.join(REPO, ".tuikit-test-config"))
+    environment.setdefault("TUI_CONFIG_DIR", os.path.join(REPO, ".tui-test-config"))
     os.makedirs(environment["TUI_CONFIG_DIR"], exist_ok=True)
     return environment
 

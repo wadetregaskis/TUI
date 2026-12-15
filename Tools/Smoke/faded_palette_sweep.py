@@ -144,7 +144,7 @@ def main():
         print(f"error: could not read Example's page count (got {counted!r})", file=sys.stderr)
         return 1
     pages = int(counted)
-    config_root = os.path.join(os.environ.get("TMPDIR", "/tmp"), "tuikit-faded-sweep")
+    config_root = os.path.join(os.environ.get("TMPDIR", "/tmp"), "tui-faded-sweep")
     print(f"── faded palette sweep: {pages} pages at alpha {alpha} ──")
     failures = 0
     for index in range(pages):

@@ -116,7 +116,7 @@ done
 
 The loop does not cover outputs named per case or per build flag: the `…-optconf.out` builds (add `-D OPTCONF`),
 the folders with their own `run.sh` (`Effect and update ordering`, `The menu bar (O13)`), the cases of `Gestures
-(lane 17g)`, `Menu items and alert buttons` and `Dropped members (RC5)`, and `Alignment guides/tuikit.out`, which
+(lane 17g)`, `Menu items and alert buttons` and `Dropped members (RC5)`, and `Alignment guides/tui.out`, which
 is TUI's own output. Each folder's entry below says how its probes were built and run; `stamp.swift` is built `-O`.
 Timed outputs (`stamp.out`) and pixel reads vary from run to run, so read their diffs rather than count them.
 
@@ -264,10 +264,10 @@ messages cite that path), and what cites it.
   region a flexible child sets (`guide2.swift` to `guide6.swift`, each with its `.out`; all share
   `guide.swift`'s harness).
 - **Also:** `GuideProbeTests.swift`, a Swift Testing suite that records TUI's placements for the same matrix
-  into `tuikit.out` (copy it into `Tests/TUIIntegrationTests` to run it; it was written against TUI at 45e9a1f7a and
+  into `tui.out` (copy it into `Tests/TUIIntegrationTests` to run it; it was written against TUI at 45e9a1f7a and
   has not been re-checked against today's); `check.py`, which fits SwiftUI's rule and TUI's then rule to the
   two outputs (`python3 check.py`: 135 rows each, no mismatch) and says which of TUI's two rules made each of
-  the 72 differing rows differ. `tuikit.out` records TUI before the fix this probe led to.
+  the 72 differing rows differ. `tui.out` records TUI before the fix this probe led to.
 - **Also:** `layout1.swift` (`layout1.out`): which guides leave which containers by kind — an edge or centre
   guide out of statically-one-view stacks, stack layouts, branches, loops, `AnyView`, a custom layout and a
   `Grid`; text baselines and custom guides out of rows, layers and layouts (case `A`, `C`) — and a guide through
@@ -1187,7 +1187,7 @@ messages cite that path), and what cites it.
   triangle, arcs drawn both ways, relative and tangent, a rectangle, an ellipse, rounded rectangles circular,
   continuous, uneven and with too large a radius, the built-in shapes, trimmed paths, insets, offset, rotation and
   scale, each with its bounding box), and how its rounded rectangle clamps a corner size larger than the rectangle
-  (`clamp.swift`). `iso/` (`iso.swift` to `iso4.swift`) and `onlytuikit/` are isolation experiments on a
+  (`clamp.swift`). `iso/` (`iso.swift` to `iso4.swift`) and `onlytui/` are isolation experiments on a
   stand-in `Shape` and `View` protocol pair, and on TUI alone; they say nothing about SwiftUI's behaviour.
 - **Also:** `review/` is the lane's review round: `desc.swift`, `addarc.swift` and `cap.swift` (SwiftUI's
   descriptions of the arcs the review's fixes pin, of `addArc` past a turn and of a relative arc's segmentation

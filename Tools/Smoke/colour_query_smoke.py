@@ -409,7 +409,7 @@ def main():
     # A hard stop for the whole run, whatever a case does: every case's bound,
     # its settle and its reaping grace, and some.
     signal.alarm(int(len(cases) * (args.bound + args.settle + 12) + 30))
-    config_dir = tempfile.mkdtemp(prefix="tuikit-colour-query-smoke-", dir=os.environ.get("TMPDIR"))
+    config_dir = tempfile.mkdtemp(prefix="tui-colour-query-smoke-", dir=os.environ.get("TMPDIR"))
     failures = 0
     try:
         for case in cases:

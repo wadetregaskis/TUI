@@ -49,7 +49,7 @@ import json, os, select, socket, sys, termios, tty
 
 import probe_stamp
 
-URL = "https://example.com/tuikit"
+URL = "https://example.com/tui"
 LABEL = "LINK"                      # 4 cells, all ASCII: width is not in question
 
 BEL = "\x07"
@@ -69,7 +69,7 @@ def spellings():
          "OSC 8 terminated with BEL (xterm's older, more widely accepted form)"),
         ("st", link(URL, LABEL, ST), len(LABEL),
          "OSC 8 terminated with ST (ESC \\) — the form the specification gives"),
-        ("st_id", link(URL, LABEL, ST, params="id=tuikit-1"), len(LABEL),
+        ("st_id", link(URL, LABEL, ST, params="id=tui-1"), len(LABEL),
          "…with an id= parameter, which is how one link spans several rows"),
         ("close_only", f"\x1b]8;;{ST}{LABEL}", len(LABEL),
          "a bare close with no link open — what a clipped row could emit"),
@@ -124,13 +124,13 @@ def card():
     for terminator, label in ((BEL, "BEL-terminated"), (ST, "ST-terminated")):
         print(f"    {label:<16} "
               f"\x1b]8;;{URL}{terminator}"
-              f"\x1b[4;34mexample.com/tuikit\x1b[0m"
+              f"\x1b[4;34mexample.com/tui\x1b[0m"
               f"\x1b]8;;{terminator}")
     print(f"\n    with an id=      "
-          f"\x1b]8;id=tuikit-card;{URL}{ST}"
+          f"\x1b]8;id=tui-card;{URL}{ST}"
           f"\x1b[4;34msplit across\x1b[0m\x1b]8;;{ST}"
           f"  …and  "
-          f"\x1b]8;id=tuikit-card;{URL}{ST}"
+          f"\x1b]8;id=tui-card;{URL}{ST}"
           f"\x1b[4;34mtwo runs\x1b[0m\x1b]8;;{ST}"
           f"   (one link if honoured: hovering either should light both)")
     # Three spellings of a link to a file that exists (this script): the

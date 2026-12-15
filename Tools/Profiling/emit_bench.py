@@ -86,7 +86,7 @@ def measure(binary, scenario, host, settle, window, cols, rows, extra_env=None):
             env["TERM_PROGRAM"] = host
             # A probe must never touch the user's real config.
             env["TUI_CONFIG_DIR"] = os.environ.get(
-                "TUI_CONFIG_DIR", "/tmp/tuikit-emit-bench-config")
+                "TUI_CONFIG_DIR", "/tmp/tui-emit-bench-config")
             env.pop("TMUX", None)
             env.update(extra_env or {})
             os.execve(binary, [binary, "--autopilot", "--scenario", scenario], env)

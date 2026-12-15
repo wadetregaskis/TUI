@@ -107,7 +107,7 @@ if [ "$STRICT" -eq 1 ]; then
         > "$CANARY/Canary.docc/Canary.md"
     "$DOCC" convert "$CANARY/Canary.docc" \
         --fallback-display-name Canary \
-        --fallback-bundle-identifier dev.tuikit.canary \
+        --fallback-bundle-identifier dev.tui.canary \
         --output-path "$CANARY/Canary.doccarchive" \
         --analyze > "$CANARY/diagnostics" 2>&1 || true
     if [ "$(count_diagnostics "$CANARY/diagnostics")" -lt 1 ]; then
@@ -206,7 +206,7 @@ if [ "$PREVIEW" -eq 1 ]; then
     exec "$DOCC" preview "$CATALOG" \
         --port "$PORT" \
         --fallback-display-name TUI \
-        --fallback-bundle-identifier dev.tuikit.TUI \
+        --fallback-bundle-identifier dev.tui.TUI \
         --additional-symbol-graph-dir "$STAGED"
 fi
 
@@ -227,7 +227,7 @@ trap 'rm -f "$DUMP_LOG" "$DIAGNOSTICS"; rm -rf "$STAGED" "$CATALOG_STAGE"' EXIT
 set +e
 "$DOCC" convert "$CATALOG" \
     --fallback-display-name TUI \
-    --fallback-bundle-identifier dev.tuikit.TUI \
+    --fallback-bundle-identifier dev.tui.TUI \
     --additional-symbol-graph-dir "$STAGED" \
     --output-path "$ARCHIVE" \
     --emit-lmdb-index \

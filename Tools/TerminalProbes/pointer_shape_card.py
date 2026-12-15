@@ -122,7 +122,7 @@ class Card:
         self.draw()
 
     def leave(self, way):
-        if way == "tuikit":
+        if way == "tui":
             self.write(osc22("") + f"{ESC}[?1006l{ESC}[?1003l{ESC}[?1002l{ESC}[?1000l")
         elif way == "modes-only":
             self.write(f"{ESC}[?1006l{ESC}[?1003l{ESC}[?1002l{ESC}[?1000l")
@@ -183,7 +183,7 @@ class Card:
         self.send_current()
 
     def suspend(self):
-        self.leave("tuikit")
+        self.leave("tui")
         self.write("Stopped. The shell's pointer should be the terminal's own. Type `fg` to come back.\r\n")
         os.kill(os.getpid(), signal.SIGSTOP)
         self.current = None
@@ -204,11 +204,11 @@ def main():
     ghostty = os.environ.get("TERM_PROGRAM") == "ghostty" or os.environ.get("TERM") == "xterm-ghostty"
     card = Card(scheme, "default" if ghostty else "")
     card.enter()
-    way = "tuikit"
-    keys_to_ways = {ord("q"): "tuikit", ord("1"): "modes-only", ord("2"): "default-after", ord("3"): "nothing"}
+    way = "tui"
+    keys_to_ways = {ord("q"): "tui", ord("1"): "modes-only", ord("2"): "default-after", ord("3"): "nothing"}
     try:
         pending = b""
-        while way == "tuikit" or way is None:
+        while way == "tui" or way is None:
             pending += os.read(sys.stdin.fileno(), 1024)
             keys = b""
             while (match := MOUSE.search(pending)) is not None:
@@ -230,7 +230,7 @@ def main():
             if way is not None:
                 break
     finally:
-        card.leave(way or "tuikit")
+        card.leave(way or "tui")
     print(f"Left by: {way}. Move the pointer over the shell now and note its shape.")
 
 

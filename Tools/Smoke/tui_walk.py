@@ -77,7 +77,7 @@ def main() -> int:
     screen = pyte.Screen(args.cols, args.rows)
     stream = pyte.ByteStream(screen)
     config_dir = os.path.join(
-        os.environ.get("TMPDIR", "/tmp"), "tuikit-smoke-config")
+        os.environ.get("TMPDIR", "/tmp"), "tui-smoke-config")
 
     pid, fd = pty.fork()
     if pid == 0:

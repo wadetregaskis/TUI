@@ -94,7 +94,7 @@ SPELLINGS = [
     ("none", progress(0), "no bar", ("hidden", None)),
 ]
 
-NOTIFY_ROW = ("notify", notification(" tuikit progress_probe"), "a notification (OSC 9)", None)
+NOTIFY_ROW = ("notify", notification(" tui progress_probe"), "a notification (OSC 9)", None)
 
 
 def printable(sequence):
@@ -184,7 +184,7 @@ EMIT_STEPS = [
     ("error_bare", progress(2)),
     ("paused_70", progress(4, 70)),
     ("none", progress(0)),
-    ("notify", notification(" tuikit progress_probe")),
+    ("notify", notification(" tui progress_probe")),
     ("bell", BEL),
 ]
 
@@ -262,7 +262,7 @@ def tmux_forwarding_run(features):
     """Run a tmux of our own as a client of a pty we read, with `features`
     (`-T`) or none, the pane running `--emit`; returns what the client got,
     and the features tmux lists for the client."""
-    socket_name = f"tuikit-progress-{os.getpid()}-{'pb' if features else 'none'}"
+    socket_name = f"tui-progress-{os.getpid()}-{'pb' if features else 'none'}"
     arguments = (["-T", features] if features else []) + [
         "new-session", "-x", "80", "-y", "24", f"{sys.executable} {os.path.abspath(__file__)} --emit"]
 
@@ -289,7 +289,7 @@ def tmux_forwarding_run(features):
 def tmux_late_attach_run():
     """A pane puts a bar up with no client attached (`--emit-hold`), then a
     client with the `progressbar` feature attaches: what reaches it."""
-    socket_name = f"tuikit-progress-{os.getpid()}-late"
+    socket_name = f"tui-progress-{os.getpid()}-late"
     subprocess.run(tmux_command(socket_name) + [
         "new-session", "-d", "-x", "80", "-y", "24", f"{sys.executable} {os.path.abspath(__file__)} --emit-hold"],
         capture_output=True, env=tmux_environment())

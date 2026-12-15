@@ -65,7 +65,7 @@ failures = []
 # Every child's config directory, under one of this run's own that atexit
 # removes: it runs on the SystemExit at the end, and on an exception, too. The
 # forked child never runs it: it execs, or ends by os._exit if exec fails.
-SCRATCH = tempfile.mkdtemp(prefix="tuikit-kkp-smoke-")
+SCRATCH = tempfile.mkdtemp(prefix="tui-kkp-smoke-")
 atexit.register(shutil.rmtree, SCRATCH, ignore_errors=True)
 
 

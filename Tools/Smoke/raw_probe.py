@@ -110,7 +110,7 @@ class Child:
         if self.pid == 0:
             try:
                 os.environ["TUI_CONFIG_DIR"] = os.path.join(
-                    os.environ.get("TMPDIR", "/tmp"), "tuikit-raw-probe")
+                    os.environ.get("TMPDIR", "/tmp"), "tui-raw-probe")
                 os.environ["TERM"] = "xterm-256color"
                 if term_program:
                     os.environ["TERM_PROGRAM"] = term_program

@@ -581,7 +581,7 @@ jobs:
           else
             echo "SWIFT=swift" >> "$GITHUB_ENV"
           fi
-          echo "TUI_CONFIG_DIR=$RUNNER_TEMP/tuikit-config" >> "$GITHUB_ENV"
+          echo "TUI_CONFIG_DIR=$RUNNER_TEMP/tui-config" >> "$GITHUB_ENV"
 
       - name: Toolchain version
         run: $SWIFT --version
@@ -1018,7 +1018,7 @@ jobs:
       - name: Trust the workspace and isolate preferences
         run: |
           git config --global --add safe.directory '*'
-          echo "TUI_CONFIG_DIR=$RUNNER_TEMP/tuikit-config" >> "$GITHUB_ENV"
+          echo "TUI_CONFIG_DIR=$RUNNER_TEMP/tui-config" >> "$GITHUB_ENV"
 
       - name: Toolchain version
         run: swift --version
@@ -1139,7 +1139,7 @@ jobs:
       - name: Trust the workspace and isolate preferences
         run: |
           git config --global --add safe.directory '*'
-          echo "TUI_CONFIG_DIR=$RUNNER_TEMP/tuikit-config" >> "$GITHUB_ENV"
+          echo "TUI_CONFIG_DIR=$RUNNER_TEMP/tui-config" >> "$GITHUB_ENV"
 
       - name: Install Python
         run: apt-get update && apt-get install -y python3 python3-venv
@@ -1175,7 +1175,7 @@ jobs:
           xcode-version: "26"
 
       - name: Isolate preferences
-        run: echo "TUI_CONFIG_DIR=$RUNNER_TEMP/tuikit-config" >> "$GITHUB_ENV"
+        run: echo "TUI_CONFIG_DIR=$RUNNER_TEMP/tui-config" >> "$GITHUB_ENV"
 
       - name: Toolchain version
         run: swift --version
