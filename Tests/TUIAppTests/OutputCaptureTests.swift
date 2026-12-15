@@ -356,12 +356,20 @@ private struct KeptRecords {
         return { _, _ in semaphore.signal() }
     }
 
-    /// Waits up to ten seconds for the next record: whether it was kept. A
-    /// wait that fails says so on `descriptor`, naming `step` and how long it
-    /// waited (``report(_:on:)``).
+    // Measured (OC-STALL, 2026-12-14): beside two writers syncing 1 GB files,
+    // 64 waits of 65 took under a millisecond and the slowest 0.9 s, the
+    // first record's, which makes the file; a test whose waits came to 0.9 s
+    // took 9.6 s, the rest in the child starting, its code read from the busy
+    // disk. CPU load changed nothing. Gate 233's failures, two at once in a
+    // suite beside two builds, fit a disk stall in the child, not the drain.
+    /// Waits up to a minute for the next record: whether it was kept. A wait
+    /// that fails says so on `descriptor`, naming `step` and how long it
+    /// waited (``report(_:on:)``). A minute, where a record takes well under
+    /// a second: what the child does first on a busy disk reads its code from
+    /// it, and that is what was slow, not the capture.
     func next(_ step: String, reportingTo descriptor: Int32) -> Bool {
         let started = ContinuousClock.now
-        guard semaphore.wait(timeout: .now() + 10) != .success else { return true }
+        guard semaphore.wait(timeout: .now() + 60) != .success else { return true }
         report("no record of \(step) kept after \(ContinuousClock.now - started)", on: descriptor)
         return false
     }
