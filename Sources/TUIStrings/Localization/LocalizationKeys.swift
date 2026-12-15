@@ -113,6 +113,7 @@ public enum LocalizationKey {
         case findContains = "label.findContains"
         case findStartsWith = "label.findStartsWith"
         case findFullWord = "label.findFullWord"
+        case findEndsWith = "label.findEndsWith"
         /// A table's column menu: the item that hides the column it was opened
         /// on, its title as `%@`.
         case hideColumn = "label.hideColumn"

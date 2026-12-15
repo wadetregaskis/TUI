@@ -64,6 +64,7 @@
   "label.findContains": "包含",
   "label.findStartsWith": "开头为",
   "label.findFullWord": "全字匹配",
+  "label.findEndsWith": "结尾为",
   "label.hideColumn": "隐藏“%@”",
   "label.copyAs": "复制为",
   "label.copyAsPlainText": "纯文本",

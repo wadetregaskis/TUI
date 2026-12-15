@@ -110,6 +110,7 @@ LocalizationKey.Label.empty | case empty
 LocalizationKey.Label.error | case error
 LocalizationKey.Label.find | case find
 LocalizationKey.Label.findContains | case findContains
+LocalizationKey.Label.findEndsWith | case findEndsWith
 LocalizationKey.Label.findFullWord | case findFullWord
 LocalizationKey.Label.findStartsWith | case findStartsWith
 LocalizationKey.Label.foreground | case foreground

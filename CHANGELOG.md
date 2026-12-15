@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`TextEditor`'s find bar can match at the end of a word.** Its placements are now Contains, Starts With, Full Word
+and Ends With, the four the Mac's find bar offers.
+
 **Each tab of the settings panel keeps its state and its own scroll position.** Showing another tab of the panel
 started the one left over, its `@State` lost, and every tab shared one scroll offset, so a tab opened scrolled to where
 the last one was. Each tab now keeps both while another is shown, as a `TabView`'s tabs do, and a tab shown for the

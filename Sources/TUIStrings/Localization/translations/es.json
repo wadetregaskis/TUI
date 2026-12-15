@@ -64,6 +64,7 @@
   "label.findContains": "Contiene",
   "label.findStartsWith": "Empieza por",
   "label.findFullWord": "Palabra completa",
+  "label.findEndsWith": "Termina en",
   "label.hideColumn": "Ocultar “%@”",
   "label.copyAs": "Copiar como",
   "label.copyAsPlainText": "Texto sin formato",

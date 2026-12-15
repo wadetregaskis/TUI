@@ -64,6 +64,7 @@
   "label.findContains": "を含む",
   "label.findStartsWith": "で始まる",
   "label.findFullWord": "単語全体",
+  "label.findEndsWith": "で終わる",
   "label.hideColumn": "「%@」を非表示",
   "label.copyAs": "形式を指定してコピー",
   "label.copyAsPlainText": "プレーンテキスト",

@@ -95,6 +95,7 @@ extension LocalizationService {
       "label.findContains": "Contains",
       "label.findStartsWith": "Starts With",
       "label.findFullWord": "Full Word",
+      "label.findEndsWith": "Ends With",
       "label.hideColumn": "Hide “%@”",
       "label.copyAs": "Copy As",
       "label.copyAsPlainText": "Plain Text",

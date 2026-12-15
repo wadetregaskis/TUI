@@ -25,6 +25,8 @@ struct FindOptions: Equatable {
         case startsWith
         /// A whole word, start and end.
         case fullWord
+        /// At the end of a word.
+        case endsWith
     }
 
     var ignoresCase = true
@@ -54,16 +56,21 @@ enum FindMatches {
     }
 
     /// Whether `match` stands where `placement` asks: at a word's start, where
-    /// the character before is no word's; a whole word, at its end too.
+    /// the character before is no word's; at its end, where the character after
+    /// is none; a whole word, both.
     static func stands(_ match: Range<String.Index>, in text: String, as placement: FindOptions.Placement)
         -> Bool
     {
         func isWord(_ character: Character) -> Bool { character.isLetter || character.isNumber || character == "_" }
-        let startsWord = match.lowerBound == text.startIndex || !isWord(text[text.index(before: match.lowerBound)])
+        var startsWord: Bool {
+            match.lowerBound == text.startIndex || !isWord(text[text.index(before: match.lowerBound)])
+        }
+        var endsWord: Bool { match.upperBound == text.endIndex || !isWord(text[match.upperBound]) }
         switch placement {
         case .contains: return true
         case .startsWith: return startsWord
-        case .fullWord: return startsWord && (match.upperBound == text.endIndex || !isWord(text[match.upperBound]))
+        case .fullWord: return startsWord && endsWord
+        case .endsWith: return endsWord
         }
     }
 
@@ -204,7 +211,7 @@ struct _FindBar: View {
     // Decisions B81: the options as a row of their own.
     /// The options macOS's find bar has in the menu under its magnifier:
     /// whether case matters, and where in a word a match may stand — here a
-    /// row of their own, a toggle and a button that steps through the three
+    /// row of their own, a toggle and a button that steps through the four
     /// placements, since `Menu` and `Picker` live in modules a text editor
     /// does not depend on.
     private var optionsRow: some View {
@@ -223,6 +230,7 @@ struct _FindBar: View {
         case .contains: .findContains
         case .startsWith: .findStartsWith
         case .fullWord: .findFullWord
+        case .endsWith: .findEndsWith
         }
     }
 

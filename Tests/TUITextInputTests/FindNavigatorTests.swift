@@ -38,7 +38,7 @@ struct FindNavigatorTests {
         #expect(FindMatches.replacing([4..<7], in: "one two one", with: "2") == "one 2 one")
     }
 
-    @Test("The options: case, a word's start, a whole word")
+    @Test("The options: case, a word's start, a whole word, a word's end")
     func matchingOptions() {
         let text = "One bone ONE one_two"
         #expect(Offsets.offsets("one", in: text) == [0..<3, 5..<8, 9..<12, 13..<16] as [Range<Int>])
@@ -52,6 +52,9 @@ struct FindNavigatorTests {
         options.placement = .fullWord
         // An underscore is part of a word, as in an identifier.
         #expect(Offsets.offsets("one", in: text, options: options) == [0..<3, 9..<12] as [Range<Int>])
+        options.placement = .endsWith
+        // "bone" ends with it; "one_two" doesn't.
+        #expect(Offsets.offsets("one", in: text, options: options) == [0..<3, 5..<8, 9..<12] as [Range<Int>])
     }
 
     @Test("Typing a query selects the first match; Return the next; Escape closes the bar")
