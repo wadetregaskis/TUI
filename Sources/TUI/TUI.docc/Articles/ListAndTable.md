@@ -975,8 +975,9 @@ nothing to cancel to.
 
 A ``Table`` with a `sortOrder` binding sorts from the keyboard as well as from a
 header click: <kbd>Ctrl</kbd>+<kbd>S</kbd> sorts by the next sortable column,
-wrapping round to the first, and <kbd>Ctrl</kbd>+<kbd>D</kbd> reverses the
-current direction. Both run the same rule a click runs — the same
+wrapping round to the first, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> by the
+previous one, and <kbd>Ctrl</kbd>+<kbd>D</kbd> reverses the current direction.
+All run the same rule a click runs — the same
 `KeyPathComparator` promotion, with the sort it displaced kept behind it as the
 tie-break — so the two routes cannot drift apart.
 
@@ -986,11 +987,12 @@ comparator sorts with it. A sort order your app writes itself, such as the first
 Foundation's: off Apple platforms `KeyPathComparator(\.name)` orders strings by their characters' codes, and the
 header's order takes over once someone sorts by that column.
 
-Control letters rather than one chord with Shift on it, because
-<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> is the same byte as
-<kbd>Ctrl</kbd>+<kbd>S</kbd> in any terminal without `modifyOtherKeys`: a shifted
-variant is not merely unbound there, it is undeliverable. Both are rebindable —
-see ``RowAction/sortNextColumn`` and ``RowAction/reverseSortOrder``.
+Reversing is a Control letter of its own rather than a chord with Shift on it.
+<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> reaches an app only where the
+terminal tells it from <kbd>Ctrl</kbd>+<kbd>S</kbd>, as one speaking the kitty
+keyboard protocol does: elsewhere they are the same byte, and it sorts by the
+next column. All three are rebindable: see ``RowAction/sortNextColumn``,
+``RowAction/sortPreviousColumn`` and ``RowAction/reverseSortOrder``.
 
 ## Customizing Columns
 

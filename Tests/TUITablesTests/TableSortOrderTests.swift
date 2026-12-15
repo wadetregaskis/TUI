@@ -311,6 +311,22 @@ struct TableSortOrderTests {
         #expect(harness.headerLine.contains("Name ▲"), "header: \(harness.headerLine)")
     }
 
+    @Test("Ctrl-Shift-S moves the sort to the previous column, wrapping; Ctrl-S alone still goes on")
+    func chordSortsByThePreviousColumn() {
+        let harness = Harness(sortOrder: [KeyPathComparator(\Row.name, order: .forward)])
+        let ctrlShiftS = KeyEvent(key: .character("s"), ctrl: true, shift: true)
+
+        // Name is the first sortable column, so the previous wraps to the last.
+        #expect(harness.press(ctrlShiftS))
+        #expect(harness.sortOrder?.first?.keyPath == \Row.size)
+        #expect(harness.sortOrder?.last?.keyPath == \Row.name, "the displaced sort stays as the tie-break")
+        #expect(harness.press(ctrlShiftS))
+        #expect(harness.sortOrder?.first?.keyPath == \Row.name)
+        // Not the next column's: Ctrl-S from Name goes to Size, as before.
+        #expect(harness.press(KeyEvent(key: .character("s"), ctrl: true)))
+        #expect(harness.sortOrder?.first?.keyPath == \Row.size)
+    }
+
     /// The multi-line viewport is a second call site, and it assigns `onSort`
     /// separately — so it gets its own press rather than riding on the
     /// single-line path's coverage.

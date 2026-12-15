@@ -234,6 +234,7 @@ RowAction.revealTrailingSwipeActions | case revealTrailingSwipeActions
 RowAction.reverseSortOrder | case reverseSortOrder
 RowAction.selectAll | case selectAll
 RowAction.sortNextColumn | case sortNextColumn
+RowAction.sortPreviousColumn | case sortPreviousColumn
 RowReorderFeedback | conforms to Swift.CaseIterable
 RowReorderFeedback | conforms to Swift.Equatable
 RowReorderFeedback | conforms to Swift.Hashable

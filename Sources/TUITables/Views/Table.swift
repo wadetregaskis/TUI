@@ -97,9 +97,11 @@ import TUILists
 ///
 /// From the keyboard, on the focused table: `Ctrl-S` sorts by the next sortable
 /// column — the same gesture as clicking its header, wrapping round to the
-/// first — and `Ctrl-D` reverses the current direction. Both are rebindable,
+/// first — `Ctrl-Shift-S` by the previous one, where the terminal tells it from
+/// `Ctrl-S`, and `Ctrl-D` reverses the current direction. All are rebindable,
 /// like every other row chord: see ``RowAction/sortNextColumn``,
-/// ``RowAction/reverseSortOrder`` and ``RowShortcuts``.
+/// ``RowAction/sortPreviousColumn``, ``RowAction/reverseSortOrder`` and
+/// ``RowShortcuts``.
 ///
 /// ### What `sort(using:)` costs
 ///
@@ -7123,7 +7125,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// (see `ItemListHandler.onSort`).
     ///
     /// `.sortNextColumn` runs `toggleSort(column:)` on the next sortable column,
-    /// wrapping — with exactly ONE sortable column that is the primary itself,
+    /// and `.sortPreviousColumn` on the one before, wrapping — with exactly ONE sortable column that is the primary itself,
     /// so the chord flips its direction, precisely as clicking the one clickable
     /// header twice does. `.reverseSortOrder` runs it on the primary, which
     /// reverses it, and does nothing while the sort order is empty: there is no
@@ -7155,6 +7157,9 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             case .sortNextColumn:
                 let current = primarySortColumnIndex
                 index = current.flatMap { c in sortable.first { $0 > c } } ?? sortable.first
+            case .sortPreviousColumn:
+                let current = primarySortColumnIndex
+                index = current.flatMap { c in sortable.last { $0 < c } } ?? sortable.last
             case .reverseSortOrder:
                 index = primarySortColumnIndex
             // The handler passes only the two sort actions; every other row verb

@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Ctrl-Shift-S sorts a `Table` by the previous column**, as Ctrl-S sorts by the next, where the terminal tells the
+two apart (one speaking the kitty keyboard protocol). It is `RowAction.sortPreviousColumn`, rebindable like the rest.
+
 **`TextEditor`'s find bar can match at the end of a word.** Its placements are now Contains, Starts With, Full Word
 and Ends With, the four the Mac's find bar offers.
 

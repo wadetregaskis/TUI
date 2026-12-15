@@ -79,6 +79,10 @@ public enum RowAction: Hashable, CaseIterable, Sendable {
     /// either.
     case sortNextColumn
 
+    /// Sort by the previous sortable column, wrapping: ``sortNextColumn`` the
+    /// other way. Inert where it is.
+    case sortPreviousColumn
+
     /// Reverse the direction of a ``Table``'s primary sort — the keyboard route
     /// to clicking the header it is already sorted by.
     case reverseSortOrder
@@ -163,6 +167,9 @@ public enum RowAction: Hashable, CaseIterable, Sendable {
         // Ctrl-D is not EOF for the same reason (ICANON is cleared beside it).
         // S for "sort", D for "direction".
         case .sortNextColumn: return [KeyboardShortcut("s", modifiers: .control)]
+        // With Shift, where the terminal tells it from Ctrl-S (the kitty
+        // keyboard protocol): elsewhere it arrives as Ctrl-S, which goes on.
+        case .sortPreviousColumn: return [KeyboardShortcut("s", modifiers: [.control, .shift])]
         case .reverseSortOrder: return [KeyboardShortcut("d", modifiers: .control)]
         // K for "kolumn": C is spoken for, and K is free of every C0 alias.
         case .customizeColumns: return [KeyboardShortcut("k", modifiers: .control)]

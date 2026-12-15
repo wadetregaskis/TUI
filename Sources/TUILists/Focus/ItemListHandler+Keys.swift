@@ -224,7 +224,7 @@ extension ItemListHandler {
     private func handleSortKey(_ event: KeyEvent) -> Bool? {
         guard let onSort, !isReordering,
             let action = shortcuts.action(for: event)?.action,
-            action == .sortNextColumn || action == .reverseSortOrder
+            action == .sortNextColumn || action == .sortPreviousColumn || action == .reverseSortOrder
         else { return nil }
         onSort(action)
         return true
@@ -286,7 +286,7 @@ extension ItemListHandler {
 
         case .pickUpRow, .placeRow, .cancelMove, .moveRowUp, .moveRowDown,
             .moveRowToTop, .moveRowToBottom, .moveRowPageUp, .moveRowPageDown,
-            .sortNextColumn, .reverseSortOrder, .customizeColumns, .revealLeadingSwipeActions,
+            .sortNextColumn, .sortPreviousColumn, .reverseSortOrder, .customizeColumns, .revealLeadingSwipeActions,
             .revealTrailingSwipeActions, nil:
             // Not selection business — handled above, or not a chord at all.
             break

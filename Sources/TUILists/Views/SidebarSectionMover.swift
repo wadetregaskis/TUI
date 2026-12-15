@@ -115,7 +115,7 @@ final class _SidebarSectionMover: SectionHeaderDecorating {
         case .moveRowDown: commit(Self.moving(section, in: movable, by: step))
         case .moveRowToTop, .moveRowPageUp: commit(Self.moving(section, in: movable, by: -movable.count))
         case .moveRowToBottom, .moveRowPageDown: commit(Self.moving(section, in: movable, by: movable.count))
-        case .selectAll, .deselectAll, .extendSelection, .placeRow, .cancelMove, .sortNextColumn,
+        case .selectAll, .deselectAll, .extendSelection, .placeRow, .cancelMove, .sortNextColumn, .sortPreviousColumn,
             .reverseSortOrder, .customizeColumns, .revealLeadingSwipeActions, .revealTrailingSwipeActions:
             return false
         }
@@ -134,7 +134,7 @@ final class _SidebarSectionMover: SectionHeaderDecorating {
         case .moveRowDown: shift(hold, by: step)
         case .moveRowToTop, .moveRowPageUp: shift(hold, by: -hold.order.count)
         case .moveRowToBottom, .moveRowPageDown: shift(hold, by: hold.order.count)
-        case .selectAll, .deselectAll, .extendSelection, .sortNextColumn, .reverseSortOrder,
+        case .selectAll, .deselectAll, .extendSelection, .sortNextColumn, .sortPreviousColumn, .reverseSortOrder,
             .customizeColumns, .revealLeadingSwipeActions, .revealTrailingSwipeActions:
             break
         }
