@@ -11,6 +11,7 @@ TestApp.ScrollDirection.left | case left
 TestApp.ScrollDirection.right | case right
 TestApp.ScrollDirection.up | case up
 TestApp.advance(by:) | @MainActor func advance(by duration: Duration)
+TestApp.bellsRung | @MainActor var bellsRung: Int { get }
 TestApp.click(_:button:modifiers:) | @MainActor func click(_ text: String, button: MouseButton = .left, modifiers: EventModifiers = []) throws
 TestApp.click(at:button:modifiers:) | @MainActor func click(at point: CellPoint, button: MouseButton = .left, modifiers: EventModifiers = [])
 TestApp.clipboard | @MainActor var clipboard: String? { get }

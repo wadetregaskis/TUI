@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`TestApp.bellsRung` counts the terminal bells an app has rung**, so a test can check that a refusal rang, as
+`desktopNotifications` lets it check a notification.
+
 **Ctrl-Shift-S sorts a `Table` by the previous column**, as Ctrl-S sorts by the next, where the terminal tells the
 two apart (one speaking the kitty keyboard protocol). It is `RowAction.sortPreviousColumn`, rebindable like the rest.
 

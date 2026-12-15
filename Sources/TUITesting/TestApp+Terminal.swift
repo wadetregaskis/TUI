@@ -115,4 +115,21 @@ extension TestApp {
         drawAskedFrames()
         return headless.desktopNotificationsPosted
     }
+
+    /// How many times the terminal's bell has rung since the app started:
+    /// ``EnvironmentValues/ringBell``, a ``View/sensoryFeedback(_:trigger:)``,
+    /// or a control refusing a key.
+    ///
+    /// The bell rings with the next frame, and once a frame however many asked,
+    /// so this draws the frames asked for first:
+    ///
+    /// ```swift
+    /// app.press(.character("r"), modifiers: .control)    // a rename refused
+    /// #expect(app.bellsRung == 1)
+    /// ```
+    public var bellsRung: Int {
+        start()
+        drawAskedFrames()
+        return headless.bellsWritten
+    }
 }
