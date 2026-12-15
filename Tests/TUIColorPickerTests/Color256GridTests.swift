@@ -361,7 +361,7 @@ struct ColorPickerPanel256TabTests {
     /// path itself is exercised whenever the full suite renders the 256 tab.
     @Test("'Show numbers' is a persisted preference, not transient per-tab state")
     func showNumbersPersistsAcrossRecreation() {
-        let key = "tuikit.colorPicker.palette256.showNumbers"  // must match _Palette256Editor
+        let key = "tui.colorPicker.palette256.showNumbers"  // must match _Palette256Editor
         let backend = MockStorageBackend()
         // First "mount": defaults off, then the user enables numbers.
         let firstMount = AppStorage(wrappedValue: false, key, store: backend)

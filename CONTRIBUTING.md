@@ -670,8 +670,8 @@ part in brackets is there only when one is given):
 | `TUIFilePanels[.<id>].open.width`, `.open.height`, `.save.width`, `.save.height` | `Int`, in cells | file panels |
 | `TUIFilePanels.<id>.directory` | `String`, a path | file panels |
 | `TUI Toolbar Configuration <id>` | `{"order": [String]?, "shown": [String: Bool]}` | `toolbar(id:content:)` |
-| `tuikit.colorPicker.palette256.showNumbers` | `Bool` | the colour picker |
-| `tuikit.gradientEditor.recents` | `String`: gradients in `GradientStopsText`'s form, separated by `;` | the gradient editor |
+| `tui.colorPicker.palette256.showNumbers` | `Bool` | the colour picker |
+| `tui.gradientEditor.recents` | `String`: gradients in `GradientStopsText`'s form, separated by `;` | the gradient editor |
 | `scene.<namespace><key>` | the app's value, the last any session saved | `@SceneStorage` |
 | `scene@<session digest><namespace><key>` | the app's value, for one terminal session | `@SceneStorage` |
 | `scene@sessions` | `{session: {"lastWritten": Double, "keys": [String]}}` | `@SceneStorage` |

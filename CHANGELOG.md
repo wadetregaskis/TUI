@@ -19,6 +19,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 `tuikit-frame (…).ansi`, after the project TUI grew from; it is named for TUI now, and so is the Example's prefix for
 pictures pasted into it.
 
+**The colour picker's and the gradient editor's settings are kept under `tui.` keys.** The 256-colour palette's
+Show Numbers choice is `tui.colorPicker.palette256.showNumbers` and the gradient editor's recent gradients are
+`tui.gradientEditor.recents`, not `tuikit.…`. The old keys are not read, so each starts afresh once: the numbers
+hidden, no recent gradients.
+
 **A hidden view takes no pointer, and has no tooltip.** A tap gesture, a hover or a `.help` written round a `.hidden()`
 view, as in `.hidden().onTapGesture { … }`, still heard the pointer over the blank it left, and its help showed as a
 tooltip, under the pointer, under `.always` and for a focused view's help key. As in SwiftUI, where a hidden view can't

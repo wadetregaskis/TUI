@@ -627,7 +627,7 @@ extension _Color256GridCore: Layoutable {
 /// picker so it won't collide with an app's own settings.
 struct _Palette256Editor: View {
     let selection: Binding<Color>
-    @AppStorage("tuikit.colorPicker.palette256.showNumbers") private var showNumbers = false
+    @AppStorage("tui.colorPicker.palette256.showNumbers") private var showNumbers = false
 
     /// The language a subtree's `\.locale` names, which the toggle's title is
     /// read in.

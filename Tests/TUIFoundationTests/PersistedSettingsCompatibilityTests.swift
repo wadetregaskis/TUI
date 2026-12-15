@@ -47,8 +47,8 @@ struct PersistedSettingsCompatibilityTests {
             #expect(store.value(forKey: "TUIFilePanels.open.width") == Optional(96))
             #expect(store.value(forKey: "TUIFilePanels.open.height") == Optional(30))
             #expect(store.value(forKey: "TUIFilePanels.docs.directory") == Optional("/tmp"))
-            #expect(store.value(forKey: "tuikit.colorPicker.palette256.showNumbers") == Optional(true))
-            #expect(store.value(forKey: "tuikit.gradientEditor.recents") == Optional("FF0000@0.000,0000FF@1.000"))
+            #expect(store.value(forKey: "tui.colorPicker.palette256.showNumbers") == Optional(true))
+            #expect(store.value(forKey: "tui.gradientEditor.recents") == Optional("FF0000@0.000,0000FF@1.000"))
             #expect(scenePage(in: store, session: nil).wrappedValue == "Buttons")
             #expect(scenePage(in: store, session: Fixtures.session).wrappedValue == "Lists")
             let ledger: [String: SceneStorageSessions.Record]? =
@@ -91,7 +91,7 @@ struct PersistedSettingsCompatibilityTests {
             store.setValue(true, forKey: "TUIFilePanels.showsHiddenFiles")
             store.setValue(96, forKey: "TUIFilePanels.open.width")
             store.setValue("/tmp", forKey: "TUIFilePanels.docs.directory")
-            store.setValue("FF0000@0.000,0000FF@1.000", forKey: "tuikit.gradientEditor.recents")
+            store.setValue("FF0000@0.000,0000FF@1.000", forKey: "tui.gradientEditor.recents")
             scenePage(in: store, session: nil).wrappedValue = "Buttons"
             let ledger = [Fixtures.session: SceneStorageSessions.Record(lastWritten: 1_762_790_400, keys: [Fixtures.sessionPageKey])]
             store.sceneStateStore.setValue(ledger, forKey: SceneStorageSessions.ledgerKey)
@@ -99,7 +99,7 @@ struct PersistedSettingsCompatibilityTests {
             store.synchronize()
             for key in [
                 "TUIFilePanels.viewMode", "TUIFilePanels.showsHiddenFiles", "TUIFilePanels.open.width",
-                "TUIFilePanels.docs.directory", "tuikit.gradientEditor.recents",
+                "TUIFilePanels.docs.directory", "tui.gradientEditor.recents",
             ] {
                 let (wrote, holds) = (try Fixtures.storedJSON(key, in: written), try Fixtures.storedJSON(key, in: fixture))
                 #expect(wrote != nil && wrote == holds, "today's writer and today's file differ at \(key)")
@@ -123,7 +123,7 @@ struct PersistedSettingsCompatibilityTests {
     func laterFileReadsWhatItKnows() throws {
         try Fixtures.withStore("settings-newer.json") { (store: JSONFileStorage, _: URL) in
             #expect(store.value(forKey: "TUIFilePanels.showsHiddenFiles") == Optional(true))
-            #expect(store.value(forKey: "tuikit.gradientEditor.recents") == Optional("FF0000@0.000,0000FF@1.000"))
+            #expect(store.value(forKey: "tui.gradientEditor.recents") == Optional("FF0000@0.000,0000FF@1.000"))
             #expect(scenePage(in: store, session: nil).wrappedValue == "Buttons")
             #expect(scenePage(in: store, session: Fixtures.session).wrappedValue == "Lists")
             // A record with a field this build doesn't know reads without it.

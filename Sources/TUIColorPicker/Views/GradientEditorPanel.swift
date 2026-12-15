@@ -90,7 +90,7 @@ public struct GradientEditorPanel {
 
     /// The last ``recentLimit`` gradients *applied* (Done), most recent first,
     /// persisted app-wide — see ``encodeRecents(_:)`` for the format.
-    @AppStorage("tuikit.gradientEditor.recents") private var recentsRaw = ""
+    @AppStorage("tui.gradientEditor.recents") private var recentsRaw = ""
 
     /// How words are spelled here: where in ASCII, the dashed rule is `- - -`.
     @Environment(\.textSpelling) private var textSpelling

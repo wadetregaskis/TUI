@@ -349,7 +349,7 @@ struct GradientEditorPanelRenderTests {
         var ramp = Gradient(colors: [.rgb(255, 0, 0), .rgb(0, 0, 255)])
         var presented = true
         let store = MockStorageBackend()
-        store.setValue(GradientEditorPanel.encodeRecents([ramp]), forKey: "tuikit.gradientEditor.recents")
+        store.setValue(GradientEditorPanel.encodeRecents([ramp]), forKey: "tui.gradientEditor.recents")
         let panel = GradientEditorPanel(
             gradient: Binding(get: { ramp }, set: { ramp = $0 }),
             isPresented: Binding(get: { presented }, set: { presented = $0 })
