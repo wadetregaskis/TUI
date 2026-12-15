@@ -61,7 +61,8 @@ and on a view that says `.disabled(true)` in its own `body`, the menu made the d
 which Shift+F10, the Menu key and Ctrl-Return opened the menu, and a list's Shift+F10 opened such a row's menu. As in
 SwiftUI, where a disabled view takes no focus, the keys reach it no more. A secondary click still opens it, its items
 enabled, as SwiftUI's are; written inside the disabled part, as in `.contextMenu { … }.disabled(true)`, the menu still
-opens with its items disabled.
+opens with its items disabled. A focused view that disables itself in its `body` gives up the focus, as it did, and is
+no longer drawn focused for the one frame in which it does.
 
 **Inside tmux, an emoji with U+FE0F stays in its two cells whichever way tmux's `variation-selector-always-wide` is
 set.** With the option off, tmux advances `⚠️`, `©️` or `1️` one cell, and every one sheared the rest of its row a cell

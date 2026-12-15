@@ -14,9 +14,11 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Observation
 import Testing
 
 import TUIApp
+@testable import TUIAppTestSupport
 @testable import TUIFoundation
 import TUIMenus
 import TUITesting
@@ -164,5 +166,56 @@ struct ContextMenuDisabledTests {
             #expect(opened == (scope == .enabled), "\(key): \(app.screen.lines)")
             #expect(!record.ran.contains("Press"), "\(key) pressed the button: \(record.ran)")
         }
+    }
+}
+
+/// Whether the view below is disabled.
+@MainActor
+@Observable
+private final class SelfDisabling {
+    var isOff = false
+}
+
+/// A view that disables itself in its own `body` once told to, and shows
+/// whether it was told it holds the focus.
+private struct DisablesItself: View {
+    let model: SelfDisabling
+
+    var body: some View {
+        FocusReader().disabled(model.isOff)
+    }
+}
+
+private struct FocusReader: View {
+    @Environment(\.isFocused) private var isFocused
+
+    var body: some View {
+        Text(verbatim: isFocused ? "Focused" : "Plain")
+    }
+}
+
+extension ContextMenuDisabledTests {
+    // The frame drawn as it disables itself is drawn by hand, and nothing
+    // after it: the frame the change asks for next would mend what that one
+    // showed.
+    @Test("A focused view that disables itself in its body is not shown focused, and gives up the focus")
+    func disablesItselfWhileFocused() {
+        let record = Record()
+        let model = SelfDisabling()
+        let app = TestApp(width: 40, height: 14) {
+            VStack(alignment: .leading, spacing: 0) {
+                DisablesItself(model: model).contextMenu { items(record) }
+                Spacer()
+            }
+        }
+        app.press(.tab)
+        #expect(app.screen.contains("Focused"), "Tab did not focus it: \(app.screen.lines)")
+        model.isOff = true
+        app.frame(atNanos: app.headless.lastFrameNanos + 1_000_000)
+        #expect(app.screen.contains("Plain"), "shown focused while disabled: \(app.screen.lines)")
+        #expect(app.focusedID == nil, "it kept the focus: \(app.focusedID ?? "")")
+        app.press(.f10, modifiers: .shift)
+        app.frame(atNanos: app.headless.lastFrameNanos + 1_000_000)
+        #expect(!app.screen.contains("Copy"), "Shift+F10 opened its menu: \(app.screen.lines)")
     }
 }

@@ -201,11 +201,30 @@ private enum StateIndex {
             // Published the way `.focusable()` publishes it, so a memo inside
             // the content sees the change; the bare assignment this replaced
             // served the unfocused frame after Tab arrived.
+            let unpublishedContext = contentContext
+            // Noted only where the content is told it holds the focus: the one
+            // drawing that may be drawn again, below.
+            let checkpoint = isFocused == true ? RenderWalkCheckpoint(context: contentContext) : nil
+            defer { checkpoint?.keep() }
             FocusRegistration.publishIsFocused(isFocused, context: context, into: &contentContext)
             var buffer = TUIView.renderToBuffer(content, context: contentContext)
             context.noteDepartureDrawnWhole(of: Content.self, at: contentContext.identity, by: Self.self)
             if !context.isMeasuring, keyboardRoute == .ownStop {
                 noteContentDisabling(of: buffer, state: state, stop: stop, context: context)
+                // Content that has just disabled itself in its own `body` was
+                // told it held the focus, since the stop could not know before
+                // it drew; the stop loses the focus as this pass ends. It is
+                // drawn once more, told it does not, so that no frame shows a
+                // disabled view as focused, with what the first drawing
+                // registered and held back put back first. Only on the frame it
+                // disables itself while focused: after it the stop is filed
+                // unfocusable.
+                if let checkpoint, stop?.canBeFocused == false {
+                    checkpoint.rollBack(context: contentContext)
+                    var unfocusedContext = unpublishedContext
+                    FocusRegistration.publishIsFocused(false, context: context, into: &unfocusedContext)
+                    buffer = TUIView.renderToBuffer(content, context: unfocusedContext)
+                }
             }
             // The click focuses the stop only where it can hold the focus: a
             // stop that cannot would be an intent left waiting for it.
