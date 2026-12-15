@@ -579,6 +579,18 @@ every closure the hash passes to `withUnsafeBytes`, and no leaf ranking puts
 together. Those milliseconds were taken before 2026-10-08, so they count each
 distinct stack once; see "Shares quoted before 2026-10-08" below.
 
+**`--without PATTERN`** drops every sample with a frame matching PATTERN
+before anything is counted, so the work it names is in no share and not in the
+total either. It is for a harness's own work. `Stress --bench` checksums every
+frame it draws and reads the thread's CPU clock around it. Both happen outside
+its timed region but inside a profile: on `kitchensink` (2026-12-15) they were
+2.4 s of 8.1 s, and every share the profile reported was about 30% too small.
+
+```sh
+python3 Tools/Profiling/analyze_timeprofile.py t.trace --process Stress \
+    --without 'Headless\.(contentChecksum|isBlank|hasVisibleContent)|threadCPUNanoseconds'
+```
+
 **`--callers PATTERN`** and **`--callees PATTERN`** look one level either side
 of a function: who called it, and what it was calling (the outermost match's
 callee, its own time as `<self>`, so the shares add up to its inclusive time).

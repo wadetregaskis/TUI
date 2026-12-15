@@ -106,7 +106,8 @@ def is_app(path: str) -> bool:
 
 
 def analyze(trace: str, run: int, top: int, thread_filter: str, state_filter: str,
-            callers_of=None, process_filter=None, blame=None, within=None, callees_of=None):
+            callers_of=None, process_filter=None, blame=None, within=None, callees_of=None,
+            without=None):
     xml = export_table(trace, run, "time-profile")
 
     # Global id -> value maps. Instruments shares ONE id namespace across
@@ -129,6 +130,8 @@ def analyze(trace: str, run: int, top: int, thread_filter: str, state_filter: st
     no_stack = 0         # kept samples counted under NO_BACKTRACE
     samples = 0          # rows the filters kept: every one is counted
     within_samples = 0   # of those, the ones `within` kept (all, without it)
+    without_ms = 0.0     # what `without` dropped before anything was counted
+    without_samples = 0
 
     self_ms, self_n = defaultdict(float), defaultdict(int)
     incl_ms = defaultdict(float)
@@ -147,6 +150,7 @@ def analyze(trace: str, run: int, top: int, thread_filter: str, state_filter: st
     # the samples with a matching frame on the stack.
     all_ms = 0.0
     within_re = re.compile(within) if within else None
+    without_re = re.compile(without) if without else None
     rows = 0
 
     def lookup(by_id, el, default):
@@ -270,6 +274,13 @@ def analyze(trace: str, run: int, top: int, thread_filter: str, state_filter: st
             continue
         if process_filter is not None and process_filter not in process:
             continue
+        # Dropped before it is counted, unlike `within`: the work it names is
+        # not the program's (a bench's own checksum), so no share should
+        # include it, the denominator least of all.
+        if without_re is not None and any(without_re.search(name) for name, _bn, _bp in frames):
+            without_samples += 1
+            without_ms += ms
+            continue
         # Every sample the filters keep is counted, with its weight. Skipping
         # one with no frames here is how every repeated stack used to vanish.
         samples += 1
@@ -355,6 +366,7 @@ def analyze(trace: str, run: int, top: int, thread_filter: str, state_filter: st
         "blame_ms": blame_ms, "blame_n": blame_n,
         "blame_matched_ms": blame_matched[0], "blame_unattributed_ms": blame_unattributed[0],
         "top": top, "samples": samples, "within_samples": within_samples,
+        "without_samples": without_samples, "without_ms": without_ms,
         "repeated_stacks": repeated_stacks,
         "no_stack": no_stack, "unresolved": dict(unresolved),
     }
@@ -401,6 +413,12 @@ def main():
                          "regex) anywhere on the stack, and rank what they spent it on — "
                          "'what is viewValueHash's inclusive time made of?'. Percentages "
                          "stay shares of the WHOLE profile, so they compare across traces")
+    ap.add_argument("--without", metavar="PATTERN", default=None,
+                    help="drop every sample with a frame whose name matches PATTERN (a "
+                         "regex) anywhere on the stack before counting, so the work it "
+                         "names is in no share, nor in the total: a harness's own work, "
+                         "such as Stress --bench's frame checksum "
+                         "('Headless\\.(contentChecksum|isBlank)')")
     ap.add_argument("--callers", metavar="PATTERN", default=None,
                     help="also aggregate the immediate CALLERS of every frame whose "
                          "name contains PATTERN — answers 'who is invoking this hot "
@@ -417,7 +435,7 @@ def main():
 
     r = analyze(args.trace, args.run, args.top, args.thread, args.state, blame=args.blame,
                 callers_of=args.callers, process_filter=args.process, within=args.within,
-                callees_of=args.callees)
+                callees_of=args.callees, without=args.without)
 
     print("=" * 78)
     print(f"Time Profiler analysis: {args.trace}")
@@ -433,6 +451,9 @@ def main():
     print("per-thread on-CPU ms: " + ", ".join(
         f"{t}={ms:.0f}" for t, ms in
         sorted(r["thread_ms"].items(), key=lambda kv: kv[1], reverse=True)[:6]))
+    if args.without is not None:
+        print(f"without {args.without!r}: dropped {r['without_samples']:,} samples, "
+              f"{r['without_ms']:.0f} ms, before counting")
     if args.within is not None:
         share = (r["total_ms"] / r["all_ms"] * 100) if r["all_ms"] else 0
         print(f"within {args.within!r}: {r['within_samples']:,} of the {r['samples']:,} "
