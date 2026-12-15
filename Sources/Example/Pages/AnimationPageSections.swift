@@ -293,6 +293,11 @@ struct AnimationComingAndGoingSection: View {
                     showsPanel: showsPanel, space: space,
                     transition: AnimationPage.transitions[transition].transition)
             }
+            // Bordered, so the box is seen to close round the panel as it
+            // goes, a row at a time, with the section below gliding up
+            // against its rule.
+            .padding(.horizontal, 1)
+            .border()
         }
     }
 

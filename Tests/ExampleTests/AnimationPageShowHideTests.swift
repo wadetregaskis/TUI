@@ -366,8 +366,11 @@ struct AnimationPageShowHideTests {
                 "the panel was gone on the first frame of its removal:\n\(page.screen.map(\.stripped))")
             #expect(page.belowRow == shownBelow, "the page closed up on the first frame of the removal")
 
-            // Half-way through the page's default curve.
-            page.jump(byMillis: 283)
+            // A third of the way through the page's default curve: the
+            // section's border, which glides round the panel as it goes, has
+            // closed a row and not yet reached the panel's text, past which
+            // nothing is drawn.
+            page.jump(byMillis: 183)
             let drawn = page.colours(of: panelText)
             #expect(
                 page.position(of: panelText).map { $0 == shownPanel } == true,

@@ -134,7 +134,34 @@ package final class PlacementStore {
         }
     }
 
+    /// A bordered box's memory of its size, kept by the same rules as a
+    /// ``Record`` (see ``RenderContext/glidingSize(width:height:)``).
+    package final class SizeRecord: PassStamped {
+        /// The size the box last laid itself out at, `x` its width and `y`
+        /// its height: what it glides to, or draws at when it is not gliding.
+        package var size: ChildPlacement
+
+        /// Whether the box is drawn at a size gliding to ``size``: the one
+        /// question a box at rest asks.
+        package var gliding = false
+
+        /// The size its glide started from: its old size, or where a glide it
+        /// interrupted had got to.
+        package var from: ChildPlacement
+
+        package var lastPass: UInt64
+        package let appeared: (pass: UInt64, walk: UInt64)
+
+        init(size: ChildPlacement, pass: UInt64, walk: UInt64) {
+            self.size = size
+            self.from = size
+            self.lastPass = pass
+            self.appeared = (pass, walk)
+        }
+    }
+
     private var records = PassTable<Record>()
+    private var sizes = PassTable<SizeRecord>()
 
     /// Which pass is being rendered — see ``AnimationStore``'s, which this
     /// copies rather than shares, so that each store prunes by its own.
@@ -169,6 +196,11 @@ package final class PlacementStore {
 package protocol PassStamped: AnyObject {
     /// The pass this record was last asked about.
     var lastPass: UInt64 { get set }
+
+    /// The pass and walk it was first made in. A change in a LATER walk of
+    /// that same pass is still its appearance — the walk before was never
+    /// shown — and moves nothing, as ``AnimationStore`` treats a value.
+    var appeared: (pass: UInt64, walk: UInt64) { get }
 }
 
 /// One table of a ``PlacementStore``'s records, by identity, with what its
@@ -260,8 +292,21 @@ extension PlacementStore {
         records.made(replacing: records.entries.updateValue(record, forKey: identity), pass: pass)
     }
 
+    /// The size record of the box at `identity`, stamped as asked about this
+    /// pass, or `nil` where ``record(at:)`` gives none.
+    package func sizeRecord(at identity: ViewIdentity) -> SizeRecord? {
+        live(in: &sizes, at: identity)
+    }
+
+    /// Remembers `size` as the box at `identity` first lays itself out at, on
+    /// `walk` of the pass.
+    package func remember(size: ChildPlacement, at identity: ViewIdentity, walk: UInt64) {
+        let record = SizeRecord(size: size, pass: pass, walk: walk)
+        sizes.made(replacing: sizes.entries.updateValue(record, forKey: identity), pass: pass)
+    }
+
     /// Whether `record` was made in this pass, on a walk other than `walk`.
-    package func appearedEarlierThisPass(_ record: Record, walk: UInt64) -> Bool {
+    package func appearedEarlierThisPass(_ record: some PassStamped, walk: UInt64) -> Bool {
         record.appeared.pass == pass && record.appeared.walk != walk
     }
 
@@ -271,6 +316,7 @@ extension PlacementStore {
     public func beginRenderPass() {
         pass &+= 1
         records.askedThisPass = 0
+        sizes.askedThisPass = 0
         swap(&servedRoots, &servedRootsLastPass)
         servedRoots.removeAll(keepingCapacity: true)
         servedLastPassIndex = nil
@@ -306,14 +352,16 @@ extension PlacementStore {
     /// looks at nothing — see "When records are forgotten" for why not every
     /// pass.
     package func endRenderPass() {
-        guard records.needsPruning else { return }
+        guard records.needsPruning || sizes.needsPruning else { return }
         var served = RetainedSubtreeIndex(roots: servedRoots)
-        records.prune(pass: pass, served: &served)
+        if records.needsPruning { records.prune(pass: pass, served: &served) }
+        if sizes.needsPruning { sizes.prune(pass: pass, served: &served) }
     }
 
     /// Forgets everything.
     public func removeAll() {
         records.removeAll()
+        sizes.removeAll()
         servedRootsLastPass.removeAll()
         servedLastPassIndex = nil
     }

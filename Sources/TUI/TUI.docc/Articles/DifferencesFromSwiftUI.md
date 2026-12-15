@@ -196,12 +196,12 @@ What isn't here:
 - **Why:** to fade, every `Text` would have to keep its last picture, which made some screens many times slower to draw, animating or not.
 - **When porting:** add `.contentTransition(.opacity)` where the fade matters.
 
-### Places glide, sizes jump
+### Places and borders glide, other sizes jump
 
 - **In SwiftUI:** a view that changes size under an animation grows or shrinks smoothly.
-- **In TUI:** it takes its new size at once. Its position can glide to its new place.
-- **Why:** a growing view would need a size in between for everything drawn around it, and a terminal has only whole cells to give.
-- **When porting:** nothing to change. An animation that's all about size is better done another way, such as a fade.
+- **In TUI:** its position glides to its new place, a cell at a time. A bordered box, such as a `.border()` or a `GroupBox`, draws its border gliding to its new size a cell at a time, the views beside it gliding with it, and nothing inside it shows past its border. Any other view takes its new size at once, and so does a background.
+- **Why:** a terminal has only whole cells to give, and laying a view's contents out again at every size in between would be slow. A border can be drawn at any size without that.
+- **When porting:** nothing to change. An animation that's all about the size of something with no border is better done another way, such as a fade.
 
 ### A view without a transition leaves at once
 

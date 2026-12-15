@@ -437,12 +437,17 @@ struct _ContainerViewCore<Content: View, Footer: View>: View, Renderable, Layout
             footerBuffer = nil
         }
 
+        // A box resized under an animation is drawn at a size gliding to its
+        // new one (`ContainerViewCore+Glide.swift`).
+        let glide =
+            hasBorder && relay == nil
+            ? glidingDrawing(body: bodyBuffer, footer: footerBuffer, innerWidth: innerWidth, context: context) : nil
         let assembled =
             hasBorder
             ? renderStandardStyle(
-                bodyBuffer: bodyBuffer,
+                bodyBuffer: glide?.body ?? bodyBuffer,
                 footerBuffer: footerBuffer,
-                innerWidth: innerWidth,
+                innerWidth: glide?.innerWidth ?? innerWidth,
                 borderStyle: effectiveBorderStyle,
                 borderColor: borderAnimation,
                 context: context,
@@ -455,9 +460,7 @@ struct _ContainerViewCore<Content: View, Footer: View>: View, Renderable, Layout
                 borderColor: borderColor,
                 context: context
             )
-        // Final guard: never exceed the space the container was given.
-        var container = assembled.clamped(toWidth: context.availableWidth, height: context.availableHeight)
-        if hasBorder, style.keepsSelectionInside { fileInterior(of: &container, context: context) }
+        var container = finished(assembled, gliding: glide, hasBorder: hasBorder, context: context)
         if let relay { container = relay.banded(container, content: bodyBuffer) }
         return container
     }
@@ -476,7 +479,7 @@ struct _ContainerViewCore<Content: View, Footer: View>: View, Renderable, Layout
     /// dictionary entry and no journal entry, so a box served from the memo
     /// replays nothing for it. Nothing where the app said
     /// ``TextSelectionScope/pane`` or while measuring.
-    private func fileInterior(of buffer: inout FrameBuffer, context: RenderContext) {
+    func fileInterior(of buffer: inout FrameBuffer, context: RenderContext) {
         guard !context.isMeasuring, buffer.width > 2, buffer.height > 2,
             context.environment.textSelectionScope == .container,
             context.environment.mouseEventDispatcher != nil

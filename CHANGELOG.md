@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A bordered box resized under an animation glides to its new size**, a cell at a time, its border and the views
+beside it moving together: a `.border()`, a `GroupBox`, a grouped form's section. What leaves it is cut at its border
+rather than drawn past it. Under reduce motion, or with no animation, it still takes its new size at once.
+
 **A `TextEditor`'s find bar leaves a blank row between itself and the text**, so its last field no longer runs into
 the text's background.
 

@@ -2172,7 +2172,7 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   by default if that cost under about 1%; measured far over it on
   2026-10-15, so a change is drawn at once.
 
-### A6. Places glide in whole cells, and only in some containers; sizes change at once
+### A6. Places glide in whole cells, and only in some containers; of sizes, only a border's glides
 
 - **SwiftUI (measured, macOS 15.8, 2026-10-17, `Tools/SwiftUIProbes/Insertion and removal (FB16)/FB16Probe.swift`
   with presentation frames every 0.5 s):** a change of layout takes effect at
@@ -2201,10 +2201,16 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   `Table`'s rows glide the same way (`ListTableRowGlideTests`), though a row
   leaving one goes at once. In a `Layout`, where a `nil` is rendered on its own,
   and for a view leaving a lazy stack by an `if` (a slot among its rows), a removal
-  keeps its room while it plays and gives it back at once after. A container's own size — a border, a background, a
-  frame — changes at once, so a border around a stack that has given a
-  removal's room back is drawn at its new size while the view leaving is
-  drawn past it. A child that comes to draw nothing — a stack whose only
+  keeps its room while it plays and gives it back at once after. A bordered
+  box's drawn size glides to its new one in whole cells, under the change's
+  animation, from the same frame and by the same rounding as the places
+  around it, so its rule and the view against it stay flush on every frame;
+  what was inside it and is now past its rule — a view leaving where it
+  was — is cut at the rule, and what it carried past its old outline is
+  drawn as before (`SizeGlide`, `ContainerViewCore+Glide.swift`,
+  `BorderGlideTests`; owner, A-FB16-1 option 2, 2026-12-14). Its layout is
+  the new size from the frame of the change. Any other view's own size — a
+  background, a frame — changes at once. A child that comes to draw nothing — a stack whose only
   content has left — stands where it was while the change plays, and one
   that comes to draw something is placed directly, so the view leaving or
   arriving in it does not move with the gap the empty stack gives back
@@ -2218,8 +2224,10 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   container (`PlacementStore`), and a windowed container remembers only the
   rows it drew, so a row it did not draw has no picture to glide; `List` and
   `Table` compose their rows as lines and have not been given that memory
-  yet. A size that glides
-  would need a presented size for every view that draws around its content.
+  yet. A size for every view that glides (SwiftUI's model, A-FB16-1 option
+  3) would lay each view's contents out again at every size in between; a
+  border needs only to be drawn at one, which costs a box one lookup a frame
+  at rest.
   Only a container composites a fade against what is beneath it; for two
   fades crossing, over and beneath are the same blend with the weights
   swapped.

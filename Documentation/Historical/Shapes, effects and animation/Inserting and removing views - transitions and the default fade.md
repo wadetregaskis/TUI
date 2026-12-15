@@ -18,8 +18,9 @@ stacks, `ZStack` and a `Layout` glide in whole cells; lazy stacks, `Grid`,
 (B-FB16-2 and B-FB16-5, 2026-12-06, the owner's WINDOWED-GLIDE b).) A branch, a case or a row fades in with no
 `.transition` written; it goes at once, except an `if`'s view, which keeps its
 fade-out. A content change dissolves each text and image.
-`.transitionSpace(.held)` is the TUI-only opt-out. A container's own size still
-changes at once (A-FB16-1, never answered).
+`.transitionSpace(.held)` is the TUI-only opt-out. A bordered box's size glides
+in whole cells beside its neighbours; any other container's own size changes at
+once (A-FB16-1, option 2, 2026-12-14).
 
 ## How it unfolded
 
@@ -36,8 +37,8 @@ changes at once (A-FB16-1, never answered).
 
 ## Where it stands
 
-Shipped. **Open:** A-FB16-1 and A-TRANSITIONS2-1 (both recommended as they
-are).
+Shipped. A-FB16-1 answered (option 2, 2026-12-14) and built. **Open:**
+A-TRANSITIONS2-1 (recommended as it is).
 
 ## The record
 
@@ -370,6 +371,22 @@ section glides up over it.
 
 **Recommendation:** 1 now, 2 if the Example's section borders read badly in
 use.
+
+**Owner's answer, 2026-10-27:** option 3, queued behind the windowed
+containers' glides and never built. **Owner's answer, 2026-12-14: option 2, in
+place of option 3**, chosen from a mockup of the three side by side (option 3
+of the mockup, a cross-faded border, rejected).
+
+**Shipped (2026-12-15):** bordered boxes, the `_ContainerViewCore` family
+(`.border()`, `Box`, `GroupBox`, `Panel`, a grouped form's sections). A box's
+size is an animated value in the `AnimationStore` under its identity
+(`SizeGlide.swift`), started from a size record kept beside the placement
+records by the same lifetime rules (`PlacementStore.SizeRecord`), and rounded
+by `ChildPlacement`'s rule, so the rule and a sibling the stack glides stay
+flush. Growing, the box draws smaller than its frame and cuts what it holds at
+its rule; shrinking, it draws past its frame as overflow, and what lay inside
+its old outline is cut at the rule. A box at rest asks one dictionary lookup a
+frame. Backgrounds and overlays (the brief's phase 2) are not built.
 
 ### B-FB16-1. Glides live in the eager stacks, `ZStack` and `Layout`
 

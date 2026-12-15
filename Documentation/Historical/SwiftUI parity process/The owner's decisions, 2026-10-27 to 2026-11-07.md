@@ -32,7 +32,9 @@ Open, and listed in [Open owner decisions](<../../Open owner decisions.md>): SCR
 (the owner will try it first), SCROLLBAR-PLACEMENT (try `.overContent`
 first), HR-ALL (the owner will review the hot reload design), PARTIAL-TUI
 (planned for after 1.0; the owner will review the design). Queued, not built:
-A-FB16-1 (every frame glides), kitty OSC 72 drag and drop, SHEET-KEYBOARD.
+kitty OSC 72 drag and drop, SHEET-KEYBOARD. A-FB16-1's option 3 (every frame
+glides) was replaced by option 2 (a border's size glides) on 2026-12-14, and
+built.
 
 ## For a future reader
 
