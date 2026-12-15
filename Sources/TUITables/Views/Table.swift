@@ -3187,6 +3187,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         }
         handler.onSort = sortKeyAction(revealingIn: handler)
         handler.columnEditing = columnEditing(handler, context: context)
+        handler.columnEditing?.helpKey = context.environment.tooltipState?.helpKey
         syncHorizontalScroll(handler, context: context)
         // A picked column that has gone — hidden from its own menu — hands
         // the pick to the first column left, before the header draws it, so
@@ -4496,6 +4497,41 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         return gesture
     }
 
+    // am 14: a column's help (`TableColumnContent.help(_:)`).
+    /// Each column title with help shows it as a tooltip under the pointer
+    /// (`HelpRegion`, as `help(_:)` does for a view), and the column the
+    /// keyboard has picked claims its help for the help key, as a focused
+    /// control claims its own: a title takes no focus, so the table claims it
+    /// for it. After the table has claimed the focus and its own help
+    /// (`buildPopulatedContent`), so the picked column's wins; and for a
+    /// disabled table too, whose titles still explain its columns, as a
+    /// disabled control's help still shows.
+    private func attachColumnHelp(
+        to buffer: inout FrameBuffer, state: PopulatedRenderState, context: RenderContext
+    ) {
+        let environment = context.environment
+        guard !context.isMeasuring, columns.contains(where: { $0.help != nil }), !state.columnWidths.isEmpty,
+            headerLines(environment) > 0
+        else { return }
+        let ranges = headerColumnRanges(
+            columnWidths: state.columnWidths, originX: borderWidth(environment) + Self.containerPadding.leading,
+            gutter: selectionGutter(environment))
+        let y = borderWidth(environment)
+        let picked = state.handler.columnFocus
+        for (index, xRange) in ranges where index < columns.count {
+            let column = columns[index]
+            guard let help = column.help else { continue }
+            let text = help.resolved(in: context)
+            let owner = "\(context.identity.path)#column-\(column.columnKey)"
+            if column.columnKey == picked {
+                FocusRegistration.publishHelpText(text, owner: owner, context: context, focusID: state.focusID)
+            }
+            HelpRegion.attach(
+                text, owner: owner, region: CellRect(x: xRange.lowerBound, y: y, width: xRange.count, height: 1),
+                to: &buffer, context: context)
+        }
+    }
+
     // Decisions O12, B-O12-6 (controls set their own pointer shapes);
     // decisions LISTSPERF, B-LISTSPERF-1 (the table's handler takes the press).
     /// A column's resize arrow over the gap after it, where TUI's controls
@@ -5048,6 +5084,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // offer a draggable row's Copy, since the key asks the latest
         // registration first, and that one is the cursor row's own.
         registerCopyKey(state: state, context: context)
+        attachColumnHelp(to: &buffer, state: state, context: context)
         guard !isDisabled(in: context), !context.isMeasuring,
             let mouseDispatcher = context.environment.mouseEventDispatcher
         else { return }

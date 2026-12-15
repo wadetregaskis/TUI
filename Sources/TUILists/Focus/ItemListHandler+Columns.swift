@@ -47,6 +47,12 @@ package struct TableColumnEditing {
     /// the focus without ending the mode.
     package let menuIsOpen: () -> Bool
 
+    /// The app's help key (`TooltipState.helpKey`), or `nil` where it has
+    /// none. The mode lets it go on, unmodified, to show the picked column's
+    /// help (`TableColumnContent.help(_:)`), where the rows' type select would
+    /// take it as a typed character.
+    package var helpKey: Key?
+
     // Module split, step C2.
     /// The memberwise initializer, written out: a synthesized one is internal,
     /// and a table in TUITables makes these.
@@ -92,6 +98,7 @@ extension ItemListHandler {
             columnFocus = nil
             return true
         }
+        if let helpKey = editing.helpKey, event.key == helpKey, !event.ctrl, !event.alt { return false }
         // A column that has gone — hidden from its own menu, say — hands the
         // pick to the first one left (the table does the same when it draws,
         // so this is only met before a frame has). A mode key is spent on

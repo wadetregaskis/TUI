@@ -472,6 +472,21 @@ TableColumn("Amount") { Text($0.amount, format: .number) }
 On a `Group` of columns, `.alignment(_:)` aligns each of them that does not
 state an alignment of its own.
 
+### Column Help
+
+A column's title is a few words; ``TableColumnContent/help(_:)-(Text)`` says the
+rest. Its text shows as a tooltip when the pointer rests on the title, and from
+the keyboard when <kbd>Ctrl</kbd>+<kbd>K</kbd> has picked the column and you
+press the help key, <kbd>?</kbd>, as for any focused view's help:
+
+```swift
+TableColumn("CPU %", value: \.cpu)
+    .help("Its share of one core over the last sample")
+```
+
+On a `Group` of columns, `.help(_:)` gives the text to each of them that has no
+help of its own.
+
 ### Hierarchical Tables
 
 Give a table a key path to each row's children and it draws a tree in its

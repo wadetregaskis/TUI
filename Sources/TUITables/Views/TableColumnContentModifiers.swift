@@ -167,6 +167,65 @@ extension TableColumnContent {
     }
 }
 
+// MARK: - Help
+
+extension TableColumnContent {
+    // TUI's own (am 14): SwiftUI's column title is a `Text`, which can't take
+    // a `help(_:)` there, and SwiftUI's column content has none. Named and
+    // overloaded as `View.help(_:)`, on another protocol, so it shadows
+    // nothing.
+    /// Adds help text to the column's title, shown as a tooltip.
+    ///
+    /// The text appears when the pointer rests on the column's title in the
+    /// header, or when the keyboard has picked the column (as the column
+    /// keys do, to move or resize it) and the reader presses the help key
+    /// (`?` by default), as for a view's `help(_:)`.
+    ///
+    /// ```swift
+    /// Table(processes) {
+    ///     TableColumn("CPU %", value: \.cpu)
+    ///         .help("Its share of one core over the last sample")
+    /// }
+    /// ```
+    ///
+    /// Applied to several columns — a `Group`, a ``TableColumnForEach`` — it
+    /// gives the help to each of them that has none of its own.
+    ///
+    /// - Parameter text: The help text.
+    public func help(_ text: Text) -> some TableColumnContent<TableRowValue, TableColumnSortComparator> {
+        withHelp(_LocalizedPlainText(text.content, source: text.localization))
+    }
+
+    /// Adds help text to the column's title, read from a localized string
+    /// key, shown as a tooltip. See ``help(_:)-(Text)``.
+    ///
+    /// - Parameter textKey: The key of the help text.
+    public func help(
+        _ textKey: LocalizedStringKey
+    ) -> some TableColumnContent<TableRowValue, TableColumnSortComparator> {
+        withHelp(_LocalizedPlainText(textKey))
+    }
+
+    /// Adds help text to the column's title, as it is written, shown as a
+    /// tooltip. See ``help(_:)-(Text)``.
+    ///
+    /// - Parameter text: The help text.
+    @_disfavoredOverload
+    public func help<S: StringProtocol>(
+        _ text: S
+    ) -> some TableColumnContent<TableRowValue, TableColumnSortComparator> {
+        withHelp(_LocalizedPlainText(String(text)))
+    }
+
+    private func withHelp(
+        _ help: _LocalizedPlainText
+    ) -> some TableColumnContent<TableRowValue, TableColumnSortComparator> {
+        _ModifiedTableColumnContent(base: self) { column in
+            if column.help == nil { column.help = help }
+        }
+    }
+}
+
 // MARK: - Type select
 
 extension TableColumnContent {

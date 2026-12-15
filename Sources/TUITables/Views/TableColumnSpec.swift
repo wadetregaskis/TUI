@@ -167,6 +167,10 @@ struct _TableColumnSpec<Value> {
     /// (``TableColumn/titleSource``), or `nil`.
     var titleSource: LocalizedTextSource?
 
+    /// The column's help (``TableColumnContent/help(_:)``), a tooltip on its
+    /// title in the header, or `nil`.
+    var help: _LocalizedPlainText?
+
     /// Whether this column's cells arrive already laid out — a view's lines
     /// rather than a string for the table to wrap.
     ///

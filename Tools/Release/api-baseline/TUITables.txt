@@ -273,6 +273,9 @@ TableColumnContent.compactPriority(_:) | @MainActor func compactPriority(_ prior
 TableColumnContent.customizationID(_:) | @MainActor func customizationID(_ id: String) -> some TableColumnContent<Self.TableRowValue, Self.TableColumnSortComparator>
 TableColumnContent.defaultVisibility(_:) | @MainActor func defaultVisibility(_ visibility: Visibility) -> some TableColumnContent<Self.TableRowValue, Self.TableColumnSortComparator>
 TableColumnContent.disabledCustomizationBehavior(_:) | @MainActor func disabledCustomizationBehavior(_ behavior: TableColumnCustomizationBehavior) -> some TableColumnContent<Self.TableRowValue, Self.TableColumnSortComparator>
+TableColumnContent.help(_:) | @MainActor func help(_ text: Text) -> some TableColumnContent<Self.TableRowValue, Self.TableColumnSortComparator>
+TableColumnContent.help(_:) | @MainActor func help(_ textKey: LocalizedStringKey) -> some TableColumnContent<Self.TableRowValue, Self.TableColumnSortComparator>
+TableColumnContent.help(_:) | @MainActor func help<S>(_ text: S) -> some TableColumnContent<Self.TableRowValue, Self.TableColumnSortComparator> where S : StringProtocol
 TableColumnContent.tableColumnBody | @MainActor var tableColumnBody: Self.TableColumnBody { get }
 TableColumnCustomization | conforms to Swift.Decodable
 TableColumnCustomization | conforms to Swift.Encodable
