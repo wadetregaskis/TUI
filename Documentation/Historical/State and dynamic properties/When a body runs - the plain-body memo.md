@@ -458,4 +458,4 @@ Escape, which dismisses an item sheet over the page below it: memos composed
 2,440 bytes written (re-recorded). That and the page-above-pane shape the test
 pins are what it buys. `TUI_VERIFY_RENDER_MEMO=1 Stress --selfcheck` passed
 (214 cases, 103 sessions verified). Results:
-`TUIkit-session-notes/perf/results/o21/`.
+`TUI-session-notes/perf/results/o21/`.

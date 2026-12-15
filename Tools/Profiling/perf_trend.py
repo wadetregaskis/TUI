@@ -22,7 +22,7 @@ The owner's A-PERFCASE-3 (2026-11-14): the counts' trend is the git history of
 the working notes, never in the repository, as `.trace` bundles are not.
 
 Where the CSV is: `--csv`, else `$TUI_PERF_TREND_CSV`, else
-`~/Documents/TUIkit-session-notes/perf/trend.csv` when that folder exists.
+`~/Documents/TUI-session-notes/perf/trend.csv` when that folder exists.
 With none of them it writes nothing and says where it would have.
 
 The report prints, per scenario and metric, the last N rows and the change of
@@ -47,7 +47,7 @@ COLUMNS = ["date", "sha", "host", "load", "metric", "scenario", "iterations",
            "median_us", "ci_low_pct", "ci_high_pct", "rss_mb"]
 
 ENVIRONMENT_VARIABLE = "TUI_PERF_TREND_CSV"
-DEFAULT_CSV = os.path.expanduser("~/Documents/TUIkit-session-notes/perf/trend.csv")
+DEFAULT_CSV = os.path.expanduser("~/Documents/TUI-session-notes/perf/trend.csv")
 
 # `ab_bench.py`'s lines, as it prints them:
 #   load 1.23 · busiest: …

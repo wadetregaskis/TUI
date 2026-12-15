@@ -270,7 +270,7 @@ of different kinds are never compared), `scenario` (a case is
 printed) and `rss_mb`. A log appended twice adds nothing the second time.
 
 The CSV is `--csv F`, else `$TUI_PERF_TREND_CSV`, else
-`~/Documents/TUIkit-session-notes/perf/trend.csv` when that folder exists.
+`~/Documents/TUI-session-notes/perf/trend.csv` when that folder exists.
 With none of them it writes nothing and says so.
 
 `--report` prints, per scenario and metric, the last N rows, and the change of
