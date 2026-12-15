@@ -342,7 +342,7 @@ struct RenderBottleneckTests {
 
         // Short text
         let shortText = Text("Hi")
-        let timeShort = measure("Short text (2 chars)", iterations: iterations) {
+        _ = measure("Short text (2 chars)", iterations: iterations) {
             _ = renderToBuffer(shortText, context: context)
         }
 
@@ -353,8 +353,8 @@ struct RenderBottleneckTests {
         }
 
         // Long text
-        let longText = Text(String(repeating: "A", count: 200))
-        _ = measure("Long text (200 chars)", iterations: iterations) {
+        let longText = Text(String(repeating: "A", count: 500))
+        let timeHalf = measure("Long text (500 chars)", iterations: iterations) {
             _ = renderToBuffer(longText, context: context)
         }
 
@@ -366,13 +366,19 @@ struct RenderBottleneckTests {
 
         print("=====================================\n")
 
-        // 1000 characters against 2. A per-character cost that stopped being
-        // linear — a width scan that rewalks the string, the defect
-        // `TextFieldScalingTests` guards next door — would read in the hundreds,
-        // not as a small multiple: measured 1.9-2.1x.
-        let ratio = timeLong / timeShort
-        print("Scale factor (1000 chars vs 2): \(ratio.formatted(.number.precision(.fractionLength(2))))x")
-        #expect(ratio < 8, "1000 characters cost \(ratio)x two characters")
+        // 1000 characters against 500: linear is 2x whatever a render costs
+        // before its first character, quadratic 4x. Not against 2 characters,
+        // as this was: that ratio is mostly the fixed cost, which a compiler can
+        // shrink: it read 1.9-2.1x when written, about 5.5x on Xcode 26's
+        // 6.2.4 on 2026-12-14, and 9.03x on CI 132's macOS 27 lane on a trunk
+        // snapshot (0.008 ms against 0.075), every one of them linear. This
+        // ratio read 1.57-1.82x that day.
+        // A per-character cost that stopped being linear — a width scan that
+        // rewalks the string, the defect `TextFieldScalingTests` guards next
+        // door — reads 4x and up, as the ForEach check above does.
+        let ratio = timeLong / timeHalf
+        print("Scale factor (1000 chars vs 500): \(ratio.formatted(.number.precision(.fractionLength(2))))x")
+        #expect(ratio < 3, "1000 characters cost \(ratio)x 500 characters")
     }
 
     // MARK: - LazyStack vs Regular Stack
