@@ -115,6 +115,22 @@ struct FindNavigatorTests {
         #expect(disabledOutside.contains { $0.contains("Done") })
     }
 
+    @Test("The placements are segments where the bar has room, else a button that steps through them")
+    func placementSegments() {
+        func lines(width: Int) -> [String] {
+            let harness = InputChainHarness(width: width, height: 8)
+            let view = TextEditor(text: .constant("one two")).findNavigator(isPresented: .constant(true))
+            harness.frame(view)
+            return harness.frame(view).lines.map(\.stripped)
+        }
+        let wide = lines(width: 80).joined(separator: "\n")
+        for placement in ["Contains", "Starts With", "Full Word", "Ends With"] {
+            #expect(wide.contains(placement), "\(wide)")
+        }
+        let narrow = lines(width: 40).joined(separator: "\n")
+        #expect(narrow.contains("Contains") && !narrow.contains("Ends With"), "\(narrow)")
+    }
+
     @Test("Ctrl-F in an editor with no binding presents the bar; the editor does not take it")
     func controlFPresents() {
         var text = "one two"

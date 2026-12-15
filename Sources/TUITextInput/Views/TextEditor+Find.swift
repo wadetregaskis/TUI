@@ -9,6 +9,7 @@
 
 import Foundation
 import TUIFoundation
+import TUIPickers
 
 // MARK: - Matching
 
@@ -18,7 +19,7 @@ import TUIFoundation
 /// without regard to case.
 struct FindOptions: Equatable {
     /// Where in a word a match may stand.
-    enum Placement: Equatable, CaseIterable {
+    enum Placement: Hashable, CaseIterable {
         /// Anywhere.
         case contains
         /// At the start of a word.
@@ -211,17 +212,34 @@ struct _FindBar: View {
     // Decisions B81: the options as a row of their own.
     /// The options macOS's find bar has in the menu under its magnifier:
     /// whether case matters, and where in a word a match may stand — here a
-    /// row of their own, a toggle and a button that steps through the four
-    /// placements, since `Menu` and `Picker` live in modules a text editor
+    /// row of their own: a toggle, and the four placements side by side as a
+    /// segmented picker where the row has room for them, else a button that
+    /// steps through them. Not a `Menu`, which lives in a module a text editor
     /// does not depend on.
     private var optionsRow: some View {
-        HStack(spacing: 1) {
-            Toggle(string(LocalizationKey.Label.ignoreCase), isOn: $options.ignoresCase)
-            Button(localized: Self.placementKey(options.placement)) {
-                let all = FindOptions.Placement.allCases
-                options.placement = all[((all.firstIndex(of: options.placement) ?? 0) + 1) % all.count]
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 1) {
+                ignoreCaseToggle
+                // No label: the segments say what the control is.
+                Picker("", selection: $options.placement) {
+                    ForEach(FindOptions.Placement.allCases, id: \.self) { placement in
+                        Text(localized: Self.placementKey(placement)).tag(placement)
+                    }
+                }
+                .pickerStyle(.segmented)
+            }
+            HStack(spacing: 1) {
+                ignoreCaseToggle
+                Button(localized: Self.placementKey(options.placement)) {
+                    let all = FindOptions.Placement.allCases
+                    options.placement = all[((all.firstIndex(of: options.placement) ?? 0) + 1) % all.count]
+                }
             }
         }
+    }
+
+    private var ignoreCaseToggle: some View {
+        Toggle(string(LocalizationKey.Label.ignoreCase), isOn: $options.ignoresCase)
     }
 
     /// The words a placement is named by.

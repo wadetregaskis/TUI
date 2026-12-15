@@ -510,7 +510,9 @@ let package = Package(
         // TUIColorPicker and TUISearch. It re-exports TUIFoundation (Sources/TUITextInput/Exports.swift).
         .target(
             name: "TUITextInput",
-            dependencies: ["TUICore", "TUIFoundation", "TUIStyling", "TUIView"],
+            // TUIPickers for the find bar's segmented placements (TextEditor+Find.swift). It costs an app nothing:
+            // TUIApp links TUIPickers already, for the settings panel's display choices (owner, Q1215-B, 2026-12-15).
+            dependencies: ["TUICore", "TUIFoundation", "TUIPickers", "TUIStyling", "TUIView"],
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
         ),
         // A stateless JSON line styler over TextEditor's highlight seam (`@_spi(TextEditorHighlighting)`), for the

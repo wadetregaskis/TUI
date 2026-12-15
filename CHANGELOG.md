@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`TextEditor`'s find bar shows its placements side by side** (Contains, Starts With, Full Word, Ends With) as a
+segmented control where the bar has room, and as a button that steps through them where it hasn't.
+
 **A large pop-up `Picker`'s title sits beside its value**, on the middle row of its three-row face, not the top.
 
 **A button-style `Toggle` shows its state by more than colour**: the checkbox's mark before its label, ■ when on and
