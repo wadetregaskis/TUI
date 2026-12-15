@@ -98,6 +98,7 @@ extension _ButtonStyleBody {
             ? towardText : towardPage
     }
 
-    /// How much of the text colour the focus breath's peak takes.
+    /// How much of the text's colour, or the page's, the focus breath's peak
+    /// takes.
     private static let prominentFocusDepth = 0.45
 }
