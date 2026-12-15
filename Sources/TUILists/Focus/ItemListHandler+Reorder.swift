@@ -519,28 +519,11 @@ extension ItemListHandler {
     /// own list gets, since that is the only zone its gesture can land in.
     func handleDragScrollKey(_ event: KeyEvent) -> Bool? {
         let target: any ScrollableOffsetState = dragSession?.scrollableUnderCursor() ?? self
-        let step = event.shift ? max(1, shiftStepMultiplier) : 1
         // A screenful of the view being MOVED, not of this one — and its own
         // idea of a screenful, since the unit and the indicator reservation
-        // are the target's. See `ScrollableOffsetState.pageDistance`.
-        let page = target.pageDistance
-        switch event.key {
-        case .up: target.scrollFine(by: -step)
-        case .down: target.scrollFine(by: step)
-        // Pages are re-based on what the target DREW (``pageDelta(_:)``): near
-        // the top edge a viewport at offset 1 draws from 0, and mid-drag that
-        // duplicate is reachable — Home leaves you on 0, Page Up on 1 — so
-        // without this one Page Down from two identical-looking screens went
-        // two rows or three. The steps above deliberately do NOT re-base:
-        // stepping is how the offset gets past the duplicate at all.
-        case .pageUp: target.scrollFine(by: target.pageDelta(-page))
-        case .pageDown: target.scrollFine(by: target.pageDelta(page))
-        case .home: target.scrollToOffset(0)
-        case .end: target.scrollToOffset(target.settledMaxOffset)
-        default: return nil
-        }
-        target.releaseAnchorOnUserScroll()
-        return true
+        // are the target's.
+        let step = event.shift ? max(1, shiftStepMultiplier) : 1
+        return target.scrollForDragKey(event.key, step: step) ? true : nil
     }
 
     /// A screenful, in rows — the same unit the Page keys scroll by.

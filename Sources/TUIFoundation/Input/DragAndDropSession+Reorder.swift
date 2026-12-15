@@ -288,31 +288,10 @@ extension DragAndDropSession {
         guard active != nil || autoScrollArmed, !hasLetGo, !event.holdsCommandModifier, let zone = zoneUnderCursor()
         else { return false }
         let target = zone.vertical
-        let step = event.shift ? max(1, zone.shiftStep) : 1
         // One screenful of the view under the pointer, in its own stepping
-        // unit and measured from where it is NOW — see
-        // `ScrollableOffsetState.pageDistance`, which is the only place a
-        // page is defined.
-        let page = target.pageDistance
-        switch event.key {
-        case .up: target.scrollFine(by: -step)
-        case .down: target.scrollFine(by: step)
-        // Re-based on what the target DREW, not on where its offset stands:
-        // near the top edge a viewport at offset 1 draws from 0, and mid-drag
-        // that duplicate is reachable (Home leaves you on 0, Page Up on 1), so
-        // one Page Down from two identical-looking screens used to go two rows
-        // or three. The steps above must NOT be re-based — stepping is how the
-        // offset gets past the duplicate. See
-        // `ScrollableOffsetState.pageDelta(_:)`, and the twin of this switch in
-        // `ItemListHandler.handleDragScrollKey`, which follows the same rules.
-        case .pageUp: target.scrollFine(by: target.pageDelta(-page))
-        case .pageDown: target.scrollFine(by: target.pageDelta(page))
-        case .home: target.scrollToOffset(0)
-        case .end: target.scrollToOffset(target.settledMaxOffset)
-        default: return false
-        }
-        target.releaseAnchorOnUserScroll()
-        return true
+        // unit and measured from where it is NOW.
+        let step = event.shift ? max(1, zone.shiftStep) : 1
+        return target.scrollForDragKey(event.key, step: step)
     }
 
     /// The control this frame registered for the gesture in flight, if any.
