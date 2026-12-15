@@ -388,49 +388,7 @@ extension String {
     func exactAnsiAwarePrefixWithWidth(
         visibleCount: Int, closingStyling: Bool = true
     ) -> (prefix: String, visibleWidth: Int) {
-        guard visibleCount > 0 else { return ("", 0) }
-
-        var result = ""
-        var visible = 0
-        var link = HyperlinkScan()
-        // The last SGR sequence kept, asked about only at a cut.
-        var lastSGR: String?
-
-        // Streaming, so the walk STOPS at the cut. Materialising the segments
-        // first made a clip cost the whole line however little of it was
-        // wanted: 71 µs to take 12 cells off a 2,048-cell line, 69 µs of it
-        // spent on segments this loop returns before reading.
-        var cut = false
-        forEachANSISegment { segment in
-            switch segment {
-            case .ansi(let sequence, let isSGR):
-                result += sequence
-                // SGR is the escape a styled line is made of and can never be
-                // a hyperlink, so the scan is asked only about the rest.
-                if isSGR { lastSGR = sequence } else { link.note(sequence) }
-                return true
-            case .visible(let character):
-                let charWidth = character.terminalWidth
-                // A cut, and the only place one happens here — so the only
-                // place a hyperlink or a styled run can be left open by THIS
-                // walk. The natural end deliberately does NOT close: there the
-                // result is the caller's own string reassembled, and adding a
-                // sequence it did not contain would break the identity the
-                // fast path in front of this relies on (it returns `self`
-                // untouched).
-                if visible + charWidth > visibleCount {
-                    cut = true
-                    return false
-                }
-                result.append(character)
-                visible += charWidth
-                return true
-            }
-        }
-
-        guard cut else { return (result, visible) }
-        return Self.closingCut(
-            result, width: visible, of: visibleCount, after: lastSGR, if: closingStyling, link: link)
+        exactAnsiAwarePrefixWalk(visibleCount: visibleCount, closingStyling: closingStyling, peakMayEndAtEdge: true, peak: nil)
     }
 
     /// The kept bytes of a cut, `width` cells of the `visibleCount` asked for,
@@ -655,7 +613,7 @@ extension String {
             let width = strippedLength
             if width <= visibleCount { return (self, width) }
         }
-        return exactAnsiAwarePrefixGuardingPeaks(visibleCount: visibleCount, peakMayEndAtEdge: false) {
+        return exactAnsiAwarePrefixWalk(visibleCount: visibleCount, closingStyling: true, peakMayEndAtEdge: false) {
             quirks.peakAdvance(of: $0)
         }
     }
@@ -682,49 +640,70 @@ extension String {
     func exactAnsiAwarePrefixForTerminalAppWithWidth(
         visibleCount: Int, peakMayEndAtEdge: Bool = true
     ) -> (prefix: String, visibleWidth: Int) {
-        exactAnsiAwarePrefixGuardingPeaks(
-            visibleCount: visibleCount, peakMayEndAtEdge: peakMayEndAtEdge
+        exactAnsiAwarePrefixWalk(
+            visibleCount: visibleCount, closingStyling: true, peakMayEndAtEdge: peakMayEndAtEdge
         ) { character in
             character.terminalAppWalkRewritesToClaim
                 ? character.terminalWidth : character.terminalAppCursorAdvance
         }
     }
 
-    /// The clip that guards over-advancers' peaks: every cluster whose claim
-    /// fits is kept, unless `peak` says its emission reaches past the right
-    /// edge on the way, when it is replaced with plain spaces of its claimed
-    /// width.
+    /// The walk both exact clips are: every cluster whose claim fits is kept,
+    /// the walk stopping at the first that doesn't and closing what the cut
+    /// leaves open.
     ///
     /// - Parameters:
+    ///   - closingStyling: Whether a cut that leaves styling on is closed with
+    ///     a reset (see ``ansiAwarePrefixWithWidth(visibleCount:)``).
     ///   - peakMayEndAtEdge: Whether a peak may end on the last cell, rather
     ///     than having to stop short of it to leave the cursor a column to
     ///     stand in before its repair.
     ///   - peak: How far past its first column the cursor reaches while the
-    ///     host draws a cluster as its walk emits it.
-    private func exactAnsiAwarePrefixGuardingPeaks(
-        visibleCount: Int, peakMayEndAtEdge: Bool, peak: (Character) -> Int
+    ///     host draws a cluster as its walk emits it. A cluster whose emission
+    ///     would reach past the right edge on the way is replaced with plain
+    ///     spaces of its claimed width. `nil` guards no peak: the plain clip,
+    ///     ``exactAnsiAwarePrefixWithWidth(visibleCount:closingStyling:)``.
+    private func exactAnsiAwarePrefixWalk(
+        visibleCount: Int, closingStyling: Bool, peakMayEndAtEdge: Bool, peak: ((Character) -> Int)?
     ) -> (prefix: String, visibleWidth: Int) {
         guard visibleCount > 0 else { return ("", 0) }
 
         var result = ""
         var visible = 0
         var link = HyperlinkScan()
+        // The last SGR sequence kept, asked about only at a cut.
         var lastSGR: String?
 
+        // Streaming, so the walk STOPS at the cut. Materialising the segments
+        // first made a clip cost the whole line however little of it was
+        // wanted: 71 µs to take 12 cells off a 2,048-cell line, 69 µs of it
+        // spent on segments this loop returns before reading.
         var cut = false
         forEachANSISegment { segment in
             switch segment {
             case .ansi(let sequence, let isSGR):
                 result += sequence
+                // SGR is the escape a styled line is made of and can never be
+                // a hyperlink, so the scan is asked only about the rest.
                 if isSGR { lastSGR = sequence } else { link.note(sequence) }
                 return true
             case .visible(let character):
                 let charWidth = character.terminalWidth
-                // The cut, and the only one: see the twin walk's note on why
-                // the natural end of the string does not close.
+                // A cut, and the only place one happens here — so the only
+                // place a hyperlink or a styled run can be left open by THIS
+                // walk. The natural end deliberately does NOT close: there the
+                // result is the caller's own string reassembled, and adding a
+                // sequence it did not contain would break the identity the
+                // fast path in front of this relies on (it returns `self`
+                // untouched).
                 if visible + charWidth > visibleCount {
                     cut = true
                     return false
+                }
+                guard let peak else {
+                    result.append(character)
+                    visible += charWidth
+                    return true
                 }
                 // The walk nets every emitted cluster back to its claim (the
                 // conservation law: under-advancers are CUF'd up, over-
@@ -764,7 +743,8 @@ extension String {
         }
 
         guard cut else { return (result, visible) }
-        return Self.closingCut(result, width: visible, of: visibleCount, after: lastSGR, if: true, link: link)
+        return Self.closingCut(
+            result, width: visible, of: visibleCount, after: lastSGR, if: closingStyling, link: link)
     }
 
     /// Returns the accumulated SGR (colour/style) state as of `visibleOffset` visible cells,
