@@ -7,7 +7,6 @@
 //  License: MIT
 
 import TUICore
-import TUIFoundation
 import TUIStyling
 
 // MARK: - TooltipPopover
@@ -51,29 +50,38 @@ import TUIStyling
 /// places them together (`OverlayLayer.arrangingPeers`): rules 1–3 for each,
 /// plus no panel over another and as little as possible over the other views
 /// with help, in reading order, dropping what does not fit.
+///
+/// In TUIFoundation, beside ``HelpRegion``, rather than with `help(_:)` in
+/// TUIChrome: a table's column header shows its columns' help through the same
+/// panel, and TUITables is not built on TUIChrome.
 @MainActor
-enum TooltipPopover {
+package enum TooltipPopover {
 
     /// The widest a tooltip panel may be, in cells of text.
     ///
     /// A fixed cap rather than the terminal's width: help text set across 200
     /// columns is one long line the eye has to track back along, and the panel
     /// floats over content the reader is trying to keep in view.
-    static let maxTextWidth = 44
+    package static let maxTextWidth = 44
 
-    /// Attaches the panel to `buffer`, anchored beneath it.
+    /// Attaches the panel to `buffer`, anchored beneath it, or beneath
+    /// `anchor`, a part of it.
     ///
     /// - Parameters:
     ///   - text: The help text.
-    ///   - buffer: The control's own buffer — the anchor.
+    ///   - buffer: The control's own buffer.
+    ///   - anchor: The part of `buffer` the help is about, such as one column's
+    ///     title in a table's header; `nil` for the whole buffer.
     ///   - context: The render context, for the palette and the screen's width.
     ///   - peerRank: For a panel drawn as one of a set (`.tooltips(.always)`),
     ///     its ``OverlayLayer/PeerPlacement/rank``: the root then places it
     ///     among the others rather than where it would go alone. `nil` for the
     ///     one tooltip a frame shows.
-    static func attach(
-        text: String, to buffer: inout FrameBuffer, context: RenderContext, peerRank: Int? = nil
+    package static func attach(
+        text: String, to buffer: inout FrameBuffer, anchor: CellRect? = nil, context: RenderContext,
+        peerRank: Int? = nil
     ) {
+        let anchor = anchor ?? CellRect(x: 0, y: 0, width: buffer.width, height: buffer.height)
         // Wrapped against the SCREEN (`terminalWidth`, as a `.popover`'s
         // content and a menu's are laid out), not `availableWidth`: that is
         // what the parent offered the control, which an `HStack`, a toolbar
@@ -88,10 +96,10 @@ enum TooltipPopover {
             // `anchorHeight` is what lets `placed(maxWidth:maxHeight:)` flip
             // it ABOVE rather than off the bottom of the screen, and the
             // anchor is the whole control so a flipped panel clears it.
-            offsetX: 0, offsetY: buffer.height, content: panel,
-            level: .popover, anchorHeight: buffer.height)
+            offsetX: anchor.x, offsetY: anchor.y + anchor.height, content: panel,
+            level: .popover, anchorHeight: anchor.height)
         if let peerRank {
-            layer.peerPlacement = OverlayLayer.PeerPlacement(anchorWidth: buffer.width, rank: peerRank)
+            layer.peerPlacement = OverlayLayer.PeerPlacement(anchorWidth: anchor.width, rank: peerRank)
         }
         buffer.overlays.append(layer)
     }
@@ -100,7 +108,7 @@ enum TooltipPopover {
     ///
     /// Opaque matters — a tooltip floats over content, and a transparent one
     /// would leave the page's own glyphs showing through its box.
-    static func panel(text: String, maxWidth: Int, context: RenderContext) -> FrameBuffer {
+    package static func panel(text: String, maxWidth: Int, context: RenderContext) -> FrameBuffer {
         let chrome = BorderRenderer.borderWidthOverhead + 2  // walls + a space each side
         let textWidth = max(1, min(maxTextWidth, maxWidth - chrome))
         let wrapped = TextWrapping.wrap(context.spelled(text), width: textWidth)
