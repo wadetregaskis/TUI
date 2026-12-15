@@ -422,12 +422,9 @@ struct ThemeBundleTests {
         .theme(theme)
         let buffer = renderToBuffer(view, context: makeRenderContext(width: 40, height: 12))
         let joined = buffer.lines.joined()
-        // The tint reaches the button as its face: the accent blended over
-        // the palette background (the label itself is contrast-floored, so
-        // the raw tint RGB shows in the fill, not the text).
-        let face = Color.rgb(7, 8, 9).opacity(
-            ViewConstants.focusBorderDim, over: AppleTerminalPalette(.ocean).background)
-        #expect(joined.contains(sgrTriplet(face)), "theme tint reaches the button face")
+        // The tint reaches the button as its face: a prominent face is filled
+        // with the accent itself.
+        #expect(joined.contains("48;" + sgrTriplet(.rgb(7, 8, 9))), "theme tint reaches the button face")
         #expect(
             buffer.lines.contains { $0.contains("SETTINGS") },
             "theme's chrome style uppercases the section header")
@@ -456,11 +453,9 @@ struct TintTests {
         // On a face: the solid family's (the default draws lines).
         let view = Button("Save") {}.buttonStyle(.borderedProminent).tint(.rgb(7, 8, 9)).appearance(.block)
         let line = renderToBuffer(view, context: context).lines.joined()
-        // The tint shows as the button's face (accent blended over the
-        // background); the label is contrast-floored against that face.
-        let face = Color.rgb(7, 8, 9).opacity(
-            ViewConstants.focusBorderDim, over: context.environment.palette.background)
-        #expect(line.contains(sgrTriplet(face)))
+        // The tint shows as the button's face: a prominent face is filled
+        // with the accent itself.
+        #expect(line.contains("48;" + sgrTriplet(.rgb(7, 8, 9))), "\(line.debugDescription)")
     }
 
     @Test("tint cascades from a container to a toggle's ON mark")

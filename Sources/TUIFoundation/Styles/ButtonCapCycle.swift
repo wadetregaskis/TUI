@@ -64,8 +64,12 @@ package struct ButtonCapCycle {
     ///   - background: The face the caps belong to, resting or hovered.
     ///   - palette: Where the accent, and on a face the terminal decides the
     ///     tertiary tier, come from.
+    ///   - peak: The bright end where it is not the accent: a face filled
+    ///     with the accent breathes deeper instead (a prominent button's).
     @MainActor
-    package init(isFocused: Bool, background: Color, palette: any Palette, context: RenderContext) {
+    package init(
+        isFocused: Bool, background: Color, palette: any Palette, context: RenderContext, peak: Color? = nil
+    ) {
         let cycle = context.environment.selectionEmphasis.cycle(isFocused)
         self.cycle = cycle
         // Checked, because the caps are drawn with no claim on the strength of it.
@@ -80,7 +84,7 @@ package struct ButtonCapCycle {
         // of a focused button under `.tint(.red.opacity(0.5))` breathed between
         // one opaque colour and one translucent one, with an alpha that differed
         // per phase and no static claim that could describe it. §29.
-        let accent = palette.accent.spendingAlpha(over: background)
+        let accent = peak ?? palette.accent.spendingAlpha(over: background)
         // Both, not only the face. An accent with no RGB tints an RGB page to the
         // page itself (a 20% share snaps to the heavier end, rule 9), so that face
         // measures, yet nothing between it and the accent does: the breath would be

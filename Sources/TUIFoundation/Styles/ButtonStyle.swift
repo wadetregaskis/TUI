@@ -315,8 +315,11 @@ nonisolated public struct BorderedButtonStyle: BuiltInButtonStyle, Equatable, Se
     }
 }
 
-/// A button style for the button that matters most: the bordered button,
-/// bold and in the accent colour.
+/// A button style for the button that matters most: a face filled with the
+/// accent colour, its label bold in the page's colour, as a Mac draws its
+/// default button. A destructive button is filled red. In the lines style,
+/// which draws no fill, its outline and label are in the accent. Focused,
+/// the fill breathes to a deeper shade of itself.
 ///
 /// Access this style with ``PrimitiveButtonStyle/borderedProminent``.
 nonisolated public struct BorderedProminentButtonStyle: BuiltInButtonStyle, Equatable, Sendable {
@@ -656,7 +659,7 @@ struct _ButtonAppearance: Equatable {
         variant: .automatic
     )
 
-    /// The primary appearance — bold, accent-coloured.
+    /// The primary appearance — bold, filled with the accent colour.
     static let primary = Self(
         foregroundColor: Color.palette.accent,
         isBold: true,
@@ -820,7 +823,7 @@ extension Button {
         /// The default bracketed style (``DefaultButtonStyle``,
         /// ``BorderedButtonStyle``).
         case automatic
-        /// The bold, accent-emphasised style (``BorderedProminentButtonStyle``).
+        /// The accent-filled style (``BorderedProminentButtonStyle``).
         case borderedProminent
         /// The error-coloured style (``DestructiveButtonStyle``).
         case destructive

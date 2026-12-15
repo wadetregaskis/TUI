@@ -722,13 +722,14 @@ struct FaceBreath {
     /// Whether the run loop has a breath to replay.
     var animates: Bool { ramp.count > 1 && cycle.isAnimating }
 
-    /// The breath of `face` while `focused`. A face or accent the terminal
-    /// decides (no RGB) holds the accent instead of breathing.
+    /// The breath of `face` while `focused`, to the accent or to `peak`. A
+    /// face or accent the terminal decides (no RGB) holds the accent instead
+    /// of breathing.
     @MainActor
-    init(focused: Bool, face: Color, context: RenderContext) {
+    init(focused: Bool, face: Color, context: RenderContext, peak: Color? = nil) {
         let palette = context.environment.palette
         cycle = context.environment.selectionEmphasis.cycle(focused)
-        let accent = palette.accent.spendingAlpha(over: face)
+        let accent = peak ?? palette.accent.spendingAlpha(over: face)
         let measurable =
             face.resolve(with: palette).rgbComponents != nil
             && palette.accent.resolve(with: palette).rgbComponents != nil
@@ -764,16 +765,20 @@ struct OutlineBreath {
     ///   nothing to breathe between: the focused outline holds the bright end,
     ///   still — no run, and no clock read — as a face's caps hold the accent
     ///   (``ButtonCapCycle``).
+    /// - `peak`, where given, is the bright end in place of the accent: a
+    ///   prominent outline is in the accent already, and breathes deeper.
     @MainActor
     init(
         focused: Bool, hovered: Bool, lines resting: Color, label: Color, labelBreathes: Bool,
-        context: RenderContext
+        context: RenderContext, peak: Color? = nil
     ) {
         let palette = context.environment.palette
         let surface = context.environment.enclosingSurface
         cycle = context.environment.selectionEmphasis.cycle(focused)
         let spent = palette.accent.spendingAlpha(over: surface)
-        let accent = hovered ? palette.hoveredForeground(spent) : spent
+        // A peak of the button's own (a prominent outline's) is already lifted
+        // for the hover with the lines it breathes from.
+        let accent = peak ?? (hovered ? palette.hoveredForeground(spent) : spent)
         let bright = labelBreathes ? accent : label
         let measurable =
             palette.accent.resolve(with: palette).rgbComponents != nil

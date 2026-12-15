@@ -98,10 +98,6 @@ struct _ButtonStyleBody: View, Renderable {
 
         // A destructive role always wins on colour, matching SwiftUI, where
         // the role overrides whatever tint the style would otherwise use.
-        let baseForeground: Color? =
-            configuration.role == .destructive
-            ? Color.palette.error
-            : appearance.foregroundColor
 
         // Scoped style cascade for this button (.control(.button) + this style's
         // variant). The label's weight inherits it as a soft override, and its
@@ -122,7 +118,7 @@ struct _ButtonStyleBody: View, Renderable {
                 context: context,
                 StringLabelState(
                     palette: palette, surface: surface, cascadeForeground: cascadeForeground,
-                    baseForeground: baseForeground, isDisabled: isDisabled, isFocused: isFocused,
+                    baseForeground: styleForeground, isDisabled: isDisabled, isFocused: isFocused,
                     isHovered: isHovered, isBold: isBold, padding: padding))
         }
 
@@ -140,10 +136,10 @@ struct _ButtonStyleBody: View, Renderable {
         // background. Hover bumps the tint slightly so the
         // affordance reads as "I am clickable" without the
         // pulsing animation that focus uses.
-        // An outline face has no field: its label sits on the surface.
-        let buttonBg =
-            appearance.edges.isOutline ? surface
-            : isHovered ? palette.hoveredControlFace : palette.restingControlFace
+        // An outline face has no field: its label sits on the surface. A
+        // prominent face is filled with its colour.
+        let prominent = prominentFill(base: styleForeground, palette: palette, surface: surface)
+        let buttonBg = face(prominent: prominent, palette: palette, surface: surface)
 
         // Label foreground: a scoped cascade colour wins (in every state);
         // otherwise the style/role's own colour is used in every state too. A
@@ -178,8 +174,11 @@ struct _ButtonStyleBody: View, Renderable {
             // can answer the pointer, as on a plain button (Opacity as composition §82).
             let ink = cascadeForeground.resolve(with: palette)
             labelFg = isHovered ? hoverLift(ink, palette: palette) : ink
+        } else if let prominent, !appearance.edges.isOutline {
+            // The page's colour on the fill, which shows the hover itself.
+            labelFg = prominent.label
         } else {
-            let ink = (baseForeground?.resolve(with: palette) ?? palette.foregroundSecondary)
+            let ink = (styleForeground?.resolve(with: palette) ?? palette.foregroundSecondary)
                 .ensuringRenderedContrast(atLeast: ViewConstants.labelContrastFloor, against: buttonBg)
             labelFg = isHovered ? hoverLift(ink, palette: palette) : ink
         }
@@ -210,7 +209,7 @@ struct _ButtonStyleBody: View, Renderable {
         // the tertiary tier and hold the accent instead. See ``ButtonCapCycle``.
         let caps = ButtonCapCycle(
             isFocused: isFocused && !isDisabled,
-            background: buttonBg, palette: palette, context: context)
+            background: buttonBg, palette: palette, context: context, peak: prominent?.peak)
 
         // The caps are always opaque: both faces are composites over the page, or
         // an opaque accent kept at its own spelling (`hoveredControlFace`, §49),
@@ -328,8 +327,10 @@ struct _ButtonStyleBody: View, Renderable {
         let rim =
             configuration.isEnabled
             ? appearance.glassRim?.rimInk(hovered: configuration.isHovered, in: context.environment) : nil
+        // A prominent outline is drawn in its colour, and breathes deeper.
+        let prominent = prominentFill(context: context)
         let lines =
-            rim
+            rim ?? prominent?.fill
             ?? Self.outlineInk(
                 palette: context.environment.palette, surface: context.environment.enclosingSurface,
                 hovered: configuration.isHovered, disabled: !configuration.isEnabled)
@@ -339,7 +340,8 @@ struct _ButtonStyleBody: View, Renderable {
         let onTint = appearance.glassRim?.tintColor != nil
         return OutlineBreath(
             focused: configuration.isFocused && configuration.isEnabled, hovered: configuration.isHovered,
-            lines: lines, label: label, labelBreathes: !authored && !onTint, context: context)
+            lines: lines, label: label, labelBreathes: !authored && !onTint, context: context,
+            peak: prominent?.peak)
     }
 
     /// The breath of this button's solid face drawn whole, and its label's ink:
@@ -349,11 +351,14 @@ struct _ButtonStyleBody: View, Renderable {
         face: Color, label: Color, authored: Bool, context: RenderContext
     ) -> (breath: FaceBreath, ink: Color) {
         let focused = configuration.isFocused && configuration.isEnabled
-        let accent = context.environment.palette.accent.spendingAlpha(over: face)
+        // A prominent face breathes deeper, away from its label, not to the
+        // accent it is already filled with.
+        let peak = focused ? prominentFill(context: context)?.peak : nil
+        let accent = peak ?? context.environment.palette.accent.spendingAlpha(over: face)
         let ink =
             focused && !authored
             ? label.ensuringRenderedContrast(atLeast: ViewConstants.labelContrastFloor, against: accent) : label
-        return (FaceBreath(focused: focused, face: face, context: context), ink)
+        return (FaceBreath(focused: focused, face: face, context: context, peak: peak), ink)
     }
 
     /// A label's ink under the pointer. On a face, the face shows the hover
@@ -521,16 +526,13 @@ struct _ButtonStyleBody: View, Renderable {
         // Both, for the reason given in the string path above.
         let isHovered = configuration.isHovered
 
-        let baseForeground: Color? =
-            configuration.role == .destructive ? Color.palette.error : appearance.foregroundColor
         let cascadeForeground = statedForeground(
             context.environment.styleCascade.resolve(for: cascadeScopes), in: context.environment)
 
         // Computed up front so the standard path can floor its default label
         // colour against the face it sits on; the plain path ignores it.
-        let buttonBg =
-            appearance.edges.isOutline ? surface
-            : isHovered ? palette.hoveredControlFace : palette.restingControlFace
+        let prominent = prominentFill(base: styleForeground, palette: palette, surface: surface)
+        let buttonBg = face(prominent: prominent, palette: palette, surface: surface)
 
         // Same rules as the string path: cascade wins untouched; framework
         // colours are floored against the face (see makeStandardBody).
@@ -554,7 +556,7 @@ struct _ButtonStyleBody: View, Renderable {
             // keeps the hue, so the label still reads as itself.
             let resting =
                 cascadeForeground?.resolve(with: palette)
-                ?? baseForeground?.resolve(with: palette) ?? palette.foregroundSecondary
+                ?? styleForeground?.resolve(with: palette) ?? palette.foregroundSecondary
             labelFg = isHovered ? palette.hoveredForeground(resting) : resting
         } else if let cascadeForeground {
             // On a face that cannot be measured the hover has no fill to show, so the
@@ -562,8 +564,10 @@ struct _ButtonStyleBody: View, Renderable {
             // can answer the pointer, as on a plain button (Opacity as composition §82).
             let ink = cascadeForeground.resolve(with: palette)
             labelFg = isHovered ? hoverLift(ink, palette: palette) : ink
+        } else if let prominent, !appearance.edges.isOutline {
+            labelFg = prominent.label
         } else {
-            let ink = (baseForeground?.resolve(with: palette) ?? palette.foregroundSecondary)
+            let ink = (styleForeground?.resolve(with: palette) ?? palette.foregroundSecondary)
                 .ensuringRenderedContrast(atLeast: ViewConstants.labelContrastFloor, against: buttonBg)
             labelFg = isHovered ? hoverLift(ink, palette: palette) : ink
         }
@@ -785,7 +789,8 @@ struct _ButtonStyleBody: View, Renderable {
     ) -> (view: some View, caps: ButtonCapCycle) {
         let caps = ButtonCapCycle(
             isFocused: configuration.isFocused && configuration.isEnabled,
-            background: ink.face, palette: ink.palette, context: context)
+            // A prominent face breathes deeper, not to the accent it is filled with.
+            background: ink.face, palette: ink.palette, context: context, peak: prominentFill(context: context)?.peak)
         let row = standardRow(
             labelView, caps: caps.colorNow, label: ink.label, face: ink.face,
             fills: context.environment.buttonSizing.fills)

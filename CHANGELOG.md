@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `.borderedProminent` button is filled with the accent colour**, its label in the page's colour, as on a Mac, so it
+stands out from a `.bordered` one on every palette. A destructive one is filled red. In the lines style its outline is
+drawn in the accent. Focused, the fill breathes to a deeper shade of itself.
+
 **`TextEditor`'s find bar shows its placements side by side** (Contains, Starts With, Full Word, Ends With) as a
 segmented control where the bar has room, and as a button that steps through them where it hasn't.
 
