@@ -154,30 +154,39 @@ struct OutputCaptureTests {
             await #expect(
                 processExitsWith: .success, observing: [\.standardOutputContent, \.standardErrorContent]
             ) {
-                let code = await MainActor.run { () -> Int32 in
+                // A step that fails says so on standard output (as the
+                // capture leaves it: its own descriptor while capturing), and
+                // the child still exits successfully, so that the parent sees
+                // what it says (`report(_:on:)`).
+                await MainActor.run {
                     let kept = KeptRecords()
                     guard let capture = OutputCapture.start(capturesError: true, observer: kept.observer)
-                    else { return 10 }
+                    else { return report("the capture did not start", on: STDOUT_FILENO) }
+                    let terminal = capture.terminalDescriptor
                     Array("FRAME|".utf8).withUnsafeBytes { bytes in
-                        _ = unsafe write(capture.terminalDescriptor, bytes.baseAddress, bytes.count)
+                        _ = unsafe write(terminal, bytes.baseAddress, bytes.count)
                     }
                     print("one")
-                    guard kept.next() else { return 11 }
+                    guard kept.next("one", reportingTo: terminal) else { return }
                     FileHandle.standardError.write(Data("two\n".utf8))
-                    guard kept.next() else { return 12 }
+                    guard kept.next("two", reportingTo: terminal) else { return }
                     print("three")
-                    guard kept.next() else { return 13 }
+                    guard kept.next("three", reportingTo: terminal) else { return }
                     var streams: [CapturedStream] = []
                     capture.spool.forEachRecord { stream, _, _ in
                         streams.append(stream)
                         return true
                     }
-                    guard streams == [.standardOutput, .standardError, .standardOutput] else { return 14 }
+                    guard streams == [.standardOutput, .standardError, .standardOutput] else {
+                        return report("the records' streams were \(streams)", on: terminal)
+                    }
                     let path = capture.spool.path
                     capture.finish()
-                    return FileManager.default.fileExists(atPath: path) ? 15 : 0
+                    if FileManager.default.fileExists(atPath: path) {
+                        report("the file was left", on: STDOUT_FILENO)
+                    }
                 }
-                exit(code)
+                exit(0)
             })
         #expect(String(bytes: result.standardOutputContent, encoding: .utf8) == "FRAME|one\nthree\n")
         #expect((String(bytes: result.standardErrorContent, encoding: .utf8) ?? "").hasSuffix("two\n"))
@@ -189,17 +198,25 @@ struct OutputCaptureTests {
     func largeOutput() async throws {
         let size = 2 * 1024 * 1024  // the child's own copy below: an exit test captures nothing
         let result = try #require(
-            await #expect(processExitsWith: .success, observing: [\.standardOutputContent]) {
+            await #expect(
+                processExitsWith: .success, observing: [\.standardOutputContent, \.standardErrorContent]
+            ) {
                 // A drain that stopped would block the write for ever: the
-                // alarm's signal ends the child instead, as a failure. Five
-                // minutes, not one: beside a busy machine (a test run among
-                // builds) one run of 40 took 42 s where 1 to 2 s is usual,
-                // and one in a full suite passed 60. The drain writes to a
-                // spool file in the temporary directory, so a slow disk is the
-                // likely cause; a drain that has stopped still fails.
+                // alarm ends the child instead, saying so on standard error,
+                // which is not captured here, and exiting successfully, so
+                // that the parent sees it (`report(_:on:)`). Five minutes, not
+                // one: beside a busy machine (a test run among builds) one run
+                // of 40 took 42 s where 1 to 2 s is usual, and one in a full
+                // suite passed 60.
+                signal(SIGALRM) { _ in
+                    let said = Array("\n[FAILED: the write and the replay took more than 300 s]\n".utf8)
+                    said.withUnsafeBytes { _ = unsafe write(STDERR_FILENO, $0.baseAddress, $0.count) }
+                    _exit(0)
+                }
                 alarm(300)
                 await MainActor.run {
-                    guard let capture = OutputCapture.start(capturesError: false) else { exit(10) }
+                    guard let capture = OutputCapture.start(capturesError: false)
+                    else { return report("the capture did not start", on: STDERR_FILENO) }
                     let bytes = (0..<(2 * 1024 * 1024)).map { UInt8(truncatingIfNeeded: $0 % 251) }
                     bytes.withUnsafeBufferPointer { buffer in
                         _ = unsafe Terminal.writeAll(
@@ -209,6 +226,10 @@ struct OutputCaptureTests {
                 }
                 exit(0)
             })
+        // Not all UTF-8: the testing library's own writes are there too. Latin-1
+        // reads any bytes, and the mark is ASCII.
+        let errors = String(bytes: result.standardErrorContent, encoding: .isoLatin1) ?? ""
+        #expect(!errors.contains("[FAILED:"), "\(errors)")
         let output = result.standardOutputContent
         #expect(output.count == size)
         #expect(output.enumerated().allSatisfy { $0.element == UInt8(truncatingIfNeeded: $0.offset % 251) })
@@ -221,7 +242,8 @@ struct OutputCaptureTests {
         let result = try #require(
             await #expect(processExitsWith: .success, observing: [\.standardOutputContent]) {
                 await MainActor.run {
-                    guard let capture = OutputCapture.start(capturesError: false) else { exit(10) }
+                    guard let capture = OutputCapture.start(capturesError: false)
+                    else { return report("the capture did not start", on: STDOUT_FILENO) }
                     print("before")
                     capture.suspend()
                     print("during")
@@ -251,12 +273,14 @@ struct OutputCaptureTests {
                     guard
                         let capture = OutputCapture.start(
                             spoolPath: path, capturesError: true, observer: kept.observer)
-                    else { exit(10) }
+                    else { return report("the capture did not start", on: STDOUT_FILENO) }
                     FatalSignalTerminalRestore.arm(
                         owing: "", onQuit: "RESTORED|", restoring: nil, writingTo: capture.terminalDescriptor)
                     print("one")
                     FileHandle.standardError.write(Data("two\n".utf8))
-                    guard kept.next() else { exit(11) }
+                    // A wait that fails says so, and the exit goes on: the
+                    // parent sees what it says (`report(_:on:)`).
+                    guard kept.next("one and two", reportingTo: capture.terminalDescriptor) else { return }
                     // Held by the C library at the exit: no line feed.
                     print("three", terminator: "")
                 }
@@ -279,9 +303,10 @@ struct OutputCaptureTests {
                 await MainActor.run {
                     FatalSignalTerminalRestore.arm(owing: "", onQuit: "", restoring: nil)
                     let kept = KeptRecords()
-                    guard OutputCapture.start(capturesError: false, observer: kept.observer) != nil else { exit(10) }
+                    guard let capture = OutputCapture.start(capturesError: false, observer: kept.observer)
+                    else { exit(10) }
                     print("kept before the crash")
-                    guard kept.next() else { exit(11) }
+                    guard kept.next("the line", reportingTo: capture.terminalDescriptor) else { exit(11) }
                 }
                 abort()
             })
@@ -308,6 +333,16 @@ struct OutputCaptureTests {
     }
 }
 
+/// Says in an exit test's child what went wrong, on `descriptor`, for the
+/// parent's check of the output to show. Not an exit status: a child that ends
+/// other than as `#expect(processExitsWith:)` asks hands the parent nothing,
+/// neither its status nor its output, so the failure would say only that it
+/// was not a success.
+private func report(_ what: String, on descriptor: Int32) {
+    let said = Array("\n[FAILED: \(what)]\n".utf8)
+    said.withUnsafeBytes { _ = unsafe write(descriptor, $0.baseAddress, $0.count) }
+}
+
 /// The records the drain keeps, each a signal: a test waits for the next one
 /// where it wants the drain to have kept what was printed, rather than
 /// sleeping and looking.
@@ -321,9 +356,14 @@ private struct KeptRecords {
         return { _, _ in semaphore.signal() }
     }
 
-    /// Waits up to ten seconds for the next record: whether it was kept.
-    func next() -> Bool {
-        semaphore.wait(timeout: .now() + 10) == .success
+    /// Waits up to ten seconds for the next record: whether it was kept. A
+    /// wait that fails says so on `descriptor`, naming `step` and how long it
+    /// waited (``report(_:on:)``).
+    func next(_ step: String, reportingTo descriptor: Int32) -> Bool {
+        let started = ContinuousClock.now
+        guard semaphore.wait(timeout: .now() + 10) != .success else { return true }
+        report("no record of \(step) kept after \(ContinuousClock.now - started)", on: descriptor)
+        return false
     }
 }
 
