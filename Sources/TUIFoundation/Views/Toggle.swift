@@ -238,7 +238,7 @@ nonisolated public struct SwitchToggleStyle: ToggleStyle, Equatable, Sendable {
 }
 
 /// The toggle drawn as a button showing its label, which stays lit while the
-/// toggle is on: the bracketed button, drawn in the accent colour.
+/// toggle is on: the bracketed button, filled with the accent colour.
 ///
 /// Its state is never told by colour alone: the checkbox's mark stands before
 /// the label, ■ when on and □ when off (from ``View/toggleCharacterSet(_:)``),
