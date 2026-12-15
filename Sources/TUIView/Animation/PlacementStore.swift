@@ -79,7 +79,7 @@ package final class PlacementStore {
     /// rather than copying it out and writing it back: a container whose
     /// layout has not changed, which is nearly all of them on nearly every
     /// frame, writes nothing at all.
-    package final class Record {
+    package final class Record: PassStamped {
         /// The container's children as it last laid them out, in order — the
         /// departing ones aside.
         package var entries: [ChildPlacementEntry]
@@ -134,15 +134,11 @@ package final class PlacementStore {
         }
     }
 
-    private var records: [ViewIdentity: Record] = [:]
+    private var records = PassTable<Record>()
 
     /// Which pass is being rendered — see ``AnimationStore``'s, which this
     /// copies rather than shares, so that each store prunes by its own.
     private var pass: UInt64 = 0
-
-    /// How many records this pass has asked about or made: when that is all
-    /// of them, nothing can be stale and the end of the pass looks at none.
-    private var askedThisPass = 0
 
     /// The subtrees a memo served this pass (``retainServedSubtree(_:)``).
     private var servedRoots: [ViewIdentity] = []
@@ -159,13 +155,63 @@ package final class PlacementStore {
     /// How many records the table may hold before the end of a pass prunes
     /// it: twice what the last prune left, and at least
     /// ``minimumPruneThreshold``.
-    private(set) package var pruneThreshold = PlacementStore.minimumPruneThreshold
+    package var pruneThreshold: Int { records.pruneThreshold }
 
     /// Creates an empty store.
     public init() {}
 
     /// How many containers are remembered (tests, diagnostics).
-    public var count: Int { records.count }
+    public var count: Int { records.entries.count }
+}
+
+/// A record a ``PlacementStore`` keeps while its view is on screen: stamped
+/// with the pass it was last asked about.
+package protocol PassStamped: AnyObject {
+    /// The pass this record was last asked about.
+    var lastPass: UInt64 { get set }
+}
+
+/// One table of a ``PlacementStore``'s records, by identity, with what its
+/// pruning keeps of it: see "When records are forgotten".
+private struct PassTable<Entry: PassStamped> {
+    var entries: [ViewIdentity: Entry] = [:]
+
+    /// How many records this pass has asked about or made: when that is all
+    /// of them, nothing can be stale and the end of the pass looks at none.
+    var askedThisPass = 0
+
+    /// How many records the table may hold before the end of a pass prunes
+    /// it: twice what the last prune left, and at least
+    /// ``PlacementStore/minimumPruneThreshold``.
+    var pruneThreshold = PlacementStore.minimumPruneThreshold
+
+    /// Notes that `replaced`, the record a new one took the place of, if
+    /// any, was not yet asked about this pass.
+    mutating func made(replacing replaced: Entry?, pass: UInt64) {
+        if replaced?.lastPass != pass { askedThisPass += 1 }
+    }
+
+    /// Whether the end of a pass has anything to prune.
+    var needsPruning: Bool { entries.count > pruneThreshold && entries.count > askedThisPass }
+
+    /// Forgets the records not asked about in `pass` that `served` does not
+    /// keep, and sets the next threshold from what is left.
+    /// Collect-then-remove, the spelling ``AnimationStore/endRenderPass()``
+    /// uses and says why.
+    mutating func prune(pass: UInt64, served: inout RetainedSubtreeIndex) {
+        var stale: [ViewIdentity] = []
+        for (identity, record) in entries where record.lastPass != pass {
+            if !served.retains(identity) { stale.append(identity) }
+        }
+        for identity in stale { entries.removeValue(forKey: identity) }
+        pruneThreshold = max(PlacementStore.minimumPruneThreshold, 2 * entries.count)
+    }
+
+    mutating func removeAll() {
+        entries.removeAll()
+        askedThisPass = 0
+        pruneThreshold = PlacementStore.minimumPruneThreshold
+    }
 }
 
 extension PlacementStore {
@@ -175,14 +221,20 @@ extension PlacementStore {
     /// a subtree a memo served. Such a record is of a frame nobody has seen
     /// since, and is dropped (see "When records are forgotten").
     package func record(at identity: ViewIdentity) -> Record? {
-        guard let record = records[identity] else { return nil }
+        live(in: &records, at: identity)
+    }
+
+    /// The record at `identity` in `table`, stamped as asked about this pass,
+    /// or `nil` where ``record(at:)`` says.
+    private func live<Entry>(in table: inout PassTable<Entry>, at identity: ViewIdentity) -> Entry? {
+        guard let record = table.entries[identity] else { return nil }
         if record.lastPass != pass {
             guard record.lastPass == pass &- 1 || wasServedLastPass(identity) else {
-                records.removeValue(forKey: identity)
+                table.entries.removeValue(forKey: identity)
                 return nil
             }
             record.lastPass = pass
-            askedThisPass += 1
+            table.askedThisPass += 1
         }
         return record
     }
@@ -205,8 +257,7 @@ extension PlacementStore {
     /// out, on `walk` of the pass.
     package func remember(_ entries: [ChildPlacementEntry], at identity: ViewIdentity, walk: UInt64) {
         let record = Record(entries: entries, pass: pass, walk: walk)
-        let replaced = records.updateValue(record, forKey: identity)
-        if replaced?.lastPass != pass { askedThisPass += 1 }
+        records.made(replacing: records.entries.updateValue(record, forKey: identity), pass: pass)
     }
 
     /// Whether `record` was made in this pass, on a walk other than `walk`.
@@ -219,7 +270,7 @@ extension PlacementStore {
     /// Called from ``StateStorage/beginRenderPass()``.
     public func beginRenderPass() {
         pass &+= 1
-        askedThisPass = 0
+        records.askedThisPass = 0
         swap(&servedRoots, &servedRootsLastPass)
         servedRoots.removeAll(keepingCapacity: true)
         servedLastPassIndex = nil
@@ -253,17 +304,11 @@ extension PlacementStore {
     ///
     /// Called from ``StateStorage/endRenderPass()``. Below the threshold it
     /// looks at nothing — see "When records are forgotten" for why not every
-    /// pass. Collect-then-remove, the spelling
-    /// ``AnimationStore/endRenderPass()`` uses and says why.
+    /// pass.
     package func endRenderPass() {
-        guard records.count > pruneThreshold, records.count > askedThisPass else { return }
+        guard records.needsPruning else { return }
         var served = RetainedSubtreeIndex(roots: servedRoots)
-        var stale: [ViewIdentity] = []
-        for (identity, record) in records where record.lastPass != pass {
-            if !served.retains(identity) { stale.append(identity) }
-        }
-        for identity in stale { records.removeValue(forKey: identity) }
-        pruneThreshold = max(Self.minimumPruneThreshold, 2 * records.count)
+        records.prune(pass: pass, served: &served)
     }
 
     /// Forgets everything.
@@ -271,8 +316,6 @@ extension PlacementStore {
         records.removeAll()
         servedRootsLastPass.removeAll()
         servedLastPassIndex = nil
-        askedThisPass = 0
-        pruneThreshold = Self.minimumPruneThreshold
     }
 }
 
