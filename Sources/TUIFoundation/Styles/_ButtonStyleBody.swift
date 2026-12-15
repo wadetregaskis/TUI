@@ -21,6 +21,11 @@ struct _ButtonStyleBody: View, Renderable {
     /// in force (``sized(in:)``), so a second resolve leaves it as it is.
     var isSized = false
 
+    /// Whether the button is a `.button` toggle that is on, or `nil` for a
+    /// button: a toggle's label is marked with its state when it is sized
+    /// (``markingToggle(_:isOn:in:)``).
+    var toggleIsOn: Bool?
+
     var body: Never {
         fatalError("_ButtonStyleBody renders via Renderable")
     }
@@ -39,7 +44,8 @@ struct _ButtonStyleBody: View, Renderable {
         guard !isSized, !appearance.isPlain else { return isSized ? self : decliningFocus(in: context) }
         let environment = context.environment
         return Self(
-            configuration: configuration,
+            configuration: toggleIsOn.map { Self.markingToggle(configuration, isOn: $0, in: environment) }
+                ?? configuration,
             appearance: appearance.sized(
                 environment.controlSize, shape: environment.buttonBorderShape,
                 family: ButtonFaceFamily(environment),

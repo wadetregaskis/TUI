@@ -148,6 +148,15 @@ What isn't here:
 - **Why:** a table of one-line rows is easiest to scan in a terminal, where every line counts.
 - **When porting:** add `.lineLimit` to a column whose cells should wrap.
 
+## Controls
+
+### A button toggle shows a mark for its state
+
+- **In SwiftUI:** a toggle with `.toggleStyle(.button)` looks pressed in while it's on, and shows its label alone.
+- **In TUI:** the checkbox's mark stands before its label, ■ when on and □ when off (or `[x]` and `[ ]`), and the label is bold while it's on. Under the blank control style, which draws no face, the label is bold while it's on, and underlined too on a terminal that may not draw bold.
+- **Why:** a terminal may have only a few colours, or none, and nobody should have to tell on from off by colour alone.
+- **When porting:** nothing to change.
+
 ## Text and Text Entry
 
 ### Text styles are weights, not sizes

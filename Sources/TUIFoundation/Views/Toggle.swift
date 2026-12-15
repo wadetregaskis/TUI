@@ -238,23 +238,33 @@ nonisolated public struct SwitchToggleStyle: ToggleStyle, Equatable, Sendable {
 }
 
 /// The toggle drawn as a button showing its label, which stays lit while the
-/// toggle is on: the bracketed button, drawn bold and in the accent colour.
+/// toggle is on: the bracketed button, drawn in the accent colour.
+///
+/// Its state is never told by colour alone: the checkbox's mark stands before
+/// the label, ■ when on and □ when off (from ``View/toggleCharacterSet(_:)``),
+/// and the label is bold while on. Under the blank control style, which draws
+/// no face, the label is bold while on, and underlined too on a terminal that
+/// may not draw bold.
+///
+/// Differs from SwiftUI: SwiftUI's button toggle shows its label alone. See
+/// <doc:DifferencesFromSwiftUI>.
 nonisolated public struct ButtonToggleStyle: ToggleStyle, Equatable, Sendable {
     /// Creates a button toggle style.
     public init() {}
 
     @MainActor public func makeBody(configuration: Configuration) -> some View {
-        // Bold as well as accented while on: a view label takes the colour of
-        // the prominent appearance but not its weight, and colour alone is a
-        // faint way to say a button is pressed in.
+        // Accented while on, and said by more than colour: a mark for its
+        // state, or bold where the control style has no face for one
+        // (`_ButtonStyleBody.markingToggle`).
         _ButtonStyleBody(
             configuration: ButtonStyleConfiguration(
                 title: "",
-                labelView: configuration.isOn ? AnyView(configuration.label.bold()) : configuration.label,
+                labelView: configuration.label,
                 role: nil, isPressed: false,
                 isFocused: configuration.isFocused, isHovered: configuration.isHovered,
                 isEnabled: configuration.isEnabled, keyboardShortcut: nil),
-            appearance: configuration.isOn ? .primary : .default)
+            appearance: configuration.isOn ? .primary : .default,
+            toggleIsOn: configuration.isOn)
     }
 }
 

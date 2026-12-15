@@ -3182,6 +3182,22 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
 
 ---
 
+### V17. A `.button` toggle shows its state with a mark, or bold, as well as colour
+
+- **SwiftUI (macOS):** a `Toggle` with `.toggleStyle(.button)` is a button that looks pressed in
+  while on (its bezel's fill and the accent); its label is the label alone.
+- **TUI:** on a face, the checkbox's mark for its state stands before the label in both states
+  (■ and □ by default, `[x]` and `[ ]` under `.toggleCharacterSet(.ascii)`), so the label never moves,
+  and the label is bold while on. Under the blank control style, which has no face and shows focus by
+  the label breathing in the accent, the label alone, bold while on, and underlined as well on a
+  terminal TUI does not know draws bold (`TerminalClient.drawsBold`). `_ButtonStyleBody+ToggleMark.swift`,
+  `ButtonToggleMarkTests`.
+- **Why:** the state must never be told by colour alone (colour blindness, a monochrome terminal), and
+  under the blank style a focused toggle that was off differed from one that was on only by bold
+  (the 2026-10-29 styles review). Owner, Q1215-E, 2026-12-15, with the marks taken from the checkbox's
+  glyph set rather than a tick and a cross, which on a button reads as "close".
+- **Porting:** nothing to change; only the look differs.
+
 ## Presentation and window chrome
 
 ### W1. Toolbars are the window's two bars
