@@ -74,4 +74,15 @@ struct PickerFaceTests {
         let menu = try #require(opened.overlays.first, "the menu is open")
         #expect(menu.offsetY == 3 && menu.anchorHeight == 3, "under the whole face: \(menu.offsetY), \(menu.anchorHeight)")
     }
+
+    @Test("At a large control size its title is drawn on the face's text row, not its top", arguments: [
+        ControlSize.large, .extraLarge,
+    ])
+    func titleOnTheTextRow(size: ControlSize) {
+        let lines = renderToBuffer(picker().controlSize(size), context: makeRenderContext(width: 40, height: 12))
+            .lines.map(\.stripped)
+        let title = lines.firstIndex { $0.contains("Fruit") }
+        #expect(title != nil && title == lines.firstIndex { $0.contains("Apple") }, "\(lines)")
+        #expect(lines.count == 3, "and the row is the face's three: \(lines)")
+    }
 }

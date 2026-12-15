@@ -233,7 +233,10 @@ public struct Picker<Label: View, SelectionValue: Hashable, Content: View> {
         } else if style.resolvesToMenu {
             _LabelledControlRow {
                 HStack(alignment: .top, spacing: 0) {
-                    _CollapsingLabel(label: label, controlDisabled: isDisabled)
+                    // On the face's text row, as a Mac's form puts a pop-up's
+                    // label: its middle row where a large control size makes
+                    // it three rows tall.
+                    _CollapsingLabel(label: label, controlDisabled: isDisabled, besideControlFace: true)
                     _PickerMenuCore(
                         entries: entries,
                         selection: selection,

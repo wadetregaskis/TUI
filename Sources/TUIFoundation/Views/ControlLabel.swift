@@ -132,12 +132,18 @@ nonisolated package struct _CollapsingLabel<Label: View>: View, Renderable, Layo
     /// so the label must be told explicitly.
     let controlDisabled: Bool
 
+    /// Whether the control beside it is a button's face (``ControlFace``),
+    /// whose rows above its text the label is drawn below, so it reads on
+    /// the face's text row: a pop-up picker's.
+    let besideControlFace: Bool
+
     /// The memberwise initializer, spelled out because the synthesized one is
     /// internal and TUINumericControls' sliders and steppers, TUIPickers'
     /// pickers and date pickers, and TUIForms' labeled content make these.
-    package init(label: Label?, controlDisabled: Bool) {
+    package init(label: Label?, controlDisabled: Bool, besideControlFace: Bool = false) {
         self.label = label
         self.controlDisabled = controlDisabled
+        self.besideControlFace = besideControlFace
     }
 
     @MainActor package var body: Never { fatalError("_CollapsingLabel renders via Renderable") }
@@ -175,7 +181,13 @@ nonisolated package struct _CollapsingLabel<Label: View>: View, Renderable, Layo
         // carry through unshifted. A `Slider`'s label holding a Button drew its
         // hover and focus perfectly and could not be clicked; one presenting a
         // sheet grabbed the keyboard and drew no sheet.
-        return buffer.replacingLines(buffer.lines.map { $0 + " " })
+        let spaced = buffer.replacingLines(buffer.lines.map { $0 + " " })
+        // A face three rows tall (a large control size) draws its text on its
+        // middle row. Moved down here rather than by aligning the row on a
+        // text baseline, which has the stack ask every child for its guide.
+        guard besideControlFace else { return spaced }
+        let above = (ControlFace.chrome(in: context.environment).rows - 1) / 2
+        return above > 0 ? spaced.placedVertically(inHeight: spaced.height + above, topPadding: above) : spaced
     }
 }
 
