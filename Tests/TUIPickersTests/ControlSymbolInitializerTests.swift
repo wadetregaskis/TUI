@@ -30,7 +30,7 @@ struct ControlSymbolInitializerTests {
 
     /// A symbol name no SF Symbols release has ever had, so `canRender` is
     /// `false` on every host including one with the font installed.
-    private static let absentSymbol = "tuikit.no.such.symbol"
+    private static let absentSymbol = "tui.no.such.symbol"
 
     private func rendered(_ view: some View, width: Int = 40, height: Int = 8) -> [String] {
         let tui = TUIContext()

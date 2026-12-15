@@ -121,7 +121,7 @@ struct UndoHintKeepingTests {
     /// space bar's word read from that service.
     @Test("A hint on the space bar follows the app's language, with the table kept")
     func spaceBarHintFollowsTheLanguage() {
-        let directory = NSTemporaryDirectory() + "tuikit-undo-hint-\(UUID().uuidString)"
+        let directory = NSTemporaryDirectory() + "tui-undo-hint-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: directory) }
         let service = LocalizationService(configDirectoryPath: directory)
         service.pinLanguageForTesting(.english)

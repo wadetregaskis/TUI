@@ -24,7 +24,7 @@ final class TableBundle {
 
     /// `tables` maps an `.lproj` name to the tables in it, each a dictionary.
     init(_ tables: [String: [String: [String: String]]]) throws {
-        path = NSTemporaryDirectory() + "tuikit-tables-\(UUID().uuidString)"
+        path = NSTemporaryDirectory() + "tui-tables-\(UUID().uuidString)"
         let manager = FileManager.default
         for (localization, files) in tables {
             let folder = (path as NSString).appendingPathComponent("\(localization).lproj")
@@ -49,7 +49,7 @@ final class TableBundle {
 @MainActor
 @Suite("String tables in a bundle")
 final class BundleStringTableTests {
-    let configDir = NSTemporaryDirectory() + "tuikit-loc-\(UUID().uuidString)"
+    let configDir = NSTemporaryDirectory() + "tui-loc-\(UUID().uuidString)"
 
     deinit {
         try? FileManager.default.removeItem(atPath: configDir)

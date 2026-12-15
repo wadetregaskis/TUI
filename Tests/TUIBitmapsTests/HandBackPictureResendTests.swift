@@ -41,7 +41,7 @@ private struct PhotoApp: App {
             }
         }
         return Image(
-            .url("tuikit-test://hand-back-photo"),
+            .url("tui-test://hand-back-photo"),
             decoded: _DecodedImage(RGBAImage(width: 16, height: 16, pixels: pixels)))
     }
 

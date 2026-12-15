@@ -27,7 +27,7 @@ struct ImageResizingTests {
     /// A solid square, already decoded.
     private func square(_ side: Int = 8) -> Image {
         Image(
-            .url("tuikit-test://square-\(side)"),
+            .url("tui-test://square-\(side)"),
             decoded: _DecodedImage(
                 RGBAImage(width: side, height: side, pixels: Array(repeating: Self.red, count: side * side))))
     }
@@ -153,7 +153,7 @@ struct ImageResizingTests {
 
     @Test("A drawn image in slices differs from the same image stretched whole")
     func slicesDraw() {
-        let image = Image(.url("tuikit-test://framed"), decoded: _DecodedImage(framed()))
+        let image = Image(.url("tui-test://framed"), decoded: _DecodedImage(framed()))
         let harness = InputChainHarness(width: 24, height: 3)
         let whole = harness.frame(image.resizable().imageColorMode(.trueColor).frame(width: 24, height: 3)).lines
         let capped = InputChainHarness(width: 24, height: 3).frame(

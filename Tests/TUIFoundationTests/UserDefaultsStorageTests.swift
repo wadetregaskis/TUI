@@ -67,11 +67,11 @@ struct UserDefaultsStorageTests {
         // the six tests' files came back (an old development machine had
         // collected 2,031 of them, the new one 868 in a day).
         let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tuikit.tests.\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("tui.tests.\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let suite = directory.appendingPathComponent("defaults").path
         #else
-        let suite = "tuikit.tests.\(UUID().uuidString)"
+        let suite = "tui.tests.\(UUID().uuidString)"
         #endif
         let key = "settings-\(UUID().uuidString)"
         let storage = UserDefaultsStorage(suiteName: suite)

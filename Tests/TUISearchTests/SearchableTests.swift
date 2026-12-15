@@ -451,7 +451,7 @@ struct SearchablePromptLanguageTests {
 
     private func prompt(in language: LocalizationService.Language) -> String {
         let service = LocalizationService(
-            configDirectoryPath: NSTemporaryDirectory() + "tuikit-search-prompt-\(UUID().uuidString)")
+            configDirectoryPath: NSTemporaryDirectory() + "tui-search-prompt-\(UUID().uuidString)")
         service.pinLanguageForTesting(language)
         let box = QueryBox()
         let context = makeRenderContext(width: 40, height: 8) { environment, _ in

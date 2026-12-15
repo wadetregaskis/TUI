@@ -54,7 +54,7 @@ struct HiddenTextFocusLogTests {
     @Test("What is typed into a hidden field is logged as a fixed word", arguments: FocusLogHiding.allCases)
     func typedTextIsHidden(kind: FocusLogHiding) throws {
         let path = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tuikit-focus-log-\(UUID().uuidString).log").path
+            .appendingPathComponent("tui-focus-log-\(UUID().uuidString).log").path
         defer { try? FileManager.default.removeItem(atPath: path) }
         let harness = InputChainHarness(width: 30, height: 3)
         let page = Page(kind: kind, text: Bound("QW"))

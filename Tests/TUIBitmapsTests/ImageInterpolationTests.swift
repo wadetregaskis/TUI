@@ -28,7 +28,7 @@ struct ImageInterpolationTests {
             return on ? RGBA(r: 255, g: 255, b: 255) : RGBA(r: 0, g: 0, b: 0)
         }
         return Image(
-            .url("tuikit-test://checkerboard"),
+            .url("tui-test://checkerboard"),
             decoded: _DecodedImage(RGBAImage(width: 32, height: 32, pixels: pixels)))
     }
 
@@ -53,7 +53,7 @@ struct ImageInterpolationTests {
     /// A solid red image, already decoded.
     private func red() -> Image {
         Image(
-            .url("tuikit-test://red"),
+            .url("tui-test://red"),
             decoded: _DecodedImage(
                 RGBAImage(width: 8, height: 8, pixels: Array(repeating: RGBA(r: 255, g: 0, b: 0), count: 64))))
     }

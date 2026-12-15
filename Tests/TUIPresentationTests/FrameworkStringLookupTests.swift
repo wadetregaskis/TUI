@@ -24,7 +24,7 @@ import Testing
 @MainActor
 @Suite("TUI's own words and the app's keys")
 final class FrameworkStringLookupTests {
-    let configDir = NSTemporaryDirectory() + "tuikit-loc-\(UUID().uuidString)"
+    let configDir = NSTemporaryDirectory() + "tui-loc-\(UUID().uuidString)"
 
     deinit {
         try? FileManager.default.removeItem(atPath: configDir)

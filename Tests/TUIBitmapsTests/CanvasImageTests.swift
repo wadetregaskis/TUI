@@ -31,7 +31,7 @@ struct CanvasImageTests {
         ])
 
     private static var picture: Image {
-        Image(.url("tuikit-test://canvas-quadrants"), decoded: _DecodedImage(quadrants))
+        Image(.url("tui-test://canvas-quadrants"), decoded: _DecodedImage(quadrants))
     }
 
     /// `canvas` at the cell grain, as a letter a cell: the field's colour.

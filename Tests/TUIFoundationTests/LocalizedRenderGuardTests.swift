@@ -43,7 +43,7 @@ struct LocalizedRenderGuardTests {
         // Its own service, its own directory, and a language set without
         // persisting or asking for a re-render: nothing here is visible to a
         // concurrently running test.
-        let directory = NSTemporaryDirectory() + "tuikit-render-guard-\(UUID().uuidString)"
+        let directory = NSTemporaryDirectory() + "tui-render-guard-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: directory) }
         let german = LocalizationService(configDirectoryPath: directory)
         german.pinLanguageForTesting(.german)

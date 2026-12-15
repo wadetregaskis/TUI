@@ -28,7 +28,7 @@ struct AsyncImageTests {
 
     /// A URL the test's cache answers, so the load succeeds with no network.
     private func cachedURL() -> URL {
-        let address = "tuikit-test://async-image/\(UUID().uuidString).png"
+        let address = "tui-test://async-image/\(UUID().uuidString).png"
         let red = RGBA(r: 255, g: 0, b: 0)
         cache.set(address, image: RGBAImage(width: 4, height: 4, pixels: Array(repeating: red, count: 16)))
         return URL(string: address)!
@@ -75,7 +75,7 @@ struct AsyncImageTests {
 
     @Test("A URL that cannot load reaches the failure phase, with an error")
     func failsToFailure() async {
-        let url = URL(string: "tuikit-unsupported-scheme://nowhere/x.png")!
+        let url = URL(string: "tui-unsupported-scheme://nowhere/x.png")!
         let harness = InputChainHarness()
         let view = {
             AsyncImage(url: url) { phase in
@@ -88,7 +88,7 @@ struct AsyncImageTests {
 
     @Test("The failure phase's error describes itself in words")
     func failureDescribesItself() async {
-        let url = URL(string: "tuikit-unsupported-scheme://nowhere/x.png")!
+        let url = URL(string: "tui-unsupported-scheme://nowhere/x.png")!
         let harness = InputChainHarness()
         var error: (any Error)?
         func noting(_ phase: AsyncImagePhase) -> EmptyView {

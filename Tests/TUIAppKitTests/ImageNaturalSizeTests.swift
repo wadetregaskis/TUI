@@ -35,7 +35,7 @@ struct ImageNaturalSizeTests {
     /// A solid `width` × `height`-pixel picture, already decoded, at `scale`.
     private func picture(_ width: Int, _ height: Int, scale: Double = 1) -> Image {
         Image(
-            .url("tuikit-test://natural-\(width)x\(height)@\(scale)"),
+            .url("tui-test://natural-\(width)x\(height)@\(scale)"),
             decoded: _DecodedImage(
                 RGBAImage(width: width, height: height, pixels: Array(repeating: Self.red, count: width * height)),
                 scale: scale))
@@ -81,7 +81,7 @@ struct ImageNaturalSizeTests {
     func cutFromTheTopLeading() {
         let pixels = (0..<(140 * 70)).map { index in index % 140 < 70 ? Self.red : RGBA(r: 0, g: 0, b: 255) }
         let image = Image(
-            .url("tuikit-test://halves"), decoded: _DecodedImage(RGBAImage(width: 140, height: 70, pixels: pixels)))
+            .url("tui-test://halves"), decoded: _DecodedImage(RGBAImage(width: 140, height: 70, pixels: pixels)))
         let tui = TUIContext(
             lifecycle: LifecycleManager(firesEffects: false), keyEventDispatcher: KeyEventDispatcher(),
             preferences: PreferenceStorage(), stateStorage: StateStorage())
@@ -104,7 +104,7 @@ struct ImageNaturalSizeTests {
         // showed red alone.
         let pixels = (0..<(140 * 70)).map { index in index % 140 < 70 ? Self.red : RGBA(r: 0, g: 0, b: 255) }
         let image = Image(
-            .url("tuikit-test://halves-framed"), decoded: _DecodedImage(RGBAImage(width: 140, height: 70, pixels: pixels)))
+            .url("tui-test://halves-framed"), decoded: _DecodedImage(RGBAImage(width: 140, height: 70, pixels: pixels)))
         let tui = TUIContext(
             lifecycle: LifecycleManager(firesEffects: false), keyEventDispatcher: KeyEventDispatcher(),
             preferences: PreferenceStorage(), stateStorage: StateStorage())
@@ -165,7 +165,7 @@ struct ImageNaturalSizeTests {
         let context = RenderContext(availableWidth: 80, availableHeight: 24, environment: env, tuiContext: tui)
         tui.stateStorage.beginRenderPass()
         defer { tui.stateStorage.endRenderPass() }
-        let view = Image(.url("tuikit-test://never-loaded.png")).imageZoom(2)
+        let view = Image(.url("tui-test://never-loaded.png")).imageZoom(2)
         let answer = naturalExtent(
             view, along: .horizontal, proposal: ProposedViewSize(width: nil, height: nil), context: context,
             startingBudget: naturalExtentStartingBudget(forVisible: 80))

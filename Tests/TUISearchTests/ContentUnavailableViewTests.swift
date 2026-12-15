@@ -152,7 +152,7 @@ struct ContentUnavailableViewTests {
         for language in LocalizationService.Language.allCases {
             // `setLanguage` writes the choice into the directory: gone at the
             // end of each pass.
-            let directory = NSTemporaryDirectory() + "tuikit-cuv-\(UUID().uuidString)"
+            let directory = NSTemporaryDirectory() + "tui-cuv-\(UUID().uuidString)"
             defer { try? FileManager.default.removeItem(atPath: directory) }
             let isolated = LocalizationService(configDirectoryPath: directory)
             isolated.setLanguage(language)

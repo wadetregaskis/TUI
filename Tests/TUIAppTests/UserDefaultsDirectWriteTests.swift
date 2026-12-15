@@ -51,7 +51,7 @@ struct UserDefaultsDirectWriteTests {
     /// everything the preferences daemon wrote (see `UserDefaultsStorageTests`).
     private static func withSuite(_ body: (String) async throws -> Void) async rethrows {
         let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tuikit.tests.\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("tui.tests.\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let suite = directory.appendingPathComponent("defaults").path
         defer {
@@ -166,7 +166,7 @@ struct UserDefaultsDirectWriteTests {
     /// afterwards, so the user's preferences are left as they were.
     @Test("A write to UserDefaults.standard redraws an @AppStorage of .standard")
     func standardWrite() {
-        let key = "tuikitTestsDirect-\(UUID().uuidString)"
+        let key = "tuiTestsDirect-\(UUID().uuidString)"
         defer { UserDefaults.standard.removeObject(forKey: key) }
         let app = TestApp(width: 60, height: 3) { Reader(defaults: .standard, key: key) }
         var frame: Int64 = 1_000_000_000
@@ -185,7 +185,7 @@ struct UserDefaultsDirectWriteTests {
     /// asks for.
     @Test("A write to a dotted key of UserDefaults.standard is drawn")
     func standardDottedWrite() async throws {
-        let key = "tuikit.tests.direct-\(UUID().uuidString)"
+        let key = "tui.tests.direct-\(UUID().uuidString)"
         defer { UserDefaults.standard.removeObject(forKey: key) }
         let app = TestApp(width: 60, height: 3) { Reader(defaults: .standard, key: key) }
         #expect(app.screen.contains("value unset"))

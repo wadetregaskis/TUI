@@ -28,7 +28,7 @@ struct ImageRasterTests {
             (index % 32 + index / 32).isMultiple(of: 2) ? RGBA(r: 255, g: 255, b: 255) : RGBA(r: 0, g: 0, b: 0)
         })
 
-    nonisolated private static let source = ImageSource.url("tuikit-test://checkerboard")
+    nonisolated private static let source = ImageSource.url("tui-test://checkerboard")
 
     /// Effects off, as a snapshot runs: nothing loads, so a picture draws only
     /// where its loaded phase is already in the state its identity keys.
@@ -137,7 +137,7 @@ struct ImageRasterTests {
         #expect(Image(Self.source, decoded: white) == Image(Self.source, decoded: _DecodedImage(white.pixels)))
 
         // And still a different source is a different image, pixels or not.
-        let other = ImageSource.url("tuikit-test://other")
+        let other = ImageSource.url("tui-test://other")
         #expect(Image(Self.source, decoded: white) != Image(other, decoded: white))
         #expect(Image(Self.source) != Image(other))
     }

@@ -18,7 +18,7 @@ struct DiagnosticChannelTests {
     @Test("A named file is created by the first report and appended to by the next")
     func fileIsCreatedThenAppended() throws {
         let path = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tuikit-diagnostic-channel-\(UUID().uuidString).log").path
+            .appendingPathComponent("tui-diagnostic-channel-\(UUID().uuidString).log").path
         defer { try? FileManager.default.removeItem(atPath: path) }
         #expect(!FileManager.default.fileExists(atPath: path))
 

@@ -276,7 +276,7 @@ struct SubtreeLocaleControlsTests {
     @Test("A presented fileExporter panel draws its chrome, columns and defaults in the subtree's locale")
     func fileExporterPanelFollowsLocale() throws {
         let folder = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tuikit-fp-locale-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("tui-fp-locale-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
 

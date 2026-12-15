@@ -335,10 +335,10 @@ struct OutlineGroupTests {
         let view = outline()
         frame(view, tui: tui, context: context)
         let opened = click(6, 0, on: view, tui: tui, context: context)
-        let tuikit = try #require(opened.firstIndex { $0.contains("TUI") }, "\(opened)")
+        let tuiRow = try #require(opened.firstIndex { $0.contains("TUI") }, "\(opened)")
         let focusBefore = context.environment.focusManager?.currentFocusedID
-        let x = try #require(column(of: "TUI", in: opened[tuikit]))
-        let after = click(x + 1, tuikit, on: view, tui: tui, context: context)
+        let x = try #require(column(of: "TUI", in: opened[tuiRow]))
+        let after = click(x + 1, tuiRow, on: view, tui: tui, context: context)
         #expect(after.contains { $0.contains("Views") }, "TUI opened: \(after)")
         let focusAfter = context.environment.focusManager?.currentFocusedID
         #expect(

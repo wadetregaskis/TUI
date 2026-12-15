@@ -27,7 +27,7 @@ struct SwiftUIKeySpellingTests {
         let key: LocalizedStringKey
         let swiftUI: String?
         /// TUI's own key: `%@` for every value.
-        var tuikit = "v %@"
+        var tui = "v %@"
         var testDescription: String { name }
     }
 
@@ -47,8 +47,8 @@ struct SwiftUIKeySpellingTests {
         Case(name: "CGFloat", key: "v \(CGFloat(2.5))", swiftUI: "v %lf"),
         Case(name: "an Int's specifier", key: "v \(5, specifier: "%x")", swiftUI: "v %x"),
         Case(name: "a Double's specifier", key: "v \(2.5, specifier: "%.2f")", swiftUI: "v %.2f"),
-        Case(name: "a percent beside a number", key: "100% \(5)", swiftUI: "100%% %lld", tuikit: "100%% %@"),
-        Case(name: "several", key: "\(5) of \(2.5) and \("x")", swiftUI: "%lld of %lf and %@", tuikit: "%@ of %@ and %@"),
+        Case(name: "a percent beside a number", key: "100% \(5)", swiftUI: "100%% %lld", tui: "100%% %@"),
+        Case(name: "several", key: "\(5) of \(2.5) and \("x")", swiftUI: "%lld of %lf and %@", tui: "%@ of %@ and %@"),
         // SwiftUI's key holds `%@` for each of these, as TUI's does: no
         // second spelling.
         Case(name: "String", key: "v \("x")", swiftUI: nil),
@@ -58,13 +58,13 @@ struct SwiftUIKeySpellingTests {
         Case(name: "NSNumber formatter", key: "v \(NSNumber(value: 3), formatter: NumberFormatter())", swiftUI: nil),
         Case(name: "URL (ReferenceConvertible)", key: "v \(URL(string: "https://example.com")!)", swiftUI: nil),
         Case(name: "a format style", key: "v \(2.5, format: .number)", swiftUI: nil),
-        Case(name: "no value", key: "plain", swiftUI: nil, tuikit: "plain"),
+        Case(name: "no value", key: "plain", swiftUI: nil, tui: "plain"),
     ]
 
     @Test("Each kind of value is spelt as SwiftUI spells it, and TUI's key keeps %@", arguments: cases)
     func spelling(_ testCase: Case) {
         #expect(testCase.key.swiftUIKey == testCase.swiftUI)
-        #expect(testCase.key.key == testCase.tuikit)
+        #expect(testCase.key.key == testCase.tui)
     }
 
     @MainActor
@@ -77,7 +77,7 @@ struct SwiftUIKeySpellingTests {
 
     // MARK: - Lookup
 
-    private let configDir = NSTemporaryDirectory() + "tuikit-t10-\(UUID().uuidString)"
+    private let configDir = NSTemporaryDirectory() + "tui-t10-\(UUID().uuidString)"
 
     private func service(bundle: Bundle = .main) -> LocalizationService {
         let service = LocalizationService(configDirectoryPath: configDir, defaultBundle: bundle)

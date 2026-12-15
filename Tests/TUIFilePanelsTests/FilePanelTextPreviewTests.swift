@@ -140,7 +140,7 @@ struct FilePanelTextPreviewTests {
         #expect(excerpt.shown(locale: german).hasSuffix("\n…\n" + template.replacingOccurrences(of: "%@", with: size)))
 
         // Check translation in an isolated service without mutating the shared service
-        let configDir = NSTemporaryDirectory() + "tuikit-loc-\(UUID().uuidString)"
+        let configDir = NSTemporaryDirectory() + "tui-loc-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: configDir) }
         let service = LocalizationService(configDirectoryPath: configDir)
         service.setLanguageWithoutRendering(.german)

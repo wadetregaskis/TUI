@@ -24,7 +24,7 @@ struct StoredEntryTests {
 
     private static func withStorage(_ body: (JSONFileStorage) throws -> Void) rethrows {
         let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tuikit.tests.\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("tui.tests.\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let storage = JSONFileStorage(fileURL: directory.appendingPathComponent("settings.json"))

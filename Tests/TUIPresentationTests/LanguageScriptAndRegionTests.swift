@@ -21,7 +21,7 @@ import Testing
 
 @Suite("Languages told apart by script and region")
 final class LanguageScriptAndRegionTests {
-    let configDir = NSTemporaryDirectory() + "tuikit-h54-\(UUID().uuidString)"
+    let configDir = NSTemporaryDirectory() + "tui-h54-\(UUID().uuidString)"
 
     deinit {
         try? FileManager.default.removeItem(atPath: configDir)

@@ -242,7 +242,7 @@ struct DefaultAppStorageTests {
             holding value: String, forKey key: String, _ body: (String) throws -> Void
         ) rethrows {
             let directory = FileManager.default.temporaryDirectory
-                .appendingPathComponent("tuikit.tests.\(UUID().uuidString)", isDirectory: true)
+                .appendingPathComponent("tui.tests.\(UUID().uuidString)", isDirectory: true)
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let suite = directory.appendingPathComponent("defaults").path
             UserDefaultsStorage(suiteName: suite).setValue(value, forKey: key)

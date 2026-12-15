@@ -55,7 +55,7 @@ struct TypeSelectKeepsBareKeysTests {
     }
 
     @Test("A first character TUI binds is type select's, not its binding's")
-    func tuikitsBareKeysAreTypeSelects() {
+    func tuisBareKeysAreTypeSelects() {
         let fixture = Fixture()
         #expect(fixture.input.handle(KeyEvent(key: .character("q"))))
         #expect(fixture.quits == 0)

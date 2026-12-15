@@ -52,7 +52,7 @@
         @Test("A PDF file is read from its path, and a file that only looks like one by name is not")
         func readsAFile() throws {
             let directory = FileManager.default.temporaryDirectory
-            let path = directory.appendingPathComponent("tuikit-pdf-\(UUID().uuidString).pdf").path
+            let path = directory.appendingPathComponent("tui-pdf-\(UUID().uuidString).pdf").path
             try Self.pdf(width: 8, height: 4).write(to: URL(fileURLWithPath: path))
             defer { try? FileManager.default.removeItem(atPath: path) }
             let image = try PlatformImageLoader().loadImage(from: path)

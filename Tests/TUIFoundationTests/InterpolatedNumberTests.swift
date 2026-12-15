@@ -84,7 +84,7 @@ struct InterpolatedNumberTests {
 
     // MARK: - The key
 
-    private let configDir = NSTemporaryDirectory() + "tuikit-numfmt-\(UUID().uuidString)"
+    private let configDir = NSTemporaryDirectory() + "tui-numfmt-\(UUID().uuidString)"
 
     /// A service of the test's own in `language`, its region the one `lang`
     /// names, so its locale is that whatever the machine's: the region, not

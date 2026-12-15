@@ -27,7 +27,7 @@ struct LocalizedStringKeyTests {
     private func isolatedService() -> LocalizationService {
         LocalizationService(
             configDirectoryPath: FileManager.default.temporaryDirectory
-                .appendingPathComponent("tuikit-lsk-tests").path)
+                .appendingPathComponent("tui-lsk-tests").path)
     }
 
     // MARK: - Which overload binds

@@ -29,7 +29,7 @@ struct ImageFileBytesTests {
     @Test("Reads a file whose directory and name are both outside ASCII")
     func readsNonASCIIPath() throws {
         let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tuikit-café-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("tui-café-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
 
@@ -43,7 +43,7 @@ struct ImageFileBytesTests {
     @Test("An unreadable path throws ImageLoadError, not a Foundation error")
     func unreadablePathThrowsImageLoadError() {
         let absent = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tuikit-absent-\(UUID().uuidString).png").path
+            .appendingPathComponent("tui-absent-\(UUID().uuidString).png").path
 
         #expect(throws: ImageLoadError.self) {
             try PlatformImageLoader.fileBytes(atPath: absent)
@@ -58,7 +58,7 @@ struct ImageFileBytesTests {
         @Test("A named pipe is refused, not opened")
         func namedPipeRefused() throws {
             let path = FileManager.default.temporaryDirectory
-                .appendingPathComponent("tuikit-fifo-\(UUID().uuidString).png").path
+                .appendingPathComponent("tui-fifo-\(UUID().uuidString).png").path
             unsafe #expect(mkfifo(path, 0o600) == 0)
             defer { try? FileManager.default.removeItem(atPath: path) }
             #expect(throws: ImageLoadError.self) { try PlatformImageLoader().loadImage(from: path) }

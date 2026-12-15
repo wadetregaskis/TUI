@@ -68,7 +68,7 @@ struct LocalizationExtensionsTests {
         // the stored preference, ahead of the environment, by every later one.
         // So the write goes to a directory of this test's own, and that it
         // landed there is asserted.
-        let directory = NSTemporaryDirectory() + "tuikit-loc-forward-\(UUID().uuidString)"
+        let directory = NSTemporaryDirectory() + "tui-loc-forward-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: directory) }
         let current = LocalizationService.shared.currentLanguage
         LocalizationService.shared.withPersistence(redirectedTo: directory) {

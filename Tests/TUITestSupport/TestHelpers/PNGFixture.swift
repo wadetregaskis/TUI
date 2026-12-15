@@ -36,7 +36,7 @@ final class PNGFixture {
         self.width = width
         self.height = height
         let directory = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("tuikit-png-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("tui-png-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let file = directory.appendingPathComponent("fixture.png")
         let data = Self.pngData(width: width, height: height)

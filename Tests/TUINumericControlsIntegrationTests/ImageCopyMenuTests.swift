@@ -64,7 +64,7 @@ struct ImageCopyMenuTests {
         harness.tui.clipboardWriter = writer
 
         let sample = Self.sampleImage
-        let imageView = Image(.url("tuikit-test://copy-menu"), decoded: _DecodedImage(sample))
+        let imageView = Image(.url("tui-test://copy-menu"), decoded: _DecodedImage(sample))
             .terminalGraphics(false)
             .frame(width: 8, height: 4)
 
@@ -102,7 +102,7 @@ struct ImageCopyMenuTests {
     @Test("File-backed Copy Image reloads the full-resolution file when rendered reduced")
     func copyImageReloadsFullResolutionFile() throws {
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tuikit-copy-full-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("tui-copy-full-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
 
@@ -153,7 +153,7 @@ struct ImageCopyMenuTests {
         let harness = InputChainHarness(width: 40, height: 12)
         var customRan = false
         let sample = Self.sampleImage
-        let view = Image(.url("tuikit-test://custom-menu"), decoded: _DecodedImage(sample))
+        let view = Image(.url("tui-test://custom-menu"), decoded: _DecodedImage(sample))
             .terminalGraphics(false)
             .frame(width: 8, height: 4)
             .contextMenu {
@@ -183,7 +183,7 @@ struct ImageCopyMenuTests {
 
     /// A picture of ``sampleImage``, drawn in text, at `key`.
     private static func picture(_ key: String) -> some View {
-        Image(.url("tuikit-test://\(key)"), decoded: _DecodedImage(sampleImage))
+        Image(.url("tui-test://\(key)"), decoded: _DecodedImage(sampleImage))
             .terminalGraphics(false)
             .frame(width: 8, height: 4)
     }

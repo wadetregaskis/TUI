@@ -52,8 +52,8 @@ struct TabImageNameTests {
 
     private func tabs(sidebar: Bool) -> some View {
         let view = TabView {
-            Tab("Gear", image: "tuikit-test-missing-image") { Text("GEAR BODY") }
-            Tab("Plain", systemImage: "tuikit-no-such-symbol") { Text("PLAIN BODY") }
+            Tab("Gear", image: "tui-test-missing-image") { Text("GEAR BODY") }
+            Tab("Plain", systemImage: "tui-no-such-symbol") { Text("PLAIN BODY") }
         }
         return Group {
             if sidebar { view.tabViewStyle(.sidebarAdaptable) } else { view }

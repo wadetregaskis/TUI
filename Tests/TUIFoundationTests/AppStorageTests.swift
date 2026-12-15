@@ -76,7 +76,7 @@ struct JSONFileStorageTests {
     /// temp file, cleaning the file up afterwards.
     private func withTempStorage(_ body: (JSONFileStorage, URL) -> Void) {
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tuikit-appstorage-\(UUID().uuidString).json")
+            .appendingPathComponent("tui-appstorage-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
         let storage = JSONFileStorage(fileURL: url)
         // A write queues its save on the storage's own queue, which could
@@ -180,7 +180,7 @@ struct JSONFileStorageTests {
     @Test("Values persist to disk and reload in a new instance after synchronize")
     func persistsAcrossInstances() {
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tuikit-appstorage-\(UUID().uuidString).json")
+            .appendingPathComponent("tui-appstorage-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
 
         do {
@@ -206,7 +206,7 @@ struct JSONFileStorageTests {
         // everything the first had saved since launch. A flush now merges
         // only this instance's own dirty keys over what is on disk.
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tuikit-appstorage-\(UUID().uuidString).json")
+            .appendingPathComponent("tui-appstorage-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
 
         // Another process's store: in this one, two stores over a file share
@@ -231,7 +231,7 @@ struct JSONFileStorageTests {
         // instance never reads the disk back. A wrote x, B wrote a newer x, A
         // wrote y: A's flush put its stale x back over B's.
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tuikit-appstorage-\(UUID().uuidString).json")
+            .appendingPathComponent("tui-appstorage-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
 
         let first = JSONFileStorage(fileURL: url)
@@ -272,7 +272,7 @@ struct JSONFileStorageTests {
     @Test("synchronize flushes behind queued asynchronous saves, losing nothing")
     func synchronizeFlushesQueuedSaves() {
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tuikit-appstorage-\(UUID().uuidString).json")
+            .appendingPathComponent("tui-appstorage-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
 
         do {
@@ -298,7 +298,7 @@ struct JSONFileStorageTests {
         @Test("A store let go with a save queued writes it as it goes")
         func releasedStoreWritesItsQueuedSave() {
             let url = FileManager.default.temporaryDirectory
-                .appendingPathComponent("tuikit-appstorage-\(UUID().uuidString).json")
+                .appendingPathComponent("tui-appstorage-\(UUID().uuidString).json")
             defer { try? FileManager.default.removeItem(at: url) }
             let queue = DispatchQueue(label: "JSONFileStorageTests.held")
             queue.suspend()
@@ -317,7 +317,7 @@ struct JSONFileStorageTests {
     @Test("A nonexistent backing file behaves as empty storage")
     func nonexistentFileIsEmpty() {
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tuikit-appstorage-\(UUID().uuidString).json")
+            .appendingPathComponent("tui-appstorage-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
         // File is never created.
         let storage = JSONFileStorage(fileURL: url)
@@ -328,7 +328,7 @@ struct JSONFileStorageTests {
     @Test("A corrupt backing file is ignored and storage starts fresh")
     func corruptFileStartsFresh() {
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tuikit-appstorage-\(UUID().uuidString).json")
+            .appendingPathComponent("tui-appstorage-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
         try? "this is not valid json".write(to: url, atomically: false, encoding: .utf8)
 

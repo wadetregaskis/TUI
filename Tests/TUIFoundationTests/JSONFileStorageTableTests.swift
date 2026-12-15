@@ -23,7 +23,7 @@ struct JSONFileStorageTableTests {
     /// A folder of the test's own, removed afterwards.
     private static func withDirectory(_ body: (URL) throws -> Void) rethrows {
         let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tuikit.tests.\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("tui.tests.\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         try body(directory)

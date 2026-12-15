@@ -37,7 +37,7 @@ final class StatusBarVerbLocalizationTests {
     /// A service pointed at its own config directory, so setting a language
     /// here can never re-point the shared one every other suite reads.
     private func isolated(_ language: LocalizationService.Language) -> LocalizationService {
-        let directory = NSTemporaryDirectory() + "tuikit-verbs-\(UUID().uuidString)"
+        let directory = NSTemporaryDirectory() + "tui-verbs-\(UUID().uuidString)"
         directories.append(directory)
         let service = LocalizationService(configDirectoryPath: directory)
         service.setLanguage(language)

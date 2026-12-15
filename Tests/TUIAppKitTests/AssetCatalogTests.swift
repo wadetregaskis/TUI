@@ -29,7 +29,7 @@ private final class TemporaryBundle {
     let path: String
 
     init() throws {
-        path = NSTemporaryDirectory() + "tuikit-assets-\(UUID().uuidString)"
+        path = NSTemporaryDirectory() + "tui-assets-\(UUID().uuidString)"
         try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
     }
 
@@ -254,7 +254,7 @@ struct AssetCatalogTests {
                 <?xml version="1.0" encoding="UTF-8"?>
                 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
                 <plist version="1.0"><dict>
-                <key>CFBundleIdentifier</key><string>tuikit.tests.\(UUID().uuidString)</string>
+                <key>CFBundleIdentifier</key><string>tui.tests.\(UUID().uuidString)</string>
                 </dict></plist>
                 """, to: "Contents/Info.plist")
             let bundle = try #require(Bundle(path: made.path))

@@ -36,13 +36,13 @@ struct ImagePaintTests {
         })
 
     private static var image: Image {
-        Image(.url("tuikit-test://quadrants"), decoded: _DecodedImage(quadrants))
+        Image(.url("tui-test://quadrants"), decoded: _DecodedImage(quadrants))
     }
 
     /// 2 × 2 pixels, all white: a second picture, to tell two paints apart.
     private static var white: Image {
         let pixels = RGBAImage(width: 2, height: 2, pixels: Array(repeating: RGBA(r: 255, g: 255, b: 255), count: 4))
-        return Image(.url("tuikit-test://white"), decoded: _DecodedImage(pixels))
+        return Image(.url("tui-test://white"), decoded: _DecodedImage(pixels))
     }
 
     /// A cell one point wide and two tall, so a point of the picture is a
@@ -177,7 +177,7 @@ struct ImagePaintTests {
 
     @Test("A picture that has not loaded paints nothing")
     func unloadedPaintsNothing() {
-        let image = Image(.file("/nonexistent/tuikit-image-paint.png"))
+        let image = Image(.file("/nonexistent/tui-image-paint.png"))
         #expect(fields(Rectangle().fill(.image(image))) == ["........", "........"] as [String])
     }
 

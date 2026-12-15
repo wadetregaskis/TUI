@@ -59,7 +59,7 @@ struct StorageFailureTests {
     /// assertions depend on unrelated tests.
     private func capturingFailures(_ body: (URL) throws -> Void) rethrows -> [StorageFailure] {
         let root = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("tuikit-storage-\(UUID().uuidString)")
+            .appendingPathComponent("tui-storage-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
 
@@ -82,12 +82,12 @@ struct StorageFailureTests {
         // Windows `/dev/null` is an ordinary path (`C:\dev\null`) that can be
         // made, so the folder goes under a file instead, which no folder can be.
         #if os(Windows)
-            let file = NSTemporaryDirectory() + "tuikit-unwritable-\(UUID().uuidString)"
+            let file = NSTemporaryDirectory() + "tui-unwritable-\(UUID().uuidString)"
             _ = FileManager.default.createFile(atPath: file, contents: Data())
             defer { try? FileManager.default.removeItem(atPath: file) }
             let directory = file + "/settings"
         #else
-            let directory = "/dev/null/tuikit-unwritable-\(UUID().uuidString)"
+            let directory = "/dev/null/tui-unwritable-\(UUID().uuidString)"
         #endif
         let unwritable = LocalizationService(configDirectoryPath: directory)
         let observed = Lock(initialState: String?.none)
@@ -107,7 +107,7 @@ struct StorageFailureTests {
     @Test("A failure handler may read the backend that reported")
     func handlerMayReadBackend() {
         let root = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("tuikit-storage-\(UUID().uuidString)")
+            .appendingPathComponent("tui-storage-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
 
@@ -201,7 +201,7 @@ struct StorageFailureTests {
                 #expect(StorageDiagnostics.onFailure == nil, "the fixture: a child installs no handler")
 
                 let root = URL(fileURLWithPath: NSTemporaryDirectory())
-                    .appendingPathComponent("tuikit-storage-\(UUID().uuidString)")
+                    .appendingPathComponent("tui-storage-\(UUID().uuidString)")
                 try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
                 defer { try? FileManager.default.removeItem(at: root) }
 

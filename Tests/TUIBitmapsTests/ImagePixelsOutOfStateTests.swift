@@ -140,7 +140,7 @@ struct ImagePixelsOutOfStateTests {
         let cache = URLImageCache()
         let red = RGBA(r: 255, g: 0, b: 0)
         let urls = (0..<12).map { index in
-            let address = "tuikit-test://pixels-out-of-state/\(index)-\(UUID().uuidString).png"
+            let address = "tui-test://pixels-out-of-state/\(index)-\(UUID().uuidString).png"
             cache.set(address, image: RGBAImage(width: 4, height: 4, pixels: Array(repeating: red, count: 16)))
             return URL(string: address)!
         }

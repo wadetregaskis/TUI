@@ -22,7 +22,7 @@ struct ImageNameInitializerTests {
     @Test("A label's image icon takes the two cells a symbol takes, before its title")
     func labelIconIsGlyphSized() {
         let harness = InputChainHarness(width: 20, height: 1)
-        let line = harness.frame(Label("Gear", image: "tuikit-test-missing-image")).lines.first?.stripped ?? ""
+        let line = harness.frame(Label("Gear", image: "tui-test-missing-image")).lines.first?.stripped ?? ""
         // Two cells of icon, the label's gap, then the title.
         #expect(line.hasSuffix("Gear") || line.contains(" Gear"), "\(line.debugDescription)")
         let titleColumn = line.distance(from: line.startIndex, to: line.range(of: "Gear")!.lowerBound)

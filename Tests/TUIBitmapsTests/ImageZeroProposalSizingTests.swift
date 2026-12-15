@@ -22,7 +22,7 @@ struct ImageZeroProposalSizingTests {
 
     private func square(_ side: Int = 8) -> Image {
         let pixels = Array(repeating: RGBA(r: 255, g: 0, b: 0), count: side * side)
-        return Image(.url("tuikit-test://zero-square-\(side)"), decoded: _DecodedImage(RGBAImage(width: side, height: side, pixels: pixels)))
+        return Image(.url("tui-test://zero-square-\(side)"), decoded: _DecodedImage(RGBAImage(width: side, height: side, pixels: pixels)))
     }
 
     @Test("Zero proposals yield empty sizes for fit, resizable, and 0x0 scaledToFill images")

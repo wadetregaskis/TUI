@@ -28,7 +28,7 @@ struct HostileNumbersImageTests {
             return RGBA(r: red, g: green, b: 128)
         }
         return Image(
-            .url("tuikit-test://hostile"), decoded: _DecodedImage(RGBAImage(width: 16, height: 8, pixels: pixels)))
+            .url("tui-test://hostile"), decoded: _DecodedImage(RGBAImage(width: 16, height: 8, pixels: pixels)))
     }
 
     @Test("An image under any floating-point option draws", arguments: Hostile.doubles)

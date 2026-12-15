@@ -203,7 +203,7 @@ struct URLOpenerBackendTests {
                     ProcessWideState.urlOpeningSupport = true
                     #expect(TerminalURLOpening.isEnabled)
 
-                    let url = URL(string: "https://example.invalid/tuikit-test")!
+                    let url = URL(string: "https://example.invalid/tui-test")!
                     let opener = InMemoryURLOpener()
                     var environment = EnvironmentValues()
                     environment.urlOpener = opener
@@ -233,7 +233,7 @@ struct URLOpenerBackendTests {
                     ProcessWideState.urlOpeningSupport = true
                     #expect(TerminalURLOpening.isEnabled)
 
-                    let url = URL(string: "https://example.invalid/tuikit-test")!
+                    let url = URL(string: "https://example.invalid/tui-test")!
                     let action = OpenURLAction { _ in .systemAction }
                     var answers: [Bool] = []
                     action(url) { answers.append($0) }

@@ -103,7 +103,7 @@ struct LabelStyleTests {
     /// unchanged.
     @Test("iconOnly shows the title when a builder-spelled symbol icon cannot be drawn")
     func iconOnlyFallsBackForBuilderSymbol() {
-        let absent = "tuikit.no.such.symbol"
+        let absent = "tui.no.such.symbol"
         #expect(!SFSymbol.canRender(named: absent), "the premise: this name must not resolve anywhere")
         let tinted = Label { Text(verbatim: "Delete") } icon: {
             Image(systemName: absent).foregroundStyle(.red).symbolVariant(.fill)
