@@ -249,7 +249,14 @@ struct ControlGroupInMenuTests {
         }
     }
 
-    @Test("A palette's buttons show only their icons where they have them")
+    // CI run 131: stating `\.drawsSFSymbols` was not enough off Apple
+    // platforms, where the symbol name table is not compiled in, so no name
+    // maps to a glyph. The fallback test below covers what shows there.
+    /// Skipped rather than asserted where symbols can't draw at all: there the
+    /// title shows, which `paletteShowsTitleWhereSymbolsDoNotDraw` pins.
+    @Test(
+        "A palette's buttons show only their icons where they have them",
+        .enabled(if: SFSymbol.glyph(named: "star") != nil, "needs the symbol name table, on Apple platforms only"))
     func paletteShowsIcons() throws {
         let app = paletteMenu(drawingSymbols: true)
         try app.click("Edit")
