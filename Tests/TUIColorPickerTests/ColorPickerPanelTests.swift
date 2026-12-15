@@ -788,7 +788,9 @@ struct ColorPickerEditableFieldTests {
 
     @Test("Extreme finite channel values and tiny upper bounds format without trapping")
     func extremeFiniteChannelFormattingNeverTraps() {
-        let pctOverflow = _ChannelRow.percentString(1.0, upperBound: 1e-310)
+        // The smallest normal Double, not a literal below it, which Swift 6.4
+        // warns underflows (on Linux x86_64): a hundred over it still overflows.
+        let pctOverflow = _ChannelRow.percentString(1.0, upperBound: .leastNormalMagnitude)
         #expect(pctOverflow.hasSuffix("%"))
         let hugeInt = _ChannelRow.integerString(1e30, degrees: true)
         #expect(hugeInt.hasSuffix("°"))
