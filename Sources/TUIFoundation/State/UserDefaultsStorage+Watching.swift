@@ -54,6 +54,10 @@
             /// Each key watched through the notification: its ``StoredKey``,
             /// and the value it last held.
             var compared: [String: (stored: StoredKey, value: PropertyListObject)] = [:]
+            /// Each key a pass off the main thread found changed, whose
+            /// announcement waits for the main actor's next turn: the next
+            /// pass on the main thread announces it at once.
+            var unannounced: [String: StoredKey] = [:]
 
             func isWatched(_ key: String) -> Bool {
                 observed[key] != nil || compared[key] != nil
@@ -140,18 +144,36 @@
         ///
         /// The values are read outside the lock: the notification is posted
         /// inside `UserDefaults`' own write, and reading takes its locks.
+        ///
+        /// Every watcher hears every write in the process, on the writing
+        /// thread, so a pass for another thread's write can read a value the
+        /// main thread has just written and record it as seen before the main
+        /// thread's own pass compares it. The change is then announced only on
+        /// the main actor's next turn, and the main thread's pass finds nothing
+        /// new. So what a pass off the main thread finds is kept as
+        /// unannounced, and a pass on the main thread announces it at once
+        /// too: a write made there is drawn in the frame it asked for. A key
+        /// announced twice, on the next turn as well, costs a redraw that finds
+        /// nothing new.
         @objc private func defaultsDidChange(_: Notification) {
             guard let defaults else { return }
+            let onMainThread = Thread.isMainThread
             let keys = state.withLock { Array($0.compared.keys) }
             let now = keys.map { PropertyListObject(defaults.object(forKey: $0)) }
             let changed = state.withLock { state -> [StoredKey] in
-                var changed: [StoredKey] = []
+                var changed: [String: StoredKey] = [:]
                 for (key, value) in zip(keys, now) {
                     guard let held = state.compared[key], held.value != value else { continue }
                     state.compared[key]?.value = value
-                    changed.append(held.stored)
+                    changed[key] = held.stored
                 }
-                return changed
+                if onMainThread {
+                    changed.merge(state.unannounced) { found, _ in found }
+                    state.unannounced.removeAll()
+                } else {
+                    state.unannounced.merge(changed) { _, found in found }
+                }
+                return Array(changed.values)
             }
             Self.announce(changed)
         }

@@ -61,6 +61,18 @@ struct UserDefaultsDirectWriteTests {
         try await body(suite)
     }
 
+    /// Writes `value` on a thread other than this one, and returns once it is
+    /// written, holding this thread meanwhile. Not a queue's `sync`, which may
+    /// run its block on the calling thread.
+    nonisolated private static func writeOnAnotherThread(_ value: String, forKey key: String, in suite: String) {
+        let written = DispatchSemaphore(value: 0)
+        DispatchQueue.global().async {
+            UserDefaults(suiteName: suite)!.set(value, forKey: key)
+            written.signal()
+        }
+        written.wait()
+    }
+
     private static func draw(_ app: TestApp, _ frame: inout Int64) -> String {
         frame += 100_000_000
         app.frame(atNanos: frame)
@@ -116,6 +128,31 @@ struct UserDefaultsDirectWriteTests {
 
             let head = String(key.prefix { $0 != "." })
             UserDefaults(suiteName: suite)!.set("not a dictionary", forKey: head)
+            UserDefaults(suiteName: suite)!.set("Menlo", forKey: key)
+            #expect(app.takeFrameRequest(), "the write asked for no frame")
+            #expect(Self.draw(app, &frame).contains("value Menlo"))
+        }
+    }
+
+    /// Every watcher hears every write in the process, on the writing thread.
+    /// Here another thread's pass reads the value first (the background write
+    /// stands in for one that read the main thread's write as it landed), and
+    /// the main thread's write must still ask for its frame at once, not leave
+    /// it to the announcement the other pass queued for the next turn. The
+    /// main thread is held until the other thread's write is done, so that
+    /// announcement cannot have run.
+    @Test("A change a write off the main thread found first is drawn at once at a write on it")
+    func changeFoundOffTheMainThreadFirst() async {
+        await Self.withSuite { suite in
+            let key = "editor-\(UUID().uuidString).font"
+            let defaults = UserDefaults(suiteName: suite)!
+            let app = TestApp(width: 60, height: 3) { Reader(defaults: defaults, key: key) }
+            var frame: Int64 = 1_000_000_000
+            _ = Self.draw(app, &frame)
+            _ = app.takeFrameRequest()
+
+            Self.writeOnAnotherThread("Menlo", forKey: key, in: suite)
+            #expect(!app.takeFrameRequest(), "nothing announced yet: the main thread was held")
             UserDefaults(suiteName: suite)!.set("Menlo", forKey: key)
             #expect(app.takeFrameRequest(), "the write asked for no frame")
             #expect(Self.draw(app, &frame).contains("value Menlo"))
