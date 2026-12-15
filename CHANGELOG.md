@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A frame dump is named `tui-frame (…).ansi`.** The file `Terminal`'s frame dump writes was still named
+`tuikit-frame (…).ansi`, after the project TUI grew from; it is named for TUI now, and so is the Example's prefix for
+pictures pasted into it.
+
 **A hidden view takes no pointer, and has no tooltip.** A tap gesture, a hover or a `.help` written round a `.hidden()`
 view, as in `.hidden().onTapGesture { … }`, still heard the pointer over the blank it left, and its help showed as a
 tooltip, under the pointer, under `.always` and for a focused view's help key. As in SwiftUI, where a hidden view can't

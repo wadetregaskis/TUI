@@ -24,7 +24,7 @@ DerivedData/
 /profiling-traces/
 *.trace
 # Frame dumps the example app writes on exit (one per Mode-B record run).
-tuikit-frame*.ansi
+tui-frame*.ansi
 __pycache__/
 # ordo-one/benchmark stores baselines here; local + machine-specific.
 /.benchmarkBaselines/

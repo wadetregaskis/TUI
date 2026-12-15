@@ -206,7 +206,7 @@ struct ImagesPage: View {
 private enum PictureLocation: Equatable {
     /// How the file a pasted picture is written to is named, in the
     /// temporary directory: this, then a UUID.
-    static let pastedFilePrefix = "tuikit-pasted-"
+    static let pastedFilePrefix = "tui-pasted-"
 
     /// Deletes the file this names if a paste wrote it, and says whether it
     /// was one.

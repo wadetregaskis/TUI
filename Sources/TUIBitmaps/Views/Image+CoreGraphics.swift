@@ -68,7 +68,7 @@
         /// compares images — their sizes differ.
         nonisolated package init(drawingOutOf cgImage: CGImage, scale: Double, orientation: Orientation) {
             let scale = _DecodedImage.sanitized(scale)
-            let name = "tuikit-cgimage:\(Self.address(of: cgImage))/\(orientation.rawValue)"
+            let name = "tui-cgimage:\(Self.address(of: cgImage))/\(orientation.rawValue)"
             let decoded = _DecodedImage(owner: cgImage, pointSizing: .scale(scale)) {
                 Self.pixels(of: cgImage).oriented(orientation)
             }

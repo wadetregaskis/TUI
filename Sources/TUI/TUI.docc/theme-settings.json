@@ -195,7 +195,7 @@
       "html-font": "'Barlow', system-ui, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif",
       "html-font-mono": "'SF Mono', SFMono-Regular, ui-monospace, 'Cascadia Code', Menlo, Monaco, Consolas, monospace"
     },
-    "icons": { "technology": "/images/TUI/tuikit-logo.png" }
+    "icons": { "technology": "/images/TUI/tui-logo.png" }
   },
   "features": {
     "docs": {

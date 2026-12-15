@@ -86,7 +86,7 @@ three-byte `f=24` path). Ratio is passthrough bytes ÷ today's bytes:
 | file (measured size) | 12×4 cells | 40×14 | 80×24 | break-even |
 |---|---|---|---|---|
 | `.github/assets/github-banner.png` — 950×480, 252,411 B | 2.4× worse | **4.8× better** | **5.7× better** | 116 cells |
-| `TUI.docc/Resources/tuikit-logo.png` — 1024×1024, 888,147 B | 8.5× worse | **1.4× better** | **3.4× better** | 408 cells |
+| `TUI.docc/Resources/tui-logo.png` — 1024×1024, 888,147 B | 8.5× worse | **1.4× better** | **3.4× better** | 408 cells |
 | `.github/assets/spotnik_1.png` — 4276×2266, 4,052,719 B | 38.8× worse | 3.3× worse | **1.03× better** | 1,862 cells |
 
 A 2 MiB PNG in a 12×4 box is **20.1× worse**. At the 8×16 fallback cell every

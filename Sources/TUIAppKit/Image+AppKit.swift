@@ -51,7 +51,7 @@
                 return Self.pixels(of: cgImage)
             }
             self.init(
-                .url("tuikit-nsimage:\(Self.address(of: nsImage))/\(Double(size.width))x\(Double(size.height))"),
+                .url("tui-nsimage:\(Self.address(of: nsImage))/\(Double(size.width))x\(Double(size.height))"),
                 decoded: decoded)
         }
     }

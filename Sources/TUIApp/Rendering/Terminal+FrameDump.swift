@@ -9,7 +9,7 @@ import TUIFoundation
 
 extension Terminal {
     /// Writes the raw ANSI bytes of the last completed frame to a
-    /// date-stamped `tuikit-frame (…).ansi` in `directory`, the working
+    /// date-stamped `tui-frame (…).ansi` in `directory`, the working
     /// directory unless a test names another, and says so in the frame's
     /// top-left corner (``frameDumpNotice(_:)``).
     ///
@@ -66,7 +66,7 @@ extension Terminal {
         return "\u{1B}7" + wrapOn + "\u{1B}[1;1H\u{1B}[7m\(message)\u{1B}[0m" + wrapOff + "\u{1B}8"
     }
 
-    /// `tuikit-frame (yyyyMMdd-HHmmss).ansi`, in the local time zone.
+    /// `tui-frame (yyyyMMdd-HHmmss).ansi`, in the local time zone.
     ///
     /// A fixed pattern in a fixed locale, NOT `Date.formatted(date:time:)`:
     /// that style renders in `Locale.autoupdatingCurrent`, and in fifteen
@@ -78,6 +78,6 @@ extension Terminal {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyyMMdd-HHmmss"
-        return "tuikit-frame (\(formatter.string(from: date))).ansi"
+        return "tui-frame (\(formatter.string(from: date))).ansi"
     }
 }

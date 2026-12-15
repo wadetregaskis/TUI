@@ -23,7 +23,7 @@ struct FrameDumpFilenameTests {
     func nameIsLocaleIndependent() throws {
         let name = Terminal.frameDumpFilename(for: Date(timeIntervalSince1970: 1_788_000_000))
         #expect(!name.contains("/"))
-        #expect(name.wholeMatch(of: /tuikit-frame \(\d{8}-\d{6}\)\.ansi/) != nil, "\(name)")
+        #expect(name.wholeMatch(of: /tui-frame \(\d{8}-\d{6}\)\.ansi/) != nil, "\(name)")
         let url = URL(fileURLWithPath: name)
         #expect(url.lastPathComponent == name, "every byte of the name is the file's own")
     }

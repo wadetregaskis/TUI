@@ -325,7 +325,7 @@ extension TerminalOutputTests {
     func frameDumpNoticeUsesDECSC() throws {
         let (terminal, output) = ScriptedTerminalOutput.terminal()
         let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tuikit-frame-dump-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("tui-frame-dump-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
 

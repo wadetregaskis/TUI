@@ -4,8 +4,8 @@ The Swift Terminal UI framework: write SwiftUI, and get a terminal app.
 
 @Metadata {
     @DisplayName("TUI")
-    @PageImage(purpose: icon, source: "tuikit-logo", alt: "TUI Logo")
-    @PageImage(purpose: card, source: "tuikit-logo", alt: "TUI Logo")
+    @PageImage(purpose: icon, source: "tui-logo", alt: "TUI Logo")
+    @PageImage(purpose: card, source: "tui-logo", alt: "TUI Logo")
 }
 
 ## Overview

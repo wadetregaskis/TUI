@@ -273,7 +273,7 @@ struct CustomClientView: View {
     }
 
     private func writeReport() {
-        let name = "tuikit-terminal-quirks.txt"
+        let name = "tui-terminal-quirks.txt"
         let url = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent(name)
         do {
             try Data(report.utf8).writeAtomicallyWherePossible(to: url)

@@ -240,7 +240,7 @@ struct _ToolbarCustomizationPlace: Hashable {
                 _ToolbarPullDown(
                     label: Text(verbatim: "»"),
                     items: ForEach(views.indices, id: \.self) { views[$0] })),
-            id: "tuikit.overflow", path: [])
+            id: "tui.overflow", path: [])
     }
 
     /// The customizable items as `record` arranges them: their identifiers
