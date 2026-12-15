@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `TextEditor`'s find bar leaves a blank row between itself and the text**, so its last field no longer runs into
+the text's background.
+
 **`textEditorIndentation(_:)` makes a `TextEditor` indent as a code editor does**: Tab and Shift-Tab indent and
 outdent the caret's line or the selected lines, each one step to undo, and Return keeps the line's indentation. Without
 it, Tab moves the focus, as before.

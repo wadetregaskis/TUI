@@ -271,6 +271,10 @@ public struct TextEditor {
                         menuTarget: menuTarget, cache: findCache,
                         select: { selectMatch($1, of: $0) }, selected: { selectedMatch(in: $0) },
                         close: { setFindPresented(false) })
+                    // A blank row between the bar and the text, as a Mac's
+                    // find bar has a rule: without it the last field ran
+                    // into the text's background.
+                    .padding(.bottom, 1)
                 }
                 _TextEditorCore(
                     text: text, focusID: focusID, isDisabled: isDisabled,

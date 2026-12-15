@@ -91,7 +91,7 @@ struct FindNavigatorTests {
         #expect(model.presented == false)
     }
 
-    @Test("The bar draws above the text, with a replace row unless replace is disabled")
+    @Test("The bar draws above the text, a blank row between, with a replace row unless replace is disabled")
     func barRows() {
         func lines(_ view: some View) -> [String] {
             let harness = InputChainHarness(width: 60, height: 8)
@@ -101,6 +101,11 @@ struct FindNavigatorTests {
         let text = Binding.constant("one two")
         let withReplace = lines(TextEditor(text: text).findNavigator(isPresented: .constant(true)))
         #expect(withReplace.contains { $0.contains("Replace All") }, "\(withReplace)")
+        // A blank row between the bar and the text, which starts below it.
+        let replaceRow = withReplace.firstIndex { $0.contains("Replace All") } ?? 0
+        let textRow = withReplace.firstIndex { $0.contains("one two") } ?? 0
+        #expect(textRow == replaceRow + 2, "\(withReplace)")
+        #expect(withReplace[replaceRow + 1].allSatisfy { $0 == " " }, "\(withReplace)")
         let findOnly = lines(TextEditor(text: text).replaceDisabled().findNavigator(isPresented: .constant(true)))
         #expect(!findOnly.contains { $0.contains("Replace All") } && findOnly.contains { $0.contains("Done") })
         // The modifier closer to the editor wins, as SwiftUI documents.
