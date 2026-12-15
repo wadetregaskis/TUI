@@ -72,6 +72,9 @@ struct GlidesPage: View {
                 }
                 Text(verbatim: "column end")
             }
+            // Bordered: the box glides to its new size with the detail,
+            // its rule against the row below it.
+            .border()
             HStack(spacing: 1) {
                 Text(verbatim: "row")
                 if model.badge { Text(verbatim: "[badge]").transition(.move(edge: .leading)) }
@@ -339,7 +342,7 @@ final class GlidesSession: StressSession {
     /// The rows the page takes, a part still playing counted at its taller end.
     private func rowsNeeded(landed: [Part]) -> Int {
         func on(_ part: Part) -> Bool { !landed.contains(part) || model[keyPath: part.keyPath] }
-        let column = 2 + (on(.detail) ? 2 : 0)
+        let column = 4 + (on(.detail) ? 2 : 0)
         let card = 2 + (on(.card) ? 4 : 3)
         let note = 2 + (on(.note) ? 1 : 0)
         let banner = on(.banner) ? 7 : 3
@@ -368,7 +371,8 @@ final class GlidesSession: StressSession {
         id: "glides",
         summary: "parts of a page coming and going under withAnimation, the next change often before the last lands",
         exercises:
-            "siblings gliding in an eager VStack and HStack, a ZStack re-centring a layer, a Layout's subviews, "
+            "siblings gliding in an eager VStack and HStack, a bordered column gliding to its new size, "
+            + "a ZStack re-centring a layer, a Layout's subviews, "
             + "a glide inside an .equatable() card and a removal inside an .equatable() note, each served "
             + "between changes, a view leaving a stack "
             + "of its own in a spaced stack, a transition of the app's own folding a detail away, a loop's "
