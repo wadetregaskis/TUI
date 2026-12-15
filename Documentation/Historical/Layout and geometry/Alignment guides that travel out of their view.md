@@ -414,7 +414,7 @@ where SwiftUI would place it — visible only through two explicit guides more
 than 4,096 cells apart.
 
 **Shipped (2026-10-12, lane GUIDE3), as decided.** `AlignmentGuideRun.maximumPush`
-is 2^20 (1,048,576) cells, read once from `TUIKIT_MAX_ALIGNMENT_PUSH` when that
+is 2^20 (1,048,576) cells, read once from `TUI_MAX_ALIGNMENT_PUSH` when that
 holds a whole number of cells, held to 2^30 so a pushed run's extent still fits
 a 32-bit `Int` (WebAssembly). A push is how far one guide falls short of the
 largest, so the furthest push is the spread of the run's guides; past the
@@ -434,7 +434,7 @@ so the reported guide question in the fuller version above does not arise.
 
 ### B-GUIDE3-2. Which guide a push past the bound blames, and how far the variable may raise the bound
 
-*`AlignmentGuideRun.maximumPush`, `TUIKIT_MAX_ALIGNMENT_PUSH`*
+*`AlignmentGuideRun.maximumPush`, `TUI_MAX_ALIGNMENT_PUSH`*
 
 A push is the gap between two guides, so a push past 2^20 does not say which
 of the two is wrong. The owner's ruling places "such a view at its own

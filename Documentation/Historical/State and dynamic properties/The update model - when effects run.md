@@ -395,7 +395,7 @@ the data. None of these depends on the walk.
    `_MemoizedRow`, `MemoizedRow.swift`), focus, hover, drags, timelines, erased types, geometry sizes.
    Each is a row of the invalidation table, found by a bug.
 4. **Per-frame registry writes a served memo drops.** `.dropDestination` and `.defaultFocus` were live
-   under a clean `TUIKIT_VERIFY_RENDER_MEMO` run, because the verifier compares pictures and these change
+   under a clean `TUI_VERIFY_RENDER_MEMO` run, because the verifier compares pictures and these change
    none (`RenderCycle.md`, the drag-session paragraphs). Every widening of what may be stored makes
    pre-existing ones reachable.
 5. **Writes during the walk** (§2.1): tears, and a second frame.
@@ -426,8 +426,8 @@ the walk is the commit.
 TUI's walk is synchronous and deterministic: one call renders a frame, a breakpoint in a body shows the
 whole path from the root, and a test renders and asserts in the same function. That is worth a great deal,
 and the test suite (6,000-odd tests) leans on it. The costs show up in §3.2: a bug in classes 1–4 is often
-invisible to a test that renders once in a fresh context. `TUIKIT_VERIFY_RENDER_MEMO`,
-`TUIKIT_VERIFY_MEASURE_MEMO`, `TUIKIT_DIAGNOSE_BODY_MUTATION` and the Stress `--selfcheck` exist for that.
+invisible to a test that renders once in a fresh context. `TUI_VERIFY_RENDER_MEMO`,
+`TUI_VERIFY_MEASURE_MEMO`, `TUI_DIAGNOSE_BODY_MUTATION` and the Stress `--selfcheck` exist for that.
 SwiftUI's graph is the opposite trade: the framework guarantees consistency, and the app gets no view of
 why a body ran.
 
@@ -686,7 +686,7 @@ The reasons:
 **What to measure first, to confirm or overturn this:**
 
 1. **How often effects write during or at the end of the walk.** Count with
-   `TUIKIT_DIAGNOSE_BODY_MUTATION` (extended to the frame-end reports), over a full
+   `TUI_DIAGNOSE_BODY_MUTATION` (extended to the frame-end reports), over a full
    `Tools/Smoke/tui_walk.py` sweep of the Example and every Stress scenario. This is the "weak zero" of 2026-08-07, redone. If writes are rare
    outside navigation, (a) costs nearly nothing. If some idiom writes every frame, (a) doubles those frames,
    and that idiom is the one to price.

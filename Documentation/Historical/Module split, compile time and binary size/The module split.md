@@ -1267,7 +1267,7 @@ made them. Each name below was `TUIFoundation`'s after step B1, and
   generated `Bundle.module` looks beside the main bundle, then in the build
   directory, and stops the process (`fatalError`) if neither holds the bundle.
   That happens at the first translation the framework looks up, or the first
-  read of `tuiKitVersion`. (Read in the generated
+  read of `tuiVersion`. (Read in the generated
   `resource_bundle_accessor.swift`, macOS, debug build.) Since lane BNDL
   (e5445e2cd) the missing bundle no longer stops the process: TUI looks for
   its bundle itself, never through `Bundle.module`, and without it reads its

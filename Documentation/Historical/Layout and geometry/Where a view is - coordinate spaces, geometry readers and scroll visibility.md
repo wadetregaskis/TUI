@@ -473,7 +473,7 @@ measured.
 
 **How often a frame is walked again** (counted 2026-10-24, debug build; the
 Stress bench prints `effects:`, each session report too, and
-`TUIKIT_DIAGNOSE_BODY_MUTATION=1` writes a line for each frame whose effects
+`TUI_DIAGNOSE_BODY_MUTATION=1` writes a line for each frame whose effects
 wrote):
 
 - Every Stress `--bench` scenario (37, 60 frames each after the warm-up):

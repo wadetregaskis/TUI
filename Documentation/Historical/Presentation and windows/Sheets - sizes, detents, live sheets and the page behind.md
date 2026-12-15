@@ -1294,7 +1294,7 @@ SwiftUI-compatibility rows (`:128`, `:1073`).*
   - a page `Picker` drop-down draws over the sheet and owns the keyboard;
   - `ModalFocusRestorationTests`, `ModalInputGrabTests` and
     `NestedPresentationFocusTests` stay green for non-live sheets.
-- `TUIKIT_VERIFY_RENDER_MEMO=1` and `TUIKIT_VERIFY_MEASURE_MEMO=1` on the new
+- `TUI_VERIFY_RENDER_MEMO=1` and `TUI_VERIFY_MEASURE_MEMO=1` on the new
   session (step 9).
 - A/B: `session/inbox-sheet` before vs after (unchanged), then the new
   session's cost against `session/inbox` (expected: about equal).

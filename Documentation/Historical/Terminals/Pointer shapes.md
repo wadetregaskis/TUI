@@ -49,7 +49,7 @@ excepted. A view's own `pointerStyle(_:)` wins over either
 ### B-O12-1. Emitted only where a host documents OSC 22, in its own names
 
 *`PointerShapeHost`, `TerminalClient.pointerShapeSupport`,
-`TerminalClient.pointerShapesSupported`, `TUIKIT_POINTER_SHAPES`*
+`TerminalClient.pointerShapesSupported`, `TUI_POINTER_SHAPES`*
 
 The ruling said "inert where unsupported"; the lane brief named the hosts
 that document it. Shipped:
@@ -207,7 +207,7 @@ pointer rests, which nothing else reports. A style the app set beats a
 control's own (B-O12-2). They are on where a host's reset has been read
 (`PointerShapeHost.resetIsMeasured`): iTerm2, since the owner read the card
 there on 2026-10-19 and had the shell's own pointer back once it closed.
-Everywhere else they are off unless `TUIKIT_POINTER_SHAPES=all` asks for them;
+Everywhere else they are off unless `TUI_POINTER_SHAPES=all` asks for them;
 a host's row turns on once the card is read there. Off, a control's call files
 nothing. On iTerm2 a shape shows only after a click in the window (measured,
 the same day), so a control's shape there appears once the person clicks.

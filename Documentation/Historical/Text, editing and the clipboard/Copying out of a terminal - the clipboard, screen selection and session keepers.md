@@ -43,7 +43,7 @@ layers over it) wherever it does nothing else; a table cell's
 (writes by default), and — reported as "Sent to the terminal's clipboard" —
 to iTerm2, tmux with `set-clipboard on`, and an unnamed terminal whose DA1
 lists `52`. Any other terminal gets no OSC 52; over ssh such a copy is "Not
-copied", with `TUIKIT_OSC52=1` as the user's way in.
+copied", with `TUI_OSC52=1` as the user's way in.
 
 **The fuller version:** send OSC 52 to every terminal as a best effort,
 reported as sent. Most modern terminals write it (Alacritty, Windows
@@ -270,7 +270,7 @@ iTerm2 → screen copy that `pbcopy` used to make is now "Not copied". Ctrl-V
 and a `PasteButton` there no longer read the desk's clipboard: text copied in
 Safari comes in by the terminal's ⌘V, and Ctrl-V pastes the app's own last
 copy (said so) or says to use ⌘V. The terminal's own selection and paste work
-throughout. `TUIKIT_OSC52=1` still forces OSC 52, screen or not.
+throughout. `TUI_OSC52=1` still forces OSC 52, screen or not.
 
 **The fuller version:** (a) screen's DCS passthrough — the OSC 52 wrapped as
 `ESC P ESC ] 52 ; c ; … BEL ESC \`, chunked under screen's string limit —

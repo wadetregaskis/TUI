@@ -66,9 +66,9 @@ test:
 
 ```
 current find pasteboard: []
-printf 'tuikit-probe' | pbcopy -pboard find
-pbpaste -pboard find  →  [tuikit-probe]
-pbpaste -pboard find  →  [tuikit-probe]      ← non-destructive, despite the man page
+printf 'tui-probe' | pbcopy -pboard find
+pbpaste -pboard find  →  [tui-probe]
+pbpaste -pboard find  →  [tui-probe]      ← non-destructive, despite the man page
 restored              →  []
 general pasteboard    →  unchanged
 ```

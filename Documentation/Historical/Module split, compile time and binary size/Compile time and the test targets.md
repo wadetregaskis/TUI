@@ -784,14 +784,14 @@ TT2/probe; the support-target commit's message has the table):
 | **plain target, files under a define set for debug builds (shipped)** | **passes everywhere** | **fails unless the define is passed** |
 
 **Shipped:** every file of the target is wrapped in
-`#if TUIKIT_TEST_SUPPORT && canImport(Testing)`, and the target defines
-`TUIKIT_TEST_SUPPORT` for debug builds only. `canImport(Testing)` because the
+`#if TUI_TEST_SUPPORT && canImport(Testing)`, and the target defines
+`TUI_TEST_SUPPORT` for debug builds only. `canImport(Testing)` because the
 static Linux SDK has no Testing module, and a debug build of the whole package
 for it failed at the support target without it. `Tools/validate-test-boundaries.sh`
 fails a file that is not wrapped.
 
 **The price:** a release *test* build must pass the define itself:
-`swift build -c release --build-tests -Xswiftc -enable-testing -Xswiftc -DTUIKIT_TEST_SUPPORT`
+`swift build -c release --build-tests -Xswiftc -enable-testing -Xswiftc -DTUI_TEST_SUPPORT`
 (MainActorBox.swift's recipe says so). Without it the four test targets fail to
 compile, loudly, with "cannot find … in scope". `#if DEBUG` was the simpler
 spelling, but the only way back from it, `-Xswiftc -DDEBUG`, would also turn on

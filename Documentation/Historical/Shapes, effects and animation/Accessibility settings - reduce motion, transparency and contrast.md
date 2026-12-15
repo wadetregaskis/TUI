@@ -7,7 +7,7 @@ with them. Ids: A-D3M-1, P5, O1-LOOSEN.*
 
 Reduce motion, reduce transparency, differentiate without colour and increase
 contrast are read as reduce motion is: the host's setting in local sessions
-only, each with a `TUIKIT_*` override, and TUI's own drawing honours them
+only, each with a `TUI_*` override, and TUI's own drawing honours them
 (P5, option c). Reduce motion holds still only spatial motion (A-D3M-1). The
 owner kept the "certain locality" standard (O1-LOOSEN, no change, 2026-10-23).
 
@@ -51,8 +51,8 @@ underscored setters; ruling: (c), option (b) plus the host read.*
 
 **Shipped.** The reduce-motion plumbing carries a set
 (`AccessibilityPreferences`, a prepared refactor): the user's variables
-(`TUIKIT_REDUCE_TRANSPARENCY=1`, `TUIKIT_DIFFERENTIATE_WITHOUT_COLOR=1`,
-`TUIKIT_INCREASE_CONTRAST=1`, beside `TUIKIT_REDUCE_MOTION=1`) and the
+(`TUI_REDUCE_TRANSPARENCY=1`, `TUI_DIFFERENTIATE_WITHOUT_COLOR=1`,
+`TUI_INCREASE_CONTRAST=1`, beside `TUI_REDUCE_MOTION=1`) and the
 host's settings, read by `HostSettingsRefresher` at launch and when the
 terminal regains the focus, counted only where `SessionLocality.isLocal()`
 holds. On macOS the host is `com.apple.universalaccess`'s `reduceMotion`,

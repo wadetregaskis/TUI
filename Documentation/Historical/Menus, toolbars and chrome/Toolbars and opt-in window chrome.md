@@ -1056,9 +1056,9 @@ Escape and Return still do what the focused control says.
 **Gates for every step:**
 
 - 6.2.4 build plus the full suite (`swift test --skip-build -q`);
-- zero warnings, `TUIKIT_BENCHMARKS` target included;
+- zero warnings, `TUI_BENCHMARKS` target included;
 - Stress `--selfcheck` for drawing changes;
-- `TUIKIT_VERIFY_RENDER_MEMO=1 TUIKIT_VERIFY_MEASURE_MEMO=1` session runs where
+- `TUI_VERIFY_RENDER_MEMO=1 TUI_VERIFY_MEASURE_MEMO=1` session runs where
   marked.
 
 **"Sessions"** means `ab_bench.py` over `session/editor`, `session/inbox`,

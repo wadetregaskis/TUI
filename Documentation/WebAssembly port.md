@@ -417,7 +417,7 @@ Found and not fixed, in the gaps below: dynamic properties inside enum payloads 
     `Tools/Web/build.sh`; then these measurements again, and `CooperativeExecutor.runUntil`'s stall (above) checked
     on 6.4's runtime. 6.2 needs its own SDK, and a try now that `TupleView` no longer asserts.
 11. **The browser demo in CI (M).** Nothing drives the page: a headless browser that loads `Tools/Web/site/`,
-    starts the Example, types a few keys and reads the screen (`__tuikit.screen()`) would make "the Example works"
+    starts the Example, types a few keys and reads the screen (`__tui.screen()`) would make "the Example works"
     binding.
 12. **Host limits, not gaps.** Remote images (no sockets), the clipboard and opening links from the guest (no
     subprocess; OSC 52 and OSC 8 reach the page instead), signals, job control, the stall watchdog and the

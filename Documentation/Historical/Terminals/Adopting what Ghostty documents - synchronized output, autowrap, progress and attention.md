@@ -84,7 +84,7 @@ every older `drive.py` number in the docs stops being comparable.
 row.*
 
 **Shipped:** the markers are sent to every host, Apple Terminal and
-unidentified hosts included, with `TUIKIT_SYNCHRONIZED_OUTPUT=0` as the user's
+unidentified hosts included, with `TUI_SYNCHRONIZED_OUTPUT=0` as the user's
 off switch. That is the study's plan: the `?`-without-intermediate shape was
 measured clean on all four hosts, a host without the mode ignores it, and
 setting the mode needs no answer. Nothing is asked at run time. DECRQM
@@ -162,7 +162,7 @@ for long while the app should go on running.
 
 **Shipped:** sent to Ghostty, iTerm2 and tmux, each documented to take it,
 and to nothing else (`TerminalClient.honoursProgressReports`), as the lane's
-brief asked; `TUIKIT_PROGRESS=1` or `0` is the user's override either way.
+brief asked; `TUI_PROGRESS=1` or `0` is the user's override either way.
 Every host swallows an OSC it does not implement, so sending it everywhere
 would also be safe, but kitty before 0.38 posted any `OSC 9` as a desktop
 notification, a progress report's `4;1;50` included, and an unmodelled host
@@ -261,7 +261,7 @@ default) and iTerm2 (its own sequence; its profiles' notifications on by
 default), and rings `BEL` everywhere else, including inside tmux: tmux 3.7c
 passes no `OSC 9` on to the terminal it is drawn in, and does pass the bell
 (measured). The run-time check is `\.terminalFeatures.postsNotifications`, and
-`TUIKIT_NOTIFICATIONS=1`/`0` the user's switch. The message is a localization
+`TUI_NOTIFICATIONS=1`/`0` the user's switch. The message is a localization
 key, as a `Text` literal is, with a disfavoured `StringProtocol` twin.
 
 **The fuller version:** inside tmux with `allow-passthrough on` (off by

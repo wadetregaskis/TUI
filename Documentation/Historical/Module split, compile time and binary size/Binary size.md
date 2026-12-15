@@ -907,8 +907,8 @@ DebugDescriptionMacro -explicit-module-build -save-temps -Xfrontend -serialize-d
 N=/Users/robot/Documents/TUI-session-notes; Z=$N/SIZE3; WT=/Users/robot/Documents/TUI/.claude/worktrees/wf_16d11454-ce5-1
 ## builds (one slot each; tools/build.sh runs every step under tools/guard.sh with J=4 LIMIT_GB=7 and -v):
 cd $WT
-TUIKIT_SWIFT=swiftly python3 $N/plan/slot.py swiftly run $Z/tools/build.sh s640 root   +6.4.0   # TUI, TUIAppKit, TUIDynamic, Example, Stress
-TUIKIT_SWIFT=swiftly python3 $N/plan/slot.py swiftly run $Z/tools/build.sh s640 minapp +6.4.0   # Hello, Typical
+TUI_SWIFT=swiftly python3 $N/plan/slot.py swiftly run $Z/tools/build.sh s640 root   +6.4.0   # TUI, TUIAppKit, TUIDynamic, Example, Stress
+TUI_SWIFT=swiftly python3 $N/plan/slot.py swiftly run $Z/tools/build.sh s640 minapp +6.4.0   # Hello, Typical
 python3 $N/plan/slot.py $Z/tools/build.sh x624 root
 python3 $N/plan/slot.py $Z/tools/build.sh x624 minapp
 ##   each step is: swift build -c release -j 4 --scratch-path $Z/scratch-<tag>-<root|minapp> -v --product <P> \
@@ -920,7 +920,7 @@ python3 $Z/tools/extract.py <tag> apps-minapp    # Hello, Typical
 python3 $Z/tools/extract.py <tag> dylib          # libTUIDynamic.dylib (+ strip -S -x copy)
 ## per-module dylibs, linked from the copied objects (a slot each; run from $Z/linkcwd, see §6):
 cd $Z/linkcwd
-TUIKIT_SWIFT=swiftly python3 $N/plan/slot.py swiftly run python3 $Z/tools/link_dylibs.py s640 +6.4.0
+TUI_SWIFT=swiftly python3 $N/plan/slot.py swiftly run python3 $Z/tools/link_dylibs.py s640 +6.4.0
 python3 $N/plan/slot.py python3 $Z/tools/link_dylibs.py x624
 python3 $Z/tools/extract.py <tag> permodule
 python3 $Z/tools/inventory.py s640 x624 > $Z/artifacts/inventory.md
@@ -1856,7 +1856,7 @@ translator adds a key, so it is yours to choose.
 
 #### B-BNDL-2. The version of a program without the bundle reads `unknown`
 
-*`tuiKitVersion`*
+*`tuiVersion`*
 
 **Shipped:** `"unknown"`, the value it already had for a `VERSION` file that
 could not be read, and the one `VersionResourceTests` and the versioned-consumer
@@ -1904,7 +1904,7 @@ bundle.
   left there. Under the native build it did, on the machine that built it and
   on no other, which is how a copied binary passes on its author's machine and
   stops on every user's; under Swift Build it stopped everywhere. It now reads
-  English, everywhere, and `tuiKitVersion` reads `unknown`.
+  English, everywhere, and `tuiVersion` reads `unknown`.
 - A program **started through a symbolic link** to a directory holding it and
   its bundle (how a Homebrew formula installs into `bin`) used to stop under the
   native build, unless its build directory still existed. It now reads the
@@ -1917,12 +1917,12 @@ readable only through the accessor that stops the program.
 
 **Unmeasured:** Swift Build's accessor and bundle placement on Linux (6.4's
 default there too). A layout this does not cover shows as English and
-`tuiKitVersion == "unknown"`, which `VersionResourceTests` fails on; CI's 6.4
+`tuiVersion == "unknown"`, which `VersionResourceTests` fails on; CI's 6.4
 Linux lane is the check.
 Still unmeasured on 2026-10-19: this machine has no container runtime, and
 nothing has been pushed since 2026-10-01, so that lane has not run it. What
 was checked that day: `Tools/verify-versioned-consumer.sh` passes (a package
-depending on TUI 1.0.0 by version reads `tuiKitVersion` 0.6.0 and German's
+depending on TUI 1.0.0 by version reads `tuiVersion` 0.6.0 and German's
 `button.cancel`), and `ModuleResourcesTests` now fails if any library module
 reads `Bundle.module` again outside `ModuleResources`' WebAssembly arm — the
 revert that would bring the stop back.

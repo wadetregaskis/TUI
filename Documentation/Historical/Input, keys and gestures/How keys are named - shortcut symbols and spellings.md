@@ -165,7 +165,7 @@ from `StatusBarKeySpelling` (`.menu`, `.asTyped`) to `KeyLetterCase`
 
 ### B-KS-2. Spelled out, the keys have their English terminal names
 
-*`KeyNotation.spelledOut`, `TUIKIT_KEY_SYMBOLS=0`*
+*`KeyNotation.spelledOut`, `TUI_KEY_SYMBOLS=0`*
 
 The fallback for a font with no glyph for the symbols writes `Ctrl`, `Alt`,
 `Shift` and `Cmd`, joined to the key by a hyphen (`Ctrl-Shift-Z`), and `Esc`,
@@ -202,7 +202,7 @@ such interpolation, so it would be TUI-specific.
 
 `.keyNotation(.spelledOut)` turns the names on for everything the scene draws;
 `.keyNotation(.symbols)` asks for nothing, and cannot hand the symbols back to a
-user who set `TUIKIT_KEY_SYMBOLS=0`, the user being the one who knows what
+user who set `TUI_KEY_SYMBOLS=0`, the user being the one who knows what
 their font can draw. This is `Scene.reduceMotion(_:)`'s rule. No host defaults
 to the names, none having been measured unable to draw the symbols.
 

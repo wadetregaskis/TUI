@@ -85,7 +85,7 @@ undownloadable everywhere else. So that half became
 merely contains the word.
 
 **Stronger**, because upstream's consumer only compiles and prints. Ours runs,
-and asserts the two things that exist only at runtime: `tuiKitVersion` (which
+and asserts the two things that exist only at runtime: `tuiVersion` (which
 answers `"unknown"` when `Bundle.module` cannot find `VERSION`) and a
 localization lookup (which returns the key unchanged when the translation tables
 do not resolve). Both would fail *silently* in a real app. Verified by breaking

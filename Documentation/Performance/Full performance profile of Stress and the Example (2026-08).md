@@ -4868,7 +4868,7 @@ run makes:
   the container's words or a box's address. A static type this module can name (`Any`,
   `any View`, `any Equatable`, `any Hashable`, `any Palette`) is opened directly, and so is
   one the table was given a `ValueHashOpener` for — TUI's style protocols and
-  `AnyLayout`'s box (`ValueHashOpener.tuikit`); any other by a cast, boxing it in an `Any`
+  `AnyLayout`'s box (`ValueHashPlans.tuiOpeners`); any other by a cast, boxing it in an `Any`
   for `type(of:)`, which mixes the same words and costs an allocation (2.2% of a `menus`
   profile when the styles went that way). Opening one is the one place the hash recurses
   as deep as a VALUE goes rather than as a type is written, so it asks the stack guard
@@ -4950,7 +4950,7 @@ missed (a thin metatype; one hidden behind a payload enum in an optional tuple) 
 field list that omits bytes (a C struct's bitfields): each is a rule now, with a test that
 fills the bytes in question three ways.
 
-The census (`-DTUIKIT_VALUE_HASH_CENSUS`: every hash by the shape of the plan that answered
+The census (`-DTUI_VALUE_HASH_CENSUS`: every hash by the shape of the plan that answered
 it, warm-up included, 21 frames):
 
 | scenario | dense | runs | steps | bypass | the stepped types that dominate |

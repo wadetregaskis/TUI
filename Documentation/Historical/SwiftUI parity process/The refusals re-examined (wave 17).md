@@ -28,7 +28,7 @@ ruling is in the review under its item. In brief, with the ruling:
   ratio, which (C)'s absolute size cannot say. Shipped 2026-10-18
   ([Shapes (W1)](<../Shapes, effects and animation/Shapes.md>)).
 - **O1** Reduce-motion and the other accessibility preferences. **(b), but
-  only `TUIKIT_REDUCE_MOTION`** (B53, shipped) unless TUI can be confident
+  only `TUI_REDUCE_MOTION`** (B53, shipped) unless TUI can be confident
   the terminal is on the same machine; then the host's setting too, by the
   clipboard's locality test. Shipped 2026-10-14.
 - **O2** `PhaseAnimator` and `KeyframeAnimator`. **(b)**; (c) is not easy,
@@ -658,7 +658,7 @@ The reason ("no transition system") is stale (X2).
   - Where the value comes from is §O1.
   - **Ruled 2026-10-23 (P5 (c)), shipped 2026-10-24:** reduce transparency,
     differentiate without colour and increase contrast are read as reduce
-    motion is — a `TUIKIT_*` variable each, and the host's setting where the
+    motion is — a `TUI_*` variable each, and the host's setting where the
     session is provably local — and reduce transparency draws materials and
     glass opaque (Deliberate deviations E5).
 
@@ -941,7 +941,7 @@ the same deliberate choice `.padding(20)` is. Lane owed: W1, about 12 commits
   - Simple, and a lie on a Mac with Reduce Motion on.
 - **(b) Read the host setting when local, with an env override.**
   - macOS `com.apple.universalaccess`; GNOME `enable-animations`.
-  - `TUIKIT_REDUCE_MOTION=1` etc., the `TUIKIT_OPEN_URLS` precedent.
+  - `TUI_REDUCE_MOTION=1` etc., the `TUI_OPEN_URLS` precedent.
   - TUI honours them itself: no breathing focus, instant transitions,
     static spinners, and non-colour focus cues for differentiate-without-colour.
 - **(c) Settable only.**
@@ -951,7 +951,7 @@ the same deliberate choice `.padding(20)` is. Lane owed: W1, about 12 commits
 - **`accessibilityVoiceOverEnabled`:** leave it refused unless (b) can detect
   VoiceOver reading the terminal. A wrong `false` would mislead.
 
-**Ruled 2026-10-12: (b), but only `TUIKIT_REDUCE_MOTION`, unless TUI can
+**Ruled 2026-10-12: (b), but only `TUI_REDUCE_MOTION`, unless TUI can
 be confident the terminal is on the same machine.** B53 (2026-10-04) had
 already decided the stricter half and shipped it: the environment variable
 plus the app-wide `Scene.reduceMotion(_:)`, OR-combined, and explicitly not
@@ -978,7 +978,7 @@ one beside it). `HostAccessibilityRefresher` (until 2026-10-24 `HostReduceMotion
 `com.apple.universalaccess` `reduceMotion`, or GNOME's `enable-animations`
 through `gsettings`, off the main actor at launch and on every focus-in, and
 counts it only where `SessionLocality.isLocal()` holds. The render loop ORs it
-into the root with `TUIKIT_REDUCE_MOTION`.
+into the root with `TUI_REDUCE_MOTION`.
 
 #### O2. `PhaseAnimator` / `KeyframeAnimator` views (from P13) — M + M
 

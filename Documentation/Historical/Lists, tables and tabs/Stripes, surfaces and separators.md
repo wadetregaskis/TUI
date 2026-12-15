@@ -174,7 +174,7 @@ surface-styled list is where separators would most help.
   measured to draw the line on the boundary (`hairline_probe.py`, Ghostty
   1.3.1). iTerm2 drew it too, but in a pixel unit no query revealed, so a line
   there ends short; kitty and WezTerm are unmeasured; Konsole hides the layer.
-  `TUIKIT_HAIRLINES=1` (or `TerminalClient.hairlineSupport`) turns them on
+  `TUI_HAIRLINES=1` (or `TerminalClient.hairlineSupport`) turns them on
   anywhere, `0` off (`TerminalClient.hairlinesSupported`).
 - **How it is drawn:** the list marks the cells of the next row's first line
   with a private SGR parameter carrying the line's colour

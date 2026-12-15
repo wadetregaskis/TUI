@@ -522,7 +522,7 @@ the hold go for every covered row, the case lane BUGS13 fixed.
    asks whether its view is still in the tree. Also what B-HELP-2's `?`
    reveal needs. About half a day, and a set insert per help view per frame.
 
-### B-INPUT-3. Shift-clicks are asked for app-wide, not on Apple Terminal, and `TUIKIT_SHIFT_CLICKS=0` turns them off
+### B-INPUT-3. Shift-clicks are asked for app-wide, not on Apple Terminal, and `TUI_SHIFT_CLICKS=0` turns them off
 
 *XTSHIFTESCAPE (`CSI > Ps s`); the Ghostty study's C5, phase 3's V6*
 
@@ -536,9 +536,9 @@ shipped; A13 has). Two calls the study left open:
   on a click. So TUI sends nothing there, rather than risk a sequence for
   no gain. The other hosts get it whatever they document: one that ignores it
   is unchanged.
-- **`TUIKIT_SHIFT_CLICKS=0`** keeps it from being sent anywhere: the user's
+- **`TUI_SHIFT_CLICKS=0`** keeps it from being sent anywhere: the user's
   way back to the terminal's own Shift-click and Shift-drag, as
-  `TUIKIT_KEYBOARD_PROTOCOL=0` is for the kitty protocol (B-D1K-4). A new
+  `TUI_KEYBOARD_PROTOCOL=0` is for the kitty protocol (B-D1K-4). A new
   user-facing switch, so recorded.
 
 **Shipped:** as above (`Terminal.capturesShiftClicks`, `applyMouseSupport`,

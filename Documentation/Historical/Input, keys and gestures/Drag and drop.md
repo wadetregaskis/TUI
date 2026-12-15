@@ -303,7 +303,7 @@ Where it differs:
   on focus-in, off the main actor) and counts it only where
   `SessionLocality.isLocal()` says the user is at this machine; elsewhere —
   over ssh, on Linux — it is macOS's default, half a second. The user's
-  `TUIKIT_SPRING_LOADING_DELAY` (seconds) overrides the host's. The render
+  `TUI_SPRING_LOADING_DELAY` (seconds) overrides the host's. The render
   loop writes the result at the root as `\.springLoadingDelay`, and the
   TUI-specific `.springLoadingDelay(_:)` overrides it for a subtree, as an
   environment value does — the app's choice over the user's there, which is
