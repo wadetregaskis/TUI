@@ -20,6 +20,11 @@ protocol, a `Canvas`, a gradient or a picture track is sent as tiles of whole ce
 isn't sent again, and identical tiles, in one picture or across several, are sent once. A game board drawn with
 `Canvas` that changes a few cells a tick now sends those cells' tiles, not the whole board.
 
+**A `Canvas` drawn as a picture paints rectangles and clips several times faster**, pixel for pixel as before: a row of a
+shape that crosses the same upright edges as the row above is copied rather than sampled again, and an opaque colour
+is laid over the pixels it covers whole a run at a time. A frame of a game board drawn as a few paths of rectangles,
+a clip and a layer takes about a quarter of the time it did.
+
 **F7 moves the focus on, and ⇧F7 back, as Tab and ⇧Tab do, from anywhere**: the way out of an editor that indents,
 or a view with an `onKeyPress` for Tab, in every terminal, where Ctrl-Tab reaches only some. The status bar shows
 `F7 next` while the focused view keeps Tab for itself.

@@ -291,10 +291,17 @@ extension GraphicsContext {
         let polygons = path.applying(device).contours(tolerance: Self.flattening).map(\.points)
         let coverage = ShapeCoverage(polygons: polygons, evenOdd: style.isEOFilled, width: raster.width, height: raster.height)
         let (inverse, antialiased) = (options.contains(.inverse), style.isAntialiased)
-        clipMask = CanvasMask(width: raster.width, height: raster.height, previous: clipMask) { x, y in
-            var share = coverage.coverage(x: x, y: y)
+        // What a pixel keeps by its count, worked out once a count: a count is
+        // at most a pixel's samples.
+        let whole = coverage.samples * coverage.samples
+        let kept = (0...whole).map { count in
+            var share = Double(count) / Double(whole)
             if !antialiased { share = share >= 0.5 ? 1 : 0 }
             return inverse ? 1 - share : share
+        }
+        let (counts, columns) = (coverage.counts, coverage.width)
+        clipMask = CanvasMask(width: raster.width, height: raster.height, previous: clipMask) { x, y in
+            kept[Int(counts[y * columns + x])]
         }
     }
 

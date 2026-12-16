@@ -1,0 +1,250 @@
+//  🖥️ TUI — A Terminal UI framework for Swift
+//  CanvasPaintOracleTests.swift
+//
+//  A canvas paints a path a run of pixels at a time where an opaque colour
+//  covers them whole, and works out a share once a count rather than once a
+//  pixel; a clip keeps by a table of its counts. The bytes must be the ones
+//  painting pixel by pixel through the old scan's coverage gave, every one:
+//  that painting is kept here as the oracle.
+//
+//  Created by Wade Tregaskis
+//  License: MIT
+
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
+import Foundation
+import Testing
+
+@testable import TUIFoundation
+
+@MainActor
+@Suite("Canvas painting: the old pixel-by-pixel paint's bytes exactly")
+struct CanvasPaintOracleTests {
+    @Test("Paths painted with every kind of source, opacity, mode and clip land as before", arguments: 0..<4)
+    func paintMatchesTheOldPaint(batch: Int) {
+        var random = ScanRandom(seed: 0xCA_4A5 + UInt64(batch))
+        for _ in 0..<40 {
+            let (width, height) = (1 + Int(random.next() % 60), 1 + Int(random.next() % 50))
+            let polygons = ShapeCoverageScanTests.shapePolygons(random: &random, width: width, height: height)
+            let backdrop = Self.backdrop(random: &random, width: width, height: height)
+            let paint = Self.paint(random: &random, width: width, height: height)
+            let (new, old) = (backdrop(), backdrop())
+            new.paint(
+                polygons: polygons, evenOdd: paint.evenOdd, antialiased: paint.antialiased, source: paint.source,
+                opacity: paint.opacity, mode: paint.mode, clip: paint.clip)
+            OldPaint.paint(
+                old, polygons: polygons, evenOdd: paint.evenOdd, antialiased: paint.antialiased, source: paint.source,
+                opacity: paint.opacity, mode: paint.mode, clip: paint.clip)
+            #expect(firstDifference(new, old) == nil, "\(polygons.count) polygons on \(width) × \(height), \(paint)")
+        }
+    }
+
+    @Test("A fill over more than 40,000 pixels, sampled 2 × 2, lands as before")
+    func largeFill() {
+        var random = ScanRandom(seed: 0xB0A2D)
+        for _ in 0..<3 {
+            let polygons = ShapeCoverageScanTests.shapePolygons(random: &random, width: 230, height: 190)
+                + [[CGPoint(x: -0.5, y: 0.25), CGPoint(x: 229.3, y: 0.25), CGPoint(x: 229.3, y: 189.6), CGPoint(x: -0.5, y: 189.6)]]
+            let backdrop = Self.backdrop(random: &random, width: 230, height: 190)
+            for opacity in [1.0, 0.5] {
+                let (new, old) = (backdrop(), backdrop())
+                let source = CanvasSource.flat(CanvasRGBA(red: 20, green: 30, blue: 40, alpha: 255))
+                new.paint(polygons: polygons, evenOdd: false, antialiased: true, source: source, opacity: opacity, mode: .normal, clip: nil)
+                OldPaint.paint(
+                    old, polygons: polygons, evenOdd: false, antialiased: true, source: source, opacity: opacity, mode: .normal,
+                    clip: nil)
+                #expect(firstDifference(new, old) == nil)
+            }
+        }
+    }
+
+    @Test("A layer laid over a raster lands as before")
+    func layerMatchesTheOldPaint() {
+        var random = ScanRandom(seed: 0x1A7E)
+        for _ in 0..<20 {
+            let (width, height) = (1 + Int(random.next() % 40), 1 + Int(random.next() % 30))
+            let layer = Self.backdrop(random: &random, width: width, height: height)()
+            let backdrop = Self.backdrop(random: &random, width: width, height: height)
+            let paint = Self.paint(random: &random, width: width, height: height)
+            let (new, old) = (backdrop(), backdrop())
+            new.paint(layer: layer, opacity: paint.opacity, mode: paint.mode, clip: paint.clip)
+            for y in 0..<height {
+                for x in 0..<width where layer[x, y].alpha > 0 {
+                    old.paintPixel(x: x, y: y, source: .flat(layer[x, y]), opacity: paint.opacity, mode: paint.mode, clip: paint.clip)
+                }
+            }
+            #expect(firstDifference(new, old) == nil)
+        }
+    }
+
+    @Test("A clip keeps what the old per-pixel clip kept, and has its bounds", arguments: [false, true])
+    func clipMatchesTheOldClip(inverse: Bool) {
+        var random = ScanRandom(seed: 0xC11B + (inverse ? 1 : 0))
+        for _ in 0..<12 {
+            let columns = 1 + Int(random.next() % 10)
+            let antialiased = random.next().isMultiple(of: 2)
+            var first: CanvasMask?
+            var drawn: CanvasMask?
+            var paths: [Path] = []
+            var device = CGAffineTransform.identity
+            _ = canvasSurface(columns: columns, rows: 3) { context, size in
+                device = context.surface.deviceMatrix
+                for _ in 0..<2 {
+                    let polygons = ShapeCoverageScanTests.shapePolygons(
+                        random: &random, width: Int(size.width), height: Int(size.height))
+                    var path = Path()
+                    for polygon in polygons { path.addLines(polygon) }
+                    paths.append(path)
+                    context.clip(to: path, style: FillStyle(antialiased: antialiased), options: inverse ? .inverse : [])
+                    if first == nil { first = context.clipMask }
+                }
+                drawn = context.clipMask
+            }
+            guard let first, let drawn else {
+                Issue.record("no clip")
+                continue
+            }
+            let old = [paths[0], paths[1]].reduce(nil as OldMask?) { previous, path in
+                let polygons = path.applying(device).contours(tolerance: GraphicsContext.flattening).map(\.points)
+                return OldMask(
+                    counts: OldScan.counts(polygons: polygons, evenOdd: false, width: first.width, height: first.height, samples: 4),
+                    width: first.width, height: first.height, previous: previous, antialiased: antialiased, inverse: inverse)
+            }
+            #expect(drawn.alpha == old?.alpha)
+            let bounds: [Int] = [drawn.bounds.minX, drawn.bounds.minY, drawn.bounds.maxX, drawn.bounds.maxY]
+            let oldBounds: [Int] = old.map { [$0.bounds.minX, $0.bounds.minY, $0.bounds.maxX, $0.bounds.maxY] } ?? []
+            #expect(bounds == oldBounds)
+        }
+    }
+
+    @Test("A raster made with a fill holds its bytes in every pixel, in order")
+    func filledRaster() {
+        let colour = CanvasRGBA(red: 1, green: 2, blue: 3, alpha: 4)
+        let raster = CanvasRaster(width: 5, height: 3, fill: colour)
+        #expect(raster.bytes == Array(repeating: [UInt8]([1, 2, 3, 4]), count: 15).flatMap(\.self))
+    }
+
+    // MARK: Fixtures
+
+    /// What a paint is drawn with.
+    private struct Paint: CustomStringConvertible {
+        let evenOdd: Bool
+        let antialiased: Bool
+        let source: CanvasSource
+        let opacity: Double
+        let mode: GraphicsContext.BlendMode
+        let clip: CanvasMask?
+
+        var description: String {
+            "evenOdd \(evenOdd), antialiased \(antialiased), opacity \(opacity), mode \(mode.rawValue), clip \(clip != nil)"
+        }
+    }
+
+    /// A random paint: flat colours opaque and not, a sampled source, the
+    /// strengths either side of whole, a few modes, and a clip or none.
+    private static func paint(random: inout ScanRandom, width: Int, height: Int) -> Paint {
+        func byte() -> UInt8 { UInt8(truncatingIfNeeded: random.next()) }
+        let source: CanvasSource =
+            switch random.next() % 4 {
+            case 0, 1: .flat(CanvasRGBA(red: byte(), green: byte(), blue: byte(), alpha: 255))
+            case 2: .flat(CanvasRGBA(red: byte(), green: byte(), blue: byte(), alpha: byte()))
+            default:
+                .sampled { x, y in
+                    CanvasRGBA(
+                        red: UInt8(truncatingIfNeeded: x * 7), green: UInt8(truncatingIfNeeded: y * 11), blue: 90,
+                        alpha: (x + y).isMultiple(of: 3) ? 255 : UInt8(truncatingIfNeeded: x * 13 + y))
+                }
+            }
+        let modes: [GraphicsContext.BlendMode] = [.normal, .normal, .normal, .multiply, .copy, .sourceAtop, .plusLighter]
+        let opacities = [1, 1, 1, 0.5, 0.25, 1.5, 0]
+        var clip: CanvasMask?
+        if random.next().isMultiple(of: 3) {
+            var shares = ScanRandom(seed: random.next())
+            clip = CanvasMask(width: width, height: height, previous: nil) { _, _ in
+                [0, 1, 1, 0.5, 0.125][Int(shares.next() % 5)]
+            }
+        }
+        return Paint(
+            evenOdd: random.next().isMultiple(of: 2), antialiased: !random.next().isMultiple(of: 4), source: source,
+            opacity: opacities[Int(random.next() % UInt64(opacities.count))], mode: modes[Int(random.next() % UInt64(modes.count))],
+            clip: clip)
+    }
+
+    /// A maker of one random raster, clear in places, the same each time.
+    private static func backdrop(random: inout ScanRandom, width: Int, height: Int) -> () -> CanvasRaster {
+        let seed = random.next()
+        return {
+            var pixels = ScanRandom(seed: seed)
+            let raster = CanvasRaster(width: width, height: height)
+            raster.transformPixels { _, _, _ in
+                let value = pixels.next()
+                guard !value.isMultiple(of: 3) else { return .clear }
+                return CanvasRGBA(
+                    red: UInt8(truncatingIfNeeded: value >> 8), green: UInt8(truncatingIfNeeded: value >> 16),
+                    blue: UInt8(truncatingIfNeeded: value >> 24), alpha: value.isMultiple(of: 2) ? 255 : UInt8(truncatingIfNeeded: value >> 32))
+            }
+            return raster
+        }
+    }
+}
+
+/// The first pixel, `(x, y)`, where `new` and `old` differ, or `nil`: a
+/// failure names one pixel rather than printing two rasters' bytes.
+private func firstDifference(_ new: CanvasRaster, _ old: CanvasRaster) -> String? {
+    guard let index = new.bytes.indices.first(where: { new.bytes[$0] != old.bytes[$0] }) else { return nil }
+    let pixel = index / 4
+    return "(\(pixel % new.width), \(pixel / new.width)): \(new[pixel % new.width, pixel / new.width]) "
+        + "rather than \(old[pixel % new.width, pixel / new.width])"
+}
+
+/// `CanvasRaster.paint(polygons:…)` before it painted runs: the old scan's
+/// coverage, a pixel at a time.
+private enum OldPaint {
+    static func paint(
+        _ raster: CanvasRaster, polygons: [[CGPoint]], evenOdd: Bool, antialiased: Bool, source: CanvasSource, opacity: Double,
+        mode: GraphicsContext.BlendMode, clip: CanvasMask?
+    ) {
+        guard let box = CanvasRaster.pixelBox(of: polygons, width: raster.width, height: raster.height) else { return }
+        let shifted = polygons.map { polygon in
+            polygon.map { CGPoint(x: $0.x - CGFloat(box.minX), y: $0.y - CGFloat(box.minY)) }
+        }
+        let (width, height) = (box.maxX - box.minX, box.maxY - box.minY)
+        let samples = width * height > 40_000 ? 2 : 4
+        let counts = OldScan.counts(polygons: shifted, evenOdd: evenOdd, width: width, height: height, samples: samples)
+        for y in box.minY..<box.maxY {
+            for x in box.minX..<box.maxX {
+                let count = counts[(y - box.minY) * width + x - box.minX]
+                guard count > 0 else { continue }
+                var share = Double(count) / Double(samples * samples)
+                if !antialiased { share = share >= 0.5 ? 1 : 0 }
+                guard share > 0 else { continue }
+                raster.paintPixel(x: x, y: y, source: source, opacity: share * opacity, mode: mode, clip: clip)
+            }
+        }
+    }
+}
+
+/// A clip's mask as `clip(to:)` made it before: a share asked of the
+/// coverage, and the bounds widened, a pixel at a time.
+private struct OldMask {
+    var alpha: [UInt8]
+    var bounds = (minX: 0, minY: 0, maxX: 0, maxY: 0)
+
+    init(counts: [UInt16], width: Int, height: Int, previous: Self?, antialiased: Bool, inverse: Bool) {
+        alpha = [UInt8](repeating: 0, count: width * height)
+        var seen = (minX: width, minY: height, maxX: 0, maxY: 0)
+        for y in 0..<height {
+            for x in 0..<width {
+                let index = y * width + x
+                var share = Double(counts[index]) / Double(16)
+                if !antialiased { share = share >= 0.5 ? 1 : 0 }
+                let kept = (inverse ? 1 - share : share) * Double(previous?.alpha[index] ?? 255)
+                guard kept > 0 else { continue }
+                alpha[index] = UInt8(clamping: Int(clamping: min(255, kept.rounded())))
+                seen = (min(seen.minX, x), min(seen.minY, y), max(seen.maxX, x + 1), max(seen.maxY, y + 1))
+            }
+        }
+        if seen.minX < seen.maxX { bounds = seen }
+    }
+}

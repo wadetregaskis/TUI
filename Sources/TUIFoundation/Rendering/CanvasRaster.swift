@@ -60,13 +60,18 @@ final class CanvasMask {
         alpha = [UInt8](repeating: 0, count: width * height)
         var seen = (minX: width, minY: height, maxX: 0, maxY: 0)
         for y in 0..<height {
+            // The row's first and last pixel kept, to widen the bounds by once.
+            var row = (minX: width, maxX: 0)
             for x in 0..<width {
                 let index = y * width + x
                 let kept = share(x, y) * Double(previous?.alpha[index] ?? 255)
                 guard kept > 0 else { continue }
                 alpha[index] = UInt8(clamping: Int(clamping: min(255, kept.rounded())))
-                seen = (min(seen.minX, x), min(seen.minY, y), max(seen.maxX, x + 1), max(seen.maxY, y + 1))
+                if row.minX == width { row.minX = x }
+                row.maxX = x + 1
             }
+            guard row.minX < row.maxX else { continue }
+            seen = (min(seen.minX, row.minX), min(seen.minY, y), max(seen.maxX, row.maxX), y + 1)
         }
         if seen.minX < seen.maxX { bounds = seen }
     }
@@ -106,7 +111,7 @@ final class CanvasRaster {
         self.isLinear = isLinear
         bytes = [UInt8](repeating: 0, count: self.width * self.height * 4)
         guard fill != .clear else { return }
-        for index in stride(from: 0, to: bytes.count, by: 4) { store(fill, at: index) }
+        store(fill, pixels: 0..<(self.width * self.height))
     }
 
     /// The pixel at (`x`, `y`), or clear outside the grid.
@@ -141,6 +146,16 @@ final class CanvasRaster {
         bytes[index + 3] = colour.alpha
     }
 
+    /// Stores `colour` in each of `pixels`, four bytes at a time.
+    private func store(_ colour: CanvasRGBA, pixels: Range<Int>) {
+        // The value whose bytes in memory are red, green, blue, alpha.
+        let rgba = UInt32(colour.red) | UInt32(colour.green) << 8 | UInt32(colour.blue) << 16 | UInt32(colour.alpha) << 24
+        let pattern = UInt32(littleEndian: rgba)
+        bytes.withUnsafeMutableBytes { raw in
+            for pixel in pixels { unsafe raw.storeBytes(of: pattern, toByteOffset: pixel * 4, as: UInt32.self) }
+        }
+    }
+
     // MARK: Painting
 
     /// Paints `polygons`, in pixel coordinates, with `source`.
@@ -158,16 +173,43 @@ final class CanvasRaster {
         let coverage = ShapeCoverage(
             polygons: shifted, evenOdd: evenOdd, width: box.maxX - box.minX, height: box.maxY - box.minY,
             samples: Self.samplesPerSide(pixelsInBox: (box.maxX - box.minX) * (box.maxY - box.minY)))
+        // A pixel's share by its count, worked out once a count rather than once
+        // a pixel: a count is at most a pixel's samples.
         let whole = Double(coverage.samples * coverage.samples)
-        for y in box.minY..<box.maxY {
-            let base = (y - box.minY) * coverage.width
-            for x in box.minX..<box.maxX {
-                let count = coverage.counts[base + x - box.minX]
-                guard count > 0 else { continue }
-                var share = Double(count) / whole
-                if !antialiased { share = share >= 0.5 ? 1 : 0 }
-                guard share > 0 else { continue }
-                composite(at: y * width + x, source: source, x: x, y: y, share: share * opacity, mode: mode, clip: clip)
+        let shares = (0...(coverage.samples * coverage.samples)).map { count in
+            let share = Double(count) / whole
+            return antialiased ? share : share >= 0.5 ? 1 : 0
+        }
+        // Where an opaque flat colour, laid normally and unclipped, lands at
+        // full strength, `composite` would store it as it is: it is stored so
+        // a run at a time, without asking.
+        var opaque: CanvasRGBA?
+        if case .flat(let colour) = source, colour.alpha == 255, mode == .normal, clip == nil { opaque = colour }
+        let replaces = shares.map { opaque != nil && $0 * opacity >= 1 }
+        coverage.counts.withUnsafeBufferPointer { counts in
+            for y in box.minY..<box.maxY {
+                let base = (y - box.minY) * coverage.width - box.minX
+                var x = box.minX
+                while x < box.maxX {
+                    let count = unsafe Int(counts[base + x])
+                    if count == 0 {
+                        // Nothing covered: the most common pixel of a sparse path's box.
+                        x += 1
+                        continue
+                    }
+                    if let opaque, replaces[count] {
+                        var end = x + 1
+                        while end < box.maxX, unsafe replaces[Int(counts[base + end])] { end += 1 }
+                        store(opaque, pixels: (y * width + x)..<(y * width + end))
+                        x = end
+                        continue
+                    }
+                    let share = shares[count]
+                    if share > 0 {
+                        composite(at: y * width + x, source: source, x: x, y: y, share: share * opacity, mode: mode, clip: clip)
+                    }
+                    x += 1
+                }
             }
         }
     }
@@ -175,10 +217,11 @@ final class CanvasRaster {
     /// Lays `layer`, a raster of this size, over this one at `opacity`.
     func paint(layer: CanvasRaster, opacity: Double, mode: GraphicsContext.BlendMode, clip: CanvasMask?) {
         guard layer.width == width, layer.height == height else { return }
+        // Its alpha read first: most of a layer is commonly clear.
+        let drawn = layer.bytes
         for y in 0..<height {
-            for x in 0..<width {
+            for x in 0..<width where drawn[(y * width + x) * 4 + 3] > 0 {
                 let colour = layer.load(at: (y * width + x) * 4)
-                guard colour.alpha > 0 else { continue }
                 composite(at: y * width + x, source: .flat(colour), x: x, y: y, share: opacity, mode: mode, clip: clip)
             }
         }
