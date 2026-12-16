@@ -28,7 +28,7 @@ a clip and a layer takes about a quarter of the time it did.
 **F7 moves the focus on, and ⇧F7 back, as Tab and ⇧Tab do, from anywhere**: the way out of an editor that indents,
 or a view with an `onKeyPress` for Tab, in every terminal, where Ctrl-Tab reaches only some. An app's own keyboard
 shortcut or menu command on F7 or ⇧F7 keeps the key. The status bar shows `F7 next` while the focused view keeps Tab
-for itself.
+for itself, unless F7 does something else there.
 
 **A `.borderedProminent` button is filled with the accent colour**, its label in the page's colour, as on a Mac, so it
 stands out from a `.bordered` one on every palette. A destructive one is filled red. In the lines style its outline is

@@ -462,7 +462,9 @@ key with a bare `onKeyPress { }` can't be asked which keys it keeps; if it keeps
 of its own. On a Mac keyboard, F7 may need the fn key held, as F6 does.
 
 An app that binds F7 or ⇧F7 itself, with a `.keyboardShortcut` or a menu command, keeps the key: it runs the app's
-action and leaves the focus where it is, as a shortcut on an arrow does. Tab and ⌃⇥ still move the focus.
+action and leaves the focus where it is, as a shortcut on an arrow does. Tab and ⌃⇥ still move the focus. So does a view
+on the way to the focus with an `onKeyPress` for F7, which has the key first. Where F7 does something else, the status
+bar doesn't show `F7 next`.
 
 With `TUI_ARROW_FOCUS=geometric`, or Arrows Follow Layout in the settings panel (F2) or the View menu, an arrow moves instead to the nearest control on screen in its direction, and in Tab order only where there is none; Tab is unchanged, and the arrows stay inside the active focus section either way (see <doc:EnvironmentVariables>).
 

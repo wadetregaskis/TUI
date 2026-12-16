@@ -486,13 +486,19 @@ public final class StatusBarState {
     /// something other than moving the focus, so that only F7 moves it on:
     /// a focused control that keeps it (``TabClaimingFocusHandler``), an
     /// `onKeyPress` for it on the way to the focused view, or an app's
-    /// keyboard shortcut on it.
+    /// keyboard shortcut on it. And F7 does: nothing takes it first
+    /// (``f7IsTakenFirst(_:)``).
     ///
     /// A handler that hears every key, an `onKeyPress` with no keys named,
     /// cannot be asked what it takes, so it does not count: a view with one
     /// names F7 itself if it keeps Tab.
     package var tabIsClaimed: Bool {
-        guard let focusManager else { return false }
+        guard let focusManager, focusedViewKeepsTab(focusManager) else { return false }
+        return !f7IsTakenFirst(focusManager)
+    }
+
+    /// The first half of ``tabIsClaimed``: whether the focused view keeps Tab.
+    private func focusedViewKeepsTab(_ focusManager: FocusManager) -> Bool {
         if (focusManager.currentFocused as? any TabClaimingFocusHandler)?.takesTab == true { return true }
         if let keyboardShortcuts, Self.tabKeys.contains(where: keyboardShortcuts.hasShortcut(for:)) { return true }
         // Not while an open drop-down holds the keyboard, as the input chain
@@ -502,8 +508,32 @@ public final class StatusBarState {
         return keyEventDispatcher.declaresFocusPathBinding(forAnyOf: Self.tabKeys, focusedIdentity: focused)
     }
 
+    /// Whether F7 does something else before it can move the focus: an
+    /// `onKeyPress` for it on the way to the focused view, which has every key
+    /// first, or an app's keyboard shortcut on it where the focus is, which
+    /// the focus system gives it up to. Then the bar does not offer it as the
+    /// way on.
+    ///
+    /// F7 alone, the key the item names: one that takes only Shift-F7 leaves
+    /// F7 to move the focus on. Not a handler at layer 2 (`onKeyEvent`), which
+    /// hears every key and cannot be asked, as a bare `onKeyPress` cannot.
+    private func f7IsTakenFirst(_ focusManager: FocusManager) -> Bool {
+        if let keyboardShortcuts,
+            keyboardShortcuts.hasAppShortcut(
+                for: Self.f7, activePane: focusManager.activePaneID, reachesPage: !focusManager.activeSectionIsModal,
+                modalSection: focusManager.activeModalSectionID)
+        {
+            return true
+        }
+        guard let keyEventDispatcher, let focused = focusManager.focusedIdentity else { return false }
+        return keyEventDispatcher.declaresFocusPathBinding(forAnyOf: [Self.f7], focusedIdentity: focused)
+    }
+
     /// Tab and Shift-Tab, which ``tabIsClaimed`` asks about.
     private static let tabKeys = [KeyEvent(key: .tab), KeyEvent(key: .tab, shift: true)]
+
+    /// F7, which ``tabIsClaimed`` asks whether anything takes first.
+    private static let f7 = KeyEvent(key: .f7)
 
     // The undo and redo items named their keys as shortcuts until the
     // 2026-10-05 review.

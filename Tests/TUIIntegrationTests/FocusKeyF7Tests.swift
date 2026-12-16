@@ -187,6 +187,19 @@ struct FocusKeyF7Tests {
         }))
     }
 
+    @Test("The bar doesn't name F7 where F7 itself is taken first")
+    func barIgnoresF7TakenFirst() {
+        let heard = Heard()
+        let indenting = TextEditor(text: heard.textBinding).frame(height: 3).textEditorIndentation("  ")
+        #expect(!namesF7(indenting.onKeyPress(Self.f7Equivalent) { .handled }), "an onKeyPress for F7 on the way to the focus")
+        #expect(!namesF7(VStack { indenting }.onKeyPress(keys: [Self.f7Equivalent]) { _ in .handled }), "or around it")
+        #expect(!namesF7(VStack {
+            indenting
+            Button("Outline") {}.keyboardShortcut(Self.f7Equivalent, modifiers: [])
+        }), "an app's shortcut on F7")
+        #expect(namesF7(indenting.onKeyPress(KeyEquivalent("\u{F70B}")) { .handled }), "another key leaves F7 named")
+    }
+
     @Test("The bar's F7 is named in the app's language")
     func barLabel() {
         let heard = Heard()
