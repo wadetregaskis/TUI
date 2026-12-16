@@ -13,6 +13,7 @@ import Testing
 
 @testable import TUIApp
 @testable import TUIAppTestSupport
+import TUICommands
 @testable import TUICore
 @testable import TUIFoundation
 import TUIPickers
@@ -110,6 +111,49 @@ struct FocusKeyF7Tests {
         #expect(heard.choice == 0)
     }
 
+    /// F7 as a `KeyEquivalent`: AppKit's function-key scalar, as SwiftUI
+    /// source names it.
+    private static let f7Equivalent = KeyEquivalent("\u{F70A}")
+
+    @Test("An app's shortcut on F7 or Shift-F7 keeps the key, and the focus stays", arguments: [false, true])
+    func appShortcutKeepsF7(shift: Bool) {
+        let heard = Heard()
+        let app = TestApp(width: 40, height: 6) {
+            HStack {
+                Button("One") { heard.log.append("one") }
+                Button("Two") { heard.log.append("two") }
+                Button("Outline") { heard.log.append("outline") }
+                    .keyboardShortcut(Self.f7Equivalent, modifiers: shift ? .shift : [])
+            }
+        }
+        app.press(shift ? shiftF7 : f7)
+        app.press(.enter)
+        #expect(heard.log == ["outline", "one"])
+    }
+
+    @Test("An app's shortcut on F7 keeps the key from an editor that indents")
+    func appShortcutKeepsF7FromAnEditor() {
+        let heard = Heard()
+        let app = TestApp(width: 40, height: 10) {
+            VStack {
+                TextEditor(text: heard.textBinding).frame(height: 3).textEditorIndentation("  ")
+                Button("Outline") { heard.log.append("outline") }.keyboardShortcut(Self.f7Equivalent, modifiers: [])
+            }
+        }
+        app.press(f7)
+        app.type("a")
+        #expect(heard.log == ["outline"])
+        #expect(heard.text == "a", "the editor kept the focus")
+    }
+
+    @Test("A menu command on F7 keeps the key")
+    func menuCommandKeepsF7() {
+        let app = TestApp(OutlineApp(), width: 40, height: 8)
+        app.press(f7)
+        app.press(.enter)
+        #expect(OutlineLog.shared.entries == ["outline", "one"])
+    }
+
     // MARK: - The status bar
 
     /// Whether the bar names F7 with `view` drawn and its first control focused.
@@ -151,5 +195,30 @@ struct FocusKeyF7Tests {
         harness.frame(view)
         harness.frame(view)
         #expect(harness.statusBar.currentItems.first { $0.shortcut == Shortcut.f7 }?.label == "next")
+    }
+}
+
+/// What the outline app's command and buttons ran.
+@MainActor
+private final class OutlineLog {
+    static let shared = OutlineLog()
+    var entries: [String] = []
+}
+
+/// An app with a menu command on F7.
+private struct OutlineApp: App {
+    var body: some Scene {
+        WindowGroup {
+            HStack {
+                Button("One") { OutlineLog.shared.entries.append("one") }
+                Button("Two") { OutlineLog.shared.entries.append("two") }
+            }
+        }
+        .commands {
+            CommandMenu("Outline") {
+                Button("Toggle Outline") { OutlineLog.shared.entries.append("outline") }
+                    .keyboardShortcut(KeyEquivalent("\u{F70A}"), modifiers: [])
+            }
+        }
     }
 }

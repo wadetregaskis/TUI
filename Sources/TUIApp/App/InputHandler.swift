@@ -510,8 +510,8 @@ extension InputHandler {
         // above — and when the modal-claimed ESC pre-route already offered
         // this very event and was declined.
         // An arrow the focused control left goes to an app's shortcut on it
-        // before the focus moves with it (O-11 (a)): declined here, Layer 3.5
-        // fires it.
+        // before the focus moves with it (O-11 (a)), and so do F7 and ⇧F7
+        // (Q1215-A): declined here, Layer 3.5 fires it.
         if !focusManager.hasTextInputFocus, !focusDeclinedEscape,
             focusManager.dispatchKeyEvent(
                 event, commands: focusedViewCommands, appShortcutClaims: appShortcutClaims)
@@ -765,8 +765,9 @@ extension InputHandler {
     ///
     /// Asked by a focused text input's Emacs chords (``textInputGivesWay(_:)``)
     /// and by the focus system before it moves the focus with an arrow the
-    /// focused control left: an app's shortcut on an arrow, bare or with any
-    /// modifier, Shift included, takes it instead.
+    /// focused control left, or with F7: an app's shortcut on an arrow, bare
+    /// or with any modifier, Shift included, or on F7 or ⇧F7, takes it
+    /// instead.
     private func appShortcutClaims(_ event: KeyEvent) -> Bool {
         keyboardShortcuts.hasAppShortcut(
             for: event, activePane: focusManager.activePaneID, reachesPage: !focusManager.activeSectionIsModal,

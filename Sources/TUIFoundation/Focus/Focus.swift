@@ -1160,7 +1160,9 @@ extension FocusManager {
     /// caller's shortcut layer fires it. Bare or with any modifier, Shift
     /// included. SwiftUI has no
     /// arrow focus fallback for a shortcut to lose the key to, so a
-    /// `.keyboardShortcut(.rightArrow)` must not lose it here either.
+    /// `.keyboardShortcut(.rightArrow)` must not lose it here either. F7 and
+    /// ⇧F7 the same: they move the focus as Tab does, unless the app binds
+    /// them itself.
     ///
     /// A key held with a command modifier (`KeyEvent.holdsCommandModifier`)
     /// reaches the focused control only where the control takes that chord
@@ -1173,7 +1175,7 @@ extension FocusManager {
     ///   - commands: Offered the key when the focused element declines it;
     ///     answers whether it took it.
     ///   - appShortcutClaims: Whether an app's keyboard shortcut is
-    ///     registered on an arrow the focus would otherwise move with.
+    ///     registered on an arrow, or F7, the focus would otherwise move with.
     /// - Returns: True if the event was handled.
     @discardableResult
     @MainActor
@@ -1212,6 +1214,11 @@ extension FocusManager {
         // ruling Q1215-A, 2026-12-15). The status bar names F7 while one does
         // (`StatusBarState.tabIsClaimed`).
         if event.key == .tab || (event.key == .f7 && !event.ctrl), !event.alt, !event.command {
+            // An app that binds F7 or ⇧F7 itself keeps it, as one that binds
+            // an arrow does below: F7 is only another way to Tab's move, and
+            // the app's own use of the key comes first (Q1215-A). Declined
+            // here, the caller fires the shortcut.
+            if event.key == .f7, let appShortcutClaims, appShortcutClaims(event) { return false }
             if event.shift {
                 focusPrevious()
             } else {
