@@ -270,7 +270,9 @@ extension _ZStackCore: Layoutable {
         // Built only when a guide will ask for it — the test below already gates
         // the READ, so asking it here too spares an ordinary layered stack an
         // allocation and a fill per pass that nothing reads.
-        let hasGuides = anyAlignmentGuide(in: children)
+        let hasGuides =
+            anyAlignmentGuide(in: children, for: .horizontal(alignment.horizontal))
+            || anyAlignmentGuide(in: children, for: .vertical(alignment.vertical))
         var guideSizes: [(width: Int, height: Int)] = []
         if hasGuides { guideSizes.reserveCapacity(children.count) }
         let widthLimit = proposal.width ?? context.availableWidth
@@ -382,7 +384,7 @@ extension _ZStackCore: AlignmentGuideQuerying {
         guard !query.staysInside(contentOf: Content.self) else { return nil }
         let context = context.takingSectionsApart().offeringAWidth(unless: isStaticallyOneView(Content.self))
         let children = stackChildren(of: content, context: context).laidOut
-        guard anyAlignmentGuide(in: children) else { return nil }
+        guard anyAlignmentGuide(in: children, for: query) else { return nil }
         let drawn = children.filter { !$0.isSpacer }
         let sizes = drawn.map { child -> (width: Int, height: Int) in
             let size = child.measure(

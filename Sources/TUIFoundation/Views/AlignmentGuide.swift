@@ -398,13 +398,15 @@ extension ChildView {
     /// `dimensions` in its container's `context`, or `nil` when it has none.
     ///
     /// The stored witness gates the query, so a child with no guide — every
-    /// child in almost every tree — costs one `Bool` read. Asked in a measuring
-    /// context of the child's own: a query lays out what it asks about, and
-    /// must leave nothing behind.
+    /// child in almost every tree — costs one `Bool` read, and one whose type
+    /// keeps an edge or centre guide inside itself is answered from its type
+    /// (``mayHaveExplicitGuide(_:)``) before its context is built. Asked in a
+    /// measuring context of the child's own: a query lays out what it asks
+    /// about, and must leave nothing behind.
     func explicitGuide(
         _ query: AlignmentGuideQuery, at dimensions: ViewDimensions, context: RenderContext
     ) -> Double? {
-        guard providesAlignmentGuide else { return nil }
+        guard mayHaveExplicitGuide(query) else { return nil }
         var childContext = renderContext(under: context)
         childContext.availableWidth = dimensions.width
         childContext.availableHeight = dimensions.height
@@ -810,7 +812,8 @@ func guideErrorReporter(in context: RenderContext) -> ((String) -> Void)? {
     return { AlignmentGuideRun.reportGuideError($0) }
 }
 
-/// Whether any of `children` sets an explicit alignment guide.
+/// Whether any of `children` may set an explicit value for `query`'s guide
+/// (``ChildView/mayHaveExplicitGuide(_:)``).
 ///
 /// The test both guide-run builders open with, hoisted out so a caller can make
 /// it BEFORE building the arrays it would otherwise pass in. Every call site was
@@ -822,9 +825,15 @@ func guideErrorReporter(in context: RenderContext) -> ((String) -> Void)? {
 /// never provides a guide, so the answer is the same, and a wider set can only
 /// ever say "yes" where the narrower one would have said "no" — which costs the
 /// arrays, not correctness.
+///
+/// Asked of the guide the caller places by, not of any guide: a child whose
+/// type keeps every edge and centre guide inside itself (a stack of several
+/// views, a button) answers a stack aligned on its edge or centre `false`
+/// from its type, so such a stack builds no run and keeps the layouts it
+/// keeps for a stack with no guide in it.
 @MainActor
-func anyAlignmentGuide(in children: [ChildView]) -> Bool {
-    children.contains(where: \.providesAlignmentGuide)
+func anyAlignmentGuide(in children: [ChildView], for query: AlignmentGuideQuery) -> Bool {
+    children.contains { $0.mayHaveExplicitGuide(query) }
 }
 
 /// The horizontal placement of `children`, or `nil` when none of them gives an
@@ -853,7 +862,7 @@ func horizontalGuideRun(
     holdsChildrenInside: Bool = true,
     context: RenderContext
 ) -> AlignmentGuideRun? {
-    guard children.contains(where: \.providesAlignmentGuide) else { return nil }
+    guard anyAlignmentGuide(in: children, for: .horizontal(alignment)) else { return nil }
     var resolved: [Double] = []
     resolved.reserveCapacity(children.count)
     var anyExplicit = false
@@ -938,7 +947,7 @@ func verticalGuideRun(
     holdsChildrenInside: Bool = true,
     context: RenderContext
 ) -> AlignmentGuideRun? {
-    guard children.contains(where: \.providesAlignmentGuide) else { return nil }
+    guard anyAlignmentGuide(in: children, for: .vertical(alignment)) else { return nil }
     var resolved: [Double] = []
     resolved.reserveCapacity(children.count)
     var anyExplicit = false

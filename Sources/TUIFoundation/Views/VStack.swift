@@ -172,10 +172,10 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         // nothing (`renderClip` gives it no buffer either).
         //
         // Built only when a guide will ask for it. The test below already gates
-        // the READ on `anyAlignmentGuide(in: children)`; asking it up here as
+        // the READ on `anyAlignmentGuide(in:for:)`; asking it up here as
         // well means an ordinary column — which is nearly all of them — no
         // longer allocates and fills a tuple array per pass that nothing reads.
-        let hasGuides = anyAlignmentGuide(in: children)
+        let hasGuides = anyAlignmentGuide(in: children, for: .horizontal(alignment))
         var guideSizes: [(width: Int, height: Int)] = []
         if hasGuides { guideSizes.reserveCapacity(children.count) }
 
@@ -651,7 +651,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         // column was given — keeps every guide on one line, and what hangs past
         // the column's trailing edge is drawn past it (decisions B-GUIDE-1).
         var guideRun: AlignmentGuideRun?
-        if anyAlignmentGuide(in: children) {
+        if anyAlignmentGuide(in: children, for: .horizontal(alignment)) {
             guideRun = horizontalGuideRun(
                 children,
                 sizes: buffers.map { (width: $0?.width ?? 0, height: $0?.height ?? 0) },
@@ -874,7 +874,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
     /// the direct content of a vertical ScrollView.
     /// The explicit-guide run over a windowed stack's slots, or `nil` — the
     /// common answer, which is why the question is asked before the two arrays
-    /// that would carry it are built. See ``anyAlignmentGuide(in:)``.
+    /// that would carry it are built. See ``anyAlignmentGuide(in:for:)``.
     ///
     /// - Parameters:
     ///   - idealWidthLimit: The limit of an ideal-width ask, whose rows are
@@ -886,7 +886,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         _ slots: [RowSlot], fixedExtent: Int?, minimumExtent: Int = 0,
         idealWidthLimit: Int? = nil, holdsChildrenInside: Bool = true, context: RenderContext
     ) -> AlignmentGuideRun? {
-        guard anyAlignmentGuide(in: slots.map(\.child)) else { return nil }
+        guard anyAlignmentGuide(in: slots.map(\.child), for: .horizontal(alignment)) else { return nil }
         return horizontalGuideRun(
             slots.map(\.child),
             sizes: slots.map { slot in

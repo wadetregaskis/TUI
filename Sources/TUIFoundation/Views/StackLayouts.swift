@@ -217,7 +217,7 @@ nonisolated public struct VStackLayout: Layout, Sendable, Equatable {
     @MainActor private func guideRun(
         _ subviews: Subviews, sizes: [(width: Int, height: Int)], fixedExtent: Int?
     ) -> AlignmentGuideRun? {
-        guard subviews.contains(where: { $0.child.providesAlignmentGuide }) else { return nil }
+        guard subviews.contains(where: { $0.child.mayHaveExplicitGuide(.horizontal(alignment)) }) else { return nil }
         return horizontalGuideRun(
             subviews.map(\.child), sizes: sizes, alignment: alignment, fixedExtent: fixedExtent,
             context: subviews.context)
@@ -408,7 +408,7 @@ nonisolated public struct HStackLayout: Layout, Sendable, Equatable {
     @MainActor private func guideRun(
         _ subviews: Subviews, sizes: [(width: Int, height: Int)], fixedExtent: Int?
     ) -> AlignmentGuideRun? {
-        guard subviews.contains(where: { $0.child.providesAlignmentGuide }) else { return nil }
+        guard subviews.contains(where: { $0.child.mayHaveExplicitGuide(.vertical(alignment)) }) else { return nil }
         return verticalGuideRun(
             subviews.map(\.child), sizes: sizes, alignment: alignment, fixedExtent: fixedExtent,
             context: subviews.context)
@@ -590,7 +590,10 @@ nonisolated public struct ZStackLayout: Layout, Sendable, Equatable {
     @MainActor private func guideRuns(
         _ subviews: Subviews, sizes: [(width: Int, height: Int)], bounds: CellRect?
     ) -> (across: AlignmentGuideRun?, down: AlignmentGuideRun?) {
-        guard subviews.contains(where: { $0.child.providesAlignmentGuide }) else { return (nil, nil) }
+        let across = AlignmentGuideQuery.horizontal(alignment.horizontal)
+        let down = AlignmentGuideQuery.vertical(alignment.vertical)
+        guard subviews.contains(where: { $0.child.mayHaveExplicitGuide(across) || $0.child.mayHaveExplicitGuide(down) })
+        else { return (nil, nil) }
         let children = subviews.map(\.child)
         return (
             horizontalGuideRun(

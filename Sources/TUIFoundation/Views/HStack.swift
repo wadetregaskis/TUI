@@ -391,11 +391,11 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
         // buffers — measure and render must not be able to disagree about the
         // row's height, which a guide can grow past the tallest child. Spacers
         // have no visual box and take no part.
-        // Asked before the arrays are built: see ``anyAlignmentGuide(in:)``.
+        // Asked before the arrays are built: see ``anyAlignmentGuide(in:for:)``.
         // This routine runs once per row per walk, and the three arrays below
         // exist only to be thrown away by the guard inside the run builder.
         var guideRun: AlignmentGuideRun?
-        if anyAlignmentGuide(in: children) {
+        if anyAlignmentGuide(in: children, for: .vertical(alignment)) {
             let placed = children.indices.filter { !children[$0].isSpacer }
             guideRun = verticalGuideRun(
                 placed.map { children[$0] },
@@ -434,11 +434,11 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
 
     /// The explicit-guide run over the columns a lazy row actually placed, or
     /// `nil` — the common answer, which is why the question is asked before the
-    /// three arrays that would carry it are built. See ``anyAlignmentGuide(in:)``.
+    /// three arrays that would carry it are built. See ``anyAlignmentGuide(in:for:)``.
     @MainActor private func placedGuideRun(
         _ collected: [(FrameBuffer, Int, ChildView?)], minimumExtent: Int, context: RenderContext
     ) -> AlignmentGuideRun? {
-        guard anyAlignmentGuide(in: collected.compactMap(\.2)) else { return nil }
+        guard anyAlignmentGuide(in: collected.compactMap(\.2), for: .vertical(alignment)) else { return nil }
         let placed = collected.compactMap { entry in entry.2.map { ($0, entry.0) } }
         return verticalGuideRun(
             placed.map(\.0),
@@ -594,7 +594,7 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
         // past it (decisions B-GUIDE-1). Taking the tallest alone measured
         // shorter than the render drew. Costs nothing where no column sets a
         // guide — `anyAlignmentGuide` is asked first — which is almost always.
-        let guideRun = anyAlignmentGuide(in: children)
+        let guideRun = anyAlignmentGuide(in: children, for: .vertical(alignment))
             ? verticalGuideRun(
                 children,
                 sizes: sizes.map { (width: $0.width, height: $0.height) },
@@ -1055,7 +1055,7 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
         guard overflow == .clip, !query.staysInside(contentOf: Content.self) else { return nil }
         let context = context.publishingContainerAxis(.horizontal, passesNoWidthOn: true)
         let children = stackChildren(of: content, context: context).laidOut
-        guard anyAlignmentGuide(in: children) else { return nil }
+        guard anyAlignmentGuide(in: children, for: query) else { return nil }
         let gaps = gaps(between: children, context: context)
         let layout = resolvedLayout(children, gaps: gaps, availableWidth: dimensions.width, context: context)
         let rowHeight = max(layout.minimumRows, min(layout.height, dimensions.height))
