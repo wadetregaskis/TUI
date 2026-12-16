@@ -29,8 +29,13 @@ extension RenderContext {
     ///
     /// The appear action runs only on a token's first appearance, replayed or
     /// not, so a hit doesn't run it again: a token a hit records has appeared
-    /// already, on the frame whose render was stored, unless it left in
-    /// between, which drops the memo's entry with it.
+    /// already, on the frame whose render was stored. Unless it left in
+    /// between, while a container kept the memo's entry for when it is drawn
+    /// again (a windowed flow's items off screen, a lazy stack's walk window):
+    /// its disappear handler has run then, and may have deleted the picture
+    /// the stored cells name, so the memo draws it again rather than serve
+    /// them (``EffectJournal/Entry/canReplay``), and the appear action it runs
+    /// is the one its body has now.
     ///
     /// Nothing on a measure pass, which draws nothing that is on the frame.
     /// The actions are kept as they are given and run when the lifecycle's
@@ -44,12 +49,15 @@ extension RenderContext {
         environment.volatileReadTracker?.recordReplayableEffect()
         guard let journal = recordingEffectJournal else { return }
         journal.append(
-            EffectJournal.Entry(kind: Self.presenceKind, channelToken: environment.keyChannelToken) { replay in
-                // The lifecycle of the frame serving it, looked up there, as a
-                // journal entry looks up every service it registers into.
-                guard let lifecycle = replay.environment.lifecycle else { return }
-                Self.recordPresence(token: token, onAppear: onAppear, onDisappear: onDisappear, in: lifecycle)
-            })
+            EffectJournal.Entry(
+                kind: Self.presenceKind, channelToken: environment.keyChannelToken,
+                canReplay: { $0.lifecycle?.hasAppeared(token: token) ?? true },
+                apply: { replay in
+                    // The lifecycle of the frame serving it, looked up there, as
+                    // a journal entry looks up every service it registers into.
+                    guard let lifecycle = replay.environment.lifecycle else { return }
+                    Self.recordPresence(token: token, onAppear: onAppear, onDisappear: onDisappear, in: lifecycle)
+                }))
     }
 
     private static func recordPresence(

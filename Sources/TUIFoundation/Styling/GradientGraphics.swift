@@ -131,8 +131,9 @@ extension RenderContext {
         // The picture stays in the terminal for as long as a frame has its
         // view, and a memo serving the view's cells says so again on every
         // hit, so a subtree drawing one can be kept. The image goes only on
-        // the view's disappearance, which drops the memo's entry too, or on a
-        // hand-back, which clears the cache (`retakeTerminal`).
+        // the view's disappearance, after which a memo draws the view again
+        // rather than serve cells naming it (`EffectJournal.Entry.canReplay`),
+        // or on a hand-back, which clears the cache (`retakeTerminal`).
         // Labelled, never a trailing closure: one would be the appear action,
         // the first closure parameter, and release the picture as it appears.
         recordPresence(token: token, onDisappear: {

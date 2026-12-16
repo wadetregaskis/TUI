@@ -120,6 +120,14 @@ extension RenderCache {
         /// read.
         package let lease: ObservationLease?
 
+        /// Whether a hit under `environment` may make every one of ``effects``
+        /// again (``EffectJournal/Entry/canReplay``): `false` when one would
+        /// stand for something that has gone since the buffer was drawn, which
+        /// must then be drawn again. Asked only of an entry with effects.
+        package func canReplayEffects(under environment: EnvironmentValues) -> Bool {
+            effects.allSatisfy { $0.canReplay?(environment) ?? true }
+        }
+
         /// Whether the buffer shows each of its runs as the run would show at
         /// `instant` — trivially so for an entry with no runs, or when either
         /// instant is unknown, which is how an entry behaved before it kept one.

@@ -95,20 +95,34 @@ package final class EffectJournal {
         /// every other kind.
         package let payload: AnyObject?
 
+        /// Whether a memo serving the subtree under an environment may make
+        /// the registration again there, or must draw the subtree instead;
+        /// `nil` for a registration that can always be made again.
+        ///
+        /// A view's presence is the one that can't (`recordPresence`): once
+        /// the view has left the frame its disappear action has run, deleting
+        /// its picture from the terminal, say, so the stored cells name what is
+        /// gone, and only drawing it puts it back. A memo whose entry is kept
+        /// while its view is not drawn (a windowed flow's items off screen, a
+        /// lazy stack's walk window) would otherwise serve them on its return.
+        package let canReplay: ((EnvironmentValues) -> Bool)?
+
         /// Creates an entry.
         package init(
             kind: Kind, channelToken: ObjectIdentifier?, payload: AnyObject? = nil,
+            canReplay: ((EnvironmentValues) -> Bool)? = nil,
             apply: @escaping @MainActor (RenderContext) -> Void
         ) {
             self.kind = kind
             self.channelToken = channelToken
             self.payload = payload
+            self.canReplay = canReplay
             self.apply = apply
         }
 
         /// The same registration, tagged as made into `token`'s channels.
         package func retagged(_ token: ObjectIdentifier?) -> Self {
-            Self(kind: kind, channelToken: token, payload: payload, apply: apply)
+            Self(kind: kind, channelToken: token, payload: payload, canReplay: canReplay, apply: apply)
         }
     }
 

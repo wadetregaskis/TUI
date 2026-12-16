@@ -870,9 +870,12 @@ extension RenderCache {
     /// ``lookupEntry(identity:view:contextWidth:contextHeight:gradientFrame:surfaceBackground:effectScope:animationMustBeCurrent:)``
     /// for the value memo, which can re-check a suspect (Option C): `rebuild`
     /// makes the row, and `environment` and `depth` are what it would be drawn
-    /// under now; `nil` drops a suspect unchecked. The re-check's inputs are
-    /// parameters, not a closure the caller makes, so a lookup that finds no
-    /// suspect makes no closure at all — hence the parameter count.
+    /// under now; `nil` drops a suspect unchecked. `environment` is also what
+    /// an entry's registrations are asked whether a hit may make them again
+    /// under (``CacheEntry/canReplayEffects(under:)``); `nil` does not ask.
+    /// The re-check's inputs are parameters, not a closure the caller makes,
+    /// so a lookup that finds no suspect makes no closure at all — hence the
+    /// parameter count.
     package func lookupEntryRechecking<V: Equatable, Row>(  // swiftlint:disable:this function_parameter_count
         identity: ViewIdentity,
         view: V,
@@ -970,6 +973,14 @@ extension RenderCache {
         guard entry.effects.isEmpty || entry.effectScope == scope() else {
             stats.misses &+= 1
             logDebug("MISS (focus section or backdrop changed) \(identity.path)")
+            return nil
+        }
+        // A registration a hit could not make again: a view that left the
+        // frame while the entry was kept, its picture deleted, whose cells
+        // would name it still. Drawn, it is sent again.
+        if !entry.effects.isEmpty, let environment, !entry.canReplayEffects(under: environment) {
+            stats.misses &+= 1
+            logDebug("MISS (a view in it left the frame) \(identity.path)")
             return nil
         }
         stats.hits &+= 1
