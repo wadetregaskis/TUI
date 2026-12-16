@@ -1,10 +1,10 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  FocusKeyF7Tests.swift
 //
-//  F7 and Shift-F7 move the focus as Tab and Shift-Tab do, everywhere, and
-//  the status bar names F7 only while the focused view keeps Tab for itself:
-//  an editor that indents, an `onKeyPress` for Tab on the way to it, an
-//  app's shortcut on Tab.
+//  F7 and Shift-F7 move the focus as Tab and Shift-Tab do, everywhere, unless
+//  the app binds them itself, and the status bar names F7 only while the
+//  focused view keeps Tab for itself (an editor that indents, an `onKeyPress`
+//  for Tab on the way to it) and F7 moves the focus.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -179,12 +179,19 @@ struct FocusKeyF7Tests {
         #expect(!namesF7(Button("One") {}))
     }
 
-    @Test("The bar names F7 while an app's shortcut takes Tab")
-    func barNamesF7ForAShortcutOnTab() {
-        #expect(namesF7(VStack {
-            Button("One") {}
-            Button("Shortcut") {}.keyboardShortcut(.tab, modifiers: [])
-        }))
+    @Test("The bar doesn't name F7 for an app's shortcut on Tab, which Tab passes by to move the focus")
+    func barIgnoresAShortcutOnTab() {
+        let heard = Heard()
+        let view = HStack {
+            Button("One") { heard.log.append("one") }
+            Button("Two") { heard.log.append("two") }
+            Button("Shortcut") { heard.log.append("shortcut") }.keyboardShortcut(.tab, modifiers: [])
+        }
+        #expect(!namesF7(view))
+        let app = TestApp(width: 40, height: 6) { view }
+        app.press(.tab)
+        app.press(.enter)
+        #expect(heard.log == ["two"], "Tab moved the focus, and the shortcut didn't run")
     }
 
     @Test("The bar doesn't name F7 where F7 itself is taken first")

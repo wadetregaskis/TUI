@@ -104,8 +104,8 @@ public final class StatusBarState {
     private weak var _focusManager: FocusManager?
 
     /// The app's key dispatcher and keyboard shortcuts, which
-    /// ``tabIsClaimed`` asks whether anything has taken Tab. Set with
-    /// ``focusManager`` before each pass; `nil` outside a running app.
+    /// ``tabIsClaimed`` asks whether anything has taken Tab, or F7 first. Set
+    /// with ``focusManager`` before each pass; `nil` outside a running app.
     package weak var keyEventDispatcher: KeyEventDispatcher?
     package weak var keyboardShortcuts: KeyboardShortcutRegistry?
 
@@ -484,10 +484,13 @@ public final class StatusBarState {
 
     /// Whether the focused view is known to take Tab or Shift-Tab for
     /// something other than moving the focus, so that only F7 moves it on:
-    /// a focused control that keeps it (``TabClaimingFocusHandler``), an
-    /// `onKeyPress` for it on the way to the focused view, or an app's
-    /// keyboard shortcut on it. And F7 does: nothing takes it first
-    /// (``f7IsTakenFirst(_:)``).
+    /// a focused control that keeps it (``TabClaimingFocusHandler``), or an
+    /// `onKeyPress` for it on the way to the focused view. And F7 does:
+    /// nothing takes it first (``f7IsTakenFirst(_:)``).
+    ///
+    /// Not an app's keyboard shortcut on Tab: the focus system takes Tab
+    /// before the app's shortcuts are asked, so one never runs, and Tab still
+    /// moves the focus.
     ///
     /// A handler that hears every key, an `onKeyPress` with no keys named,
     /// cannot be asked what it takes, so it does not count: a view with one
@@ -500,7 +503,6 @@ public final class StatusBarState {
     /// The first half of ``tabIsClaimed``: whether the focused view keeps Tab.
     private func focusedViewKeepsTab(_ focusManager: FocusManager) -> Bool {
         if (focusManager.currentFocused as? any TabClaimingFocusHandler)?.takesTab == true { return true }
-        if let keyboardShortcuts, Self.tabKeys.contains(where: keyboardShortcuts.hasShortcut(for:)) { return true }
         // Not while an open drop-down holds the keyboard, as the input chain
         // then asks no `onKeyPress` handler (`InputHandler.focusPathHearsKeys`).
         if escapeLabelOverride != nil, escapeClaimGrabsInput { return false }
