@@ -110,9 +110,13 @@ struct EquatableViewEffectGateTests {
         #expect(storesBuffer { EffectLeaf(label: "x") { $0 }.equatable().onAppear {} })
     }
 
-    @Test("onAppear inside the subtree declines the cache")
-    func onAppearDeclines() {
-        #expect(!storesBuffer { EffectLeaf(label: "x") { $0.onAppear {} }.equatable() })
+    @Test("onAppear and onDisappear inside the subtree are cached, their presence said again on every hit")
+    func appearAndDisappearAreKept() {
+        // Their per-frame presence is a replayable effect (`recordPresence`):
+        // the memo stores it with the buffer and records it again when it
+        // serves the buffer (`LifecyclePresenceMemoTests`).
+        #expect(storesBuffer { EffectLeaf(label: "x") { $0.onAppear {} }.equatable() })
+        #expect(storesBuffer { EffectLeaf(label: "x") { $0.onDisappear {} }.equatable() })
     }
 
     @Test("task inside the subtree declines the cache")
@@ -303,7 +307,7 @@ struct EquatableViewEffectGateTests {
                     "an effect ABOVE the boundary",
                     AnyView(wrapped(EffectLeaf(label: "x") { $0 }).onAppear {}), true
                 )
-            case 2: ("onAppear inside", wrapped(EffectLeaf(label: "x") { $0.onAppear {} }), false)
+            case 2: ("onAppear inside (replayed on a hit)", wrapped(EffectLeaf(label: "x") { $0.onAppear {} }), true)
             case 3: ("task inside", wrapped(EffectLeaf(label: "x") { $0.task {} }), false)
             case 4:
                 (

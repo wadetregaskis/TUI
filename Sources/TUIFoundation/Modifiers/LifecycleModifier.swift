@@ -91,12 +91,12 @@ nonisolated struct OnAppearModifier<Content: View>: View {
         // real render and suppress the action. See the measure-side-effect rule.
         if !context.isMeasuring {
             // The appearance record is per-frame presence: a cached buffer
-            // skipping it makes the token vanish from the frame's visible set,
-            // so endRenderPass fires the disappear machinery for a row that is
-            // still on screen. Declare the side effect so the memos decline.
-            context.environment.volatileReadTracker?.recordRenderSideEffect()
+            // skipping it would make the token vanish from the frame's visible
+            // set, so endRenderPass would fire the disappear machinery for a
+            // row still on screen. Said as presence, a memo serving the row
+            // says it again (`recordPresence`), so the row can be kept.
             let token = lifecycleToken("appear", lifecycleAnchor(anchor, Self.self, context))
-            _ = context.environment.lifecycle!.recordAppear(token: token, action: action)
+            context.recordPresence(token: token, onAppear: action)
         }
         return TUIView.renderToBuffer(content, context: context)
     }
@@ -124,15 +124,12 @@ nonisolated struct OnDisappearModifier<Content: View>: View {
 @MainActor extension OnDisappearModifier: Renderable {
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         if !context.isMeasuring {
-            // See OnAppearModifier: presence must be re-recorded every frame,
-            // or the row "disappears" (firing the action) while still visible.
-            context.environment.volatileReadTracker?.recordRenderSideEffect()
+            // See OnAppearModifier: presence must be recorded every frame, a
+            // memo's included, or the row "disappears" (firing the action)
+            // while still visible. The view is marked visible this render, so
+            // it only "disappears" once it is actually removed from the tree.
             let token = lifecycleToken("disappear", lifecycleAnchor(anchor, Self.self, context))
-            // Register the disappear callback…
-            context.environment.lifecycle!.registerDisappear(token: token, action: action)
-            // …and mark the view visible this render so it only "disappears"
-            // (firing the callback) once it is actually removed from the tree.
-            _ = context.environment.lifecycle!.recordAppear(token: token, action: {})
+            context.recordPresence(token: token, onDisappear: action)
         }
         return TUIView.renderToBuffer(content, context: context)
     }
