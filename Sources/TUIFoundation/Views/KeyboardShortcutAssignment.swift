@@ -122,6 +122,18 @@ extension EnvironmentValues {
         set { self[KeyboardShortcutRegistryKey.self] = newValue }
     }
 
+    /// Whether an app's keyboard shortcut is registered on `event` where the
+    /// focus is (``KeyboardShortcutRegistry/hasAppShortcut(for:whereFocusIs:)``),
+    /// for a built-in use of the key that gives way to it. `false` outside a
+    /// running app.
+    ///
+    /// Asked while rendering, it sees the shortcuts registered so far this
+    /// frame: a key handler asks the registry again when the key comes.
+    package func appShortcutClaims(_ event: KeyEvent) -> Bool {
+        guard let keyboardShortcutRegistry, let focusManager else { return false }
+        return keyboardShortcutRegistry.hasAppShortcut(for: event, whereFocusIs: focusManager)
+    }
+
     /// The shortcut assignment awaiting a control, planted by
     /// ``View/keyboardShortcut(_:)-(KeyboardShortcut)``.
     var assignedKeyboardShortcut: KeyboardShortcutAssignment? {

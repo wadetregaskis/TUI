@@ -152,19 +152,28 @@ extension ScenePresenter {
         LocalizationService.shared.string(for: LocalizationKey.StatusBar.closeWindow)
     }
 
-    /// Makes Escape close `window`, where nothing in it claimed the key and no
-    /// presentation in it holds the keyboard.
+    // Q1215-TABKEY (owner, 2026-12-15): app shortcuts win over built-in keys.
+    /// Makes Escape close `window`, where nothing in it claimed the key, no
+    /// presentation in it holds the keyboard, and the app has no keyboard
+    /// shortcut on Escape where the focus is (a cancel button), which Escape
+    /// fires instead.
     private func claimEscape(closing window: OpenWindow, at slot: Int, context: RenderContext) {
         let statusBar = context.environment.statusBar
         let focusManager = context.environment.focusManager
-        guard statusBar?.hasEscapeClaimHere != true, focusManager?.activeSectionIsModal != true else { return }
+        let shortcuts = context.environment.keyboardShortcutRegistry
+        guard statusBar?.hasEscapeClaimHere != true, focusManager?.activeSectionIsModal != true,
+            !context.environment.appShortcutClaims(KeyEvent(key: .escape))
+        else { return }
         statusBar?.escapeLabelOverride = Self.closeWindowLabel
         statusBar?.escapeClaimGrabsInput = false
         let serial = window.serial
         context.environment.keyEventDispatcher?.insertHandler(
             at: slot, sectionID: context.environment.activeFocusSectionID
-        ) { [weak self, weak focusManager] event in
+        ) { [weak self, weak focusManager, weak shortcuts] event in
             guard event.key == .escape, focusManager?.activePaneID == nil else { return false }
+            if let focusManager, shortcuts?.hasAppShortcut(for: event, whereFocusIs: focusManager) == true {
+                return false
+            }
             self?.close([serial])
             return true
         }

@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A cancel button takes Escape where Escape would go back or close a window.** In a `NavigationStack`'s pushed screen,
+or in a window with another behind it, Escape went back or closed the window even where the screen had a
+`.keyboardShortcut(.cancelAction)` button, or another shortcut of the app's on Escape. Now the app's shortcut runs, and
+the status bar offers no going back or closing for the key.
+
 **An app's keyboard shortcut on F10 or F6 runs.** F10 lit the menu bar and F6 moved the focus into the toasts even
 where the app had a `.keyboardShortcut` on the key (a function key is a key equivalent too: `KeyEquivalent("\u{F70D}")`
 is F10). Now the app's shortcut comes first, the list of shortcuts names no F10 for the menu bar, and the status bar

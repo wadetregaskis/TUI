@@ -330,7 +330,9 @@ public final class StatusBarState {
     /// content draws — a window opened over another, which Escape closes —
     /// for a bar drawn before the surface can know whether anything in it
     /// claims the key. A claim made later names the key instead
-    /// (``escapeLabelOverride``). Emptied before each walk.
+    /// (``escapeLabelOverride``), and the bar shows none where an app's
+    /// keyboard shortcut has Escape where the focus is: the key presses that.
+    /// Emptied before each walk.
     package var escapeFallbackLabel: String?
 
     /// What the status bar calls F6, which moves the focus to the newest toast
@@ -458,8 +460,11 @@ public final class StatusBarState {
         //
         // A page that publishes its OWN escape or return item wins the shortcut
         // dedup below and keeps its action; these are the fallback for a page
-        // that has not.
-        if showEscapeItem, let label = escapeLabelOverride ?? escapeFallbackLabel {
+        // that has not. The fallback name goes where an app's shortcut has
+        // Escape, a cancel button, which the key presses instead (Q1215-TABKEY).
+        if showEscapeItem, let label = escapeLabelOverride ?? escapeFallbackLabel.flatMap({ label in
+            focusManager.map { appShortcutTakes(Self.escape, $0) } == true ? nil : label
+        }) {
             items.append(SystemStatusBarItem.escape(label: label))
         }
         if showReturnItem, let label = activationLabelOverride {
@@ -540,6 +545,9 @@ public final class StatusBarState {
 
     /// F6, which the toasts' item names unless an app's shortcut has it.
     private static let f6 = KeyEvent(key: .f6)
+
+    /// Escape, whose fallback name goes where an app's shortcut has it.
+    private static let escape = KeyEvent(key: .escape)
 
     // The undo and redo items named their keys as shortcuts until the
     // 2026-10-05 review.

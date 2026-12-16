@@ -77,10 +77,17 @@ struct NavigationBar {
         // what ESC fires. A presenter rendered AFTER the stack marks its section
         // too late for this to see; it withdraws this claim instead, as it
         // takes the keyboard (`StatusBarState.withdrawEscapeClaim`).
+        //
+        // Nor where the app has a keyboard shortcut on Escape where the focus
+        // is, a cancel button the screen drew: the app's shortcut wins over a
+        // built-in key (owner, 2026-12-15, Q1215-TABKEY), so Escape cancels,
+        // and the bar names no go-back for it. The handler asks again when the
+        // key comes, for a shortcut drawn after the bar.
         if !context.isMeasuring, barContext.environment.isEnabled, !barContext.environment.isFocusSuppressed,
             barContext.environment.statusBar?.hasEscapeClaimHere != true,
             barContext.environment.focusManager?.holdsKeyboard(outside: barContext.environment.activeFocusSectionID)
-                != true
+                != true,
+            !barContext.environment.appShortcutClaims(KeyEvent(key: .escape))
         {
             // The claim and the handler are both per-frame: the render loop
             // resets the label and empties the dispatcher before every pass, so a
@@ -112,12 +119,16 @@ struct NavigationBar {
             // focus is in that pane, as its claim holds only then: with the
             // focus on the page, Escape is the page's (A19, owner Q6).
             let focusManager = barContext.environment.focusManager
+            let shortcuts = barContext.environment.keyboardShortcutRegistry
             let pane = focusManager?.currentPaneID
             barContext.environment.keyEventDispatcher?.insertHandler(
                 at: escapeHandlerSlot,
                 sectionID: barContext.environment.activeFocusSectionID
             ) { event in
                 guard event.key == .escape, focusManager?.activePaneID == pane else { return false }
+                if let focusManager, shortcuts?.hasAppShortcut(for: event, whereFocusIs: focusManager) == true {
+                    return false
+                }
                 coordinator.pop()
                 return true
             }
