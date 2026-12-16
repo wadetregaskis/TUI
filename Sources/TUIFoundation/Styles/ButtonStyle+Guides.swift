@@ -17,9 +17,9 @@ extension ButtonStyle {
     /// when it has none.
     ///
     /// The body is asked as any view is, at the identity it is drawn at.
-    /// `configuration` is built only for a body whose type may answer: a
-    /// built-in face answers only its text baselines, and most bodies of an
-    /// app's own hold no guide at all.
+    /// Asked only for a text baseline, the one kind of guide a button
+    /// reports. `configuration` is built only for a body whose type may
+    /// answer: most bodies of an app's own hold no guide at all.
     @MainActor
     func makeGuide(
         _ query: AlignmentGuideQuery, in dimensions: ViewDimensions, context: RenderContext,

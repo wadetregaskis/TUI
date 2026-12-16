@@ -981,16 +981,25 @@ extension _ButtonCore {
 // MARK: - Text baselines
 
 @MainActor extension _ButtonCore {
-    /// A button may report a guide its style's body sets: a built-in face's
-    /// text baselines, or whatever a style of the app's own sets.
+    /// A button may report the text baselines its style's body sets: a
+    /// built-in face's, or a style of the app's own's.
     static var _providesAlignmentGuide: Bool { true }
 }
 
+// Found in review: answered "may" for every guide but an edge or centre one,
+// a List built each row holding a button three times a frame, after the row
+// memo had served it, to ask it for its separator guides.
 @MainActor extension _ButtonCore: GuideReaching {
-    /// A button reports no edge or centre guide, so a stack aligned on one
-    /// asks it nothing: the guides it reports are its style's text baselines
-    /// and an app's own.
-    package static func mayReportGuide(_ kind: GuideKind) -> Bool { kind != .edgeOrCentre }
+    /// A button reports its style's text baselines and nothing else, so a
+    /// container asking for any other guide — a stack aligned on an edge or
+    /// its centre, a list asking a row for its separator guides — asks it
+    /// nothing, and a row that holds no other guide is not built to be asked.
+    ///
+    /// The style lives in the environment, not the button's type, so only
+    /// the kind that every style's body is asked about can be "may": an edge,
+    /// centre or custom guide a style of the app's own sets on its body is
+    /// not reported.
+    package static func mayReportGuide(_ kind: GuideKind) -> Bool { kind == .textBaseline }
 }
 
 @MainActor extension _ButtonCore: AlignmentGuideQuerying {
@@ -1000,10 +1009,13 @@ extension _ButtonCore {
     /// beside it.
     ///
     /// Resolved as a measure resolves it, whatever pass asks: a question
-    /// draws nothing, so it registers nothing.
+    /// draws nothing, so it registers nothing. `nil` for every guide but a
+    /// text baseline, as the button's type says (``mayReportGuide(_:)``),
+    /// however the question reaches it.
     func explicitGuide(
         _ query: AlignmentGuideQuery, in dimensions: ViewDimensions, context: RenderContext
     ) -> Double? {
+        guard query.kind == .textBaseline else { return nil }
         var context = context
         context.isMeasuring = true
         if let entry = context.environment.primitiveButtonStyleChain {
