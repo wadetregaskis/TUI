@@ -194,5 +194,10 @@ extension AppRunner {
         // The kitty keyboard protocol's flags are pushed again by
         // `enableRawMode`, as `disableRawMode` popped them.
         renderer.invalidateDiffCache()
+        // And every kept buffer: the hand-back made the image store forget
+        // the pictures it had sent, and a buffer kept from before names them
+        // by ids the terminal no longer has, so it would draw nothing where a
+        // picture was. Drawn again, each picture is sent again.
+        tuiContext.renderCache.clearAll()
     }
 }

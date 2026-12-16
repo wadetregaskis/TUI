@@ -119,6 +119,7 @@ extension RenderContext {
     /// or ``ColorDepth/cap``, would otherwise still get one wherever the terminal
     /// takes pictures, and none where it doesn't. An ``Image`` is not this: it is
     /// the app's content, and it keeps its pixels.
+    @MainActor
     package func gradientGraphics(token: @autoclosure () -> String, frames: Int = 1) -> GradientGraphicsContext? {
         guard KittyGraphics.isSupported, !isMeasuring, ColorDepth.current > .noColor,
             environment.terminalGraphics, environment.gradientGraphics,
@@ -127,15 +128,13 @@ extension RenderContext {
         let token = token()
         let graphics = GradientGraphicsContext(
             store: store, token: token, cellPixels: environment.imageCellPixels, frames: frames)
-        // A subtree whose cells name an image is a subtree the memo cannot
-        // serve from a cached buffer once the image is gone — the same
-        // declaration `_ImageCore` makes.
-        environment.volatileReadTracker?.recordRenderSideEffect()
-        if let lifecycle = environment.lifecycle {
-            _ = lifecycle.recordAppear(token: token) {}
-            lifecycle.registerDisappear(token: token) {
-                for index in 0..<max(1, frames) { store.release(token: graphics.token(forFrame: index)) }
-            }
+        // The picture stays in the terminal for as long as a frame has its
+        // view, and a memo serving the view's cells says so again on every
+        // hit, so a subtree drawing one can be kept. The image goes only on
+        // the view's disappearance, which drops the memo's entry too, or on a
+        // hand-back, which clears the cache (`retakeTerminal`).
+        recordPresence(token: token) {
+            for index in 0..<max(1, frames) { store.release(token: graphics.token(forFrame: index)) }
         }
         return graphics
     }
