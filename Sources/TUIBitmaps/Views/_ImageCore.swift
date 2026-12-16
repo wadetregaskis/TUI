@@ -312,16 +312,15 @@ struct _ImageCore: View, Renderable, Layoutable {
         // handlers for it. The measure pass still reads the current phase below
         // so what's measured is what's drawn.
         if !context.isMeasuring {
-            // Declared as a side effect, as `LifecycleModifier` declares its
-            // own: the appearance record is per-frame presence, and a
-            // memoized row serving its cached cells skips this body — the
-            // token then vanishes from the frame's visible set and
-            // `endRenderPass` fires the disappear handler for an image still
-            // on screen, deleting it from the terminal or cancelling its
-            // decode. The memos decline a buffer that declares this.
-            context.environment.volatileReadTracker?.recordRenderSideEffect()
+            // The appearance record is per-frame presence: a memoized row
+            // serving its cached cells skips this body, and a token no frame
+            // records fires its disappear handler for an image still on
+            // screen, deleting it from the terminal or cancelling its decode.
+            // A frame that only says the image is there says it so a memo can
+            // say it again; one that changes anything declares a side effect,
+            // and the memos decline it (`manageLoadLifecycle`).
             manageLoadLifecycle(
-                lifecycle: lifecycle, token: token,
+                context: context, lifecycle: lifecycle, token: token,
                 phaseBox: phaseBox, lastSourceBox: lastSourceBox,
                 load: LoadSettings(
                     maxPixelCount: maxPixelCount, urlTimeout: urlTimeout,
@@ -337,7 +336,10 @@ struct _ImageCore: View, Renderable, Layoutable {
             let ownerBox: StateBox<_DecodedImage?> = stateStorage.storage(
                 for: StateStorage.StateKey(identity: identity, propertyIndex: StateIndex.decodedOwner),
                 default: nil)
-            if ownerBox.value?.owner !== decoded?.owner { ownerBox.value = decoded }
+            if ownerBox.value?.owner !== decoded?.owner {
+                ownerBox.value = decoded
+                context.environment.volatileReadTracker?.recordRenderSideEffect()
+            }
         }
 
         // A picture the cache keeps draws as one held here, its pixels read
@@ -489,7 +491,14 @@ extension _ImageCore {
     /// cancel-on-disappear handler. Split from `renderToBuffer` so the
     /// `!isMeasuring` gate wraps one call (and the body stays within the
     /// function-length limit).
+    ///
+    /// A frame that changes nothing, with the picture loaded or failed, only
+    /// says the image is there: it does so as replayable presence
+    /// (`recordPresence`), so a memo can keep the image's row and say it again
+    /// on every hit. Any other frame declares a render side effect, and the
+    /// memos decline it: one that loads, reloads, or writes a phase must run.
     func manageLoadLifecycle(
+        context: RenderContext,
         lifecycle: LifecycleManager,
         token: String,
         phaseBox: StateBox<ImageLoadingPhase>,
@@ -502,8 +511,11 @@ extension _ImageCore {
         measured: ImageLoadingPhase? = nil,
         fileState: FileDecodeState? = nil
     ) {
+        // Whether this frame does anything but say the image is there.
+        var changes = false
         // Detect source change and force reload
         if let lastSource = lastSourceBox.value, lastSource != source {
+            changes = true
             lifecycle.cancelTask(token: token)
             lifecycle.resetAppearance(token: token)
             fileState?.loadingReduction = nil
@@ -521,6 +533,7 @@ extension _ImageCore {
         // `Tools/Profiling/idle-image.sh`.
         if lastSourceBox.value != source {
             lastSourceBox.value = source
+            changes = true
         }
 
         // A row coming back after the cache let its picture go loads it again
@@ -529,11 +542,13 @@ extension _ImageCore {
         // cache for the old one.
         if let decoded, case .cached(let held) = phaseBox.value, decoded.cachedPicture?.decode !== held.decode {
             phaseBox.value = decoded.phase
+            changes = true
         }
 
         // Start loading on first appearance — unless the pixels came with
         // the image, already decoded.
         if !lifecycle.hasAppeared(token: token), loads {
+            changes = true
             _ = lifecycle.recordAppear(token: token) {}
 
             // A picture the cache already holds draws on this, the view's
@@ -600,6 +615,7 @@ extension _ImageCore {
         // Pixels decoded for another box than this one: a box grown past what
         // they hold, or shrunk well inside it, loads the picture at its size.
         if loads, let fileState, let held = phaseBox.value.reduction, held != settings.reduction {
+            changes = true
             reloadAtNewSize(
                 settings: settings, phaseBox: phaseBox, state: fileState, lifecycle: lifecycle, token: token, pin: pin)
         }
@@ -610,12 +626,20 @@ extension _ImageCore {
         // the picture is not coming back.
         // And let go of the pixels the cache keeps: the view keeps a handle
         // until it is drawn again (``ImagePixelPin``).
-        lifecycle.registerDisappear(token: token) { [lifecycle] in
+        let onDisappear = { [lifecycle] in
             lifecycle.cancelTask(token: token)
             fileState?.loadingReduction = nil
             imageStore?.release(token: token)
             pin?.release()
             playback?.stop(token: token, lifecycle: lifecycle, store: imageStore)
+        }
+        // Still loading, the load's landing writes the phase: drawn again, not served.
+        if case .loading = phaseBox.value { changes = true }
+        if changes {
+            context.environment.volatileReadTracker?.recordRenderSideEffect()
+            lifecycle.registerDisappear(token: token, action: onDisappear)
+        } else {
+            context.recordPresence(token: token, onDisappear: onDisappear)
         }
     }
 

@@ -387,8 +387,9 @@ private struct _AsyncImageCore<Content: View>: View, Renderable, Layoutable {
         // and the load is cancelled and started again for ever.
         context.stateStorage?.markActive(context.identity)
         if !context.isMeasuring, let lifecycle = context.environment.lifecycle {
-            // A render-pass side effect, declared as `Image`'s own load is.
-            context.environment.volatileReadTracker?.recordRenderSideEffect()
+            // A render-pass side effect, declared as `Image`'s own load is,
+            // but for a frame that only says the image is there
+            // (`manageLoad`).
             manageLoad(box: box, lifecycle: lifecycle, context: context)
         }
         let child = childContext(context)
@@ -405,21 +406,39 @@ private struct _AsyncImageCore<Content: View>: View, Renderable, Layoutable {
 
     /// Starts the load on first appearance or a new URL, publishes its result
     /// under the transaction, and cancels it when the view disappears.
+    /// Whether a load has landed, as a picture or a failure.
+    private static func hasLanded(_ stored: Stored) -> Bool {
+        if case .empty = stored { return false }
+        return true
+    }
+
     private func manageLoad(box: StateBox<Stored>, lifecycle: LifecycleManager, context: RenderContext) {
         let token = "async-image-\(context.identity.path)"
         let lastURLBox: StateBox<URL?> = context.stateStorage!.storage(
             for: StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.lastURL),
             default: nil)
-        if lastURLBox.value != url {
+        let changes = lastURLBox.value != url
+        if changes {
             lifecycle.cancelTask(token: token)
             lifecycle.resetAppearance(token: token)
             if case .empty = box.value {} else { box.value = .empty }
             lastURLBox.value = url
         }
         guard !lifecycle.hasAppeared(token: token) else {
-            _ = lifecycle.recordAppear(token: token) {}
+            // Loaded or failed, with the same URL, a frame only says the image
+            // is there, its disappear handler registered on its first: as
+            // presence a memo can say again, so the image's row can be kept.
+            // Still loading, the load's landing writes the phase, so the frame
+            // must run.
+            if !changes, Self.hasLanded(box.value) {
+                context.recordPresence(token: token)
+            } else {
+                context.environment.volatileReadTracker?.recordRenderSideEffect()
+                _ = lifecycle.recordAppear(token: token) {}
+            }
             return
         }
+        context.environment.volatileReadTracker?.recordRenderSideEffect()
         _ = lifecycle.recordAppear(token: token) {}
         lifecycle.registerDisappear(token: token) { [lifecycle] in
             lifecycle.cancelTask(token: token)

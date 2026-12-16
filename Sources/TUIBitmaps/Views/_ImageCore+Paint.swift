@@ -81,7 +81,6 @@ extension _ImageCore {
         // The load's lifecycle is a render's side effect, as the image's own
         // is: a measure only reads what has loaded.
         if !context.isMeasuring {
-            context.environment.volatileReadTracker?.recordRenderSideEffect()
             // A picture the cache let go of before the paint converted it,
             // which nothing else holds: loaded again, as a view that has
             // appeared loads nothing more. Without this the paint drew nothing
@@ -95,8 +94,10 @@ extension _ImageCore {
                 phaseBox.value = .loading
                 lifecycle.resetAppearance(token: token)
             }
+            // Presence a memo can say again where the frame changes nothing,
+            // as the image's own (`manageLoadLifecycle`).
             manageLoadLifecycle(
-                lifecycle: lifecycle, token: token, phaseBox: phaseBox,
+                context: context, lifecycle: lifecycle, token: token, phaseBox: phaseBox,
                 lastSourceBox: lastSourceBox,
                 load: Self.LoadSettings(
                     maxPixelCount: context.environment.imageMaxPixelCount,
