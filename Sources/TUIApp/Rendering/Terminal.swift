@@ -560,7 +560,7 @@ final class Terminal: HostStateKeeping {
     /// copy's delete takes its placements with it.
     ///
     /// At most ``quitFarewellCapacity`` bytes, whole deletes only: the strips
-    /// first (sixteen at most, a few hundred bytes), then about 140 images.
+    /// first (sixteen at most, a few hundred bytes), then about 600 images.
     /// One more is left in the terminal by a `SIGQUIT`; an orderly quit
     /// deletes them all.
     private(set) var quitFarewell = "" {
@@ -1147,9 +1147,12 @@ extension Terminal {
         quitFarewell = strips + images.farewell(fitting: max(0, Self.quitFarewellCapacity - strips.utf8.count))
     }
 
+    // 16 KB, about 600 deletes: a picture sent as tiles is an image a tile, and a game board of 160 x 52 cells is
+    // 260 of them; 4 KB left over 100 in the terminal after a SIGQUIT. A range delete (`d=r`) would take any number
+    // in a few bytes, once measured across terminals.
     /// The most bytes ``quitFarewell`` may be: what the signal handler's
     /// buffer holds beyond the rest of ``quitDebt``.
-    nonisolated static let quitFarewellCapacity = 4096
+    nonisolated static let quitFarewellCapacity = 16384
 
     /// Owes the terminal ``signalDebt``, or ``quitDebt`` for a `SIGQUIT`, and
     /// the shell's termios, should the process die of a signal now; see

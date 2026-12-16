@@ -641,6 +641,15 @@ package final class TerminalImageStore {
     ///
     /// Called from the view's disappear handler, which is the only moment
     /// anything knows the picture is not coming back.
+    /// Makes `holder` a second holder of the image `token` draws, so it outlives `token` letting go of it until
+    /// `holder` is released too. Whether `token` draws one.
+    func hold(imageOf token: String, for holder: String) -> Bool {
+        guard let id = entries[token], images[id] != nil else { return false }
+        images[id]?.holders.insert(holder)
+        entries[holder] = id
+        return true
+    }
+
     package func release(token: String) {
         releaseTiles(of: token)
         if let held = holds.removeValue(forKey: token) {

@@ -135,7 +135,7 @@ struct SynchronizedOutputTests {
 
         // And a quit's, the deletes for more images than its farewell holds.
         let images = TerminalImageStore()
-        for index in 0..<400 {
+        for index in 0..<1000 {  // more than the ~600 deletes the farewell holds
             _ = images.placeholderRows(
                 token: "t\(index)",
                 signature: TerminalImageSignature(

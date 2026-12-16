@@ -72,14 +72,25 @@ extension TerminalImageStore {
         let tile = Self.tileCells
         guard columns > tile.columns || rows > tile.rows else { return nil }
         let pixels = payload()
-        guard pixels.width.isMultiple(of: columns), pixels.height.isMultiple(of: rows) else { return nil }
+        let bytesPerPixel = pixels.format.stride
+        // Pixels that don't divide into the cells, or fewer bytes than they say: drawn whole, where the
+        // transmission's own check turns a short buffer into glyphs rather than a read past its end.
+        guard pixels.width > 0, pixels.height > 0,
+            pixels.width.isMultiple(of: columns), pixels.height.isMultiple(of: rows),
+            pixels.bytes.count >= pixels.width * pixels.height * bytesPerPixel
+        else { return nil }
         let across = pixels.width / columns
         let down = pixels.height / rows
-        let bytesPerPixel = pixels.format == .rgb ? 3 : 4
         let stride = pixels.width * bytesPerPixel
 
-        // A picture drawn whole before is drawn in tiles now.
-        if let id = entries.removeValue(forKey: token) { letGo(of: id, by: token) }
+        // The tiles this picture had, pinned while it is sliced: a tile that changes lets go of its old image
+        // at once, and a sprite moving right or down puts those pixels in a LATER tile of this same picture,
+        // which should find and share them rather than send them again.
+        var pins: [String] = []
+        for old in tiled[token]?.tileTokens ?? [] where hold(imageOf: old, for: "\(old)#pin") {
+            pins.append("\(old)#pin")
+        }
+        defer { for pin in pins { release(token: pin) } }
 
         var lines = Array(repeating: "", count: rows)
         var tokens: [String] = []
@@ -115,6 +126,9 @@ extension TerminalImageStore {
             }
             top += height
         }
+        // A picture drawn whole before is drawn in tiles now: let go of the whole image only now that every
+        // tile is held, so a tile that failed above left it in place for the whole path to find.
+        if let id = entries.removeValue(forKey: token) { letGo(of: id, by: token) }
         // Tiles the picture had and has no more: it shrank.
         if let before = tiled[token] {
             for old in before.tileTokens.dropFirst(tokens.count) { release(token: old) }

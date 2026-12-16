@@ -150,4 +150,29 @@ struct TerminalImageStoreTileTests {
         store.release(token: "a")
         #expect(store.imageCount == 0)
     }
+
+    @Test("What moves right into the next tile is shared from the tile it left, not sent again")
+    func movingRightShares() {
+        let store = TerminalImageStore()
+        // 16 × 4 cells, 32 × 8 pixels: two tiles across. A mark at (3, 1) in the first, then at (19, 1), the same
+        // place in the second: the second tile's new pixels are the first tile's old ones.
+        draw(Picture(columns: 16, rows: 4, marked: [1 * 32 + 3]), in: store)
+        _ = store.takePending()
+        draw(Picture(columns: 16, rows: 4, marked: [1 * 32 + 19]), in: store)
+        let pending = store.takePending()
+        #expect(count("a=t,", in: pending) == 0, "both tiles' new pixels were already in the terminal")
+        #expect(store.imageCount == 2, "the marked tile and the plain one, nothing more")
+    }
+
+    @Test("Fewer bytes than the picture says are drawn whole, not read past their end")
+    func shortBufferNotSliced() {
+        let store = TerminalImageStore()
+        let picture = Picture(columns: 16, rows: 8)
+        // Half the bytes 32 × 16 RGBA pixels need: slicing them read past the end and trapped. The whole path's
+        // transmission check refuses them instead.
+        _ = store.placeholderRows(
+            token: "a", signature: picture, columns: 16, rows: 8, tiles: true,
+            pixels: { ([UInt8](repeating: 0x80, count: 32 * 16 * 2), .rgba, 32, 16) })
+        #expect(count("a=t,", in: store.takePending()) <= 1, "no tiles")
+    }
 }
