@@ -1,0 +1,132 @@
+//  🖥️ TUI — A Terminal UI framework for Swift
+//  TerminalImageStore+Tiles.swift
+//
+//  A picture sent as tiles of whole cells, each an image of its own named by
+//  its pixels: a picture that changes in one place sends that place again and
+//  no more, and a tile that is the same as another, here or in another view,
+//  is sent once and drawn wherever it is.
+//
+//  Created by Wade Tregaskis
+//  License: MIT
+
+// Owner's ruling, 2026-12-15: content-addressed tiles in the picture store,
+// for every picture source; a tile-map API stays in tuiarcade.
+// See Documentation/Images and terminal graphics/Terminal graphics protocols.md.
+
+extension TerminalImageStore {
+    /// How big a tile is, in cells. The last column and row of tiles take
+    /// what is left.
+    static let tileCells = (columns: 8, rows: 4)
+
+    /// A picture this store sent as tiles: what it was asked for, and the
+    /// tokens its tiles are held under, in reading order.
+    struct TiledPicture {
+        let signature: AnyImageSignature
+        let columns: Int
+        let rows: Int
+        let tileTokens: [String]
+        let cells: [String]
+    }
+
+    /// A tile, named by its pixels: two tiles with the same pixels are one
+    /// picture, wherever they are drawn.
+    struct TileSignature: ImageStoreSignature {
+        let width: Int
+        let height: Int
+        let format: KittyGraphics.PixelFormat
+        let bytes: [UInt8]
+        /// A hash of the pixels, which the store files the tile under, and
+        /// which `==` checks before comparing them.
+        let hash: Int
+
+        init(width: Int, height: Int, format: KittyGraphics.PixelFormat, bytes: [UInt8]) {
+            self.width = width
+            self.height = height
+            self.format = format
+            self.bytes = bytes
+            var hasher = Hasher()
+            hasher.combine(width)
+            hasher.combine(height)
+            bytes.withUnsafeBytes { unsafe hasher.combine(bytes: $0) }
+            hash = hasher.finalize()
+        }
+
+        var storeBucket: Int { hash }
+
+        static func == (lhs: Self, rhs: Self) -> Bool {
+            lhs.hash == rhs.hash && lhs.width == rhs.width && lhs.height == rhs.height
+                && lhs.format == rhs.format && lhs.bytes == rhs.bytes
+        }
+    }
+
+    /// The cells of the picture `wanted` as tiles, or `nil` where it can't
+    /// be tiled: it fits in one tile, or its pixels don't divide into its
+    /// cells. `payload` is the picture's pixels, made at most once.
+    func tiledRows(
+        token: String, signature wanted: AnyImageSignature, columns: Int, rows: Int, keepsOwnPixels: Bool,
+        payload: () -> (bytes: [UInt8], format: KittyGraphics.PixelFormat, width: Int, height: Int)
+    ) -> [String]? {
+        if let picture = tiled[token], picture.signature == wanted, picture.columns == columns, picture.rows == rows {
+            return picture.cells
+        }
+        let tile = Self.tileCells
+        guard columns > tile.columns || rows > tile.rows else { return nil }
+        let pixels = payload()
+        guard pixels.width.isMultiple(of: columns), pixels.height.isMultiple(of: rows) else { return nil }
+        let across = pixels.width / columns
+        let down = pixels.height / rows
+        let bytesPerPixel = pixels.format == .rgb ? 3 : 4
+        let stride = pixels.width * bytesPerPixel
+
+        // A picture drawn whole before is drawn in tiles now.
+        if let id = entries.removeValue(forKey: token) { letGo(of: id, by: token) }
+
+        var lines = Array(repeating: "", count: rows)
+        var tokens: [String] = []
+        var top = 0
+        while top < rows {
+            let height = min(tile.rows, rows - top)
+            var left = 0
+            while left < columns {
+                let width = min(tile.columns, columns - left)
+                var bytes: [UInt8] = []
+                bytes.reserveCapacity(width * across * height * down * bytesPerPixel)
+                for line in (top * down)..<((top + height) * down) {
+                    let start = line * stride + left * across * bytesPerPixel
+                    bytes += pixels.bytes[start..<(start + width * across * bytesPerPixel)]
+                }
+                let signature = TileSignature(
+                    width: width * across, height: height * down, format: pixels.format, bytes: bytes)
+                let tileToken = "\(token)#\(tokens.count)"
+                tokens.append(tileToken)
+                guard
+                    let cells = placeholderRows(
+                        token: tileToken, signature: AnyImageSignature(signature),
+                        bucket: { AnyHashable(signature.storeBucket) },
+                        columns: width, rows: height, keepsOwnPixels: keepsOwnPixels,
+                        pixels: { (signature.bytes, signature.format, signature.width, signature.height) })
+                else {
+                    for made in tokens { release(token: made) }
+                    releaseTiles(of: token)
+                    return nil
+                }
+                for (offset, cellRow) in cells.enumerated() { lines[top + offset] += cellRow }
+                left += width
+            }
+            top += height
+        }
+        // Tiles the picture had and has no more: it shrank.
+        if let before = tiled[token] {
+            for old in before.tileTokens.dropFirst(tokens.count) { release(token: old) }
+        }
+        tiled[token] = TiledPicture(
+            signature: wanted, columns: columns, rows: rows, tileTokens: tokens, cells: lines)
+        return lines
+    }
+
+    /// Gives back the tiles of `token`'s picture, if it was drawn in tiles.
+    func releaseTiles(of token: String) {
+        guard let picture = tiled.removeValue(forKey: token) else { return }
+        for tile in picture.tileTokens { release(token: tile) }
+    }
+}

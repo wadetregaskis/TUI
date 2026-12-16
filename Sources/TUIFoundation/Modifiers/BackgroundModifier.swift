@@ -393,6 +393,7 @@ nonisolated package struct BackgroundModifier<S: ShapeStyle>: BufferModifier {
                     paint: paint, frame: extent, width: picture.width, height: picture.height,
                     terminalColors: TerminalColors.current),
                 columns: width, rows: buffer.lines.count,
+                tiles: true,
                 pixels: { (picture.pixels(), picture.format, picture.width, picture.height) })
         else { return nil }
         return buffer.replacingLines(lines)

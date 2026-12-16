@@ -224,6 +224,8 @@ private struct _CanvasCore<Symbols: View>: View, Renderable, Layoutable {
         guard
             let lines = graphics.store.placeholderRows(
                 token: graphics.token, signature: signature, columns: columns, rows: rows,
+                // A board or chart redrawn as it changes: only its changed tiles are sent.
+                tiles: true,
                 pixels: { (opaque ? Self.opaqueBytes(bytes) : bytes, opaque ? .rgb : .rgba, width, height) })
         else { return nil }
         var buffer = FrameBuffer(

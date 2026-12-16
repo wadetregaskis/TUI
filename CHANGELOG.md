@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A picture that changes resends only the part that changed.** Where the terminal speaks the Kitty graphics
+protocol, a `Canvas`, a gradient or a picture track is sent as tiles of whole cells. A tile that hasn't changed
+isn't sent again, and identical tiles, in one picture or across several, are sent once. A game board drawn with
+`Canvas` that changes a few cells a tick now sends those cells' tiles, not the whole board.
+
 **F7 moves the focus on, and ⇧F7 back, as Tab and ⇧Tab do, from anywhere**: the way out of an editor that indents,
 or a view with an `onKeyPress` for Tab, in every terminal, where Ctrl-Tab reaches only some. The status bar shows
 `F7 next` while the focused view keeps Tab for itself.

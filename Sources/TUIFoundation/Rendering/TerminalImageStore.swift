@@ -176,6 +176,9 @@ package final class TerminalImageStore {
     private var slots: [Slot: [KittyGraphics.ImageID]] = [:]
     /// Which image each token is drawing.
     var entries: [String: KittyGraphics.ImageID] = [:]
+    /// The pictures drawn as tiles, by token (``tiledRows(token:signature:columns:rows:keepsOwnPixels:payload:)``):
+    /// a token here has no entry of its own, its tiles do.
+    var tiled: [String: TiledPicture] = [:]
     /// The images each holding token keeps (``hold(picturesIn:for:)``): a
     /// token that draws none of them itself.
     private var holds: [String: Set<KittyGraphics.ImageID>] = [:]
@@ -289,12 +292,12 @@ package final class TerminalImageStore {
     @inlinable
     package func placeholderRows<Signature: ImageStoreSignature>(
         token: String, signature: Signature,
-        columns: Int, rows: Int, keepsOwnPixels: Bool = true,
+        columns: Int, rows: Int, keepsOwnPixels: Bool = true, tiles: Bool = false,
         pixels: () -> (bytes: [UInt8], format: KittyGraphics.PixelFormat, width: Int, height: Int)
     ) -> [String]? {
         placeholderRows(
             token: token, signature: AnyImageSignature(signature), bucket: { AnyHashable(signature.storeBucket) },
-            columns: columns, rows: rows, keepsOwnPixels: keepsOwnPixels, pixels: pixels)
+            columns: columns, rows: rows, keepsOwnPixels: keepsOwnPixels, tiles: tiles, pixels: pixels)
     }
 
     /// ``placeholderRows(token:signature:columns:rows:pixels:)``, with the
@@ -304,13 +307,33 @@ package final class TerminalImageStore {
     @usableFromInline
     func placeholderRows(
         token: String, signature wanted: AnyImageSignature, bucket: () -> AnyHashable,
-        columns: Int, rows: Int, keepsOwnPixels: Bool,
+        columns: Int, rows: Int, keepsOwnPixels: Bool, tiles: Bool = false,
         pixels: () -> (bytes: [UInt8], format: KittyGraphics.PixelFormat, width: Int, height: Int)
     ) -> [String]? {
         guard columns > 0, rows > 0,
             columns <= KittyGraphics.maximumCellExtent,
             rows <= KittyGraphics.maximumCellExtent
         else { return nil }
+
+        // The pixels, made at most once, whether the picture goes as tiles or whole.
+        var made: (bytes: [UInt8], format: KittyGraphics.PixelFormat, width: Int, height: Int)?
+        func payload() -> (bytes: [UInt8], format: KittyGraphics.PixelFormat, width: Int, height: Int) {
+            if let made { return made }
+            let fresh = pixels()
+            made = fresh
+            return fresh
+        }
+        // A picture bigger than a tile, whose pixels divide into its cells, goes as tiles, each named by its
+        // pixels (TerminalImageStore+Tiles.swift). Sixel has no images to hold, so it is always whole.
+        if tiles, !KittyGraphics.drawsPicturesBySixel,
+            let lines = tiledRows(
+                token: token, signature: wanted, columns: columns, rows: rows, keepsOwnPixels: keepsOwnPixels,
+                payload: payload)
+        {
+            return lines
+        }
+        // Drawn whole: the tiles it was drawn in before, if any, go.
+        releaseTiles(of: token)
 
         // The token's own image, if it still is this picture.
         if let id = entries[token], let image = images[id], image.signature == wanted {
@@ -367,7 +390,7 @@ package final class TerminalImageStore {
         let cells = KittyGraphics.placeholderRows(id: id, columns: columns, rows: rows)
         guard !cells.isEmpty else { return nil }
 
-        let payload = pixels()
+        let payload = payload()
         // Deflated where the terminal said it would take it — a photograph
         // gains a little, a gradient rendered as pixels gains an order of
         // magnitude — and raw everywhere else. See ``KittyGraphics/isCompressionSupported``.
@@ -619,6 +642,7 @@ package final class TerminalImageStore {
     /// Called from the view's disappear handler, which is the only moment
     /// anything knows the picture is not coming back.
     package func release(token: String) {
+        releaseTiles(of: token)
         if let held = holds.removeValue(forKey: token) {
             for id in held { letGo(of: id, by: token) }
         }
@@ -638,7 +662,7 @@ package final class TerminalImageStore {
     /// if it draws none: what a view has already sent, for it to judge
     /// whether a new box needs new pixels.
     package func signature(heldBy token: String) -> Any? {
-        entries[token].flatMap { images[$0]?.signature.value }
+        tiled[token]?.signature.value ?? entries[token].flatMap { images[$0]?.signature.value }
     }
 
     /// Keeps every picture the cells of `lines` draw — a copy's picture, for
@@ -728,6 +752,7 @@ package final class TerminalImageStore {
         images.removeAll()
         slots.removeAll()
         entries.removeAll()
+        tiled.removeAll()
         holds.removeAll()
         played.removeAll()
         scaledBoxes.removeAll()
@@ -820,7 +845,7 @@ package final class TerminalImageStore {
     /// Takes `token` off image `id`, and gives the image back to the terminal
     /// if nobody else is drawing it. Returns whether the image went.
     @discardableResult
-    private func letGo(of id: KittyGraphics.ImageID, by token: String) -> Bool {
+    func letGo(of id: KittyGraphics.ImageID, by token: String) -> Bool {
         guard images[id] != nil else { return false }
         images[id]?.holders.remove(token)
         guard images[id]?.holders.isEmpty == true else { return false }
