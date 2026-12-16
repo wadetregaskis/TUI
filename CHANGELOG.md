@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `ViewThatFits` at the foot of a `VStack` is measured for the rows the stack leaves it.** A column taller than its
+space measured it in the whole height and drew it in the rows left below the views above it, so it could measure
+its wide candidate and draw its narrow one. A row beside the column then left a gap where the difference was, and a
+frame centring the row moved it a column. It now measures the candidate it draws, as in SwiftUI.
+
 **A picture that changes resends only the part that changed.** Where the terminal speaks the Kitty graphics
 protocol, a `Canvas`, a gradient or a picture track is sent as tiles of whole cells. A tile that hasn't changed
 isn't sent again, and identical tiles, in one picture or across several, are sent once. A game board drawn with

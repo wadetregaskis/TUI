@@ -112,7 +112,8 @@
     /// given (``WidthFollowsItsHeight``): each is dealt as the render deals it, from
     /// its natural size, and always asked again in its share, which is the only
     /// height its width is drawn for. Its content is nearly always a leaf (a colour,
-    /// a picture), so asking it again costs a leaf's measure, and only past the budget.
+    /// a picture), so asking it again costs a leaf's measure, and only past the budget;
+    /// a `ViewThatFits` asks its candidates again, also only past the budget.
     ///
     /// `nil` where there is neither, and nothing is asked again.
     func widthsInShares(
@@ -166,8 +167,19 @@
 /// answer its width for the share of the column's height it deals it, not for
 /// the whole: `.aspectRatio(_:contentMode:)`'s, and the environment writes
 /// round it that `aspectRatio` itself adds.
+///
+/// And a `ViewThatFits`, which picks its candidate by the height it is given
+/// as well as the width: measured for the whole column, one at the foot of a
+/// sidebar picked its wide candidate, and drawn in the row the lines above it
+/// left, its narrow one, so a row beside it measured the sidebar wider than it
+/// drew and its centring frame moved everything a column. SwiftUI's column
+/// proposes it its share. Its content is not a leaf,
+/// but where it tests the height it probes its candidates at an unbounded one,
+/// so a column inside them does not pass its budget there and ask again.
 protocol WidthFollowsItsHeight {}
 
 @MainActor extension _AspectRatioView: WidthFollowsItsHeight {}
+
+@MainActor extension ViewThatFits: WidthFollowsItsHeight {}
 
 @MainActor extension EnvironmentModifier: WidthFollowsItsHeight where Content: WidthFollowsItsHeight {}
