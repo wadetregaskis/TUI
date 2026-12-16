@@ -869,7 +869,7 @@ A row can carry actions besides its selection:
   row gives it buttons revealed at its edge. A terminal reports no swipe, so
   ⇧→ reveals the leading edge's and ⇧← the trailing edge's on the cursor row
   (⌃L and ⌃T where the terminal doesn't report Shift on the arrows); the same
-  chord again is the full swipe. Revealed, ← → and Tab move between the
+  chord again is the full swipe. Revealed, ← →, Tab and F7 move between the
   buttons, Return presses one and Escape slides them away. A `Tab` takes them
   too, with `TabContent`'s `swipeActions(edge:allowsFullSwipe:content:)`:
   its row in a `.sidebarAdaptable` sidebar reveals them the same way.

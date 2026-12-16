@@ -4,7 +4,7 @@
 //  A list row's swipe actions (owner, 2026-10-26, A48): revealed from the
 //  keyboard on the cursor row — ⇧→ the leading edge's, ⇧← the trailing
 //  edge's, ⌃L and ⌃T the same — drawn over the row's edge, holding the keys
-//  while revealed (←/→ and Tab move, Return presses, Escape slides them away),
+//  while revealed (←/→, Tab and F7 move, Return presses, Escape slides them away),
 //  the same chord again the full swipe; a click on one presses it, a click
 //  elsewhere slides them away.
 //
@@ -134,6 +134,22 @@ struct SwipeActionsTests {
         harness.key(.right)
         harness.key(.enter)
         #expect(harness.mail.ran == ["flag1"] as [String])
+    }
+
+    @Test("Tab or F7 moves to the next action, Shift with it to the one before, round the ends", arguments: [Key.tab, .f7])
+    func tabAndF7Move(_ next: Key) {
+        let harness = Harness()
+        harness.key(.left, shift: true)
+        harness.key(next)
+        harness.key(.enter)
+        #expect(harness.mail.ran == ["flag1"] as [String])
+        // From the first, back round the end to the last.
+        let back = Harness()
+        back.key(.left, shift: true)
+        back.key(next, shift: true)
+        #expect(back.shows("Delete"), "the actions are still revealed: \(back.screen)")
+        back.key(.enter)
+        #expect(back.mail.ran == ["flag1"] as [String])
     }
 
     @Test("⇧→ reveals the leading actions, at the row's start")

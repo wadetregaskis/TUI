@@ -38,13 +38,14 @@ extension View {
     /// Shift on the arrows (``RowAction/revealLeadingSwipeActions`` and
     /// ``RowAction/revealTrailingSwipeActions``, rebindable through
     /// `rowShortcuts`). Revealed, the buttons hold the keyboard: ← and →, Tab
-    /// and Shift-Tab move between them, Return or Space presses one, and
-    /// Escape slides them away; the same chord again is the full swipe, which
-    /// presses the first, where `allowsFullSwipe` is true. A click on a button
-    /// presses it, and a click anywhere else slides them away. Where the
-    /// terminal reports a trackpad's sideways swipe as the horizontal wheel, a
-    /// burst of it over a row reveals that row's actions, a second burst the
-    /// same way is the full swipe, and one the other way slides them away.
+    /// and Shift-Tab (or F7 and Shift-F7) move between them, Return or Space
+    /// presses one, and Escape slides them away; the same chord again is the
+    /// full swipe, which presses the first, where `allowsFullSwipe` is true. A
+    /// click on a button presses it, and a click anywhere else slides them
+    /// away. Where the terminal reports a trackpad's sideways swipe as the
+    /// horizontal wheel, a burst of it over a row reveals that row's actions, a
+    /// second burst the same way is the full swipe, and one the other way
+    /// slides them away.
     ///
     /// - Parameters:
     ///   - edge: The edge of the row the actions are revealed at.
@@ -150,10 +151,10 @@ nonisolated struct _SwipeActionsView<Content: View, Actions: View>: View {
     }
 
     /// The revealed actions' keys, in their section: ← and →, Tab and
-    /// Shift-Tab move the highlight among the actions, round the ends; Return
-    /// and Space press the highlighted one; Escape slides them away; the chord
-    /// that revealed this edge presses the first where a full swipe is allowed,
-    /// and the other edge's slides them away.
+    /// Shift-Tab, F7 and Shift-F7 move the highlight among the actions, round
+    /// the ends; Return and Space press the highlighted one; Escape slides them
+    /// away; the chord that revealed this edge presses the first where a full
+    /// swipe is allowed, and the other edge's slides them away.
     private func attachKeys(strip: SwipeStrip, sectionID: String, hide: @escaping @MainActor () -> Void, context: RenderContext) {
         let shortcuts = context.environment.listRowEditRestrictions?.swipeKeys
         let (edge, allowsFullSwipe) = (edge, allowsFullSwipe)
@@ -167,8 +168,10 @@ nonisolated struct _SwipeActionsView<Content: View, Actions: View>: View {
                 return true
             }
             switch event.key {
-            case .left, .right, .tab:
-                let forward = event.key == .right || (event.key == .tab && !event.shift)
+            // F7 too, which moves the focus wherever Tab does: here, Tab's
+            // job is to step between the actions, so it is F7's as well.
+            case .left, .right, .tab, .f7:
+                let forward = event.key == .right || (event.key != .left && !event.shift)
                 strip.step(forward ? 1 : -1)
             case .enter, .space:
                 if let highlighted = strip.highlighted { strip.sink.activate(ordinal: highlighted) }
