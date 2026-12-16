@@ -91,11 +91,14 @@ struct ZoomScaling {
                             character,
                             foreground: (UInt8(clamping: red), UInt8(clamping: green), UInt8(clamping: blue)))
                     {
-                        if !found.contains(where: { $0.id == cell.id }), let box = images.placementBox(of: cell.id) {
+                        // One entry a PLACEMENT, not an image: a picture sent as tiles shares one image among
+                        // its identical tiles (a gradient's, a canvas's flat areas), and each is drawn.
+                        let origin = (x: x - cell.column, y: y - cell.row)
+                        if !found.contains(where: { $0.id == cell.id && $0.x == origin.x && $0.y == origin.y }),
+                            let box = images.placementBox(of: cell.id)
+                        {
                             found.append(
-                                Picture(
-                                    id: cell.id, x: x - cell.column, y: y - cell.row,
-                                    columns: box.columns, rows: box.rows))
+                                Picture(id: cell.id, x: origin.x, y: origin.y, columns: box.columns, rows: box.rows))
                         }
                         out.append(" ")
                     } else {
@@ -139,10 +142,17 @@ struct ZoomScaling {
     ) -> (cells: FrameBuffer, x: Int, y: Int)? {
         let scaleX = Double(frame.width) / Double(max(1, box.width))
         let scaleY = Double(frame.height) / Double(max(1, box.height))
-        let left = frame.x + Int(cells: (Double(picture.x - box.x) * scaleX).rounded())
-        let top = frame.y + Int(cells: (Double(picture.y - box.y) * scaleY).rounded())
-        let columns = max(1, Int(cells: (Double(picture.columns) * scaleX).rounded()))
-        let rows = max(1, Int(cells: (Double(picture.rows) * scaleY).rounded()))
+        // Each edge rounded where it falls, so pictures that meet (a tiled picture's tiles) still meet when
+        // scaled: rounding each one's own width left one-cell gaps and overlaps between them. One too small
+        // to cover a cell at this scale is left out.
+        func edge(_ cell: Int, from origin: Int, scale: Double) -> Int {
+            Int(cells: (Double(cell - origin) * scale).rounded())
+        }
+        let left = frame.x + edge(picture.x, from: box.x, scale: scaleX)
+        let top = frame.y + edge(picture.y, from: box.y, scale: scaleY)
+        let columns = frame.x + edge(picture.x + picture.columns, from: box.x, scale: scaleX) - left
+        let rows = frame.y + edge(picture.y + picture.rows, from: box.y, scale: scaleY) - top
+        guard columns > 0, rows > 0 else { return nil }
         let shown = (
             left: max(left, visible.x), top: max(top, visible.y),
             right: min(left + columns, visible.maxX), bottom: min(top + rows, visible.maxY))

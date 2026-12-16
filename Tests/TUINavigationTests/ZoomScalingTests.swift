@@ -157,6 +157,38 @@ struct ZoomScalingTests {
         #expect(drawn.map { [$0.x, $0.y, $0.cells.width, $0.cells.height] } == [[10, 5, 2, 2], [12, 5, 2, 2]])
     }
 
+    @Test("Identical tiles share one image, and each is lifted and drawn where it sits")
+    func sharedImageEachPlacement() throws {
+        // Two pictures of the same pixels (a tiled picture's identical tiles): the store sends one image and
+        // both cells name it. Keyed by image alone, the zoom drew the first and left the second blank.
+        let store = TerminalImageStore()
+        let rows = ["left", "right"].map { token in
+            store.placeholderRows(
+                token: token, signature: Signature(label: "same"), columns: 4, rows: 2,
+                pixels: { ([UInt8](repeating: 0x80, count: 16 * 16 * 4), .rgba, 16, 16) }) ?? []
+        }
+        _ = store.takePending()
+        #expect(store.imageCount == 1, "one image for the two")
+        var screen = FrameBuffer(lines: zip(rows[0], rows[1]).map { $0 + $1 })
+        let scaling = ZoomScaling(source: CellRect(x: 10, y: 5, width: 4, height: 2), remaining: 1, images: store)
+        let found = scaling.liftingPictures(out: &screen)
+        #expect(found.map { [$0.x, $0.y] } == [[0, 0], [4, 0]])
+        let drawn = scaling.drawings(of: found, within: CellRect(x: 0, y: 0, width: 40, height: 12))
+        #expect(drawn.map { [$0.x, $0.y, $0.cells.width, $0.cells.height] } == [[10, 5, 2, 2], [12, 5, 2, 2]])
+    }
+
+    @Test("Pictures that meet still meet when scaled: each edge is rounded where it falls")
+    func scaledTilesMeet() throws {
+        // Three 3-column pictures, 9 columns, scaled to 4: rounding each width (3 × 4/9 = 1.33 → 1) left the
+        // last column empty; rounding each edge (0, 1.33, 2.67, 4 → 0, 1, 3, 4) covers it exactly.
+        let (store, cells) = pictures(["a", "b", "c"], columns: 3, rows: 2)
+        var screen = FrameBuffer(lines: (0..<2).map { row in cells.map { $0[row] }.joined() })
+        let scaling = ZoomScaling(source: CellRect(x: 0, y: 0, width: 4, height: 2), remaining: 1, images: store)
+        let found = scaling.liftingPictures(out: &screen)
+        let drawn = scaling.drawings(of: found, within: CellRect(x: 0, y: 0, width: 40, height: 12))
+        #expect(drawn.map { [$0.x, $0.cells.width] } == [[0, 1], [1, 2], [3, 1]])
+    }
+
     @Test("What falls outside the visible part is cut")
     func cutToVisible() throws {
         let (store, cells) = pictures(columns: 8, rows: 4)
