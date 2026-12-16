@@ -2,8 +2,10 @@
 //  ShapeCoverageScanTests.swift
 //
 //  `ShapeCoverage` visits, on each row of samples, only the edges that cross
-//  it (hunt H-86, LEAF-8). Its counts must be the ones the old scan over every
-//  edge on every row gave, bit for bit: that scan is kept here as the oracle.
+//  it (hunt H-86, LEAF-8), and copies a row of pixels that crosses the same
+//  upright edges as the one above. Its counts must be the ones the old scan
+//  over every edge on every row gave, bit for bit: that scan is kept here as
+//  the oracle, and `CanvasPaintOracleTests` paints by it.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -51,6 +53,79 @@ struct ShapeCoverageScanTests {
         }
     }
 
+    @Test("Paths of rectangles, rounded rectangles and ellipses, moved, scaled and turned, count as before", arguments: 0..<4)
+    func pathsMatchTheOldScan(batch: Int) {
+        var random = ScanRandom(seed: 0x7A57_0004 + UInt64(batch))
+        for _ in 0..<60 {
+            let width = 1 + Int(random.next() % 70)
+            let height = 1 + Int(random.next() % 90)
+            let samples = [1, 2, 4][Int(random.next() % 3)]
+            let evenOdd = random.next().isMultiple(of: 2)
+            let polygons = Self.shapePolygons(random: &random, width: width, height: height)
+            let new = ShapeCoverage(polygons: polygons, evenOdd: evenOdd, width: width, height: height, samples: samples)
+            let old = OldScan.counts(polygons: polygons, evenOdd: evenOdd, width: width, height: height, samples: samples)
+            #expect(new.counts == old, "\(polygons.count) polygons on \(width) × \(height) at \(samples)")
+        }
+    }
+
+    @Test("Rows that repeat stop repeating where an edge begins, ends or leans")
+    func repeatedRowsStop() {
+        // Upright rectangles that begin and end part way down a pixel, one
+        // above another, beside a triangle that leans for some rows of them.
+        let polygons: [[CGPoint]] = [
+            [CGPoint(x: 1.3, y: 0.6), CGPoint(x: 9.7, y: 0.6), CGPoint(x: 9.7, y: 7.2), CGPoint(x: 1.3, y: 7.2)],
+            [CGPoint(x: 3, y: 7.2), CGPoint(x: 6.5, y: 7.2), CGPoint(x: 6.5, y: 15), CGPoint(x: 3, y: 15)],
+            [CGPoint(x: 2, y: 9.4), CGPoint(x: 11.8, y: 12.1), CGPoint(x: 2, y: 13.9)],
+            [CGPoint(x: 0, y: 16), CGPoint(x: 12, y: 16), CGPoint(x: 12, y: 16.125), CGPoint(x: 0, y: 16.125)],
+        ]
+        for evenOdd in [false, true] {
+            for samples in [1, 2, 4] {
+                let new = ShapeCoverage(polygons: polygons, evenOdd: evenOdd, width: 12, height: 18, samples: samples)
+                #expect(new.counts == OldScan.counts(polygons: polygons, evenOdd: evenOdd, width: 12, height: 18, samples: samples))
+            }
+        }
+    }
+
+    /// One to twelve paths' polygons as a canvas fills them: runs of
+    /// rectangles (as a game's board is drawn), rounded rectangles and
+    /// ellipses, through a transform that moves and scales, or now and then
+    /// turns them.
+    static func shapePolygons(random: inout ScanRandom, width: Int, height: Int) -> [[CGPoint]] {
+        func unit() -> CGFloat { CGFloat(random.next() % 1_000_001) / 1_000_000 }
+        func coordinate(_ extent: Int) -> CGFloat {
+            // Whole pixels, quarter pixels (on the samples), or anywhere.
+            switch random.next() % 3 {
+            case 0: CGFloat(Int(random.next() % UInt64(extent + 4)) - 2)
+            case 1: CGFloat(Int(random.next() % UInt64(extent * 4 + 8)) - 4) / 4
+            default: unit() * CGFloat(extent + 4) - 2
+            }
+        }
+        func rect() -> CGRect {
+            let (x, y) = (coordinate(width), coordinate(height))
+            return CGRect(x: x, y: y, width: coordinate(width) - x, height: coordinate(height) - y)
+        }
+        var path = Path()
+        for _ in 0..<(1 + Int(random.next() % 12)) {
+            switch random.next() % 5 {
+            case 0: path.addRoundedRect(in: rect().standardized, cornerSize: CGSize(width: unit() * 4, height: unit() * 4))
+            case 1: path.addEllipse(in: rect())
+            default:
+                // A row of runs, each a rectangle, as a board's tiles are.
+                let (top, side) = (coordinate(height), CGFloat(1 + random.next() % 9) * (unit() < 0.5 ? 1 : unit() + 0.5))
+                var x = coordinate(width)
+                for _ in 0..<(1 + Int(random.next() % 6)) {
+                    let run = side * CGFloat(1 + random.next() % 3)
+                    path.addRect(CGRect(x: x, y: top, width: run, height: side))
+                    x += run + (random.next().isMultiple(of: 2) ? 0 : side)
+                }
+            }
+        }
+        var transform = CGAffineTransform(translationX: coordinate(4) / 2, y: coordinate(4) / 2)
+        if random.next().isMultiple(of: 2) { transform = transform.scaledBy(x: 0.5 + unit() * 2, y: 0.5 + unit() * 2) }
+        if random.next().isMultiple(of: 5) { transform = transform.rotated(by: unit() * .pi) }
+        return path.applying(transform).contours(tolerance: 0.05).map(\.points)
+    }
+
     /// One to six polygons: random ones, rectangles, and a stroked polyline's.
     private static func polygons(random: inout ScanRandom, width: Int, height: Int) -> [[CGPoint]] {
         func unit() -> Double { Double(random.next() % 1_000_001) / 1_000_000 }
@@ -81,7 +156,7 @@ struct ShapeCoverageScanTests {
 }
 
 /// `ShapeCoverage.init` before H-86: every edge tested on every row of samples.
-private enum OldScan {
+enum OldScan {
     private struct Edge {
         let top: Double
         let bottom: Double
@@ -142,7 +217,7 @@ private enum OldScan {
 }
 
 /// A seeded generator, so a failing case is the same case on a rerun.
-private struct ScanRandom: RandomNumberGenerator {
+struct ScanRandom: RandomNumberGenerator {
     private var state: UInt64
 
     init(seed: UInt64) { state = seed }

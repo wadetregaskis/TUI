@@ -32,6 +32,11 @@ import Foundation
 /// not every edge: a stroked line of a thousand points is some eight thousand
 /// edges, nearly all of them a row or two tall. Plus the
 /// samples inside, and nothing per sample outside a run.
+///
+/// A row of pixels crossed by the same upright edges as the row above, and no
+/// others, is that row again, so it is copied rather than sampled: a
+/// rectangle, or a path of them, costs its first row of pixels and a copy for
+/// each of the rest.
 struct ShapeCoverage: Equatable {
     /// The grid's width, in pixels.
     let width: Int
@@ -76,44 +81,86 @@ struct ShapeCoverage: Equatable {
         // the run between them is empty and the winding past them their sum.
         var active: [Edge] = []
         var next = 0
-        for sampleRow in 0..<(self.height * self.samples) {
-            let y = (Double(sampleRow) + 0.5) * step
-            while next < edges.count, edges[next].top <= y {
-                active.append(edges[next])
-                next += 1
+        // What the active edges hold until one ends or another begins: the
+        // nearest bottom among them, and how many lean. An upright edge crosses
+        // every row at its top's x, so while no edge leans and none begins or
+        // ends, each row of samples crosses where the one before did.
+        var nearestBottom = Double.infinity
+        var leaning = 0
+        // Whether every row of samples of the last pixel row crossed the same
+        // edges, all upright: then a pixel row that crosses them too, and only
+        // them, counts what it did.
+        var repeatable = false
+        for row in 0..<self.height {
+            let lastY = (Double((row + 1) * self.samples - 1) + 0.5) * step
+            if repeatable, leaning == 0, nearestBottom > lastY, next == edges.count || edges[next].top > lastY {
+                if !active.isEmpty { repeatRow(row) }
+                continue
             }
-            active.removeAll { !(y < $0.bottom) }
-            if active.isEmpty, next == edges.count { break }
-            crossings.removeAll(keepingCapacity: true)
-            for edge in active { crossings.append((edge.x(at: y), edge.direction)) }
-            guard crossings.count > 1 else { continue }
-            crossings.sort { $0.x < $1.x }
-            var winding = 0
-            for index in 0..<(crossings.count - 1) {
-                winding += crossings[index].direction
-                let inside = evenOdd ? !winding.isMultiple(of: 2) : winding != 0
-                if inside {
-                    fill(from: crossings[index].x, to: crossings[index + 1].x, row: sampleRow / self.samples)
+            var changed = false
+            for sampleRow in (row * self.samples)..<((row + 1) * self.samples) {
+                let y = (Double(sampleRow) + 0.5) * step
+                let (begun, held) = (next, active.count)
+                while next < edges.count, edges[next].top <= y {
+                    active.append(edges[next])
+                    next += 1
+                }
+                nearestBottom = .infinity
+                leaning = 0
+                active.removeAll { edge in
+                    guard y < edge.bottom else { return true }
+                    nearestBottom = min(nearestBottom, edge.bottom)
+                    if edge.slope != 0 { leaning += 1 }
+                    return false
+                }
+                if sampleRow != row * self.samples, next != begun || active.count != held + next - begun { changed = true }
+                if active.isEmpty, next == edges.count { return }
+                crossings.removeAll(keepingCapacity: true)
+                for edge in active { crossings.append((edge.x(at: y), edge.direction)) }
+                guard crossings.count > 1 else { continue }
+                crossings.sort { $0.x < $1.x }
+                var winding = 0
+                for index in 0..<(crossings.count - 1) {
+                    winding += crossings[index].direction
+                    let inside = evenOdd ? !winding.isMultiple(of: 2) : winding != 0
+                    if inside {
+                        fill(from: crossings[index].x, to: crossings[index + 1].x, row: row)
+                    }
                 }
             }
+            repeatable = !changed
+        }
+    }
+
+    /// Copies pixel row `row - 1`'s counts into row `row`.
+    private mutating func repeatRow(_ row: Int) {
+        let width = width
+        counts.withUnsafeMutableBufferPointer { buffer in
+            guard let start = buffer.baseAddress else { return }
+            unsafe (start + row * width).update(from: start + (row - 1) * width, count: width)
         }
     }
 
     /// Counts the sample points of pixel row `row` whose x lies in
     /// `[start, end)` — at `(i + ½) / samples` across each pixel.
     private mutating func fill(from start: Double, to end: Double, row: Int) {
-        // Samples `first..<last` are inside.
+        // Samples `first..<last` are inside: part of the first pixel and of the
+        // last, and every sample of each pixel between.
         let first = sampleIndex(atOrAfter: start)
         let last = sampleIndex(atOrAfter: end)
         guard first < last else { return }
         let base = row * width
-        var sample = first
-        while sample < last {
-            let pixel = sample / samples
-            let pixelEnd = min(last, (pixel + 1) * samples)
-            counts[base + pixel] += UInt16(pixelEnd - sample)
-            sample = pixelEnd
+        let (firstPixel, lastPixel) = (first / samples, (last - 1) / samples)
+        guard firstPixel < lastPixel else {
+            counts[base + firstPixel] += UInt16(last - first)
+            return
         }
+        counts[base + firstPixel] += UInt16((firstPixel + 1) * samples - first)
+        let whole = UInt16(samples)
+        counts.withUnsafeMutableBufferPointer { buffer in
+            for pixel in (base + firstPixel + 1)..<(base + lastPixel) { unsafe buffer[pixel] += whole }
+        }
+        counts[base + lastPixel] += UInt16(last - lastPixel * samples)
     }
 
     /// The first sample index of a row at or after `x`, held to the row's
