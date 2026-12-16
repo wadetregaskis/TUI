@@ -1,13 +1,14 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
-//  ListButtonRowWorkTests.swift
+//  ButtonRowGuideWorkTests.swift
 //
-//  What a `List` pays, a frame, for the separator guides of rows that hold a
-//  button: nothing. A button reports its text baselines and no other guide, so
-//  a row whose only view that may hold a guide is a button is answered from
-//  its type when the list asks for `.listRowSeparatorLeading` and
-//  `.listRowSeparatorTrailing`, and the row memo keeps its saving: a row it
-//  serves is not built. Counted in rows built by the `ForEach` content
-//  closure, deterministically.
+//  What a container pays, a frame, to ask rows that hold a button for guides
+//  they cannot hold: nothing. A button reports its text baselines and no
+//  other guide, so a row whose only view that may hold a guide is a button is
+//  answered from its type when a `List` asks for `.listRowSeparatorLeading`
+//  and `.listRowSeparatorTrailing`, and the row memo keeps its saving: a row
+//  it serves is not built. Nor is one a `Layout` reads the dimensions of,
+//  which only a guide wrapper at the row's top could add to. Counted in rows
+//  built by the `ForEach` content closure, deterministically.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -20,8 +21,8 @@ import Testing
 @testable import TUITestSupport
 
 @MainActor
-@Suite("A list builds no row of a button for its separator guides", .rendersEnglishUI)
-struct ListButtonRowWorkTests {
+@Suite("Rows holding a button are not built to be asked for guides they cannot hold", .rendersEnglishUI)
+struct ButtonRowGuideWorkTests {
 
     /// Counts across frames. A class, not `@State`, so counting does not
     /// invalidate the rows being counted.
@@ -106,5 +107,43 @@ struct ListButtonRowWorkTests {
                 })
         #expect(cost.drawn > 0, "the list drew its rows")
         #expect(cost.builds == 0, "built \(cost.builds) rows for \(cost.drawn) drawn")
+    }
+
+    /// A column that reads each subview's dimensions, as a layout lining its
+    /// subviews up by a guide does.
+    struct DimensionsColumn: Layout {
+        func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> ViewSize {
+            let width = proposal.width ?? 40
+            let heights = subviews.map { $0.dimensions(in: ProposedViewSize(width: width, height: nil)).height }
+            return ViewSize(width: width, height: heights.reduce(0, +))
+        }
+
+        func placeSubviews(in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+            var y = bounds.y
+            for subview in subviews {
+                let height = subview.dimensions(in: ProposedViewSize(width: bounds.width, height: nil)).height
+                subview.place(
+                    at: CellPoint(x: bounds.x, y: y), proposal: ProposedViewSize(width: bounds.width, height: height))
+                y += height
+            }
+        }
+    }
+
+    /// The memo's look-through for a layout's `dimensions(in:)` was gated on
+    /// the row's witness alone, so every row holding a button was built on
+    /// each of the layout's passes, to find no guide wrapper at its top.
+    @Test("A layout reading its subviews' dimensions builds no memoised row holding a button")
+    func layoutDimensionsBuildNoRow() {
+        let counter = Counter()
+        let items = (0..<10).map(Item.init)
+        let frames = Frames(counter: counter)
+        let cost = frames.steadyFrame(
+            DimensionsColumn {
+                ForEach(items) { Self.row($0, counter: counter) }
+            })
+        #expect(cost.drawn == items.count, "the layout drew its rows")
+        // One row is built a frame whatever its guides: the focused button's,
+        // which focus draws afresh (with every button disabled, none is).
+        #expect(cost.builds <= 1, "built \(cost.builds) rows for \(cost.drawn) drawn")
     }
 }

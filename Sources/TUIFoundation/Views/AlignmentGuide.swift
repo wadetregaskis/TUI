@@ -78,11 +78,26 @@ nonisolated struct _AlignmentGuideView<Content: View>: View {
 func alignmentGuideProvider(of view: any View) -> AlignmentGuideProviding? {
     if let provider = view as? AlignmentGuideProviding { return provider }
     if let memo = view as? _ValueMemoWrapping {
-        guard memo.memoizedContentType._providesAlignmentGuide else { return nil }
+        guard mayStandForGuideProvider(memo.memoizedContentType) else { return nil }
         return alignmentGuideProvider(of: memo.memoizedContent)
     }
     guard let proxy = view as? LayoutTraitsForwarding else { return nil }
     return alignmentGuideProvider(of: proxy.forwardedChild.wrappedView)
+}
+
+// Found in review: gated on the witness alone, a layout reading its subviews'
+// dimensions built every memoised row holding a button, on every pass, to
+// find nothing.
+/// Whether a view of `type` may answer ``alignmentGuideProvider(of:)``: a
+/// guide wrapper, or a proxy or a memo that may stand for one. Asked of a
+/// memoised row before it is built: a row of any other type — a stack, a
+/// view of the app's own, a button — answers `nil` there, whatever guides it
+/// holds inside, so it is not built to be asked.
+@MainActor
+private func mayStandForGuideProvider(_ type: any View.Type) -> Bool {
+    guard type._providesAlignmentGuide else { return false }
+    return type is any AlignmentGuideProviding.Type || type is any LayoutTraitsForwarding.Type
+        || type is any _ValueMemoWrapping.Type
 }
 
 @MainActor extension _AlignmentGuideView: AlignmentGuideProviding {
