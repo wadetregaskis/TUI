@@ -530,6 +530,20 @@ package final class KeyboardShortcutRegistry {
         return appEntry(for: trigger, activePane: activePane, reachesPage: reachesPage, modalSection: modalSection) != nil
     }
 
+    /// Whether an app shortcut is registered for `event` where `focus` has
+    /// the focus: the pane, page and modal section
+    /// ``trigger(for:activePane:reachesPage:modalSection:)`` fires it for when
+    /// the input chain asks.
+    ///
+    /// For the framework's own uses of a key, which give it up to the app's
+    /// shortcut on it: the focus system's arrows and Tab, and the status bar
+    /// deciding which of them to name.
+    package func hasAppShortcut(for event: KeyEvent, whereFocusIs focus: FocusManager) -> Bool {
+        hasAppShortcut(
+            for: event, activePane: focus.activePaneID, reachesPage: !focus.activeSectionIsModal,
+            modalSection: focus.activeModalSectionID)
+    }
+
     /// Whether any shortcut is registered for `event`, the app's or a
     /// framework default: what ``trigger(for:)`` would match, without
     /// running anything. For the user's quit key, which the driver keeps

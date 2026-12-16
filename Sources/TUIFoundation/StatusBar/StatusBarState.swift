@@ -524,16 +524,14 @@ public final class StatusBarState {
         return keyEventDispatcher.declaresFocusPathBinding(forAnyOf: [Self.f7], focusedIdentity: focused)
     }
 
-    /// Tab and Shift-Tab, which ``tabIsClaimed`` asks about.
     /// Whether an app's keyboard shortcut on `key` runs where the focus is,
     /// before the focus system would move the focus with it: the pane, page
     /// and modal section the shortcut layer fires it for.
     private func appShortcutTakes(_ key: KeyEvent, _ focusManager: FocusManager) -> Bool {
-        keyboardShortcuts?.hasAppShortcut(
-            for: key, activePane: focusManager.activePaneID, reachesPage: !focusManager.activeSectionIsModal,
-            modalSection: focusManager.activeModalSectionID) == true
+        keyboardShortcuts?.hasAppShortcut(for: key, whereFocusIs: focusManager) == true
     }
 
+    /// Tab and Shift-Tab, which ``tabIsClaimed`` asks about.
     private static let tabKeys = [KeyEvent(key: .tab), KeyEvent(key: .tab, shift: true)]
 
     /// F7, which ``tabIsClaimed`` asks whether anything takes first.

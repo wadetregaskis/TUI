@@ -772,9 +772,7 @@ extension InputHandler {
     /// arrow, bare or with any modifier, Shift included, or on Tab, ⇧⇥, ⌃⇥,
     /// F7 or ⇧F7, takes it instead.
     private func appShortcutClaims(_ event: KeyEvent) -> Bool {
-        keyboardShortcuts.hasAppShortcut(
-            for: event, activePane: focusManager.activePaneID, reachesPage: !focusManager.activeSectionIsModal,
-            modalSection: focusManager.activeModalSectionID)
+        keyboardShortcuts.hasAppShortcut(for: event, whereFocusIs: focusManager)
     }
 
     /// The tail of layer 4: the global appearance/theme cycling shortcuts.
