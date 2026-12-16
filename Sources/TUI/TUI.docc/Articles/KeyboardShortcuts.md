@@ -518,7 +518,7 @@ such a chord, the focused text control isn't offered it, and your button fires.
 | ⌃P, ⌃N | `TextEditor`: previous, next line | Yours |
 | ⌃O | `TextEditor`: open a line after the caret | Yours |
 | ⌃⌥A | Select all | Yours |
-| ⌃C, ⌃X | Copy and cut the selection | The control's while text is selected; with nothing selected, yours. While a mouse selection is on the screen, ⌃C copies that instead, until the control takes a key |
+| ⌃C, ⌃X | Copy and cut the selection | The control's while text is selected; with nothing selected, yours. While a mouse selection is on the screen, ⌃C copies that instead, until the control takes a key, unless you have a shortcut on ⌘C |
 | ⌃Z | Undo | The control's |
 | ⌃V | Paste, in a field or a `TextEditor` | The control's |
 | ⌃U | Kill to the start of the line, readline's `unix-line-discard`: in a field everything before the caret, in a vertical field or a `TextEditor` the caret's line; ⌃Y yanks it back (a `SecureField` keeps no kill to yank) | Yours |
@@ -554,9 +554,10 @@ focused list whatever your shortcuts are, and so does a row shortcut you have mo
 ``View/rowShortcuts(_:)``.
 
 TUI's own uses of a few more keys give way to your shortcut on them in the same way: F10, which lights the menu bar,
-and F6, which moves to the toasts; and Escape, where it would go back in a `NavigationStack` or close a window, to your
-cancel button. The keys of something that holds the keyboard never do: an open menu's or drop-down's, and those of a
-drag carried from the keyboard.
+and F6, which moves to the toasts; Escape, where it would go back in a `NavigationStack` or close a window, to your
+cancel button; Shift+F10, which opens a picture's Copy Image; and ⌘C and Escape, which copy and clear a selection made
+on the screen with the pointer. The keys of something that holds the keyboard never do: an open menu's or drop-down's,
+and those of a drag carried from the keyboard.
 
 Only your shortcuts take a chord this way, and only one that is registered: an
 enabled button on screen, not on a page behind a modal. A framework default,

@@ -242,6 +242,28 @@ struct ImageCopyMenuTests {
         #expect(copied.pixels == Self.sampleImage.pixels)
     }
 
+    /// How many times an app's shortcut ran.
+    private final class Count: @unchecked Sendable {
+        var value = 0
+    }
+
+    // Q1215-TABKEY (owner, 2026-12-15): app shortcuts win over built-in keys.
+    @Test("An app's shortcut on Shift+F10 runs, and Copy Image doesn't open")
+    func appShortcutOnShiftF10() {
+        let (harness, _) = Self.clipboardHarness()
+        let count = Count()
+        let view = VStack {
+            VStack { Self.picture("shortcut") }.focusable()
+            Button("Act") { count.value += 1 }
+                .keyboardShortcut(KeyEquivalent("\u{F70D}"), modifiers: .shift)
+        }
+        _ = harness.frame(view)
+        _ = harness.frame(view)
+        #expect(harness.press(KeyEvent(key: .f10, shift: true)))
+        #expect(count.value == 1)
+        #expect(!Self.showsCopyImage(harness, view))
+    }
+
     /// The lines `view`, drawn in `harness`, shows Copy and Copy Image on,
     /// `nil` for one not shown.
     private static func copyLines(_ harness: InputChainHarness, _ view: some View) -> (copy: Int?, image: Int?) {

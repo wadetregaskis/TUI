@@ -44,15 +44,19 @@ package final class FocusStopPictures {
     /// Opens the menu of the one picture inside the focus stop `focusID` on
     /// Shift+F10, the Menu key or Control-Return, while that stop holds the
     /// focus: the keys every other context menu opens on. Nothing where the
-    /// stop holds no picture, or several.
+    /// stop holds no picture, or several, nor for a key the app has a keyboard
+    /// shortcut of its own on where the focus is.
     package func registerOpenKey(focusID: String, context: RenderContext) {
         guard let open = onlyOpener, let keys = context.environment.keyEventDispatcher else { return }
         // Weakly, as `.contextMenu`'s handler holds it: the dispatcher holds
         // the handler, and must not keep the app's focus manager alive.
         let focusManager = context.environment.focusManager
-        let opens: (KeyEvent) -> Bool = { [weak focusManager] event in
+        let shortcuts = context.environment.keyboardShortcutRegistry
+        let opens: (KeyEvent) -> Bool = { [weak focusManager, weak shortcuts] event in
             guard event.opensContextMenu || event.isControlReturn, let focusManager,
-                focusManager.isFocused(id: focusID)
+                focusManager.isFocused(id: focusID),
+                // Q1215-TABKEY (owner, 2026-12-15): app shortcuts win.
+                shortcuts?.hasAppShortcut(for: event, whereFocusIs: focusManager) != true
             else { return false }
             open()
             return true

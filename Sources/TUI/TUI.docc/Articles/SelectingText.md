@@ -65,12 +65,13 @@ TUI does this itself because an app that reports the mouse takes it from the ter
 ## Copying
 
 **⌘C, which is Ctrl-C under the default `commandKey`,** copies the selection while
-it is drawn, ahead of everything else, the focused text field included.
+it is drawn, ahead of everything else, the focused text field included, unless your
+app has a `.keyboardShortcut` of its own on ⌘C: that comes first.
 ⌘C itself never reaches the app: the terminal takes it for its own,
 empty, selection. **A right-click on the highlight** (or a Control-click)
 offers **Copy** in a menu of its own, ahead of a row's own menu, as a
 Mac's selected text offers its Cut, Copy and Paste there. **Escape** clears the
-selection, and so does any click, any key a focused text field takes, and a
+selection, unless your app's cancel button or another shortcut of yours has it, and so does any click, any key a focused text field takes, and a
 presentation (a sheet, an alert or a menu) over the page.
 
 Nothing is copied until the user asks, as on a Mac. A scene can copy every

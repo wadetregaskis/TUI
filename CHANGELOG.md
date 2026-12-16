@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A selection made on the screen with the pointer leaves ⌘C and Escape to an app shortcut on them**, and Shift+F10
+opens no Copy Image where the app has a shortcut on it. The app's ⌘C runs rather than the selection being copied, and
+its cancel button rather than the selection being cleared.
+
 **A cancel button takes Escape where Escape would go back or close a window.** In a `NavigationStack`'s pushed screen,
 or in a window with another behind it, Escape went back or closed the window even where the screen had a
 `.keyboardShortcut(.cancelAction)` button, or another shortcut of the app's on Escape. Now the app's shortcut runs, and

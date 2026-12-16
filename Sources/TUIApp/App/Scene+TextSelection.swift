@@ -75,14 +75,19 @@ extension ScreenSelection {
     /// the screen, and the keys it would take ahead of every layer are the
     /// app's again: a Ctrl-C meant for the focused list copied the invisible
     /// text, and an Escape meant for an `onExitCommand` cleared it instead.
-    func handleKey(_ event: KeyEvent) -> Bool? {
+    ///
+    /// Nor a key the app has a keyboard shortcut of its own on where the focus
+    /// is (`appShortcutClaims`): its ⌘C, or a cancel button's Escape, goes on
+    /// down the chain to that.
+    func handleKey(_ event: KeyEvent, appShortcutClaims: (KeyEvent) -> Bool = { _ in false }) -> Bool? {
         // While its menu is open the keys are the menu's: Escape closes it,
         // Return chooses.
         guard current?.isHighlighted == true, menuAnchor == nil else { return nil }
         if let copyTrigger, KeyboardShortcut.trigger(for: event) == copyTrigger {
-            return copySelection()
+            // Q1215-TABKEY (owner, 2026-12-15): app shortcuts win.
+            return appShortcutClaims(event) ? nil : copySelection()
         }
-        if event.key == .escape, !event.ctrl, !event.alt {
+        if event.key == .escape, !event.ctrl, !event.alt, !appShortcutClaims(event) {
             clear()
             return true
         }

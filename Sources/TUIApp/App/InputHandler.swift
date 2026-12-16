@@ -249,8 +249,9 @@ extension InputHandler {
         // everything, the focused text input included: the selection is the
         // newest thing the user did — any left press clears it, and so does any
         // key a text input takes (layer 0) — so a field focused before the drag
-        // must not copy its own older selection instead.
-        if let taken = screenSelection?.handleKey(event) { return taken }
+        // must not copy its own older selection instead. An app's own shortcut
+        // on the key comes first even so (Q1215-TABKEY).
+        if let taken = screenSelection?.handleKey(event, appShortcutClaims: appShortcutClaims) { return taken }
         // A drag the keyboard carries takes the keys that carry it, drop it
         // and put it back, ahead of the focused control (A53-KEYBOARD-DRAG).
         if let taken = dragAndDropSession?.handleCarryKey(event) { return taken }
