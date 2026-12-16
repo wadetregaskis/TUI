@@ -978,6 +978,44 @@ extension _ButtonCore {
     }
 }
 
+// MARK: - Text baselines
+
+@MainActor extension _ButtonCore {
+    /// A button may report a guide its style's body sets: a built-in face's
+    /// text baselines, or whatever a style of the app's own sets.
+    static var _providesAlignmentGuide: Bool { true }
+}
+
+@MainActor extension _ButtonCore: EdgeGuideReaching {
+    /// A button reports no edge or centre guide, so a stack aligned on one
+    /// asks it nothing: the guides it reports are its style's text baselines
+    /// and an app's own.
+    static var mayReportEdgeOrCentreGuide: Bool { false }
+}
+
+@MainActor extension _ButtonCore: AlignmentGuideQuerying {
+    /// The guide the style's body has, asked as `renderToBuffer(context:)`
+    /// draws it: a large bordered button's label row, below its face's top,
+    /// is its first text baseline, as SwiftUI lines it up with the text
+    /// beside it.
+    ///
+    /// Resolved as a measure resolves it, whatever pass asks: a question
+    /// draws nothing, so it registers nothing.
+    func explicitGuide(
+        _ query: AlignmentGuideQuery, in dimensions: ViewDimensions, context: RenderContext
+    ) -> Double? {
+        var context = context
+        context.isMeasuring = true
+        if let entry = context.environment.primitiveButtonStyleChain {
+            let (configuration, bodyContext) = primitiveStyling(entry, context: context)
+            return entry.style.makeGuide(query, configuration: configuration, in: dimensions, context: bodyContext)
+        }
+        return context.environment.buttonStyle.makeGuide(
+            query, in: dimensions, context: _ControlLabel.disablingContent(context, controlDisabled: isDisabled)
+        ) { resolve(context: context).configuration }
+    }
+}
+
 // MARK: - Repeat behaviour
 
 /// Whether holding a button down performs its action again and again.

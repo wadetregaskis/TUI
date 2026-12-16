@@ -25,6 +25,10 @@ shape that crosses the same upright edges as the row above is copied rather than
 is laid over the pixels it covers whole a run at a time. A frame of a game board drawn as a few paths of rectangles,
 a clip and a layer takes about a quarter of the time it did.
 
+**A large bordered button's label lines up with the text beside it** in an `HStack` aligned on `.firstTextBaseline` or
+`.lastTextBaseline`: the text sits on the label's row, the middle of the three-row face, where it sat beside the face's
+top. A button reports its style's baselines, so a `ButtonStyle` of your own whose body sets one is lined up by it too.
+
 **F7 moves the focus on, and ⇧F7 back, as Tab and ⇧Tab do, from anywhere**: the way out of an editor that indents,
 or a view with an `onKeyPress` for Tab, in every terminal, where Ctrl-Tab reaches only some. An app's own keyboard
 shortcut or menu command on F7 or ⇧F7 keeps the key. The status bar shows `F7 next` while the focused view keeps Tab

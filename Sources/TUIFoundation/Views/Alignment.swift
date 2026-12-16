@@ -224,10 +224,13 @@ extension VerticalAlignment {
     /// Aligned to the first line of text.
     ///
     /// A terminal cell has no interior baseline, so a line's baseline is the
-    /// line itself: this is the view's first row.
+    /// line itself: this is the view's first row, or the first row of its
+    /// text where it draws rows above that, as a large bordered button's face
+    /// does.
     public static let firstTextBaseline = Self(FirstTextBaselineID.self)
 
-    /// Aligned to the last line of text — the view's last row.
+    /// Aligned to the last line of text — the view's last row, or the last
+    /// row of its text where it draws rows below that.
     public static let lastTextBaseline = Self(LastTextBaselineID.self)
 
     // Decisions A-GUIDE-2: a container keeps its edge and centre guides.
