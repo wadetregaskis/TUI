@@ -484,13 +484,11 @@ public final class StatusBarState {
 
     /// Whether the focused view is known to take Tab or Shift-Tab for
     /// something other than moving the focus, so that only F7 moves it on:
-    /// a focused control that keeps it (``TabClaimingFocusHandler``), or an
-    /// `onKeyPress` for it on the way to the focused view. And F7 does:
-    /// nothing takes it first (``f7IsTakenFirst(_:)``).
-    ///
-    /// Not an app's keyboard shortcut on Tab: the focus system takes Tab
-    /// before the app's shortcuts are asked, so one never runs, and Tab still
-    /// moves the focus.
+    /// a focused control that keeps it (``TabClaimingFocusHandler``), an
+    /// `onKeyPress` for it on the way to the focused view, or an app's
+    /// keyboard shortcut on it where the focus is, which runs instead of
+    /// moving the focus. And F7 does: nothing takes it first
+    /// (``f7IsTakenFirst(_:)``).
     ///
     /// A handler that hears every key, an `onKeyPress` with no keys named,
     /// cannot be asked what it takes, so it does not count: a view with one
@@ -503,6 +501,7 @@ public final class StatusBarState {
     /// The first half of ``tabIsClaimed``: whether the focused view keeps Tab.
     private func focusedViewKeepsTab(_ focusManager: FocusManager) -> Bool {
         if (focusManager.currentFocused as? any TabClaimingFocusHandler)?.takesTab == true { return true }
+        if Self.tabKeys.contains(where: { appShortcutTakes($0, focusManager) }) { return true }
         // Not while an open drop-down holds the keyboard, as the input chain
         // then asks no `onKeyPress` handler (`InputHandler.focusPathHearsKeys`).
         if escapeLabelOverride != nil, escapeClaimGrabsInput { return false }
@@ -520,18 +519,21 @@ public final class StatusBarState {
     /// F7 to move the focus on. Not a handler at layer 2 (`onKeyEvent`), which
     /// hears every key and cannot be asked, as a bare `onKeyPress` cannot.
     private func f7IsTakenFirst(_ focusManager: FocusManager) -> Bool {
-        if let keyboardShortcuts,
-            keyboardShortcuts.hasAppShortcut(
-                for: Self.f7, activePane: focusManager.activePaneID, reachesPage: !focusManager.activeSectionIsModal,
-                modalSection: focusManager.activeModalSectionID)
-        {
-            return true
-        }
+        if appShortcutTakes(Self.f7, focusManager) { return true }
         guard let keyEventDispatcher, let focused = focusManager.focusedIdentity else { return false }
         return keyEventDispatcher.declaresFocusPathBinding(forAnyOf: [Self.f7], focusedIdentity: focused)
     }
 
     /// Tab and Shift-Tab, which ``tabIsClaimed`` asks about.
+    /// Whether an app's keyboard shortcut on `key` runs where the focus is,
+    /// before the focus system would move the focus with it: the pane, page
+    /// and modal section the shortcut layer fires it for.
+    private func appShortcutTakes(_ key: KeyEvent, _ focusManager: FocusManager) -> Bool {
+        keyboardShortcuts?.hasAppShortcut(
+            for: key, activePane: focusManager.activePaneID, reachesPage: !focusManager.activeSectionIsModal,
+            modalSection: focusManager.activeModalSectionID) == true
+    }
+
     private static let tabKeys = [KeyEvent(key: .tab), KeyEvent(key: .tab, shift: true)]
 
     /// F7, which ``tabIsClaimed`` asks whether anything takes first.

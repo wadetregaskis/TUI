@@ -30,6 +30,9 @@ or a view with an `onKeyPress` for Tab, in every terminal, where Ctrl-Tab reache
 shortcut or menu command on F7 or ⇧F7 keeps the key. The status bar shows `F7 next` while the focused view keeps Tab
 for itself, unless F7 does something else there.
 
+**An app's keyboard shortcut on Tab runs.** A `.keyboardShortcut` or menu command on Tab, ⇧Tab or Ctrl-Tab never ran
+before, as the focus took the key first; now the app's shortcut comes first, as on an arrow, and F7 moves the focus on.
+
 **A `.borderedProminent` button is filled with the accent colour**, its label in the page's colour, as on a Mac, so it
 stands out from a `.bordered` one on every palette. A destructive one is filled red. In the lines style its outline is
 drawn in the accent. Focused, the fill breathes to a deeper shade of itself. A `.button` toggle that is on is filled

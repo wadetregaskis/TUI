@@ -4,7 +4,7 @@
 //  F7 and Shift-F7 move the focus as Tab and Shift-Tab do, everywhere, unless
 //  the app binds them itself, and the status bar names F7 only while the
 //  focused view keeps Tab for itself (an editor that indents, an `onKeyPress`
-//  for Tab on the way to it) and F7 moves the focus.
+//  for Tab on the way to it, an app's shortcut on Tab) and F7 moves the focus.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -179,19 +179,43 @@ struct FocusKeyF7Tests {
         #expect(!namesF7(Button("One") {}))
     }
 
-    @Test("The bar doesn't name F7 for an app's shortcut on Tab, which Tab passes by to move the focus")
-    func barIgnoresAShortcutOnTab() {
+    @Test("An app's shortcut on Tab runs instead of moving the focus, and the bar names F7, which still does")
+    func shortcutOnTabWins() {
         let heard = Heard()
-        let view = HStack {
-            Button("One") { heard.log.append("one") }
-            Button("Two") { heard.log.append("two") }
-            Button("Shortcut") { heard.log.append("shortcut") }.keyboardShortcut(.tab, modifiers: [])
+        // A view for each: a shortcut's carrier is claimed by the first render
+        // of it, so one value shown twice registers its key only once.
+        func view() -> some View {
+            HStack {
+                Button("One") { heard.log.append("one") }
+                Button("Two") { heard.log.append("two") }
+                Button("Shortcut") { heard.log.append("shortcut") }.keyboardShortcut(.tab, modifiers: [])
+            }
         }
-        #expect(!namesF7(view))
-        let app = TestApp(width: 40, height: 6) { view }
+        #expect(namesF7(view()))
+        let app = TestApp(width: 40, height: 6) { view() }
         app.press(.tab)
+        #expect(heard.log == ["shortcut"], "the shortcut ran")
         app.press(.enter)
-        #expect(heard.log == ["two"], "Tab moved the focus, and the shortcut didn't run")
+        #expect(heard.log == ["shortcut", "one"], "and the focus stayed on the first button")
+        app.press(.f7)
+        app.press(.enter)
+        #expect(heard.log == ["shortcut", "one", "two"], "F7 moved it on")
+    }
+
+    @Test("An app's shortcut on Shift-Tab runs instead of moving the focus back")
+    func shortcutOnBackTabWins() {
+        let heard = Heard()
+        let app = TestApp(width: 40, height: 6) {
+            HStack {
+                Button("One") { heard.log.append("one") }
+                Button("Two") { heard.log.append("two") }
+                Button("Back") { heard.log.append("back") }.keyboardShortcut(.tab, modifiers: .shift)
+            }
+        }
+        app.press(.tab)
+        app.press(.tab, modifiers: .shift)
+        app.press(.enter)
+        #expect(heard.log == ["back", "two"])
     }
 
     @Test("The bar doesn't name F7 where F7 itself is taken first")

@@ -12,10 +12,10 @@ These keys move the focus, once the focused control has let them go:
 
 | Key | Action |
 |-----|--------|
-| ⇥ | Move focus to the next element |
+| ⇥ | Move focus to the next element, unless the app has a shortcut on the key, as for each key below |
 | ⇧⇥ | Move focus to the previous element |
 | ⌃⇥, ⌃⇧⇥ | The same, even out of a text editor that indents |
-| F7, ⇧F7 | The same, from anywhere, including a view that keeps Tab for itself, unless the app has a shortcut on the key |
+| F7, ⇧F7 | The same, from anywhere, including a view that keeps Tab for itself |
 | Arrow Down / Right | Move focus to the next element |
 | Arrow Up / Left | Move focus to the previous element |
 
@@ -630,7 +630,7 @@ The focus system handles a key in Layer 3 of the key event pipeline (<doc:Keyboa
 2. Layer 0: text input, when `focusManager.hasTextInputFocus` — mutually exclusive with Layer 3
 3. Layer 1 (status bar) gets first chance at everything else. A presented alert or modal publishes its own `⎋ dismiss` item here, which is what stops a page's `⎋ back` from firing underneath it
 4. Layer 2: `KeyEventDispatcher` dispatches `.onKeyEvent` handlers (deepest view first); then an open pop-up menu's type select is asked (Layer 2.5), the menu holding the keyboard without the focus
-5. Layer 3: `FocusManager` delegates to the focused view's `handleKeyEvent(_:)`, then handles ⇥/⇧⇥ (and ⌃⇥/⌃⇧⇥, F7/⇧F7) and arrow key fallback, never for another chord such as ⌥↓; an arrow an app `.keyboardShortcut` is on, bare or with any modifier, or an F7 or ⇧F7 one is on, goes on to Layer 3.5 instead
+5. Layer 3: `FocusManager` delegates to the focused view's `handleKeyEvent(_:)`, then handles ⇥/⇧⇥ (and ⌃⇥/⌃⇧⇥, F7/⇧F7) and arrow key fallback, never for another chord such as ⌥↓; an arrow, Tab, ⇧⇥, ⌃⇥, F7 or ⇧F7 an app `.keyboardShortcut` is on, bare or with any modifier, goes on to Layer 3.5 instead
 6. Layer 3.5: the app's `.keyboardShortcut`s, `.defaultAction` (Return) and `.cancelAction` (Escape) among them — so a default button fires only once the focused control has let the key through
 7. Layer 4 (default bindings) handles quit, theme cycling, etc.
 
