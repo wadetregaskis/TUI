@@ -72,6 +72,10 @@ PROFILE_PRODUCT=Stress TUI_STRESS_SCENARIO=fanout Tools/Profiling/record.sh stil
 # A page that draws its own frames, with the autopilot off so it is profiled alone:
 PROFILE_PRODUCT=Stress TUI_STRESS_AUTOPILOT=0 TUI_STRESS_SCENARIO=app-shapes \
     TUI_STRESS_VARIANT=game-loop Tools/Profiling/record.sh still 12 24 80
+# An app on TUI in its own package, built there in release: walked to a screen
+# by the keys PROFILE_KEYS names, a step apart, and then left alone:
+PROFILE_BINARY=../tuiarcade/.build/release/tuiarcade PROFILE_KEYS="right enter" \
+    Tools/Profiling/record.sh keys 12 52 160
 ```
 
 Traces land in `profiling-traces/` (git-ignored). `xctrace` also leaves its raw recording, an `instruments*.ktrace` of often hundreds of MB, in
@@ -423,6 +427,10 @@ Builds `Example` in release with `-g`, drives the chosen scenario
 under the Time Profiler, then analyzes the trace.
 `record.sh [scenario] [seconds] [rows] [cols]`.
 `PROFILE_PRODUCT` builds and drives another product in Example's place.
+`PROFILE_BINARY` drives an executable built elsewhere, and builds nothing; its
+`keys` scenario sends the keys `PROFILE_KEYS` names (`up`, `down`, `left`,
+`right`, `enter`, `tab`, `esc`, `space`, or characters to type), 0.3 s apart,
+and then sits still as `still` does.
 
 It builds with Xcode's toolchain, not whatever `swift` is first on PATH (often
 swiftly's, which may not build main, and a build with one compiler after

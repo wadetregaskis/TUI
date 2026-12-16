@@ -195,6 +195,17 @@ def scenario_split_drag(rows, cols, sweeps=6):
     return steps
 
 
+# The keys a `keys` scenario names: these by name, anything else typed as it is.
+NAMED_KEYS = {
+    "up": UP, "down": DOWN, "right": RIGHT, "left": LEFT,
+    "enter": ENTER, "tab": TAB, "esc": ESC, "space": b" ",
+}
+
+
+def key_bytes(word):
+    return NAMED_KEYS.get(word, word.encode())
+
+
 def build_scenario(name, rows, cols):
     if name == "tour":
         return scenario_pages(list(PAGE_KEYS.values()))
@@ -231,6 +242,13 @@ def build_scenario(name, rows, cols):
         # straight into a page — `Stress` under `TUI_STRESS_SCENARIO`, a game
         # whose loop draws every frame (`app-shapes/game-loop`).
         return [(0.30, b"")] + [(0.10, b"")] * 120
+    if name == "keys":
+        # The keys PROFILE_KEYS names, a step apart, and then `still`: what an
+        # app outside this package costs once it has been walked to a screen
+        # (record.sh's PROFILE_BINARY). Each word is a key's name or a
+        # character to type: `right enter` opens a launcher's second tile.
+        steps = [(0.30, key_bytes(word)) for word in os.environ.get("PROFILE_KEYS", "").split()]
+        return [(0.30, b"")] + steps + [(0.10, b"")] * 120
     if name == "idle":
         # Sit on the emoji page (a heavy page) and let the pulse/cursor
         # timers re-render. Measures steady-state per-frame cost.
@@ -400,7 +418,7 @@ def main():
     ap.add_argument("binary")
     ap.add_argument("--scenario", default="tour",
                     choices=["tour", "list", "table", "emoji", "scroll", "mouse", "splitdrag", "tabviews", "images",
-                             "idle", "menu", "progress", "spinners", "still"])
+                             "idle", "menu", "progress", "spinners", "still", "keys"])
     ap.add_argument("--loops", type=int, default=1)
     ap.add_argument("--rows", type=int, default=50)
     ap.add_argument("--cols", type=int, default=160)

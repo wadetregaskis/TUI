@@ -26,6 +26,14 @@
 #   PROFILE_PRODUCT=Stress TUI_STRESS_AUTOPILOT=0 TUI_STRESS_SCENARIO=app-shapes \
 #       TUI_STRESS_VARIANT=game-loop Tools/Profiling/record.sh still 12 24 80
 #
+# PROFILE_BINARY names an executable built elsewhere, an app on TUI in its own
+# package, to drive in Example's place: nothing is built, and the binary is
+# profiled as it is (build it in release; SwiftPM keeps its symbols). Walk it to
+# the screen to measure with the `keys` scenario, whose keys PROFILE_KEYS names
+# (key names, or characters to type), a step apart, before it sits still:
+#   PROFILE_BINARY=../tuiarcade/.build/release/tuiarcade PROFILE_KEYS="right enter" \
+#       Tools/Profiling/record.sh keys 12 52 160
+#
 # PROFILE_SWIFT names the `swift` to build with; by default it is Xcode's
 # (see below), not PATH's. DEVELOPER_DIR, if set, names the Xcode.
 #
@@ -123,10 +131,15 @@ for name in TMPDIR USER LOGNAME DEVELOPER_DIR TOOLCHAINS SDKROOT TUI_BENCHMARKS 
     if [ -n "${!name:-}" ]; then BUILD_ENV+=("$name=${!name}"); fi
 done
 
-echo "==> Building $PRODUCT (release, with debug symbols) with ${SWIFT}…"
-"${BUILD_ENV[@]}" "$SWIFT_PATH" build -c release --product "$PRODUCT" -Xswiftc -g
-BIN="$("${BUILD_ENV[@]}" "$SWIFT_PATH" build -c release --product "$PRODUCT" --show-bin-path)/$PRODUCT"
-[ -x "$BIN" ] || { echo "build did not produce $BIN" >&2; exit 1; }
+if [ -n "${PROFILE_BINARY:-}" ]; then
+    BIN="$PROFILE_BINARY"
+    [ -x "$BIN" ] || { echo "PROFILE_BINARY is not an executable: $BIN" >&2; exit 1; }
+else
+    echo "==> Building $PRODUCT (release, with debug symbols) with ${SWIFT}…"
+    "${BUILD_ENV[@]}" "$SWIFT_PATH" build -c release --product "$PRODUCT" -Xswiftc -g
+    BIN="$("${BUILD_ENV[@]}" "$SWIFT_PATH" build -c release --product "$PRODUCT" --show-bin-path)/$PRODUCT"
+    [ -x "$BIN" ] || { echo "build did not produce $BIN" >&2; exit 1; }
+fi
 
 OUTDIR="$REPO_ROOT/profiling-traces"
 mkdir -p "$OUTDIR"
