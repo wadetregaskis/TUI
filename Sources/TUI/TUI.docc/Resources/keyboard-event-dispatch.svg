@@ -166,10 +166,10 @@
 <!-- l2 -->
 <g id="node11" class="node">
 <title>l2</title>
-<path fill="#1f9b76" stroke="black" stroke-width="0" d="M380.91,-483.07C380.91,-483.07 202.62,-483.07 202.62,-483.07 196.62,-483.07 190.62,-477.07 190.62,-471.07 190.62,-471.07 190.62,-446.74 190.62,-446.74 190.62,-440.74 196.62,-434.74 202.62,-434.74 202.62,-434.74 380.91,-434.74 380.91,-434.74 386.91,-434.74 392.91,-440.74 392.91,-446.74 392.91,-446.74 392.91,-471.07 392.91,-471.07 392.91,-477.07 386.91,-483.07 380.91,-483.07"/>
+<path fill="#1f9b76" stroke="black" stroke-width="0" d="M410.91,-483.07C410.91,-483.07 172.62,-483.07 172.62,-483.07 166.62,-483.07 160.62,-477.07 160.62,-471.07 160.62,-471.07 160.62,-446.74 160.62,-446.74 160.62,-440.74 166.62,-434.74 172.62,-434.74 172.62,-434.74 410.91,-434.74 410.91,-434.74 416.91,-434.74 422.91,-440.74 422.91,-446.74 422.91,-446.74 422.91,-471.07 422.91,-471.07 422.91,-477.07 416.91,-483.07 410.91,-483.07"/>
 <text xml:space="preserve" text-anchor="middle" x="291.77" y="-467.58" font-family="Helvetica,sans-Serif" font-size="11.00" fill="white">Layer 2 · View handlers</text>
 <text xml:space="preserve" text-anchor="middle" x="291.77" y="-455.58" font-family="Helvetica,sans-Serif" font-size="11.00" fill="white">.onKeyEvent · deepest view first</text>
-<text xml:space="preserve" text-anchor="middle" x="291.77" y="-443.58" font-family="Helvetica,sans-Serif" font-size="11.00" fill="white">.refreshable ⌃R · focused control first</text>
+<text xml:space="preserve" text-anchor="middle" x="291.77" y="-443.58" font-family="Helvetica,sans-Serif" font-size="11.00" fill="white">⌃R refresh, F10, F6: an app’s shortcut first</text>
 </g>
 <!-- l1&#45;&gt;l2 -->
 <g id="edge13" class="edge">

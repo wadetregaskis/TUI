@@ -64,6 +64,10 @@ enum NotificationKeyboard {
     /// Registers, for this walk, the keys that reach `toasts` — the toasts
     /// drawn, newest first — and what the status bar says of
     /// them. Nothing where there are none, or nothing to register with.
+    ///
+    /// F6 is not the toasts' where the app has a keyboard shortcut of its
+    /// own on it, where the focus is: the key goes on to that, and the bar
+    /// doesn't name F6 (`StatusBarState`).
     static func register(toasts: [NotificationID], service: NotificationService, context: RenderContext) {
         let environment = context.environment
         guard !toasts.isEmpty, let focusManager = environment.focusManager,
@@ -89,9 +93,12 @@ enum NotificationKeyboard {
         } else {
             environment.statusBar?.notificationFocusLabel = focusLabel
         }
-        keys.insertHandler(at: 0, sectionID: nil, hearsThroughGrab: true) { [weak focusManager] event in
+        let shortcuts = environment.keyboardShortcutRegistry
+        keys.insertHandler(at: 0, sectionID: nil, hearsThroughGrab: true) { [weak focusManager, weak shortcuts] event in
             guard let focusManager, event.key == .f6, !event.ctrl, !event.alt, !event.shift, event.phase != .release,
-                !focusManager.activeSectionIsMenu
+                !focusManager.activeSectionIsMenu,
+                // Q1215-TABKEY (owner, 2026-12-15): app shortcuts win.
+                shortcuts?.hasAppShortcut(for: event, whereFocusIs: focusManager) != true
             else { return false }
             cycle(toasts, focusManager: focusManager)
             return true

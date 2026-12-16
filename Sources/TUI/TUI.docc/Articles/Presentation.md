@@ -609,8 +609,9 @@ The keyboard always reaches them. **F6** moves the focus to the newest toast,
 to its first button if it has any, F6 again to the next older one, and past
 the oldest back where it was; Tab reaches them too, after the page. Return
 chooses the focused button and Escape dismisses the focused toast. The status
-bar names F6 while a toast is up. One posted with `duration: nil` and no
-actions gets a Close button.
+bar names F6 while a toast is up. A keyboard shortcut of your app's on F6
+comes first: F6 runs it, the bar doesn't name F6, and Tab still reaches the
+toasts. One posted with `duration: nil` and no actions gets a Close button.
 
 A toast waits while you read it. While the pointer rests on it, or the focus is
 on it, its time stands still, and once both have left it, it carries on where it

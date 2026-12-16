@@ -455,7 +455,7 @@ The focused control is offered every key first. Whatever it doesn't use, these m
 | Up / Left | Move to previous element in section (fallback) |
 | Down / Right | Move to next element in section (fallback) |
 | Page Up / Page Down, Home / End | Scroll the scroll view around the focus a page, or to its top or bottom (fallback) |
-| F6 | Move to the newest toast, then to older ones, then back (see <doc:Presentation#Notifications>) |
+| F6 | Move to the newest toast, then to older ones, then back, unless your shortcut is on F6 (see <doc:Presentation#Notifications>) |
 
 Some terminals never send ⌃⇥, so F7 is the way on that always works. While the focused view keeps Tab for itself, an
 editor that indents, a view with an `onKeyPress` for Tab or an app's own shortcut on Tab, the status bar shows `F7 next`. A view that takes every
@@ -552,6 +552,10 @@ TUI's other controls give up every chord they bind in the same way. Under `.cont
 Their plain keys stay theirs: the arrows, with Shift or without, Return, Space and typing a row's name go to the
 focused list whatever your shortcuts are, and so does a row shortcut you have moved to a plain key with
 ``View/rowShortcuts(_:)``.
+
+TUI's own uses of a few more keys give way to your shortcut on them in the same way: F10, which lights the menu bar,
+and F6, which moves to the toasts. The keys of something that holds the keyboard never do: an open menu's or
+drop-down's, and those of a drag carried from the keyboard.
 
 Only your shortcuts take a chord this way, and only one that is registered: an
 enabled button on screen, not on a page behind a modal. A framework default,
@@ -813,7 +817,10 @@ A scene that declares commands (`.commands { … }`, TUICommands) has a menu
 bar on the window's top row, and each command's `.keyboardShortcut` works
 whether its menu is open or not. A shortcut your page registers on the same
 keys comes first, as a window's key equivalent comes before the menu bar's, and
-so does a handler of your page's that takes F10 (`onKeyEvent`, `onKeyPress`).
+so does a handler of your page's that takes F10 (`onKeyEvent`, `onKeyPress`), or
+a `.keyboardShortcut` of yours on F10 itself (`KeyEquivalent("\u{F70D}")`). Then
+F10 runs yours, F1's list doesn't name F10 for the menu bar, and a click or ⌥ with
+a title's letter opens a menu.
 
 | Key | With every menu closed | With a menu open |
 |-----|------------------------|------------------|
@@ -1026,7 +1033,7 @@ Before any of them comes the **focus path**: SwiftUI's `onKeyPress` handlers on 
 
 Four additional stages refine the layer sequence. When an open drop-down (e.g. a ``Picker`` menu) has claimed Escape for the frame, ESC is pre-routed through the focus system *before* Layer 1, so the surface closes instead of a page-level handler firing. Layer 0.5 then offers the key to a drag in flight, which is how you scroll to an off-screen destination without letting go — it has to beat every layer below, all of which would otherwise spend the key on the focused control. Layer 2.5 offers a typed character to an open pop-up menu's type select, which moves the highlight to the row whose title it starts. And between Layer 3 and Layer 4, a shortcut stage (Layer 3.5) fires your `.keyboardShortcut`s — the default button on Return and the cancel button on Escape, à la SwiftUI's `.keyboardShortcut(.defaultAction)` / `.keyboardShortcut(.cancelAction)`, and any other key equivalent on its key — when the focused control let the key fall through. An arrow the focused control let go reaches a shortcut on it before the focus system moves the focus with it: `Button("Next") { … }.keyboardShortcut(.rightArrow)` fires on its key, bare or with any modifier, Shift included. So does a shortcut on F7 or ⇧F7, which move the focus only where the app binds neither, and one on Page Up, Page Down, Home or End, which scroll the page only where the app doesn't bind them. And a chord one of TUI's focused controls binds, a list's ⌃A or a table's ⌃S, goes to your shortcut on it rather than to the control (<doc:KeyboardShortcuts#Your-Shortcuts-and-the-Editing-Chords>).
 
-@Image(source: "keyboard-event-dispatch.svg", alt: "Flowchart of the keyboard dispatch: a hasTextInputFocus check gates Layer 0 (Text Input via focusManager.dispatchKeyEvent for TextField/SecureField/TextEditor), except that an editing chord the focused control gives up to an app shortcut registered on it skips Layer 0 and continues down the chain. Without text focus, an ESC-claimed-by-an-open-surface check pre-routes Escape through the focus system so an open drop-down closes before any page-level handler; otherwise Escape goes to the exit command (.onExitCommand) of a view holding the focus. Layer 0.5 Drag Navigators (while a drag is in flight, arrows and paging scroll whatever the pointer is over). Layer 1 Status Bar Items (statusBar.handleKeyEvent). Layer 2 View Handlers (keyEventDispatcher.dispatch, deepest view first; .refreshable offers ⌃R to the focused control before it refreshes). Layer 2.5, not drawn: an open menu's type select. A second hasTextInputFocus check skips Layer 3 if text input was focused. Layer 3 Focus System (focusManager.dispatchKeyEvent: focused element delegation, Tab/Shift+Tab, arrow key and paging fallback; an app's shortcut on the key goes first, a chord the focused control binds included). Layer 3.5 Semantic Shortcuts (Return fires the default button, Escape the cancel button, and a key-equivalent .keyboardShortcut fires on its key). Layer 4 Default Bindings (⌃Q quit always, undo and redo, the ⌃Z suspend, F1's list of shortcuts and the tooltip help key; t theme and a appearance gated while a modal grabs input). Unmatched events ring the terminal's bell.")
+@Image(source: "keyboard-event-dispatch.svg", alt: "Flowchart of the keyboard dispatch: a hasTextInputFocus check gates Layer 0 (Text Input via focusManager.dispatchKeyEvent for TextField/SecureField/TextEditor), except that an editing chord the focused control gives up to an app shortcut registered on it skips Layer 0 and continues down the chain. Without text focus, an ESC-claimed-by-an-open-surface check pre-routes Escape through the focus system so an open drop-down closes before any page-level handler; otherwise Escape goes to the exit command (.onExitCommand) of a view holding the focus. Layer 0.5 Drag Navigators (while a drag is in flight, arrows and paging scroll whatever the pointer is over). Layer 1 Status Bar Items (statusBar.handleKeyEvent). Layer 2 View Handlers (keyEventDispatcher.dispatch, deepest view first; .refreshable offers ⌃R to the focused control before it refreshes; the refresh, F10 for the menu bar and F6 for the toasts let a key go to an app shortcut on it). Layer 2.5, not drawn: an open menu's type select. A second hasTextInputFocus check skips Layer 3 if text input was focused. Layer 3 Focus System (focusManager.dispatchKeyEvent: focused element delegation, Tab/Shift+Tab, arrow key and paging fallback; an app's shortcut on the key goes first, a chord the focused control binds included). Layer 3.5 Semantic Shortcuts (Return fires the default button, Escape the cancel button, and a key-equivalent .keyboardShortcut fires on its key). Layer 4 Default Bindings (⌃Q quit always, undo and redo, the ⌃Z suspend, F1's list of shortcuts and the tooltip help key; t theme and a appearance gated while a modal grabs input). Unmatched events ring the terminal's bell.")
 
 `⌃C` is an ordinary key here. A terminal normally turns it into SIGINT, but TUI's raw mode switches that off, so it reaches these layers as `c` held with Control like any other chord, and anything of yours can bind it: a ⌘C shortcut under the default ``EnvironmentValues/commandKey``, or ``QuitShortcut/ctrlC``. Where nothing does, it goes nowhere. `⌃Z` arrives the same way, and Layer 4 suspends the app on it only when nothing earlier claimed it (see <doc:KeyboardShortcuts#Default-Bindings>).
 

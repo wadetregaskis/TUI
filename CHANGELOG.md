@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An app's keyboard shortcut on F10 or F6 runs.** F10 lit the menu bar and F6 moved the focus into the toasts even
+where the app had a `.keyboardShortcut` on the key (a function key is a key equivalent too: `KeyEquivalent("\u{F70D}")`
+is F10). Now the app's shortcut comes first, the list of shortcuts names no F10 for the menu bar, and the status bar
+doesn't name F6. A click or ⌥ with a title's letter still opens a menu, and Tab still reaches the toasts.
+
 **An app's keyboard shortcut on Page Up, Page Down, Home or End runs** where the focused control doesn't use the key,
 rather than the page scrolling, as a shortcut on an arrow already did.
 

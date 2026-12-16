@@ -468,8 +468,9 @@ public final class StatusBarState {
         if showUndoItems, let manager = _undoManager { items += undoItems(manager) }
         // F6, to a toast's buttons, while one is drawn and the focus is
         // elsewhere: named, not bound — the toasts' own key handler takes it,
-        // and a click on the item presses the key.
-        if let label = notificationFocusLabel {
+        // and a click on the item presses the key. Not while an app's
+        // shortcut has F6, which the toasts then leave to it.
+        if let label = notificationFocusLabel, focusManager.map({ !appShortcutTakes(Self.f6, $0) }) ?? true {
             items.append(StatusBarItem(shortcut: Shortcut.f6, label: label, order: .notifications))
         }
         // F7, while the focused view keeps Tab for itself, as the way on to
@@ -536,6 +537,9 @@ public final class StatusBarState {
 
     /// F7, which ``tabIsClaimed`` asks whether anything takes first.
     private static let f7 = KeyEvent(key: .f7)
+
+    /// F6, which the toasts' item names unless an app's shortcut has it.
+    private static let f6 = KeyEvent(key: .f6)
 
     // The undo and redo items named their keys as shortcuts until the
     // 2026-10-05 review.

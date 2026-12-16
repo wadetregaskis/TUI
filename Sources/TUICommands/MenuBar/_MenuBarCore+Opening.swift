@@ -123,12 +123,15 @@ extension _MenuBarCore {
     /// highlighted, since the keyboard opened it. The app's menu has no letter
     /// (``TitleRow/mnemonics``): F10 and the arrows reach it.
     ///
-    /// F10 is a key handler: a function key is no keyboard shortcut. It is
-    /// filed FIRST in the frame's handlers (`insertHandler(at:)`), which the
-    /// dispatcher asks last: the bar is drawn after the page, and a handler
-    /// added then would have been asked before the page's own, taking F10
-    /// from an app that handles it — where a page's key comes before a
-    /// command's. Alt and a letter are framework defaults
+    /// F10 is a key handler, filed FIRST in the frame's handlers
+    /// (`insertHandler(at:)`), which the dispatcher asks last: the bar is
+    /// drawn after the page, and a handler added then would have been asked
+    /// before the page's own, taking F10 from an app that handles it — where
+    /// a page's key comes before a command's. And it lets F10 go where the
+    /// app has a keyboard shortcut of its own on it, where the focus is: a
+    /// function key is a key equivalent too (`KeyEquivalent("\u{F70D}")`),
+    /// and the app's shortcut comes first. The list of shortcuts then names
+    /// no F10 for the bar. Alt and a letter are framework defaults
     /// (``KeyboardShortcutRegistry/registerDefault(_:holdsFocus:action:)``),
     /// so any shortcut of the app's on the same chord wins over the menu, and
     /// a focused text field keeps the chords it edits with (Alt-B, Alt-F),
@@ -137,18 +140,31 @@ extension _MenuBarCore {
     /// click work everywhere.
     func attachOpeningKeys(_ titles: TitleRow, state: MenuBarState, context: RenderContext) {
         guard !titles.columns.isEmpty else { return }
-        context.environment.keyEventDispatcher?.insertHandler(at: 0) { [weak state] event in
+        let registry = context.environment.keyboardShortcutRegistry
+        let focusManager = context.environment.focusManager
+        let keys = context.environment.keyEventDispatcher
+        keys?.insertHandler(at: 0) { [weak state, weak registry, weak focusManager] event in
             guard Self.isMenuBarKey(event), let state else { return false }
+            // Q1215-TABKEY (owner, 2026-12-15): app shortcuts win.
+            if let focusManager, registry?.hasAppShortcut(for: event, whereFocusIs: focusManager) == true {
+                return false
+            }
             state.enterBarMode()
             return true
         }
-        guard let registry = context.environment.keyboardShortcutRegistry else { return }
-        // F10 is no shortcut, but it is in force, and the list of them says so.
-        let service = LocalizationService.shared
-        registry.noteHint(
-            KeyboardShortcut(KeyEquivalent(Self.functionKeyF10), modifiers: []),
-            title: { service.string(for: LocalizationKey.Menu.shortcutsMenuBar) },
-            menu: service.string(for: LocalizationKey.Menu.shortcutsGeneral))
+        guard let registry else { return }
+        // F10 is bound by no shortcut, but it is in force, and the list of
+        // them says so, unless the app's own shortcut has it.
+        let f10 = KeyEvent(key: .f10)
+        let appBindsF10 =
+            focusManager.map { registry.hasAppShortcut(for: f10, whereFocusIs: $0) } ?? registry.hasAppShortcut(for: f10)
+        if !appBindsF10 {
+            let service = LocalizationService.shared
+            registry.noteHint(
+                KeyboardShortcut(KeyEquivalent(Self.functionKeyF10), modifiers: []),
+                title: { service.string(for: LocalizationKey.Menu.shortcutsMenuBar) },
+                menu: service.string(for: LocalizationKey.Menu.shortcutsGeneral))
+        }
         for (index, mnemonic) in titles.mnemonics.enumerated() {
             guard let mnemonic else { continue }
             registry.registerDefault(KeyboardShortcut(KeyEquivalent(mnemonic), modifiers: .option)) { [weak state] in
