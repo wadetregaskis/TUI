@@ -161,6 +161,20 @@ private protocol BorderRingQuerying {
     }
 }
 
+// MARK: - A Memoised Row
+
+@MainActor extension _MemoizedRow: AlignmentGuideQuerying {
+    /// Its row's guide, unmoved: the memo draws its row where it is itself,
+    /// at its own identity. Builds the row, which a memo that serves its
+    /// buffer does not: asked only by a container that places by a guide the
+    /// row's type may hold.
+    package func explicitGuide(
+        _ query: AlignmentGuideQuery, in dimensions: ViewDimensions, context: RenderContext
+    ) -> Double? {
+        TUIFoundation.explicitGuide(of: memoizedContent, query, in: dimensions, context: context)
+    }
+}
+
 // MARK: - Position
 
 @MainActor extension PositionView {

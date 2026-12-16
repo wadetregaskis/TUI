@@ -304,13 +304,13 @@ nonisolated public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Co
     /// transparent (the wrapper is Renderable, adds no identity).
     func makeChild(for element: Data.Element, context: RenderContext) -> ChildView {
         let key = identityKey(elementID(of: element))
-        // A row carrying an explicit `.alignmentGuide` is handed over bare. The
-        // memo wrapper is `Renderable` and opaque, so a container reading its
-        // children's guides finds none on a wrapped row and falls back to the
-        // `AlignmentID`'s default — silently un-aligning exactly the rows the
-        // caller went out of their way to place. The static witness costs
-        // nothing (it is `false` for every row in almost every tree) and the
-        // memo is forfeited only for the rows that cannot survive it.
+        // A row carrying an alignment guide is memoised like any other: the
+        // memo reports its row's guides, building the row only when a container
+        // asks for one (`_MemoizedRow`'s `AlignmentGuideQuerying`). It was
+        // handed over bare, which forfeited the memo for every row whose type
+        // may hold a guide, whether or not anything asked for one: a menu's
+        // rows, each a `Button`, which reports its text baselines, were all
+        // drawn again at every Down (`MenuPopupRowWorkTests`).
         // `element as? any Equatable` is a dynamic cast per row per frame, and
         // on `fanout` (2000 rows) it is the second-largest source of
         // `swift_dynamicCast` in the profile at 2.5% — behind the render path's
@@ -330,17 +330,15 @@ nonisolated public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Co
         //
         // So it stays, and the memo it buys is worth far more than it costs:
         // building the row eagerly instead cost `fanout` 21% of its frame.
-        // A row carrying z-index or spacer metadata is exempted for the same
-        // reason as an alignment guide: the memo wrapper is `Renderable` and
-        // opaque, reporting the DEFAULT witness (z-index 0, not-a-spacer), so
-        // a `.zIndex()` row lost its ordering in a `ZStack` and a `Spacer()`
-        // row lost its flexibility. Each witness is `false` for almost every
-        // row in almost every tree, so the memo is forfeited only for the few
-        // rows that cannot survive it — as with the guide.
-        let memoisable =
-            !Content._providesAlignmentGuide
-            && !Content._providesZIndex
-            && !Content._isSpacer
+        // A row carrying z-index or spacer metadata is handed over bare: the
+        // memo wrapper is `Renderable` and opaque, reporting the DEFAULT
+        // witness (z-index 0, not-a-spacer), so a `.zIndex()` row lost its
+        // ordering in a `ZStack` and a `Spacer()` row lost its flexibility.
+        // Each witness is `false` for almost every row in almost every tree,
+        // so the memo is forfeited only for the few rows that cannot survive it.
+        // A row's spacing preference, like its guides, the memo reports by
+        // asking its row (`_MemoizedRow`'s `SpacingPreferenceProviding`).
+        let memoisable = !Content._providesZIndex && !Content._isSpacer
         if memoisable, let equatableElement = element as? any Equatable {
             return memoizedChild(keyedBy: equatableElement, element: element, key: key)
         }

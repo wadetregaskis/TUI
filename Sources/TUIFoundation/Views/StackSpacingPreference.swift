@@ -180,6 +180,17 @@ private func edgesFormed(by children: [ChildView], along axis: Axis, context: Re
 
 // MARK: - The shapes a body takes
 
+/// A memoised `ForEach` row states what its row states: the row, built to be
+/// asked, which a memo that serves its buffer does not do. Asked only by a
+/// stack that resolves its gaps by pair, of a row whose type may state one
+/// along its axis (`mayStateSpacing(_:along:)`).
+@MainActor extension _MemoizedRow: SpacingPreferenceProviding {
+    func preferredSpacing(context: RenderContext) -> ViewSpacing {
+        func open<Row: View>(_ row: Row) -> ViewSpacing { contentSpacing(of: row, context: context) }
+        return open(memoizedContent)
+    }
+}
+
 /// An `if`/`else` states what its live branch states.
 @MainActor extension ConditionalView: SpacingPreferenceProviding {
     func preferredSpacing(context: RenderContext) -> ViewSpacing {

@@ -265,9 +265,10 @@ nonisolated package struct _MemoizedRow<Element: Equatable, Source, Content: Vie
 /// reads a child's view VALUE — `List` asking whether a row is a `Section`, so
 /// it can splice that section's own rows in — finds the wrapper, not the row.
 /// This is the way through. It is the same class of problem the `memoisable`
-/// gate in `ForEach.makeChild` already solves for alignment guides, z-index and
-/// spacers; those are answered by a static witness on the row type, while this
-/// question belongs to a framework layer above `TUIView` and cannot be.
+/// gate in `ForEach.makeChild` already solves for z-index and spacers, which
+/// are answered by a static witness on the row type, and that the memo answers
+/// for alignment guides by asking its row; this question belongs to a
+/// framework layer above `TUIView` and cannot be.
 ///
 /// The two members are deliberately separate. ``memoizedContentType`` answers
 /// *what the row is* without building it, so an ordinary row keeps the memo's
@@ -286,6 +287,17 @@ package protocol _ValueMemoWrapping {
 @MainActor extension _MemoizedRow: _ValueMemoWrapping {
     package var memoizedContentType: any View.Type { Content.self }
     package var memoizedContent: any View { content }
+}
+
+@MainActor extension _MemoizedRow {
+    /// Its row's answer: the memo lays its row out where it is itself, so a
+    /// guide in the row is the memo's to report. TUIFoundation answers the
+    /// query, building the row to ask it (`WrapperGuidePropagation.swift`).
+    package static var _providesAlignmentGuide: Bool { Content._providesAlignmentGuide }
+
+    /// Its row's answer, for the same reason: the spacing a row states is the
+    /// memo's to state (`StackSpacingPreference.swift` answers it).
+    package static var _statesSpacingPreference: Bool { Content._statesSpacingPreference }
 }
 
 // MARK: - Prefix extension

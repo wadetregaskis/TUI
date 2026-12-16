@@ -94,6 +94,11 @@ protocol SpacingReaching {
     static func mayStateSpacing(along axis: Axis) -> Bool
 }
 
+@MainActor extension _MemoizedRow: SpacingReaching {
+    /// A memoised `ForEach` row's reach is its row's.
+    static func mayStateSpacing(along axis: Axis) -> Bool { TUIFoundation.mayStateSpacing(Content.self, along: axis) }
+}
+
 // MARK: - The stacks
 
 // An eager stack states the edges its views form

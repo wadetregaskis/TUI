@@ -66,7 +66,8 @@ nonisolated struct _AlignmentGuideView<Content: View>: View {
 
 /// The view that answers for `view`'s explicit guides: `view` itself, or —
 /// through a `Subview` placed in a container — the member it stands for
-/// (`LayoutTraitsForwarding`).
+/// (`LayoutTraitsForwarding`), or a memoised `ForEach` row's row
+/// (`_ValueMemoWrapping`), built to be asked.
 ///
 /// Asked by a `Layout`'s ``LayoutSubview/dimensions(in:)`` of the view it
 /// places, and by a guide wrapper of the view it wraps — so a guide written
@@ -76,6 +77,10 @@ nonisolated struct _AlignmentGuideView<Content: View>: View {
 @MainActor
 func alignmentGuideProvider(of view: any View) -> AlignmentGuideProviding? {
     if let provider = view as? AlignmentGuideProviding { return provider }
+    if let memo = view as? _ValueMemoWrapping {
+        guard memo.memoizedContentType._providesAlignmentGuide else { return nil }
+        return alignmentGuideProvider(of: memo.memoizedContent)
+    }
     guard let proxy = view as? LayoutTraitsForwarding else { return nil }
     return alignmentGuideProvider(of: proxy.forwardedChild.wrappedView)
 }

@@ -152,6 +152,10 @@ extension Optional: EdgeGuideReaching where Wrapped: View {
     static var mayReportEdgeOrCentreGuide: Bool { TUIFoundation.mayReportEdgeOrCentreGuide(Bordered.self) }
 }
 
+@MainActor extension _MemoizedRow: EdgeGuideReaching {
+    static var mayReportEdgeOrCentreGuide: Bool { TUIFoundation.mayReportEdgeOrCentreGuide(Content.self) }
+}
+
 @MainActor extension OverlayModifier: EdgeGuideReaching {
     static var mayReportEdgeOrCentreGuide: Bool { TUIFoundation.mayReportEdgeOrCentreGuide(Base.self) }
 }
