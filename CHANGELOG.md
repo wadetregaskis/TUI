@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An app's keyboard shortcut on Page Up, Page Down, Home or End runs** where the focused control doesn't use the key,
+rather than the page scrolling, as a shortcut on an arrow already did.
+
 **An app's keyboard shortcut takes a chord from the focused list, table or tab strip.** Under the default
 `.commandKey(.control)` a list's ⌃A select all, a table's ⌃S sort and a row's ⌃R pick-up are also the app's ⌘A, ⌘S and
 ⌘R, and the app's Save never ran while a list had the focus. Now the app's shortcut comes first, as a text field's

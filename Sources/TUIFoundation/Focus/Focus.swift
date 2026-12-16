@@ -1140,7 +1140,9 @@ extension FocusManager {
     /// arrow focus fallback for a shortcut to lose the key to, so a
     /// `.keyboardShortcut(.rightArrow)` must not lose it here either. Tab,
     /// ⇧⇥, ⌃⇥, F7 and ⇧F7 the same: they move the focus unless the app binds
-    /// them itself, and then the app's shortcut runs.
+    /// them itself, and then the app's shortcut runs. And Page Up, Page Down,
+    /// Home and End, which scroll the page around the focus unless the app
+    /// binds them.
     ///
     /// A key held with a command modifier (`KeyEvent.holdsCommandModifier`)
     /// reaches the focused control only where the control takes that chord
@@ -1157,8 +1159,8 @@ extension FocusManager {
     ///     answers whether it took it.
     ///   - appShortcutClaims: Whether an app's keyboard shortcut is
     ///     registered on a key the focus system would otherwise use: a chord
-    ///     the focused control takes, or an arrow, Tab or F7 the focus would
-    ///     move with.
+    ///     the focused control takes, an arrow, Tab or F7 the focus would
+    ///     move with, or a paging key the page would scroll with.
     /// - Returns: True if the event was handled.
     @discardableResult
     @MainActor
@@ -1220,9 +1222,12 @@ extension FocusManager {
         // the enclosing scroll container — so the page scrolls even while a
         // non-scrollable control (e.g. a Button) inside a ScrollView holds focus,
         // and even when nothing is focused at all. (Plain Up/Down remain focus
-        // navigation, handled below.)
+        // navigation, handled below.) Not a key the app bound a shortcut to,
+        // as an arrow below is not (Q1215-TABKEY): declined here, the caller
+        // fires it.
         switch event.key {
         case .pageUp, .pageDown, .home, .end:
+            if let appShortcutClaims, appShortcutClaims(event) { return false }
             if scrollActiveSection(for: event.key) {
                 // Deliberately NOT bumping `focusedInteractionGeneration` here.
                 //
