@@ -131,6 +131,9 @@ package enum TransferKeys {
     /// Answers `chord` with `perform`, handed the stop that holds the focus,
     /// while one of `focusIDs` does: a `.draggable`'s pick-up
     /// (``DragAndDropSession/carryChord``). Replayable, as ``register(_:focusIDs:context:perform:)`` is.
+    ///
+    /// Not where the app has a keyboard shortcut of its own on the chord: the
+    /// key goes on to it.
     static func registerChord(
         _ chord: KeyboardShortcut, focusIDs: [String], context: RenderContext,
         perform: @escaping (_ focused: String) -> Bool
@@ -159,13 +162,16 @@ package enum TransferKeys {
 
         func register(sectionID: String?, context: RenderContext) {
             let focusManager = context.environment.focusManager
+            let shortcuts = context.environment.keyboardShortcutRegistry
             let (trigger, focusIDs, perform) = (trigger, focusIDs, perform)
             context.environment.keyEventDispatcher?.addHandler(
                 sectionID: sectionID, hearsCommandChords: true
-            ) { [weak focusManager] event in
+            ) { [weak focusManager, weak shortcuts] event in
                 guard KeyboardShortcut.trigger(for: event) == trigger, let focusManager,
                     let focused = focusIDs.first(where: { focusManager.isFocused(id: $0) })
                 else { return false }
+                // Q1215-TABKEY (owner, 2026-12-15): app shortcuts win.
+                if shortcuts?.hasAppShortcut(for: event, whereFocusIs: focusManager) == true { return false }
                 return perform(focused)
             }
         }

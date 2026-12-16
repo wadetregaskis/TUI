@@ -367,13 +367,22 @@ enum RefreshRegistrar {
     /// around it. This handler is asked before the focus system, so it offers
     /// the key to the focused control itself and refreshes only when that lets
     /// it go.
+    ///
+    /// An app's own keyboard shortcut on the chord comes before both: under
+    /// the default `.commandKey(.control)` ⌃R is the app's ⌘R. The handler
+    /// lets the key go then, and the shortcut fires.
     @MainActor
     static func register(action: RefreshAction, sectionID: String?, context: RenderContext) {
         let focusManager = context.environment.focusManager
+        let shortcuts = context.environment.keyboardShortcutRegistry
         context.environment.keyEventDispatcher?.addHandler(sectionID: sectionID, hearsCommandChords: true) { event in
             guard event.ctrl, case .character(let character) = event.key,
                 character.lowercased() == "r"
             else { return false }
+            // Q1215-TABKEY (owner, 2026-12-15): app shortcuts win.
+            if let shortcuts, let focusManager, shortcuts.hasAppShortcut(for: event, whereFocusIs: focusManager) {
+                return false
+            }
             if focusManager?.offerToFocusedControl(event) == true { return true }
             // The key is consumed either way. Whether it STARTS anything is
             // the action's business — it coalesces a request made while one is

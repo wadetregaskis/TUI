@@ -116,10 +116,23 @@ package protocol CommandChordScreening: Focusable {
     /// Whether the control takes `event`, a key held with a command modifier.
     /// `false` by default.
     @MainActor func takesCommandChord(_ event: KeyEvent) -> Bool
+
+    // Owner, 2026-12-15, Q1215-TABKEY: app shortcuts win over built-in ones.
+    /// Whether the control gives `event` up to an app's keyboard shortcut on
+    /// the same chord: it is not offered the key, and the shortcut fires.
+    ///
+    /// Every key held with a command modifier, by default: a list's ⌃S sorts,
+    /// but under the default `.commandKey(.control)` it is also the app's ⌘S,
+    /// and the app's Save comes first, as it does on a Mac. A bare key never
+    /// does. A text control answers as ``TextInputFocusHandler`` does, which
+    /// keeps the clipboard and undo chords it stands in for.
+    @MainActor func givesWayToKeyboardShortcut(_ event: KeyEvent) -> Bool
 }
 
 extension CommandChordScreening {
     @MainActor package func takesCommandChord(_ event: KeyEvent) -> Bool { false }
+
+    @MainActor package func givesWayToKeyboardShortcut(_ event: KeyEvent) -> Bool { event.holdsCommandModifier }
 }
 
 extension Focusable {
@@ -129,6 +142,19 @@ extension Focusable {
     @MainActor func isOffered(_ event: KeyEvent) -> Bool {
         guard event.holdsCommandModifier, let screening = self as? any CommandChordScreening else { return true }
         return screening.takesCommandChord(event)
+    }
+
+    // Owner's ruling Q1215-TABKEY (2026-12-15): app shortcuts win over
+    // built-in ones, the focused control's chords included.
+    /// Whether this control gives `event` up to an app's keyboard shortcut on
+    /// it (``CommandChordScreening/givesWayToKeyboardShortcut(_:)``), one
+    /// being registered where the focus is (`appShortcutClaims`): then it is
+    /// not offered the key. A `Focusable` of an app's own never does.
+    @MainActor func givesWay(_ event: KeyEvent, to appShortcutClaims: ((KeyEvent) -> Bool)?) -> Bool {
+        guard let appShortcutClaims, let screening = self as? any CommandChordScreening,
+            screening.givesWayToKeyboardShortcut(event)
+        else { return false }
+        return appShortcutClaims(event)
     }
 }
 

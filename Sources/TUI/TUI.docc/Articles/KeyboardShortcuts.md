@@ -470,7 +470,7 @@ With `TUI_ARROW_FOCUS=geometric`, or Arrows Follow Layout in the settings panel 
 
 A focused `.draggable` view can be carried from the keyboard: ⌃R picks it up, Tab and the arrows move to a destination, Return drops it, and Escape or ⌃R again puts it back. See <doc:DragAndDrop>.
 
-⌃R is also `.refreshable`'s key (SwiftUI's is ⌘R on a Mac, which a terminal cannot send). The focused control has it first: a reorderable list's or table's row pick-up, a `.draggable` view's carry. The refresh runs only when the focused control lets the key go, as the view nearest the focus answers first everywhere else.
+⌃R is also `.refreshable`'s key (SwiftUI's is ⌘R on a Mac, which a terminal cannot send). The focused control has it first: a reorderable list's or table's row pick-up, a `.draggable` view's carry. The refresh runs only when the focused control lets the key go, as the view nearest the focus answers first everywhere else. Your own shortcut on ⌃R comes before all of them: see <doc:KeyboardShortcuts#Your-Shortcuts-and-the-Editing-Chords>.
 
 For more details, see <doc:FocusSystem>.
 
@@ -489,7 +489,7 @@ the keyboard what dragging its border does (see <doc:Presentation>):
 ## Your Shortcuts and the Editing Chords
 
 A focused control is offered a key before your shortcuts are, so as a rule a focused control that uses a key
-keeps it. The text controls are the exception, for one family of keys.
+keeps it. The chords are the exception: a key held with Control, or with Option on a key that types nothing.
 
 Under the default ``EnvironmentValues/commandKey`` of `.control`, a SwiftUI ⌘
 shortcut arrives as a Control chord: `.keyboardShortcut("f")`, Find, is ⌃F.
@@ -534,6 +534,23 @@ fires, and so does ``QuitShortcut/ctrlC``. ⌃Z never passes on: it is the
 app's undo, which a focused text control's ⌃Z stands in for, and so it
 stays the control's even in an app that has taken ⌃Z out of its undo keys
 to make it suspend.
+
+TUI's other controls give up every chord they bind in the same way. Under `.control`, a list's ⌃S is also your
+⌘S, and your Save comes first, as a Mac's menu does:
+
+| Chord | What TUI does with it | With your shortcut on it |
+|-------|-----------------------|--------------------------|
+| ⌃A, ⇧⌃A | A list or table: select all, deselect all | Yours |
+| ⌃V | A list or table: extend the selection with the arrows | Yours |
+| ⌃R | A list's or table's row, a tab, or a `.draggable` view: pick it up. Around them, `.refreshable`: refresh | Yours |
+| ⌃S, ⇧⌃S, ⌃D | A table: sort by the next or previous column, reverse the sort | Yours |
+| ⌃K | A table: pick a column to customise | Yours |
+| ⌃L, ⌃T | A list's row: show its swipe actions | Yours |
+| ⌥↑, ⌥↓, ⌥Home, ⌥End, ⌥Page Up, ⌥Page Down | A reorderable list's row: move it | Yours |
+
+Their plain keys stay theirs: the arrows, with Shift or without, Return, Space and typing a row's name go to the
+focused list whatever your shortcuts are, and so does a row shortcut you have moved to a plain key with
+``View/rowShortcuts(_:)``.
 
 Only your shortcuts take a chord this way, and only one that is registered: an
 enabled button on screen, not on a page behind a modal. A framework default,
@@ -1006,9 +1023,9 @@ TUI uses a layered event dispatch system. When a key is pressed, it passes throu
 
 Before any of them comes the **focus path**: SwiftUI's `onKeyPress` handlers on the views that contain the focused control, asked outermost first. They come even before a focused text input, as they do in SwiftUI, which is safe only because they are focus-gated; see <doc:KeyboardShortcuts#Responding-to-Key-Presses>.
 
-Four additional stages refine the layer sequence. When an open drop-down (e.g. a ``Picker`` menu) has claimed Escape for the frame, ESC is pre-routed through the focus system *before* Layer 1, so the surface closes instead of a page-level handler firing. Layer 0.5 then offers the key to a drag in flight, which is how you scroll to an off-screen destination without letting go — it has to beat every layer below, all of which would otherwise spend the key on the focused control. Layer 2.5 offers a typed character to an open pop-up menu's type select, which moves the highlight to the row whose title it starts. And between Layer 3 and Layer 4, a shortcut stage (Layer 3.5) fires your `.keyboardShortcut`s — the default button on Return and the cancel button on Escape, à la SwiftUI's `.keyboardShortcut(.defaultAction)` / `.keyboardShortcut(.cancelAction)`, and any other key equivalent on its key — when the focused control let the key fall through. An arrow the focused control let go reaches a shortcut on it before the focus system moves the focus with it: `Button("Next") { … }.keyboardShortcut(.rightArrow)` fires on its key, bare or with any modifier, Shift included. So does a shortcut on F7 or ⇧F7, which move the focus only where the app binds neither.
+Four additional stages refine the layer sequence. When an open drop-down (e.g. a ``Picker`` menu) has claimed Escape for the frame, ESC is pre-routed through the focus system *before* Layer 1, so the surface closes instead of a page-level handler firing. Layer 0.5 then offers the key to a drag in flight, which is how you scroll to an off-screen destination without letting go — it has to beat every layer below, all of which would otherwise spend the key on the focused control. Layer 2.5 offers a typed character to an open pop-up menu's type select, which moves the highlight to the row whose title it starts. And between Layer 3 and Layer 4, a shortcut stage (Layer 3.5) fires your `.keyboardShortcut`s — the default button on Return and the cancel button on Escape, à la SwiftUI's `.keyboardShortcut(.defaultAction)` / `.keyboardShortcut(.cancelAction)`, and any other key equivalent on its key — when the focused control let the key fall through. An arrow the focused control let go reaches a shortcut on it before the focus system moves the focus with it: `Button("Next") { … }.keyboardShortcut(.rightArrow)` fires on its key, bare or with any modifier, Shift included. So does a shortcut on F7 or ⇧F7, which move the focus only where the app binds neither. And a chord one of TUI's focused controls binds, a list's ⌃A or a table's ⌃S, goes to your shortcut on it rather than to the control (<doc:KeyboardShortcuts#Your-Shortcuts-and-the-Editing-Chords>).
 
-@Image(source: "keyboard-event-dispatch.svg", alt: "Flowchart of the keyboard dispatch: a hasTextInputFocus check gates Layer 0 (Text Input via focusManager.dispatchKeyEvent for TextField/SecureField/TextEditor), except that an editing chord the focused control gives up to an app shortcut registered on it skips Layer 0 and continues down the chain. Without text focus, an ESC-claimed-by-an-open-surface check pre-routes Escape through the focus system so an open drop-down closes before any page-level handler; otherwise Escape goes to the exit command (.onExitCommand) of a view holding the focus. Layer 0.5 Drag Navigators (while a drag is in flight, arrows and paging scroll whatever the pointer is over). Layer 1 Status Bar Items (statusBar.handleKeyEvent). Layer 2 View Handlers (keyEventDispatcher.dispatch, deepest view first; .refreshable offers ⌃R to the focused control before it refreshes). Layer 2.5, not drawn: an open menu's type select. A second hasTextInputFocus check skips Layer 3 if text input was focused. Layer 3 Focus System (focusManager.dispatchKeyEvent: focused element delegation, Tab/Shift+Tab, arrow key fallback). Layer 3.5 Semantic Shortcuts (Return fires the default button, Escape the cancel button, and a key-equivalent .keyboardShortcut fires on its key). Layer 4 Default Bindings (⌃Q quit always, undo and redo, the ⌃Z suspend, F1's list of shortcuts and the tooltip help key; t theme and a appearance gated while a modal grabs input). Unmatched events ring the terminal's bell.")
+@Image(source: "keyboard-event-dispatch.svg", alt: "Flowchart of the keyboard dispatch: a hasTextInputFocus check gates Layer 0 (Text Input via focusManager.dispatchKeyEvent for TextField/SecureField/TextEditor), except that an editing chord the focused control gives up to an app shortcut registered on it skips Layer 0 and continues down the chain. Without text focus, an ESC-claimed-by-an-open-surface check pre-routes Escape through the focus system so an open drop-down closes before any page-level handler; otherwise Escape goes to the exit command (.onExitCommand) of a view holding the focus. Layer 0.5 Drag Navigators (while a drag is in flight, arrows and paging scroll whatever the pointer is over). Layer 1 Status Bar Items (statusBar.handleKeyEvent). Layer 2 View Handlers (keyEventDispatcher.dispatch, deepest view first; .refreshable offers ⌃R to the focused control before it refreshes). Layer 2.5, not drawn: an open menu's type select. A second hasTextInputFocus check skips Layer 3 if text input was focused. Layer 3 Focus System (focusManager.dispatchKeyEvent: focused element delegation, Tab/Shift+Tab, arrow key fallback; an app's shortcut on the key goes first, a chord the focused control binds included). Layer 3.5 Semantic Shortcuts (Return fires the default button, Escape the cancel button, and a key-equivalent .keyboardShortcut fires on its key). Layer 4 Default Bindings (⌃Q quit always, undo and redo, the ⌃Z suspend, F1's list of shortcuts and the tooltip help key; t theme and a appearance gated while a modal grabs input). Unmatched events ring the terminal's bell.")
 
 `⌃C` is an ordinary key here. A terminal normally turns it into SIGINT, but TUI's raw mode switches that off, so it reaches these layers as `c` held with Control like any other chord, and anything of yours can bind it: a ⌘C shortcut under the default ``EnvironmentValues/commandKey``, or ``QuitShortcut/ctrlC``. Where nothing does, it goes nowhere. `⌃Z` arrives the same way, and Layer 4 suspends the app on it only when nothing earlier claimed it (see <doc:KeyboardShortcuts#Default-Bindings>).
 

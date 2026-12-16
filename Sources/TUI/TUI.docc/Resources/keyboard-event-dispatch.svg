@@ -192,10 +192,11 @@
 <!-- l3 -->
 <g id="node13" class="node">
 <title>l3</title>
-<path fill="#1f9b76" stroke="black" stroke-width="0" d="M301.16,-315.99C301.16,-315.99 142.38,-315.99 142.38,-315.99 136.38,-315.99 130.38,-309.99 130.38,-303.99 130.38,-303.99 130.38,-281.91 130.38,-281.91 130.38,-275.91 136.38,-269.91 142.38,-269.91 142.38,-269.91 301.16,-269.91 301.16,-269.91 307.16,-269.91 313.16,-275.91 313.16,-281.91 313.16,-281.91 313.16,-303.99 313.16,-303.99 313.16,-309.99 307.16,-315.99 301.16,-315.99"/>
-<text xml:space="preserve" text-anchor="middle" x="221.77" y="-300.5" font-family="Helvetica,sans-Serif" font-size="11.00" fill="white">Layer 3 · Focus system</text>
-<text xml:space="preserve" text-anchor="middle" x="221.77" y="-288.5" font-family="Helvetica,sans-Serif" font-size="11.00" fill="white">focused element · Tab / Shift+Tab</text>
-<text xml:space="preserve" text-anchor="middle" x="221.77" y="-276.5" font-family="Helvetica,sans-Serif" font-size="11.00" fill="white">arrow&#45;key fallback</text>
+<path fill="#1f9b76" stroke="black" stroke-width="0" d="M301.16,-315.99C301.16,-315.99 102.38,-315.99 102.38,-315.99 96.38,-315.99 90.38,-309.99 90.38,-303.99 90.38,-303.99 90.38,-269.91 90.38,-269.91 90.38,-263.91 96.38,-257.91 102.38,-257.91 102.38,-257.91 301.16,-257.91 301.16,-257.91 307.16,-257.91 313.16,-263.91 313.16,-269.91 313.16,-269.91 313.16,-303.99 313.16,-303.99 313.16,-309.99 307.16,-315.99 301.16,-315.99"/>
+<text xml:space="preserve" text-anchor="middle" x="201.77" y="-300.5" font-family="Helvetica,sans-Serif" font-size="11.00" fill="white">Layer 3 · Focus system</text>
+<text xml:space="preserve" text-anchor="middle" x="201.77" y="-288.5" font-family="Helvetica,sans-Serif" font-size="11.00" fill="white">focused element · Tab / Shift+Tab</text>
+<text xml:space="preserve" text-anchor="middle" x="201.77" y="-276.5" font-family="Helvetica,sans-Serif" font-size="11.00" fill="white">arrow&#45;key fallback</text>
+<text xml:space="preserve" text-anchor="middle" x="201.77" y="-264.5" font-family="Helvetica,sans-Serif" font-size="11.00" fill="white">an app’s shortcut on the key goes first</text>
 </g>
 <!-- g3&#45;&gt;l3 -->
 <g id="edge16" class="edge">
@@ -223,7 +224,7 @@
 <!-- l3&#45;&gt;l35 -->
 <g id="edge17" class="edge">
 <title>l3&#45;&gt;l35</title>
-<path vector-effect="non-scaling-stroke" fill="none" stroke="#8a8a8a" stroke-width="1.2" d="M238.72,-270.33C245.95,-261.09 254.6,-250.05 262.8,-239.59"/>
+<path vector-effect="non-scaling-stroke" fill="none" stroke="#8a8a8a" stroke-width="1.2" d="M238.72,-258.33C246,-252 254.6,-246 262.8,-239.59"/>
 <polygon fill="#8a8a8a" stroke="#8a8a8a" stroke-width="1.2" points="264.6,-241.27 266.98,-234.25 260.74,-238.25 264.6,-241.27"/>
 </g>
 <!-- l4 -->

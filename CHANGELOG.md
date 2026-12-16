@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An app's keyboard shortcut takes a chord from the focused list, table or tab strip.** Under the default
+`.commandKey(.control)` a list's ⌃A select all, a table's ⌃S sort and a row's ⌃R pick-up are also the app's ⌘A, ⌘S and
+⌘R, and the app's Save never ran while a list had the focus. Now the app's shortcut comes first, as a text field's
+editing chords already gave way to it, and the same goes for `.refreshable`'s ⌃R and a `.draggable`'s ⌃R pick-up. The arrows,
+Return and type select stay the control's.
+
 **An `HStack` offered a height measures its views in that height**, as SwiftUI's proposes its height to them. A row
 measured its views in the whole height around it and drew them in the height it was given, so a `ViewThatFits` in a
 row a column squeezed to one line measured its taller candidate and drew another.

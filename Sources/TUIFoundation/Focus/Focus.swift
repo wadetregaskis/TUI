@@ -1146,14 +1146,19 @@ extension FocusManager {
     /// reaches the focused control only where the control takes that chord
     /// (``CommandChordScreening``), and `commands`, and nothing else but ⌃⇥
     /// and ⌃⇧⇥, which move the focus as Tab and ⇧⇥ do. No other chord moves
-    /// the focus or scrolls a page.
+    /// the focus or scrolls a page. And not even the control where
+    /// `appShortcutClaims` says the app has a shortcut on the chord: one of
+    /// TUI's controls gives it up (a list's ⌃S sort to the app's ⌘S), and
+    /// the caller's shortcut layer fires it.
     ///
     /// - Parameters:
     ///   - event: The key event to dispatch.
     ///   - commands: Offered the key when the focused element declines it;
     ///     answers whether it took it.
     ///   - appShortcutClaims: Whether an app's keyboard shortcut is
-    ///     registered on an arrow, Tab or F7 the focus would otherwise move with.
+    ///     registered on a key the focus system would otherwise use: a chord
+    ///     the focused control takes, or an arrow, Tab or F7 the focus would
+    ///     move with.
     /// - Returns: True if the event was handled.
     @discardableResult
     @MainActor
@@ -1170,7 +1175,7 @@ extension FocusManager {
                   sections: \(debugSectionsSummary())
                   currentFocused.focusID: \(focused.focusID)
                 """)
-            if offer(event, to: focused) { return true }
+            if !focused.givesWay(event, to: appShortcutClaims), offer(event, to: focused) { return true }
         } else {
             debugFocusLog("""
                 dispatchKeyEvent \(event.key)
