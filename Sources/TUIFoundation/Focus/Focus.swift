@@ -1207,7 +1207,11 @@ extension FocusManager {
         // ⌃⇥ and ⌃⇧⇥ too, the one chord the focus system claims: on macOS they
         // move the focus as Tab does, and out of a view that keeps Tab, a text
         // editor among them (coordinator's MODKEY-1 follow-up, 2026-12-12).
-        if event.key == .tab, !event.alt, !event.command {
+        // F7 and ⇧F7 too, wherever the focused view keeps Tab for itself: an
+        // editor that indents, a view with an `onKeyPress` for Tab (owner's
+        // ruling Q1215-A, 2026-12-15). The status bar names F7 while one does
+        // (`StatusBarState.tabIsClaimed`).
+        if event.key == .tab || (event.key == .f7 && !event.ctrl), !event.alt, !event.command {
             if event.shift {
                 focusPrevious()
             } else {

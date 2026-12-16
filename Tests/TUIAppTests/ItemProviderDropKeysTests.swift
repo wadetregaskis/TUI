@@ -80,12 +80,14 @@
             }
         }
 
-        @Test("Ctrl-R picks an onDrag up, Tab goes straight to the onDrop that takes it, and Return drops its provider")
-        func carryAndDrop() {
+        @Test(
+            "Ctrl-R picks an onDrag up, Tab or F7 goes straight to the onDrop that takes it, and Return drops its provider",
+            arguments: [Key.tab, .f7])
+        func carryAndDrop(_ next: Key) {
             let log = Log()
             let provider = NSItemProvider(object: "ace" as NSString)
             let harness = InputChainHarness()
-            let consumed = harness.play([pickUp, KeyEvent(key: .tab), KeyEvent(key: .enter)]) { board(provider, log) }
+            let consumed = harness.play([pickUp, KeyEvent(key: next), KeyEvent(key: .enter)]) { board(provider, log) }
             #expect(consumed == [true, true, true] as [Bool])
             #expect(log.providers.count == 1 && log.providers.first === provider, "\(log.providers)")
             #expect(log.pressed.isEmpty, "the button between them was passed over")

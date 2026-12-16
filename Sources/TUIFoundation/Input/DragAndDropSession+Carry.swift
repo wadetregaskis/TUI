@@ -157,7 +157,8 @@ extension DragAndDropSession {
         }
         if event.holdsCommandModifier { return handleCarryChord(event) }
         switch event.key {
-        case .tab:
+        case .tab, .f7:
+            // F7 too, which moves the focus wherever Tab does.
             moveCarry(by: event.shift ? -1 : 1)
         case .down:
             if !moveCarryRow(by: 1) { moveCarry(by: 1) }

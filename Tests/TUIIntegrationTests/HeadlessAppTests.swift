@@ -197,10 +197,10 @@ struct HeadlessAppTests {
         app.send(KeyEvent(key: .character("a")))
         app.frame(atNanos: 16_666_667)
         #expect(app.bellsWritten == 0, "the field took the letter")
-        #expect(!app.send(KeyEvent(key: .f7)), "precondition: nothing on the page takes F7")
+        #expect(!app.send(KeyEvent(key: .f9)), "precondition: nothing on the page takes F9")
         app.frame(atNanos: 33_333_334)
         #expect(app.bellsWritten == 1)
-        app.send(KeyEvent(key: .f7, phase: .release))
+        app.send(KeyEvent(key: .f9, phase: .release))
         app.frame(atNanos: 50_000_001)
         #expect(app.bellsWritten == 1, "a release rings nothing")
     }

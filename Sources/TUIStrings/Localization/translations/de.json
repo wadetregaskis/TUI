@@ -247,6 +247,7 @@
   "statusbar.closeSuggestions": "Vorschläge schließen",
   "statusbar.closeWindow": "Fenster schließen",
   "statusbar.focusNotification": "Benachrichtigung",
+  "statusbar.focusNext": "weiter",
   "statusbar.cancelMove": "Verschieben abbrechen",
   "statusbar.dropCarried": "ablegen",
   "statusbar.stopExtendingSelection": "Auswahl nicht mehr erweitern",

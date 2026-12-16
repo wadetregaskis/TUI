@@ -260,6 +260,7 @@ LocalizationKey.StatusBar.closeWindow | case closeWindow
 LocalizationKey.StatusBar.copied | case copied
 LocalizationKey.StatusBar.dismiss | case dismiss
 LocalizationKey.StatusBar.dropCarried | case dropCarried
+LocalizationKey.StatusBar.focusNext | case focusNext
 LocalizationKey.StatusBar.focusNotification | case focusNotification
 LocalizationKey.StatusBar.goBack | case goBack
 LocalizationKey.StatusBar.hideColumn | case hideColumn

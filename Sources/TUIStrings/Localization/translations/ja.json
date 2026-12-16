@@ -247,6 +247,7 @@
   "statusbar.closeSuggestions": "候補を閉じる",
   "statusbar.closeWindow": "ウインドウを閉じる",
   "statusbar.focusNotification": "通知",
+  "statusbar.focusNext": "次へ",
   "statusbar.cancelMove": "移動をキャンセル",
   "statusbar.dropCarried": "ドロップ",
   "statusbar.stopExtendingSelection": "選択の拡張を終了",

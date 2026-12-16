@@ -16,8 +16,9 @@ extension View {
     /// line the selection touches, by one `indent`, and Shift-Tab takes one
     /// away. Return starts the new line with the indentation of the line it
     /// breaks. Each is one step to undo. Option-Tab still types a tab, and
-    /// Ctrl-Tab still moves the focus on, as plain Tab does in an editor
-    /// without one.
+    /// F7 moves the focus on, as plain Tab does in an editor without one; so
+    /// does Ctrl-Tab, where the terminal sends it. The status bar names F7
+    /// while the editor has the focus.
     ///
     /// ```swift
     /// TextEditor(text: $source)

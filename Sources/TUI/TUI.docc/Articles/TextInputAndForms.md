@@ -90,7 +90,7 @@ Since Return starts a new line there, a ``TextEditor`` doesn't take part in `onS
 
 ### Indenting code
 
-For code, or anything else written in indented lines, ``View/textEditorIndentation(_:)`` makes an editor indent as a code editor does. Tab indents the caret's line, or every line the selection touches, Shift-Tab outdents them, and Return starts the new line as indented as the one it breaks. Each indent is one step to undo. Option-Tab still types a tab, and Ctrl-Tab moves to the next control.
+For code, or anything else written in indented lines, ``View/textEditorIndentation(_:)`` makes an editor indent as a code editor does. Tab indents the caret's line, or every line the selection touches, Shift-Tab outdents them, and Return starts the new line as indented as the one it breaks. Each indent is one step to undo. Option-Tab still types a tab, and F7 moves to the next control (so does Ctrl-Tab, in a terminal that sends it). While the editor has the focus, the status bar says so.
 
 ```swift
 TextEditor(text: $source)

@@ -450,10 +450,16 @@ The focused control is offered every key first. Whatever it doesn't use, these m
 |-----|--------|
 | ⇥ | Move focus to the next focusable element (wraps around) |
 | ⇧⇥ | Move focus to the previous focusable element (wraps around) |
-| ⌃⇥, ⌃⇧⇥ | The same, even out of a text editor, where ⇥ types a tab |
+| ⌃⇥, ⌃⇧⇥ | The same, even out of a text editor that indents, where ⇥ indents |
+| F7, ⇧F7 | The same, from anywhere: the way out of a view that keeps ⇥, in any terminal |
 | Up / Left | Move to previous element in section (fallback) |
 | Down / Right | Move to next element in section (fallback) |
 | F6 | Move to the newest toast, then to older ones, then back (see <doc:Presentation#Notifications>) |
+
+Some terminals never send ⌃⇥, so F7 is the way on that always works. While the focused view keeps Tab for itself, an
+editor that indents or a view with an `onKeyPress` for Tab, the status bar shows `F7 next`. A view that takes every
+key with a bare `onKeyPress { }` can't be asked which keys it keeps; if it keeps Tab, give it a status-bar item for F7
+of its own. On a Mac keyboard, F7 may need the fn key held, as F6 does.
 
 With `TUI_ARROW_FOCUS=geometric`, or Arrows Follow Layout in the settings panel (F2) or the View menu, an arrow moves instead to the nearest control on screen in its direction, and in Tab order only where there is none; Tab is unchanged, and the arrows stay inside the active focus section either way (see <doc:EnvironmentVariables>).
 

@@ -1302,7 +1302,7 @@ extension RenderLoop {
         // Per-PASS. `focusManager.beginRenderPass()` snapshots `previousSections`
         // and must therefore run BEFORE anything clears the current ring.
         focusManager.beginRenderPass()
-        statusBar.focusManager = focusManager
+        statusBar.attach(focusManager: focusManager, keysOf: tuiContext)
         tuiContext.lifecycle.beginRenderPass()
         tuiContext.stateStorage.beginRenderPass()
         tuiContext.renderCache.beginRenderPass()

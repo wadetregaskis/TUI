@@ -278,6 +278,7 @@ extension LocalizationService {
       "statusbar.closeSuggestions": "close suggestions",
       "statusbar.closeWindow": "close window",
       "statusbar.focusNotification": "notification",
+      "statusbar.focusNext": "next",
       "statusbar.cancelMove": "cancel move",
       "statusbar.dropCarried": "drop",
       "statusbar.stopExtendingSelection": "stop extending selection",

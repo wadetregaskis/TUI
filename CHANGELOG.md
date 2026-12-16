@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**F7 moves the focus on, and ⇧F7 back, as Tab and ⇧Tab do, from anywhere**: the way out of an editor that indents,
+or a view with an `onKeyPress` for Tab, in every terminal, where Ctrl-Tab reaches only some. The status bar shows
+`F7 next` while the focused view keeps Tab for itself.
+
 **A `.borderedProminent` button is filled with the accent colour**, its label in the page's colour, as on a Mac, so it
 stands out from a `.bordered` one on every palette. A destructive one is filled red. In the lines style its outline is
 drawn in the accent. Focused, the fill breathes to a deeper shade of itself. A `.button` toggle that is on is filled

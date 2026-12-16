@@ -1,0 +1,155 @@
+//  🖥️ TUI — A Terminal UI framework for Swift
+//  FocusKeyF7Tests.swift
+//
+//  F7 and Shift-F7 move the focus as Tab and Shift-Tab do, everywhere, and
+//  the status bar names F7 only while the focused view keeps Tab for itself:
+//  an editor that indents, an `onKeyPress` for Tab on the way to it, an
+//  app's shortcut on Tab.
+//
+//  Created by Wade Tregaskis
+//  License: MIT
+
+import Testing
+
+@testable import TUIApp
+@testable import TUIAppTestSupport
+@testable import TUICore
+@testable import TUIFoundation
+import TUIPickers
+import TUITesting
+@testable import TUITestSupport
+import TUITextInput
+
+/// What the views under test were asked to do.
+private final class Heard: @unchecked Sendable {
+    var log: [String] = []
+    var text = ""
+    var choice = 0
+    var textBinding: Binding<String> { Binding(get: { self.text }, set: { self.text = $0 }) }
+    var choiceBinding: Binding<Int> { Binding(get: { self.choice }, set: { self.choice = $0 }) }
+}
+
+private let f7 = KeyEvent(key: .f7)
+private let shiftF7 = KeyEvent(key: .f7, shift: true)
+
+@MainActor
+@Suite("F7 moves the focus")
+struct FocusKeyF7Tests {
+    @Test("F7 and Shift-F7 move the focus as Tab and Shift-Tab do")
+    func movesLikeTab() {
+        let heard = Heard()
+        let app = TestApp(width: 40, height: 6) {
+            HStack {
+                Button("One") { heard.log.append("one") }
+                Button("Two") { heard.log.append("two") }
+            }
+        }
+        app.press(f7)
+        app.press(.enter)
+        #expect(heard.log == ["two"])
+        app.press(shiftF7)
+        app.press(.enter)
+        #expect(heard.log == ["two", "one"])
+    }
+
+    @Test("F7 and Shift-F7 leave an editor that keeps Tab to indent, and type nothing")
+    func leavesAnIndentingEditor() {
+        let heard = Heard()
+        let app = TestApp(width: 40, height: 10) {
+            VStack {
+                TextEditor(text: heard.textBinding).frame(height: 3).textEditorIndentation("  ")
+                Button("Next") { heard.log.append("next") }
+            }
+        }
+        app.press(.tab)
+        #expect(heard.text == "  ", "Tab indents")
+        app.press(f7)
+        app.press(.enter)
+        #expect(heard.log == ["next"], "the focus left the editor for the button")
+        app.press(shiftF7)
+        app.type("a")
+        #expect(heard.text == "  a", "and came back to it")
+    }
+
+    @Test("F7 moves the focus past a view whose onKeyPress takes Tab")
+    func passesAKeyPressOnTab() {
+        let heard = Heard()
+        let app = TestApp(width: 40, height: 6) {
+            HStack {
+                Button("One") { heard.log.append("one") }
+                    .onKeyPress(.tab) {
+                        heard.log.append("tab")
+                        return .handled
+                    }
+                Button("Two") { heard.log.append("two") }
+            }
+        }
+        app.press(.tab)
+        app.press(f7)
+        app.press(.enter)
+        #expect(heard.log == ["tab", "two"])
+    }
+
+    @Test("F7 closes an open drop-down and moves on, as Tab does")
+    func closesAnOpenPicker() {
+        let heard = Heard()
+        let app = TestApp(width: 40, height: 12) {
+            VStack {
+                Picker("Size", selection: heard.choiceBinding) {
+                    Text("Small").tag(0)
+                    Text("Large").tag(1)
+                }
+                .pickerStyle(.menu)
+                Button("Next") { heard.log.append("next") }
+            }
+        }
+        app.press(.enter)
+        app.press(f7)
+        app.press(.enter)
+        #expect(heard.log == ["next"])
+        #expect(heard.choice == 0)
+    }
+
+    // MARK: - The status bar
+
+    /// Whether the bar names F7 with `view` drawn and its first control focused.
+    private func namesF7<V: View>(_ view: V) -> Bool {
+        let harness = InputChainHarness(width: 50, height: 10)
+        harness.frame(view)
+        harness.frame(view)
+        return harness.statusBar.currentItems.contains { $0.shortcut == Shortcut.f7 }
+    }
+
+    @Test("The bar names F7 while an editor that indents has the focus")
+    func barNamesF7ForAnIndentingEditor() {
+        let heard = Heard()
+        #expect(namesF7(TextEditor(text: heard.textBinding).frame(height: 3).textEditorIndentation("  ")))
+        #expect(!namesF7(TextEditor(text: heard.textBinding).frame(height: 3)), "a plain editor lets Tab go")
+    }
+
+    @Test("The bar names F7 while an onKeyPress on the way to the focus takes Tab or Shift-Tab")
+    func barNamesF7ForAKeyPressOnTab() {
+        #expect(namesF7(Button("One") {}.onKeyPress(.tab) { .handled }))
+        #expect(namesF7(VStack { Button("One") {} }.onKeyPress(keys: [.tab]) { _ in .handled }))
+        #expect(!namesF7(Button("One") {}.onKeyPress(.space) { .handled }))
+        #expect(!namesF7(Button("One") {}))
+    }
+
+    @Test("The bar names F7 while an app's shortcut takes Tab")
+    func barNamesF7ForAShortcutOnTab() {
+        #expect(namesF7(VStack {
+            Button("One") {}
+            Button("Shortcut") {}.keyboardShortcut(.tab, modifiers: [])
+        }))
+    }
+
+    @Test("The bar's F7 is named in the app's language")
+    func barLabel() {
+        let heard = Heard()
+        let harness = InputChainHarness(width: 50, height: 10)
+        let view = TextEditor(text: heard.textBinding).frame(height: 3).textEditorIndentation("  ")
+        harness.frame(view)
+        harness.frame(view)
+        #expect(harness.statusBar.currentItems.first { $0.shortcut == Shortcut.f7 }?.label == "next")
+    }
+}

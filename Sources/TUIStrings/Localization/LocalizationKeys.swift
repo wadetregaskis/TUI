@@ -611,6 +611,9 @@ public enum LocalizationKey {
         case closeWindow = "statusbar.closeWindow"
         /// F6, which moves the focus to the newest notification with a button.
         case focusNotification = "statusbar.focusNotification"
+        /// F7, which moves the focus to the next control while the focused
+        /// one keeps Tab for itself.
+        case focusNext = "statusbar.focusNext"
         /// A keyboard drag in progress.
         case cancelMove = "statusbar.cancelMove"
         /// A drag the keyboard carries, over a destination: what Return does.

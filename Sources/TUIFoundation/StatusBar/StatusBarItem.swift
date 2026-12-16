@@ -91,6 +91,10 @@ public struct StatusBarItemOrder: Comparable, Sendable {
     /// keys, as it is about the page's surroundings rather than its focus.
     package static let notifications = Self(845)
 
+    /// F7, which moves the focus while the focused view keeps Tab: beside
+    /// F6, the other key that moves the focus somewhere Tab does not.
+    package static let focusKey = Self(840)
+
     /// See ``escapeKey``.
     public static let returnKey = Self(860)
 

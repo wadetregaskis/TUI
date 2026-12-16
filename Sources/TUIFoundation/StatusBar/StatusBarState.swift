@@ -103,6 +103,20 @@ public final class StatusBarState {
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private weak var _focusManager: FocusManager?
 
+    /// The app's key dispatcher and keyboard shortcuts, which
+    /// ``tabIsClaimed`` asks whether anything has taken Tab. Set with
+    /// ``focusManager`` before each pass; `nil` outside a running app.
+    package weak var keyEventDispatcher: KeyEventDispatcher?
+    package weak var keyboardShortcuts: KeyboardShortcutRegistry?
+
+    /// Hands the bar the app's focus manager, and the key dispatcher and
+    /// keyboard shortcuts of `context`: what the run loop does before each pass.
+    package func attach(focusManager: FocusManager, keysOf context: TUIContext) {
+        self.focusManager = focusManager
+        keyEventDispatcher = context.keyEventDispatcher
+        keyboardShortcuts = context.keyboardShortcuts
+    }
+
     /// The ID of the currently active focus section, read from the FocusManager.
     private var activeFocusSectionID: String? {
         focusManager?.activeSectionIdentifier
@@ -458,8 +472,38 @@ public final class StatusBarState {
         if let label = notificationFocusLabel {
             items.append(StatusBarItem(shortcut: Shortcut.f6, label: label, order: .notifications))
         }
+        // F7, while the focused view keeps Tab for itself, as the way on to
+        // the next control. Named, not bound, as F6 is: the focus manager
+        // takes the key, and a click on the item presses it.
+        if tabIsClaimed {
+            let label = LocalizationService.shared.string(for: LocalizationKey.StatusBar.focusNext)
+            items.append(StatusBarItem(shortcut: Shortcut.f7, label: label, order: .focusKey))
+        }
         return items
     }
+
+    /// Whether the focused view is known to take Tab or Shift-Tab for
+    /// something other than moving the focus, so that only F7 moves it on:
+    /// a focused control that keeps it (``TabClaimingFocusHandler``), an
+    /// `onKeyPress` for it on the way to the focused view, or an app's
+    /// keyboard shortcut on it.
+    ///
+    /// A handler that hears every key, an `onKeyPress` with no keys named,
+    /// cannot be asked what it takes, so it does not count: a view with one
+    /// names F7 itself if it keeps Tab.
+    package var tabIsClaimed: Bool {
+        guard let focusManager else { return false }
+        if (focusManager.currentFocused as? any TabClaimingFocusHandler)?.takesTab == true { return true }
+        if let keyboardShortcuts, Self.tabKeys.contains(where: keyboardShortcuts.hasShortcut(for:)) { return true }
+        // Not while an open drop-down holds the keyboard, as the input chain
+        // then asks no `onKeyPress` handler (`InputHandler.focusPathHearsKeys`).
+        if escapeLabelOverride != nil, escapeClaimGrabsInput { return false }
+        guard let keyEventDispatcher, let focused = focusManager.focusedIdentity else { return false }
+        return keyEventDispatcher.declaresFocusPathBinding(forAnyOf: Self.tabKeys, focusedIdentity: focused)
+    }
+
+    /// Tab and Shift-Tab, which ``tabIsClaimed`` asks about.
+    private static let tabKeys = [KeyEvent(key: .tab), KeyEvent(key: .tab, shift: true)]
 
     // The undo and redo items named their keys as shortcuts until the
     // 2026-10-05 review.

@@ -145,7 +145,7 @@ final class _PickerMenuHandler: PersistedFocusable {
         case .escape:
             isOpen = false
             return true
-        case .tab:
+        case .tab, .f7:
             // Close, but let the focus system move on to the next view.
             isOpen = false
             return false

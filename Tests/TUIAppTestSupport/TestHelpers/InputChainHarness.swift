@@ -83,7 +83,7 @@ final class InputChainHarness {
         var environment = EnvironmentValues()
         environment.focusManager = focusManager
         environment.applyRuntimeServices(from: tui)
-        statusBar.focusManager = focusManager
+        statusBar.attach(focusManager: focusManager, keysOf: tui)
         environment.statusBar = statusBar
         configure(&environment)
         transaction = environment.transaction

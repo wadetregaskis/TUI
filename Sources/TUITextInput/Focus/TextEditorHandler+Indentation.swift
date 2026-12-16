@@ -82,3 +82,9 @@ extension TextEditorHandler {
         return line.characters(in: 0..<end)
     }
 }
+
+/// An editor that indents keeps Tab and Shift-Tab, so the status bar names F7
+/// as the way to the next control.
+extension TextEditorHandler: TabClaimingFocusHandler {
+    var takesTab: Bool { indentUnit != nil }
+}
