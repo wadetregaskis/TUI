@@ -474,6 +474,13 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
     /// `.clip` size: the shared `resolvedLayout` (measure → distribute → height),
     /// reported with its analytic total width clamped to the constraint.
     @MainActor private func clipSizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+        // Its children are measured in the height the row is offered, which is
+        // the height its draw gives them, as SwiftUI's row proposes them its
+        // own height. Measured in the context's whole height, a child whose
+        // width follows its height (a `ViewThatFits`) answered for a height a
+        // column dealing the row fewer rows never draws it in.
+        var context = context
+        context.availableHeight = proposal.height ?? context.availableHeight
         // A view that has left takes no room (`StackGlide`).
         let children = stackChildren(of: content, context: context).laidOut
         guard !children.isEmpty else { return ViewSize.fixed(0, 0) }
@@ -533,6 +540,8 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
         context.environment.volatileReadTracker?.recordWindowedMeasure()
         var measureContext = context
         measureContext.isMeasuring = true
+        // In the height offered, as the eager row's (`clipSizeThatFits`).
+        measureContext.availableHeight = proposal.height ?? context.availableHeight
 
         let children = resolveChildViews(from: content, context: measureContext)
         guard !children.isEmpty else { return ViewSize.fixed(0, 0) }

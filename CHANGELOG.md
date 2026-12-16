@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An `HStack` offered a height measures its views in that height**, as SwiftUI's proposes its height to them. A row
+measured its views in the whole height around it and drew them in the height it was given, so a `ViewThatFits` in a
+row a column squeezed to one line measured its taller candidate and drew another.
+
 **A `ViewThatFits` at the foot of a `VStack` is measured for the rows the stack leaves it.** A column taller than its
 space measured it in the whole height and drew it in the rows left below the views above it, so it could measure
 its wide candidate and draw its narrow one. A row beside the column then left a gap where the difference was, and a
