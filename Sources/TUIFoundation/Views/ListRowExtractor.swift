@@ -694,14 +694,14 @@ extension ListRowsPassThrough {
     // Decisions A47: separator guides.
     /// Reports the separator guides the row `build(element)` makes sets
     /// (``HorizontalAlignment/listRowSeparatorLeading``, `…Trailing`) against
-    /// list row `row` — building the row only where
-    /// `Content`'s type can hold a guide, so every other row is answered by one
-    /// static check.
+    /// list row `row` — building the row only where `Content`'s type can hold
+    /// a separator guide (``mayReportSeparatorGuides(_:)``), so every other
+    /// row, a row served by the memo above all, is answered from its type.
     static func reportSeparatorGuides(
         build: (Data.Element) -> Content, element: Data.Element, buffer: FrameBuffer, row: Int,
         context: RenderContext
     ) {
-        guard Content._providesAlignmentGuide, !context.isMeasuring,
+        guard mayReportSeparatorGuides(Content.self), !context.isMeasuring,
             let reports = context.environment.listRowEditRestrictions,
             let guides = listRowSeparatorGuides(of: build(element), size: (buffer.width, buffer.height), context: context)
         else { return }

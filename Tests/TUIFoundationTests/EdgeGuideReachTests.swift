@@ -70,14 +70,14 @@ struct EdgeGuideReachTests {
     @Test("A type answers whether an edge or centre guide can leave it")
     func typeReach() {
         #expect(MarkedRow._providesAlignmentGuide, "it holds a guide")
-        #expect(!mayReportEdgeOrCentreGuide(MarkedRow.self), "kept inside a row of two")
-        #expect(mayReportEdgeOrCentreGuide(LeadingRow.self), "a guide of one view leaves")
-        #expect(!mayReportEdgeOrCentreGuide(Text.self))
+        #expect(!mayReportGuide(.edgeOrCentre, MarkedRow.self), "kept inside a row of two")
+        #expect(mayReportGuide(.edgeOrCentre, LeadingRow.self), "a guide of one view leaves")
+        #expect(!mayReportGuide(.edgeOrCentre, Text.self))
         #expect(
-            !mayReportEdgeOrCentreGuide(
-                VStack<TupleView<_AlignmentGuideView<Text>, Text>>.self),
+            !mayReportGuide(
+                .edgeOrCentre, VStack<TupleView<_AlignmentGuideView<Text>, Text>>.self),
             "a column of two")
-        #expect(mayReportEdgeOrCentreGuide(VStack<_AlignmentGuideView<Text>>.self), "a column of one")
+        #expect(mayReportGuide(.edgeOrCentre, VStack<_AlignmentGuideView<Text>>.self), "a column of one")
     }
 
     /// The window was given up for any row type holding a guide anywhere:

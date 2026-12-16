@@ -148,14 +148,23 @@ extension HorizontalAlignment {
 
 // MARK: - Reading a row's guides
 
+/// Whether a view of `type` may set a separator guide: a custom guide, so
+/// one that holds no guide, or only guides of other kinds, answers from its
+/// type (``mayReportGuide(_:_:)``).
+@MainActor
+func mayReportSeparatorGuides<V: View>(_ type: V.Type) -> Bool {
+    mayReportGuide(.custom, type)
+}
+
 /// The separator a row of `view`, laid out at `size` in `context`, draws with
 /// its own guides — `nil` where the view sets neither, which every view whose
-/// type cannot hold a guide answers without being asked.
+/// type cannot hold one answers without being asked
+/// (``mayReportSeparatorGuides(_:)``).
 @MainActor
 func listRowSeparatorGuides<V: View>(of view: V, size: (width: Int, height: Int), context: RenderContext) -> (
     leading: Int?, trailing: Int?
 )? {
-    guard V._providesAlignmentGuide else { return nil }
+    guard mayReportSeparatorGuides(V.self) else { return nil }
     var measuring = context
     measuring.isMeasuring = true
     let dimensions = ViewDimensions(width: size.width, height: size.height)
@@ -180,10 +189,12 @@ private func separatorColumn(_ guide: Double) -> Int {
 
 /// Reports the separator guides `child` sets, laid out at `size` in its
 /// container's `context`, against list row `row` — nothing where it sets none,
-/// which a child whose type cannot hold a guide answers with one stored flag.
+/// which a child whose type cannot hold a guide answers with one stored flag,
+/// and one whose type cannot hold a separator guide from its type
+/// (``ChildView/mayHaveExplicitGuide(_:)``).
 @MainActor
 package func reportSeparatorGuides(of child: ChildView, size: (width: Int, height: Int), row: Int, context: RenderContext) {
-    guard child.providesAlignmentGuide, !context.isMeasuring,
+    guard child.mayHaveExplicitGuide(.horizontal(.listRowSeparatorLeading)), !context.isMeasuring,
         let reports = context.environment.listRowEditRestrictions
     else { return }
     let dimensions = ViewDimensions(width: size.width, height: size.height)

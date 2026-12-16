@@ -986,11 +986,11 @@ extension _ButtonCore {
     static var _providesAlignmentGuide: Bool { true }
 }
 
-@MainActor extension _ButtonCore: EdgeGuideReaching {
+@MainActor extension _ButtonCore: GuideReaching {
     /// A button reports no edge or centre guide, so a stack aligned on one
     /// asks it nothing: the guides it reports are its style's text baselines
     /// and an app's own.
-    static var mayReportEdgeOrCentreGuide: Bool { false }
+    package static func mayReportGuide(_ kind: GuideKind) -> Bool { kind != .edgeOrCentre }
 }
 
 @MainActor extension _ButtonCore: AlignmentGuideQuerying {

@@ -25,9 +25,7 @@ extension ButtonStyle {
         _ query: AlignmentGuideQuery, in dimensions: ViewDimensions, context: RenderContext,
         configuration: () -> Configuration
     ) -> Double? {
-        guard Body._providesAlignmentGuide else { return nil }
-        if query.isEdgeOrCentre, !mayReportEdgeOrCentreGuide(Body.self) { return nil }
-        if Body.self == _ButtonStyleBody.self, !query.isTextBaseline { return nil }
+        guard mayReportGuide(query.kind, Body.self) else { return nil }
         let body = observingStyleBody(of: Self.self, kind: .styleMeasure, context: context) {
             makeBody(configuration: configuration())
         }
@@ -44,7 +42,7 @@ extension PrimitiveButtonStyle {
         _ query: AlignmentGuideQuery, configuration: Configuration, in dimensions: ViewDimensions,
         context: RenderContext
     ) -> Double? {
-        guard Body._providesAlignmentGuide else { return nil }
+        guard mayReportGuide(query.kind, Body.self) else { return nil }
         let body = observingStyleBody(of: Self.self, kind: .styleMeasure, context: context) {
             makeBody(configuration: configuration)
         }
@@ -60,9 +58,9 @@ extension PrimitiveButtonStyle {
     static var _providesAlignmentGuide: Bool { true }
 }
 
-@MainActor extension _ButtonStyleBody: EdgeGuideReaching {
+@MainActor extension _ButtonStyleBody: GuideReaching {
     /// A face reports its text baselines and nothing else.
-    static var mayReportEdgeOrCentreGuide: Bool { false }
+    package static func mayReportGuide(_ kind: GuideKind) -> Bool { kind == .textBaseline }
 }
 
 @MainActor extension _ButtonStyleBody: AlignmentGuideQuerying {
@@ -88,13 +86,5 @@ extension PrimitiveButtonStyle {
         case .lastTextBaseline: return Double(max(above, dimensions.height - 1 - (rows - 1 - above)))
         default: return nil
         }
-    }
-}
-
-extension AlignmentGuideQuery {
-    /// Whether the guide is one of the text baselines.
-    var isTextBaseline: Bool {
-        guard case .vertical(let guide) = self else { return false }
-        return guide == .firstTextBaseline || guide == .lastTextBaseline
     }
 }

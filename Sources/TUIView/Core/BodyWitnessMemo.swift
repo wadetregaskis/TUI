@@ -82,8 +82,13 @@
     package static let alignmentGuide = unsafe permanentMemo()
 
     /// The memo for whether a view type may report an edge or centre guide
-    /// out of itself (TUIFoundation's `mayReportEdgeOrCentreGuide(_:)`).
+    /// out of itself (TUIFoundation's `mayReportGuide(_:_:)`).
     package static let edgeOrCentreGuide = unsafe permanentMemo()
+
+    /// The memo for whether a view type may report a custom guide — neither
+    /// an edge, the centre nor a text baseline — out of itself
+    /// (TUIFoundation's `mayReportGuide(_:_:)`).
+    package static let customGuide = unsafe permanentMemo()
 
     /// The memo for ``View/_statesSpacingPreference``.
     package static let spacingPreference = unsafe permanentMemo()

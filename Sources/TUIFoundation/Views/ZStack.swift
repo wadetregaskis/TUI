@@ -364,10 +364,11 @@ extension _ZStackCore {
     static var _providesAlignmentGuide: Bool { Content._providesAlignmentGuide }
 }
 
-/// See `EdgeGuideReach.swift`: a stack of several layers reports none.
-extension _ZStackCore: EdgeGuideReaching {
-    static var mayReportEdgeOrCentreGuide: Bool {
-        TUIFoundation.mayReportEdgeOrCentreGuide(ofStackContent: Content.self)
+/// See `GuideReach.swift`: a stack of several layers reports no edge or
+/// centre guide.
+extension _ZStackCore: GuideReaching {
+    package static func mayReportGuide(_ kind: GuideKind) -> Bool {
+        TUIFoundation.mayReportGuide(kind, ofStackContent: Content.self)
     }
 }
 

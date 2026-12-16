@@ -330,9 +330,10 @@ package protocol AlignmentGuideQuerying {
 /// in `context` (its own), or `nil` when it has none.
 ///
 /// The static witness (``View/_providesAlignmentGuide``) gates everything: a
-/// view whose type cannot hold a guide is answered without a cast, and for an
-/// edge or centre guide, one whose type keeps every guide it holds inside a
-/// stack of several views (``mayReportEdgeOrCentreGuide(_:)``). Past it, a
+/// view whose type cannot hold a guide is answered without a cast, and so is
+/// one whose type cannot report a guide of the kind asked about
+/// (``mayReportGuide(_:_:)``): an edge or centre guide of a view that keeps
+/// every guide it holds inside a stack of several views. Past it, a
 /// view answers itself (``AlignmentGuideQuerying``, or the public
 /// `AlignmentGuideProviding`), or — a framework composite such as `VStack`,
 /// whose witness forwards its content's, or a view of the app's own, whose
@@ -343,8 +344,7 @@ package func explicitGuide<V: View>(
     of view: V, _ query: AlignmentGuideQuery, in dimensions: ViewDimensions,
     context: RenderContext
 ) -> Double? {
-    guard V._providesAlignmentGuide else { return nil }
-    if query.isEdgeOrCentre, !mayReportEdgeOrCentreGuide(V.self) { return nil }
+    guard mayReportGuide(query.kind, V.self) else { return nil }
     if let querying = view as? AlignmentGuideQuerying {
         return querying.explicitGuide(query, in: dimensions, context: context)
     }
@@ -404,7 +404,8 @@ extension ChildView {
     ///
     /// The stored witness gates the query, so a child with no guide — every
     /// child in almost every tree — costs one `Bool` read, and one whose type
-    /// keeps an edge or centre guide inside itself is answered from its type
+    /// cannot report a guide of the kind asked about (an edge or centre guide
+    /// kept inside a stack of several) is answered from its type
     /// (``mayHaveExplicitGuide(_:)``) before its context is built. Asked in a
     /// measuring context of the child's own: a query lays out what it asks
     /// about, and must leave nothing behind.
