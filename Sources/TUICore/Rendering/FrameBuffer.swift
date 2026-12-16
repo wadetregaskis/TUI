@@ -1053,6 +1053,7 @@ extension FrameBuffer {
                 atColumn: position.x,
                 overlayIsPainted: overlayIsPainted,
                 knownBaseWidth: rowWidths[row],
+                knownOverlayWidth: overlay.knownWidth(ofRow: overlayRow, line: overlayLine),
                 terminalForeground: terminalForeground
             )
             fields?[overlayRow] = inserted.fields
@@ -1230,6 +1231,7 @@ extension FrameBuffer {
                 atColumn: position.x,
                 overlayIsPainted: overlayIsPainted,
                 knownBaseWidth: resultWidth,
+                knownOverlayWidth: overlay.knownWidth(ofRow: overlayRow, line: overlayLine),
                 terminalForeground: terminalForeground)
             storage[row] = inserted.line
             fields?[overlayRow] = inserted.fields
@@ -1442,6 +1444,7 @@ extension FrameBuffer {
         atColumn column: Int,
         overlayIsPainted: Bool = false,
         knownBaseWidth: Int? = nil,
+        knownOverlayWidth: Int? = nil,
         terminalForeground: () -> SGRState.Colour? = { nil }
     ) -> (line: String, fields: FieldsUnderOverlay) {
         // An overlay starting LEFT of the base is cut to the part that is on it and
@@ -1460,13 +1463,17 @@ extension FrameBuffer {
         // they call: the run splice and the opacity splice share the split-taking overload
         // below, and every column reaching them is already clamped non-negative.
         guard column >= 0 else {
-            guard column + overlay.strippedLength > 0 else { return (base, .none) }
+            guard column + (knownOverlayWidth ?? overlay.strippedLength) > 0 else { return (base, .none) }
             return insertOverlay(
                 base: base, overlay: overlay.ansiAwareCuttingLeadingColumns(-column), atColumn: 0,
                 overlayIsPainted: overlayIsPainted, knownBaseWidth: knownBaseWidth,
                 terminalForeground: terminalForeground)
         }
-        let overlayVisibleWidth = overlay.strippedLength
+        // The overlay buffer's width for the row where it knows one: a picture's
+        // row is placeholders, a character and two or three combining marks a
+        // cell, and measuring one cell by cell was most of a game board's first
+        // frames (`knownWidth(ofRow:line:)`).
+        let overlayVisibleWidth = knownOverlayWidth ?? overlay.strippedLength
 
         // Split the base into prefix (before overlay) and suffix (after overlay),
         // preserving all ANSI codes in both segments.

@@ -500,15 +500,18 @@ extension FlexibleFrameView: Equatable where Content: Equatable {
         for row in 0..<targetHeight {
             let contentRow = row - verticalOffset
             let line: String
+            let lineWidth: Int
             if contentRow >= 0 && contentRow < buffer.height {
                 line = buffer.lines[contentRow]
+                lineWidth = buffer.knownWidth(ofRow: contentRow, line: line)
             } else {
                 line = ""
+                lineWidth = 0
             }
 
             // Align horizontally within the frame
             let (aligned, alignedWidth) = alignHorizontally(
-                line, toWidth: targetWidth, offset: horizontalOffset)
+                line, width: lineWidth, toWidth: targetWidth, offset: horizontalOffset)
             result.append(aligned)
             resultWidth = max(resultWidth, alignedWidth)
         }
@@ -523,15 +526,14 @@ extension FlexibleFrameView: Equatable where Content: Equatable {
             overlayShiftX: horizontalOffset, overlayShiftY: verticalOffset)
     }
 
-    /// Places a single line of the block `offset` columns into the given
-    /// width, returning the aligned line and its visible width —
-    /// `max(targetWidth, the line's own width)` — so the caller can total the
-    /// result width without a second `strippedLength` pass.
+    /// Places a single line of the block, `visibleWidth` cells wide (the
+    /// buffer's known width for its row, measured only where it knows none),
+    /// `offset` columns into the given width, returning the aligned line and
+    /// its visible width — `max(targetWidth, the line's own width)` — so the
+    /// caller can total the result width without a second `strippedLength` pass.
     private func alignHorizontally(
-        _ line: String, toWidth targetWidth: Int, offset: Int
+        _ line: String, width visibleWidth: Int, toWidth targetWidth: Int, offset: Int
     ) -> (line: String, width: Int) {
-        let visibleWidth = line.strippedLength
-
         if visibleWidth >= targetWidth {
             return (line, visibleWidth)
         }
