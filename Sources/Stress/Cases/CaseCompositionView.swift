@@ -96,7 +96,7 @@ private struct CaseLeafView: View {
         // One arm for both: an arm of its own nests the switch's later arms a
         // level deeper (see `default`), which moved chat-lazy-follow's, the
         // tabs', sheets' and editor-sheet-typing's measure-memo misses.
-        case .listPlain, .listIcons:
+        case .listPlain, .listIcons, .listButtons:
             list
         case .listSearch:
             AnyView(
@@ -131,8 +131,15 @@ private struct CaseLeafView: View {
     }
 
     /// A selectable `List` of the rows: one line each, or an icon, a title
-    /// and a status (``CaseIconRow``).
+    /// and a status (``CaseIconRow``), or a title and a button
+    /// (``CaseButtonRow``).
     private var list: AnyView {
+        if leaf == .listButtons {
+            return AnyView(
+                List(selection: selection) {
+                    ForEach(rows.rows) { row in CaseButtonRow(title: rows.title(row)) }
+                })
+        }
         if leaf == .listIcons {
             return AnyView(
                 List(selection: selection) {
@@ -297,6 +304,21 @@ private struct CaseIconRow: View, Equatable {
             Text(verbatim: title)
             Spacer()
             Text(verbatim: status).foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// A list's row with a button at its trailing edge, as a download list's or a
+/// mail list's has: its title, a spacer and the button. `Equatable`, as
+/// ``CaseListRow`` is, so the row memo serves it.
+private struct CaseButtonRow: View, Equatable {
+    let title: String
+
+    var body: some View {
+        HStack(spacing: 1) {
+            Text(verbatim: title)
+            Spacer()
+            Button("Open") {}
         }
     }
 }

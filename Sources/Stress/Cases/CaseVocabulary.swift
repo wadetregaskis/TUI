@@ -28,6 +28,10 @@ enum CaseLeaf: String, CaseIterable, Sendable {
     /// A selectable `List` whose rows are an icon, a title and a status at the
     /// trailing edge, one line each, as a file browser's or an inbox's are.
     case listIcons = "list.icons"
+    /// A selectable `List` whose rows are a title, a spacer and a button at
+    /// the trailing edge, one line each, as a download list's or a mail
+    /// list's are.
+    case listButtons = "list.buttons"
     /// A selectable `Table` of five columns, every one `.width(.fit)`.
     case tableFit5 = "table.fit5"
     /// A `Table` of five columns, the last wrapping to up to three lines.

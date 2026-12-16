@@ -590,7 +590,8 @@ every row can then use it.
 
 - **Compositions** (`CaseLeaf`): `list.plain`, `list.search` (the list under
   `.searchable`, filtered by the app's own O(n) code), `list.icons` (rows of
-  an icon, a title and a status, as a file browser's), `table.fit5` (five
+  an icon, a title and a status, as a file browser's), `list.buttons` (rows
+  of a title and a button at the trailing edge), `table.fit5` (five
   `.fit` columns), `table.wrap5`, `chat.lazy`, `chat.eager`, `editor.wrap`,
   `editor.rich` (the same text as an `AttributedString`, every third word
   coloured, in `TextEditor(text:selection:)`),

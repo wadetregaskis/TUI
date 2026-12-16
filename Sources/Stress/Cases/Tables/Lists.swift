@@ -25,6 +25,10 @@ extension CaseTables {
     //   browser's or an inbox's are: the words of two views side by side, a gap between them (TYPESELECT-REST).
     // list-breath: a second of a focused list of plain rows at rest, so the one change from frame to frame is the
     //   cursor row's breath (the focus indicator always breathes): what a frame of breathing costs the list.
+    // list-buttons: a list of rows that each hold a button (`HStack { Text; Spacer(); Button }`), scrolled, then a
+    //   second at rest. Every row the list draws is asked for its separator guides; a row whose only view that may
+    //   hold a guide is a button must be answered from its type, not built after the row memo served it (found in
+    //   review of the button's text baselines: three builds a row a frame).
     static let lists = CaseTableSource(file: #fileID, line: #line, """
         id           composition          in     size   n      script                           scales  timed  tags
         list-wheel   list.plain           alone  80x24  10000  open;wheel:+5*20                 flat    t      list,window
@@ -33,6 +37,7 @@ extension CaseTables {
         list-typeselect   list.plain   alone  80x24   1000  open;type:ab  linear  -  list,typing,offscreen
         list-breath  list.plain  alone  80x24  30  open;tick:17*60  flat  t  list,focus
         list-typeselect-icons  list.icons  alone  80x24  1000  open;type:ab  linear  -  list,typing,offscreen
+        list-buttons  list.buttons  alone  80x24  200  open;wheel:+5*4;tick:17*60  flat  t  list,window
         table-typeselect  table.wrap5  alone  120x40  10000  open;type:ab  linear  -  table,typing,offscreen
         """)
 }
