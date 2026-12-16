@@ -82,3 +82,32 @@ struct StackedUniformRowsWidthTests {
         #expect(uniform.linesAreUniformWidth && uniform.lineWidths == nil)
     }
 }
+
+/// A ragged buffer that knows its rows' widths, padded: an `HStack` of a game's
+/// board and its sidebar, inside the screen's padding. The padding forwarded
+/// only "uniform", so the frame round it measured every row cell by cell, and
+/// a picture's rows of placeholders cost most of a frame.
+@MainActor
+@Suite("Padding keeps a ragged buffer's line widths")
+struct PaddedRaggedWidthTests {
+    @Test("Each row is its own width and the insets, each pad row the whole width")
+    func paddingKeepsWidths() {
+        var environment = EnvironmentValues()
+        environment.focusManager = FocusManager()
+        let context = RenderContext(
+            availableWidth: 40, availableHeight: 10, environment: environment, tuiContext: TUIContext()
+        ).isolatingRenderCache()
+        let ragged = HStack(alignment: .top, spacing: 1) {
+            Text("ab")
+            Text("cdef\ng")
+        }
+        let content = renderToBuffer(ragged, context: context)
+        #expect(!content.linesAreUniformWidth)
+        #expect(content.lineWidths != nil, "the stack knows its rows' widths, so there is something to keep")
+
+        let padded = renderToBuffer(
+            ragged.padding(EdgeInsets(top: 1, leading: 2, bottom: 1, trailing: 3)), context: context)
+        #expect(padded.lineWidths == padded.lines.map(\.strippedLength))
+        #expect(padded.lineWidths == [12, 12, 9, 12])
+    }
+}

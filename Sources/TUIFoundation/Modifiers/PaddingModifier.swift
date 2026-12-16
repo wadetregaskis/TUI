@@ -383,8 +383,19 @@ nonisolated package struct PaddingModifier: BufferModifier {
         // line becomes `leading + line + trailing`, so equal-width input lines
         // give equal-width output lines (all `lineWidth`, matching the pad rows).
         // Propagating this lets an enclosing border skip re-measuring in turn.
+        //
+        // A ragged input that knows its rows' widths (an `HStack` of a board
+        // and its sidebar) gives a ragged output that knows them too: each
+        // row is its own width and the insets, the pad rows `lineWidth`.
+        // Dropped, the frame round it measured every row cell by cell, which
+        // for a picture's rows of placeholders was most of a frame.
+        let lineWidths = buffer.linesAreUniformWidth ? nil : buffer.lineWidths.map { widths in
+            Array(repeating: lineWidth, count: vertical.before)
+                + widths.map { $0 + leadingCount + trailingCount }
+                + Array(repeating: lineWidth, count: vertical.after)
+        }
         return buffer.replacingLines(
-            result, width: lineWidth, uniformWidth: buffer.linesAreUniformWidth,
+            result, width: lineWidth, uniformWidth: buffer.linesAreUniformWidth, lineWidths: lineWidths,
             overlayShiftX: leadingCount, overlayShiftY: vertical.before)
     }
 }
