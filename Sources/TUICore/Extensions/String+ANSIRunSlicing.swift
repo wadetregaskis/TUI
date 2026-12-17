@@ -77,7 +77,7 @@ extension String {
             firstPositive = width(index)
             break
         }
-        if runCount == 1 || strippedLength <= firstPositive {
+        if (runCount == 1 && !keepingWideGlyphsWhole) || strippedLength <= firstPositive {
             var start = 0
             for index in 0..<runCount {
                 let runWidth = width(index)
