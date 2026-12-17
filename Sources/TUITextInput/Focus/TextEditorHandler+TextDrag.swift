@@ -93,6 +93,7 @@ extension TextEditorHandler {
     @MainActor
     func dropText(_ string: String, at position: TextEditorPosition?) -> Bool {
         guard let kept = admitted(string) else { return false }
+        normalizeStaleState()
         let saved = (cursor, selectionAnchor, block)
         let dropped = recordingUndoStep {
             let before = text.wrappedValue

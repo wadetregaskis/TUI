@@ -172,6 +172,7 @@ extension TextFieldHandler {
     /// - Returns: Whether the text changed.
     @MainActor
     func dropText(_ string: String, atOffset offset: Int?) -> Bool {
+        normalizeStaleState()
         followAppWriteInHistory()
         let before = text.wrappedValue
         let (caret, anchor, preDropCaretByte) = (cursorPosition, selectionAnchor, caretByte)
