@@ -47,7 +47,9 @@ enum CountCheck {
         where name.hasPrefix("TUI_") && name != recordVariable {
             set(name, to: nil)
         }
-        for name in ["NO_COLOR", "FORCE_COLOR", "CLICOLOR_FORCE", "COLUMNS", "LINES"] { set(name, to: nil) }
+        for name in ["NO_COLOR", "FORCE_COLOR", "CLICOLOR_FORCE", "COLORTERM", "TERM", "COLUMNS", "LINES"] {
+            set(name, to: nil)
+        }
         set("LANGUAGE", to: "en")
         set("LC_ALL", to: "en_US.UTF-8")
         set("LANG", to: "en_US.UTF-8")

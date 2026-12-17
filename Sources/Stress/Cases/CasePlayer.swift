@@ -168,12 +168,14 @@ final class CasePlayer {
 
     /// The frames a step causes: one, and more while a frame asks for another.
     private func drawFrames() {
-        for _ in 0..<Self.framesPerStep {
-            _ = app.takeFrameRequest()
-            let asked = app.framesAsked
-            nanos += Self.frameNanos
-            pinned { app.frame(atNanos: nanos, date: DrivenSession.date(atNanos: nanos)) }
-            if !app.takeFrameRequest(), app.framesAsked == asked { break }
+        pinned {
+            for _ in 0..<Self.framesPerStep {
+                _ = app.takeFrameRequest()
+                let asked = app.framesAsked
+                nanos += Self.frameNanos
+                app.frame(atNanos: nanos, date: DrivenSession.date(atNanos: nanos))
+                if !app.takeFrameRequest(), app.framesAsked == asked { break }
+            }
         }
     }
 
