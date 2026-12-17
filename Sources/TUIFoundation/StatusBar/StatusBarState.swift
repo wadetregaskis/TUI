@@ -605,7 +605,21 @@ public final class StatusBarState {
         // window takes no key of the page's (decisions A-MODALS-1, 2026-10-27;
         // this undoes the merge of 2026-08-22). The system items still show.
         if let modal = focusManager?.activeModalSectionID {
-            return sectionItems.first { $0.sectionID == modal }?.items ?? []
+            let modalItems = sectionItems.first { $0.sectionID == modal }?.items ?? []
+            if let active = activeFocusSectionID, active != modal,
+                focusManager?.presentationRoot(of: active) == modal,
+                let entry = sectionItems.first(where: { $0.sectionID == active })
+            {
+                let subShortcuts = Set(entry.items.map { $0.shortcut })
+                switch entry.composition {
+                case .merge:
+                    return entry.items + modalItems.filter { !subShortcuts.contains($0.shortcut) }
+                case .replace:
+                    return entry.items
+                        + modalItems.filter { $0.shortcut == Shortcut.escape && !subShortcuts.contains($0.shortcut) }
+                }
+            }
+            return modalItems
         }
         if !sectionItems.isEmpty, let activeSectionID = activeFocusSectionID {
             return resolvedSectionItems(for: activeSectionID)
