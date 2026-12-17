@@ -136,6 +136,7 @@ extension GraphicsContext {
     /// An image repeated from `origin`, for a `tiledImage` shading. A symbol, or
     /// a picture still loading, paints nothing.
     func tiledSource(_ image: Image, origin: CGPoint, sourceRect: CGRect, scale: CGFloat) -> CanvasSource {
+        guard scale.isFinite, scale > 0 else { return .flat(.clear) }
         let views = surface.views
         let (pixels, size) = MainActor.assumeIsolated { views.prepare(image) }
         guard let pixels else { return .flat(.clear) }
@@ -162,14 +163,40 @@ extension GraphicsContext {
     }
 
     private func tiled(_ pixels: ImagePaintPixels, tile: CGSize, origin: CGPoint, sourceRect: CGRect) -> CanvasSource {
-        guard tile.width > 0, tile.height > 0 else { return .flat(.clear) }
-        let inverse = transform.concatenating(surface.deviceMatrix).inverted()
+        guard tile.width.isFinite, tile.width > 0, tile.height.isFinite, tile.height > 0,
+            origin.x.isFinite, origin.y.isFinite,
+            sourceRect.origin.x.isFinite, sourceRect.origin.y.isFinite,
+            sourceRect.size.width.isFinite, sourceRect.size.height.isFinite
+        else { return .flat(.clear) }
+        let rx0 = min(Double(sourceRect.origin.x), Double(sourceRect.origin.x + sourceRect.size.width))
+        let rx1 = max(Double(sourceRect.origin.x), Double(sourceRect.origin.x + sourceRect.size.width))
+        let ry0 = min(Double(sourceRect.origin.y), Double(sourceRect.origin.y + sourceRect.size.height))
+        let ry1 = max(Double(sourceRect.origin.y), Double(sourceRect.origin.y + sourceRect.size.height))
+        let minX = max(0.0, rx0)
+        let maxX = min(1.0, rx1)
+        let minY = max(0.0, ry0)
+        let maxY = min(1.0, ry1)
+        let spanX = maxX - minX
+        let spanY = maxY - minY
+        guard spanX > 0, spanY > 0 else { return .flat(.clear) }
+        let combined = transform.concatenating(surface.deviceMatrix)
+        let det = combined.a * combined.d - combined.b * combined.c
+        guard det.isFinite, det != 0 else { return .flat(.clear) }
+        let inverse = combined.inverted()
         return .sampled { x, y in
             let point = CGPoint(x: CGFloat(x) + 0.5, y: CGFloat(y) + 0.5).applying(inverse)
+            guard point.x.isFinite, point.y.isFinite else { return .clear }
             let across = Double((point.x - origin.x) / tile.width)
             let down = Double((point.y - origin.y) / tile.height)
-            let unitX = Double(sourceRect.minX) + (across - across.rounded(.down)) * Double(sourceRect.width)
-            let unitY = Double(sourceRect.minY) + (down - down.rounded(.down)) * Double(sourceRect.height)
+            guard across.isFinite, down.isFinite else { return .clear }
+            var fx = across.truncatingRemainder(dividingBy: 1)
+            if fx < 0 { fx += 1 }
+            if fx >= 1 || !fx.isFinite { fx = 0 }
+            var fy = down.truncatingRemainder(dividingBy: 1)
+            if fy < 0 { fy += 1 }
+            if fy >= 1 || !fy.isFinite { fy = 0 }
+            let unitX = minX + fx * spanX
+            let unitY = minY + fy * spanY
             return pixels.nearest(unitX * Double(pixels.width), unitY * Double(pixels.height))
         }
     }
