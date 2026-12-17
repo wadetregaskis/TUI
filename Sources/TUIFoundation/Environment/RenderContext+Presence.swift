@@ -50,7 +50,7 @@ extension RenderContext {
         guard let journal = recordingEffectJournal else { return }
         journal.append(
             EffectJournal.Entry(
-                kind: Self.presenceKind, channelToken: environment.keyChannelToken,
+                kind: Self.presenceKind, channel: .lifecycle, channelToken: environment.lifecycleChannelToken,
                 canReplay: { $0.lifecycle?.hasAppeared(token: token) ?? true },
                 apply: { replay in
                     // The lifecycle of the frame serving it, looked up there, as

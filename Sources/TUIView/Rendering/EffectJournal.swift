@@ -76,13 +76,28 @@ package final class EffectJournal {
         package var description: String { name }
     }
 
+    /// Which service channel an entry registered into, so a memo filters and
+    /// retags it against the matching token in the environment.
+    package enum Channel: Equatable, Sendable {
+        /// Key, shortcut, status-bar, and related per-frame channels tracked by
+        /// ``EnvironmentValues/keyChannelToken``.
+        case key
+        /// View appearance and disappearance presence tracked by
+        /// ``EnvironmentValues/lifecycleChannelToken``.
+        case lifecycle
+    }
+
     /// One recorded registration.
     package struct Entry {
         /// What the registration is.
         package let kind: Kind
 
-        /// The key channels the registration went into, as
-        /// `EnvironmentValues.keyChannelToken` read where it registered.
+        /// Which channel family ``channelToken`` identifies.
+        package let channel: Channel
+
+        /// The channel instance the registration went into, as read from
+        /// ``EnvironmentValues/keyChannelToken`` or
+        /// ``EnvironmentValues/lifecycleChannelToken`` where it registered.
         package let channelToken: ObjectIdentifier?
 
         /// Makes the registration again, into the services of the context it
@@ -109,20 +124,41 @@ package final class EffectJournal {
 
         /// Creates an entry.
         package init(
-            kind: Kind, channelToken: ObjectIdentifier?, payload: AnyObject? = nil,
+            kind: Kind, channel: Channel = .key, channelToken: ObjectIdentifier?, payload: AnyObject? = nil,
             canReplay: ((EnvironmentValues) -> Bool)? = nil,
             apply: @escaping @MainActor (RenderContext) -> Void
         ) {
             self.kind = kind
+            self.channel = channel
             self.channelToken = channelToken
             self.payload = payload
             self.canReplay = canReplay
             self.apply = apply
         }
 
+        /// Whether this entry registered into `environment`'s own channel.
+        package func matches(_ environment: EnvironmentValues) -> Bool {
+            switch channel {
+            case .key: channelToken == environment.keyChannelToken
+            case .lifecycle: channelToken == environment.lifecycleChannelToken
+            }
+        }
+
+        /// The same registration, tagged as made into `environment`'s matching
+        /// channel.
+        package func retagged(for environment: EnvironmentValues) -> Self {
+            let token: ObjectIdentifier? =
+                switch channel {
+                case .key: environment.keyChannelToken
+                case .lifecycle: environment.lifecycleChannelToken
+                }
+            return Self(
+                kind: kind, channel: channel, channelToken: token, payload: payload, canReplay: canReplay, apply: apply)
+        }
+
         /// The same registration, tagged as made into `token`'s channels.
         package func retagged(_ token: ObjectIdentifier?) -> Self {
-            Self(kind: kind, channelToken: token, payload: payload, canReplay: canReplay, apply: apply)
+            Self(kind: kind, channel: channel, channelToken: token, payload: payload, canReplay: canReplay, apply: apply)
         }
     }
 

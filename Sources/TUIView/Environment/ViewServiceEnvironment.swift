@@ -27,6 +27,11 @@ private struct KeyChannelTokenKey: EnvironmentKey, _RenderNeutralEnvironmentKey 
     static let defaultValue: ObjectIdentifier? = nil
 }
 
+/// EnvironmentKey for the identity of the lifecycle manager in force.
+private struct LifecycleChannelTokenKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+    static let defaultValue: ObjectIdentifier? = nil
+}
+
 // MARK: - Active Focus Section
 
 /// EnvironmentKey for the focus section that child views should register in.
@@ -56,6 +61,17 @@ extension EnvironmentValues {
     package var keyChannelToken: ObjectIdentifier? {
         get { self[KeyChannelTokenKey.self] }
         set { self[KeyChannelTokenKey.self] = newValue }
+    }
+
+    /// Which lifecycle manager presence registrations here go into: the
+    /// `ObjectIdentifier` of the `LifecycleManager` in force, or `nil` without
+    /// one. Written only by TUIFoundation's `lifecycle` setter so the two
+    /// cannot disagree. Kept separate from ``keyChannelToken`` because
+    /// `.dimmed()`, modal backdrops and `Canvas` symbols swap key channels
+    /// while sharing the live lifecycle manager.
+    package var lifecycleChannelToken: ObjectIdentifier? {
+        get { self[LifecycleChannelTokenKey.self] }
+        set { self[LifecycleChannelTokenKey.self] = newValue }
     }
 
     // Module split step A3.

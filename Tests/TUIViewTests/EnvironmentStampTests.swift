@@ -344,6 +344,7 @@ struct EnvironmentStampTests {
         "KeyEventDispatcherKey": "a per-walk channel: registrations are journalled and replayed into the one in force",
         "MouseEventDispatcherKey": "a per-walk channel: registrations are journalled and replayed into the one in force",
         "KeyChannelTokenKey": "a per-walk channel: registrations are journalled and replayed into the one in force",
+        "LifecycleChannelTokenKey": "a per-walk channel: lifecycle presence registrations are journalled and replayed into the one in force",
         "FocusManagerKey": "a per-walk channel; a focused control is never stored",
         "StateStorageKey": "a service mirrored onto the render context",
         "RenderCacheKey": "a service mirrored onto the render context",

@@ -161,7 +161,10 @@ extension EnvironmentValues {
     /// View lifecycle tracking (appear, disappear, task management).
     package var lifecycle: LifecycleManager? {
         get { self[LifecycleKey.self] }
-        set { self[LifecycleKey.self] = newValue }
+        set {
+            self[LifecycleKey.self] = newValue
+            lifecycleChannelToken = newValue.map(ObjectIdentifier.init)
+        }
     }
 
     // Getter made `@inlinable` in module split step A3.

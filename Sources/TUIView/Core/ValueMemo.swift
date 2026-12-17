@@ -339,8 +339,7 @@ extension RenderContext {
 private func ownChannelEffects(
     _ journal: EffectJournal, since start: Int, context: RenderContext
 ) -> [EffectJournal.Entry] {
-    let token = context.environment.keyChannelToken
-    return journal.entries(since: start).filter { $0.channelToken == token }
+    journal.entries(since: start).filter { $0.matches(context.environment) }
 }
 
 /// Makes a served subtree's registrations again, into `context`'s channels.
@@ -356,8 +355,7 @@ private func replayEffects(_ effects: [EffectJournal.Entry], context: RenderCont
     context.environment.volatileReadTracker?.recordReplayableEffect()
     let journal = cache.effectJournal
     guard journal.isRecording else { return }
-    let token = context.environment.keyChannelToken
-    for effect in effects { journal.append(effect.retagged(token)) }
+    for effect in effects { journal.append(effect.retagged(for: context.environment)) }
 }
 
 /// A hit under `TUI_VERIFY_RENDER_MEMO`: renders the subtree fresh,
