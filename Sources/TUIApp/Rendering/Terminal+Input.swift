@@ -242,7 +242,11 @@ extension Terminal {
     /// Apart from ``tryExtractRegularEvent()``, which was at its complexity
     /// limit, and which this recurses into for the inner event.
     private func tryExtractMetaPrefixed() -> [UInt8]? {
-        if input.count >= 3, String.isStringFamilyIntroducer(UInt32(input[2])) {
+        // Option as Meta prepends at most one ESC (`ESC` + `ESC [` / `ESC O` /
+        // `ESC`), never a chain of meta prefixes: three or more leading ESCs
+        // cannot be one chord, so the leading ESC goes out at once instead of
+        // recursing across a run of 0x1B bytes.
+        if input.count >= 3, input[2] == 0x1B || String.isStringFamilyIntroducer(UInt32(input[2])) {
             consume(1)
             return [0x1B]
         }

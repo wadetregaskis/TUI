@@ -381,7 +381,7 @@ extension KeyEvent {
 
         // Escape sequence
         if bytes[0] == ASCIIByte.escape {
-            return parseEscapeSequence(bytes)
+            return parseEscapeSequence(bytes[...])
         }
 
         // UTF-8 character
@@ -453,20 +453,27 @@ extension KeyEvent {
     }
 
     /// Parses an escape sequence into a key event.
-    private static func parseEscapeSequence(_ bytes: [UInt8]) -> KeyEvent? {
+    private static func parseEscapeSequence(_ bytes: ArraySlice<UInt8>) -> KeyEvent? {
         guard bytes.count >= 2 else {
             // Just ESC alone
             return KeyEvent(key: .escape)
         }
 
+        let second = bytes[bytes.startIndex + 1]
         // Meta-prefixed sequence ("option as meta key"): ESC + a full escape
         // sequence — e.g. Option-Shift-Tab arrives as ESC ESC [ Z. Parse the
         // inner sequence and mark alt.
-        if bytes[1] == 0x1B {
+        if second == 0x1B {
             guard bytes.count > 2 else {
                 return KeyEvent(key: .escape, alt: true)
             }
-            guard let inner = parseEscapeSequence(Array(bytes.dropFirst())) else {
+            // At most one meta prefix: three or more consecutive ESC bytes never
+            // spell a single key chord, and recursing through a long run of
+            // 0x1B overflows the stack in O(N^2) work.
+            if bytes[bytes.startIndex + 2] == 0x1B {
+                return nil
+            }
+            guard let inner = parseEscapeSequence(bytes.dropFirst()) else {
                 return nil
             }
             return KeyEvent(
@@ -475,13 +482,13 @@ extension KeyEvent {
         }
 
         // CSI sequences: ESC [
-        if bytes[1] == ASCIIByte.openBracket {
+        if second == ASCIIByte.openBracket {
             return parseCSISequence(Array(bytes.dropFirst(2)))
         }
 
         // SS3 sequences: ESC O, then any parameters, then the key's byte.
-        if bytes[1] == 0x4F && bytes.count >= 3 {  // 'O'
-            return parseSS3Sequence(bytes[2...])
+        if second == 0x4F && bytes.count >= 3 {  // 'O'
+            return parseSS3Sequence(bytes.dropFirst(2))
         }
 
         // Alt+key: ESC followed by key. Bytes that arrive together are one
@@ -492,7 +499,7 @@ extension KeyEvent {
         // fast enough to share a read is recovered by pressing more slowly,
         // where reading two keys would never let the chord work.
         if bytes.count == 2 {
-            guard let keyEvent = parseSingleByte(bytes[1]) else { return nil }
+            guard let keyEvent = parseSingleByte(second) else { return nil }
             return KeyEvent(key: keyEvent.key, ctrl: keyEvent.ctrl, alt: true, shift: keyEvent.shift)
         }
 

@@ -191,4 +191,14 @@ struct ParserNestedEdgeTests {
         #expect(decode(cutShort + Self.up) == [Self.upKey])
         #expect(decode(cutShort + Self.esc + Array("OP".utf8)) == [.key(KeyEvent(key: .f1))] as [TerminalInput])
     }
+
+    @Test("A long run of ESC bytes before an arrow emits Escapes without O(N^3) blowup or stack overflow")
+    func longRunOfEscapesBeforeArrow() {
+        let (terminal, stage) = makeTerminal()
+        let count = 4_000
+        stage([UInt8](repeating: 0x1B, count: count) + Array("[A".utf8))
+        let expected = Array(repeating: Self.escape, count: count - 2)
+            + [TerminalInput.key(KeyEvent(key: .up, alt: true))]
+        #expect(events(terminal) == expected)
+    }
 }
