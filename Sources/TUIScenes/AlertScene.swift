@@ -63,6 +63,7 @@ public struct AlertScene<Actions: View, Message: View>: Scene {
 
 extension AlertScene: OverlayScene {
     package var isSettings: Bool { false }
+    package var isPresenting: Bool { isPresented.wrappedValue }
 
     /// An empty view presenting the alert while `isPresented` is `true` and
     /// the scene has actions to show. Keeping `AlertPresentationModifier`

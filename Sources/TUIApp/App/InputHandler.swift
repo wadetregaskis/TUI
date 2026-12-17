@@ -360,9 +360,10 @@ extension InputHandler {
             focusManager.noteInputToFocusedControl()
             return true
         }
-        if keyboardShortcuts.trigger(
-            for: event, activePane: focusManager.activePaneID, reachesPage: !focusManager.activeSectionIsModal,
-            modalSection: focusManager.activeModalSectionID)
+        if !escapeClaimGrabsInput,
+            keyboardShortcuts.trigger(
+                for: event, activePane: focusManager.activePaneID, reachesPage: !focusManager.activeSectionIsModal,
+                modalSection: focusManager.activeModalSectionID)
         {
             return true
         }
@@ -527,9 +528,10 @@ extension InputHandler {
         // Button firing itself all consumed it earlier (macOS responder-
         // chain semantics); a TextField without `onSubmit` deliberately
         // lets Return through so the dialog's default button fires.
-        if keyboardShortcuts.trigger(
-            for: event, activePane: focusManager.activePaneID, reachesPage: !focusManager.activeSectionIsModal,
-            modalSection: focusManager.activeModalSectionID)
+        if !escapeClaimGrabsInput,
+            keyboardShortcuts.trigger(
+                for: event, activePane: focusManager.activePaneID, reachesPage: !focusManager.activeSectionIsModal,
+                modalSection: focusManager.activeModalSectionID)
         {
             return true
         }
@@ -663,13 +665,16 @@ extension InputHandler {
         return keyEventDispatcher.dispatchFocusPath(event, focusedIdentity: focused, stage: .keyPress)
     }
 
+    /// Whether an open drop-down or transient popup claimed Escape with input grab.
+    private var escapeClaimGrabsInput: Bool {
+        statusBar.escapeLabelOverride != nil && statusBar.escapeClaimGrabsInput
+    }
+
     /// Whether a transient surface holds the input, so the global chrome keys
     /// (`t`, `a`) are grounded: a modal's section, or an escape claim that
     /// grabs input (see the default bindings in `handle(_:)`).
     private var globalChromeGrabbed: Bool {
-        let escapeClaimGrabs =
-            statusBar.escapeLabelOverride != nil && statusBar.escapeClaimGrabsInput
-        return focusManager.activeSectionIsModal || escapeClaimGrabs
+        focusManager.activeSectionIsModal || escapeClaimGrabsInput
     }
 
     // Owner's ruling B77-KEYTIME (2026-10-23): an open menu's type select takes

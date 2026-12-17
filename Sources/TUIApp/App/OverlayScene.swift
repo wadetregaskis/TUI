@@ -34,6 +34,10 @@ package protocol OverlayScene: Scene {
     @MainActor
     func settingsTabs(in walk: RenderContext) -> [SettingsTab]
 
+    /// Whether the overlay scene is actively presenting over the window this frame.
+    @MainActor
+    var isPresenting: Bool { get }
+
     /// The view that presents the scene, in `presenter`'s app: an empty view
     /// whose presentation modifier is bound to the scene's own state (an alert
     /// scene's binding). Not asked of a `Settings` scene.
@@ -44,6 +48,9 @@ package protocol OverlayScene: Scene {
 extension OverlayScene {
     /// None: the scene is no `Settings` scene.
     package func settingsTabs(in walk: RenderContext) -> [SettingsTab] { [] }
+
+    /// Default: not actively presenting unless the scene says so.
+    package var isPresenting: Bool { false }
 }
 
 /// One overlay scene, as the presenter shows it this frame: its view and what
@@ -57,6 +64,16 @@ package struct SceneOverlay {
 
     /// The view that presents it.
     let view: AnyView
+
+    /// Whether this overlay is currently presenting over the window content.
+    let isPresenting: Bool
+
+    init(key: String, configuration: SceneConfiguration, view: AnyView, isPresenting: Bool = true) {
+        self.key = key
+        self.configuration = configuration
+        self.view = view
+        self.isPresenting = isPresenting
+    }
 }
 
 /// The overlay scenes a window presents this frame, by reference: carried down
@@ -110,9 +127,22 @@ struct _SceneOverlayHost<Content: View>: View, Renderable, Layoutable {
     var body: Never { fatalError("_SceneOverlayHost renders via Renderable") }
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        var buffer = TUIView.renderToBuffer(content, context: context)
-        guard !context.isMeasuring else { return buffer }
-        for overlay in overlays {
+        guard !context.isMeasuring else { return TUIView.renderToBuffer(content, context: context) }
+        var overlayLayers = FrameBuffer().overlays
+        let hasPresenting = overlays.contains(where: \.isPresenting)
+        // Render non-presenting overlays before content so dismissal teardown
+        // (e.g. AlertPresentationModifier releasing its modal section) runs
+        // before content renders.
+        for overlay in overlays where !overlay.isPresenting {
+            var overlayContext = context.withChildIdentity(erasedType: SceneOverlayMarker.self, key: overlay.key)
+            overlay.configuration.applyRootOverrides(to: &overlayContext.environment)
+            let presented = TUIView.renderToBuffer(overlay.view, context: overlayContext)
+            overlayLayers.append(contentsOf: presented.overlays)
+        }
+        let contentContext = hasPresenting ? context.isolatedForBackground() : context
+        var buffer = TUIView.renderToBuffer(content, context: contentContext)
+        buffer.overlays.append(contentsOf: overlayLayers)
+        for overlay in overlays where overlay.isPresenting {
             var overlayContext = context.withChildIdentity(erasedType: SceneOverlayMarker.self, key: overlay.key)
             overlay.configuration.applyRootOverrides(to: &overlayContext.environment)
             let presented = TUIView.renderToBuffer(overlay.view, context: overlayContext)

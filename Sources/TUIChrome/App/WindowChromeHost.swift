@@ -144,7 +144,7 @@ nonisolated package struct _WindowChromeHost<Content: View>: View, Renderable {
         // After the toasts, which mark their buttons' section modal while a
         // presentation is up: with the focus on a toast over a sheet, the bars
         // stay as inert as the sheet keeps them.
-        let isModal = context.environment.focusManager?.activeSectionIsModal == true
+        let isModal = Self.isModalPresentation(in: context)
         // The toolbars, after the content, so their sections follow the page's
         // in the Tab ring. Their anchored layers (a `Menu`'s drop-down) go onto
         // the page, to be composited with its own. Their items are laid out in
@@ -239,6 +239,13 @@ nonisolated package struct _WindowChromeHost<Content: View>: View, Renderable {
             settle(chrome.settle(edge, wanting: wanted, nowNanos: now), context: context)
         }
         return frame
+    }
+
+    /// Whether a modal focus section or an escape-claiming popup grabs input.
+    private static func isModalPresentation(in context: RenderContext) -> Bool {
+        if context.environment.focusManager?.activeSectionIsModal == true { return true }
+        guard let statusBar = context.environment.statusBar else { return false }
+        return statusBar.escapeLabelOverride != nil && statusBar.escapeClaimGrabsInput
     }
 
     /// The surfaces among `layers` presented over the page, those riding in

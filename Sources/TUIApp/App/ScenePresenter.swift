@@ -301,7 +301,8 @@ package final class ScenePresenter {
         // settings panel's.
         var overlays = overlayEntries.filter { !$0.scene.isSettings }.map { entry in
             SceneOverlay(
-                key: entry.identity.path, configuration: entry.configuration, view: entry.scene.overlay(in: self))
+                key: entry.identity.path, configuration: entry.configuration,
+                view: entry.scene.overlay(in: self), isPresenting: entry.scene.isPresenting)
         }
         if let panel = settingsPanelOverlay { overlays.append(panel) }
         // The question the quit keys ask, whichever window is in front.

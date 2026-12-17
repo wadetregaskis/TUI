@@ -78,6 +78,7 @@ extension MouseEventDispatcher {
     struct PendingHoverExit {
         let region: HitTestRegion
         let handler: (MouseEvent) -> Bool
+        let owner: ViewIdentity?
     }
 
     /// Notes that the event funnel is dispatching an input — a key, a
@@ -150,13 +151,19 @@ extension MouseEventDispatcher {
         let target: PendingHoverExit? =
             slot.pendingExit
             ?? slot.handlerID.flatMap { id in
-                slot.region.flatMap { region in handlers[id].map { PendingHoverExit(region: region, handler: $0.handle) } }
+                slot.region.flatMap { region in
+                    handlers[id].map {
+                        PendingHoverExit(region: region, handler: $0.handle, owner: owner(of: id))
+                    }
+                }
             }
         guard let target else { return false }
-        _ = target.handler(
-            MouseEvent(
-                button: .none, phase: .exited,
-                x: position.x - target.region.localOriginX, y: position.y - target.region.localOriginY))
+        _ = StateRegistration.dispatching(from: target.owner) {
+            target.handler(
+                MouseEvent(
+                    button: .none, phase: .exited,
+                    x: position.x - target.region.localOriginX, y: position.y - target.region.localOriginY))
+        }
         return true
     }
 
@@ -317,7 +324,7 @@ extension MouseEventDispatcher {
                 button: .none, phase: .exited,
                 x: position.x - pending.region.localOriginX,
                 y: position.y - pending.region.localOriginY)
-            return pending.handler(exit)
+            return StateRegistration.dispatching(from: pending.owner) { pending.handler(exit) }
         } else if let oldID = slot.handlerID, let oldHandler = handlers[oldID],
             let oldRegion = slot.region
         {
@@ -325,7 +332,7 @@ extension MouseEventDispatcher {
                 button: .none, phase: .exited,
                 x: position.x - oldRegion.localOriginX,
                 y: position.y - oldRegion.localOriginY)
-            return oldHandler(exit)
+            return StateRegistration.dispatching(from: owner(of: oldID)) { oldHandler(exit) }
         }
         return false
     }
@@ -341,7 +348,7 @@ extension MouseEventDispatcher {
                 button: .none, phase: .entered,
                 x: position.x - region.localOriginX,
                 y: position.y - region.localOriginY)
-            if handler(enter) { claimed = true }
+            if StateRegistration.dispatching(from: owner(of: region.handlerID), { handler(enter) }) { claimed = true }
         }
         return HoverSlot(handlerID: region.handlerID, region: region, pendingExit: nil)
     }
@@ -352,7 +359,7 @@ extension MouseEventDispatcher {
     func retainedExit(for slot: HoverSlot) -> PendingHoverExit? {
         guard let id = slot.handlerID, let handler = handlers[id], let region = slot.region
         else { return nil }
-        return PendingHoverExit(region: region, handler: handler.handle)
+        return PendingHoverExit(region: region, handler: handler.handle, owner: owner(of: id))
     }
 
     /// Whether two regions are the same CONTROL across a reshape: their
@@ -531,7 +538,7 @@ extension MouseEventDispatcher {
                     shift: event.shift, ctrl: event.ctrl, meta: event.meta,
                     subcellX: event.subcellX, subcellY: event.subcellY
                 )
-                if handler(moved) { fired = true }
+                if StateRegistration.dispatching(from: owner(of: currentID), { handler(moved) }) { fired = true }
             }
             return next
         }
@@ -546,13 +553,16 @@ extension MouseEventDispatcher {
         // transition point against its content's regions to route
         // hover through to interactive children.
         if let oldID = slot.handlerID, let oldHandler = handlers[oldID] {
-            let offset = regionOffset(for: oldID) ?? (0, 0)
+            let offset =
+                slot.region.map { (x: $0.localOriginX, y: $0.localOriginY) }
+                ?? regionOffset(for: oldID)
+                ?? (0, 0)
             let exit = MouseEvent(
                 button: .none, phase: .exited,
                 x: event.x - offset.x, y: event.y - offset.y,
                 shift: event.shift, ctrl: event.ctrl, meta: event.meta
             )
-            _ = oldHandler(exit)
+            _ = StateRegistration.dispatching(from: owner(of: oldID)) { oldHandler(exit) }
             fired = true
         }
 
@@ -563,7 +573,7 @@ extension MouseEventDispatcher {
                 shift: event.shift, ctrl: event.ctrl, meta: event.meta,
                 subcellX: event.subcellX, subcellY: event.subcellY
             )
-            _ = newHandler(enter)
+            _ = StateRegistration.dispatching(from: owner(of: newID)) { newHandler(enter) }
             fired = true
         }
         return next

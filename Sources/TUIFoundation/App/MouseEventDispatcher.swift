@@ -1417,7 +1417,9 @@ extension MouseEventDispatcher {
         if pressedHandlers.count == 1, let (capturedButton, capture) = pressedHandlers.first {
             let localized = localize(
                 event, byOffsetX: capture.regionOffsetX, offsetY: capture.regionOffsetY)
-            _ = capture.handler(localized)
+            _ = StateRegistration.dispatching(from: capture.handlerID.flatMap(owner(of:))) {
+                capture.handler(localized)
+            }
             pressedHandlers[capturedButton] = nil
             return true
         }
@@ -1517,8 +1519,9 @@ extension MouseEventDispatcher {
                     shift: event.shift, ctrl: event.ctrl, meta: event.meta,
                     clickCount: event.clickCount, subcellX: event.subcellX, subcellY: event.subcellY)
             }
-            guard handler(synthesised(.pressed)) else { continue }
-            _ = handler(synthesised(.released))
+            guard StateRegistration.dispatching(from: owner(of: region.handlerID), { handler(synthesised(.pressed)) })
+            else { continue }
+            _ = StateRegistration.dispatching(from: owner(of: region.handlerID)) { handler(synthesised(.released)) }
             return true
         }
         return false

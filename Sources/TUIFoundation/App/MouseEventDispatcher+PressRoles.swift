@@ -247,7 +247,7 @@ extension MouseEventDispatcher {
                 case .background:
                     // The selection keeps to the pane the press is in.
                     let pane = Self.rect(of: region)
-                    hold(event, for: (handler, region.localOriginX, region.localOriginY),
+                    hold(event, for: (handler, region.localOriginX, region.localOriginY, owner(of: region.handlerID)),
                         pane: within(pane), widenings: widenings(within: pane),
                         inBoxInterior: inBoxInterior)
                     return true
@@ -306,7 +306,9 @@ extension MouseEventDispatcher {
             if offer(event, to: region) != .declined { return true }
         }
         guard let pane, let handler = handler(for: pane.handlerID) else { return false }
-        hold(event, for: (handler, pane.localOriginX, pane.localOriginY), pane: Self.rect(of: pane), selects: false)
+        hold(
+            event, for: (handler, pane.localOriginX, pane.localOriginY, owner(of: pane.handlerID)),
+            pane: Self.rect(of: pane), selects: false)
         return true
     }
 
@@ -378,7 +380,7 @@ final class HeldPress {
     /// The region the click belongs to: its handler, captured at the press
     /// (the table is rebuilt every frame, and a gesture spans frames), and its
     /// origin.
-    typealias Claimer = (handler: (MouseEvent) -> Bool, originX: Int, originY: Int)
+    typealias Claimer = (handler: (MouseEvent) -> Bool, originX: Int, originY: Int, owner: ViewIdentity?)
 
     /// The press, as the dispatcher stamped it.
     let press: MouseEvent
@@ -469,7 +471,7 @@ final class HeldPress {
                 y: event.y - claimer.originY, shift: event.shift, ctrl: event.ctrl, meta: event.meta,
                 clickCount: event.clickCount, subcellX: event.subcellX, subcellY: event.subcellY)
         }
-        guard claimer.handler(local(press)) else { return }
-        _ = claimer.handler(local(release))
+        guard StateRegistration.dispatching(from: claimer.owner, { claimer.handler(local(press)) }) else { return }
+        _ = StateRegistration.dispatching(from: claimer.owner) { claimer.handler(local(release)) }
     }
 }

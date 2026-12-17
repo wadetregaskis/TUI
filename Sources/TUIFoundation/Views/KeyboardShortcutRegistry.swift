@@ -103,6 +103,10 @@ package final class KeyboardShortcutRegistry {
     /// The app's shortcuts registered outside every pane.
     private var actions: [KeyboardShortcut.Trigger: Entry] = [:]
 
+    /// Section-scoped app shortcuts partitioned by focus section so a global
+    /// shortcut registered later cannot shadow a modal section's own trigger.
+    private var sectionActions: [String: [KeyboardShortcut.Trigger: Entry]] = [:]
+
     /// The app's shortcuts registered inside each pane, by the pane.
     private var paneActions: [String: [KeyboardShortcut.Trigger: Entry]] = [:]
 
@@ -143,9 +147,15 @@ package final class KeyboardShortcutRegistry {
     /// The keys menu rows show and something else binds (``noteHint(_:title:menu:section:)``).
     private var hints: [KeyboardShortcut.Trigger: (name: Name, scope: Scope)] = [:]
 
+    /// Section-scoped shortcut hints partitioned by focus section.
+    private var sectionHints: [String: [KeyboardShortcut.Trigger: Name]] = [:]
+
     /// The framework defaults registered outside every pane, consulted only
     /// when no app shortcut has the trigger.
     private var defaults: [KeyboardShortcut.Trigger: Default] = [:]
+
+    /// Section-scoped framework defaults partitioned by focus section.
+    private var sectionDefaults: [String: [KeyboardShortcut.Trigger: Default]] = [:]
 
     /// The framework defaults registered inside each pane, by the pane.
     private var paneDefaults: [String: [KeyboardShortcut.Trigger: Default]] = [:]
@@ -157,11 +167,14 @@ package final class KeyboardShortcutRegistry {
     /// Clears the frame's registrations (called from the render loop).
     package func beginRenderPass() {
         actions.removeAll(keepingCapacity: true)
+        if !sectionActions.isEmpty { sectionActions.removeAll() }
         if !paneActions.isEmpty { paneActions.removeAll() }
         currentPane = nil
         defaults.removeAll(keepingCapacity: true)
+        if !sectionDefaults.isEmpty { sectionDefaults.removeAll() }
         if !paneDefaults.isEmpty { paneDefaults.removeAll() }
         if !hints.isEmpty { hints.removeAll(keepingCapacity: true) }
+        if !sectionHints.isEmpty { sectionHints.removeAll() }
         if !keyPresses.isEmpty { keyPresses.removeAll(keepingCapacity: true) }
         currentCommandMenu = nil
         registrationCount = 0
@@ -221,6 +234,7 @@ package final class KeyboardShortcutRegistry {
         registrationCount += 1
         let name = Name(title: title, menu: menu ?? currentCommandMenu, serial: registrationCount)
         hints[shortcut.trigger] = (name, Scope(section: section))
+        if let section { sectionHints[section, default: [:]][shortcut.trigger] = name }
     }
 
     /// Puts `entry` on `trigger`, in the pane rendering now or on the page —
@@ -235,6 +249,11 @@ package final class KeyboardShortcutRegistry {
             }
             paneActions[currentPane, default: [:]][trigger] = entry
         } else {
+            if let section = entry.scope.section {
+                if !registersCommands || sectionActions[section]?[trigger] == nil {
+                    sectionActions[section, default: [:]][trigger] = entry
+                }
+            }
             if registersCommands, let existing = actions[trigger],
                 existing.scope.fires(under: entry.scope.section)
             {
@@ -314,8 +333,16 @@ package final class KeyboardShortcutRegistry {
         for trigger: KeyboardShortcut.Trigger, activePane: String?, reachesPage: Bool = true,
         modalSection: String? = nil
     ) -> Entry? {
-        Self.paneScoped(trigger, page: actions, panes: paneActions, activePane: activePane, reachesPage: reachesPage)
-            .flatMap { $0.scope.fires(under: modalSection) ? $0 : nil }
+        if let modalSection {
+            if let activePane, let paneEntry = paneActions[activePane]?[trigger],
+                paneEntry.scope.fires(under: modalSection)
+            {
+                return paneEntry
+            }
+            return sectionActions[modalSection]?[trigger]
+        }
+        return Self.paneScoped(
+            trigger, page: actions, panes: paneActions, activePane: activePane, reachesPage: reachesPage)
     }
 
     /// The framework default on `trigger` that fires while the focus is in
@@ -328,8 +355,16 @@ package final class KeyboardShortcutRegistry {
     private func defaultEntry(
         for trigger: KeyboardShortcut.Trigger, activePane: String?, reachesPage: Bool, modalSection: String?
     ) -> Default? {
-        Self.paneScoped(trigger, page: defaults, panes: paneDefaults, activePane: activePane, reachesPage: reachesPage)
-            .flatMap { $0.scope.fires(under: modalSection) ? $0 : nil }
+        if let modalSection {
+            if let activePane, let paneEntry = paneDefaults[activePane]?[trigger],
+                paneEntry.scope.fires(under: modalSection)
+            {
+                return paneEntry
+            }
+            return sectionDefaults[modalSection]?[trigger]
+        }
+        return Self.paneScoped(
+            trigger, page: defaults, panes: paneDefaults, activePane: activePane, reachesPage: reachesPage)
     }
 
     /// What fires on `trigger` with the focus in `activePane` (`nil`: on the
@@ -367,6 +402,11 @@ package final class KeyboardShortcutRegistry {
         reporting: KeyboardReporting? = nil
     ) -> [ListedShortcut] {
         var triggers = Set(actions.keys).union(defaults.keys).union(hints.keys)
+        if let modalSection {
+            if let own = sectionActions[modalSection] { triggers.formUnion(own.keys) }
+            if let own = sectionDefaults[modalSection] { triggers.formUnion(own.keys) }
+            if let own = sectionHints[modalSection] { triggers.formUnion(own.keys) }
+        }
         if let activePane {
             if let own = paneActions[activePane] { triggers.formUnion(own.keys) }
             if let own = paneDefaults[activePane] { triggers.formUnion(own.keys) }
@@ -381,7 +421,9 @@ package final class KeyboardShortcutRegistry {
                 ? defaultEntry(
                     for: trigger, activePane: activePane, reachesPage: reachesPage, modalSection: modalSection)?.name
                 : app?.name
-            let hint = hints[trigger].flatMap { $0.scope.fires(under: modalSection) ? $0.name : nil }
+            let hint =
+                modalSection.flatMap { sectionHints[$0]?[trigger] }
+                ?? hints[trigger].flatMap { $0.scope.fires(under: modalSection) ? $0.name : nil }
             guard let name = (bound?.yieldsToHint == true ? hint : nil) ?? bound ?? hint else { continue }
             if let standsInFor = name.standsInFor, triggers.contains(standsInFor) { continue }
             named.append((trigger, name))
@@ -411,14 +453,23 @@ package final class KeyboardShortcutRegistry {
         title: (() -> String)? = nil, action: @escaping () -> Void
     ) {
         let trigger = shortcut.trigger
-        let existing = currentPane.map { paneDefaults[$0]?[trigger] } ?? defaults[trigger]
-        if let existing, existing.holdsFocus || !holdsFocus { return }
-        registrationCount += 1
         let entry = Default(
             holdsFocus: holdsFocus, action: action, scope: Scope(section: section), name: name(title))
         if let currentPane {
+            let existing = paneDefaults[currentPane]?[trigger]
+            if let existing, existing.holdsFocus || !holdsFocus { return }
+            registrationCount += 1
             paneDefaults[currentPane, default: [:]][trigger] = entry
         } else {
+            if let section {
+                let existingSection = sectionDefaults[section]?[trigger]
+                if existingSection == nil || (!existingSection!.holdsFocus && holdsFocus) {
+                    sectionDefaults[section, default: [:]][trigger] = entry
+                }
+            }
+            let existing = defaults[trigger]
+            if let existing, existing.holdsFocus || !holdsFocus { return }
+            registrationCount += 1
             defaults[trigger] = entry
         }
     }
