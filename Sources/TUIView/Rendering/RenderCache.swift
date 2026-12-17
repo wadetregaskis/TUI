@@ -607,6 +607,12 @@ import TUIStyling
     /// table and the hosted members answer a repeat visit by, and prune by.
     private(set) var frameCounter: UInt64 = 0
 
+    /// The ``frameCounter`` value at which ``removeInactive()`` last swept
+    /// ``appliedEnvironment``, ``erasedContent``, and ``hostedMembers``. Tracked
+    /// by elapsed walks rather than modulo so rewalks/rollbacks that step by 2
+    /// cannot skip every multiple of ``slotSweepInterval``.
+    private var lastSlotSweepFrame: UInt64 = 0
+
     /// The way back to this cache for whatever keeps one past a render — a
     /// `@State` box, an observation registration, a control's handler — in
     /// place of a weak reference to it, which would put every retain and
@@ -1402,12 +1408,30 @@ extension RenderCache {
         frameCounter &+= 1
         // And the re-checks arm afresh: the effects may have fired their scopes.
         revalidation.beginWalk()
+        resetWalkScratch()
+    }
+
+    /// Drops pass-scoped measure/body-keep scratch before re-walking the tree
+    /// or a rolled-back subtree within the same render pass.
+    private func resetWalkScratch() {
         measureEntries.removeAll(keepingCapacity: true)
         unsafe measuredValues.release()
         forgetPassCompositions()
         valueHashPlans.forgetElementDigests()
         childViewEntries.removeAll(keepingCapacity: true)
         bodyKeep.reset()
+    }
+
+    /// Rolls back cached entries for a subtree whose walk registrations were
+    /// rewound (`RenderWalkCheckpoint.rollBack(context:)`), advancing
+    /// ``frameCounter`` so the second drawing re-compares applied environment
+    /// values and erased content instead of short-circuiting on the discarded
+    /// drawing's frame count.
+    package func rollBackSubtree(at identity: ViewIdentity) {
+        clearAffected(by: identity)
+        frameCounter &+= 1
+        revalidation.forgetVerifiedRoots()
+        resetWalkScratch()
     }
 
     /// ``removeInactive()``, then lets go now of the identities the pass
@@ -1438,7 +1462,8 @@ extension RenderCache {
         let walks = pruneWalks(active: activeIdentities, roots: retainedSubtreeRoots)
         var retained = RetainedSubtreeIndex(
             roots: retainedSubtreeRoots,
-            expectedChecks: walks || frameCounter.isMultiple(of: Self.slotSweepInterval) ? pruneWitness.expectedChecks : 0)
+            expectedChecks: walks || frameCounter &- lastSlotSweepFrame >= Self.slotSweepInterval
+                ? pruneWitness.expectedChecks : 0)
         // Read once: a read of a class's stored property is checked for
         // exclusivity at run time, and this one was read once per entry.
         let active = activeIdentities
@@ -1519,7 +1544,8 @@ extension RenderCache {
         // clear — where dropping a live one is not. Sweeping periodically also
         // spares the frames between sweeps the walk over the whole table that
         // pruning by pass number made on every one of them.
-        guard frameCounter.isMultiple(of: Self.slotSweepInterval) else { return }
+        guard frameCounter &- lastSlotSweepFrame >= Self.slotSweepInterval else { return }
+        lastSlotSweepFrame = frameCounter
         var staleSlots: [EnvironmentSlot] = []
         for (slot, applied) in appliedEnvironment
         where applied.lastSeenFrame < frameCounter && !isLive(slot.identity) {
@@ -1570,6 +1596,7 @@ extension RenderCache {
         retainedSubtreeRoots.removeAll()
         pruneWitness.reset()
         appliedEnvironment.removeAll()
+        lastSlotSweepFrame = frameCounter
         erasedContent.removeAll()
         hostedMembers.removeAll()
         hostsByAncestor.removeAll()

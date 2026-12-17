@@ -132,7 +132,7 @@ package struct RenderWalkCheckpoint {
         // What the first drawing stored below here was drawn from the answers
         // the correction exists to replace, and a reader notes its answers once
         // a pass, so the second drawing would be served the first's.
-        context.renderCache?.clearAffected(by: identity)
+        context.renderCache?.rollBackSubtree(at: identity)
     }
 
     /// Puts the registrations back to where they stood, for the subtree to be
