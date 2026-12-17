@@ -380,12 +380,12 @@ extension ANSIRenderer {
                     index += 1
                 }
                 if plainStart < index {
-                    output.append(contentsOf: unsafe bytes[plainStart..<index])
+                    unsafe output.append(contentsOf: bytes[plainStart..<index])
                 }
                 guard index < bytes.count else { break }
                 let (end, isSGR) = unsafe String.escapeSequenceEnd(startingAt: index, in: bytes)
                 if isSGR, index + 2 < end - 1 {
-                    let body = String(bytes: unsafe bytes[(index + 2)..<(end - 1)], encoding: .utf8) ?? ""
+                    let body = unsafe String(bytes: bytes[(index + 2)..<(end - 1)], encoding: .utf8) ?? ""
                     let kept = keptAttributes(body.split(separator: ";", omittingEmptySubsequences: false))
                     if !kept.isEmpty {
                         output.append(0x1B)
@@ -397,7 +397,7 @@ extension ANSIRenderer {
                         output.append(0x6D)
                     }
                 } else {
-                    output.append(contentsOf: unsafe bytes[index..<end])
+                    unsafe output.append(contentsOf: bytes[index..<end])
                 }
                 index = end
             }
