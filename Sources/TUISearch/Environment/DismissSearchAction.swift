@@ -78,6 +78,7 @@ final class SearchDismissal: Equatable {
     nonisolated init() {}
 
     var text: Binding<String>?
+    var clearTokens: (() -> Bool)?
     weak var focusManager: FocusManager?
 
     /// Whether search is presented, as the modifier's last body saw it, and
@@ -156,8 +157,10 @@ final class SearchDismissal: Equatable {
     /// canonical shape — and moving focus off a control the user is actually
     /// using would be a bug, not a dismissal.
     func dismiss() {
-        let hadQuery = !(text?.wrappedValue.isEmpty ?? true)
+        let hadText = !(text?.wrappedValue.isEmpty ?? true)
         text?.wrappedValue = ""
+        let hadTokens = clearTokens?() ?? false
+        let hadQuery = hadText || hadTokens
         let fieldHadFocus = focusIsInField
         setPresented(false)
         guard fieldHadFocus, let focusManager else { return }

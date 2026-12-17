@@ -325,8 +325,14 @@ struct SearchTokenRow {
     /// The tokens, drawn in the field before the text.
     let chips: AnyView
 
+    /// Whether the token collection currently holds at least one token.
+    let hasTokens: Bool
+
     /// Removes the last token, if there is one; whether it did.
     let removeLast: () -> Bool
+
+    /// Clears every token; returns whether any were removed.
+    let clearAll: () -> Bool
 
     /// The suggested tokens not yet chosen, as entries for the field's
     /// suggestions menu.
@@ -349,7 +355,9 @@ struct SearchTokenRow {
                 HStack(spacing: 1) {
                     ForEach(current) { element in SearchTokenChip(label: token(element)) }
                 }),
+            hasTokens: !current.isEmpty,
             removeLast: removingLast(tokens),
+            clearAll: clearingAll(tokens),
             // Each label keyed by its token's id, as a `ForEach` row is: the
             // field draws every suggestion's label at one place, and the app's
             // view keeps its `@State` with its token, apart from the others'.
@@ -370,7 +378,9 @@ struct SearchTokenRow {
                         SearchTokenChip(label: token(binding(to: element, in: tokens)))
                     }
                 }),
+            hasTokens: !current.isEmpty,
             removeLast: removingLast(tokens),
+            clearAll: clearingAll(tokens),
             suggestions: [],
             sink: sink(for: tokens))
     }
@@ -400,6 +410,16 @@ struct SearchTokenRow {
         {
             guard !tokens.wrappedValue.isEmpty else { return false }
             tokens.wrappedValue.removeLast()
+            return true
+        }
+    }
+
+    /// Removes all of `tokens`, and says whether any were present.
+    private static func clearingAll<C>(_ tokens: Binding<C>) -> () -> Bool
+    where C: RandomAccessCollection, C: RangeReplaceableCollection {
+        {
+            guard !tokens.wrappedValue.isEmpty else { return false }
+            tokens.wrappedValue.removeAll()
             return true
         }
     }

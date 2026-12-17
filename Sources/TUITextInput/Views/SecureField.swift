@@ -393,6 +393,7 @@ private struct _SecureFieldCore: View, Renderable, Layoutable {
         let handler = handlerBox.value
         handler.text = text
         handler.canBeFocused = !isDisabled
+        handler.declinesAutomaticFocus = context.environment.declinesAutomaticFocus
         handler.isSecure = true
         menuTarget.handler = handler
         handler.onSubmit = combinedSubmitAction(
@@ -401,6 +402,10 @@ private struct _SecureFieldCore: View, Renderable, Layoutable {
             role: context.environment.submitTriggerRole)
         handler.textContentType = context.environment.textContentType
         handler.clampCursorPosition()
+        if !context.isMeasuring {
+            handler.followAppWriteInHistory(
+                drawnInPass: stateStorage.currentPass, under: context.environment.transaction)
+        }
         return handler
     }
 

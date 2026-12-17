@@ -226,6 +226,9 @@ extension TextFieldHandler {
             cursorPosition = layout.characterCount
         } else {
             cursorPosition = layout.offset(inRow: target, atColumn: column, affinity: selectionAffinity)
+            if delta > 0, target > row, layout.rows[target].start == cursorPosition {
+                caretLean = .downstream
+            }
         }
         verticalAnchor = (column, cursorPosition)
     }

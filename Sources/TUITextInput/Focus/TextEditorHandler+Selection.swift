@@ -132,4 +132,58 @@ extension TextEditorHandler {
             selectionAnchor = nil
         }
     }
+
+    /// If `event` is a text edit (including Option-Tab, Option-Return, and
+    /// Control-Return), replaces the selection with it and returns true;
+    /// returns nil for any other key so the caller clears the selection and
+    /// handles the key normally.
+    func replace(event: KeyEvent, removing remove: () -> Void) -> Bool? {
+        if event.alt, !event.ctrl {
+            switch event.key {
+            case .tab:
+                remove()
+                insert("\t")
+                return true
+            case .enter:
+                remove()
+                insertNewline()
+                return true
+            default:
+                return nil
+            }
+        }
+        if event.ctrl, !event.alt, case .enter = event.key {
+            remove()
+            insertNewline()
+            return true
+        }
+        guard !event.ctrl, !event.alt else { return nil }
+        return replace(with: event.key, removing: remove)
+    }
+
+    /// If `key` is a text edit, replaces the selection with it and returns true;
+    /// returns nil for any other key so the caller clears the selection and
+    /// handles the key normally.
+    func replace(with key: Key, removing remove: () -> Void) -> Bool? {
+        switch key {
+        case .backspace, .delete:
+            remove()
+        case .character(let character) where character.isTypedText:
+            remove()
+            insert(String(character))
+        case .space:
+            remove()
+            insert(" ")
+        case .enter:
+            remove()
+            insertNewline()
+        case .paste(let string):
+            guard Self.hasInsertableText(string) else { return true }
+            remove()
+            insert(string)
+        default:
+            return nil
+        }
+        return true
+    }
 }

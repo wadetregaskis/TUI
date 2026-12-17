@@ -42,36 +42,24 @@ extension FindMatchSet {
         guard !query.isEmpty, query.utf8.allSatisfy({ $0 < 0x80 }), !query.contains(where: \.isNewline) else {
             return nil
         }
-        // Every line's matches, wherever they stand, and then those that stand
-        // where the options ask: the loop takes a match that does not stand,
-        // and starts after it, as Foundation's does.
-        var contains = options
-        contains.placement = .contains
         let wanted = ASCIIQuery(query, folding: options.ignoresCase)
         var text = text
         text.makeContiguousUTF8()
-        let found = text.utf8.withContiguousStorageIfAvailable { buffer -> [Range<Int>] in
+        return text.utf8.withContiguousStorageIfAvailable { buffer -> [Range<Int>] in
             var matches: [Range<Int>] = []
             var lineStart = bytes.lowerBound
             while lineStart < bytes.upperBound {
                 let (lineEnd, isASCII) = unsafe Self.lineEnd(from: lineStart, before: bytes.upperBound, in: buffer)
                 let line = lineStart..<lineEnd
                 if isASCII {
-                    unsafe Self.appendASCIIMatches(of: wanted, in: buffer, line: line, to: &matches)
+                    unsafe Self.appendASCIIMatches(
+                        of: wanted, placement: options.placement, in: buffer, line: line, to: &matches)
                 } else {
-                    matches += Self.foundationSearch(query, options: contains, in: text, bytes: line)
+                    matches += Self.foundationSearch(query, options: options, in: text, bytes: line)
                 }
                 lineStart = lineEnd
             }
             return matches
-        }
-        guard let found else { return nil }
-        guard options.placement != .contains else { return found }
-        let utf8 = text.utf8
-        return found.filter { match in
-            let lower = utf8.index(utf8.startIndex, offsetBy: match.lowerBound)
-            let upper = utf8.index(utf8.startIndex, offsetBy: match.upperBound)
-            return FindMatches.stands(lower..<upper, in: text, as: options.placement)
         }
     }
 
@@ -120,10 +108,35 @@ extension FindMatchSet {
         return (offset, isASCII)
     }
 
+    private static func isASCIIWordByte(_ byte: UInt8) -> Bool {
+        (byte >= 0x30 && byte <= 0x39)
+            || (byte >= 0x41 && byte <= 0x5A)
+            || (byte >= 0x61 && byte <= 0x7A)
+            || byte == 0x5F
+    }
+
+    private static func standsASCII(
+        start: Int, end: Int, in buffer: UnsafeBufferPointer<UInt8>, as placement: FindOptions.Placement
+    ) -> Bool {
+        switch placement {
+        case .contains:
+            return true
+        case .startsWith:
+            return start == 0 || !isASCIIWordByte(unsafe buffer[start - 1])
+        case .endsWith:
+            return end == buffer.count || !isASCIIWordByte(unsafe buffer[end])
+        case .fullWord:
+            let starts = start == 0 || !isASCIIWordByte(unsafe buffer[start - 1])
+            let ends = end == buffer.count || !isASCIIWordByte(unsafe buffer[end])
+            return starts && ends
+        }
+    }
+
     /// The matches of `wanted` in `buffer`'s bytes `line`, all ASCII, each
-    /// starting where the last ends, appended to `matches`.
+    /// starting where the last standing match ends, appended to `matches`.
     private static func appendASCIIMatches(
-        of wanted: ASCIIQuery, in buffer: UnsafeBufferPointer<UInt8>, line: Range<Int>, to matches: inout [Range<Int>]
+        of wanted: ASCIIQuery, placement: FindOptions.Placement, in buffer: UnsafeBufferPointer<UInt8>,
+        line: Range<Int>, to matches: inout [Range<Int>]
     ) {
         let length = wanted.bytes.count
         guard line.count >= length else { return }
@@ -137,7 +150,9 @@ extension FindMatchSet {
             }
             var matched = 1
             while matched < length, unsafe wanted.matches(buffer[start + matched], at: matched) { matched += 1 }
-            if matched == length {
+            if matched == length,
+                unsafe Self.standsASCII(start: start, end: start + length, in: buffer, as: placement)
+            {
                 matches.append(start..<(start + length))
                 start += length
             } else {

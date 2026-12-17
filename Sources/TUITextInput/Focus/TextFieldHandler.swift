@@ -976,28 +976,42 @@ extension TextFieldHandler {
         pushUndoState(continuingTyping: !hadSelection)
         defer { noteTyped() }
 
-        // Replace selection if present
-        if let activeBlock = block, !activeBlock.columns.isEmpty {
-            deleteBlockWithoutUndo(activeBlock)
-        } else if let range = selectionRange {
-            deleteRangeWithoutUndo(range)
-            clearSelection()
-        } else {
-            block = nil
-        }
-
-        // Note: `current` retains the pre-write value via copy-on-
-        // write; we only mutate `updated`. Diagnostic logging below
-        // takes advantage of that to report the before/after pair
-        // without an extra capture.
+        // Replace selection if present — for a linear selection, perform the
+        // delete and insert in a single binding write so validating bindings
+        // (e.g. non-empty or numeric validators) never reject an intermediate
+        // empty state.
         let current = text.wrappedValue
         var updated = current
-        let index = updated.index(updated.startIndex, offsetBy: min(cursorPosition, updated.count))
-        // Counted, not +1: a combining mark, a vowel sign or a skin-tone
-        // modifier merges into the character before it, as a paste's does.
-        let prefixLength = (updated[..<index] + String(char)).count
-        updated.insert(char, at: index)
-        if write(updated) { cursorPosition = prefixLength }
+        let replacingLinearRange: Range<Int>?
+        if let activeBlock = block, !activeBlock.columns.isEmpty {
+            deleteBlockWithoutUndo(activeBlock)
+            updated = text.wrappedValue
+            replacingLinearRange = nil
+        } else if let range = selectionRange {
+            replacingLinearRange = range
+            let lower = updated.index(updated.startIndex, offsetBy: min(range.lowerBound, updated.count))
+            let upper = updated.index(updated.startIndex, offsetBy: min(range.upperBound, updated.count))
+            updated.replaceSubrange(lower..<upper, with: CollectionOfOne(char))
+        } else {
+            block = nil
+            replacingLinearRange = nil
+        }
+
+        let prefixLength: Int
+        if let range = replacingLinearRange {
+            let lower = current.index(current.startIndex, offsetBy: min(range.lowerBound, current.count))
+            prefixLength = (current[..<lower] + String(char)).count
+        } else {
+            let index = updated.index(updated.startIndex, offsetBy: min(cursorPosition, updated.count))
+            // Counted, not +1: a combining mark, a vowel sign or a skin-tone
+            // modifier merges into the character before it, as a paste's does.
+            prefixLength = (updated[..<index] + String(char)).count
+            updated.insert(char, at: index)
+        }
+        if write(updated) {
+            if replacingLinearRange != nil { clearSelection() }
+            cursorPosition = prefixLength
+        }
 
         // Diagnostic (TUI_DEBUG_FOCUS=1): identify which @State
         // we actually wrote through. Bindings don't carry identity,

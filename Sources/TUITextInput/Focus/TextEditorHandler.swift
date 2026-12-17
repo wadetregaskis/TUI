@@ -641,7 +641,7 @@ final class TextEditorHandler: PersistedFocusable {
             // attributes (B-ATTRED-16).
             if attributedSource != nil { holdTypingAttributes(over: span) }
             defer { attributedSource?.heldTypingAttributes = nil }
-            if !event.ctrl, !event.alt, let handled = replace(with: event.key, removing: { deleteSelection(span) }) {
+            if let handled = replace(event: event, removing: { deleteSelection(span) }) {
                 return handled
             }
             if deletesSelection(event) {
@@ -698,34 +698,6 @@ final class TextEditorHandler: PersistedFocusable {
             }
         }
         return editingCommand(for: event) == .deleteForward
-    }
-
-    /// If `key` is a text edit, replaces the selection with it and returns true;
-    /// returns nil for any other key so the caller clears the selection and
-    /// handles the key normally.
-    private func replace(with key: Key, removing remove: () -> Void) -> Bool? {
-        switch key {
-        case .backspace, .delete:
-            remove()
-        case .character(let character) where character.isTypedText:
-            remove()
-            insert(String(character))
-        case .space:
-            remove()
-            insert(" ")
-        case .enter:
-            remove()
-            insertNewline()
-        case .paste(let string):
-            // A paste of nothing the editor inserts, all control characters
-            // or empty, leaves the selection be, as a field's does.
-            guard Self.hasInsertableText(string) else { return true }
-            remove()
-            insert(string)
-        default:
-            return nil
-        }
-        return true
     }
 
     // A flat key table; splitting it further would fragment the mapping
@@ -894,7 +866,7 @@ final class TextEditorHandler: PersistedFocusable {
     }
 
     /// Splits the current line at the cursor.
-    private func insertNewline() {
+    func insertNewline() {
         let caret = cursor
         // Where the editor indents, the new line starts as indented as this.
         let indentation = carriedIndentation(of: readLines()[caret.line], breakingAt: caret.column)

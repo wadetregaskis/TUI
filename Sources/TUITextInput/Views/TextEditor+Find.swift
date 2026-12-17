@@ -49,9 +49,13 @@ enum FindMatches {
         var searchStart = bounds.lowerBound
         let compare: String.CompareOptions = options.ignoresCase ? .caseInsensitive : []
         while let match = text.range(of: query, options: compare, range: searchStart..<bounds.upperBound) {
-            searchStart = match.upperBound
-            if Self.stands(match, in: text, as: options.placement) { found.append(match) }
             if match.isEmpty { break }
+            if Self.stands(match, in: text, as: options.placement) {
+                found.append(match)
+                searchStart = match.upperBound
+            } else {
+                searchStart = text.index(after: match.lowerBound)
+            }
         }
         return found
     }

@@ -92,6 +92,7 @@ struct SearchableModifier<Content: View> {
         // — perhaps frames ago, and served from a memo since — ends the search
         // as it stands now.
         dismissal.text = text
+        dismissal.clearTokens = tokens?.clearAll
         dismissal.focusManager = focusManager
         dismissal.isSearching = isSearching
         dismissal.presentation = $isSearching
@@ -139,7 +140,7 @@ struct SearchableModifier<Content: View> {
                 .environment(\.declinesAutomaticFocus, true)
             // A slot of its own after the field's, so the field stays the same
             // view as the button comes and goes.
-            if !text.wrappedValue.isEmpty {
+            if !text.wrappedValue.isEmpty || tokens?.hasTokens == true {
                 clearButton
             }
             if supportsEmojiChrome, iconPlacement == .trailing {
@@ -200,7 +201,7 @@ struct SearchableModifier<Content: View> {
     /// in them: Tab from an empty field ends the search, as leaving it empty
     /// does, and would otherwise hide what it was heading for.
     @MainActor private var accessories: AnyView? {
-        let hasQuery = !text.wrappedValue.isEmpty
+        let hasQuery = !text.wrappedValue.isEmpty || tokens?.hasTokens == true
         let focusInRows = dismissal.focusIsInAccessories
         return scopeBar.flatMap { bar in
             bar.activation.showsScopes(
