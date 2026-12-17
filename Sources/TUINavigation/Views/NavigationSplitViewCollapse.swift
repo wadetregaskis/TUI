@@ -272,6 +272,8 @@ extension _NavigationSplitViewCore {
             // The links in the columns register under this pass, as a
             // navigation stack's do, and those that did not are swept at its end.
             coordinator.beginRegistrationPass()
+            // What popped linked screens declared goes with them.
+            coordinator.forgetDestinations(above: stackDepth)
         }
         defer { if !context.isMeasuring { coordinator.endRegistrationPass() } }
         if !context.isMeasuring {
@@ -301,8 +303,9 @@ extension _NavigationSplitViewCore {
         }
         wireCompactActions(position: position, depth: depth, hasLink: link != nil, columnContext: &columnContext)
         // A link in the column pushes onto this stack, and a destination
-        // declared in it registers here.
+        // declared in it registers here at this column's depth.
         columnContext.environment.navigationCoordinator = coordinator
+        columnContext.environment.navigationScreenDepth = depth
 
         // Where the bar's Escape handler goes: behind everything the column
         // registers (see `NavigationBar.render`).
@@ -316,7 +319,8 @@ extension _NavigationSplitViewCore {
             context.environment.volatileReadTracker?.recordRenderSideEffect()
             preferences?.push()
         }
-        let screenContext = columnContext.withChildIdentity(type: LinkedScreen.self, index: state.links.count)
+        var screenContext = columnContext.withChildIdentity(type: LinkedScreen.self, index: state.links.count)
+        screenContext.environment.navigationScreenDepth = stackDepth
         // The linked screens under the one on top keep their state while
         // covered, as a navigation stack's do.
         if !context.isMeasuring, state.links.count > 1, let stateStorage = columnContext.stateStorage {
@@ -331,7 +335,7 @@ extension _NavigationSplitViewCore {
         let column =
             if let link {
                 observingBodyClosure(of: Self.self, context: screenContext) {
-                    coordinator.destination(for: link)
+                    coordinator.destination(for: link, atDepth: stackDepth)
                 }.map {
                     TUIView.renderToBuffer($0, context: screenContext)
                 } ?? FrameBuffer()
@@ -379,7 +383,8 @@ extension _NavigationSplitViewCore {
         // to keep.
         context.environment.volatileReadTracker?.recordRenderSideEffect()
         for (depth, column) in zip(behind.indices, behind) {
-            let backdrop = context.isolatedForBackground()
+            var backdrop = context.isolatedForBackground()
+            backdrop.environment.navigationScreenDepth = depth
             let preferences = backdrop.environment.preferenceStorage
             preferences?.push()
             _ = backdrop.withThrowawayFrameDemand { hidden in renderColumnContent(column, context: hidden) }
