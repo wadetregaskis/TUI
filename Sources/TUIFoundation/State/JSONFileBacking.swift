@@ -318,6 +318,7 @@ extension JSONFileBacking {
             state.dirtyKeys.removeAll()
             return changed
         }
+        guard !changed.isEmpty else { return }
 
         // Start from what is on disk NOW — another instance may have written
         // since this one loaded — and overlay only this instance's own
