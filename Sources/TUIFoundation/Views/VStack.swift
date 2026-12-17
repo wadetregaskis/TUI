@@ -265,13 +265,17 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         if totalHeight > max(0, heightLimit), let widths = widthsInShares(
             of: children, squeezable: squeezable, proposal: proposal, limit: heightLimit, context: context) {
             maxWidth = 0
+            hasFlexibleWidth = false
             for (index, measured) in widths.enumerated() {
                 let width = asksIdealWidth ? wholeContentWidth(of: measured, limit: widthLimit) : measured.width
                 maxWidth = max(maxWidth, width)
+                if !children[index].isSpacer, measured.isWidthFlexible {
+                    hasFlexibleWidth = true
+                }
                 if hasGuides {
                     guideSizes[index] =
                         children[index].isSpacer
-                        ? (width: 0, height: 0) : (width: width, height: guideSizes[index].height)
+                        ? (width: 0, height: 0) : (width: width, height: measured.height)
                 }
             }
         }
@@ -545,7 +549,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         let rowsContext = context.withholdingScrollWindow(from: [children, split.departing].joined())
 
         // === PASS 1: Measure every child's natural size ===
-        let childSizes = naturalSizes(of: children, context: rowsContext)
+        var childSizes = naturalSizes(of: children, context: rowsContext)
 
         var naturalHeight = [Int](repeating: 0, count: children.count)
         var isFlexible = [Bool](repeating: false, count: children.count)
@@ -582,6 +586,20 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         let finalHeights = dealtHeights(
             of: children, naturalHeight: naturalHeight, isFlexible: isFlexible, available: context.availableHeight,
             context: rowsContext)
+        var remeasuredWidthDependent = false
+        for index in children.indices where !children[index].isSpacer {
+            guard childWidthFollowsItsHeight(children[index]),
+                finalHeights[index] < naturalHeight[index]
+                    || (childSizes[index].isHeightFlexible && finalHeights[index] < rowsContext.availableHeight)
+            else { continue }
+            childSizes[index] = children[index].measure(
+                proposal: ProposedViewSize(width: context.availableWidth, height: finalHeights[index]),
+                context: rowsContext)
+            remeasuredWidthDependent = true
+        }
+        if remeasuredWidthDependent {
+            fillsWidth = children.indices.contains { !children[$0].isSpacer && childSizes[$0].isWidthFlexible }
+        }
         reportEagerTargetLayout(heights: finalHeights, children: children, window: window, context: context)
         reportEagerSample(heights: finalHeights, children: children, window: window, context: context)
 

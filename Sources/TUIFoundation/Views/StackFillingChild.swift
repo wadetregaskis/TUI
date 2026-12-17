@@ -156,30 +156,121 @@
     }
 
     /// The indices of the `children` whose width follows the height they are
-    /// given (``WidthFollowsItsHeight``): a cast of each, so asked only of a
-    /// column past its budget.
+    /// given (``widthFollowsItsHeight(_:)``): a table read per child, asked
+    /// only of a column past its budget.
     private func childrenWhoseWidthFollowsHeight(_ children: [ChildView]) -> [Int] {
-        children.indices.filter { children[$0].wrappedView is any WidthFollowsItsHeight }
+        children.indices.filter { childWidthFollowsItsHeight(children[$0]) }
     }
 }
 
 /// A view whose width follows the height it is given, so that a column must
 /// answer its width for the share of the column's height it deals it, not for
-/// the whole: `.aspectRatio(_:contentMode:)`'s, and the environment writes
-/// round it that `aspectRatio` itself adds.
-///
-/// And a `ViewThatFits`, which picks its candidate by the height it is given
-/// as well as the width: measured for the whole column, one at the foot of a
-/// sidebar picked its wide candidate, and drawn in the row the lines above it
-/// left, its narrow one, so a row beside it measured the sidebar wider than it
-/// drew and its centring frame moved everything a column. SwiftUI's column
-/// proposes it its share. Its content is not a leaf,
-/// but where it tests the height it probes its candidates at an unbounded one,
-/// so a column inside them does not pass its budget there and ask again.
+/// the whole: `.aspectRatio(_:contentMode:)`'s, and a `ViewThatFits`, which
+/// picks its candidate by the height it is given as well as the width.
 protocol WidthFollowsItsHeight {}
 
 @MainActor extension _AspectRatioView: WidthFollowsItsHeight {}
 
 @MainActor extension ViewThatFits: WidthFollowsItsHeight {}
 
-@MainActor extension EnvironmentModifier: WidthFollowsItsHeight where Content: WidthFollowsItsHeight {}
+/// A multi-child or renderable view type that answers whether its width follows
+/// the height it is given from its own content types. `_VStackCore` does NOT
+/// conform, so nested columns never pay exponential re-measures.
+@MainActor
+protocol WidthFollowingHeightReaching {
+    static func widthFollowsItsHeight() -> Bool
+}
+
+/// Whether `child`'s width may follow the height it is given.
+@MainActor
+func childWidthFollowsItsHeight(_ child: ChildView) -> Bool {
+    func ask<V: View>(_: V) -> Bool { widthFollowsItsHeight(V.self) }
+    return ask(child.wrappedView)
+}
+
+/// Whether views of `type` have a width that follows the height they are given,
+/// kept per type in ``BodyWitnessMemo``.
+@MainActor
+func widthFollowsItsHeight<V: View>(_ type: V.Type) -> Bool {
+    unsafe BodyWitnessMemo.answer(in: BodyWitnessMemo.widthFollowsItsHeight, for: type) {
+        if type is any WidthFollowsItsHeight.Type { return true }
+        if let reaching = type as? any WidthFollowingHeightReaching.Type {
+            return reaching.widthFollowsItsHeight()
+        }
+        if let wrapper = type as? any SingleContentWrapper.Type {
+            return wrappedWidthFollowsItsHeight(wrapper)
+        }
+        guard V.Body.self != Never.self, !(type is any Renderable.Type) else { return false }
+        return widthFollowsItsHeight(V.Body.self)
+    }
+}
+
+@MainActor
+private func wrappedWidthFollowsItsHeight<W: SingleContentWrapper>(_: W.Type) -> Bool {
+    widthFollowsItsHeight(W.WrappedContent.self)
+}
+
+@MainActor extension _HStackCore: WidthFollowingHeightReaching {
+    static func widthFollowsItsHeight() -> Bool { TUIFoundation.widthFollowsItsHeight(Content.self) }
+}
+
+@MainActor extension _ZStackCore: WidthFollowingHeightReaching {
+    static func widthFollowsItsHeight() -> Bool { TUIFoundation.widthFollowsItsHeight(Content.self) }
+}
+
+@MainActor extension ConditionalView: WidthFollowingHeightReaching {
+    static func widthFollowsItsHeight() -> Bool {
+        TUIFoundation.widthFollowsItsHeight(TrueContent.self) || TUIFoundation.widthFollowsItsHeight(FalseContent.self)
+    }
+}
+
+extension Optional: WidthFollowingHeightReaching where Wrapped: View {
+    @MainActor static func widthFollowsItsHeight() -> Bool { TUIFoundation.widthFollowsItsHeight(Wrapped.self) }
+}
+
+@MainActor extension TupleView: WidthFollowingHeightReaching {
+    static func widthFollowsItsHeight() -> Bool {
+        var found = false
+        func ask<T: View>(_: T.Type) {
+            if !found, TUIFoundation.widthFollowsItsHeight(T.self) { found = true }
+        }
+        repeat ask((each V).self)
+        return found
+    }
+}
+
+@MainActor extension ForEach: WidthFollowingHeightReaching where Content: View {
+    static func widthFollowsItsHeight() -> Bool { TUIFoundation.widthFollowsItsHeight(Content.self) }
+}
+
+@MainActor extension _MemoizedRow: WidthFollowingHeightReaching {
+    static func widthFollowsItsHeight() -> Bool { TUIFoundation.widthFollowsItsHeight(Content.self) }
+}
+
+@MainActor extension FlexibleFrameView: WidthFollowingHeightReaching {
+    static func widthFollowsItsHeight() -> Bool { TUIFoundation.widthFollowsItsHeight(Content.self) }
+}
+
+@MainActor extension OffsetView: WidthFollowingHeightReaching {
+    static func widthFollowsItsHeight() -> Bool { TUIFoundation.widthFollowsItsHeight(Content.self) }
+}
+
+@MainActor extension PositionView: WidthFollowingHeightReaching {
+    static func widthFollowsItsHeight() -> Bool { TUIFoundation.widthFollowsItsHeight(Content.self) }
+}
+
+@MainActor extension _BorderRings: WidthFollowingHeightReaching {
+    static func widthFollowsItsHeight() -> Bool { TUIFoundation.widthFollowsItsHeight(Bordered.self) }
+}
+
+@MainActor extension _ContentShapeView: WidthFollowingHeightReaching {
+    static func widthFollowsItsHeight() -> Bool { TUIFoundation.widthFollowsItsHeight(Content.self) }
+}
+
+@MainActor extension OverlayModifier: WidthFollowingHeightReaching {
+    static func widthFollowsItsHeight() -> Bool { TUIFoundation.widthFollowsItsHeight(Base.self) }
+}
+
+@MainActor extension BackgroundLayerModifier: WidthFollowingHeightReaching {
+    static func widthFollowsItsHeight() -> Bool { TUIFoundation.widthFollowsItsHeight(Base.self) }
+}

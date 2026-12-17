@@ -113,6 +113,10 @@
     /// is offered (TUIFoundation's `drawsAtItsOwnSize(_:)`).
     package static let ownSize = unsafe permanentMemo()
 
+    /// The memo for whether a view type's width follows the height it is given
+    /// (TUIFoundation's `widthFollowsItsHeight(_:)`).
+    package static let widthFollowsItsHeight = unsafe permanentMemo()
+
     /// The memo for whether a view type carries a `.badge(_:)` under any
     /// number of single-content wrappers (TUIFoundation's
     /// `viewTypeCarriesBadge(_:)`). Not a body's answer: a wrapper's, through
