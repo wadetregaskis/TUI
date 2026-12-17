@@ -145,4 +145,10 @@ struct PlainTerminalTextTests {
             #expect(PlainTerminalText.folding("Привет") == "Privet")
         }
     #endif
+
+    @Test("Combining mark after CSI or OSC does not break escape state tracking")
+    func combiningMarkAfterEscape() {
+        #expect(PlainTerminalText.folding("\u{1B}[31m\u{0301}┌─") == "\u{1B}[31m+-")
+        #expect(PlainTerminalText.folding("\u{1B}]8;;x\u{07}\u{0301}┌") == "\u{1B}]8;;x\u{07}+")
+    }
 }

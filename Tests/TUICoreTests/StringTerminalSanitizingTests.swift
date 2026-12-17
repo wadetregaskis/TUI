@@ -204,4 +204,11 @@ struct StringTerminalSanitizingTests {
         #expect(twoByte.sanitizedForTerminal == "visible")
         #expect(twoByte.stripped == "cvisible", "the ESC is dropped, the byte is text")
     }
+
+    @Test("Combining mark after an escape sequence does not panic and is preserved")
+    func combiningMarkAfterEscapeSequence() {
+        #expect("\u{1B}[31m\u{0301}hello".sanitizedForTerminal == "\u{0301}hello")
+        #expect("\u{1B}[2J\u{1F3FB}".sanitizedForTerminal == "\u{1F3FB}")
+        #expect("\u{1B}]0;title\u{1B}\\\u{0308}a".sanitizedForTerminal == "\u{0308}a")
+    }
 }

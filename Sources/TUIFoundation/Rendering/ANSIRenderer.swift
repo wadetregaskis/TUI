@@ -370,27 +370,43 @@ extension ANSIRenderer {
     /// a reset.
     static func droppingColours(_ string: String) -> String {
         guard string.utf8.contains(0x1B) else { return string }
-        var output = ""
-        output.reserveCapacity(string.utf8.count)
-        var rest = Substring(string)
-        while let start = rest.range(of: csi) {
-            output += rest[..<start.lowerBound]
-            let afterIntroducer = rest[start.upperBound...]
-            guard let final = afterIntroducer.firstIndex(where: { ("@"..."~").contains($0) }) else {
-                output += rest[start.lowerBound...]
-                return output
+        func scan(_ bytes: UnsafeBufferPointer<UInt8>) -> String {
+            var output: [UInt8] = []
+            output.reserveCapacity(bytes.count)
+            var index = 0
+            while index < bytes.count {
+                let plainStart = index
+                while index < bytes.count, unsafe bytes[index] != 0x1B {
+                    index += 1
+                }
+                if plainStart < index {
+                    output.append(contentsOf: unsafe bytes[plainStart..<index])
+                }
+                guard index < bytes.count else { break }
+                let (end, isSGR) = unsafe String.escapeSequenceEnd(startingAt: index, in: bytes)
+                if isSGR, index + 2 < end - 1 {
+                    let body = String(bytes: unsafe bytes[(index + 2)..<(end - 1)], encoding: .utf8) ?? ""
+                    let kept = keptAttributes(body.split(separator: ";", omittingEmptySubsequences: false))
+                    if !kept.isEmpty {
+                        output.append(0x1B)
+                        output.append(0x5B)
+                        for (offset, param) in kept.enumerated() {
+                            if offset > 0 { output.append(0x3B) }
+                            output.append(contentsOf: param.utf8)
+                        }
+                        output.append(0x6D)
+                    }
+                } else {
+                    output.append(contentsOf: unsafe bytes[index..<end])
+                }
+                index = end
             }
-            let body = afterIntroducer[..<final]
-            if afterIntroducer[final] == "m", !body.isEmpty {
-                let kept = keptAttributes(body.split(separator: ";", omittingEmptySubsequences: false))
-                if !kept.isEmpty { output += "\(csi)\(kept.joined(separator: ";"))m" }
-            } else {
-                output += rest[start.lowerBound...final]
-            }
-            rest = afterIntroducer[afterIntroducer.index(after: final)...]
+            return String(bytes: output, encoding: .utf8) ?? string
         }
-        output += rest
-        return output
+        if let contiguous = string.utf8.withContiguousStorageIfAvailable({ unsafe scan($0) }) {
+            return contiguous
+        }
+        return Array(string.utf8).withUnsafeBufferPointer { unsafe scan($0) }
     }
 
     /// The SGR parameters of `parameters` that are not colours.

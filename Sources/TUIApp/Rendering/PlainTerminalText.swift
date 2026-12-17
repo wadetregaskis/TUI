@@ -105,13 +105,18 @@ package enum PlainTerminalText {
         guard row.utf8.contains(where: { $0 >= 0x80 }) else { return row }
         var result = ""
         result.reserveCapacity(row.utf8.count)
-        var escape = EscapeState.none
-        for character in row {
-            if !escape.consumes(character), let replaced = replacement(character) {
-                result += replaced
-            } else {
-                result.append(character)
+        _ = row.forEachANSISegment { segment in
+            switch segment {
+            case ANSISegment.ansi(let sequence, _):  // swiftlint:disable:this framework_colour_literal
+                result += sequence
+            case .visible(let character):
+                if let replaced = replacement(character) {
+                    result += replaced
+                } else {
+                    result.append(character)
+                }
             }
+            return true
         }
         return result
     }
@@ -137,34 +142,6 @@ package enum PlainTerminalText {
         let latin = String(character).applyingTransform(StringTransform("Any-Latin; Latin-ASCII"), reverse: false)
         guard let latin, latin.utf8.allSatisfy({ $0 < 0x80 }) else { return nil }
         return latin
-    }
-
-    /// Where the walk is in an escape sequence: CSI up to its final byte; OSC, DCS and
-    /// APC up to BEL or ST.
-    private enum EscapeState {
-        case none, introduced, control, string, stringEscape
-
-        /// Whether `character` is part of a sequence, moving on through it if so.
-        mutating func consumes(_ character: Character) -> Bool {
-            switch self {
-            case .none:
-                guard character == "\u{1B}" else { return false }
-                self = .introduced
-            case .introduced:
-                switch character {
-                case "[": self = .control
-                case "]", "P", "_": self = .string
-                default: self = .none
-                }
-            case .control:
-                if let byte = character.asciiValue, (0x40...0x7E).contains(byte) { self = .none }
-            case .string:
-                if character == "\u{07}" { self = .none } else if character == "\u{1B}" { self = .stringEscape }
-            case .stringEscape:
-                self = .none
-            }
-            return true
-        }
     }
 }
 

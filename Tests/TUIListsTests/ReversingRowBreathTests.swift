@@ -132,4 +132,10 @@ struct ReversingRowBreathTests {
             #expect(faded.isDisjoint(with: label), "\(reversedFrame.debugDescription)")
         }
     }
+
+    @Test("droppingColours handles combining marks after CSI sequences and keeps bare resets")
+    func droppingColoursCombiningMarkAndBareReset() {
+        #expect(ANSIRenderer.droppingColours("\u{1B}[31m\u{0301}text\u{1B}[m\u{1B}[0m") == "\u{0301}text\u{1B}[m\u{1B}[0m")
+        #expect(ANSIRenderer.droppingColours("\u{1B}[1;31m\u{0301}hi") == "\u{1B}[1m\u{0301}hi")
+    }
 }

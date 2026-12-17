@@ -103,18 +103,18 @@ extension String {
             case .normal:
                 if value == 0x1B {
                     if let start = runStart {
-                        result += self[start..<index]
+                        result.unicodeScalars.append(contentsOf: scalars[start..<index])
                         runStart = nil
                     }
                     state = .sawESC
                 } else if Self.isDroppedC0(value) {
                     if let start = runStart {
-                        result += self[start..<index]
+                        result.unicodeScalars.append(contentsOf: scalars[start..<index])
                         runStart = nil
                     }
                 } else if let opened = Self.escapeState(openedByC1: value) {
                     if let start = runStart {
-                        result += self[start..<index]
+                        result.unicodeScalars.append(contentsOf: scalars[start..<index])
                         runStart = nil
                     }
                     state = opened
@@ -180,7 +180,7 @@ extension String {
         // An unterminated sequence ends with the string and is dropped; only a
         // visible run still in progress survives.
         if let start = runStart {
-            result += self[start..<index]
+            result.unicodeScalars.append(contentsOf: scalars[start..<index])
         }
         return result
     }
