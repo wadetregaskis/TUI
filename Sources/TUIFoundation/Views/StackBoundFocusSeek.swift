@@ -166,13 +166,13 @@ struct BoundFocusSeek {
         /// binds a value still sought, and otherwise none of the state its
         /// drawing made.
         func draw(_ ordinal: Int) {
-            context.stateStorage?.beginThrowawayDraw()
+            context.stateStorage?.beginThrowawayDraw(cache: context.renderCache)
             renderProbe(child(ordinal), width: width, height: rowHeight(ordinal), context: probing)
             let waiting = seeking.count
             seeking.removeAll { scratch.bindsFocus(store: $0.store, value: $0.value) }
             let binds = seeking.count < waiting
             if binds { rows.append(ordinal) }
-            context.stateStorage?.endThrowawayDraw(keeping: binds)
+            context.stateStorage?.endThrowawayDraw(keeping: binds, cache: context.renderCache)
         }
         guard isLazyContainer, let lazy, let focusManager = context.environment.focusManager else {
             for ordinal in 0..<count {

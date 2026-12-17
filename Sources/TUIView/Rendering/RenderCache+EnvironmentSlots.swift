@@ -83,6 +83,7 @@ extension RenderCache {
         keyPath: AnyKeyPath,
         depth: Int
     ) -> EnvironmentChange {
+        guard throwawayDepth == 0 else { return .first }
         let slot = EnvironmentSlot(identity: identity, keyPath: keyPath, depth: depth)
         guard var previous = appliedEnvironment[slot] else {
             let value = value()
@@ -229,6 +230,7 @@ extension RenderCache {
     ///     tells apart two `AnyView`s nested at one identity.
     /// - Returns: Whether the type changed since the last pass.
     package func noteErasedContent(_ type: ObjectIdentifier, identity: ViewIdentity, depth: Int) -> Bool {
+        guard throwawayDepth == 0 else { return false }
         erasedContentWitness?(type, identity, depth, frameCounter)
         let key = finalizeHashWord(
             mixHashWord(

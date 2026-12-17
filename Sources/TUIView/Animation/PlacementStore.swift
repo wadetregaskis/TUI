@@ -73,6 +73,10 @@ import TUICore
 /// of one, and the compiler keeps it on the main-actor render path that holds it.
 package final class PlacementStore {
 
+    /// Whether a throwaway draw is under way (``StateStorage/isDrawingThrowaway``):
+    /// suppresses mutations so probed rows leave no placement records behind.
+    package var isDrawingThrowaway = false
+
     /// One container's memory of its children.
     ///
     /// A class, so a container that finds its record mutates it where it lies
@@ -288,6 +292,7 @@ extension PlacementStore {
     /// Remembers `entries` as the container at `identity` first lays them
     /// out, on `walk` of the pass.
     package func remember(_ entries: [ChildPlacementEntry], at identity: ViewIdentity, walk: UInt64) {
+        guard !isDrawingThrowaway else { return }
         let record = Record(entries: entries, pass: pass, walk: walk)
         records.made(replacing: records.entries.updateValue(record, forKey: identity), pass: pass)
     }
@@ -301,6 +306,7 @@ extension PlacementStore {
     /// Remembers `size` as the box at `identity` first lays itself out at, on
     /// `walk` of the pass.
     package func remember(size: ChildPlacement, at identity: ViewIdentity, walk: UInt64) {
+        guard !isDrawingThrowaway else { return }
         let record = SizeRecord(size: size, pass: pass, walk: walk)
         sizes.made(replacing: sizes.entries.updateValue(record, forKey: identity), pass: pass)
     }
@@ -330,6 +336,7 @@ extension PlacementStore {
     /// `StateStorage.retainSubtree(_:)`, which a window that skips its rows
     /// calls too, and that one is not this: see "What keeps a record alive".
     package func retainServedSubtree(_ root: ViewIdentity) {
+        guard !isDrawingThrowaway else { return }
         servedRoots.append(root)
     }
 

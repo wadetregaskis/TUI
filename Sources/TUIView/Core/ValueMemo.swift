@@ -591,6 +591,7 @@ func measureValueMemoized<Key: Equatable, Row>(
     // value measured once and served that size forever.
     if tracker.cacheUnsafeCount == unsafeBefore,
         !context.environment.hasUncomparableEnvironmentValue,
+        context.stateStorage?.isDrawingThrowaway != true,
         slot == 0 || tracker.windowedMeasures == windowedBefore
     {
         cache.storeSize(

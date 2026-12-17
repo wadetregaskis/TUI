@@ -38,6 +38,10 @@ import TUICore
 /// of one, and the compiler keeps it on the main-actor render path that holds it.
 package final class DepartureStore {
 
+    /// Whether a throwaway draw is under way (``StateStorage/isDrawingThrowaway``):
+    /// suppresses mutations so probed rows leave no departure records behind.
+    package var isDrawingThrowaway = false
+
     /// A view's parting picture.
     public struct Departure {
         /// Draws the view at `phase` — `1` fully present, `0` fully gone — on
@@ -204,6 +208,7 @@ extension DepartureStore {
     public func present(
         _ departure: Departure, at identity: ViewIdentity, returningFrom: TransitionClock? = nil
     ) {
+        guard !isDrawingThrowaway else { return }
         entries[identity] = Entry(
             departure: departure, leftAtNanos: nil, animation: nil, presentThisPass: true,
             returningFrom: returningFrom)
@@ -292,6 +297,7 @@ extension DepartureStore {
     package func beginDeparture(
         _ departure: Departure, at identity: ViewIdentity, animation: Animation, nowNanos: Int64
     ) {
+        guard !isDrawingThrowaway else { return }
         completionTracker?.noteStarted(animation, at: nowNanos, key: nil)
         entries[identity] = Entry(
             departure: departure, leftAtNanos: nowNanos, animation: animation, presentThisPass: false)
@@ -505,6 +511,7 @@ extension DepartureStore {
     public func noteDrawnUnchanged(
         at identity: ViewIdentity, leftBy type: @autoclosure () -> Any.Type, byErasing eraser: Any.Type
     ) {
+        guard !isDrawingThrowaway else { return }
         guard var entry = entries[identity], entry.presentThisPass,
             entry.wasLeft(by: ObjectIdentifier(type()))
         else { return }
@@ -529,6 +536,7 @@ extension DepartureStore {
         at identity: ViewIdentity, by wrapper: Any.Type, leftAt drawnAt: ViewIdentity,
         by type: @autoclosure () -> Any.Type
     ) {
+        guard !isDrawingThrowaway else { return }
         guard let entry = entries[drawnAt], entry.presentThisPass, entry.wasLeft(by: ObjectIdentifier(type()))
         else { return }
         let left = entry.departure
@@ -592,6 +600,7 @@ extension DepartureStore {
         _ member: ViewIdentity, drawnAt marker: HitTestRegion.HandlerID, width: Int, height: Int,
         byX dx: Int, y dy: Int
     ) {
+        guard !isDrawingThrowaway else { return }
         carries[member] = Carry(marker: marker, width: width, height: height, dx: dx, dy: dy, touched: true)
     }
 
@@ -736,6 +745,7 @@ extension DepartureStore {
     /// declared again in `animations` on every hit and kept no longer: a row
     /// that leaves and comes back arrives again, as one drawn afresh does.
     package func declareAgain(_ declared: DeclaredDepartures, animations: AnimationStore) {
+        guard !isDrawingThrowaway else { return }
         for (identity, entry) in declared.records {
             entries[identity] = entry
             if let key = entry.departure.arrivalKey { animations.declareArrivalAgain(key) }

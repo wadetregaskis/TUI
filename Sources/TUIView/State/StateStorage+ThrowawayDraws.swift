@@ -21,34 +21,49 @@ package struct ThrowawayDraw {
     var keys: [StateStorage.StateKey] = []
     var trackedKeys: [StateStorage.StateKey] = []
     var conditionals: [ViewIdentity] = []
+    var effectMark: EffectStage.Mark
 }
 
 extension StateStorage {
-    /// Notes that what is drawn until ``endThrowawayDraw(keeping:)`` is drawn
+    /// Notes that what is drawn until ``endThrowawayDraw(keeping:cache:)`` is drawn
     /// only to be looked at: the state it makes for the first time goes with
     /// it unless the look keeps it. State that was there before, a row's that
     /// has been on screen, is left as it is.
-    package func beginThrowawayDraw() {
-        throwawayDraws.append(ThrowawayDraw())
+    package func beginThrowawayDraw(cache: RenderCache? = nil) {
+        let effectMark = effectStage.open()
+        throwawayDraws.append(ThrowawayDraw(effectMark: effectMark))
+        cache?.throwawayDepth += 1
+        departures.isDrawingThrowaway = true
+        placements.isDrawingThrowaway = true
+        animations.isDrawingThrowaway = true
     }
 
     /// Whether a draw nobody keeps is under way. A memo keeps no buffer of
     /// what is drawn in one (``RenderCache/isStorable(buffer:context:readVolatile:invalidatedDuringRender:)``).
     package var isDrawingThrowaway: Bool { !throwawayDraws.isEmpty }
 
-    /// Ends what ``beginThrowawayDraw()`` began, removing the state the draw
+    /// Ends what ``beginThrowawayDraw(cache:)`` began, removing the state the draw
     /// made unless `keeping`; kept inside another such draw, it is that one's
     /// to keep or remove. Never traps: a ``reset()`` in the middle of a draw
     /// has emptied the list already.
-    package func endThrowawayDraw(keeping: Bool) {
+    package func endThrowawayDraw(keeping: Bool, cache: RenderCache? = nil) {
+        if let cache, cache.throwawayDepth > 0 { cache.throwawayDepth -= 1 }
         guard let draw = throwawayDraws.popLast() else { return }
+        if throwawayDraws.isEmpty {
+            departures.isDrawingThrowaway = false
+            placements.isDrawingThrowaway = false
+            animations.isDrawingThrowaway = false
+        }
         if keeping {
+            effectStage.close(draw.effectMark)
             guard !throwawayDraws.isEmpty else { return }
             throwawayDraws[throwawayDraws.count - 1].keys += draw.keys
             throwawayDraws[throwawayDraws.count - 1].trackedKeys += draw.trackedKeys
             throwawayDraws[throwawayDraws.count - 1].conditionals += draw.conditionals
             return
         }
+        effectStage.discard(since: draw.effectMark)
+        effectStage.close(draw.effectMark)
         removeValues(forKeys: draw.keys)
         removeTrackedValues(forKeys: draw.trackedKeys)
         dropConditionalRecords(at: draw.conditionals)

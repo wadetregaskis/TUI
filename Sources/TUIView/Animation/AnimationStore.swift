@@ -35,6 +35,11 @@ import TUICore
 /// from what the walk did is the same in both.
 package final class AnimationStore {
 
+    /// Whether a throwaway draw is under way (``StateStorage/isDrawingThrowaway``):
+    /// treats queries as read-only and suppresses writes so probed rows leave no
+    /// animation or trigger records behind.
+    package var isDrawingThrowaway = false
+
     /// Identifies one animating value at one place in the tree.
     public struct Key: Hashable, Sendable {
         /// The view's structural position.
@@ -279,6 +284,7 @@ package final class AnimationStore {
     /// first sight when it comes back; a memo holding no trigger pays one
     /// emptiness check for it.
     public func declareAgain(_ declared: DeclaredRecords) {
+        guard !isDrawingThrowaway else { return }
         // Where its keys go in the logs, for the memo rendering around this
         // serve, which keeps the serve's entry and so need not log them again
         // (``endLogging(from:carriedBy:)``).
@@ -525,6 +531,7 @@ extension AnimationStore {
         for key: Key, target: D, isMeasuring: Bool,
         inForce: () -> (animation: Animation?, nowNanos: Int64)
     ) -> D {
+        let readOnly = isMeasuring || isDrawingThrowaway
         // A transition body drawn part-way answers from its own two renders,
         // and must neither read nor write the records — see `TransitionScrub`.
         if let scrub { return scrub.value(for: key, target: target) }
@@ -536,7 +543,7 @@ extension AnimationStore {
             // does not animate — a view that faded in from nothing every time it
             // scrolled into view would be a distraction, not an animation, and
             // SwiftUI does not do it either.
-            store(appearance(of: target, at: inForce().nowNanos), for: key, isMeasuring: isMeasuring)
+            store(appearance(of: target, at: inForce().nowNanos), for: key, isMeasuring: readOnly)
             return target
         }
         // The re-declaration, on an entry already in hand. Logged on every
@@ -545,7 +552,7 @@ extension AnimationStore {
         // otherwise stored a log without the record, and the passes that
         // served it then let the record go (VIEWS-4). Stamped in place, as
         // `isSettled(_:at:isMeasuring:)` does: no copy out and write back.
-        if !isMeasuring {
+        if !readOnly {
             logDeclaration(key)
             noteAsked(at: index)
         }
@@ -568,7 +575,7 @@ extension AnimationStore {
             {
                 store(
                     Record(from: presented, target: recorded, animation: nil, startNanos: nowNanos),
-                    for: key, isMeasuring: isMeasuring)
+                    for: key, isMeasuring: readOnly)
             }
             return presented
         }
@@ -581,7 +588,7 @@ extension AnimationStore {
             // ``beginWalk()``), whose drawing is never shown. So this is still
             // the appearance, and does not animate either: animated, it slid
             // from the first walk's value, a motion nothing on screen made.
-            store(appearance(of: target, at: nowNanos), for: key, isMeasuring: isMeasuring)
+            store(appearance(of: target, at: nowNanos), for: key, isMeasuring: readOnly)
             return target
         }
 
@@ -590,14 +597,14 @@ extension AnimationStore {
             // animation that WAS running is abandoned where it stood. That is
             // what an unanimated change means — not "finish the old one first".
             store(Record(from: target, target: target, animation: nil, startNanos: nowNanos),
-                for: key, isMeasuring: isMeasuring)
+                for: key, isMeasuring: readOnly)
             return target
         }
 
         store(
             retargeted(record, from: from, to: target, by: animation, presented: presented, nowNanos: nowNanos),
-            for: key, isMeasuring: isMeasuring)
-        noteStarted(animation, at: nowNanos, key: key, isMeasuring: isMeasuring)
+            for: key, isMeasuring: readOnly)
+        noteStarted(animation, at: nowNanos, key: key, isMeasuring: readOnly)
         return presented
     }
 
@@ -626,6 +633,7 @@ extension AnimationStore {
     package func arrivalPhase(
         for key: Key, animation: Animation?, nowNanos: Int64, isMeasuring: Bool, keptByMemos: Bool
     ) -> Double {
+        let readOnly = isMeasuring || isDrawingThrowaway
         if let record = records[key], let from = record.from as? Double,
             let target = record.target as? Double
         {
@@ -638,8 +646,8 @@ extension AnimationStore {
             {
                 store(
                     Record(from: phase, target: target, animation: nil, startNanos: nowNanos),
-                    for: key, isMeasuring: isMeasuring, logs: keptByMemos)
-            } else if !isMeasuring {
+                    for: key, isMeasuring: readOnly, logs: keptByMemos)
+            } else if !readOnly {
                 // Logged on every ask, as `value(for:…)` logs (VIEWS-4).
                 if keptByMemos { logDeclaration(key) }
                 if record.lastPass != pass, let index = records.index(forKey: key) { noteAsked(at: index) }
@@ -649,13 +657,13 @@ extension AnimationStore {
         guard let animation else {
             store(
                 Record(from: 1.0, target: 1.0, animation: nil, startNanos: nowNanos),
-                for: key, isMeasuring: isMeasuring, logs: keptByMemos)
+                for: key, isMeasuring: readOnly, logs: keptByMemos)
             return 1
         }
         store(
             Record(from: 0.0, target: 1.0, animation: animation, startNanos: nowNanos),
-            for: key, isMeasuring: isMeasuring, logs: keptByMemos)
-        noteStarted(animation, at: nowNanos, key: key, isMeasuring: isMeasuring)
+            for: key, isMeasuring: readOnly, logs: keptByMemos)
+        noteStarted(animation, at: nowNanos, key: key, isMeasuring: readOnly)
         return 0
     }
 
@@ -665,6 +673,7 @@ extension AnimationStore {
     /// with `keptByMemos: false`. Stamped on every hit, as a trigger is, so
     /// the record goes on the first pass that neither draws nor serves it.
     package func declareArrivalAgain(_ key: Key) {
+        guard !isDrawingThrowaway else { return }
         guard let index = records.index(forKey: key) else { return }
         noteAsked(at: index)
     }
@@ -727,7 +736,7 @@ extension AnimationStore {
         _ value: V, for key: Key, isMeasuring: Bool
     ) -> Bool {
         let previous = triggers[key] as? V
-        if !isMeasuring {
+        if !isMeasuring && !isDrawingThrowaway {
             triggers[key] = value
             triggerPasses[key] = pass
             // For a memo around it, which asks again for it on each serve.
@@ -787,6 +796,7 @@ extension AnimationStore {
     /// an animating view re-declares its rate to the scheduler. A producer that
     /// stops emitting runs starts being rendered for again on the next frame.
     public func noteServedByRuns(_ key: Key) {
+        guard !isDrawingThrowaway else { return }
         records[key]?.servedByRuns = true
         servedAnyByRuns = true
     }
@@ -820,7 +830,7 @@ extension AnimationStore {
     /// picture is where the next change starts from. Not marked as an
     /// appearance, so a change on the same walk animates.
     package func settle<D: VectorArithmetic>(_ key: Key, at value: D, nowNanos: Int64) {
-        guard scrub == nil, records[key] == nil else { return }
+        guard !isDrawingThrowaway, scrub == nil, records[key] == nil else { return }
         store(Record(from: value, target: value, animation: nil, startNanos: nowNanos), for: key, isMeasuring: false)
     }
 
@@ -900,7 +910,7 @@ extension AnimationStore {
             let recorded = records.values[index].target as? D, recorded == target,
             let from = records.values[index].from as? D, from == target
         else { return false }
-        if !isMeasuring {
+        if !isMeasuring && !isDrawingThrowaway {
             noteAsked(at: index)
             logDeclaration(key)
         }

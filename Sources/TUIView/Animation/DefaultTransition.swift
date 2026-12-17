@@ -130,7 +130,9 @@ package enum DefaultTransition {
     /// it is drawn this frame: faded while it arrives.
     @MainActor
     static func present(_ buffer: FrameBuffer, scope: ViewIdentity, context: RenderContext) -> FrameBuffer {
-        guard !context.isMeasuring, let storage = context.stateStorage else { return buffer }
+        guard !context.isMeasuring, let storage = context.stateStorage, !storage.isDrawingThrowaway else {
+            return buffer
+        }
         // A transition of the view's own, declared at this address as the
         // content drew, plays the arrival. The picture is kept all the same:
         // where something is drawn round that transition — `X.transition(t)
@@ -151,7 +153,7 @@ package enum DefaultTransition {
     /// it empty, the view it held loses its state.
     @MainActor
     static func absent(scope: ViewIdentity, pictureType: Any.Type, context: RenderContext) {
-        guard let storage = context.stateStorage else { return }
+        guard let storage = context.stateStorage, !storage.isDrawingThrowaway else { return }
         let emptied = storage.absentOptional(
             at: scope, pictureType: pictureType, frameAnimation: frameAnimation(context),
             nowNanos: context.environment.frameNowNanos, isMeasuring: context.isMeasuring)
@@ -165,7 +167,7 @@ package enum DefaultTransition {
     /// does for the default's. Nothing on a measure.
     @MainActor
     static func held(scope: ViewIdentity, drawnAt identity: ViewIdentity?, context: RenderContext) {
-        guard !context.isMeasuring, let storage = context.stateStorage else { return }
+        guard !context.isMeasuring, let storage = context.stateStorage, !storage.isDrawingThrowaway else { return }
         storage.holdOptional(at: scope, drawnAt: identity)
     }
 
@@ -173,7 +175,7 @@ package enum DefaultTransition {
     /// it is empty: on the render that finds it so, that view loses its state.
     @MainActor
     static func emptied(scope: ViewIdentity, context: RenderContext) {
-        guard !context.isMeasuring, let storage = context.stateStorage else { return }
+        guard !context.isMeasuring, let storage = context.stateStorage, !storage.isDrawingThrowaway else { return }
         dropState(of: storage.emptyOptional(at: scope), at: scope, storage: storage, context: context)
     }
 

@@ -1104,6 +1104,9 @@ extension StateStorage {
         onChangeCounters.removeAll()
         erasedContentDraws.removeAll()
         throwawayDraws.removeAll()
+        departures.isDrawingThrowaway = false
+        placements.isDrawingThrowaway = false
+        animations.isDrawingThrowaway = false
         activeIdentities.removeAll()
         pruneWitness.reset()
         windowedRows.removeAll()

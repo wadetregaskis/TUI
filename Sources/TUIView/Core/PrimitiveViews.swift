@@ -451,7 +451,7 @@ extension Optional: ChildViewProvider where Wrapped: View {
             // And where a transition written on the structure was put round
             // each member, the `nil` finds them only by what was handed over
             // here. Static, by `Wrapped`; on a render only.
-            if !context.isMeasuring, let storage = context.stateStorage {
+            if !context.isMeasuring, let storage = context.stateStorage, !storage.isDrawingThrowaway {
                 storage.holdProvidedMembers(
                     children, at: context.identity,
                     transitioned: !DefaultTransition.applies(toPictureType: departingPictureType(heldAs: Wrapped.self)))

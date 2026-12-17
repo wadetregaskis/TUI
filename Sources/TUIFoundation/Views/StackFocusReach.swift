@@ -101,7 +101,7 @@ import TUIView
                 // none of the state its drawing made, unless it is the stop: a walk
                 // over a long run of a lazy stack's rows left the state of every
                 // row it passed, which nothing prunes from a lazy stack.
-                isolated.stateStorage?.beginThrowawayDraw()
+                isolated.stateStorage?.beginThrowawayDraw(cache: isolated.renderCache)
                 isolated.environment.focusManager?.noteFocusWalkRow()
                 _ = child(probe).render(
                     width: width, height: rowHeight(probe), context: probeContext)
@@ -111,7 +111,7 @@ import TUIView
                 // "registered anything" would be the wrong question; a row that
                 // registered nothing needs no asking.
                 let stops = scratch.registrationCount != registered && scratch.hasFocusableElement
-                isolated.stateStorage?.endThrowawayDraw(keeping: stops)
+                isolated.stateStorage?.endThrowawayDraw(keeping: stops, cache: isolated.renderCache)
                 if stops { return probe }
                 probe += direction
                 steps += 1
