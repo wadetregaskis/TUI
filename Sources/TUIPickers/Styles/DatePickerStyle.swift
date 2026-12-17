@@ -166,6 +166,14 @@ nonisolated public struct CompactDatePickerStyle: BuiltInDatePickerStyle, Equata
     }
 }
 
+/// Non-observable box holding whether a compact date picker's calendar popover
+/// is open, so disabling the picker can close it in `body` without triggering
+/// state-mutation diagnostics or breaking row memoization.
+@MainActor
+private final class CalendarOpenBox {
+    var isOpen = false
+}
+
 /// A `.compact` date picker: the field, and the graphical calendar in a
 /// popover that Return or a click on the field opens.
 struct _CompactDatePicker: View {
@@ -173,26 +181,42 @@ struct _CompactDatePicker: View {
     var focusID: String?
     var isDisabled = false
 
-    /// Whether the calendar is open.
-    @State private var showsCalendar = false
+    @Environment(\.isEnabled) private var isEnabled
+
+    /// Whether the calendar is open, paired with a revision counter that drives
+    /// re-renders when opened or closed by user interaction.
+    @State private var openBox = CalendarOpenBox()
+    @State private var openRevision = 0
 
     var body: some View {
-        let showsCalendar = $showsCalendar
+        _ = openRevision
+        let disabled = isDisabled || !isEnabled
+        if disabled { openBox.isOpen = false }
+        let box = openBox
+        let revision = $openRevision
+        let showsCalendar = Binding<Bool>(
+            get: { !disabled && box.isOpen },
+            set: { newValue in
+                let clamped = !disabled && newValue
+                guard box.isOpen != clamped else { return }
+                box.isOpen = clamped
+                revision.wrappedValue &+= 1
+            })
         // Only a picker with a date to pick has a calendar to open.
-        let opens = configuration.displayedComponents.contains(.date) && !isDisabled
+        let opens = configuration.displayedComponents.contains(.date) && !disabled
         // `View.popover`'s presenter, told the presentation is this view's own
         // state, so a closed calendar costs a memo holding the picker nothing
         // (`ownsPresentation`): every picker of this style carries one.
         return PopoverPresentationModifier(
             content: _DatePickerField(
-                configuration: configuration, focusID: focusID, isDisabled: isDisabled,
+                configuration: configuration, focusID: focusID, isDisabled: disabled,
                 onActivate: opens ? { showsCalendar.wrappedValue = true } : nil),
             isPresented: showsCalendar,
             // The keys go straight to the calendar as it opens, and its
             // Return closes it on the day it is on.
             popover: _DatePickerCalendarCore(
                 selection: configuration.$selection, range: configuration.range, focusID: nil,
-                isDisabled: isDisabled, onReturn: { showsCalendar.wrappedValue = false },
+                isDisabled: disabled, onReturn: { showsCalendar.wrappedValue = false },
                 takesFocusOnAppear: true),
             attachmentAnchor: .rect(.bounds), arrowEdge: .bottom, ownsPresentation: true)
     }
