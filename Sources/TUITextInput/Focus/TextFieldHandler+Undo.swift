@@ -68,6 +68,7 @@ extension TextFieldHandler {
     /// Notes the state a typing edit has just left, so the next typed key
     /// made from it continues its undo step.
     func noteTyped() {
+        followAppEdit()
         undoHistory.noteTyped(text: text.wrappedValue, caret: caretByte)
     }
 

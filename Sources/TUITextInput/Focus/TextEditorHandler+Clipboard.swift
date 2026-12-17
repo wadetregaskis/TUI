@@ -209,6 +209,7 @@ extension TextEditorHandler {
         let undoBefore = attributedSource.map { EditorUndoText.attributed($0.value) } ?? .plain(textBefore)
         let caretBefore = caretByte
         let handled = edit()
+        if !refusedWrite { followAppEdit() }
         if !TextEdit.sameBytes(text.wrappedValue, textBefore) {
             if continuingTyping { undoHistory.endTypingRun(unlessNewestIn: undoManager) }
             let canReuse = undoHistory.lastStepIsNewest(in: undoManager)

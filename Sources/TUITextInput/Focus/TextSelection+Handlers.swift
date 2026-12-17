@@ -37,6 +37,7 @@ extension TextFieldHandler {
     /// Writes the caret and selection to the app, if they moved since the last
     /// exchange. Called after every key and pointer event.
     func publishSelection() {
+        followAppEdit()
         guard let channel = selectionChannel else { return }
         let current = selectionOffsets
         guard current != exchangedSelection else { return }
@@ -73,6 +74,7 @@ extension TextEditorHandler {
     /// Writes the caret and selection to the app, if they moved since the last
     /// exchange.
     func publishSelection() {
+        if !refusedWrite { followAppEdit() }
         guard let channel = selectionChannel else { return }
         let current = selectionOffsets
         guard current != exchangedSelection else { return }
