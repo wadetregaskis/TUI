@@ -236,13 +236,13 @@ struct FatalSignalTerminalRestoreTests {
                 close(ends[1])
             }
 
-            let controller = posix_openpt(O_RDWR | O_NOCTTY)
-            precondition(controller >= 0 && grantpt(controller) == 0 && unlockpt(controller) == 0)
-            defer { close(controller) }
-            guard let peerName = unsafe ptsname(controller) else { exit(2) }
-            let peer = unsafe open(peerName, O_RDWR | O_NOCTTY)
-            precondition(peer >= 0)
-            defer { close(peer) }
+            var controller: Int32 = -1
+            var peer: Int32 = -1
+            precondition(unsafe openpty(&controller, &peer, nil, nil, nil) == 0)
+            defer {
+                close(controller)
+                close(peer)
+            }
             precondition(dup2(peer, STDIN_FILENO) >= 0)
 
             var cooked = termios()

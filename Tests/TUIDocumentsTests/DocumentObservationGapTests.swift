@@ -18,7 +18,7 @@ import UniformTypeIdentifiers
 @testable import TUIFoundation
 
 @Observable
-private final class ObservedRefDoc: ReferenceFileDocument, ObservableObject, @unchecked Sendable {
+private final class ObservedRefDoc: ReferenceFileDocument, @unchecked Sendable {
     static var readableContentTypes: [UTType] { [.plainText] }
     var text: String
 
