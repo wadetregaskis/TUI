@@ -280,7 +280,7 @@ extension ItemListHandler {
     /// cursor) is unchanged.
     @MainActor
     package func handleClickSelection(at index: Int, event: MouseEvent) {
-        defer { anchorOnSelection(at: index) }
+        defer { if !selectionDisabledRows.contains(index) { anchorOnSelection(at: index) } }
         focusedIndex = index
         // A click is a pointer gesture with its own selection semantics —
         // whatever it does, it ends keyboard extend mode.

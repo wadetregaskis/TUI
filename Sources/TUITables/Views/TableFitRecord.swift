@@ -82,6 +82,8 @@ struct _TableFitRecord {
     let probeWidth: Int?
     /// Whether the cells wrap at ``probeWidth``: a column of more than one line.
     let wraps: Bool
+    /// Whether this column was column 0 of an outline table (carrying disclosure prefixes).
+    let disclosesOutline: Bool
     /// The widest cell, and the row it is in — the one a challenge reads again.
     var widest: Int
     var widestOrdinal: Int?
@@ -119,7 +121,8 @@ struct _TableFitRecord {
     /// none fills whatever it is offered — each is as wide at any width past
     /// the widest. That is what lets the one record answer the measures and
     /// the render of a frame, and a table resized, which ask at other widths.
-    func isLaidOutAlike(at probeWidth: Int?, wraps: Bool) -> Bool {
+    func isLaidOutAlike(at probeWidth: Int?, wraps: Bool, disclosesOutline: Bool) -> Bool {
+        guard disclosesOutline == self.disclosesOutline else { return false }
         guard let mine = self.probeWidth, let probeWidth else { return self.probeWidth == probeWidth }
         guard wraps == self.wraps else { return false }
         if wraps { return mine == probeWidth }

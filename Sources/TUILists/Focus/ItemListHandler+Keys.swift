@@ -52,8 +52,26 @@ extension ItemListHandler {
     }
 
     @MainActor
+    private func handleEmptyListHorizontalScroll(_ event: KeyEvent) -> Bool {
+        guard event.key == .left || event.key == .right, event.shift, horizontalScroll?.scrolls == true else {
+            return false
+        }
+        return stepColumnsSideways(event)
+    }
+
+    @MainActor
     package func handleKeyEvent(_ event: KeyEvent) -> Bool {
-        guard itemCount > 0 else { return false }
+        // A table's columns, picked from the keyboard: the chord that picks
+        // one, and while one is picked the keys that move, resize and hide it.
+        // Handled even on an empty table so column customization and horizontal
+        // scrolling still work with zero rows.
+        if let handled = handleColumnKey(event) {
+            return handled
+        }
+
+        if itemCount == 0 {
+            return handleEmptyListHorizontalScroll(event)
+        }
 
         // The row menu, on the cursor row — Shift+F10 or the Menu key, the
         // binding `.contextMenu` uses for a focused view, and the keyboard's
@@ -61,12 +79,6 @@ extension ItemListHandler {
         // (``cursorIsUnplaced``): taken, and nothing opens.
         if event.opensContextMenu, !event.ctrl, !event.alt, let openContextMenu {
             return cursorIsUnplaced || openContextMenu()
-        }
-
-        // A table's columns, picked from the keyboard: the chord that picks
-        // one, and while one is picked the keys that move, resize and hide it.
-        if let handled = handleColumnKey(event) {
-            return handled
         }
 
         // Everything reordering claims — picking a row up, the keys a held row

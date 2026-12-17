@@ -119,6 +119,12 @@ protocol OutlineRowNaming {
 
 /// ``OutlineRowNaming`` for ids of type `RowID`.
 struct OutlineRowNames<RowID: Hashable>: OutlineRowNaming {
+    let rowIndexBase: Int
+
+    init(rowIndexBase: Int = 0) {
+        self.rowIndexBase = rowIndexBase
+    }
+
     var idType: ObjectIdentifier { ObjectIdentifier(RowID.self) }
 
     func rowID<Element, ID>(of nodes: [OutlineNode<Element, ID>], at index: Int) -> AnyHashable? {
@@ -128,7 +134,7 @@ struct OutlineRowNames<RowID: Hashable>: OutlineRowNaming {
 
     /// The name, as the list's own type.
     func typed<Element, ID>(_ nodes: [OutlineNode<Element, ID>], _ index: Int) -> RowID? {
-        (nodes[index].id as? RowID) ?? (index as? RowID)
+        (nodes[index].id as? RowID) ?? ((rowIndexBase + index) as? RowID)
     }
 }
 
@@ -159,17 +165,17 @@ struct OutlineRowNames<RowID: Hashable>: OutlineRowNaming {
     func listRows<RowID: Hashable>(context: RenderContext) -> OutlineListRows<RowID> {
         let expansion = expansion(context: context)
         let kept = visibleNodes(context: context, expansion: expansion)
-        // The disclosure has to be reachable from whichever id the list hands
-        // back, so the rows and the keys name the rows alike.
-        let names = OutlineRowNames<RowID>()
-        installActivation(kept, names: names, expansion: expansion)
-        // This pass's nodes, not the kept object, which a later pass may
-        // flatten again under a list still holding these rows.
-        let rows = kept.nodes
         // The list row the first node draws at: read now, as a `ForEach`'s
         // rows read it when their boxes are built, because a section sets it
         // only while it extracts its rows, and these boxes are made later.
         let base = context.environment.listRowEditRestrictions?.rowIndexBase ?? 0
+        // The disclosure has to be reachable from whichever id the list hands
+        // back, so the rows and the keys name the rows alike.
+        let names = OutlineRowNames<RowID>(rowIndexBase: base)
+        installActivation(kept, names: names, expansion: expansion)
+        // This pass's nodes, not the kept object, which a later pass may
+        // flatten again under a list still holding these rows.
+        let rows = kept.nodes
         return OutlineListRows(
             count: rows.count, rowID: { index in names.typed(rows, index) },
             make: { index in

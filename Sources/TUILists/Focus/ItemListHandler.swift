@@ -843,14 +843,15 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
         if let id = id(at: focusedIndex),
             let parent = outlineActivation.parentRowID(of: AnyHashable(id))?.base
                 as? SelectionValue,
-            let parentIndex = index(of: parent)
+            let parentIndex = index(of: parent),
+            isLandable(parentIndex)
         {
             focusedIndex = parentIndex
             ensureFocusedItemVisible()
             return true
         }
-        guard focusedIndex > 0 else { return false }
-        focusedIndex = 0
+        guard let first = (0..<itemCount).first(where: isLandable), focusedIndex > first else { return false }
+        focusedIndex = first
         ensureFocusedItemVisible()
         return true
     }

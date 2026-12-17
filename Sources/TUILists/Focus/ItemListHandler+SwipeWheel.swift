@@ -46,7 +46,9 @@ extension ItemListHandler {
         }
         if let revealed = revealedSwipe {
             swipeWheel.burst = (edge, now)
-            if revealed.edge == edge, swipeEdges[revealed.row]?[edge] == true { swipeFullSwipe?() }
+            if revealed.row == row, revealed.edge == edge, swipeEdges[revealed.row]?[edge] == true {
+                swipeFullSwipe?()
+            }
             revealedSwipe = nil
             return true
         }

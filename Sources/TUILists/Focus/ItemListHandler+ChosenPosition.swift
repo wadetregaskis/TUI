@@ -66,7 +66,7 @@ extension ItemListHandler {
     /// scroll to its selected row when its window is resized. Only for a list
     /// that holds the focus, and a forced scroll, which a larger size undoes.
     func settleChosenPosition(revealingFocus: Bool) {
-        if revealingFocus, isFocusEngaged, itemCount > 0 { ensureFocusedItemVisible() }
+        if revealingFocus, isFocusEngaged, !cursorIsUnplaced, itemCount > 0 { ensureFocusedItemVisible() }
         chosenPosition.settle(scrollChoice)
     }
 }

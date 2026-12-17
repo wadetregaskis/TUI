@@ -1092,7 +1092,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         if let search = ScrollKeyLocate.search(in: context),
             !search.marksTarget
         {
-            if data.contains(where: { identityKey($0.id) == search.key }) { search.found = true }
+            let rows = isPrepared ? data : (flattenedOutline(context)?.values ?? data)
+            if rows.contains(where: { identityKey($0.id) == search.key }) { search.found = true }
             return .zero
         }
         if isPrepared {
@@ -3391,7 +3392,10 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         return _TableCopyText(
             columns: columns.map { _TableCopyText.Column(title: $0.title, alignment: $0.alignment) },
             rows: indices.map { index in
-                columns.map { copiedCell(of: data[index], in: $0, probe: probe, width: width) }
+                columns.enumerated().map { colIndex, column in
+                    copiedCell(
+                        of: data[index], in: column, isOutlineColumn: colIndex == 0, probe: probe, width: width)
+                }
             })
     }
 
@@ -3402,9 +3406,9 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// loses the indent and triangle the table puts before its words
     /// (``_TableOutline/prefix(for:)``), as type select's reading does.
     private func copiedCell(
-        of item: Value, in column: _TableColumnSpec<Value>, probe: RenderContext, width: Int
+        of item: Value, in column: _TableColumnSpec<Value>, isOutlineColumn: Bool, probe: RenderContext, width: Int
     ) -> String {
-        let prefix = outline?.prefix(for: item.id)
+        let prefix = isOutlineColumn ? outline?.prefix(for: item.id) : nil
         var cell: String
         switch column.cell {
         case .string(let extract):
@@ -4939,11 +4943,13 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                 }
                 // A width the user set is the width drawn; any other, the last
                 // frame's.
-                guard let current = binding.wrappedValue[width: id]
-                        ?? handler.headerColumns.first(where: { $0.id == id })?.x.count,
-                    let bounds = declaredColumns.first(where: { $0.customizationID == id })?
-                        .resizeBounds(upTo: max(1, handler.headerColumnsWidest))
+                guard let bounds = declaredColumns.first(where: { $0.customizationID == id })?
+                    .resizeBounds(upTo: max(1, handler.headerColumnsWidest))
                 else { return }
+                let current =
+                    binding.wrappedValue[width: id]
+                    ?? handler.headerColumns.first(where: { $0.id == id })?.x.count
+                    ?? bounds.lowerBound
                 binding.wrappedValue[width: id] = min(bounds.upperBound, max(bounds.lowerBound, current + delta))
             },
             openMenu: { id in
@@ -4986,10 +4992,11 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         of column: _TableColumnSpec<Value>, by delta: Int, in handler: ItemListHandler<Value.ID>
     ) {
         let key = column.columnKey
-        guard let current = handler.transientColumnWidths[key]
-                ?? handler.headerColumns.first(where: { $0.declaration == column.declarationIndex })?.x.count,
-            let bounds = column.resizeBounds(upTo: max(1, handler.headerColumnsWidest))
-        else { return }
+        guard let bounds = column.resizeBounds(upTo: max(1, handler.headerColumnsWidest)) else { return }
+        let current =
+            handler.transientColumnWidths[key]
+            ?? handler.headerColumns.first(where: { $0.declaration == column.declarationIndex })?.x.count
+            ?? bounds.lowerBound
         handler.transientColumnWidths[key] = min(bounds.upperBound, max(bounds.lowerBound, current + delta))
     }
 
@@ -5044,7 +5051,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // sideways ``columns`` is the window's alone, and the columns past it
         // were listed as hidden — choosing one "showed" it, a no-op — with
         // Hide and every toggle off once the window held one column.
-        let shown = Set(allColumns.map(\.declarationIndex))
+        let shown = Set((uncompactedColumns ?? allColumns).map(\.declarationIndex))
         // Every declared column, in the order shown: the customization with
         // every identified column made visible lays them out.
         var everything = binding.wrappedValue
@@ -6517,7 +6524,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                 probe = made
             }
             return probe.flatMap {
-                typeSelectText(of: data[index], in: columns[column], probe: $0, width: width)
+                typeSelectText(
+                    of: data[index], in: columns[column], isOutlineColumn: column == 0, probe: $0, width: width)
             }
         }
         // A cell's text is its whole text (`TypeSelectReading.whole`), kept
@@ -6546,7 +6554,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     ///     text they state (`isTypeSelectProbe`).
     ///   - width: The width a view cell is drawn at.
     private func typeSelectText(
-        of item: Value, in column: _TableColumnSpec<Value>, probe: RenderContext, width: Int
+        of item: Value, in column: _TableColumnSpec<Value>, isOutlineColumn: Bool, probe: RenderContext, width: Int
     ) -> String? {
         let value = cellValue(column, for: item, width: width, context: probe)
         // The cell's first line, found by its byte, not by splitting the cell
@@ -6562,7 +6570,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // answered to no prefix but "▶", so typing could reach a leaf
         // and never a row with children — a file in a file panel, never a
         // folder (found filming the Document clip, 2026-10-28).
-        if let prefix = outline?.prefix(for: item.id), line.hasPrefix(prefix) {
+        if isOutlineColumn, let prefix = outline?.prefix(for: item.id), line.hasPrefix(prefix) {
             line.removeFirst(prefix.count)
         }
         line = line.drop { $0.isWhitespace }
@@ -6667,11 +6675,12 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // column has to be told from the next. Its place, not its index among
         // the columns built: a condition before it that drops a column moved
         // the next one onto the dropped one's width (``_TableColumnSpec/place``).
+        let disclosesOutline = outline != nil && column.declarationIndex == allColumns.first?.declarationIndex
         let key = RenderCache.SizeKey(
             identityHash: context.identity.structuralHash,
             proposalWidth: cap, proposalHeight: nil,
             availableWidth: cap ?? context.availableWidth, availableHeight: column.place.hashValue,
-            hasExplicitWidth: false, hasExplicitHeight: false,
+            hasExplicitWidth: disclosesOutline, hasExplicitHeight: false,
             measureGeneration: context.measureGeneration)
         let memo: (cache: RenderCache, signature: AnyEquatableBox)? =
             // A live header's width moves with the clock, which the rows'
@@ -6829,8 +6838,9 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // it, and the leases of the walks that read it.
         var inheritedVerification: Int?
         var inheritedLeases: [ObservationLease] = []
+        let disclosesOutline = outline != nil && column.declarationIndex == allColumns.first?.declarationIndex
         if var record = records.columns[place], record.isCurrent(in: context),
-            record.isLaidOutAlike(at: probeWidth, wraps: wraps),
+            record.isLaidOutAlike(at: probeWidth, wraps: wraps, disclosesOutline: disclosesOutline),
             record.answers(header: header, cap: cap)
         {
             let whole = record.covered == count && record.rows == signature
@@ -6865,6 +6875,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         if keepable, !walk.stopped, !context.environment.hasUncomparableEnvironmentValue {
             records.columns[place] = _TableFitRecord(
                 rows: signature, covered: walk.walked, probeWidth: probeWidth, wraps: wraps,
+                disclosesOutline: disclosesOutline,
                 widest: walk.widest, widestOrdinal: walk.widestOrdinal, runnerUp: walk.runnerUp,
                 widthGeneration: TerminalWidthTraits.generation,
                 measureGeneration: context.generationIgnoringIdealWidth,
