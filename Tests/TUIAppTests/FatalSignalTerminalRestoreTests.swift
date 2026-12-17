@@ -221,6 +221,112 @@ struct FatalSignalTerminalRestoreTests {
         }
         #expect(Date().timeIntervalSince(started) < 5)
     }
+
+    /// After a fatal signal hands the terminal back to the shell, any in-flight
+    /// write completes before the debt is paid, and late writes, re-arms, or
+    /// line-discipline changes on other threads cannot overwrite the shell's
+    /// restored state.
+    @Test("Hand-back waits for an in-flight write and blocks late writes, re-arms, and line-discipline changes")
+    func handBackWaitsAndBlocksLateTerminalMutations() async {
+        await #expect(processExitsWith: .success) {
+            var ends: [Int32] = [-1, -1]
+            precondition(unsafe pipe(&ends) == 0)
+            defer {
+                close(ends[0])
+                close(ends[1])
+            }
+
+            let controller = posix_openpt(O_RDWR | O_NOCTTY)
+            precondition(controller >= 0 && grantpt(controller) == 0 && unlockpt(controller) == 0)
+            defer { close(controller) }
+            guard let peerName = unsafe ptsname(controller) else { exit(2) }
+            let peer = unsafe open(peerName, O_RDWR | O_NOCTTY)
+            precondition(peer >= 0)
+            defer { close(peer) }
+            precondition(dup2(peer, STDIN_FILENO) >= 0)
+
+            var cooked = termios()
+            precondition(unsafe tcgetattr(STDIN_FILENO, &cooked) == 0)
+            cooked.c_lflag |= tcflag_t(ICANON | ECHO)
+            precondition(unsafe tcsetattr(STDIN_FILENO, TCSANOW, &cooked) == 0)
+
+            var raw = cooked
+            raw.c_lflag &= ~tcflag_t(ICANON | ECHO)
+            precondition(unsafe tcsetattr(STDIN_FILENO, TCSANOW, &raw) == 0)
+
+            await MainActor.run {
+                FatalSignalTerminalRestore.arm(
+                    owing: "<crash>", onQuit: "<quit>", restoring: cooked, writingTo: ends[1])
+            }
+
+            let entered = DispatchSemaphore(value: 0)
+            let release = DispatchSemaphore(value: 0)
+            let writerDone = DispatchSemaphore(value: 0)
+            let writeFD = ends[1]
+
+            Thread {
+                _ = FatalSignalTerminalRestore.duringWrite {
+                    entered.signal()
+                    _ = release.wait(timeout: .now() + .seconds(5))
+                    let bytes = Array("<in-flight>".utf8)
+                    bytes.withUnsafeBufferPointer { buffer in
+                        _ = unsafe write(writeFD, buffer.baseAddress!, buffer.count)
+                    }
+                }
+                writerDone.signal()
+            }.start()
+
+            func wait(_ semaphore: DispatchSemaphore) {
+                _ = semaphore.wait(timeout: .now() + .seconds(5))
+            }
+
+            wait(entered)
+
+            Thread {
+                while !FatalSignalTerminalRestore.hasHandedBack {
+                    _ = sched_yield()
+                }
+                release.signal()
+            }.start()
+
+            FatalSignalTerminalRestore.noteHandedBackAndPay(asQuit: false)
+            wait(writerDone)
+
+            // Late write, late arm, and late raw-mode tcsetattr must all be no-ops.
+            let lateRan =
+                FatalSignalTerminalRestore.duringWrite {
+                    let bytes = Array("<late>".utf8)
+                    bytes.withUnsafeBufferPointer { buffer in
+                        _ = unsafe write(writeFD, buffer.baseAddress!, buffer.count)
+                    }
+                    return true
+                } ?? false
+            await MainActor.run {
+                FatalSignalTerminalRestore.arm(
+                    owing: "<rearmed>", onQuit: "<rearmed>", restoring: cooked, writingTo: ends[1])
+            }
+            let owedAfter = FatalSignalTerminalRestore.owedNow
+            LineDiscipline.standardInput.set(raw, TCSANOW)
+
+            var current = termios()
+            precondition(unsafe tcgetattr(STDIN_FILENO, &current) == 0)
+            let cookedRestored = (current.c_lflag & tcflag_t(ICANON | ECHO)) == tcflag_t(ICANON | ECHO)
+
+            close(ends[1])
+            ends[1] = -1
+            var received: [UInt8] = []
+            var chunk = [UInt8](repeating: 0, count: 128)
+            while true {
+                let count = unsafe read(ends[0], &chunk, chunk.count)
+                if count <= 0 { break }
+                received.append(contentsOf: chunk[0..<count])
+            }
+            let output = String(bytes: received, encoding: .utf8) ?? ""
+            let ok = output == "<in-flight><crash>" && !lateRan && !owedAfter.crash && !owedAfter.quit
+                && !owedAfter.termios && cookedRestored
+            exit(ok ? 0 : 1)
+        }
+    }
 }
 
 /// What the looking thread saw of the debt while the main actor armed it

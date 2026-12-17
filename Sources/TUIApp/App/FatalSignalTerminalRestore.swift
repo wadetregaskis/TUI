@@ -347,7 +347,43 @@ enum FatalSignalTerminalRestore {
         UnsafeMutablePointer<sigaction>.allocate(capacity: signals.count)
     /// Which entries of ``signals`` this installed a handler for, a bit each.
     private static let taken = Atomic<UInt64>(0)
+    /// How many terminal output or line-discipline updates are currently in flight.
+    private static let writes = Atomic<Int>(0)
+    /// Whether the terminal has been handed back to the shell by a fatal signal
+    /// or `atexit` path; once set, no concurrent thread may re-arm debts, write
+    /// terminal output, or overwrite the restored line discipline.
+    private static let handedBack = Atomic(false)
     @MainActor private static var installed = false
+
+    /// Whether the terminal has already been handed back to the shell.
+    static var hasHandedBack: Bool {
+        handedBack.load(ordering: .sequentiallyConsistent)
+    }
+
+    /// Runs `body` while holding the in-flight write count so a fatal signal or
+    /// `atexit` hand-back waits for it to finish before restoring the terminal,
+    /// and skips `body` once hand-back has begun.
+    @discardableResult
+    static func duringWrite<T>(_ body: () -> T) -> T? {
+        writes.wrappingAdd(1, ordering: .sequentiallyConsistent)
+        defer { writes.wrappingSubtract(1, ordering: .sequentiallyConsistent) }
+        guard !handedBack.load(ordering: .sequentiallyConsistent) else { return nil }
+        return body()
+    }
+
+    /// Waits briefly for any concurrent ``duringWrite(_:)`` on another thread
+    /// to finish before restoring the terminal. Async-signal-safe: uses only
+    /// local literals and `poll(2)`, and gives up after 50 ms so a crash inside
+    /// `duringWrite` itself cannot deadlock.
+    private static func awaitWrites() {
+        let waitMilliseconds: Int32 = 1
+        let maximumWaits = 50
+        var waits = 0
+        while writes.load(ordering: .sequentiallyConsistent) > 0, waits < maximumWaits {
+            waits += 1
+            _ = poll(nil, 0, waitMilliseconds)
+        }
+    }
 
     /// Owes the terminal `sequence`, or `quitSequence` for a `SIGQUIT`, and
     /// `termios` if there is one, should the process die of a signal,
@@ -358,20 +394,24 @@ enum FatalSignalTerminalRestore {
         owing sequence: String, onQuit quitSequence: String, restoring termios: termios?,
         writingTo descriptor: Int32 = STDOUT_FILENO
     ) {
-        terminalDescriptor.store(descriptor, ordering: .relaxed)
-        let bytes = Array(sequence.utf8.prefix(capacity))
-        let quitBytes = Array(quitSequence.utf8.prefix(quitCapacity))
-        unsafe crashDebt.arm(bytes, pop: popRange(in: bytes))
-        unsafe quitDebt.arm(quitBytes, pop: popRange(in: quitBytes))
-        if let termios {
-            let slot = 1 - lastTermiosSlot
-            lastTermiosSlot = slot
-            unsafe savedTermios[slot] = termios
-            owedTermios.store(slot + 1, ordering: .releasing)
-        } else {
-            owedTermios.store(0, ordering: .releasing)
-        }
-        installIfNeeded()
+        let didArm =
+            duringWrite {
+                terminalDescriptor.store(descriptor, ordering: .relaxed)
+                let bytes = Array(sequence.utf8.prefix(capacity))
+                let quitBytes = Array(quitSequence.utf8.prefix(quitCapacity))
+                unsafe crashDebt.arm(bytes, pop: popRange(in: bytes))
+                unsafe quitDebt.arm(quitBytes, pop: popRange(in: quitBytes))
+                if let termios {
+                    let slot = 1 - lastTermiosSlot
+                    lastTermiosSlot = slot
+                    unsafe savedTermios[slot] = termios
+                    owedTermios.store(slot + 1, ordering: .releasing)
+                } else {
+                    owedTermios.store(0, ordering: .releasing)
+                }
+                return true
+            } ?? false
+        if didArm { installIfNeeded() }
     }
 
     /// Whether a crash's debt, a quit's and the termios are owed now: for a
@@ -395,9 +435,11 @@ enum FatalSignalTerminalRestore {
     /// handler pays nothing.
     @MainActor
     static func disarm() {
-        unsafe crashDebt.clear()
-        unsafe quitDebt.clear()
-        owedTermios.store(0, ordering: .releasing)
+        _ = duringWrite {
+            unsafe crashDebt.clear()
+            unsafe quitDebt.clear()
+            owedTermios.store(0, ordering: .releasing)
+        }
     }
 
     @MainActor
@@ -406,6 +448,8 @@ enum FatalSignalTerminalRestore {
         installed = true
         // Read once here, so the handler never runs a lazy initializer.
         _ = poppedByWatchdog.load(ordering: .relaxed)
+        _ = writes.load(ordering: .relaxed)
+        _ = handedBack.load(ordering: .relaxed)
         _ = unsafe savedTermios
         _ = owedTermios.load(ordering: .relaxed)
         _ = terminalDescriptor.load(ordering: .relaxed)
@@ -617,7 +661,15 @@ enum FatalSignalTerminalRestore {
     /// Without the kitty flags' pop where the stall watchdog popped them
     /// already (``poppedByWatchdog``): the debt in two writes, either side of
     /// it.
+    /// Marks the terminal handed back, waits for any in-flight write, and pays
+    /// the owed debt and termios. Exposed for deterministic exit-test coverage.
+    static func noteHandedBackAndPay(asQuit quitting: Bool) {
+        pay(asQuit: quitting)
+    }
+
     private static func pay(asQuit quitting: Bool) {
+        handedBack.store(true, ordering: .sequentiallyConsistent)
+        awaitWrites()
         let leavingOutPop = poppedByWatchdog.load(ordering: .relaxed)
         if quitting {
             unsafe quitDebt.pay(leavingOutPop: leavingOutPop)
@@ -758,6 +810,9 @@ enum FatalSignalTerminalRestore {
 enum FatalSignalTerminalRestore {
     @MainActor static func disarm() {}
     @MainActor static func provideAlternateStack() {}
+    static var hasHandedBack: Bool { false }
+    @discardableResult
+    static func duringWrite<T>(_ body: () -> T) -> T? { body() }
 }
 
 #endif

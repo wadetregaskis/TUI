@@ -1713,7 +1713,9 @@ extension Terminal {
         #elseif os(Windows)
             FatalSignalTerminalRestore.duringWrite(body)
         #else
-            writeGate.withWriteLock(body)
+            writeGate.withWriteLock {
+                _ = FatalSignalTerminalRestore.duringWrite(body)
+            }
         #endif
     }
 }

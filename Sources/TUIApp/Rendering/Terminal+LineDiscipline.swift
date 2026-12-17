@@ -144,8 +144,10 @@ struct LineDiscipline {
                 return unsafe tcgetattr(STDIN_FILENO, &attributes) == 0 ? attributes : nil
             },
             set: { attributes, when in
-                var attributes = attributes
-                _ = unsafe tcsetattr(STDIN_FILENO, when, &attributes)
+                FatalSignalTerminalRestore.duringWrite {
+                    var attributes = attributes
+                    _ = unsafe tcsetattr(STDIN_FILENO, when, &attributes)
+                }
             })
     }
 }

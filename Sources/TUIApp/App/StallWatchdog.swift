@@ -435,25 +435,27 @@ private struct Watch<C: WatchThreadClock>: Sendable {
     /// - Returns: Whether the terminal was sent the whole of it: only then
     ///   are the flags popped.
     private func writePop() -> Bool {
-        var room = pollfd(fd: output, events: Int16(POLLOUT), revents: 0)
-        guard unsafe poll(&room, 1, 0) > 0, room.revents & Int16(POLLOUT) != 0 else { return false }
-        return WatchdogPop.bytes.withUnsafeBufferPointer { bytes in
-            guard let base = bytes.baseAddress else { return false }
-            var written = 0
-            while written < bytes.count {
-                let result = unsafe write(output, base + written, bytes.count - written)
-                if result > 0 {
-                    written += result
-                    continue
+        FatalSignalTerminalRestore.duringWrite {
+            var room = pollfd(fd: output, events: Int16(POLLOUT), revents: 0)
+            guard unsafe poll(&room, 1, 0) > 0, room.revents & Int16(POLLOUT) != 0 else { return false }
+            return WatchdogPop.bytes.withUnsafeBufferPointer { bytes in
+                guard let base = bytes.baseAddress else { return false }
+                var written = 0
+                while written < bytes.count {
+                    let result = unsafe write(output, base + written, bytes.count - written)
+                    if result > 0 {
+                        written += result
+                        continue
+                    }
+                    // `errno` is thread-local and transient: read it first.
+                    let error = result < 0 ? errno : 0
+                    if error == EINTR { continue }
+                    let full = error == EAGAIN || error == EWOULDBLOCK
+                    guard full, written > 0, Terminal.waitForRoom(on: output) else { return false }
                 }
-                // `errno` is thread-local and transient: read it first.
-                let error = result < 0 ? errno : 0
-                if error == EINTR { continue }
-                let full = error == EAGAIN || error == EWOULDBLOCK
-                guard full, written > 0, Terminal.waitForRoom(on: output) else { return false }
+                return true
             }
-            return true
-        }
+        } ?? false
     }
 }
 

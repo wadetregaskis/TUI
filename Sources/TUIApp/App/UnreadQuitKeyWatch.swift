@@ -431,7 +431,7 @@ private struct QuitKeyWatchLoop<C: WatchThreadClock>: Sendable {
                 let check = min(waitingSince.addingTimeInterval(grace), clock.now.addingTimeInterval(checkInterval))
                 while !gate.stopped, gate.armedByte != nil, clock.wait(on: condition, until: check) {}
             }
-            if gate.stopped { return true }
+            if gate.stopped || FatalSignalTerminalRestore.hasHandedBack { return true }
             guard let byte = gate.armedByte, StandardInputWait.inputIsWaiting(on: input.descriptor) else {
                 return false
             }
