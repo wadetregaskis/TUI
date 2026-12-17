@@ -128,8 +128,8 @@ extension OffsetView: Animatable {
     public var animatableData: AnimatablePair<Double, Double> {
         get { AnimatablePair(Double(x), Double(y)) }
         set {
-            x = Int(clamping: newValue.first.rounded())
-            y = Int(clamping: newValue.second.rounded())
+            x = Int(cells: newValue.first.rounded()).heldToStatedLength
+            y = Int(cells: newValue.second.rounded()).heldToStatedLength
         }
     }
 }

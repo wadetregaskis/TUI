@@ -77,8 +77,8 @@ extension PositionView: Animatable {
     public var animatableData: AnimatablePair<Double, Double> {
         get { AnimatablePair(Double(x), Double(y)) }
         set {
-            x = Int(clamping: newValue.first.rounded())
-            y = Int(clamping: newValue.second.rounded())
+            x = Int(cells: newValue.first.rounded()).heldToStatedLength
+            y = Int(cells: newValue.second.rounded()).heldToStatedLength
         }
     }
 }
@@ -93,9 +93,10 @@ extension PositionView: Animatable {
     /// about where it sits, and its parent must reserve the whole space for
     /// the coordinates to mean anything.
     public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        ViewSize(
-            width: proposal.width ?? context.availableWidth,
-            height: proposal.height ?? context.availableHeight,
+        let fillsNothing = proposal.height == nil && isNaturalExtentBudget(context.availableHeight)
+        return ViewSize(
+            width: context.fillingWidth(proposal: proposal),
+            height: fillsNothing ? 0 : proposal.height ?? context.availableHeight,
             isWidthFlexible: true, isHeightFlexible: true)
     }
 

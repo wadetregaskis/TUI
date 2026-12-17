@@ -39,7 +39,7 @@ extension View {
     ///   treated as 1.
     /// - Returns: A view carrying the span.
     nonisolated public func gridCellColumns(_ count: Int) -> some View {
-        layoutValue(key: GridCellColumnsKey.self, value: max(1, count.heldToStatedLength))
+        layoutValue(key: GridCellColumnsKey.self, value: min(1_024, max(1, count.heldToStatedLength)))
     }
 
     /// Overrides where this cell sits inside the box the grid gives it.
@@ -401,9 +401,10 @@ struct _GridCore<Content: View>: View, Renderable, Layoutable {
         var cells: [ChildView] = []
         var pictures: [FrameBuffer?] = []
         var targets: [ChildPlacement] = []
+        let canvasWidth = seats == nil ? min(width, max(0, context.availableWidth)) : width
         for (rowIndex, row) in rows.enumerated() {
             let rowHeight = heights[rowIndex]
-            var canvas = FrameBuffer(emptyWithWidth: width, height: max(1, rowHeight))
+            var canvas = FrameBuffer(emptyWithWidth: canvasWidth, height: max(1, rowHeight))
             var index = 0
             for (cellIndex, (cell, span)) in zip(row.cells, row.spans).enumerated() {
                 let guided = (x: seats?.x[rowIndex][cellIndex], y: seats?.y[rowIndex][cellIndex])

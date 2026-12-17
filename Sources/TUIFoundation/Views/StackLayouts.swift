@@ -114,9 +114,21 @@ nonisolated public struct VStackLayout: Layout, Sendable, Equatable {
         // the column, a flexible one even at a natural height of zero
         // (`distributeLinearSpace`). One per pair of subviews counted a gap
         // beside an `EmptyView` member, which is drawn with none.
-        let occupying = sizes.count(where: { $0.isHeightFlexible || $0.height > 0 })
-        let gaps = totalLinearSpacing(occupiedChildren: occupying, spacing: resolvedSpacing)
-        let content = sizes.map(\.height).reduce(0, +) + gaps
+        let content: Int
+        if resolvedSpacing < 0 {
+            var y = 0
+            var maxBottom = 0
+            for size in sizes {
+                let h = size.height
+                maxBottom = max(maxBottom, y + h)
+                if h > 0 { y = max(0, y + h + resolvedSpacing) }
+            }
+            content = maxBottom
+        } else {
+            let occupying = sizes.count(where: { $0.isHeightFlexible || $0.height > 0 })
+            let gaps = totalLinearSpacing(occupiedChildren: occupying, spacing: resolvedSpacing)
+            content = sizes.map(\.height).reduce(0, +) + gaps
+        }
         let flexible = sizes.contains { $0.isHeightFlexible }
         let height: Int
         if let proposed = proposal.height {
@@ -180,18 +192,27 @@ nonisolated public struct VStackLayout: Layout, Sendable, Equatable {
             },
             statedMinimum: { statedMinimumLength(of: subviews[$0].child, horizontally: false) },
             sizeAt: { subviews[$0].sizeThatFits(ProposedViewSize(width: bounds.width, height: $1)).height })
+        var placedWidths = sizes.map(\.width)
+        for index in subviews.indices where heights[index] < sizes[index].height
+            && childWidthFollowsItsHeight(subviews[index].child)
+        {
+            placedWidths[index] = subviews[index]
+                .sizeThatFits(ProposedViewSize(width: bounds.width, height: heights[index])).width
+        }
         let run = guideRun(
-            subviews, sizes: zip(sizes, heights).map { (width: $0.width, height: $1) }, fixedExtent: bounds.width)
+            subviews, sizes: zip(placedWidths, heights).map { (width: $0, height: $1) }, fixedExtent: bounds.width)
         var y = bounds.y
         for (index, subview) in subviews.enumerated() {
             let height = heights[index]
             subview.place(
-                at: CellPoint(x: bounds.x + (run?.offsets[index] ?? alignedOffset(for: sizes[index].width, in: bounds.width)), y: y),
-                proposal: ProposedViewSize(width: sizes[index].width, height: height))
+                at: CellPoint(
+                    x: bounds.x + (run?.offsets[index] ?? alignedOffset(for: placedWidths[index], in: bounds.width)),
+                    y: y),
+                proposal: ProposedViewSize(width: placedWidths[index], height: height))
             // A gap is charged behind a child that was actually placed — the
             // distributor's own rule, which is what keeps a clipped tail from
             // spending the room the visible children needed.
-            y += height + (height > 0 ? resolvedSpacing : 0)
+            y = max(bounds.y, y + height + (height > 0 ? resolvedSpacing : 0))
         }
     }
 
@@ -540,7 +561,10 @@ nonisolated public struct ZStackLayout: Layout, Sendable, Equatable {
     @MainActor private func sizeThatFitsOnMain(
         proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
     ) -> ViewSize {
-        let sizes = subviews.map { $0.sizeThatFits(proposal) }
+        let allSpacers = subviews.allSatisfy { $0.child.isSpacer }
+        let sizes = subviews.map { subview in
+            (!allSpacers && subview.child.isSpacer) ? ViewSize.zero : subview.sizeThatFits(proposal)
+        }
         // A subview's explicit guide lines the layers up on that axis, as a
         // `ZStack`'s are, and the stack is as large as the lined-up run.
         let (across, down) = guideRuns(
@@ -565,10 +589,13 @@ nonisolated public struct ZStackLayout: Layout, Sendable, Equatable {
     @MainActor private func placeSubviewsOnMain(
         in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
     ) {
-        let sizes = subviews.map { $0.sizeThatFits(proposal) }
+        let allSpacers = subviews.allSatisfy { $0.child.isSpacer }
+        let sizes = subviews.map { subview in
+            (!allSpacers && subview.child.isSpacer) ? ViewSize.zero : subview.sizeThatFits(proposal)
+        }
         let (across, down) = guideRuns(
             subviews, sizes: sizes.map { (width: $0.width, height: $0.height) }, bounds: bounds)
-        for (index, subview) in subviews.enumerated() {
+        for (index, subview) in subviews.enumerated() where allSpacers || !subview.child.isSpacer {
             let size = sizes[index]
             subview.place(
                 at: CellPoint(

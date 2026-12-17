@@ -196,9 +196,9 @@ struct GridLattice {
                 defer { index += cell.span }
                 guard cell.span > 1 else { continue }
                 propagateFlexibleSpan(cell, from: index)
-                let covered =
-                    columns[index..<(index + cell.span)].reduce(0, +)
-                    + (cell.span - 1) * horizontalSpacing
+                let covered = Self.clampedAdd(
+                    columns[index..<(index + cell.span)].reduce(0, Self.clampedAdd),
+                    Self.clampedMultiply(cell.span - 1, horizontalSpacing))
                 if cell.sizingWidth > covered {
                     let extra = cell.sizingWidth - covered
                     spread(extra, from: index, through: index + cell.span - 1)
@@ -270,10 +270,25 @@ struct GridLattice {
         }
     }
 
+    /// Saturating addition clamped to `±Int.cellReach` so wide spans or large
+    /// spacings never overflow `Int` (including on 32-bit platforms).
+    private static func clampedAdd(_ lhs: Int, _ rhs: Int) -> Int {
+        let (sum, overflow) = lhs.addingReportingOverflow(rhs)
+        if overflow { return rhs >= 0 ? Int.cellReach : -Int.cellReach }
+        return min(Int.cellReach, max(-Int.cellReach, sum))
+    }
+
+    /// Saturating multiplication clamped to `±Int.cellReach`.
+    private static func clampedMultiply(_ lhs: Int, _ rhs: Int) -> Int {
+        let (product, overflow) = lhs.multipliedReportingOverflow(by: rhs)
+        if overflow { return (lhs >= 0) == (rhs >= 0) ? Int.cellReach : -Int.cellReach }
+        return min(Int.cellReach, max(-Int.cellReach, product))
+    }
+
     /// The grid's total width.
     var totalWidth: Int {
-        let total: Int = columns.reduce(0, +)
-        return total + max(0, columns.count - 1) * horizontalSpacing
+        let total: Int = columns.reduce(0, Self.clampedAdd)
+        return Self.clampedAdd(total, Self.clampedMultiply(max(0, columns.count - 1), horizontalSpacing))
     }
 
     /// Each column's x origin, accumulated rather than divided — the integer
@@ -284,7 +299,7 @@ struct GridLattice {
         var x = 0
         for column in columns {
             origins.append(x)
-            x += column + horizontalSpacing
+            x = Self.clampedAdd(x, Self.clampedAdd(column, horizontalSpacing))
         }
         return origins
     }
@@ -292,8 +307,9 @@ struct GridLattice {
     /// The width of a box spanning `span` columns from `column`, gaps
     /// included.
     func boxWidth(fromColumn column: Int, span: Int) -> Int {
-        columns[column..<min(columns.count, column + span)].reduce(0, +)
-            + (span - 1) * horizontalSpacing
+        Self.clampedAdd(
+            columns[column..<min(columns.count, column + span)].reduce(0, Self.clampedAdd),
+            Self.clampedMultiply(span - 1, horizontalSpacing))
     }
 
     /// The y each row starts at, in cells.
@@ -321,7 +337,9 @@ struct GridLattice {
     /// so the height is the one the grid draws, never below its last row's.
     func totalHeight(spacing: Int) -> Int {
         guard spacing < 0 else {
-            return heights.reduce(0) { $0 + max(1, $1) } + max(0, heights.count - 1) * spacing
+            return Self.clampedAdd(
+                heights.reduce(0) { Self.clampedAdd($0, max(1, $1)) },
+                Self.clampedMultiply(max(0, heights.count - 1), spacing))
         }
         guard let last = heights.last else { return 0 }
         return (rowTops(spacing: spacing).last ?? 0) + max(1, last)
@@ -494,7 +512,7 @@ extension GridLattice {
             // child of some width, which a stack draws, so a grid with an
             // empty column took a cell per such column past its offer and cut
             // the last cell's text (hunt 11-20, SCROLL-15).
-            let gaps = max(0, columns.count - 1) * horizontalSpacing
+            let gaps = Self.clampedMultiply(max(0, columns.count - 1), horizontalSpacing)
             columns = distributeLinearSpace(
                 naturalSizes: naturals, isFlexible: fills, available: max(0, width - gaps), spacing: 0,
                 minimumSize: { column in larger(widest(column, minimum), spanNeed(column) { cell, _ in minimum(cell) }) ?? 0 },

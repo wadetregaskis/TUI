@@ -138,7 +138,7 @@ nonisolated public struct FlowLayout: Layout, Sendable, Equatable {
                         y: y + alignment.vertical.childOffset(childHeight: member.size.height, in: line.height)),
                     proposal: ProposedViewSize(width: member.size.width, height: member.size.height))
             }
-            y += line.height + lineGap
+            y = max(bounds.y, y + line.height + lineGap)
         }
     }
 
@@ -177,8 +177,9 @@ nonisolated public struct FlowLayout: Layout, Sendable, Equatable {
             if let limit, size.width > limit {
                 size = subviews[index].sizeThatFits(ProposedViewSize(width: limit, height: nil))
             }
-            line.members.append((index, line.width + gap, size))
-            line.width += gap + size.width
+            let memberX = max(0, line.width + gap)
+            line.members.append((index, memberX, size))
+            line.width = max(0, memberX + size.width)
             line.height = max(line.height, size.height)
             line.lastOccupying = index
         }
@@ -188,7 +189,16 @@ nonisolated public struct FlowLayout: Layout, Sendable, Equatable {
 
     /// The lines' heights and the gaps between them.
     @MainActor private func height(of lines: [Line]) -> Int {
-        lines.reduce(0) { $0 + $1.height } + lineGap * max(0, lines.count - 1)
+        guard lineGap < 0 else {
+            return lines.reduce(0) { $0 + $1.height } + lineGap * max(0, lines.count - 1)
+        }
+        var y = 0
+        var maxBottom = 0
+        for line in lines {
+            maxBottom = max(maxBottom, y + line.height)
+            y = max(0, y + line.height + lineGap)
+        }
+        return maxBottom
     }
 
     /// The rows between lines in force: the stated ones, or the vertical
