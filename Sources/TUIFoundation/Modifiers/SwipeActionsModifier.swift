@@ -158,7 +158,7 @@ nonisolated struct _SwipeActionsView<Content: View, Actions: View>: View {
     private func attachKeys(strip: SwipeStrip, sectionID: String, hide: @escaping @MainActor () -> Void, context: RenderContext) {
         let shortcuts = context.environment.listRowEditRestrictions?.swipeKeys
         let (edge, allowsFullSwipe) = (edge, allowsFullSwipe)
-        context.environment.keyEventDispatcher?.addHandler(sectionID: sectionID) { [weak strip] event in
+        context.environment.keyEventDispatcher?.addHandler(sectionID: sectionID, hearsCommandChords: true) { [weak strip] event in
             guard let strip, event.phase != .release else { return false }
             if let revealed = shortcuts?(event) {
                 if revealed == edge, allowsFullSwipe, let first = strip.sink.selectableOrdinals.first {
@@ -167,6 +167,7 @@ nonisolated struct _SwipeActionsView<Content: View, Actions: View>: View {
                 hide()
                 return true
             }
+            guard !event.ctrl, !event.alt, !event.command else { return false }
             switch event.key {
             // F7 too, which moves the focus wherever Tab does: here, Tab's
             // job is to step between the actions, so it is F7's as well.
