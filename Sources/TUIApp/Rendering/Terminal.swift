@@ -895,6 +895,8 @@ extension Terminal {
         hostState.noteResets()
         appliedMouseMode = .none
         pixelMouse.noteModesReset()
+        mimePaste.reset()
+        completedMIMEPaste = nil
 
         // Put grapheme clustering back only if we turned it on: the mode
         // outlives the process, so leaving it changed would hand the next

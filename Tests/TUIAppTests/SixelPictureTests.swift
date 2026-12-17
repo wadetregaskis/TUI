@@ -377,4 +377,26 @@ struct SixelFrameTests {
             #expect(terminal.allOutput.contains("\u{1B}[?8452l"))
         }
     }
+
+    @Test("Pinning Sixel alone extracts placeholders and preserves cells without classic placement")
+    func sixelWithoutClassicPlacement() {
+        KittyGraphics.withSupport(true) {
+            KittyGraphics.withClassicPlacements(false) {
+                KittyGraphics.withSixel(true) {
+                    let rig = Rig()
+                    let rows = picture(in: rig.store)
+                    let built = rig.writer.buildReusingOutputLines(
+                        buffer: FrameBuffer(lines: rows), terminalWidth: 40, terminalHeight: 24, bgCode: "",
+                        reset: "\u{1B}[0m")
+                    #expect(!rig.writer.imagePlaceholderRows.isEmpty)
+                    #expect(built[0].unicodeScalars.contains(.terminalImagePlaceholder))
+                    let terminal = MockTerminal()
+                    _ = rig.layer.draw(
+                        rows: rig.writer.imagePlaceholderRows, store: rig.store,
+                        background: nil, screenRows: 24, nowNanos: rig.nanos, on: terminal, startRow: 1)
+                    #expect(sixels(in: terminal.allOutput) == 1)
+                }
+            }
+        }
+    }
 }

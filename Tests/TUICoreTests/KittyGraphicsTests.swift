@@ -352,4 +352,13 @@ struct KittyGraphicsDiacriticTests {
             #expect(cell.strippedLength == 1)
         }
     }
+
+    @Test("Image encoders reject overflowing dimensions instead of trapping")
+    func rejectsOverflowingDimensions() {
+        #expect(KittyGraphics.transmit(pixels: [0, 0, 0, 0], format: .rgba, width: Int.max, height: 2, id: 1).isEmpty)
+        var palette = SixelEncoder.Palette(rgba: [0, 0, 0, 255], background: nil)
+        #expect(SixelEncoder.encode(rgba: [0, 0, 0, 255], width: Int.max, height: 2, palette: &palette, background: nil).isEmpty)
+        #expect(SixelEncoder.resampled(rgba: [0, 0, 0, 255], width: Int.max, height: 2, toWidth: 1, toHeight: 1).isEmpty)
+        #expect(SixelEncoder.halfBlocks(rgba: [0, 0, 0, 255], width: 1, height: 1, columns: 1, rows: Int.max / 2 + 1, background: nil).isEmpty)
+    }
 }

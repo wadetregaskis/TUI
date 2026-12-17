@@ -210,4 +210,17 @@ struct HairlineMarkerStageTests {
         let composited = base.composited(with: FrameBuffer(lines: ["XYZ"]), at: (x: 6, y: 0))
         #expect(runs(composited.lines[0]) == [1..<6, 9..<21])
     }
+
+    @Test("Hairline marking cache keys by TerminalWidthTraits")
+    func cacheKeysByTerminalWidthTraits() {
+        let sample = "\u{1F44D}\u{1F3FD}x"
+        let merged = TerminalWidthTraits.withTraits(.composing) {
+            HairlineMarker.marking(sample, columns: 2..<3, red: 7, green: 8, blue: 9)
+        }
+        let detached = TerminalWidthTraits.withTraits(TerminalWidthTraits(skinTone: .detached)) {
+            HairlineMarker.marking(sample, columns: 2..<3, red: 7, green: 8, blue: 9)
+        }
+        #expect(HairlineMarker.mayCarryMark(merged))
+        #expect(!HairlineMarker.mayCarryMark(detached), "detached skin tone shifts x to column 4")
+    }
 }

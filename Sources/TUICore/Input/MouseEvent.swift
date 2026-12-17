@@ -237,9 +237,9 @@ extension MouseEvent {
 
         // Drop ESC, '[', '<' and the trailing terminator, then split on `;`.
         let payload = bytes.dropFirst(3).dropLast()
-        let parts = payload.split(separator: 0x3B /* ';' */)
+        let parts = payload.split(separator: 0x3B /* ';' */, omittingEmptySubsequences: false)
         guard parts.count == 3 else { return nil }
-        guard let buttonCode = parseInt(parts[0]),
+        guard let buttonCode = ASCIIDecimal.value(of: parts[0]),
             let column = parseInt(parts[1]),
             let row = parseInt(parts[2])
         else {

@@ -152,9 +152,10 @@ public enum KittyGraphics {
         action: String, continuation: String, pixels: [UInt8], format: PixelFormat, width: Int, height: Int, id: ImageID,
         compressed: Bool
     ) -> String {
-        guard width > 0, height > 0, id > 0, id <= maximumImageID,
-            pixels.count >= width * height * format.stride
-        else { return "" }
+        guard width > 0, height > 0, id > 0, id <= maximumImageID else { return "" }
+        let (pixelCount, pixelOverflow) = width.multipliedReportingOverflow(by: height)
+        let (byteCount, byteOverflow) = pixelCount.multipliedReportingOverflow(by: format.stride)
+        guard !pixelOverflow, !byteOverflow, pixels.count >= byteCount else { return "" }
 
         var payload = pixels
         var deflated = false

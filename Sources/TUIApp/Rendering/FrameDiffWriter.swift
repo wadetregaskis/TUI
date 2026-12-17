@@ -259,7 +259,7 @@ final class FrameDiffWriter {
     /// The picture cells on each row that went out as spaces: what the run loop
     /// places instead. Empty on a host with placeholders.
     var imagePlaceholderRows: [[KittyGraphics.PlaceholderRun]] {
-        appliedClassicPlacements ? markRows.map(\.placeholders) : []
+        (appliedClassicPlacements || appliedSixel) ? markRows.map(\.placeholders) : []
     }
 
     /// The rows the last ``writeContentDiff(newLines:terminal:startRow:terminalWidth:bgCode:reset:)``
@@ -403,7 +403,7 @@ extension FrameDiffWriter {
         let eraseLine = "\u{1B}[2K"
         let emptyLine = bgCode + eraseLine + reset
         let params = LineParams(width: terminalWidth, bgCode: bgCode, reset: reset)
-        let extractsMarks = appliedHairlines || appliedPicturesUnderText || appliedClassicPlacements
+        let extractsMarks = appliedHairlines || appliedPicturesUnderText || appliedClassicPlacements || appliedSixel
 
         let cache = contentReuse
         let previousBuilt = cache.builtLines
@@ -536,7 +536,7 @@ extension FrameDiffWriter {
         }
         // A picture's own cells, on a host with no placeholders to draw them:
         // spaces from here on, and a placement beside the row.
-        if appliedClassicPlacements {
+        if appliedClassicPlacements || appliedSixel {
             let extracted = KittyGraphics.extractingPlaceholders(sanitized, keepingCells: appliedSixel)
             sanitized = extracted.line
             marks.placeholders = Self.cut(extracted.runs, toWidth: terminalWidth)
@@ -828,7 +828,7 @@ extension FrameDiffWriter {
         // host, which the write moves past. A space written there would erase
         // the pixels, and nothing would draw them again until a resize: a list
         // row's breath runs the row's whole width, picture and all.
-        if appliedClassicPlacements {
+        if appliedClassicPlacements || appliedSixel {
             frame = KittyGraphics.extractingPlaceholders(frame, keepingCells: appliedSixel).line
         }
         return FrameBuffer.patchingAnimatedCells(

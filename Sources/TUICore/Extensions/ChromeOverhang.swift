@@ -58,7 +58,7 @@ extension TerminalWidthTraits {
     ///
     /// The claim still covers the widest painter — per host, which is the
     /// unit the measurement came in.
-    public enum ChromeOverhang: String, Sendable, Equatable, CaseIterable {
+    public enum ChromeOverhang: String, Sendable, Equatable, Hashable, CaseIterable {
 
         // Card-read 2026-09-04.
         /// Every chrome glyph's ink stays inside the cell it advances.

@@ -213,11 +213,14 @@ package enum SixelEncoder {
     package static func encode(
         rgba: [UInt8], width: Int, height: Int, palette: inout Palette, background: Background?
     ) -> String {
-        guard width > 0, height > 0, rgba.count >= width * height * 4 else { return "" }
-        var registers = [UInt16](repeating: Palette.transparent, count: width * height)
+        guard width > 0, height > 0 else { return "" }
+        let (pixelCount, pixelOverflow) = width.multipliedReportingOverflow(by: height)
+        let (byteCount, byteOverflow) = pixelCount.multipliedReportingOverflow(by: 4)
+        guard !pixelOverflow, !byteOverflow, rgba.count >= byteCount else { return "" }
+        var registers = [UInt16](repeating: Palette.transparent, count: pixelCount)
         var used = [Bool](repeating: false, count: palette.count)
         rgba.withUnsafeBufferPointer { bytes in
-            for index in 0..<(width * height) {
+            for index in 0..<pixelCount {
                 guard let pixel = unsafe flattened(bytes, at: index * 4, over: background) else { continue }
                 let register = palette.register(pixel.0, pixel.1, pixel.2)
                 registers[index] = register
@@ -225,7 +228,7 @@ package enum SixelEncoder {
             }
         }
         var out: [UInt8] = []
-        out.reserveCapacity(width * height)
+        out.reserveCapacity(pixelCount)
         appendASCII("\u{1B}P0;1;0q\"1;1;\(width);\(height)", to: &out)
         for register in 0..<palette.count where used[register] {
             func percent(_ offset: Int) -> Int { (Int(palette.colours[register * 3 + offset]) * 100 + 127) / 255 }
@@ -303,17 +306,28 @@ package enum SixelEncoder {
     package static func resampled(
         rgba: [UInt8], width: Int, height: Int, toWidth: Int, toHeight: Int
     ) -> [UInt8] {
-        guard toWidth > 0, toHeight > 0, width > 0, height > 0, rgba.count >= width * height * 4 else { return [] }
+        guard toWidth > 0, toHeight > 0, width > 0, height > 0 else { return [] }
+        let (srcPixels, srcOverflow) = width.multipliedReportingOverflow(by: height)
+        let (srcBytes, srcByteOverflow) = srcPixels.multipliedReportingOverflow(by: 4)
+        guard !srcOverflow, !srcByteOverflow, rgba.count >= srcBytes else { return [] }
+        let (dstPixels, dstOverflow) = toWidth.multipliedReportingOverflow(by: toHeight)
+        let (dstBytes, dstByteOverflow) = dstPixels.multipliedReportingOverflow(by: 4)
+        guard !dstOverflow, !dstByteOverflow else { return [] }
         if width == toWidth, height == toHeight { return rgba }
-        return unsafe [UInt8](unsafeUninitializedCapacity: toWidth * toHeight * 4) { out, count in
+        func scaled(_ index: Int, _ sourceExtent: Int, _ targetExtent: Int) -> Int {
+            let (product, overflow) = index.multipliedReportingOverflow(by: sourceExtent)
+            if !overflow { return product / targetExtent }
+            return targetExtent.dividingFullWidth(index.multipliedFullWidth(by: sourceExtent)).quotient
+        }
+        return unsafe [UInt8](unsafeUninitializedCapacity: dstBytes) { out, count in
             rgba.withUnsafeBufferPointer { bytes in
                 var written = 0
                 for y in 0..<toHeight {
-                    let top = y * height / toHeight
-                    let bottom = max(top + 1, (y + 1) * height / toHeight)
+                    let top = scaled(y, height, toHeight)
+                    let bottom = max(top + 1, scaled(y + 1, height, toHeight))
                     for x in 0..<toWidth {
-                        let left = x * width / toWidth
-                        let right = max(left + 1, (x + 1) * width / toWidth)
+                        let left = scaled(x, width, toWidth)
+                        let right = max(left + 1, scaled(x + 1, width, toWidth))
                         let total = unsafe averaged(bytes, width: width, left: left, right: right, top: top, bottom: bottom)
                         unsafe out[written] = total.0
                         unsafe out[written + 1] = total.1
@@ -323,7 +337,7 @@ package enum SixelEncoder {
                     }
                 }
             }
-            count = toWidth * toHeight * 4
+            count = dstBytes
         }
     }
 
@@ -362,7 +376,9 @@ package enum SixelEncoder {
     package static func halfBlocks(
         rgba: [UInt8], width: Int, height: Int, columns: Int, rows: Int, background: Background?
     ) -> [[String]] {
-        let cells = resampled(rgba: rgba, width: width, height: height, toWidth: columns, toHeight: rows * 2)
+        let (targetHeight, heightOverflow) = rows.multipliedReportingOverflow(by: 2)
+        guard columns > 0, rows > 0, !heightOverflow else { return [] }
+        let cells = resampled(rgba: rgba, width: width, height: height, toWidth: columns, toHeight: targetHeight)
         guard !cells.isEmpty else { return [] }
         let under: Background = background ?? (0, 0, 0)
         return cells.withUnsafeBufferPointer { bytes in

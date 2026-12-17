@@ -56,5 +56,9 @@ struct WindowSizeReportTests {
         #expect(parsed("\u{1B}[48;x;80t") == nil)
         #expect(parsed("\u{1B}[48;24;80R") == nil)
         #expect(parsed("t") == nil)
+        #expect(parsed("\u{1B}[48;24;10001t") == nil)
+        #expect(parsed("\u{1B}[48;10001;80t") == nil)
+        #expect(parsed("\u{1B}[48;10000;10000t")?.width == 10_000)
+        #expect(parsed("\u{1B}[48;10000;10000t")?.height == 10_000)
     }
 }

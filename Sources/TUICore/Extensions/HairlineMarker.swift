@@ -101,7 +101,9 @@ package enum HairlineMarker {
     /// frame, and marking walks every character of the row's first line.
     package static func marking(_ line: String, columns: Range<Int>, red: UInt8, green: UInt8, blue: UInt8) -> String {
         guard !columns.isEmpty, columns.lowerBound >= 0 else { return line }
-        let key = MarkedLines.Key(line: line, columns: columns, ink: UInt32(red) << 16 | UInt32(green) << 8 | UInt32(blue))
+        let key = MarkedLines.Key(
+            line: line, columns: columns, ink: UInt32(red) << 16 | UInt32(green) << 8 | UInt32(blue),
+            traits: TerminalWidthTraits.current)
         if let marked = MarkedLines.shared.withLock({ $0[key] }) { return marked }
         let marked = walkMarking(line, columns: columns, red: red, green: green, blue: blue)
         MarkedLines.shared.withLock { cache in
@@ -168,6 +170,7 @@ package enum HairlineMarker {
             var line: String
             var columns: Range<Int>
             var ink: UInt32
+            var traits: TerminalWidthTraits
 
             // Profiled 2026-10-26: through `utf8.elementsEqual` the lookup alone
             // took 6.8% of a frame of `megalist` with hairlines.
@@ -176,6 +179,7 @@ package enum HairlineMarker {
             /// index at a time.
             static func == (lhs: Self, rhs: Self) -> Bool {
                 guard lhs.columns == rhs.columns, lhs.ink == rhs.ink,
+                    lhs.traits == rhs.traits,
                     lhs.line.utf8.count == rhs.line.utf8.count
                 else { return false }
                 var left = lhs.line  // `withUTF8` is mutating: it may make a bridged string contiguous
@@ -214,6 +218,7 @@ package enum HairlineMarker {
             func hash(into hasher: inout Hasher) {
                 hasher.combine(columns)
                 hasher.combine(ink)
+                hasher.combine(traits)
                 var line = line  // `withUTF8` is mutating: it may make a bridged string contiguous
                 line.withUTF8 { unsafe hasher.combine(bytes: UnsafeRawBufferPointer($0)) }
             }

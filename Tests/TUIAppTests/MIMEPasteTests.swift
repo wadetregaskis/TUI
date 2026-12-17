@@ -245,4 +245,39 @@ struct MIMEPasteTests {
         #expect(Text.pastedItem(text: "", attachments: []) == nil, "a paste of nothing offers nothing")
     }
     #endif
+
+    @Test("A new unsolicited OK restarts an interrupted session, and disableRawMode clears pending paste state")
+    func sessionRecoversOnNewOKAndRawModeDisable() {
+        var session = MIMEPasteSession()
+        _ = session.receive(Substring("type=read:status=OK:pw=\(Self.password)"))
+        #expect(!session.isIdle)
+        let secondPassword = Self.mime("second-one-time")
+        let nextActions = feed(
+            &session,
+            Self.packet("type=read:status=OK:pw=\(secondPassword)")
+                + Self.packet("type=read:status=DATA:pw=\(secondPassword):mime=\(Self.mime("."))", Array("text/plain\n".utf8))
+                + Self.packet("type=read:status=DONE:pw=\(secondPassword)"))
+        #expect(nextActions.count == 1)
+        if case .request(let req)? = nextActions.first {
+            #expect(req.contains("pw=\(secondPassword)"))
+        } else {
+            Issue.record("expected recovery request for second paste, got \(nextActions)")
+        }
+
+        let (terminal, _) = ScriptedTerminalOutput.terminal()
+        terminal.enableRawMode()
+        defer { terminal.disableRawMode() }
+        var bytes = Array(Self.packet("type=read:status=OK:pw=\(Self.password)").utf8)
+        unsafe terminal.readSource = { buffer in
+            guard !bytes.isEmpty else { return 0 }
+            let count = min(bytes.count, buffer.count)
+            for index in 0..<count { unsafe buffer[index] = bytes[index] }
+            bytes.removeFirst(count)
+            return count
+        }
+        _ = terminal.readEvent()
+        #expect(!terminal.mimePaste.isIdle)
+        terminal.disableRawMode()
+        #expect(terminal.mimePaste.isIdle)
+    }
 }

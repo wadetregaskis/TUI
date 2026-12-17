@@ -188,7 +188,7 @@ struct TerminalPlayingFrame {
             token: token, to: index,
             timing: PlayedPictureTiming(
                 frameCount: animation.frames.count,
-                durationNanos: animation.frames.reduce(0) { $0 + $1.delayNanos }, plays: animation.plays,
+                durationNanos: animation.totalDurationNanos, plays: animation.plays,
                 elapsedNanos: elapsedNanos, nowNanos: nowNanos),
             delayNanos: { animation.frames[$0].delayNanos },
             size: size,

@@ -253,35 +253,15 @@ extension ViewRenderer {
         // notes it (`StateStorage.inRenderPass(_:)`).
         defer { context.renderCache.endOneOffWalk() }
         let buffer = context.stateStorage.inRenderPass { renderToBuffer(view, context: renderContext) }
-        // Any image the view drew has to reach the terminal before the cells
-        // that name it — the same ordering the run loop keeps at `beginFrame`,
-        // and for the same reason: a placeholder pointing at an image the
-        // terminal has not been given draws nothing at all. This context is
-        // discarded afterwards, so the images it transmitted are never deleted;
-        // a one-off render is a one-off, and there is no lifecycle here to hang
-        // a release on.
-        let graphics = context.terminalImageStore.takePending()
-        if sendingImages, !graphics.isEmpty { writeImages(graphics) }
-        // The root composite, before the write. `.offset`/`.position`/
-        // `.popover`/`.alert` put their drawing in `buffer.overlays` and
-        // `.opacity` leaves a blend still to perform in `buffer.opacityRegions`,
-        // and `flush` walks neither: a snapshot of `Text("A").offset(x: 2)`
-        // wrote one empty row and no "A" at all, and one of
-        // `Text("x").opacity(0.3)` wrote the unfaded cells. This is the call
-        // `RenderLoop` makes at the screen root (`compositeOverlays`), and its
-        // first act is that root's opacity resolve — so ONE call covers both
-        // halves and leaves a second nothing to do: resolution CLEARS the
-        // regions, so a separate `resolvingOpacity` would not double-fade, it
-        // would simply be dead. (The live loop calls it twice for that reason.)
-        //
-        // Unconditional, unlike the live loop's `!overlays.isEmpty` guard,
-        // because the opacity half has to run when there are no layers at all.
-        // Free when there is neither payload: the opacity pass returns `self`
-        // on an empty region list and the layer queue never iterates, so the
-        // buffer comes back byte-identical.
-        return buffer.compositingOverlays(
+        let composited = buffer.compositingOverlays(
             maxWidth: width, maxHeight: height, palette: environment.palette,
             images: environment.terminalImageStore)
+        // Any image the view drew — including derived copies built while
+        // compositing translucent overlays over pictures — has to reach the
+        // terminal before the cells that name it.
+        let graphics = context.terminalImageStore.takePending()
+        if sendingImages, !graphics.isEmpty { writeImages(graphics) }
+        return composited
     }
 
     /// Empties what the walk left in the renderer's services, once the frame
@@ -328,7 +308,9 @@ extension ViewRenderer {
         var sanitized = line.sanitizedForTerminalRow()
         if KittyGraphics.isHairlineSupported { sanitized = HairlineMarker.stripping(sanitized) }
         if KittyGraphics.isPictureUnderTextSupported { sanitized = PictureUnderTextMarker.stripping(sanitized) }
-        if KittyGraphics.drawsPicturesByClassicPlacement { sanitized = KittyGraphics.strippingPlaceholders(sanitized) }
+        if KittyGraphics.drawsPicturesByClassicPlacement || KittyGraphics.drawsPicturesBySixel {
+            sanitized = KittyGraphics.strippingPlaceholders(sanitized)
+        }
         return writer.compensatingCursorAdvance(sanitized)
     }
 }

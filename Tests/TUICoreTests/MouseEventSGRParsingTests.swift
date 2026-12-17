@@ -232,4 +232,12 @@ struct MouseEventSGRParsingTests {
     func rejectsLegacy(_ bytes: [UInt8]) {
         #expect(MouseEvent.parseLegacy(bytes) == nil)
     }
+
+    @Test("SGR rejects empty semicolon fields and negative button codes while clamping negative pixel coordinates")
+    func rejectsEmptyFieldsAndNegativeButtonCode() {
+        #expect(MouseEvent.parseSGR(Array("\u{1B}[<0;;10;20M".utf8)) == nil)
+        #expect(MouseEvent.parseSGR(Array("\u{1B}[<-1;10;20M".utf8)) == nil)
+        let clamped = MouseEvent.parseSGR(Array("\u{1B}[<0;-5;-3M".utf8))
+        #expect(clamped?.x == 0 && clamped?.y == 0)
+    }
 }

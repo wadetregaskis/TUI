@@ -66,10 +66,10 @@ import Synchronization
 /// ``withTraits(_:operation:)`` for a scoped pin — a test, or a diagnostic
 /// rendering as another client — because a plain global mutate-and-restore
 /// bleeds across Swift Testing's parallel runner.
-package struct TerminalWidthTraits: Sendable, Equatable {
+package struct TerminalWidthTraits: Sendable, Equatable, Hashable {
 
     /// How much room a Fitzpatrick cluster (👍🏽 ✊🏻 ☝🏽) occupies.
-    public enum SkinTone: String, Sendable, Equatable, CaseIterable {
+    public enum SkinTone: String, Sendable, Equatable, Hashable, CaseIterable {
         /// The base and the modifier merge into one glyph occupying the base's
         /// own width. Ghostty, and every host for an SMP base under
         /// ``detachedOnBMPBases``.
@@ -107,7 +107,7 @@ package struct TerminalWidthTraits: Sendable, Equatable {
     }
 
     /// What the host does with an emoji ZWJ sequence (👩‍🚀 👨‍👩‍👧‍👦).
-    public enum ZWJSequences: String, Sendable, Equatable, CaseIterable {
+    public enum ZWJSequences: String, Sendable, Equatable, Hashable, CaseIterable {
         /// Composed into one glyph at the natural claim. Ghostty, iTerm2,
         /// Apple Terminal's *paint* (but not its column accounting — see
         /// ``decomposedDroppingJoiners``), and the assumption for any
@@ -160,7 +160,7 @@ package struct TerminalWidthTraits: Sendable, Equatable {
     /// Only the ADVANCE is measured. Where the glyph is painted inside the
     /// cells it advances is not, on any host, so the claim decides layout from
     /// the advance alone.
-    public enum TextClusters: String, Sendable, Equatable, CaseIterable {
+    public enum TextClusters: String, Sendable, Equatable, Hashable, CaseIterable {
         /// One advance per cluster, the cluster rule's: स्त्र is 2. Ghostty
         /// with mode 2027 set, and the assumption for any unmeasured host.
         case clustered

@@ -46,6 +46,19 @@ package struct AnimatedImage: Sendable {
         self.plays = plays
     }
 
+    /// Saturating `Int64` sum, clamping at `Int64.max` / `Int64.min` so huge frame
+    /// delays cannot wrap negative or trap.
+    package static func saturatingAdd(_ lhs: Int64, _ rhs: Int64) -> Int64 {
+        let (sum, overflow) = lhs.addingReportingOverflow(rhs)
+        if !overflow { return sum }
+        return rhs >= 0 ? Int64.max : Int64.min
+    }
+
+    /// The whole animation's duration in nanoseconds, saturated at `Int64.max`.
+    package var totalDurationNanos: Int64 {
+        frames.reduce(0) { Self.saturatingAdd($0, $1.delayNanos) }
+    }
+
     /// The frame showing `elapsed` nanoseconds after the first was shown, and
     /// how long after that first showing the next one is due: `nil` once the
     /// plays have ended, on the last frame, as a browser leaves it.
@@ -54,7 +67,7 @@ package struct AnimatedImage: Sendable {
     /// shorter than a frame of the display, skips what it missed rather than
     /// running slow.
     package func position(atElapsed elapsed: Int64) -> (index: Int, nextChange: Int64?) {
-        let total = frames.reduce(0) { $0 + $1.delayNanos }
+        let total = totalDurationNanos
         guard total > 0, frames.count > 1 else { return (0, nil) }
         let elapsed = max(0, elapsed)
         if let plays {
@@ -64,10 +77,10 @@ package struct AnimatedImage: Sendable {
         let playStart = elapsed - elapsed % total
         var frameEnd = playStart
         for (index, frame) in frames.enumerated() {
-            frameEnd += frame.delayNanos
+            frameEnd = Self.saturatingAdd(frameEnd, frame.delayNanos)
             if elapsed < frameEnd { return (index, frameEnd) }
         }
-        return (frames.count - 1, playStart + total)
+        return (frames.count - 1, Self.saturatingAdd(playStart, total))
     }
 
     /// A delay as a file states it, in milliseconds, as what it plays at.
@@ -76,7 +89,9 @@ package struct AnimatedImage: Sendable {
     /// files exist, and were made expecting that. Anything longer is honoured
     /// (``position(atElapsed:)`` says what happens to one shorter than a frame).
     package static func delayNanos(milliseconds: Int) -> Int64 {
-        (milliseconds <= 10 ? 100 : Int64(clamping: milliseconds)) &* 1_000_000
+        guard milliseconds > 10 else { return 100_000_000 }
+        let (nanos, overflow) = Int64(clamping: milliseconds).multipliedReportingOverflow(by: 1_000_000)
+        return overflow ? Int64.max : nanos
     }
 }
 
@@ -97,8 +112,13 @@ package struct FramePlan: Equatable, Sendable {
         stride = max(1, (frameCount + frameLimit - 1) / max(1, frameLimit))
         let kept = max(1, (frameCount + stride - 1) / stride)
         let budgetPerFrame = max(4, byteBudget / kept)
-        let (bytes, overflowed) = canvasWidth.multipliedReportingOverflow(by: canvasHeight * 4)
-        guard overflowed || bytes > budgetPerFrame else {
+        guard canvasWidth > 0, canvasHeight > 0 else {
+            (frameWidth, frameHeight) = (max(0, canvasWidth), max(0, canvasHeight))
+            return
+        }
+        let (pixels, pixelOverflow) = canvasWidth.multipliedReportingOverflow(by: canvasHeight)
+        let (bytes, byteOverflow) = pixels.multipliedReportingOverflow(by: 4)
+        guard pixelOverflow || byteOverflow || bytes > budgetPerFrame else {
             (frameWidth, frameHeight) = (canvasWidth, canvasHeight)
             return
         }
@@ -125,7 +145,10 @@ struct AnimatedImageBuilder {
     mutating func add(delayNanos: Int64, pixels: () -> RGBAImage?) {
         defer { seen += 1 }
         guard seen.isMultiple(of: plan.stride), let image = pixels() else {
-            if !frames.isEmpty { frames[frames.count - 1].delayNanos += delayNanos }
+            if !frames.isEmpty {
+                frames[frames.count - 1].delayNanos = AnimatedImage.saturatingAdd(
+                    frames[frames.count - 1].delayNanos, delayNanos)
+            }
             return
         }
         let scaled =

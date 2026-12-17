@@ -67,13 +67,19 @@ struct MIMEPasteSession {
     /// clipboard lists is read.
     static let textTypes = ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING", "STRING", "TEXT"]
 
+    /// Resets any interrupted paste exchange back to idle.
+    mutating func reset() {
+        phase = .idle
+    }
+
     /// Takes one packet, the body of `OSC 5522 ; … ST`, and says what to do.
     mutating func receive(_ body: Substring) -> Action? {
         let (metadata, payload) = Self.split(body)
         guard metadata["type"] == "read", let status = metadata["status"] else { return nil }
         switch (phase, status) {
-        case (.idle, "OK"):
-            // Unsolicited, with a password: the user pasted.
+        case (_, "OK"):
+            // Unsolicited, with a password: the user pasted (also recovers
+            // from an earlier interrupted paste that never sent DONE/Exx).
             // A middle-click's paste is of the primary selection, and says so.
             guard let password = metadata["pw"] else { return nil }
             phase = .listing(password: password, primary: metadata["loc"] == "primary", types: [])

@@ -363,4 +363,44 @@ struct DerivedImageTests {
             #expect(!names(deletes, id), "image \(id), named by a frame, is still held")
         }
     }
+
+    private struct PictureView: View, Renderable {
+        let signature: TerminalImageSignature
+        var body: Never { fatalError("Renderable test view") }
+        func sizeThatFits(_ proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+            ViewSize(width: 4, height: 2)
+        }
+        func renderToBuffer(context: RenderContext) -> FrameBuffer {
+            let rows = context.environment.terminalImageStore?.placeholderRows(
+                token: "vr-pic", signature: signature, columns: 4, rows: 2,
+                pixels: { ([UInt8](repeating: 0x80, count: 8 * 8 * 4), .rgba, 8, 8) }) ?? []
+            return FrameBuffer(lines: rows)
+        }
+    }
+
+    @Test("ViewRenderer transmits derived images produced while compositing overlays before cells")
+    func viewRendererFlushesDerivedImagesCreatedDuringOverlayComposition() {
+        withColorDepth(.truecolor) {
+            KittyGraphics.withSupport(true) {
+                KittyGraphics.withClassicPlacements(false) {
+                    KittyGraphics.withSixel(false) {
+                        let mock = MockTerminal()
+                        mock.size = (20, 4)
+                        ViewRenderer(terminal: mock).render(
+                            PictureView(signature: signature("vr-fade")).opacity(0.5), plainText: false)
+                        let transmits = mock.allOutput.components(separatedBy: "a=t,").count - 1
+                        #expect(transmits >= 2, "expected original and opacity-derived a=t, got \(transmits)")
+
+                        KittyGraphics.withSixel(true) {
+                            let sixelMock = MockTerminal()
+                            sixelMock.size = (20, 4)
+                            ViewRenderer(terminal: sixelMock).render(
+                                PictureView(signature: signature("vr-sixel")), plainText: false)
+                            #expect(!sixelMock.allOutput.unicodeScalars.contains(.terminalImagePlaceholder))
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

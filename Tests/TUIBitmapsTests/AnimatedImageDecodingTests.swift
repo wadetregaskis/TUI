@@ -281,5 +281,17 @@ struct AnimatedImageDecodingTests {
         #expect(AnimatedImage.delayNanos(milliseconds: 10) == milli(100))
         #expect(AnimatedImage.delayNanos(milliseconds: 20) == milli(20))
         #expect(AnimatedImage.delayNanos(milliseconds: 655_350) == milli(655_350))
+        #expect(AnimatedImage.delayNanos(milliseconds: Int.max) == Int64.max)
+        let huge = AnimatedImage(
+            width: 1, height: 1,
+            frames: [
+                AnimatedImage.Frame(image: RGBAImage(width: 0, height: 0, pixels: []), delayNanos: Int64.max - 10),
+                AnimatedImage.Frame(image: RGBAImage(width: 0, height: 0, pixels: []), delayNanos: 100),
+            ],
+            plays: 1)
+        let pos = huge.position(atElapsed: 10)
+        #expect(pos.index == 0 && pos.nextChange == Int64.max - 10)
+        let plan = FramePlan(canvasWidth: 1, canvasHeight: Int.max, frameCount: 1, byteBudget: 1024, frameLimit: 10)
+        #expect(plan.frameWidth >= 1 && plan.frameHeight >= 1)
     }
 }

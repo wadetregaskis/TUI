@@ -860,7 +860,8 @@ extension Terminal {
         guard bytes.count > 5, bytes[0] == 0x1B, bytes[1] == 0x5B, bytes[bytes.count - 1] == 0x74 else { return nil }
         let fields = bytes[2..<(bytes.count - 1)].split(separator: 0x3B, omittingEmptySubsequences: false)
             .map { field in String(bytes: field, encoding: .utf8).flatMap { Int($0) } }
-        guard fields.count >= 3, fields[0] == 48, let rows = fields[1], let columns = fields[2], rows > 0, columns > 0
+        guard fields.count >= 3, fields[0] == 48, let rows = fields[1], let columns = fields[2],
+            rows > 0, columns > 0, rows <= 10_000, columns <= 10_000
         else { return nil }
         return (columns, rows)
     }
