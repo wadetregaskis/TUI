@@ -154,6 +154,11 @@ extension FocusManager {
         dismiss()
     }
 
+    /// Closes the menu presented in section `id`, if one holds it.
+    package func dismissPresentedMenu(id: String) {
+        (presentationDismissals[id] ?? previousPresentationDismissals[id])?.undrawn?()
+    }
+
     /// The live non-passive section a vanished presented surface reverts to,
     /// walking `sectionRevertTarget` only through sections marked modal on the
     /// previous pass (`previousModalSectionIDs`), as ``activatePresentedSection``

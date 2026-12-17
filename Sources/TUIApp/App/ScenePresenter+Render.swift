@@ -138,7 +138,8 @@ extension ScenePresenter {
             registerSceneShortcuts(
                 in: registry, commandKey: context.environment.commandKey,
                 matchesCommand: context.environment.keyboardShortcutsMatchCommand,
-                reporting: context.environment.keyboardReporting)
+                reporting: context.environment.keyboardReporting,
+                focusManager: context.environment.focusManager)
         }
         if windows.count > 1, window.closesInteractively {
             claimEscape(closing: window, at: escapeHandlerSlot, context: context)

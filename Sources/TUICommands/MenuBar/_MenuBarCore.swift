@@ -94,11 +94,14 @@ struct _MenuBarCore: View, Renderable {
         let titles = titleRow(
             menus, open: state.openMenu ?? state.highlightedTitle, walking: state.highlightedTitle != nil,
             context: context)
-        registerShortcuts(of: menus, named: titles.names, except: state.openMenu, context: context)
+        let sectionID = "menubar-\(context.identity.path)"
+        registerShortcuts(
+            of: menus, named: titles.names, except: state.openMenu,
+            openSectionID: !isInert && state.openMenu != nil ? sectionID : nil,
+            dismiss: { [weak state] in state?.close() }, context: context)
         var buffer = FrameBuffer(lines: [titles.line])
         guard !isInert else { return buffer }
         let titleIDs = attachTitleRegions(to: &buffer, titles, state: state, context: context)
-        let sectionID = "menubar-\(context.identity.path)"
         if let open = state.openMenu {
             present(
                 menus[open], at: open, over: &buffer, state: state,
@@ -166,11 +169,22 @@ struct _MenuBarCore: View, Renderable {
         presenter.environment.menuBarStep = MenuBarStep { [weak state] offset, entersMenu in
             state?.step(offset, among: count, withSelection: entersMenu)
         }
-        presentMenuPopover(
-            items: _CommandMenuItems(groups: menu.groups), over: &buffer, controller: state.controller,
-            sectionID: sectionID, itemsIndex: index,
-            anchor: MenuAnchor(x: max(0, titles.columns[index] - 1), y: 1, controlHeight: 1),
-            dismiss: { [weak state] in state?.close() }, passThrough: tracking, context: presenter)
+        func presentMenu(over target: inout FrameBuffer) {
+            presentMenuPopover(
+                items: _CommandMenuItems(groups: menu.groups), over: &target, controller: state.controller,
+                sectionID: sectionID, itemsIndex: index,
+                anchor: MenuAnchor(x: max(0, titles.columns[index] - 1), y: 1, controlHeight: 1),
+                dismiss: { [weak state] in state?.close() }, passThrough: tracking, context: presenter)
+        }
+        if let registry = context.environment.keyboardShortcutRegistry {
+            registry.registeringCommands {
+                registry.currentCommandMenu = titles.names[index]
+                defer { registry.currentCommandMenu = nil }
+                presentMenu(over: &buffer)
+            }
+        } else {
+            presentMenu(over: &buffer)
+        }
         attachOpenMenuKeys(titles, state: state, sectionID: sectionID, context: context)
     }
 
@@ -181,11 +195,16 @@ struct _MenuBarCore: View, Renderable {
     /// own for its registrations alone, and listed under its title (`names`:
     /// ``KeyboardShortcutRegistry/currentCommandMenu``).
     private func registerShortcuts(
-        of menus: [ResolvedCommandMenu], named names: [String], except open: Int?, context: RenderContext
+        of menus: [ResolvedCommandMenu], named names: [String], except open: Int?,
+        openSectionID: String?, dismiss: @escaping () -> Void, context: RenderContext
     ) {
         guard let registry = context.environment.keyboardShortcutRegistry else { return }
         context.withThrowawayFrameDemand { quiet in
             var unseen = quiet.withRegistrationOnlyChannels()
+            if let openSectionID {
+                unseen.environment.activeFocusSectionID = openSectionID
+                unseen.environment.dismissMenu = DismissMenuAction(action: dismiss)
+            }
             // Tall enough for every row: a row a column had no room for would
             // never render, and never register its key.
             unseen.availableHeight = Self.registrationCanvasHeight

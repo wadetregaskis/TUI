@@ -228,10 +228,18 @@ package final class KeyboardShortcutRegistry {
     /// holds the trigger (``registeringCommands(_:)``).
     private func insert(_ entry: Entry, on trigger: KeyboardShortcut.Trigger) {
         if let currentPane {
-            if registersCommands, paneActions[currentPane]?[trigger] != nil { return }
+            if registersCommands, let existing = paneActions[currentPane]?[trigger],
+                existing.scope.fires(under: entry.scope.section)
+            {
+                return
+            }
             paneActions[currentPane, default: [:]][trigger] = entry
         } else {
-            if registersCommands, actions[trigger] != nil { return }
+            if registersCommands, let existing = actions[trigger],
+                existing.scope.fires(under: entry.scope.section)
+            {
+                return
+            }
             actions[trigger] = entry
         }
     }
@@ -242,12 +250,12 @@ package final class KeyboardShortcutRegistry {
     /// so the window's own shortcut on the key keeps it. A held key does not
     /// repeat it. `commandChord` and `title` are ``register(_:commandChord:repeats:section:standingInFor:title:action:)``'s.
     package func registerCommand(
-        _ shortcut: KeyboardShortcut, commandChord: KeyboardShortcut? = nil,
+        _ shortcut: KeyboardShortcut, commandChord: KeyboardShortcut? = nil, section: String? = nil,
         standingInFor: KeyboardShortcut.Trigger? = nil, title: (() -> String)? = nil, action: @escaping () -> Void
     ) {
         register(
-            shortcut, commandChord: commandChord, repeats: false, standingInFor: standingInFor, title: title,
-            action: action)
+            shortcut, commandChord: commandChord, repeats: false, section: section, standingInFor: standingInFor,
+            title: title, action: action)
         if let entry = actions[shortcut.trigger], entry.serial == registrationCount {
             actions[shortcut.trigger]?.name?.yieldsToHint = true
         }

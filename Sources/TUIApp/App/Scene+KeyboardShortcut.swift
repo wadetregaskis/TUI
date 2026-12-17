@@ -175,7 +175,7 @@ extension ScenePresenter {
     /// menu bar, whose items only show them.
     func registerSceneShortcuts(
         in registry: KeyboardShortcutRegistry, commandKey: CommandKeyBinding, matchesCommand: Bool = false,
-        reporting: KeyboardReporting = .legacy
+        reporting: KeyboardReporting = .legacy, focusManager: FocusManager? = nil
     ) {
         let service = LocalizationService.shared
         // Each with the key it is the fallback of, if it is one: named in the
@@ -227,13 +227,22 @@ extension ScenePresenter {
             ))
         }
         guard !keys.isEmpty else { return }
+        let menuSection = focusManager?.activeSectionIsMenu == true ? focusManager?.activeModalSectionID : nil
         registry.registeringCommands {
             for key in keys {
                 guard let resolved = key.shortcut.resolved(commandKey: commandKey) else { continue }
+                let action: () -> Void = if let menuSection, let focusManager {
+                    { [weak focusManager] in
+                        key.action()
+                        focusManager?.dismissPresentedMenu(id: menuSection)
+                    }
+                } else {
+                    key.action
+                }
                 registry.registerCommand(
-                    resolved, commandChord: key.shortcut.commandChord(matching: matchesCommand),
+                    resolved, commandChord: key.shortcut.commandChord(matching: matchesCommand), section: menuSection,
                     standingInFor: key.standsInFor?.resolved(commandKey: commandKey)?.trigger, title: key.title,
-                    action: key.action)
+                    action: action)
             }
         }
     }
