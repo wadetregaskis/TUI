@@ -445,6 +445,7 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
         guard !context.isMeasuring, let dispatcher = context.environment.mouseEventDispatcher else { return }
         dispatcher.requestFeature(.motion, in: context)
         let focusManager = context.environment.focusManager
+        let suppressesFocus = context.environment.isFocusSuppressed
         // A choice a person makes is a step in the app's undo manager.
         let selection = context.undoable(self.selection, propertyIndex: StateIndex.undo)
         let springLoads = context.environment.springLoadingBehavior.allows(byDefault: false)
@@ -463,7 +464,7 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
                 case .pressed where event.button == .left:
                     return true
                 case .released where event.button == .left:
-                    focusManager?.focus(id: focusID)
+                    if !suppressesFocus { focusManager?.focus(id: focusID) }
                     handler.focusedIndex = index
                     selection.wrappedValue = tag
                     return true
@@ -483,9 +484,11 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
                     in: context)
             }
         }
-        publishFocusRegions(
-            to: &buffer, regions: regions, handler: handler, focusID: focusID, dispatcher: dispatcher,
-            context: context)
+        if !suppressesFocus {
+            publishFocusRegions(
+                to: &buffer, regions: regions, handler: handler, focusID: focusID, dispatcher: dispatcher,
+                context: context)
+        }
     }
 
     /// The two regions that name the picker (see `attachMouse`), at the back:

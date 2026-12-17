@@ -26,11 +26,29 @@ extension ItemListHandler {
         shortcuts.action(for: event) != nil || isTreeChord(event)
     }
 
-    /// Whether `event` is ⌥→ or ⌥←, which in a tree open or close a branch
-    /// with everything under it.
+    /// The disclosure arrow `event` names in a tree: ← / → themselves, or
+    /// readline's Meta-B / Meta-F (`ESC b` / `ESC f`), which macOS Terminal
+    /// and iTerm2's default profile send for ⌥← and ⌥→.
+    private func outlineArrowKey(for event: KeyEvent) -> Key? {
+        switch event.key {
+        case .left, .right:
+            return event.key
+        case .character("b"), .character("B"):
+            guard outlineActivation != nil, event.alt, !event.ctrl, !event.shift, !event.command else { return nil }
+            return .left
+        case .character("f"), .character("F"):
+            guard outlineActivation != nil, event.alt, !event.ctrl, !event.shift, !event.command else { return nil }
+            return .right
+        default:
+            return nil
+        }
+    }
+
+    /// Whether `event` is ⌥→ or ⌥← (or their readline equivalents `ESC f` /
+    /// `ESC b`), which in a tree open or close a branch with everything under it.
     private func isTreeChord(_ event: KeyEvent) -> Bool {
         guard outlineActivation != nil, event.alt, !event.ctrl, !event.command else { return false }
-        return event.key == .left || event.key == .right
+        return outlineArrowKey(for: event) != nil
     }
 
     @MainActor
@@ -124,6 +142,12 @@ extension ItemListHandler {
             return deleteFocusedRow()
 
         default:
+            // Readline's ESC b / ESC f, which macOS Terminal and iTerm2's
+            // default profile send for ⌥← and ⌥→.
+            if let arrow = outlineArrowKey(for: event) {
+                defer { followCursor(from: cursor) }
+                return handleDisclosureKey(KeyEvent(key: arrow, alt: true))
+            }
             // A typed character finds a row by its text (type select).
             return typeSelect(event)
         }
