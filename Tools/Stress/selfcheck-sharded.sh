@@ -36,11 +36,29 @@ shards=$((cores / 2))
 ((shards > 6)) && shards=6
 ((shards < 1)) && shards=1
 checks=()
-for arg in "$@"; do
+bin=""
+while (($# > 0)); do
+    arg="$1"
+    shift
     case "$arg" in
+        --binary)
+            if (($# == 0)) || [[ -z "$1" ]]; then
+                echo "usage: $0 [--binary PATH] [N] [selfcheck] [check-counts]" >&2
+                exit 2
+            fi
+            bin="$1"
+            shift
+            ;;
+        --binary=*)
+            bin="${arg#--binary=}"
+            if [[ -z "$bin" ]]; then
+                echo "usage: $0 [--binary PATH] [N] [selfcheck] [check-counts]" >&2
+                exit 2
+            fi
+            ;;
         selfcheck | check-counts) checks+=("$arg") ;;
         *[!0-9]* | '' | 0)
-            echo "usage: $0 [N] [selfcheck] [check-counts]  (N a whole number above 0, '$arg' is not)" >&2
+            echo "usage: $0 [--binary PATH] [N] [selfcheck] [check-counts]  (N a whole number above 0, '$arg' is not)" >&2
             exit 2
             ;;
         *) shards=$arg ;;
@@ -48,10 +66,12 @@ for arg in "$@"; do
 done
 ((${#checks[@]} == 0)) && checks=(selfcheck check-counts)
 
-# `xcrun --toolchain X swift` in CI: split into words, as the workflow's `$SWIFT` is.
-read -ra swift <<<"${SWIFT:-swift}"
-"${swift[@]}" build --product Stress || exit 1
-bin="$("${swift[@]}" build --product Stress --show-bin-path)/Stress"
+if [[ -z "$bin" ]]; then
+    # `xcrun --toolchain X swift` in CI: split into words, as the workflow's `$SWIFT` is.
+    read -ra swift <<<"${SWIFT:-swift}"
+    "${swift[@]}" build --product Stress || exit 1
+    bin="$("${swift[@]}" build --product Stress --show-bin-path)/Stress"
+fi
 logs=.build/stress-shards
 mkdir -p "$logs"
 

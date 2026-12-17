@@ -24,6 +24,7 @@
 # "Deduplicated, stripped release programs pass the dedup check, selfcheck and PTY smoke"), after their release builds:
 # which functions fold is the compiler's.
 set -euo pipefail
+export SWIFT_DETERMINISTIC_HASHING=1
 
 if [[ "$(uname -s)" != Darwin ]]; then
     echo "ci-check: macOS only (-deduplicate is ld64's); nothing to check"
@@ -71,7 +72,7 @@ for product in "${products[@]}"; do
 done
 
 echo "── stripped Stress --selfcheck, render memo verified ──"
-TUI_VERIFY_RENDER_MEMO=1 "$bin/Stress" --selfcheck
+TUI_VERIFY_RENDER_MEMO=1 Tools/Stress/selfcheck-sharded.sh --binary "$bin/Stress" selfcheck
 
 echo "── stripped programs in a real PTY ──"
 Tools/Smoke/ci-pty-smoke.sh quick "$relbin"

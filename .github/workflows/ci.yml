@@ -111,6 +111,8 @@ env:
   # Kept in step with the version developers run locally; bumping it is a
   # deliberate change, because a new SwiftLint release can add violations.
   SWIFTLINT_VERSION: "0.65.1"
+  # Keep SwiftPM 6.2/6.3 default-trait define order deterministic across plans.
+  SWIFT_DETERMINISTIC_HASHING: "1"
 
 jobs:
   # ── Lint ───────────────────────────────────────────────────────────────────
