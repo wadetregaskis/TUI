@@ -113,12 +113,19 @@ struct ImageTileRaster: CellColourRaster {
     /// The byte offset of the pixel under the point `x`, `y`, in square units
     /// from the extent's top-leading corner.
     private func pixelIndex(x: Double, y: Double) -> Int {
-        let across = x / tile.width
-        let down = y / tile.height
-        let alongTile = across - across.rounded(.down)
-        let downTile = down - down.rounded(.down)
-        let column = min(pixels.width - 1, max(0, Int(region.x + alongTile * region.width)))
-        let row = min(pixels.height - 1, max(0, Int(region.y + downTile * region.height)))
+        func unitOffset(_ coordinate: Double, period: Double) -> Double {
+            guard coordinate.isFinite, period > 0 else { return 0 }
+            let remainder = coordinate.truncatingRemainder(dividingBy: period)
+            let wrapped = remainder < 0 ? remainder + period : remainder
+            let fraction = wrapped / period
+            return fraction.isFinite ? min(1, max(0, fraction)) : 0
+        }
+        let alongTile = unitOffset(x, period: tile.width)
+        let downTile = unitOffset(y, period: tile.height)
+        let rawColumn = region.x + alongTile * region.width
+        let rawRow = region.y + downTile * region.height
+        let column = rawColumn.isFinite ? min(pixels.width - 1, max(0, Int(clamping: rawColumn))) : 0
+        let row = rawRow.isFinite ? min(pixels.height - 1, max(0, Int(clamping: rawRow))) : 0
         return (row * pixels.width + column) * 4
     }
 }
