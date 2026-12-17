@@ -6,6 +6,8 @@
 
 import Foundation
 import Synchronization
+import TUICore
+import TUIView
 
 // Profiled 2026-10-26: `-[NSDateFormatter setLocalizedDateFormatFromTemplate:]`
 // 5.3% and `_regenerateFormatter` 5.1% of a frame of the Stress `pickers`
@@ -77,6 +79,108 @@ enum CalendarMonthTitle {
                 }
                 return title
             }
+        }
+    }
+}
+
+/// Memoised per-month calendar grid layout: the 42 day cells, their day
+/// numbers and start-of-day instants, the 7 weekend flags, and the formatted
+/// weekday header text. Bounded 32-entry `Mutex` cache keyed by every input
+/// that affects the pure layout computation.
+enum CalendarMonthLayout {
+    struct Entry: Sendable {
+        let days: [Date?]
+        let dayNumbers: [Int]
+        let dayStarts: [Date?]
+        let weekendColumns: [Bool]
+        let weekdayText: String
+    }
+
+    static func layout(of month: Date, calendar: Calendar, spelling: TextSpelling) -> Entry {
+        let key = Key(
+            month: month, calendar: calendar.identifier, timeZone: calendar.timeZone.identifier,
+            locale: (calendar.locale ?? .current).identifier, firstWeekday: calendar.firstWeekday,
+            spelling: spelling)
+        return store.layout(for: key, calendar: calendar)
+    }
+
+    private struct Key: Hashable {
+        let month: Date
+        let calendar: Calendar.Identifier
+        let timeZone: String
+        let locale: String
+        let firstWeekday: Int
+        let spelling: TextSpelling
+    }
+
+    private static let store = Store()
+
+    private final class Store: Sendable {
+        private struct State {
+            var entries: [Key: Entry] = [:]
+            var order: [Key] = []
+        }
+
+        private let state = Mutex(State())
+        private let capacity = 32
+
+        func layout(for key: Key, calendar: Calendar) -> Entry {
+            if let hit = state.withLock({ $0.entries[key] }) { return hit }
+            let computed = Self.compute(month: key.month, calendar: calendar, spelling: key.spelling)
+            state.withLock { state in
+                if state.entries[key] != nil { return }
+                state.entries[key] = computed
+                state.order.append(key)
+                if state.order.count > capacity {
+                    state.entries.removeValue(forKey: state.order.removeFirst())
+                }
+            }
+            return computed
+        }
+
+        private static func compute(month: Date, calendar: Calendar, spelling: TextSpelling) -> Entry {
+            let weekday = calendar.component(.weekday, from: month)
+            let leading = (weekday - calendar.firstWeekday + 7) % 7
+            let count = calendar.range(of: .day, in: .month, for: month)?.count ?? 30
+
+            var days = [Date?](repeating: nil, count: 42)
+            var dayNumbers = [Int](repeating: 0, count: 42)
+            var dayStarts = [Date?](repeating: nil, count: 42)
+            for cell in 0..<42 {
+                let offset = cell - leading
+                guard offset >= 0, offset < count else { continue }
+                if let date = calendar.date(byAdding: .day, value: offset, to: month) {
+                    days[cell] = date
+                    dayNumbers[cell] = calendar.component(.day, from: date)
+                    dayStarts[cell] = calendar.startOfDay(for: date)
+                }
+            }
+
+            let weekendColumns: [Bool] = (0..<7).map { column in
+                let day = stride(from: column, to: days.count, by: 7).lazy.compactMap { days[$0] }.first
+                return day.map(calendar.isDateInWeekend) ?? false
+            }
+
+            let veryShort = calendar.veryShortStandaloneWeekdaySymbols
+            let symbols = veryShort.isEmpty ? calendar.shortWeekdaySymbols : calendar.shortStandaloneWeekdaySymbols
+            let first = calendar.firstWeekday - 1
+            let symbolCount = symbols.count
+            func initials(_ names: [String]) -> [(initial: String, width: Int)] {
+                (0..<7).map { offset in
+                    let name = TextTransliteration.spelled(names[(first + offset) % names.count], as: spelling)
+                    let (initial, width) = name.ansiAwarePrefixWithWidth(visibleCount: 2)
+                    return (initial, width)
+                }
+            }
+            var cut = initials(symbols)
+            if Set(cut.map(\.initial)).count < cut.count, veryShort.count == symbolCount {
+                cut = initials(veryShort)
+            }
+            let weekdayText = cut.map { " " + $0.initial + String.spaces(2 - $0.width) }.joined()
+
+            return Entry(
+                days: days, dayNumbers: dayNumbers, dayStarts: dayStarts,
+                weekendColumns: weekendColumns, weekdayText: weekdayText)
         }
     }
 }

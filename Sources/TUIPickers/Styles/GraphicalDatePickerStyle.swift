@@ -225,7 +225,9 @@ struct _DatePickerCalendarCore: View, Renderable, Layoutable {
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         var calendar = context.environment.calendar
-        calendar.timeZone = context.environment.timeZone
+        if calendar.timeZone != context.environment.timeZone {
+            calendar.timeZone = context.environment.timeZone
+        }
         // The names, the first weekday and the weekend are `\.locale`'s, as
         // SwiftUI's calendar's are whatever `\.calendar`'s own locale says: its
         // picker takes `\.calendar` with the locale replaced (measured,
@@ -234,7 +236,9 @@ struct _DatePickerCalendarCore: View, Renderable, Layoutable {
         // SwiftUI's does. Not "the calendar's locale unless it is the system's":
         // SwiftUI never asks, and an app asking for the system's language in a
         // subtree of another would not be told apart.
-        calendar.locale = context.environment.locale
+        if calendar.locale != context.environment.locale {
+            calendar.locale = context.environment.locale
+        }
         let isDisabled = self.isDisabled || !context.environment.isEnabled
         let persistedFocusID = FocusRegistration.persistFocusID(
             context: context, explicitFocusID: focusID, defaultPrefix: "calendar",
@@ -258,8 +262,10 @@ struct _DatePickerCalendarCore: View, Renderable, Layoutable {
         ]
         // The weekdays and the days are all text, so under a bold legibility
         // weight each line of them is drawn a tier heavier, whole.
-        var grid = [weekdayRow(calendar: calendar, palette: palette, spelling: context.textSpelling)]
-        let days = monthGrid(month: month, calendar: calendar)
+        let layout = CalendarMonthLayout.layout(of: month, calendar: calendar, spelling: context.textSpelling)
+        var grid = [
+            ANSIRenderer.colorize(layout.weekdayText, foreground: palette.foregroundTertiary.opaqueSpelling)
+        ]
         var marks = DayMarks(
             selection: selection.wrappedValue, range: range, today: context.liveFrameDate, calendar: calendar,
             pastDays: context.environment.datePickerDistinguishesPastDays)
@@ -267,19 +273,21 @@ struct _DatePickerCalendarCore: View, Renderable, Layoutable {
         marks.reversesSelection =
             ColorDepth.current == .noColor
             || context.drawsAsResting(selectedFill.opaqueSpelling, palette.background.opaqueSpelling)
-        let weekend = weekendColumns(days, calendar: calendar, environment: context.environment)
+        let distinguishesWeekends = context.environment.datePickerDistinguishesWeekends
         for week in 0..<6 {
             grid.append(
                 (0..<7).map { column in
-                    dayCell(
-                        days[week * 7 + column], isWeekend: weekend[column], isDisabled: isDisabled, marks: marks,
-                        calendar: calendar, palette: palette)
+                    let index = week * 7 + column
+                    return dayCell(
+                        layout.days[index], number: layout.dayNumbers[index], dayStart: layout.dayStarts[index],
+                        isWeekend: distinguishesWeekends && layout.weekendColumns[column], isDisabled: isDisabled,
+                        marks: marks, palette: palette)
                 }.joined())
         }
         lines += legibility.drawsPlainBold ? grid.map(ANSIRenderer.applyPersistentBold) : grid
         var buffer = FrameBuffer(lines: lines)
         if !isDisabled, !context.isMeasuring {
-            attachMouseHandler(to: &buffer, handler: handler, days: days, focusID: persistedFocusID, context: context)
+            attachMouseHandler(to: &buffer, handler: handler, days: layout.days, focusID: persistedFocusID, context: context)
         }
         return buffer
     }
@@ -345,61 +353,6 @@ struct _DatePickerCalendarCore: View, Renderable, Layoutable {
             + ANSIRenderer.colorize("\(TerminalSymbols.rightArrow) ", foreground: arrow)
     }
 
-    /// The weekday initials, starting on the calendar's first weekday, spelled
-    /// as `spelling` says before they are cut to two cells.
-    ///
-    /// Cut and padded in cells, not characters, so each column is the day
-    /// grid's three: "日" is one character and two cells. Where the cut short
-    /// symbols do not tell the days apart, the very short ones are used:
-    /// Chinese "周日" and "周一" both cut to "周", where the very short ones are
-    /// "日" and "一". English "Mon" and "Tue" cut to "Mo" and "Tu" and stay.
-    private func weekdayRow(calendar: Calendar, palette: any Palette, spelling: TextSpelling) -> String {
-        let veryShort: [String] = calendar.veryShortStandaloneWeekdaySymbols
-        let symbols: [String] = veryShort.isEmpty
-            ? calendar.shortWeekdaySymbols : calendar.shortStandaloneWeekdaySymbols
-        let first: Int = calendar.firstWeekday - 1
-        let count: Int = symbols.count
-        func initials(_ names: [String]) -> [(initial: String, width: Int)] {
-            (0..<7).map { (offset: Int) -> (initial: String, width: Int) in
-                let name: String = TextTransliteration.spelled(names[(first + offset) % names.count], as: spelling)
-                let (initial, width) = name.ansiAwarePrefixWithWidth(visibleCount: 2)
-                return (initial, width)
-            }
-        }
-        var cut = initials(symbols)
-        if Set(cut.map(\.initial)).count < cut.count, veryShort.count == count {
-            cut = initials(veryShort)
-        }
-        let cells: [String] = cut.map { " " + $0.initial + String.spaces(2 - $0.width) }
-        let text: String = cells.joined()
-        return ANSIRenderer.colorize(text, foreground: palette.foregroundTertiary.opaqueSpelling)
-    }
-
-    /// The 42 cells of six weeks, starting on the week of the month's first
-    /// day; `nil` for a cell outside the month.
-    private func monthGrid(month: Date, calendar: Calendar) -> [Date?] {
-        let weekday = calendar.component(.weekday, from: month)
-        let leading = (weekday - calendar.firstWeekday + 7) % 7
-        let count = calendar.range(of: .day, in: .month, for: month)?.count ?? 30
-        return (0..<42).map { cell in
-            let day = cell - leading
-            guard day >= 0, day < count else { return nil }
-            return calendar.date(byAdding: .day, value: day, to: month)
-        }
-    }
-
-    /// Which of the grid's seven columns are the weekend's days, by
-    /// `\.locale` (the calendar is given it) — all `false` where the environment does not ask
-    /// (``EnvironmentValues/datePickerDistinguishesWeekends``). Asked once a
-    /// column, of any day in it: a column is one weekday.
-    private func weekendColumns(_ days: [Date?], calendar: Calendar, environment: EnvironmentValues) -> [Bool] {
-        guard environment.datePickerDistinguishesWeekends else { return Array(repeating: false, count: 7) }
-        return (0..<7).map { column in
-            let day = stride(from: column, to: days.count, by: 7).lazy.compactMap { days[$0] }.first
-            return day.map(calendar.isDateInWeekend) ?? false
-        }
-    }
-
     // Profiled 2026-10-26: `Calendar.compare` and `dateInterval(of:for:)`
     // 5.4–5.5% of a frame of the Stress `pickers` scenario.
     /// The days a cell is compared with, each reduced to the start of its day
@@ -448,13 +401,12 @@ struct _DatePickerCalendarCore: View, Renderable, Layoutable {
     /// difference of hue, which colour-vision deficiency loses, and at no
     /// colour it was no difference at all.
     private func dayCell(
-        _ day: Date?, isWeekend: Bool, isDisabled: Bool, marks: DayMarks, calendar: Calendar, palette: any Palette
+        _ day: Date?, number: Int, dayStart: Date?, isWeekend: Bool, isDisabled: Bool, marks: DayMarks,
+        palette: any Palette
     ) -> String {
-        guard let day else { return "   " }
-        let number = calendar.component(.day, from: day)
+        guard let day, let dayStart else { return "   " }
         let text = (number < 10 ? "  " : " ") + String(number)
         let inRange = marks.range.map { range in day >= range.start && day <= range.end } ?? true
-        let dayStart = calendar.startOfDay(for: day)
         if dayStart == marks.selected {
             if marks.reversesSelection {
                 // The palette's pair beside the 7, never a bare one, which
