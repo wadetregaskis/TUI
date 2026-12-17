@@ -156,9 +156,14 @@ extension GraphicsContext {
         }
         guard let pixels = loaded.pixels else { return .flat(.clear) }
         let size = surface.unitSize(of: pixels)
+        let scale = paint.scale.isFinite && paint.scale > 0 ? CGFloat(paint.scale) : 1
+        let limit = ImageTileRaster.tileOriginLimit
+        let origin = CGPoint(
+            x: CGFloat(min(limit, max(-limit, paint.tileOrigin.x))),
+            y: CGFloat(min(limit, max(-limit, paint.tileOrigin.y))) * surface.unitsPerRow)
         return tiled(
-            pixels, tile: CGSize(width: size.width * CGFloat(paint.scale), height: size.height * CGFloat(paint.scale)),
-            origin: .zero, sourceRect: paint.sourceRect
+            pixels, tile: CGSize(width: size.width * scale, height: size.height * scale),
+            origin: origin, sourceRect: paint.sourceRect
         ).mapped { $0.fading(paint.opacity) }
     }
 
@@ -179,6 +184,9 @@ extension GraphicsContext {
         let spanX = maxX - minX
         let spanY = maxY - minY
         guard spanX > 0, spanY > 0 else { return .flat(.clear) }
+        let tileWidth = Double(tile.width) * spanX
+        let tileHeight = Double(tile.height) * spanY
+        guard tileWidth.isFinite, tileWidth > 0, tileHeight.isFinite, tileHeight > 0 else { return .flat(.clear) }
         let combined = transform.concatenating(surface.deviceMatrix)
         let det = combined.a * combined.d - combined.b * combined.c
         guard det.isFinite, det != 0 else { return .flat(.clear) }
@@ -186,8 +194,8 @@ extension GraphicsContext {
         return .sampled { x, y in
             let point = CGPoint(x: CGFloat(x) + 0.5, y: CGFloat(y) + 0.5).applying(inverse)
             guard point.x.isFinite, point.y.isFinite else { return .clear }
-            let across = Double((point.x - origin.x) / tile.width)
-            let down = Double((point.y - origin.y) / tile.height)
+            let across = (Double(point.x) - Double(origin.x)) / tileWidth
+            let down = (Double(point.y) - Double(origin.y)) / tileHeight
             guard across.isFinite, down.isFinite else { return .clear }
             var fx = across.truncatingRemainder(dividingBy: 1)
             if fx < 0 { fx += 1 }
