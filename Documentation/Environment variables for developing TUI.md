@@ -147,6 +147,7 @@ could see and wouldn't set.
 | `TUI_PARALLEL_TEST_STALL_SECONDS` | `Tools/ParallelTest/parallel_test.py` | How long a shard may say nothing before it counts as stuck. |
 | `TUI_PRODUCT_SMOKE_URL` | `Tools/ProductSmoke` | Where the fixture resolves TUI from. |
 | `TUI_RUN_WRAPPER` | `Tools/Dev/quick.py` | A command to prefix its build and test steps with, such as a machine-wide build slot. |
+| `TUI_SKIP_PREPUSH` | `Tools/Dev/hooks/pre-push` | Set to `1` to bypass `Tools/Dev/preflight.py` for a single push. |
 | `TUI_SLOT_PRIORITY` | `Tools/Dev/test_quick.py` | Read by a build-slot wrapper, not by anything in the repository: `1` asks for the next free slot first. `quick.py` keeps it out of the build's environment, which a test checks. |
 | `TUI_SWIFT` | `Tools/SwiftTUIComparison` | Set to `swiftly` for a build-slot wrapper, so the build keeps the compiler on `PATH` rather than Xcode's. |
 | `TUI_WASM_TOOLCHAIN` | `Tools/Web/build.sh` | The Swift version to build the web demo with. |

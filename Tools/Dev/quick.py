@@ -6,6 +6,7 @@
     Tools/Dev/quick.py test --no-build SuiteA    # run only
     Tools/Dev/quick.py lint [BASE]               # SwiftLint --strict on Swift files changed since BASE
     Tools/Dev/quick.py all [BASE] [--] SuiteA ...  # build, test, lint
+    Tools/Dev/quick.py preflight [--fast|--full] [BASE]  # full local CI pre-push gate
 
 Each prints one verdict line last: "build ok", "tests ok (N)", "lint ok", or what failed, followed by
 "in <checkout> @ <HEAD>": the tree that was built and tested.
@@ -302,6 +303,12 @@ def main(argv):
         base, suites = parsed
         ok = test(suites) if suites else build()
         return 0 if lint(base) and ok else 1
+    if verb == "preflight":
+        path = os.path.join(REPO, "Tools", "Dev", "preflight.py")
+        spec = importlib.util.spec_from_file_location("preflight", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module.main(rest)
     print(f"unknown verb {verb!r}; see --help")
     return 2
 

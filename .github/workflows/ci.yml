@@ -196,6 +196,76 @@ jobs:
           ./Tools/validate-package-manifest.sh --self-test
           ./Tools/validate-package-manifest.sh
 
+      # Pure-Python tool unit tests and static repository validators: run here
+      # rather than on the macOS parity lane so any broken link, doc-id, ratchet,
+      # Windows filename, generated-table drift, or tool regression fails in
+      # ~1 minute before spinning up the fifteen build and test runners.
+      - name: Parity tool tests
+        run: python3 -m unittest discover -s Tools/APIParity
+
+      - name: Module map tool tests
+        run: python3 -m unittest discover -s Tools/ModuleMap
+
+      - name: Module index tool tests
+        run: python3 -m unittest discover -s Tools/BuildDocs -p 'test_*.py'
+
+      - name: Terminal probe tests
+        run: python3 -m unittest discover -s Tools/TerminalProbes -p 'test_*.py'
+
+      - name: Terminal profile generator tests
+        run: python3 -I -m unittest discover -s Tools/TerminalProfiles -p 'test_*.py'
+
+      - name: Dedup check tool tests
+        run: python3 -m unittest discover -s Tools/DedupCheck -p 'test_*.py'
+
+      - name: Product smoke script tests
+        run: python3 -m unittest discover -s Tools/ProductSmoke -p 'test_*.py'
+
+      - name: Browser build script tests
+        run: python3 -m unittest discover -s Tools/Web -p 'test_*.py'
+
+      - name: Compiler warnings check tests
+        run: python3 -m unittest discover -s Tools -p 'test_check_compiler_warnings.py'
+
+      - name: API baseline tool tests
+        run: python3 -m unittest discover -s Tools/Release -p 'test_*.py'
+
+      - name: Dev loop script tests
+        run: python3 -m unittest discover -s Tools/Dev -p 'test_*.py'
+
+      - name: Row fill table and rule goldens are generated from their sources
+        run: python3 Tools/RowFillValues/generate.py --check
+
+      - name: Markdown table rows keep every cell on GitHub
+        run: |
+          python3 Tools/validate-markdown-tables.py --self-test
+          python3 Tools/validate-markdown-tables.py
+
+      - name: Ratcheted counts have not risen
+        run: |
+          python3 Tools/check-ratchets.py --self-test
+          python3 Tools/check-ratchets.py
+
+      - name: Every path can be checked out on Windows
+        run: |
+          python3 Tools/validate-filenames.py --self-test
+          python3 Tools/validate-filenames.py
+
+      - name: Markdown links and anchors resolve
+        run: |
+          python3 Tools/validate-markdown-links.py --self-test
+          python3 Tools/validate-markdown-links.py
+
+      - name: DocC links resolve, as far as the sources can tell
+        run: |
+          python3 Tools/validate-doc-links.py --self-test
+          python3 Tools/validate-doc-links.py
+
+      - name: Documentation carries no internal ids, dates or commits
+        run: |
+          python3 Tools/validate-doc-ids.py --self-test
+          python3 Tools/validate-doc-ids.py
+
   # ── SwiftUI API parity ─────────────────────────────────────────────────────
   # One runner, one Xcode, deliberately. Both sides of the comparison come out
   # of `swift symbolgraph-extract` against the SDK, so the answer is a property
@@ -236,147 +306,12 @@ jobs:
       - name: Toolchain version
         run: swift --version
 
-      # The comparison's own rules, on hand-written symbol sets: no SDK, no
-      # build, well under a second. Before the check, so a broken matcher
-      # fails as itself rather than as a baseline that no longer matches.
-      - name: Parity tool tests
-        run: python3 -m unittest discover -s Tools/APIParity
-
-      # The module map's own rules (lexer, span attribution, assigner,
-      # checks) on hand-written sources and occurrences: no index, no
-      # build, well under a second.
-      - name: Module map tool tests
-        run: python3 -m unittest discover -s Tools/ModuleMap
-
-      # The module index generator's rules (which symbols get a row, which
-      # product a module's symbols name, the article it writes) on hand-written
-      # symbol graphs: no build, well under a second. The docs job runs the
-      # generator itself, over the real graphs.
-      - name: Module index tool tests
-        run: python3 -m unittest discover -s Tools/BuildDocs -p 'test_*.py'
-
-      # The clipboard probe's guards for the user's clipboard — what it puts
-      # back, what it refuses to write over, when it takes the leak check — on
-      # a file standing in for the clipboard; and the hairline probe's escapes,
-      # reply and key reading, resync, restore, record naming and verdicts,
-      # on socket pairs. No terminal, no SDK, under a second.
-      - name: Terminal probe tests
-        run: python3 -m unittest discover -s Tools/TerminalProbes -p 'test_*.py'
-
-      # The terminal-profile generator: the committed Swift table is what the
-      # probe records say, no profile has a model, and no advance record is
-      # read. Standard library only, under a second.
-      - name: Terminal profile generator tests
-        run: python3 -I -m unittest discover -s Tools/TerminalProfiles -p 'test_*.py'
-
-      # The deduplication check's own rules (what it concludes from a fold:
-      # equal key paths, unlisted consumers, shared compared addresses, and
-      # exit 2 whenever it cannot look) on Mach-O files the tests write: no
-      # build, no toolchain, under a second. Tools/DedupCheck/README.md.
-      - name: Dedup check tool tests
-        run: python3 -m unittest discover -s Tools/DedupCheck -p 'test_*.py'
-
-      # The product smoke test's check that its apps and the manifest's
-      # library products match, and what it prints when they do not, with a
-      # stand-in for `swift`: no build, under a second. The fixture itself
-      # runs on the macOS swift.org 6.4 lane (`product_smoke`).
-      - name: Product smoke script tests
-        run: python3 -m unittest discover -s Tools/ProductSmoke -p 'test_*.py'
-
-      # The browser build's options and placement (which site it writes, what
-      # it copies there and removes, and that building an app leaves TUI's
-      # checkout alone), with a stand-in for `swift`: no SDK, no build, a
-      # couple of seconds. The Pages workflow's `wasm` job builds for real.
-      - name: Browser build script tests
-        run: python3 -m unittest discover -s Tools/Web -p 'test_*.py'
-
-      # The warnings check's reading of a build log: a warning inside a macro's
-      # expansion (an unsafe expression in `#expect`) counted at the line it
-      # expands from, the excerpt under a diagnostic not counted again. On
-      # log lines the tests write: no build, under a second.
-      - name: Compiler warnings check tests
-        run: python3 -m unittest discover -s Tools -p 'test_check_compiler_warnings.py'
-
-      # The public-API record's reading of a symbol graph: a conformance and a
-      # superclass each a line, an `@available` on its declaration's, what is not public left
-      # out, and a removed conformance a `-` line. On hand-written graphs: no
-      # build, under a second. The macOS 15 lane checks the real record.
-      - name: API baseline tool tests
-        run: python3 -m unittest discover -s Tools/Release -p 'test_*.py'
-
-      # quick.py's verdicts (what it calls a pass, and which checkout it will
-      # run in) on parallel_test output and scratch checkouts the tests write:
-      # no build, no toolchain, under a second. Tools/Dev/README.md.
-      - name: Dev loop script tests
-        run: python3 -m unittest discover -s Tools/Dev -p 'test_*.py'
-
       # Fails on a new unexplained gap, on a gap CLOSED but not recorded, on a
       # new argument-label deviation, and on a map entry that has gone stale.
       # The last two are the ones no human notices: a map nobody audits stops
       # being a record of decisions and becomes a list of excuses.
       - name: API parity against SwiftUI
         run: python3 Tools/APIParity/api_parity.py --check
-
-      # Not parity, but the same kind of check and a free ride on a job that
-      # already has Python: the shipped palettes' row fills are generated from
-      # Tools/RowFillValues/values.json, and a hand edit to either side alone
-      # would ship a look nobody chose. Likewise the runtime rule's goldens,
-      # which are its reference's (rule.py) answers: a change to the Swift rule
-      # alone fails its tests, and to rule.py alone fails here.
-      - name: Row fill table and rule goldens are generated from their sources
-        run: python3 Tools/RowFillValues/generate.py --check
-
-      # The same free ride, for a failure GitHub hides: a Markdown table row
-      # with more cells than its header, which GitHub renders without the
-      # extra cells, so two rows run together on one line show as one. Its
-      # self-test first, so a broken check fails as itself, not as a pass.
-      - name: Markdown table rows keep every cell on GitHub
-        run: |
-          python3 Tools/validate-markdown-tables.py --self-test
-          python3 Tools/validate-markdown-tables.py
-
-      # A count meant only to fall: the exceptions to `concurrency_escape`, and the
-      # sleeps in the tests. Self-test first, as the checks around it have.
-      - name: Ratcheted counts have not risen
-        run: |
-          python3 Tools/check-ratchets.py --self-test
-          python3 Tools/check-ratchets.py
-
-      # A path Windows cannot check out ends every Windows lane at its first
-      # step, and passes here and on macOS and Linux otherwise.
-      - name: Every path can be checked out on Windows
-        run: |
-          python3 Tools/validate-filenames.py --self-test
-          python3 Tools/validate-filenames.py
-
-      # The same, for links: a relative link or an anchor that names nothing
-      # renders as an ordinary link, and the reader finds out by following it.
-      # The documentation's names carry spaces and parentheses and its files
-      # move between topic folders, so every tracked .md outside the DocC catalogues is checked.
-      - name: Markdown links and anchors resolve
-        run: |
-          python3 Tools/validate-markdown-links.py --self-test
-          python3 Tools/validate-markdown-links.py
-
-      # And for DocC's links, which the strict docs build below checks only
-      # after minutes of building: a symbol link qualified by a module the
-      # one-module archive lacks (``Foundation/…``), to a declaration that is
-      # not public, or to labels no declaration takes, and a <doc:> link to no
-      # article. From the sources alone, in seconds; the docs build stays the
-      # authority. The kinds that reached main three times before this.
-      - name: DocC links resolve, as far as the sources can tell
-        run: |
-          python3 Tools/validate-doc-links.py --self-test
-          python3 Tools/validate-doc-links.py
-
-      # Doc comments and the catalogue are for app authors: no ruling ids,
-      # dates, commit hashes or paths into Documentation/ (CLAUDE.md,
-      # "Documentation"). The record goes in a `//` comment instead. Its
-      # self-test first, as the checks around it have.
-      - name: Documentation carries no internal ids, dates or commits
-        run: |
-          python3 Tools/validate-doc-ids.py --self-test
-          python3 Tools/validate-doc-ids.py
 
   # ── macOS ──────────────────────────────────────────────────────────────────
   macos:

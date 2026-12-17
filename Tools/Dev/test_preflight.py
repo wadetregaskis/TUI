@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""
+Unit tests for Tools/Dev/preflight.py: argument parsing, change classification,
+toolchain discovery, mtime touching, explicit skip reporting, and gate execution.
+
+    python3 -m unittest discover -s Tools/Dev -p 'test_*.py'
+
+No builds, no toolchains, under a second.
+"""
+
+import contextlib
+import importlib.util
+import io
+import os
+import stat
+import tempfile
+import unittest
+from unittest import mock
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_SPEC = importlib.util.spec_from_file_location("preflight", os.path.join(_HERE, "preflight.py"))
+preflight = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(preflight)
+
+_QSPEC = importlib.util.spec_from_file_location("quick", os.path.join(_HERE, "quick.py"))
+quick = importlib.util.module_from_spec(_QSPEC)
+_QSPEC.loader.exec_module(quick)
+
+
+class TestParseArgs(unittest.TestCase):
+    def test_defaults_and_flags(self):
+        self.assertEqual(
+            preflight.parse_args([]),
+            ({"fast": False, "full": False, "no_tests": False, "linux": False}, None),
+        )
+        self.assertEqual(
+            preflight.parse_args(["--fast", "origin/main"]),
+            ({"fast": True, "full": False, "no_tests": False, "linux": False}, "origin/main"),
+        )
+        self.assertEqual(
+            preflight.parse_args(["--full", "--no-tests", "--linux", "HEAD~2"]),
+            ({"fast": False, "full": True, "no_tests": True, "linux": True}, "HEAD~2"),
+        )
+
+    def test_rejects_invalid_combinations(self):
+        self.assertIsInstance(preflight.parse_args(["--fast", "--full"]), str)
+        self.assertIsInstance(preflight.parse_args(["--bogus"]), str)
+        self.assertIsInstance(preflight.parse_args(["a", "b"]), str)
+
+
+class TestClassifyChanges(unittest.TestCase):
+    def test_docs_only_change_skips_swift_flags(self):
+        changes = preflight.classify_changes(["README.md", "Documentation/README.md"])
+        self.assertFalse(changes["swift_sources"])
+        self.assertFalse(changes["swift_tests"])
+        self.assertFalse(changes["benchmarks"])
+        self.assertFalse(changes["docc"])
+        self.assertFalse(changes["parity"])
+        self.assertEqual(changes["changed_swift"], [])
+
+    def test_sources_tests_docc_and_benchmarks(self):
+        changes = preflight.classify_changes([
+            "Sources/TUICore/Foo.swift",
+            "Tests/TUICoreTests/FooTests.swift",
+            "Benchmarks/Bench.swift",
+            "Sources/TUI/TUI.docc/Articles/Guide.md",
+        ])
+        self.assertTrue(changes["swift_sources"])
+        self.assertTrue(changes["swift_tests"])
+        self.assertTrue(changes["benchmarks"])
+        self.assertTrue(changes["docc"])
+        self.assertTrue(changes["parity"])
+        self.assertEqual(changes["changed_swift"], ["Sources/TUICore/Foo.swift", "Tests/TUICoreTests/FooTests.swift"])
+
+
+class TestToolchainAndTouch(unittest.TestCase):
+    def test_find_toolchain_picks_newest_executable(self):
+        with tempfile.TemporaryDirectory() as root:
+            for name in ("swift-6.4.0-RELEASE.xctoolchain", "swift-6.4.3-RELEASE.xctoolchain"):
+                bin_dir = os.path.join(root, name, "usr", "bin")
+                os.makedirs(bin_dir)
+                swift = os.path.join(bin_dir, "swift")
+                with open(swift, "w", encoding="utf-8") as handle:
+                    handle.write("#!/bin/sh\n")
+                os.chmod(swift, os.stat(swift).st_mode | stat.S_IXUSR)
+            found = preflight.find_toolchain_swift("swift-6.4", search_roots=[root])
+            self.assertTrue(found.endswith("swift-6.4.3-RELEASE.xctoolchain/usr/bin/swift"))
+            self.assertIsNone(preflight.find_toolchain_swift("swift-9.9", search_roots=[root]))
+
+    def test_touch_files_updates_existing_and_ignores_deleted(self):
+        with tempfile.TemporaryDirectory() as root:
+            existing = os.path.join(root, "A.swift")
+            with open(existing, "w", encoding="utf-8") as handle:
+                handle.write("// a\n")
+            os.utime(existing, (1_000_000, 1_000_000))
+            touched = preflight.touch_files(["A.swift", "Deleted.swift"], repo=root)
+            self.assertEqual(touched, 1)
+            self.assertGreater(os.path.getmtime(existing), 1_000_000)
+
+
+class TestRunGatesAndPlan(unittest.TestCase):
+    def test_run_gates_stops_on_first_failure_and_reports_skips(self):
+        called = []
+
+        def make(name, status, detail=""):
+            def _fn():
+                called.append(name)
+                return status, detail
+            return _fn
+
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            ok, counts = preflight.run_gates([
+                ("first", make("first", "ok")),
+                ("second", make("second", "skip", "not installed")),
+                ("third", make("third", "fail", "exit 1")),
+                ("fourth", make("fourth", "ok")),
+            ])
+        self.assertFalse(ok)
+        self.assertEqual(counts, {"ok": 1, "skip": 1, "fail": 1})
+        self.assertEqual(called, ["first", "second", "third"])
+        text = out.getvalue()
+        self.assertIn("[skip] second", text)
+        self.assertIn("not installed", text)
+        self.assertIn("[fail] third", text)
+
+    def test_fast_mode_omits_swift_build_and_tests(self):
+        opts = {"fast": True, "full": False, "no_tests": False, "linux": False}
+        changes = preflight.classify_changes(["Sources/TUICore/A.swift"])
+        labels = [label for label, _ in preflight.build_plan(opts, "origin/main", changes)]
+        self.assertNotIn("default build (0 warnings)", labels)
+        self.assertNotIn("full parallel test suite", labels)
+
+    def test_default_mode_includes_64_wasm_and_tests_for_swift_changes(self):
+        opts = {"fast": False, "full": False, "no_tests": False, "linux": False}
+        changes = preflight.classify_changes(["Sources/TUICore/A.swift"])
+        labels = [label for label, _ in preflight.build_plan(opts, "origin/main", changes)]
+        self.assertIn("default build (0 warnings)", labels)
+        self.assertIn("Swift 6.4 strict-safety & benchmarks warnings", labels)
+        self.assertIn("WebAssembly (wasm32) --build-tests", labels)
+        self.assertIn("solver-scope budget (6.2 @ 2000)", labels)
+        self.assertIn("full parallel test suite", labels)
+        self.assertIn("Stress --check-counts", labels)
+        self.assertNotIn("release + Span + DedupCheck + PTY smoke", labels)
+
+    def test_full_mode_adds_release_selfcheck_and_linux(self):
+        opts = {"fast": False, "full": True, "no_tests": False, "linux": False}
+        changes = preflight.classify_changes(["README.md"])
+        labels = [label for label, _ in preflight.build_plan(opts, "origin/main", changes)]
+        self.assertIn("Static Linux --build-tests", labels)
+        self.assertIn("Stress --selfcheck (render memo verified)", labels)
+        self.assertIn("release + Span + DedupCheck + PTY smoke", labels)
+
+    def test_missing_swift64_reports_explicit_skip(self):
+        with mock.patch.object(preflight, "find_toolchain_swift", return_value=None):
+            status, detail = preflight.swift64_warnings_gate({"changed_swift": [], "swift_sources": True, "benchmarks": False})
+        self.assertEqual(status, "skip")
+        self.assertIn("swift-6.4", detail)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

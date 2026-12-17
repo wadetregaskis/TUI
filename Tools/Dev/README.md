@@ -11,6 +11,15 @@ Tools/Dev/quick.py test SuiteA SuiteB        # build, then those suites (Swift t
 Tools/Dev/quick.py test --no-build SuiteA    # run again without building
 Tools/Dev/quick.py lint [BASE]               # SwiftLint --strict on the Swift files changed since BASE (see below)
 Tools/Dev/quick.py all [BASE] [--] SuiteA    # all three
+Tools/Dev/quick.py preflight [--fast|--full] # local pre-push CI gate (validators, Swift 6.4 warnings, WASI, tests)
+```
+
+Install the repo-relative `pre-push` hook once per clone so pushes to `staging` run `preflight.py` automatically
+(and survive moving or renaming the checkout directory):
+
+```bash
+./Tools/Dev/install-hooks.sh                 # sets git config core.hooksPath Tools/Dev/hooks
+TUI_SKIP_PREPUSH=1 git push                  # emergency bypass for a single push
 ```
 
 BASE defaults to where the branch left `main`, and on `main` itself to where it left `origin/main`, so the unpushed

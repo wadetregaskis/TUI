@@ -24,6 +24,7 @@ swift build                                      # zero warnings, on every targe
 Tools/Dev/quick.py test SuiteTypeName            # the Swift type, not the display name; failures only
 Tools/ParallelTest/parallel_test.py -j 8         # the whole suite, far faster than swift test
 Tools/Dev/quick.py lint                          # zero violations, in what you changed
+Tools/Dev/quick.py preflight                     # local pre-push CI gate (validators, 6.4 warnings, WASI, tests)
 Tools/BuildDocs/build-docs.sh --strict           # the documentation, as CI builds it
 ```
 

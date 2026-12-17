@@ -56,6 +56,7 @@ enum InternalVariables {
         "TUI_PRODUCT_SMOKE_URL": "A tool alone reads it.",
         "TUI_RUN_WRAPPER": "A tool alone reads it.",
         "TUI_SEED_MECHANISM_PROBE": "A test makes it up and reads it.",
+        "TUI_SKIP_PREPUSH": "The pre-push hook alone reads it, to bypass Tools/Dev/preflight.py for a single push.",
         "TUI_SLOT_PRIORITY": "A build-slot wrapper alone reads it; quick.py keeps it out of the build's environment.",
         "TUI_SWIFT": "A build-slot wrapper alone reads it; the SwiftTUI comparison tools set it to keep their compiler.",
         "TUI_WASM_SDK": "The web demo's build script alone reads it.",
