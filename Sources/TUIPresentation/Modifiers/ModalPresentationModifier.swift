@@ -278,7 +278,8 @@ nonisolated package struct ModalPresentationModifier<Content: View, Modal: View>
         let presented = LiveSheet.Presented(
             sectionID: sectionID, modalContext: modalContext, detents: detents, isGrabbed: isGrabbed,
             gate: gate, escape: escape, dismissIsDisabled: dismissIsDisabled,
-            glidingHeight: detents?.height.flatMap { Self.glidingDetentHeight($0, context: context) })
+            glidingHeight: detents?.height.flatMap { Self.glidingDetentHeight($0, context: context) }
+                .map { min(max(1, $0), max(1, overlayHeight)) })
 
         // Register the modal focus section and activate it FIRST — so the page
         // rendered beneath registers its controls in the now-inactive page
