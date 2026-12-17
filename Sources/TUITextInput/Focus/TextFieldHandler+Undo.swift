@@ -34,6 +34,10 @@ extension TextFieldHandler {
         // The text the caller puts the caret in: a binding that kept something
         // else edited it, from this (``followAppEdit()``).
         if took { selectionText = newText }
+        // The app's `TextSelection` holds `String.Index` values from `previous`:
+        // invalidate the cached exchange whenever the text changed so
+        // `publishSelection()` writes fresh indices for `kept`.
+        if kept != previous { exchangedSelection = nil }
         return took
     }
 
@@ -48,11 +52,11 @@ extension TextFieldHandler {
     ///   undo step of the typing before it when made where that left the
     ///   caret (``TextUndoHistory/record(text:caret:continuingTyping:)``).
     @MainActor
-    func pushUndoState(continuingTyping: Bool = false) {
+    func pushUndoState(continuingTyping: Bool = false, caretByte: Int? = nil) {
         followAppWriteInHistory()
         if continuingTyping { undoHistory.endTypingRun(unlessNewestIn: undoManager) }
         if let mark = undoHistory.record(
-            text: text.wrappedValue, caret: caretByte, continuingTyping: continuingTyping,
+            text: text.wrappedValue, caret: caretByte ?? self.caretByte, continuingTyping: continuingTyping,
             canReuseLastStep: undoHistory.lastStepIsNewest(in: undoManager)),
             let undoManager
         {

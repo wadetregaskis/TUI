@@ -83,7 +83,7 @@ extension TextFieldHandler {
     ///
     /// - Parameter string: The text to insert.
     @MainActor
-    func insertText(_ string: String) {
+    func insertText(_ string: String, undoCaretByte: Int? = nil) {
         guard !string.isEmpty else { return }
         resetSuggestionNavigation()
 
@@ -116,7 +116,7 @@ extension TextFieldHandler {
         }
         guard !sanitized.isEmpty else { return }
 
-        pushUndoState()
+        pushUndoState(caretByte: undoCaretByte)
 
         // Replace selection if present
         if let activeBlock = block, !activeBlock.columns.isEmpty {
@@ -172,12 +172,13 @@ extension TextFieldHandler {
     /// - Returns: Whether the text changed.
     @MainActor
     func dropText(_ string: String, atOffset offset: Int?) -> Bool {
+        followAppWriteInHistory()
         let before = text.wrappedValue
-        let (caret, anchor) = (cursorPosition, selectionAnchor)
+        let (caret, anchor, preDropCaretByte) = (cursorPosition, selectionAnchor, caretByte)
         if let offset { cursorPosition = max(0, min(offset, before.count)) }
         clearSelection()
         let start = cursorPosition
-        insertText(string)
+        insertText(string, undoCaretByte: preDropCaretByte)
         guard text.wrappedValue != before else {
             (cursorPosition, selectionAnchor) = (caret, anchor)
             return false

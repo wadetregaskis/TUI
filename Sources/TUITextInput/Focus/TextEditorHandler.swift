@@ -477,6 +477,7 @@ final class TextEditorHandler: PersistedFocusable {
             exchangedSelection = nil
         } else {
             undoHistory.noteWritten(.plain(kept))
+            if !TextEdit.sameBytes(kept, previous) { exchangedSelection = nil }
         }
     }
 

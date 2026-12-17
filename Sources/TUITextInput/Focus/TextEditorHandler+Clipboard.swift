@@ -204,6 +204,7 @@ extension TextEditorHandler {
     /// - Returns: What `edit` returns.
     @MainActor
     func recordingUndoStep(typing: Bool = false, continuingTyping: Bool = false, _ edit: () -> Bool) -> Bool {
+        followAppWriteInHistory()
         let textBefore = text.wrappedValue
         let undoBefore = attributedSource.map { EditorUndoText.attributed($0.value) } ?? .plain(textBefore)
         let caretBefore = caretByte
