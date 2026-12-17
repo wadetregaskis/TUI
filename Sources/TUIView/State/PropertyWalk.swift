@@ -55,6 +55,25 @@ package func preparedBody<V: View>(
     return prepared.body
 }
 
+/// Like ``preparedBody(of:plan:context:isMeasuring:)``, also returning the
+/// prepared copy of `view` whose `@Environment` boxes `body`'s closures
+/// captured, so a kept-body cache (``FrameBodyKeep``, ``BodyKeep``) can
+/// refresh those boxes on later walks that reuse `body`.
+@MainActor
+@inline(never)
+package func preparedBodyWithView<V: View>(
+    of view: V, plan: SlotPlan, context: RenderContext, isMeasuring: Bool
+) -> (body: V.Body, prepared: V) {
+    if let probes = plan.probes, !probesFindSomething(in: view, probes) {
+        return (view.body, view)
+    }
+    var prepared = view
+    prepareProperties(
+        of: &prepared, plan: plan, identity: context.identity, storage: context.stateStorage,
+        environment: context.environment, isMeasuring: isMeasuring)
+    return (prepared.body, prepared)
+}
+
 /// Prepares `value` for its `body`: binds every `@State` to the storage kept
 /// for `identity` (and `@FocusState` and `@Namespace` to ids from it), hands
 /// every `@Environment` `environment`, and runs each app property's

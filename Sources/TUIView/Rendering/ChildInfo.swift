@@ -1001,32 +1001,8 @@ private func measureCompositeBody<V: View>(
         cache.bodyKeep.keeps(V.self, unservable: context.environment.hasUncomparableEnvironmentValue),
         cache.bodyKeep.mayKeep(view, plan: plan)
     {
-        if let kept = cache.bodyKeep.take(view, context: context, cache: cache) {
-            return measureChild(kept, proposal: proposal, context: childContext)
-        }
-        let mark = cache.leases.beginComputation()
-        // A live timeline was drawn below this view last frame, and its body
-        // was not kept across frames (`FrameBodyKeep`): what is evaluated
-        // here is kept there, not for this pass alone. The draw would take
-        // this pass's keep, and so never reach its own keep across frames,
-        // and the body ran at every entry of the timeline (VIEWR-3).
-        let framesWant = cache.plainMemo.frameBodies.wantsMeasured(context.identity)
-        let unsafeBefore = framesWant ? context.environment.volatileReadTracker?.cacheUnsafeCount ?? 0 : 0
-        let sentinel = cache.scopeSentinel(forReader: V.self, at: context.identity)
-        let body = withObservationTracking(
-            {
-                sentinel?.touch()
-                guard let plan else { return view.body }
-                return preparedBody(of: view, plan: plan, context: context, isMeasuring: true)
-            },
-            onChange: observedChange(of: context, kind: .bodyMeasure, reader: V.self, sentinel: sentinel))
-        let lease = cache.leases.endComputation(mark)
-        BodyChangeReport.noteBodyEvaluated(view, context: context)
-        let keptAcrossFrames =
-            framesWant
-            && keepMeasuredFrameBody(body, of: view, lease: lease, unsafeBefore: unsafeBefore, context: context)
-        if !keptAcrossFrames { cache.bodyKeep.keep(body, of: view, lease: lease, context: context, cache: cache) }
-        return measureChild(body, proposal: proposal, context: childContext)
+        return measureWithBodyKeep(
+            view, plan: plan, proposal: proposal, context: context, childContext: childContext, cache: cache)
     }
     // As the render path evaluates it, `update()` inside the scope where there
     // is one: see `evaluateCompositeBody`.
@@ -1048,6 +1024,54 @@ private func measureCompositeBody<V: View>(
         onChange: observedChange(of: context, kind: .bodyMeasure, reader: V.self, sentinel: sentinel))
     cache.bodyKeep.noteEvaluation(of: V.self, since: started)
     BodyChangeReport.noteBodyEvaluated(view, context: context)
+    return measureChild(body, proposal: proposal, context: childContext)
+}
+
+/// Evaluates or reuses a body kept for this pass (`BodyKeep`), and across
+/// frames (`FrameBodyKeep`) when a live timeline was drawn below. Out of line
+/// so unkept composites in `measureCompositeBody` never allocate stack slots
+/// for `(V.Body, V)`.
+@inline(never)
+@MainActor
+private func measureWithBodyKeep<V: View>(
+    _ view: V, plan: SlotPlan?, proposal: ProposedViewSize, context: RenderContext,
+    childContext: RenderContext, cache: RenderCache
+) -> ViewSize {
+    if let taken = cache.bodyKeep.take(view, context: context, cache: cache) {
+        if let plan {
+            var prepared = taken.preparedView
+            prepareProperties(
+                of: &prepared, plan: plan, identity: context.identity, storage: context.stateStorage,
+                environment: context.environment, isMeasuring: true)
+        }
+        return measureChild(taken.body, proposal: proposal, context: childContext)
+    }
+    let mark = cache.leases.beginComputation()
+    // A live timeline was drawn below this view last frame, and its body
+    // was not kept across frames (`FrameBodyKeep`): what is evaluated
+    // here is kept there, not for this pass alone. The draw would take
+    // this pass's keep, and so never reach its own keep across frames,
+    // and the body ran at every entry of the timeline (VIEWR-3).
+    let framesWant = cache.plainMemo.frameBodies.wantsMeasured(context.identity)
+    let unsafeBefore = framesWant ? context.environment.volatileReadTracker?.cacheUnsafeCount ?? 0 : 0
+    let sentinel = cache.scopeSentinel(forReader: V.self, at: context.identity)
+    let (body, preparedView) = withObservationTracking(
+        {
+            sentinel?.touch()
+            guard let plan else { return (view.body, view) }
+            return preparedBodyWithView(of: view, plan: plan, context: context, isMeasuring: true)
+        },
+        onChange: observedChange(of: context, kind: .bodyMeasure, reader: V.self, sentinel: sentinel))
+    let lease = cache.leases.endComputation(mark)
+    BodyChangeReport.noteBodyEvaluated(view, context: context)
+    let keptAcrossFrames =
+        framesWant
+        && keepMeasuredFrameBody(
+            body, of: view, preparedView: preparedView, lease: lease, unsafeBefore: unsafeBefore, context: context)
+    if !keptAcrossFrames {
+        cache.bodyKeep.keep(
+            body, of: view, preparedView: preparedView, lease: lease, context: context, cache: cache)
+    }
     return measureChild(body, proposal: proposal, context: childContext)
 }
 

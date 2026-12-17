@@ -54,14 +54,17 @@ package final class FrameBodyKeep {
 
     private static let isOnByDefault = ProcessInfo.processInfo.environment["TUI_KEEP_TIMELINE_ANCESTORS"] != "0"
 
-    /// One allocation for the key and the body: the key holds the view, so an
+    /// One allocation for the key, the prepared view whose `@Environment` boxes
+    /// the body's closures captured, and the body: the key holds the view, so an
     /// address in its bytes cannot come back for another value while kept.
     private final class Box<V: View> {
         let key: PlainKey<V>
+        let preparedView: V
         let body: V.Body
 
-        init(key: PlainKey<V>, body: V.Body) {
+        init(key: PlainKey<V>, preparedView: V, body: V.Body) {
             self.key = key
+            self.preparedView = preparedView
             self.body = body
         }
     }
@@ -173,16 +176,17 @@ package final class FrameBodyKeep {
         wanted[identity.structuralHash] = pass
     }
 
-    /// Keeps `body`, which `key`'s view built at `identity` under the lease
-    /// `lease` holds its scopes by.
+    /// Keeps `body`, which `preparedView` built at `identity` under `key` and the
+    /// lease `lease` holds its scopes by.
     func keep<V: View>(
-        _ body: V.Body, key: PlainKey<V>, identity: ViewIdentity, lease: ObservationLease?,
+        _ body: V.Body, preparedView: V, key: PlainKey<V>, identity: ViewIdentity, lease: ObservationLease?,
         fromMeasure: Bool = false
     ) {
         guard isOn else { return }
         let hash = identity.structuralHash
         let kept = Kept(
-            identity: identity, viewType: ObjectIdentifier(V.self), box: Box(key: key, body: body), lease: lease,
+            identity: identity, viewType: ObjectIdentifier(V.self),
+            box: Box(key: key, preparedView: preparedView, body: body), lease: lease,
             fromMeasure: fromMeasure, pass: pass)
         counts.kept &+= 1
         if fromMeasure, table[hash] != nil {
@@ -215,7 +219,7 @@ package final class FrameBodyKeep {
     /// `key`, or `nil`.
     func take<V: View>(
         _ key: PlainKey<V>, identity: ViewIdentity, leases: ObservationLeases, isMeasuring: Bool = false
-    ) -> V.Body? {
+    ) -> (body: V.Body, preparedView: V)? {
         let hash = identity.structuralHash
         if let kept = table[hash], kept.viewType == ObjectIdentifier(V.self), kept.identity == identity {
             let box = unsafe unsafeDowncast(kept.box, to: Box<V>.self)
@@ -223,7 +227,7 @@ package final class FrameBodyKeep {
                 counts.taken &+= 1
                 table[hash]?.pass = pass
                 leases.use(kept.lease)
-                return box.body
+                return (box.body, box.preparedView)
             }
             if !isMeasuring {
                 table[hash] = nil
@@ -251,7 +255,7 @@ package final class FrameBodyKeep {
         counts.taken &+= 1
         measured[hash]?.pass = pass
         leases.use(kept.lease)
-        return box.body
+        return (box.body, box.preparedView)
     }
 
     /// Drops what is kept at `identity` and, when `includingDescendants`, below
@@ -316,17 +320,17 @@ func frameKeptBody<V: View>(of view: V, context: RenderContext) -> V.Body? {
     guard let cache = context.renderCache,
         cache.plainMemo.frameBodies.holds(context.identity, isMeasuring: context.isMeasuring),
         let key = context.frameBodyKey(of: view),
-        let body = cache.plainMemo.frameBodies.take(
+        let taken = cache.plainMemo.frameBodies.take(
             key, identity: context.identity, leases: cache.leases, isMeasuring: context.isMeasuring)
     else { return nil }
     if let plan = propertyPlan(for: V.self) {
-        var prepared = view
+        var prepared = taken.preparedView
         prepareProperties(
             of: &prepared, plan: plan, identity: context.identity, storage: context.stateStorage,
             environment: context.environment, isMeasuring: context.isMeasuring)
     }
     context.stateStorage?.markActive(context.identity)
-    return body
+    return taken.body
 }
 
 /// A measure of the body kept across frames at `context`'s identity, or `nil`
@@ -357,11 +361,14 @@ func beginFrameBody<V: View>(of view: V, context: RenderContext) -> FrameBodyPla
 /// Closes what ``beginFrameBody(of:context:)`` opened, keeping `body` unless
 /// its evaluation read something volatile. Whether it kept it.
 @MainActor
-func keepFrameBody<V: View>(_ body: V.Body, plan: FrameBodyPlan<V>, context: RenderContext) -> Bool {
+func keepFrameBody<V: View>(
+    _ body: V.Body, preparedView: V, plan: FrameBodyPlan<V>, context: RenderContext
+) -> Bool {
     guard let cache = context.renderCache else { return false }
     let lease = cache.leases.endComputation(plan.mark)
     guard (context.environment.volatileReadTracker?.cacheUnsafeCount ?? 0) == plan.unsafeBefore else { return false }
-    cache.plainMemo.frameBodies.keep(body, key: plan.key, identity: context.identity, lease: lease)
+    cache.plainMemo.frameBodies.keep(
+        body, preparedView: preparedView, key: plan.key, identity: context.identity, lease: lease)
     return true
 }
 
@@ -383,13 +390,13 @@ func keepFrameBody<V: View>(_ body: V.Body, plan: FrameBodyPlan<V>, context: Ren
 @inline(never)
 @MainActor
 func keepMeasuredFrameBody<V: View>(
-    _ body: V.Body, of view: V, lease: ObservationLease?, unsafeBefore: Int, context: RenderContext
+    _ body: V.Body, of view: V, preparedView: V, lease: ObservationLease?, unsafeBefore: Int, context: RenderContext
 ) -> Bool {
     guard let cache = context.renderCache, let key = context.frameBodyKey(of: view), key.stamp != nil,
         (context.environment.volatileReadTracker?.cacheUnsafeCount ?? 0) == unsafeBefore
     else { return false }
     cache.plainMemo.frameBodies.keep(
-        body, key: key, identity: context.identity, lease: lease, fromMeasure: true)
+        body, preparedView: preparedView, key: key, identity: context.identity, lease: lease, fromMeasure: true)
     return true
 }
 

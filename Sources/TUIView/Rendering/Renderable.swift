@@ -300,8 +300,7 @@ private func renderCompositeWhileTimelinesLive<V: View>(_ view: V, context: Rend
     } else if let kept = keptBody(of: view, context: context) {
         body = kept
     } else if let plan = beginFrameBody(of: view, context: context) {
-        body = evaluateCompositeBody(of: view, context: context)
-        keptAcrossFrames = keepFrameBody(body, plan: plan, context: context)
+        (body, keptAcrossFrames) = evaluateAndKeepFrameBody(of: view, plan: plan, context: context)
     } else {
         body = evaluateCompositeBody(of: view, context: context)
     }
@@ -314,6 +313,31 @@ private func renderCompositeWhileTimelinesLive<V: View>(_ view: V, context: Rend
     return buffer
 }
 
+/// Evaluates a composite's body and keeps it in ``FrameBodyKeep`` along with
+/// the prepared view whose `@Environment` boxes the body's closures captured.
+/// Out of line so unkept composites pay no extra stack slots for `V`.
+@inline(never)
+@MainActor
+private func evaluateAndKeepFrameBody<V: View>(
+    of view: V, plan: FrameBodyPlan<V>, context: RenderContext
+) -> (body: V.Body, kept: Bool) {
+    let propPlan = propertyPlan(for: V.self)
+    let sentinel = context.renderCache?.scopeSentinel(forReader: V.self, at: context.identity)
+    let (body, preparedView) = withObservationTracking(
+        {
+            sentinel?.touch()
+            guard let propPlan else { return (view.body, view) }
+            return preparedBodyWithView(of: view, plan: propPlan, context: context, isMeasuring: context.isMeasuring)
+        },
+        onChange: observedChange(
+            of: context, kind: context.isMeasuring ? .bodyMeasure : .bodyRender, reader: V.self,
+            sentinel: sentinel))
+    context.stateStorage!.markActive(context.identity)
+    BodyChangeReport.noteBodyEvaluated(view, context: context)
+    let kept = keepFrameBody(body, preparedView: preparedView, plan: plan, context: context)
+    return (body, kept)
+}
+
 /// What a measure of `view` evaluated this walk, prepared as an evaluation would
 /// have left it (`BodyKeep`), or `nil`.
 @inline(__always)
@@ -322,16 +346,16 @@ private func keptBody<V: View>(of view: V, context: RenderContext) -> V.Body? {
     guard let cache = context.renderCache, !context.isMeasuring, cache.bodyKeep.hasKept else { return nil }
     let plan = propertyPlan(for: V.self)
     guard cache.bodyKeep.mayKeep(view, plan: plan),
-        let kept = cache.bodyKeep.take(view, context: context, cache: cache)
+        let taken = cache.bodyKeep.take(view, context: context, cache: cache)
     else { return nil }
     if let plan {
-        var prepared = view
+        var prepared = taken.preparedView
         prepareProperties(
             of: &prepared, plan: plan, identity: context.identity, storage: context.stateStorage,
             environment: context.environment, isMeasuring: false)
     }
     context.stateStorage?.markActive(context.identity)
-    return kept
+    return taken.body
 }
 
 // MARK: - Evaluating a composite's body

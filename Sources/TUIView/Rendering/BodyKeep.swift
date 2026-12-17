@@ -48,15 +48,16 @@ package final class BodyKeep {
         let valueHash: Int
     }
 
-    /// One allocation for the view and its body together. The view is held so that
-    /// an address in its bytes cannot come back for another value while the entry
-    /// stands: the value hash reads addresses.
+    /// One allocation for the prepared view and its body together. Holding the
+    /// prepared view keeps any addresses in its bytes alive while the entry
+    /// stands (the value hash reads addresses) and preserves the `@Environment`
+    /// boxes captured by `body`'s closures so a later walk can refresh them.
     private final class Box<V: View> {
-        let view: V
+        let preparedView: V
         let body: V.Body
 
-        init(view: V, body: V.Body) {
-            self.view = view
+        init(preparedView: V, body: V.Body) {
+            self.preparedView = preparedView
             self.body = body
         }
     }
@@ -304,7 +305,9 @@ package final class BodyKeep {
     /// a stack's axis, a scroll view's window), and trusting it, as the per-pass
     /// measure memo may for a size, failed 11 tests.
     @MainActor
-    func take<V: View>(_ view: V, context: RenderContext, cache: RenderCache) -> V.Body? {
+    func take<V: View>(
+        _ view: V, context: RenderContext, cache: RenderCache
+    ) -> (body: V.Body, preparedView: V)? {
         guard !table.isEmpty, let key = key(view, context: context, cache: cache), let kept = table[key] else {
             return nil
         }
@@ -320,16 +323,21 @@ package final class BodyKeep {
         counts.taken &+= 1
         if !keepsEveryBody { tally[ObjectIdentifier(V.self), default: (0, 0)].taken += 1 }
         cache.leases.use(kept.lease)
-        return unsafe unsafeDowncast(kept.box, to: Box<V>.self).body
+        let box = unsafe unsafeDowncast(kept.box, to: Box<V>.self)
+        return (box.body, box.preparedView)
     }
 
     /// Keeps what a measure of `view` evaluated.
     @MainActor
-    func keep<V: View>(_ body: V.Body, of view: V, lease: ObservationLease?, context: RenderContext, cache: RenderCache) {
+    func keep<V: View>(
+        _ body: V.Body, of view: V, preparedView: V, lease: ObservationLease?, context: RenderContext,
+        cache: RenderCache
+    ) {
         guard let key = key(view, context: context, cache: cache) else { return }
         counts.kept &+= 1
         let replaced = table.updateValue(
-            Kept(box: Box(view: view, body: body), lease: lease, environment: context.environment), forKey: key)
+            Kept(box: Box(preparedView: preparedView, body: body), lease: lease, environment: context.environment),
+            forKey: key)
         // A body kept again under the same key is one a draw could take, once.
         if replaced == nil, !keepsEveryBody { tally[ObjectIdentifier(V.self), default: (0, 0)].kept += 1 }
     }
