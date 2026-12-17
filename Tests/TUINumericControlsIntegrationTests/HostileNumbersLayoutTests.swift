@@ -175,6 +175,9 @@ struct HostileNumbersLayoutTests {
         #expect(FrameBuffer(emptyWithWidth: 4, height: -1).height == 0)
         #expect(FrameBuffer(emptyWithWidth: -4, height: 2).lines == ["", ""] as [String])
         #expect(FrameBuffer(emptyWithHeight: -1).height == 0)
+        #expect(FrameBuffer(emptyWithHeight: -1).width == 0)
+        #expect(FrameBuffer(emptyWithHeight: 0).height == 0)
+        #expect(FrameBuffer(emptyWithHeight: 0).width == 0)
     }
 
     @Test("An anchor's place in a view is held: NaN is the origin, an infinity is far, not a trap (SCROLL-23)")

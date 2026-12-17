@@ -125,6 +125,55 @@ struct CompositeTwinTests {
         let grounds = inPlace.animatedCells.compactMap(\.ground)
         #expect(!grounds.contains { $0.contains("44") }, "the run's ground took the field its line does not show")
     }
+
+    @Test("Negative composite offsets clip overlay runs and align their ground across both paths")
+    func negativeOffsetClipsRunsAndAlignsGround() throws {
+        let base = FrameBuffer(lines: ["\u{1B}[41ma\u{1B}[44mb\u{1B}[0m"])
+
+        var offTop = FrameBuffer(lines: ["xy"])
+        offTop.animatedCells = [run("a")]
+        let copiedTop = base.composited(with: offTop, at: (x: 0, y: -1))
+        var inPlaceTop = base
+        inPlaceTop.composite(with: offTop, at: (x: 0, y: -1))
+        #expect(copiedTop.animatedCells.isEmpty)
+        #expect(inPlaceTop.animatedCells.isEmpty)
+
+        var offTopCarrier = emptyCarrier()
+        offTopCarrier.animatedCells = [
+            AnimatedCellRun(offsetX: 0, offsetY: 0, width: 2, frames: ["uv", "UV"], clock: .cursor)
+        ]
+        #expect(base.composited(with: offTopCarrier, at: (x: 0, y: -1)).animatedCells.isEmpty)
+        var clippedCarrier = base
+        clippedCarrier.composite(with: offTopCarrier, at: (x: -1, y: 0))
+        try #require(clippedCarrier.animatedCells.count == 1)
+        #expect(clippedCarrier.animatedCells[0].offsetX == 0)
+        #expect(clippedCarrier.animatedCells[0].width == 1)
+        #expect(clippedCarrier.animatedCells[0].frames == ["v", "V"])
+
+        var shifted = FrameBuffer(lines: ["  "])
+        shifted.animatedCells = [
+            AnimatedCellRun(offsetX: 0, offsetY: 0, width: 2, frames: ["uv", "UV"], clock: .cursor)
+        ]
+        let copiedShifted = base.composited(with: shifted, at: (x: -1, y: 0))
+        var inPlaceShifted = base
+        inPlaceShifted.composite(with: shifted, at: (x: -1, y: 0))
+        #expect(copiedShifted.animatedCells == inPlaceShifted.animatedCells)
+        let kept = try #require(copiedShifted.animatedCells.first)
+        #expect(kept.offsetX == 0)
+        #expect(kept.width == 1)
+        #expect(kept.frames == ["v", "V"])
+        #expect(kept.ground?.contains("\u{1B}[41m") == true, "ground: \(String(describing: kept.ground))")
+        #expect(kept.ground?.contains("\u{1B}[44m") != true, "ground: \(String(describing: kept.ground))")
+
+        var staticTail = FrameBuffer(lines: ["  "])
+        staticTail.animatedCells = [
+            AnimatedCellRun(offsetX: 0, offsetY: 0, width: 2, frames: ["uS", "US"], clock: .cursor)
+        ]
+        #expect(base.composited(with: staticTail, at: (x: -1, y: 0)).animatedCells.isEmpty)
+        var inPlaceStatic = base
+        inPlaceStatic.composite(with: staticTail, at: (x: -1, y: 0))
+        #expect(inPlaceStatic.animatedCells.isEmpty)
+    }
 }
 
 @Suite("Compositing punches what the overlay covers")

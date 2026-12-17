@@ -270,7 +270,7 @@ public struct FrameBuffer: Sendable, Equatable {
         // on a negative count, and a lone `Spacer(minLength: -1)` asked for
         // one (hunt 11-20, CORE1-1).
         self.storage = Array(repeating: " ", count: max(0, height))
-        self.width = 1
+        self.width = height > 0 ? 1 : 0
         self.linesAreUniformWidth = true  // all lines are a single space
         self.lineWidths = nil  // uniform at width 1; no array needed
     }
@@ -968,7 +968,7 @@ extension FrameBuffer {
             // run is not a lost animation but a FROZEN one, since the loop keeps
             // the clock alive only from the runs that reach the final buffer.
             result.animatedCells.append(
-                contentsOf: overlay.shiftedAnimatedCells(byX: position.x, y: position.y))
+                contentsOf: overlay.shiftedRuns(groundedOn: nil, byX: position.x, y: position.y))
             result.opacityRegions.append(
                 contentsOf: overlay.shiftedOpacityRegions(byX: position.x, y: position.y))
             return result
@@ -1152,7 +1152,7 @@ extension FrameBuffer {
             appendOverlays(of: overlay, shiftedByX: position.x, y: position.y)
             appendHitTestRegions(of: overlay, shiftedByX: position.x, y: position.y)
             animatedCells.append(
-                contentsOf: overlay.shiftedAnimatedCells(byX: position.x, y: position.y))
+                contentsOf: overlay.shiftedRuns(groundedOn: nil, byX: position.x, y: position.y))
             opacityRegions.append(
                 contentsOf: overlay.shiftedOpacityRegions(byX: position.x, y: position.y))
             return

@@ -119,12 +119,19 @@ extension FrameBuffer {
     func shiftedRuns(
         groundedOn fields: [FieldsUnderOverlay]?, byX dx: Int, y dy: Int
     ) -> [AnimatedCellRun] {
-        guard let fields else { return shiftedAnimatedCells(byX: dx, y: dy) }
-        return animatedCells.map { run in
+        guard !animatedCells.isEmpty else { return [] }
+        return animatedCells.compactMap { run in
+            guard dy + run.offsetY >= 0 else { return nil }
+            var placed = run.shifted(byX: dx, y: dy)
+            if placed.offsetX < 0 {
+                guard let cut = placed.clipped(toColumns: 0..<Int.max), cut.isAnimating else { return nil }
+                placed = cut
+            }
+            guard let fields else { return placed }
             let under = fields.indices.contains(run.offsetY) ? fields[run.offsetY] : .none
-            // The run's first cell lands at `dx + offsetX` of the base, the columns
-            // the fields are kept in.
-            return run.paintingGround(over: under, atColumn: dx + run.offsetX).shifted(byX: dx, y: dy)
+            // The run's first surviving cell lands at `placed.offsetX` of the base,
+            // the same columns `fields` are kept in (after any left-edge clip).
+            return placed.paintingGround(over: under, atColumn: placed.offsetX)
         }
     }
 

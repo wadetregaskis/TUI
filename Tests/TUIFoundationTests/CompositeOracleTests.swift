@@ -50,7 +50,7 @@ struct CompositeOracleTests {
             var result = base
             result.appendOverlays(of: overlay, shiftedByX: position.x, y: position.y)
             result.appendHitTestRegions(of: overlay, shiftedByX: position.x, y: position.y)
-            result.animatedCells.append(contentsOf: overlay.shiftedAnimatedCells(byX: position.x, y: position.y))
+            result.animatedCells.append(contentsOf: overlay.shiftedRuns(groundedOn: nil, byX: position.x, y: position.y))
             result.opacityRegions.append(contentsOf: overlay.shiftedOpacityRegions(byX: position.x, y: position.y))
             return result
         }
