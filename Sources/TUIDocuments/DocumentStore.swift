@@ -132,6 +132,10 @@ final class ReferenceDocumentStore<Document: ReferenceFileDocument>: DocumentSto
     /// `@Published` property.
     private var announcedChanges = 0
 
+    /// Monotonic generation incremented whenever the document is replaced or
+    /// watching restarts, so callbacks from an older document or watch are ignored.
+    @ObservationIgnored private var watchGeneration: UInt64 = 0
+
     #if canImport(Combine)
         /// The subscription to the document's `objectWillChange`.
         @ObservationIgnored private var announcements: AnyCancellable?
@@ -148,17 +152,22 @@ final class ReferenceDocumentStore<Document: ReferenceFileDocument>: DocumentSto
     var canMakeNew: Bool { make != nil }
 
     func makeNew() {
+        watchGeneration &+= 1
         if let make { document = make() }
     }
 
     /// Replaces the document with `document`.
     func replaceDocument(with document: Document) {
+        watchGeneration &+= 1
         self.document = document
     }
 
     func read(from url: URL, as type: UTType) async throws -> @MainActor () -> Void {
         let read = try await FileDocumentRead.read(Document.self, from: url, as: type)
-        return { self.document = read }
+        return {
+            self.watchGeneration &+= 1
+            self.document = read
+        }
     }
 
     func save(to url: URL, as type: UTType, existing: URL?) async -> Result<URL, any Error> {
@@ -167,23 +176,62 @@ final class ReferenceDocumentStore<Document: ReferenceFileDocument>: DocumentSto
     }
 
     /// Watches both ways a document can say it changed. Observation is asked
-    /// about what a snapshot reads, the document's stored state, which is both
-    /// less than what a view reads and one call, not one per edit: it tells once.
+    /// about what a snapshot reads, the document's stored state; on `@MainActor`
+    /// mutations `edited` is notified synchronously and tracking re-arms on the
+    /// next main-actor turn so subsequent edits keep being observed.
     func watchForEdits(contentType: UTType, _ edited: @escaping @MainActor @Sendable () -> Void) {
+        watchGeneration &+= 1
+        let generation = watchGeneration
         guard let document else { return }
-        withObservationTracking {
-            _ = try? document.snapshot(contentType: contentType)
-        } onChange: {
-            Task { @MainActor in edited() }
-        }
+
+        armObservation(generation: generation, contentType: contentType, edited: edited)
+
         #if canImport(Combine)
             announcements = document.objectWillChange.sink { [weak self] _ in
-                Task { @MainActor in
-                    self?.announcedChanges &+= 1
-                    edited()
+                if MainActorCheck.isCurrent {
+                    MainActor.assumeIsolated {
+                        guard let self, self.watchGeneration == generation else { return }
+                        self.announcedChanges &+= 1
+                        edited()
+                    }
+                } else {
+                    Task { @MainActor [weak self] in
+                        guard let self, self.watchGeneration == generation else { return }
+                        self.announcedChanges &+= 1
+                        edited()
+                    }
                 }
             }
         #endif
+    }
+
+    private func armObservation(
+        generation: UInt64, contentType: UTType, edited: @escaping @MainActor @Sendable () -> Void
+    ) {
+        guard watchGeneration == generation, let current = document else { return }
+        withObservationTracking {
+            _ = try? current.snapshot(contentType: contentType)
+        } onChange: { [weak self] in
+            if MainActorCheck.isCurrent {
+                MainActor.assumeIsolated {
+                    self?.noteObservedEdit(generation: generation, contentType: contentType, edited: edited)
+                }
+            } else {
+                Task { @MainActor [weak self] in
+                    self?.noteObservedEdit(generation: generation, contentType: contentType, edited: edited)
+                }
+            }
+        }
+    }
+
+    private func noteObservedEdit(
+        generation: UInt64, contentType: UTType, edited: @escaping @MainActor @Sendable () -> Void
+    ) {
+        guard watchGeneration == generation else { return }
+        edited()
+        Task { @MainActor [weak self] in
+            self?.armObservation(generation: generation, contentType: contentType, edited: edited)
+        }
     }
 
     func configuration(in session: DocumentSession) -> Any? {
