@@ -56,7 +56,7 @@ extension FilePanel {
     /// chosen: the confirmation button opens it.
     func openableSelection(_ selected: [FileEntry]) -> URL? {
         guard selected.count == 1, let entry = selected.first, entry.isFolder, !entry.isChoosable else { return nil }
-        return entry.url
+        return entry.openedURL
     }
 
     /// The URL the caller is handed for `entry`.
