@@ -312,6 +312,48 @@ nonisolated package struct PaddingModifier: BufferModifier {
         return overhanging(drawn, placement: placement, context: context)
     }
 
+    /// The content's explicit alignment guide, laid out in the same inset
+    /// space `adjustContext` and `modify` draw it in and translated by the
+    /// drawn leading/top inset less any negative overhang.
+    @MainActor func explicitGuide<Content: View>(
+        of content: Content, _ query: AlignmentGuideQuery, in dimensions: ViewDimensions, context: RenderContext
+    ) -> Double? {
+        if !overhangs,
+            dimensions.width > insets.leading + insets.trailing,
+            dimensions.height > insets.top + insets.bottom
+        {
+            var contentContext = context
+            contentContext.availableWidth = dimensions.width - insets.leading - insets.trailing
+            contentContext.availableHeight = dimensions.height - insets.top - insets.bottom
+            let contentDimensions = ViewDimensions(
+                width: contentContext.availableWidth, height: contentContext.availableHeight)
+            return TUIFoundation.explicitGuide(
+                of: content, query, in: contentDimensions, context: contentContext
+            ).map { query.translated($0, by: (x: insets.leading, y: insets.top)) }
+        }
+        var base = context
+        base.isMeasuring = true
+        base.availableWidth = dimensions.width
+        base.availableHeight = dimensions.height
+        var contentContext = adjustContext(base)
+        contentContext.isMeasuring = context.isMeasuring
+        let contentSize = measureChild(
+            content,
+            proposal: ProposedViewSize(width: contentContext.availableWidth, height: contentContext.availableHeight),
+            context: contentContext)
+        let space = overhangs ? Self.grown(base, by: overhang) : base
+        let positive = overhangs ? padding : insets
+        let out = overhang
+        let horizontal = Self.drawnInsets(
+            positive.leading, positive.trailing, in: space.availableWidth, contentIsEmpty: contentSize.width == 0)
+        let vertical = Self.drawnInsets(
+            positive.top, positive.bottom, in: space.availableHeight, contentIsEmpty: contentSize.height == 0)
+        return TUIFoundation.explicitGuide(
+            of: content, query, in: ViewDimensions(width: contentSize.width, height: contentSize.height),
+            context: contentContext
+        ).map { query.translated($0, by: (x: horizontal.before - out.leading, y: vertical.before - out.top)) }
+    }
+
     /// `buffer` with the positive `insets` drawn round it as blank cells: the
     /// whole of ``modify(buffer:context:)`` for a padding with no negative
     /// inset. `overhang` is what the frame then pulls in over it, which a

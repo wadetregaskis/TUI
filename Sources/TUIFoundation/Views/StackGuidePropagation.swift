@@ -135,14 +135,6 @@ import TUIView
             return TUIFoundation.explicitGuide(
                 of: content, query, in: dimensions, context: self.modifier.adjustContext(context))
         }
-        let insets = modifier.insets
-        var contentContext = context
-        contentContext.availableWidth = max(0, dimensions.width - insets.leading - insets.trailing)
-        contentContext.availableHeight = max(0, dimensions.height - insets.top - insets.bottom)
-        let contentDimensions = ViewDimensions(
-            width: contentContext.availableWidth, height: contentContext.availableHeight)
-        return TUIFoundation.explicitGuide(
-            of: content, query, in: contentDimensions, context: contentContext
-        ).map { query.translated($0, by: (x: insets.leading, y: insets.top)) }
+        return modifier.explicitGuide(of: content, query, in: dimensions, context: context)
     }
 }
