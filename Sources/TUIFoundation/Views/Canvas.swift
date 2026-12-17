@@ -231,7 +231,7 @@ private struct _CanvasCore<Symbols: View>: View, Renderable, Layoutable {
         var buffer = FrameBuffer(
             lines: lines, width: columns, uniformWidth: true, lineWidths: Array(repeating: columns, count: lines.count))
         if !opaque { buffer = Self.punchingClearCells(buffer, raster: raster, grid: grid, columns: columns, rows: rows) }
-        return surface.glyphs(over: buffer)
+        return surface.glyphs(over: buffer, samplingPictureBackground: true)
     }
 
     /// The most pixels a canvas sends as a picture a frame. Past 4 megapixels,

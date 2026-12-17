@@ -327,7 +327,9 @@ extension GraphicsContext {
 
         /// Row `row` of the cells between two columns: the text, the width to
         /// its last glyph, and the fades owed, each claimed at row 0.
-        private func line(row: Int, from start: Int, to end: Int) -> (text: String, width: Int, claims: [OpacityRegion]) {
+        private func line(
+            row: Int, from start: Int, to end: Int, samplingPictureBackground: Bool = false
+        ) -> (text: String, width: Int, claims: [OpacityRegion]) {
             var line = ""
             var state = SGRState()
             var column = start
@@ -344,8 +346,14 @@ extension GraphicsContext {
                     column += 1
                     continue
                 }
-                line += cell.style.rendered(changingFrom: state)
-                state = cell.style
+                var style = cell.style
+                if samplingPictureBackground, !style.namesBackground, !style.reversesVideo,
+                    let ground = pictureBackground(column: column, width: cell.width, row: row)
+                {
+                    style = style.settingBackground(ground)
+                }
+                line += style.rendered(changingFrom: state)
+                state = style
                 line += cell.character
                 if cell.opacity < 1 {
                     claims.append(
@@ -360,6 +368,47 @@ extension GraphicsContext {
             }
             if !state.isDefault { line += "\u{1B}[0m" }
             return (line, drawnWidth, claims)
+        }
+
+        /// The mean colour of the raster pixels under cell `(column, row)`
+        /// spanning `width` columns, or `nil` when every pixel there is clear.
+        /// Used when stamping glyphs over Kitty picture placeholders, which
+        /// carry no SGR background of their own.
+        private func pictureBackground(column: Int, width: Int, row: Int) -> Color? {
+            let x0 = max(0, column * grid.across)
+            let x1 = min(raster.width, (column + width) * grid.across)
+            let y0 = max(0, row * grid.down)
+            let y1 = min(raster.height, (row + 1) * grid.down)
+            guard x0 < x1, y0 < y1 else { return nil }
+            var sums = (red: 0, green: 0, blue: 0, alpha: 0, count: 0)
+            for y in y0..<y1 {
+                for x in x0..<x1 {
+                    let pixel = raster[x, y]
+                    let alpha = Int(pixel.alpha)
+                    sums.red += Int(pixel.red) * alpha
+                    sums.green += Int(pixel.green) * alpha
+                    sums.blue += Int(pixel.blue) * alpha
+                    sums.alpha += alpha
+                    sums.count += 1
+                }
+            }
+            guard sums.alpha > 0 else { return nil }
+            var red = (sums.red + sums.alpha / 2) / sums.alpha
+            var green = (sums.green + sums.alpha / 2) / sums.alpha
+            var blue = (sums.blue + sums.alpha / 2) / sums.alpha
+            let maxAlpha = sums.count * 255
+            if sums.alpha < maxAlpha,
+                let bg = backdrop.map({ (red: $0.red, green: $0.green, blue: $0.blue) })
+                    ?? environment.palette.background.resolve(with: environment.palette).rgbComponents
+            {
+                let rem = maxAlpha - sums.alpha
+                red = (red * sums.alpha + Int(bg.red) * rem + maxAlpha / 2) / maxAlpha
+                green = (green * sums.alpha + Int(bg.green) * rem + maxAlpha / 2) / maxAlpha
+                blue = (blue * sums.alpha + Int(bg.blue) * rem + maxAlpha / 2) / maxAlpha
+            }
+            // A canvas's own pixels: content, not ink a palette role could name.
+            // swiftlint:disable:next framework_colour_literal
+            return Color.rgb(UInt8(red), UInt8(green), UInt8(blue))
         }
 
         // CANVAS-PERF (one composite a run, for each of a treemap's names); tuidisk,
@@ -382,7 +431,9 @@ extension GraphicsContext {
         /// names cost more than all its fills. In place needs `base`'s rows to be one width, which
         /// ``ShapeCells/buffer()`` and a picture's rows say they are; a base
         /// that does not say so is composited by copying, as before.
-        func glyphs(over base: FrameBuffer, origin: (x: Int, y: Int) = (0, 0)) -> FrameBuffer {
+        func glyphs(
+            over base: FrameBuffer, origin: (x: Int, y: Int) = (0, 0), samplingPictureBackground: Bool = false
+        ) -> FrameBuffer {
             var runs: [FrameBuffer.RowOverlay] = []
             for (row, cells) in rows.sorted(by: { $0.key < $1.key }) {
                 var column = cells.keys.min() ?? 0
@@ -394,7 +445,7 @@ extension GraphicsContext {
                     }
                     var end = column
                     while let cell = cells[end] { end += cell.width }
-                    let run = line(row: row, from: column, to: end)
+                    let run = line(row: row, from: column, to: end, samplingPictureBackground: samplingPictureBackground)
                     runs.append(
                         FrameBuffer.RowOverlay(
                             row: row - origin.y, column: column - origin.x, line: run.text, width: end - column,
