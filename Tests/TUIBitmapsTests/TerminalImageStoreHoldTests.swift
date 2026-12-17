@@ -102,4 +102,41 @@ struct TerminalImageStoreHoldTests {
         store.releaseAll()
         #expect(store.scaledBoxCount == 0)
     }
+
+    @Test("Distinct scaled sizes on one picture get distinct placements and stable pending output")
+    func distinctScaledSizesPerImage() throws {
+        let store = TerminalImageStore()
+        _ = draw("multi-zoom", token: "view", in: store)
+        let id = KittyGraphics.ImageID(1)
+        _ = store.takePending()
+
+        let boxA1 = try #require(store.scaledPlaceholderRows(of: id, columns: 1, rows: 2))
+        let boxB = try #require(store.scaledPlaceholderRows(of: id, columns: 2, rows: 2))
+        let boxA2 = try #require(store.scaledPlaceholderRows(of: id, columns: 1, rows: 2))
+        #expect(boxA1 == boxA2)
+
+        let runsA = KittyGraphics.extractingPlaceholders(boxA1[0]).runs
+        let runsB = KittyGraphics.extractingPlaceholders(boxB[0]).runs
+        let placementA = try #require(runsA.first?.placement)
+        let placementB = try #require(runsB.first?.placement)
+        #expect(placementA != placementB)
+        #expect(store.scaledBoxCount == 2)
+
+        // Second column of the (2, 2) scaled box resolves against placement B's box.
+        let rightHalf = store.placementRun(
+            for: .init(column: 0, columns: 1, image: id, placement: placementB, imageRow: 0, imageColumn: 1))
+        #expect(rightHalf == .init(column: 0, columns: 1, image: id, x: 4, y: 0, width: 4, height: 4))
+
+        let pending = store.takePending()
+        #expect(pending.contains("p=\(placementA),c=1,r=2"))
+        #expect(pending.contains("p=\(placementB),c=2,r=2"))
+
+        // Reusing the same two boxes on frame 2 emits no redundant placement escapes.
+        #expect(store.scaledPlaceholderRows(of: id, columns: 1, rows: 2) == boxA1)
+        #expect(store.scaledPlaceholderRows(of: id, columns: 2, rows: 2) == boxB)
+        #expect(store.takePending().isEmpty)
+
+        store.release(token: "view")
+        #expect(store.scaledBoxCount == 0)
+    }
 }

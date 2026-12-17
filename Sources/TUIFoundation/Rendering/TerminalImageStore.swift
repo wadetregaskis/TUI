@@ -209,7 +209,13 @@ package final class TerminalImageStore {
     /// terminal's placement goes with the image. Kept, it outlived the picture
     /// for the life of the app: one entry for every picture or copy a zoom
     /// ever scaled.
-    private var scaledBoxes: [KittyGraphics.ImageID: (columns: Int, rows: Int)] = [:]
+    private struct ScaledPlacement: Equatable {
+        let columns: Int
+        let rows: Int
+        let placement: UInt32
+    }
+
+    private var scaledBoxes: [KittyGraphics.ImageID: [ScaledPlacement]] = [:]
     var pending = ""
     /// The deletes owed after the frame's cells (``takeDeletes()``).
     private var deletes = ""
@@ -235,7 +241,9 @@ package final class TerminalImageStore {
 
     /// How many images have a scaled placement on record. For tests, as
     /// ``imageCount`` is.
-    var scaledBoxCount: Int { scaledBoxes.count }
+    var scaledBoxCount: Int {
+        scaledBoxes.values.reduce(0) { $0 + $1.count }
+    }
 
     /// Counts every image put in the terminal or taken out of it, so the run
     /// loop can tell after a frame whether ``farewell(fitting:)`` changed
@@ -522,11 +530,23 @@ package final class TerminalImageStore {
         of id: KittyGraphics.ImageID, columns: Int, rows: Int
     ) -> [String]? {
         guard images[id] != nil || derivedImages.isCopy(id) else { return nil }
-        let cells = KittyGraphics.placeholderRows(id: id, columns: columns, rows: rows, placement: 2)
+        let existing = scaledBoxes[id] ?? []
+        let placement: UInt32
+        let isNew: Bool
+        if let found = existing.first(where: { $0.columns == columns && $0.rows == rows }) {
+            placement = found.placement
+            isNew = false
+        } else {
+            let next = UInt32(existing.count + 2)
+            guard next <= 255 else { return nil }
+            placement = next
+            isNew = true
+        }
+        let cells = KittyGraphics.placeholderRows(id: id, columns: columns, rows: rows, placement: placement)
         guard !cells.isEmpty else { return nil }
-        if scaledBoxes[id].map({ $0 != (columns, rows) }) ?? true {
-            pending += KittyGraphics.placement(id: id, columns: columns, rows: rows, placement: 2)
-            scaledBoxes[id] = (columns, rows)
+        if isNew {
+            pending += KittyGraphics.placement(id: id, columns: columns, rows: rows, placement: placement)
+            scaledBoxes[id, default: []].append(ScaledPlacement(columns: columns, rows: rows, placement: placement))
         }
         return cells
     }
@@ -551,8 +571,16 @@ package final class TerminalImageStore {
     /// with fewer pixels than cells gives each cell one, rather than none, which
     /// the protocol has no way to say.
     package func placementRun(for run: KittyGraphics.PlaceholderRun) -> PictureUnderTextMarker.Run? {
+        let resolvedBox: (columns: Int, rows: Int)?
+        if let placement = run.placement, placement >= 2 {
+            resolvedBox = scaledBoxes[run.image]?.first(where: { $0.placement == placement }).map {
+                ($0.columns, $0.rows)
+            }
+        } else {
+            resolvedBox = placementBox(of: run.image)
+        }
         guard let size = pixelSize(of: run.image),
-            let box = run.placement == 2 ? scaledBoxes[run.image] : placementBox(of: run.image),
+            let box = resolvedBox,
             (0..<box.columns).contains(run.imageColumn), (0..<box.rows).contains(run.imageRow)
         else { return nil }
         let left = run.imageColumn * size.width / box.columns
