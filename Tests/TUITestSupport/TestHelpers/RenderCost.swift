@@ -62,4 +62,29 @@ func bestCPUSeconds(batches: Int = 5, _ block: () -> Void) -> TimeInterval {
     return best
 }
 
+/// Runs `(small, large)` interleaved over `batches` iterations and returns
+/// `best(large) / best(small)` on the per-thread CPU clock (falling back to
+/// wall time where no thread CPU clock exists). Interleaving removes drift
+/// from sequential CPU-frequency or host-load shifts between phases.
+func bestCPURatio(batches: Int = 6, small: () -> Void, large: () -> Void) -> Double {
+    func measure(_ block: () -> Void) -> TimeInterval {
+        let startCPU = threadCPUNanoseconds()
+        let startWall = Date()
+        block()
+        if let startCPU, let endCPU = threadCPUNanoseconds() {
+            return TimeInterval(endCPU &- startCPU) / 1_000_000_000
+        }
+        return Date().timeIntervalSince(startWall)
+    }
+
+    var bestSmall = TimeInterval.infinity
+    var bestLarge = TimeInterval.infinity
+    for _ in 0..<batches {
+        bestSmall = min(bestSmall, measure(small))
+        bestLarge = min(bestLarge, measure(large))
+    }
+    guard bestSmall > 0 else { return 0 }
+    return bestLarge / bestSmall
+}
+
 #endif

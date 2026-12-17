@@ -33,28 +33,52 @@ import Testing
 
 @Suite("Frame buffer combine scaling")
 struct FrameBufferCombineScalingTests {
-    private func accumulateVertically(_ count: Int) -> TimeInterval {
-        let child = FrameBuffer(lines: ["a row of text wide enough to be worth copying"])
-        return bestCPUSeconds {
-            var result = FrameBuffer()
-            for _ in 0..<count { result.appendVertically(child, spacing: 0) }
-            precondition(result.height == count)
+    /// Counts how many distinct backing buffers `array` allocates across
+    /// `count` `appendVertically` steps. Linear in-place growth allocates only
+    /// O(log N) times; quadratic per-child copying allocates ~N times.
+    private static func countFreshBuffers<Element>(
+        _ count: Int,
+        append: (inout FrameBuffer, Int) -> Void,
+        array: (FrameBuffer) -> [Element]?
+    ) -> (freshBuffers: Int, capacityChanges: Int) {
+        var result = FrameBuffer()
+        var freshBuffers = 0
+        var capacityChanges = 0
+        var lastIdentity = UInt.max
+        var lastCapacity = -1
+
+        for index in 0..<count {
+            append(&result, index)
+            // Read BETWEEN appends and never held across one: a binding that
+            // outlived its statement would share the buffer itself, and so cause
+            // the very copy being counted here.
+            let current = array(result)
+            let identity =
+                current?.withUnsafeBufferPointer { buffer in
+                    unsafe buffer.baseAddress.map { unsafe UInt(bitPattern: UnsafeRawPointer($0)) } ?? 0
+                } ?? 0
+            let capacity = current?.capacity ?? -1
+            if identity != lastIdentity { freshBuffers += 1 }
+            if capacity != lastCapacity { capacityChanges += 1 }
+            lastIdentity = identity
+            lastCapacity = capacity
         }
+        return (freshBuffers, capacityChanges)
     }
 
-    /// Linear growth costs 8× for 8× the children; quadratic costs 64×. The
-    /// bound sits between, far from both: measured 6.6× linear against the 48×
-    /// the copying accumulator cost.
     @Test("Stacking N children stays sub-quadratic in N")
     func verticalAppendIsNotQuadratic() {
-        let small = accumulateVertically(500)
-        let large = accumulateVertically(4000)
-        let ratio = large / small
+        let count = 4000
+        let child = FrameBuffer(lines: ["a row of text wide enough to be worth copying"])
+        let (freshBuffers, capacityChanges) = Self.countFreshBuffers(
+            count,
+            append: { result, _ in result.appendVertically(child, spacing: 0) },
+            array: \.lines)
         #expect(
-            ratio < 20,
+            freshBuffers < count / 10,
             """
-            appendVertically grew \(ratio.formatted(.number.precision(.fractionLength(1))))× for 8× the children \
-            (linear ≈ 8×, quadratic ≈ 64×) — the accumulator is being copied per child again.
+            appendVertically allocated a new lines buffer \(freshBuffers) times for \(count) children \
+            (capacity changed \(capacityChanges) times) — the accumulator is being copied per child again.
             """)
     }
 
@@ -63,25 +87,22 @@ struct FrameBufferCombineScalingTests {
     /// the accumulated count even when the rows themselves are cheap.
     @Test("Carried hit regions stay sub-quadratic in the child count")
     func carriedRegionsAreNotQuadratic() {
-        func accumulate(_ count: Int) -> TimeInterval {
-            var child = FrameBuffer(lines: ["row"])
-            child.hitTestRegions = [
-                HitTestRegion(
-                    offsetX: 0, offsetY: 0, width: 3, height: 1,
-                    handlerID: HitTestRegion.HandlerID(1))
-            ]
-            return bestCPUSeconds {
-                var result = FrameBuffer()
-                for _ in 0..<count { result.appendVertically(child, spacing: 0) }
-                precondition(result.hitTestRegions.count == count)
-            }
-        }
-        let ratio = accumulate(4000) / accumulate(500)
+        let count = 4000
+        var child = FrameBuffer(lines: ["row"])
+        child.hitTestRegions = [
+            HitTestRegion(
+                offsetX: 0, offsetY: 0, width: 3, height: 1,
+                handlerID: HitTestRegion.HandlerID(1))
+        ]
+        let (freshBuffers, capacityChanges) = Self.countFreshBuffers(
+            count,
+            append: { result, _ in result.appendVertically(child, spacing: 0) },
+            array: \.hitTestRegions)
         #expect(
-            ratio < 20,
+            freshBuffers < count / 10,
             """
-            carried hit regions grew \(ratio.formatted(.number.precision(.fractionLength(1))))× for 8× the children \
-            — the side-channels are being concatenated rather than appended.
+            carried hit regions allocated a new buffer \(freshBuffers) times for \(count) children \
+            (capacity changed \(capacityChanges) times) — the side-channels are being concatenated rather than appended.
             """)
     }
 
@@ -150,17 +171,15 @@ struct FrameBufferCombineScalingTests {
 
     @Test("Stacking children that know their widths stays sub-quadratic too")
     func verticalAppendWithKnownWidthsIsNotQuadratic() {
-        func accumulate(_ count: Int) -> TimeInterval {
-            let (narrow, wide) = Self.widthCarryingChildren()
-            return bestCPUSeconds {
-                var result = FrameBuffer()
-                for index in 0..<count {
-                    result.appendVertically(index.isMultiple(of: 2) ? narrow : wide, spacing: 0)
-                }
-                precondition(result.lineWidths?.count == count)
+        let (narrow, wide) = Self.widthCarryingChildren()
+        func accumulate(_ count: Int) {
+            var result = FrameBuffer()
+            for index in 0..<count {
+                result.appendVertically(index.isMultiple(of: 2) ? narrow : wide, spacing: 0)
             }
+            precondition(result.lineWidths?.count == count)
         }
-        let ratio = accumulate(4000) / accumulate(500)
+        let ratio = bestCPURatio(small: { accumulate(500) }, large: { accumulate(4000) })
         #expect(
             ratio < 20,
             """
@@ -197,31 +216,20 @@ struct FrameBufferCombineScalingTests {
     func carriedWidthsAreNotCopiedPerChild() {
         let (narrow, wide) = Self.widthCarryingChildren()
         let count = 4000
-        var result = FrameBuffer()
-        var freshBuffers = 0
-        var capacityChanges = 0
-        var lastIdentity = UInt.max
-        var lastCapacity = -1
+        let (freshBuffers, capacityChanges) = Self.countFreshBuffers(
+            count,
+            append: { result, index in
+                result.appendVertically(index.isMultiple(of: 2) ? narrow : wide, spacing: 0)
+            },
+            array: \.lineWidths)
 
+        var check = FrameBuffer()
         for index in 0..<count {
-            result.appendVertically(index.isMultiple(of: 2) ? narrow : wide, spacing: 0)
-            // Read BETWEEN appends and never held across one: a binding that
-            // outlived its statement would share the buffer itself, and so cause
-            // the very copy being counted here.
-            let identity =
-                result.lineWidths?.withUnsafeBufferPointer { widths in
-                    unsafe widths.baseAddress.map { unsafe UInt(bitPattern: UnsafeRawPointer($0)) } ?? 0
-                } ?? 0
-            let capacity = result.lineWidths?.capacity ?? -1
-            if identity != lastIdentity { freshBuffers += 1 }
-            if capacity != lastCapacity { capacityChanges += 1 }
-            lastIdentity = identity
-            lastCapacity = capacity
+            check.appendVertically(index.isMultiple(of: 2) ? narrow : wide, spacing: 0)
         }
-
         // Byte-identical widths: growing in place is an implementation detail and
         // must change nothing about the answer.
-        #expect(result.lineWidths == result.lines.map(\.strippedLength))
+        #expect(check.lineWidths == check.lines.map(\.strippedLength))
 
         // ~12 reallocations for 4,000 appends if geometric, 4,000 if per-append.
         // The bound sits far from both rather than pinning a growth factor.
