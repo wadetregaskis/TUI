@@ -341,6 +341,38 @@ struct PulledContainersTests {
         let missing = (0..<300).filter { !seen.contains($0) }
         #expect(missing.isEmpty, "\(shape): \(missing.count) rows never drawn: \(missing.prefix(10))")
     }
+
+    @Test("A multi-column HStack gutter preserves its full width after scrolling off the top")
+    func multiColumnHStackGutterPreservesWidthOffBand() {
+        let lazy = TestApp(width: 30, height: 12) {
+            ScrollView {
+                HStack(alignment: .top, spacing: 1) {
+                    Text("side")
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(0..<100, id: \.self) { Text("row \($0)") }
+                    }
+                }
+            }
+        }
+        let eager = TestApp(width: 30, height: 12) {
+            ScrollView {
+                HStack(alignment: .top, spacing: 1) {
+                    Text("side")
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(0..<100, id: \.self) { Text("row \($0)") }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+        func content(_ app: TestApp) -> [String] { app.screen.lines.map { String($0.dropLast()) } }
+        #expect(content(lazy) == content(eager))
+        for _ in 0..<2 {
+            _ = lazy.press(.pageDown)
+            _ = eager.press(.pageDown)
+        }
+        #expect(content(lazy) == content(eager))
+    }
 }
 
 /// A gutter beside 300 rows that leaves under an animation when `g` is

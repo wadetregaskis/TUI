@@ -27,7 +27,7 @@ extension FrameBuffer {
         let whole = OverlayLayer(offsetX: 0, offsetY: 0, content: bare, clampsToScreen: false, isOpaque: false)
         var part =
             whole.cropped(x: 0, y: kept.lowerBound, width: width, height: kept.count)?.content
-            ?? FrameBuffer(emptyWithHeight: kept.count)
+            ?? FrameBuffer(emptyWithWidth: width, height: kept.count)
         let dy = -kept.lowerBound
         for region in hitTestRegions
         where region.offsetY + region.height <= kept.lowerBound || region.offsetY >= kept.upperBound {
@@ -53,7 +53,7 @@ extension FrameBuffer {
         var part =
             whole.cropped(
                 x: keptColumns.lowerBound, y: keptRows.lowerBound, width: keptColumns.count, height: keptRows.count
-            )?.content ?? FrameBuffer(emptyWithHeight: keptRows.count)
+            )?.content ?? FrameBuffer(emptyWithWidth: keptColumns.count, height: keptRows.count)
         if !overlays.isEmpty {
             part.overlays = shiftedOverlays(byX: -keptColumns.lowerBound, y: -keptRows.lowerBound)
         }
