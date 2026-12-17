@@ -626,10 +626,11 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// actions as they slide away, and good only while the cursor stays on
     /// that row.
     package var revealedSwipe: (row: Int, edge: HorizontalEdge)? {
-        get { _revealedSwipe }
-        set { _revealedSwipe = newValue }
+        get { storedRevealedSwipe }
+        set { storedRevealedSwipe = newValue; revealedSwipeRowID = newValue.flatMap { rowName(at: $0.row) } }
     }
-    private var _revealedSwipe: (row: Int, edge: HorizontalEdge)?
+    var storedRevealedSwipe: (row: Int, edge: HorizontalEdge)?
+    var revealedSwipeRowID: RowName?
 
     /// What following the link in each row on screen does, as its row reported
     /// it (`RowEditRestrictions.rowLinks`): what choosing that row follows.

@@ -65,6 +65,29 @@ extension ItemListHandler {
         carryCursor(to: min(itemCount - 1, lastLandingRow(orElse: itemCount - 1)))
     }
 
+    /// Reconciles any revealed swipe-actions strip with the settled cursor row
+    /// so inserting/removing rows above keeps the reveal on the same row and
+    /// deleting or moving off that row clears it.
+    func followSwipeReveal(checkedCursor: (index: Int, id: RowName?)) {
+        guard let revealed = storedRevealedSwipe else { return }
+        guard itemCount > 0 else {
+            revealedSwipe = nil
+            return
+        }
+        let cursorName = focusedIndex == checkedCursor.index ? checkedCursor.id : rowName(at: focusedIndex)
+        if let target = revealedSwipeRowID {
+            if cursorName == target {
+                storedRevealedSwipe = (focusedIndex, revealed.edge)
+            } else {
+                revealedSwipe = nil
+            }
+        } else if revealed.row != focusedIndex {
+            revealedSwipe = nil
+        } else {
+            revealedSwipeRowID = cursorName
+        }
+    }
+
     // Probe: `Tools/SwiftUIProbes/Bug-hunt parity items (1116B)/sections.swift`.
     /// Starts the cursor on the first row it can land on, once, on the first
     /// frame with rows, where it would start on a row the selection cannot

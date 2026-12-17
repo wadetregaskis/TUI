@@ -1376,7 +1376,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
             // list made it permanently unfillable: nothing to hit-test, so a
             // drag over it resolved no target and flew home.
             renderState = emptyRenderState(
-                source: source, context: context, stateStorage: stateStorage,
+                source: source, editRestrictions: editRestrictions, context: context, stateStorage: stateStorage,
                 targetContentHeight: targetContentHeight)
         } else {
             let result = buildPopulatedContent(
@@ -1601,11 +1601,19 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
     /// ``raiseBackgroundProminence(source:handler:listHasFocus:context:)``,
     /// and for its reason.
     private func settleSwipeReveal(
-        source: RowSource<SelectionValue>, handler: ItemListHandler<SelectionValue>, context: RenderContext
+        source: RowSource<SelectionValue>, editRestrictions: RowEditRestrictions,
+        handler: ItemListHandler<SelectionValue>, context: RenderContext
     ) {
-        let identity = handler.revealedSwipe.flatMap { $0.row < source.count ? source.content(at: $0.row).rowIdentity : nil }
-        guard !context.isMeasuring, identity != handler.swipeRevealedRowIdentity else { return }
-        let changed = [handler.swipeRevealedRowIdentity, identity].compactMap(\.self)
+        let drawnRow = editRestrictions.swipeReveal?.row
+        if !context.isMeasuring {
+            tellRowsTheSwipeReveal(editRestrictions, handler: handler)
+        }
+        let currentRow = handler.revealedSwipe?.row
+        let identity = currentRow.flatMap { $0 < source.count ? source.content(at: $0).rowIdentity : nil }
+        guard !context.isMeasuring, identity != handler.swipeRevealedRowIdentity || drawnRow != currentRow else { return }
+        let staleDrawn = (drawnRow != currentRow ? drawnRow : nil)
+            .flatMap { $0 < source.count ? source.content(at: $0).rowIdentity : nil }
+        let changed = [handler.swipeRevealedRowIdentity, staleDrawn, identity].compactMap(\.self)
         if let cache = context.renderCache {
             for row in changed { cache.clearAffected(by: row) }
         }
@@ -1725,7 +1733,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         // which are focus EFFECTS.
         let listHasFocus = context.indicatesFocus(handler.engageFocus(context: context, focusID: persistedFocusID))
         raiseBackgroundProminence(source: source, handler: handler, listHasFocus: listHasFocus, context: context)
-        settleSwipeReveal(source: source, handler: handler, context: context)
+        settleSwipeReveal(source: source, editRestrictions: editRestrictions, handler: handler, context: context)
 
         // Which rows are on screen — the shared rule, so this cannot drift from
         // the two `Table` composers again (`ScrollRowWindow`). It reserves a line
@@ -1938,6 +1946,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
     /// control out of the ring and leaves focus nowhere.
     private func emptyRenderState(
         source: RowSource<SelectionValue>,
+        editRestrictions: RowEditRestrictions,
         context: RenderContext,
         stateStorage: StateStorage,
         targetContentHeight: Int
@@ -1958,6 +1967,10 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         // The empty path needs the registration and the escape claim, not the
         // answer — there are no rows for the focus to be on.
         handler.engageFocus(context: context, focusID: persistedFocusID)
+        if !context.isMeasuring {
+            handler.revealedSwipe = nil
+            settleSwipeReveal(source: source, editRestrictions: editRestrictions, handler: handler, context: context)
+        }
         return PopulatedRenderState(
             handler: handler,
             focusID: persistedFocusID,
@@ -2316,9 +2329,13 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
     /// good only while the cursor stays on its row.
     private func tellRowsTheSwipeReveal(_ restrictions: RowEditRestrictions, handler: ItemListHandler<SelectionValue>) {
         restrictions.swipeKeys = { [weak handler] in handler?.swipeEdge(for: $0) }
-        guard let revealed = handler.revealedSwipe else { return }
+        guard let revealed = handler.revealedSwipe else {
+            restrictions.swipeReveal = nil
+            return
+        }
         guard revealed.row == handler.focusedIndex else {
             handler.revealedSwipe = nil
+            restrictions.swipeReveal = nil
             return
         }
         restrictions.swipeReveal = ListRowSwipeReveal(row: revealed.row, edge: revealed.edge) { [weak handler] in

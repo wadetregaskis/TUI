@@ -222,6 +222,7 @@ extension ItemListHandler {
         let checkedCursor = followCursorRow(from: cursorBefore, ownMovePending: ownMovePending)
         let checkedAnchor = followAnchorRow(ownMovePending: ownMovePending)
         keepCursorOnTheRows()
+        followSwipeReveal(checkedCursor: checkedCursor)
         placeStartingCursor()
         clampScrollOffset()
         clampTopClip()
