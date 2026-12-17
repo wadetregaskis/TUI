@@ -113,7 +113,8 @@ nonisolated public struct Subview: View, @MainActor Identifiable {
 /// The member's layout values, for the `Layout` the proxy is placed in.
 @MainActor extension Subview: LayoutValueProviding {
     package func layoutValue(for key: ObjectIdentifier) -> Any? {
-        (child.wrappedView as? LayoutValueProviding)?.layoutValue(for: key)
+        guard child.providesLayoutValues else { return nil }
+        return TUIFoundation.layoutValue(for: key, in: child.wrappedView)
     }
 }
 

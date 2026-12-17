@@ -82,9 +82,37 @@ package protocol LayoutValueProviding {
 @MainActor extension _LayoutValueView: LayoutValueProviding {
     package func layoutValue(for key: ObjectIdentifier) -> Any? {
         if key == self.key { return value }
-        // Chained values nest, so a wrapper that cannot answer asks the one it
-        // wraps. The OUTERMOST wins for a repeated key, as with every modifier.
-        return (content as? LayoutValueProviding)?.layoutValue(for: key)
+        // Chained values nest, and non-layout wrappers may sit between them.
+        // The OUTERMOST wins for a repeated key, as with every modifier.
+        return TUIFoundation.layoutValue(for: key, in: content)
+    }
+}
+
+/// Reads the layout value for `key` set on `view`, walking through non-layout
+/// wrappers, `LayoutTraitsForwarding` proxies, and `_ValueMemoWrapping` rows,
+/// and stopping at layout-changing modifiers (`.padding`, `.frame`,
+/// `.fixedSize`, `.position`).
+@MainActor
+package func layoutValue(for key: ObjectIdentifier, in view: any View) -> Any? {
+    guard type(of: view)._providesLayoutValues else { return nil }
+    var current = view
+    while true {
+        if let provider = current as? LayoutValueProviding {
+            return provider.layoutValue(for: key)
+        }
+        if let proxy = current as? LayoutTraitsForwarding {
+            guard proxy.forwardedChild.providesLayoutValues else { return nil }
+            return layoutValue(for: key, in: proxy.forwardedChild.wrappedView)
+        }
+        if let memo = current as? any _ValueMemoWrapping {
+            guard memo.memoizedContentType._providesLayoutValues else { return nil }
+            current = memo.memoizedContent
+            continue
+        }
+        guard let wrapper = current as? any SingleContentWrapper else { return nil }
+        let next = wrapper.wrappedContent
+        guard type(of: next)._providesLayoutValues else { return nil }
+        current = next
     }
 }
 
@@ -92,10 +120,10 @@ extension View {
     /// Associates a value with this view, for the ``Layout`` that arranges it
     /// to read.
     ///
-    /// - Important: Apply it as the **outermost** modifier on a subview the
-    ///   layout should read, for the reason given on
-    ///   ``View/alignmentGuide(_:computeValue:)-(HorizontalAlignment,_)``: a
-    ///   modifier applied after it hides the value from the container.
+    /// Like ``View/layoutPriority(_:)``, a layout value is preserved through
+    /// modifiers that do not lay the view out anew (`.foregroundStyle`,
+    /// `.equatable`, `ForEach`, …) and stops at layout-changing modifiers
+    /// (`.padding`, `.frame`, `.fixedSize`, `.position`).
     ///
     /// - Parameters:
     ///   - key: The key type.
@@ -164,17 +192,7 @@ func layoutPriority(of child: ChildView) -> Double {
 
 @MainActor
 private func layoutPriority(ofView view: any View) -> Double {
-    guard type(of: view)._providesLayoutValues else { return 0 }
-    let key = ObjectIdentifier(LayoutPriorityKey.self)
-    var current = view
-    while true {
-        if let provider = current as? LayoutValueProviding, let value = provider.layoutValue(for: key) as? Double {
-            return value
-        }
-        if let proxy = current as? LayoutTraitsForwarding { return layoutPriority(of: proxy.forwardedChild) }
-        guard let wrapper = current as? any SingleContentWrapper else { return 0 }
-        current = wrapper.wrappedContent
-    }
+    (layoutValue(for: ObjectIdentifier(LayoutPriorityKey.self), in: view) as? Double) ?? 0
 }
 
 /// `child`'s length along a stack's axis when offered none of it — what it

@@ -79,7 +79,7 @@ nonisolated package struct _GridRowMarkView<Content: View>: View {
 
 @MainActor extension _GridRowMarkView: LayoutValueProviding {
     package func layoutValue(for key: ObjectIdentifier) -> Any? {
-        (content as? LayoutValueProviding)?.layoutValue(for: key)
+        TUIFoundation.layoutValue(for: key, in: content)
     }
 }
 

@@ -514,9 +514,7 @@ extension ChildView {
     /// `LayoutSubviews` (a flat collection) cannot describe — so it reads the
     /// same values through the same wrapper directly.
     private func gridValue<K: LayoutValueKey>(_ key: K.Type) -> K.Value? {
-        guard let provider = wrappedView as? LayoutValueProviding,
-            let value = provider.layoutValue(for: ObjectIdentifier(K.self)) as? K.Value
-        else { return nil }
-        return value
+        guard providesLayoutValues else { return nil }
+        return layoutValue(for: ObjectIdentifier(K.self), in: wrappedView) as? K.Value
     }
 }

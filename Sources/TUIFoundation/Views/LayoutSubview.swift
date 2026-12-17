@@ -118,7 +118,8 @@ public struct LayoutSubview: Equatable, Sendable {
     public subscript<K: LayoutValueKey>(key: K.Type) -> K.Value {
         // A value of any type, so not one `assumeIsolated` can return.
         onTheMainThread {
-            (child.wrappedView as? LayoutValueProviding)?.layoutValue(for: ObjectIdentifier(K.self)) as? K.Value
+            guard child.providesLayoutValues else { return nil }
+            return layoutValue(for: ObjectIdentifier(K.self), in: child.wrappedView) as? K.Value
         } ?? K.defaultValue
     }
 

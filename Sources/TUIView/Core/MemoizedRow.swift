@@ -298,6 +298,10 @@ package protocol _ValueMemoWrapping {
     /// Its row's answer, for the same reason: the spacing a row states is the
     /// memo's to state (`StackSpacingPreference.swift` answers it).
     package static var _statesSpacingPreference: Bool { Content._statesSpacingPreference }
+
+    /// Its row's answer: layout values and priorities set on a memoized row
+    /// belong to the row's container.
+    package static var _providesLayoutValues: Bool { Content._providesLayoutValues }
 }
 
 // MARK: - Prefix extension
