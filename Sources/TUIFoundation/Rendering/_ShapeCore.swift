@@ -273,9 +273,34 @@ extension RampSampler {
     /// this sampler is the top half of cell row `y / 2` when `y` is even, its
     /// bottom half when odd.
     init?(halfRowsOf paint: Paint, extent: GradientFrame, depth: ColorDepth, cellAspect: Double) {
-        let doubled = GradientFrame(
-            originX: extent.originX, originY: extent.originY * 2, width: extent.width, height: extent.height * 2)
-        self.init(paint: paint, extent: doubled, depth: depth, cellAspect: cellAspect / 2)
+        func doubled(_ value: Int) -> Int {
+            let (product, overflow) = value.multipliedReportingOverflow(by: 2)
+            return overflow ? (value < 0 ? .min : .max) : product
+        }
+        let frame = GradientFrame(
+            originX: extent.originX, originY: doubled(extent.originY), width: extent.width, height: doubled(extent.height))
+        let scaled = paint.mappingUnshadowed { drawn in
+            switch drawn {
+            case .color, .shadowed, .blended, .frosted:
+                return drawn
+            case .image(var source):
+                source.tileOrigin.y = doubled(source.tileOrigin.y)
+                return .image(source)
+            case .gradient(var ramp):
+                if var fixed = ramp.extent {
+                    fixed.height = doubled(fixed.height)
+                    ramp.extent = fixed
+                }
+                return .gradient(ramp)
+            case .mesh(var mesh):
+                if var fixed = mesh.extent {
+                    fixed.height = doubled(fixed.height)
+                    mesh.extent = fixed
+                }
+                return .mesh(mesh)
+            }
+        }
+        self.init(paint: scaled, extent: frame, depth: depth, cellAspect: cellAspect / 2)
     }
 }
 
