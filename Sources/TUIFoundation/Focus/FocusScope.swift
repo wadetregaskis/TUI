@@ -152,8 +152,8 @@ final class FocusScopeRegistry {
     private var preferenceOrder: [Namespace.ID] = []
 
     /// Namespaces a `.prefersDefaultFocus` was rendered for this walk, before
-    /// any control claimed it.
-    private var offered: Set<Namespace.ID> = []
+    /// any control claimed it, mapped to the declaring view's identity.
+    private var offered: [Namespace.ID: ViewIdentity] = [:]
 
     /// The last pass's scopes and preferences: what a ``ResetFocusAction``
     /// called between frames reads.
@@ -161,9 +161,9 @@ final class FocusScopeRegistry {
     private(set) var settledPreferences: [Namespace.ID: String] = [:]
 
     /// Namespaces seen on screen, whose initial preference has been applied
-    /// or passed up. A namespace that leaves the screen is dropped, so it
-    /// applies again when it comes back.
-    private var applied: Set<Namespace.ID> = []
+    /// or passed up, mapped to their declaring view's identity. Dropped when
+    /// that view leaves the tree (not while it renders behind a modal backdrop).
+    private var applied: [Namespace.ID: ViewIdentity] = [:]
 
     /// Whether the focus was dropped and nothing could be given it, so the
     /// manager still owes it, to the first control that can take it once there
@@ -219,8 +219,8 @@ final class FocusScopeRegistry {
         scopes[namespace] = identity
     }
 
-    func noteOffer(_ namespace: Namespace.ID) {
-        offered.insert(namespace)
+    func noteOffer(_ namespace: Namespace.ID, at identity: ViewIdentity) {
+        offered[namespace] = identity
     }
 
     // Made `@usableFromInline` in module split step A3.
@@ -238,14 +238,17 @@ final class FocusScopeRegistry {
     /// is on screen: the preferred control then takes the focus directly,
     /// rather than the first control taking it and losing it in one frame.
     var holdsAutoFocus: Bool {
-        scopes.keys.contains { !applied.contains($0) } || offered.contains { !applied.contains($0) }
+        scopes.keys.contains { applied[$0] == nil } || offered.keys.contains { applied[$0] == nil }
     }
 
     /// Ends the pass. Returns the preferred controls whose initial say is due,
     /// in tree order, and marks everything seen as having had it.
-    func endPass() -> [String] {
-        let due = preferenceOrder.filter { !applied.contains($0) }.compactMap { preferences[$0] }
-        applied = Set(scopes.keys).union(offered).union(preferences.keys)
+    func endPass(isLive: (ViewIdentity) -> Bool) -> [String] {
+        let due = preferenceOrder.filter { applied[$0] == nil }.compactMap { preferences[$0] }
+        var nextApplied = applied.filter { isLive($0.value) }
+        for (namespace, identity) in scopes { nextApplied[namespace] = identity }
+        for (namespace, identity) in offered where nextApplied[namespace] == nil { nextApplied[namespace] = identity }
+        applied = nextApplied
         settledScopes = scopes
         settledPreferences = preferences
         return due
@@ -262,8 +265,10 @@ extension FocusManager {
     /// after `.defaultFocus` has had its say and before the first-focusable
     /// fallback.
     func resolveScopeDefaults() {
-        let due = focusScopes.endPass()
-        guard pendingFocusID == nil else { return }
+        let due = focusScopes.endPass { identity in
+            self.stateStorage?.isLiveThisPass(identity) == true
+        }
+        guard pendingFocusID == nil, activeSectionIdentifier != resignedSectionID else { return }
         for focusID in due {
             guard currentFocusedID == nil || currentFocusedID == focusScopes.autoFocusedID else { return }
             guard canReceiveDefault(focusID) else { continue }
@@ -428,6 +433,7 @@ nonisolated struct _FocusScopeModifier<Content: View>: View {
     /// Declares the scope, and journals the declaration so a served subtree
     /// makes it again: a scope is per-frame presence, like a focus section.
     private func declare(context: RenderContext) {
+        context.stateStorage?.markActive(context.identity)
         let identity = context.identity
         let namespace = namespace
         FocusScopeRegistrar.declare(namespace, at: identity, context: context)
@@ -460,6 +466,7 @@ enum FocusScopeRegistrar {
         guard let manager = context.environment.focusManager,
             !manager.isBackdrop, !manager.suppressesAutoFocus
         else { return }
+        if let storage = context.stateStorage { manager.stateStorage = storage }
         manager.focusScopes.declareScope(namespace, at: identity)
     }
 }
@@ -480,8 +487,10 @@ nonisolated struct _PrefersDefaultFocusModifier<Content: View>: View {
         guard prefers, !context.isMeasuring else {
             return TUIView.renderToBuffer(content, context: context)
         }
+        context.stateStorage?.markActive(context.identity)
         if let manager = context.environment.focusManager, !manager.isBackdrop, !manager.suppressesAutoFocus {
-            manager.focusScopes.noteOffer(namespace)
+            if let storage = context.stateStorage { manager.stateStorage = storage }
+            manager.focusScopes.noteOffer(namespace, at: context.identity)
         }
         // A fresh offer per render: the claim is this render's. The control
         // that claims it declines the memos (an offered declaration), so no

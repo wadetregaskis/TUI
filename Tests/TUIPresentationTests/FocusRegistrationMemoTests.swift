@@ -478,7 +478,7 @@ struct FocusRegistrationMemoTests {
             """)
     }
 
-    @Test("A default focus rendered behind a sheet is not stored from that render")
+    @Test("A default focus rendered behind a sheet preserves its applied state and replays cleanly")
     func backdropDefaultFocusIsNotStored() {
         let harness = LoopHarness()
         let title = CardTitle()
@@ -496,31 +496,21 @@ struct FocusRegistrationMemoTests {
         #expect(
             page.focus == .second,
             "the default focus never landed: \(String(describing: page.focus))")
-        // Off the default, so that what the page focuses after the sheet says
-        // WHICH mechanism put it there: the focus the manager remembers across
-        // a modal would restore this stop, and only a re-applied default moves
-        // to the other one.
+        // Move off the default: presenting and dismissing a sheet keeps the
+        // underlying view alive, so `.defaultFocus` must not re-arm and yank
+        // focus back from the user's choice.
         page.focus = .first
 
-        // The page renders as a BACKDROP while the sheet is up: a picture drawn
-        // against a throwaway manager, which is told the default and then
-        // thrown away with it. The rename is what makes the card render THERE,
-        // rather than go on serving the buffer it stored in front of the sheet.
         frame(sheet: true)
         title.value = "card renamed"
         frame(sheet: true)
 
-        // The live manager heard nothing for those frames, so its declaration
-        // was pruned and the default re-armed — a re-presented scope focuses
-        // its default again. Stored, the backdrop's render would be served
-        // here, declaring the default to nobody at all.
         frame(sheet: false)
         #expect(
-            page.focus == .second,
+            page.focus == .first,
             """
-            the card was served the render it made behind the sheet, so the \
-            re-presented scope never re-applied its default: \
-            \(String(describing: page.focus))
+            dismissing the sheet re-applied .defaultFocus over a view that stayed \
+            live behind the backdrop: \(String(describing: page.focus))
             """)
     }
 

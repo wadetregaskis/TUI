@@ -624,6 +624,16 @@ extension StateStorage {
         RetainedSubtreeIndex(roots: retainedSubtreeRoots)
     }
 
+    /// Whether `identity` was marked active or lies inside a retained subtree
+    /// during the current render pass.
+    package func isLiveThisPass(_ identity: ViewIdentity) -> Bool {
+        if activeIdentities.contains(identity) { return true }
+        for root in retainedSubtreeRoots where root == identity || root.isAncestor(of: identity) {
+            return true
+        }
+        return false
+    }
+
     /// Notes which of its rows a container that windows them drew this walk,
     /// when ``notesWindowedRows`` asks for it — built only then: `rows` is not
     /// evaluated on a walk nobody will ask about. The render path only, and

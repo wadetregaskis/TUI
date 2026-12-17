@@ -42,6 +42,7 @@ extension FocusManager {
         /// the order is the tree's and not the frame's.
         let sequence: UInt64
         var generation: UInt64
+        let identity: ViewIdentity
 
         /// Which of two declarations is resolved first: `.userInitiated` before
         /// `.automatic` — that is what the priority means — and then the order

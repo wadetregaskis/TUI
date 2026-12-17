@@ -508,21 +508,17 @@ nonisolated struct _DefaultFocusModifier<Content: View, Value: Hashable>: View {
     /// ancestor may do about it.
     private func declareDefaultFocus(context: RenderContext) {
         guard !context.isMeasuring, let manager = context.environment.focusManager else { return }
-        // Backdrop- and probe-excluded: the throwaway manager must not become
-        // the store's (`_FocusedModifier` keeps a backdrop's out of it for the
-        // same reason), and a declaration made against it is discarded with
-        // it. Declining the cache there as well,
-        // because a subtree stored while it drew against a throwaway would be
-        // served later against the LIVE manager — which would then never be
-        // told the default at all, where an unmemoized page re-declares it on
-        // the frame after the modal goes.
-        guard !manager.isBackdrop, !manager.suppressesAutoFocus else {
+        context.stateStorage?.markActive(context.identity)
+        if manager.suppressesAutoFocus {
             context.environment.volatileReadTracker?.recordRenderSideEffect()
             return
         }
-        store.focusManager = manager
-        DefaultFocusRegistrar.declare(
-            value: AnyHashable(value), priority: priority, store: store.storeID, context: context)
+        if !manager.isBackdrop {
+            store.focusManager = manager
+            DefaultFocusRegistrar.declare(
+                value: AnyHashable(value), priority: priority, store: store.storeID,
+                identity: context.identity, context: context)
+        }
         declareReplay(context: context)
     }
 
@@ -532,11 +528,9 @@ nonisolated struct _DefaultFocusModifier<Content: View, Value: Hashable>: View {
     /// A declaration is per-frame presence, exactly as a focus registration is:
     /// it carries the render generation, and `FocusManager.pruneFocusRegistry`
     /// drops one that was not renewed this pass — taking the store's
-    /// applied-once flag with it. So a served frame that did not declare again
-    /// silently *un-applied* the default, and the next frame the subtree
-    /// actually rendered on applied it a second time, moving the focus out from
-    /// under the user. Renewing it on a hit keeps the flag, which is what makes
-    /// "apply once" mean once whether the subtree rendered or was served.
+    /// applied-once flag with it when the declaring view has left the tree.
+    /// Renewing it on a hit keeps the flag, which is what makes "apply once"
+    /// mean once whether the subtree rendered or was served.
     private func declareReplay(context: RenderContext) {
         context.environment.volatileReadTracker?.recordReplayableEffect()
         guard let journal = context.recordingEffectJournal else { return }
@@ -552,13 +546,14 @@ nonisolated struct _DefaultFocusModifier<Content: View, Value: Hashable>: View {
         let declaredValue = AnyHashable(value)
         let declaredPriority = priority
         let storeID = store.storeID
+        let identity = context.identity
         journal.append(
             EffectJournal.Entry(
                 kind: DefaultFocusRegistrar.kind, channelToken: context.environment.keyChannelToken
             ) { replay in
                 DefaultFocusRegistrar.declare(
                     value: declaredValue, priority: declaredPriority, store: storeID,
-                    context: replay)
+                    identity: identity, context: replay)
             })
     }
 }

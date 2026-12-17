@@ -12,8 +12,10 @@ extension FocusManager {
     /// Declares a store's initial-focus value (from `.defaultFocus`), stamped
     /// with the current render generation.
     func setDefaultFocusValue(
-        _ value: AnyHashable, priority: DefaultFocusEvaluationPriority, forStore store: String
+        _ value: AnyHashable, priority: DefaultFocusEvaluationPriority, forStore store: String,
+        identity: ViewIdentity = ViewIdentity(path: "defaultFocus"), stateStorage: StateStorage? = nil
     ) {
+        if let stateStorage { self.stateStorage = stateStorage }
         // First-write-wins: a store that re-declares every frame keeps the
         // sequence it was first given, so the order two defaults resolve in is
         // the order they appear in the TREE rather than the order this frame
@@ -22,14 +24,14 @@ extension FocusManager {
         let sequence = focusDefaultValues[store]?.sequence ?? defaultFocusSequence
         focusDefaultValues[store] = DefaultFocusDeclaration(
             value: value, priority: priority, sequence: sequence,
-            generation: focusRenderGeneration)
+            generation: focusRenderGeneration, identity: identity)
     }
 
     /// Whether a store has a default focus that still wants to steal the initial
     /// focus this pass, so ``register(_:inSection:)`` can hold off the automatic
     /// first-focusable choice and let the default land directly (no transient
     /// focus on the wrong control).
-    var hasUnresolvedDefaultFocus: Bool { focusDefaultValues.keys.contains { !appliedDefaultFocus.contains($0) } }
+    var hasUnresolvedDefaultFocus: Bool { focusDefaultValues.keys.contains { appliedDefaultFocus[$0] == nil } }
 
     /// The value each store's `.defaultFocus` names, for the stores whose
     /// default has not had its one shot yet (``hasUnresolvedDefaultFocus``):
@@ -37,7 +39,7 @@ extension FocusManager {
     /// drawn (`StackBoundFocusSeek.swift`), so the control bound to it has
     /// registered by the time ``resolvePendingDefaultFocus()`` looks.
     var unresolvedDefaultFocusValues: [String: AnyHashable] {
-        focusDefaultValues.filter { !appliedDefaultFocus.contains($0.key) }.mapValues(\.value)
+        focusDefaultValues.filter { appliedDefaultFocus[$0.key] == nil }.mapValues(\.value)
     }
 
     /// Keeps `store`'s default unspent through this pass's end, for one more
@@ -51,7 +53,10 @@ extension FocusManager {
     /// second ask is refused, so a default naming no row is still spent.
     /// Returns whether it holds the default.
     func holdDefaultFocus(ofStore store: String) -> Bool {
-        guard defaultFocusHolds.given.insert(store).inserted else { return false }
+        guard defaultFocusHolds.given[store] == nil, let identity = focusDefaultValues[store]?.identity else {
+            return false
+        }
+        defaultFocusHolds.given[store] = identity
         defaultFocusHolds.held.insert(store)
         return true
     }
@@ -113,12 +118,13 @@ extension FocusManager {
         var applied = false
         defer { defaultFocusHolds.held.removeAll() }
         for (store, declaration) in focusDefaultValues.sorted(by: DefaultFocusDeclaration.precedes) {
-            if !applied, !appliedDefaultFocus.contains(store), defaultFocusHolds.held.contains(store),
+            if !applied, appliedDefaultFocus[store] == nil, defaultFocusHolds.held.contains(store),
                 focusBindings[store]?[declaration.value] == nil
             {
                 return true
             }
-            guard appliedDefaultFocus.insert(store).inserted else { continue }
+            guard appliedDefaultFocus[store] == nil else { continue }
+            appliedDefaultFocus[store] = declaration.identity
             guard !applied, let binding = focusBindings[store]?[declaration.value] else { continue }
             // `focus(id:)` fires the old element's onFocusLost and the new one's
             // onFocusReceived (and no-ops if it is already focused).
@@ -126,5 +132,46 @@ extension FocusManager {
             applied = true
         }
         return false
+    }
+
+    /// Drops `@FocusState` registry entries whose control did not render this
+    /// pass — keeping the maps bounded to the working set — while retaining this
+    /// pass's entries for the next frame's body-top reads. A default whose scope
+    /// vanished loses its applied-flag, so re-presenting the scope re-applies it.
+    func pruneFocusRegistry() {
+        // A value set for a control that never came: kept through the pass it
+        // was set in and the next, then dropped, so it cannot take the focus
+        // from the user's own choice later.
+        pendingFocusValues = pendingFocusValues.filter {
+            $0.value.generation &+ 1 >= focusRenderGeneration || keptPendingFocusValues[$0.key] == $0.value.generation
+        }
+        keptPendingFocusValues.removeAll(keepingCapacity: true)
+        for (store, var map) in focusBindings {
+            map = map.filter { $0.value.generation == focusRenderGeneration }
+            if map.isEmpty { focusBindings[store] = nil } else { focusBindings[store] = map }
+        }
+        for (store, declaration) in focusDefaultValues
+        where declaration.generation != focusRenderGeneration {
+            focusDefaultValues[store] = nil
+            if stateStorage?.isLiveThisPass(declaration.identity) != true {
+                appliedDefaultFocus[store] = nil
+                defaultFocusHolds.given[store] = nil
+            }
+        }
+        if !appliedDefaultFocus.isEmpty {
+            appliedDefaultFocus = appliedDefaultFocus.filter { store, identity in
+                focusDefaultValues[store] != nil || stateStorage?.isLiveThisPass(identity) == true
+            }
+        }
+        if !defaultFocusHolds.given.isEmpty {
+            defaultFocusHolds.given = defaultFocusHolds.given.filter { store, identity in
+                focusDefaultValues[store] != nil || stateStorage?.isLiveThisPass(identity) == true
+            }
+        }
+        // Where controls drew, on the same rule: one that did not render this
+        // pass has no cached buffers left to drop either, the cache having
+        // pruned its entries for the same reason.
+        focusIdentities = focusIdentities.filter { $0.value.generation == focusRenderGeneration }
+        pruneFocusHandoffs()
     }
 }

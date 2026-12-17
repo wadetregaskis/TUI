@@ -110,7 +110,7 @@ public final class FocusManager {
             invalidateCachedRender(of: focusedID)
             dropDrawingsAwaitingFocus()
             focusScopes.focusMoved(to: focusedID)
-            if focusedID != nil { resignedSectionID = nil }
+            if focusedID != nil, activeSectionID == resignedSectionID { resignedSectionID = nil }
             // The focus moved off the button a click put it on.
             if let origin = clickFocusOrigin, origin.clickedID != focusedID { clickFocusOrigin = nil }
             if !resizeFocus.isSettling { resizeFocus.choiceGeneration &+= 1 }
@@ -165,7 +165,7 @@ public final class FocusManager {
     ///
     /// `drawnBelow` is whether the control's focus can change what is drawn
     /// BELOW its identity — see ``FocusDrawnOnlyAtItself``.
-    private var focusIdentities: [String: (identity: ViewIdentity, generation: UInt64, drawnBelow: Bool)] = [:]
+    var focusIdentities: [String: (identity: ViewIdentity, generation: UInt64, drawnBelow: Bool)] = [:]
 
     /// The cache holding the buffers that draw those controls, so a focus move
     /// can drop the ones at either end of it — through its link, since the
@@ -179,6 +179,12 @@ public final class FocusManager {
     /// backdrop's manager and the focus-reach probe's scratch one each end up
     /// pointed at the cache their own render used.
     private(set) var renderCacheHandle: RenderCache.Handle?
+
+    /// The pass's state storage, recorded alongside live focus declarations so
+    /// ``pruneFocusRegistry()`` and ``FocusScopeRegistry`` can tell whether a
+    /// view whose declaration went quiet behind a modal backdrop is still live
+    /// in the tree.
+    weak var stateStorage: StateStorage?
 
     /// The views that drew from what they last knew of the focus, because it
     /// had not landed, and what they took it to be (whether it was inside
@@ -453,7 +459,7 @@ public final class FocusManager {
     /// ``pruneFocusRegistry()`` can drop those whose control left the tree,
     /// keeping the maps bounded to the working set (a windowed list of thousands
     /// of `.focused` rows never accumulates thousands of stale entries).
-    private(set) var focusBindings: [String: [AnyHashable: FocusBinding]] = [:]
+    var focusBindings: [String: [AnyHashable: FocusBinding]] = [:]
 
     /// A `@FocusState` value set before any control bound to it had
     /// registered, per store, with the pass it was set in: applied when such a
@@ -493,17 +499,19 @@ public final class FocusManager {
     /// Hands out ``DefaultFocusDeclaration/sequence``.
     var defaultFocusSequence: UInt64 = 0
 
-    /// Store ids whose default focus has been applied — `.defaultFocus` sets
-    /// the INITIAL focus once, at either priority, then leaves the user in
-    /// control. Dropped when a store's scope leaves the tree, so a dismissed and
-    /// re-presented scope re-applies its default.
-    var appliedDefaultFocus: Set<String> = []
+    /// Store ids whose default focus has been applied, mapped to the declaring
+    /// view's identity — `.defaultFocus` sets the INITIAL focus once, at either
+    /// priority, then leaves the user in control. Dropped only when the
+    /// declaring view leaves the tree (not while it renders behind a modal
+    /// backdrop), so a dismissed and re-presented scope re-applies its default
+    /// while a sheet over it does not.
+    var appliedDefaultFocus: [String: ViewIdentity] = [:]
 
     /// Stores whose default an app's lazy stack asked to keep unspent for one
     /// more pass (``holdDefaultFocus(ofStore:)``): `held`, this pass's asks,
     /// and `given`, every store held while its declaration lives, so a
     /// default is held at most once.
-    var defaultFocusHolds: (held: Set<String>, given: Set<String>) = ([], [])
+    var defaultFocusHolds: (held: Set<String>, given: [String: ViewIdentity]) = ([], [:])
 
     /// Monotonic per-render-pass counter, bumped in ``beginRenderPass()``, used
     /// to age out `@FocusState` registry entries whose control stopped rendering.
@@ -872,7 +880,7 @@ extension FocusManager {
         focusBindings.removeAll()
         focusDefaultValues.removeAll()
         appliedDefaultFocus.removeAll()
-        defaultFocusHolds = ([], [])
+        defaultFocusHolds = ([], [:])
         focusHandoffs.removeAll()
         // After `focusedID` went, not before: clearing the focus drops the
         // cached renders of the control that held it, and it needs this map to
@@ -1014,35 +1022,6 @@ extension FocusManager {
             pendingFocusValues[store] = nil
             focus(id: focusID)
         }
-    }
-
-    /// Drops `@FocusState` registry entries whose control did not render this
-    /// pass — keeping the maps bounded to the working set — while retaining this
-    /// pass's entries for the next frame's body-top reads. A default whose scope
-    /// vanished loses its applied-flag, so re-presenting the scope re-applies it.
-    private func pruneFocusRegistry() {
-        // A value set for a control that never came: kept through the pass it
-        // was set in and the next, then dropped, so it cannot take the focus
-        // from the user's own choice later.
-        pendingFocusValues = pendingFocusValues.filter {
-            $0.value.generation &+ 1 >= focusRenderGeneration || keptPendingFocusValues[$0.key] == $0.value.generation
-        }
-        keptPendingFocusValues.removeAll(keepingCapacity: true)
-        for (store, var map) in focusBindings {
-            map = map.filter { $0.value.generation == focusRenderGeneration }
-            if map.isEmpty { focusBindings[store] = nil } else { focusBindings[store] = map }
-        }
-        for (store, declaration) in focusDefaultValues
-        where declaration.generation != focusRenderGeneration {
-            focusDefaultValues[store] = nil
-            appliedDefaultFocus.remove(store)
-            defaultFocusHolds.given.remove(store)
-        }
-        // Where controls drew, on the same rule: one that did not render this
-        // pass has no cached buffers left to drop either, the cache having
-        // pruned its entries for the same reason.
-        focusIdentities = focusIdentities.filter { $0.value.generation == focusRenderGeneration }
-        pruneFocusHandoffs()
     }
 
     /// Moves focus to the next element within the active section.

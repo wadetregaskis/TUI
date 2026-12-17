@@ -40,11 +40,12 @@ enum DefaultFocusRegistrar {
     @MainActor
     static func declare(
         value: AnyHashable, priority: DefaultFocusEvaluationPriority, store: String,
-        context: RenderContext
+        identity: ViewIdentity, context: RenderContext
     ) {
         guard let manager = context.environment.focusManager,
             !manager.isBackdrop, !manager.suppressesAutoFocus
         else { return }
-        manager.setDefaultFocusValue(value, priority: priority, forStore: store)
+        manager.setDefaultFocusValue(
+            value, priority: priority, forStore: store, identity: identity, stateStorage: context.stateStorage)
     }
 }
