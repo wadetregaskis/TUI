@@ -76,3 +76,5 @@ package struct PlaceStamp<Place: Equatable> {
         self.pass = pass
     }
 }
+
+extension PlaceStamp: Sendable where Place: Sendable {}

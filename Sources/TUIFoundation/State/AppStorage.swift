@@ -6,6 +6,7 @@
 
 import Foundation
 import TUICore
+import TUIView
 
 // MARK: - AppStorage Property Wrapper
 
@@ -79,7 +80,7 @@ public struct AppStorage<Value> {
     /// the property is `Sendable` (where its value is) and may be read off the
     /// main actor while a walk sets this on it. `nil` for a property that
     /// names a store, which never reads it.
-    private let environmentStore: Lock<(any StorageBackend)?>?
+    private var environmentStore: Lock<ResolvedAppStore>?
 
     /// The property for `key`, falling back to `defaultValue`, in `store`, or
     /// in its view's default store when that is `nil`, kept as `codec` says.
@@ -88,14 +89,14 @@ public struct AppStorage<Value> {
         self.defaultValue = defaultValue
         self.codec = codec
         self.namedStore = store
-        self.environmentStore = store == nil ? Lock(initialState: nil) : nil
+        self.environmentStore = store == nil ? Lock(initialState: ResolvedAppStore()) : nil
     }
 
     /// The store read and written: the one named, else the one found for the
     /// view, else the process's default.
     private var storage: any StorageBackend {
         if let namedStore { return namedStore }
-        return environmentStore?.withLock { $0 } ?? StorageDefaults.backend
+        return environmentStore?.withLock { $0.store } ?? StorageDefaults.backend
     }
 
     /// The current value.
@@ -356,13 +357,44 @@ struct OptionalRawValueStorageCodec<Wrapped: RawRepresentable>: StorageCodec whe
 
 // MARK: - Finding the Store
 
+/// What an environment-backed ``AppStorage`` keeps behind its lock: the store
+/// resolved for its place, and where it was last resolved (``PlaceResolvedReader``).
+private struct ResolvedAppStore: Sendable {
+    var store: (any StorageBackend)?
+    var stamp = PlaceStamp<ViewIdentity>()
+}
+
 extension AppStorage: EnvironmentResolvable {
     /// Hands a property that names no store the one `defaultAppStorage(_:)`
     /// set where its view is, before the view's body runs.
     package func resolveEnvironment(_ environment: EnvironmentValues) {
         guard let environmentStore else { return }
         let store = environment.defaultAppStorage?.store
-        environmentStore.withLock { $0 = store }
+        environmentStore.withLock { $0.store = store }
+    }
+}
+
+/// Resolved for each place a view value is drawn at, as `@Environment` and
+/// `@FocusedValue` are: drawing one view value under two `defaultAppStorage`
+/// stores in one pass gives the second place its own lock box.
+extension AppStorage: PlaceResolvedReader {
+    package static func resolveEnvironment(
+        at address: UnsafeMutableRawPointer, _ environment: EnvironmentValues, place: ViewIdentity, pass: UInt32
+    ) -> Bool {
+        let value = unsafe address.assumingMemoryBound(to: Self.self)
+        guard let box = unsafe value.pointee.environmentStore else { return false }
+        let store = environment.defaultAppStorage?.store
+        let needsOwnBox = box.withLock { state -> Bool in
+            if state.stamp.isSecondPlace(place, in: pass) { return true }
+            state.stamp.stamp(place, in: pass)
+            state.store = store
+            return false
+        }
+        guard needsOwnBox else { return false }
+        var fresh = ResolvedAppStore(store: store)
+        fresh.stamp.stamp(place, in: pass)
+        unsafe value.pointee.environmentStore = Lock(initialState: fresh)
+        return true
     }
 }
 

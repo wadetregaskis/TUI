@@ -5,6 +5,8 @@
 //  License: MIT
 
 import Foundation
+import TUICore
+import TUIView
 
 // MARK: - SceneStorage
 
@@ -97,7 +99,7 @@ public struct SceneStorage<Value> {
     /// `@Environment` is. A box, so the copies of the property a body's
     /// closures captured write where their view's window keeps its values;
     /// behind a lock, because the property is `Sendable` where its value is.
-    private let scope = Lock(initialState: SceneStorageScope())
+    private var scope = Lock(initialState: SceneStorageScope())
 
     /// The value used when nothing has been stored.
     private let defaultValue: Value
@@ -272,11 +274,42 @@ extension SceneStorage: EnvironmentResolvable {
     /// the terminal session and the store `defaultAppStorage(_:)` set there,
     /// before the view's body runs.
     package func resolveEnvironment(_ environment: EnvironmentValues) {
-        let found = SceneStorageScope(
-            namespace: environment.sceneStorageNamespace,
-            session: environment.sceneStorageSession,
-            store: namedStore == nil ? environment.defaultAppStorage?.store : nil)
-        scope.withLock { $0 = found }
+        let namespace = environment.sceneStorageNamespace
+        let session = environment.sceneStorageSession
+        let store = namedStore == nil ? environment.defaultAppStorage?.store : nil
+        scope.withLock { state in
+            state.namespace = namespace
+            state.session = session
+            state.store = store
+        }
+    }
+}
+
+/// Resolved for each place a view value is drawn at, as `@Environment` and
+/// `@AppStorage` are: drawing one view value at two places in one pass gives
+/// the second place its own lock box.
+extension SceneStorage: PlaceResolvedReader {
+    package static func resolveEnvironment(
+        at address: UnsafeMutableRawPointer, _ environment: EnvironmentValues, place: ViewIdentity, pass: UInt32
+    ) -> Bool {
+        let value = unsafe address.assumingMemoryBound(to: Self.self)
+        let box = unsafe value.pointee.scope
+        let namespace = environment.sceneStorageNamespace
+        let session = environment.sceneStorageSession
+        let store = unsafe value.pointee.namedStore == nil ? environment.defaultAppStorage?.store : nil
+        let needsOwnBox = box.withLock { state -> Bool in
+            if state.stamp.isSecondPlace(place, in: pass) { return true }
+            state.stamp.stamp(place, in: pass)
+            state.namespace = namespace
+            state.session = session
+            state.store = store
+            return false
+        }
+        guard needsOwnBox else { return false }
+        var fresh = SceneStorageScope(namespace: namespace, session: session, store: store)
+        fresh.stamp.stamp(place, in: pass)
+        unsafe value.pointee.scope = Lock(initialState: fresh)
+        return true
     }
 }
 
@@ -295,6 +328,9 @@ private struct SceneStorageScope: Sendable {
     /// The store `defaultAppStorage(_:)` set, for a property that names
     /// none; `nil` for ``StorageDefaults/backend``.
     var store: (any StorageBackend)?
+
+    /// Where this box was last resolved (``PlaceResolvedReader``).
+    var stamp = PlaceStamp<ViewIdentity>()
 }
 
 /// Where a ``SceneStorage`` reads and writes, worked out from its scope.
