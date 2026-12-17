@@ -148,7 +148,7 @@ jobs:
       # The `swift:*-noble` images carry no Python (see CI's Linux lane), and
       # build.sh writes the demo's manifest with it.
       - name: Install Python and curl
-        run: apt-get update && apt-get install -y python3 curl
+        run: Tools/ci-apt-install.sh python3 curl
 
       - name: Install the WebAssembly SDK
         run: |
