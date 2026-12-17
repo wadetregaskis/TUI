@@ -251,25 +251,33 @@ extension GraphicsContext {
         ///
         /// Only the glyphs in `cells` are asked, or every glyph where it is
         /// `nil`; and a row is written only where a glyph goes, in place.
-        func coverGlyphs(olderThan serial: Int, in cells: CellBox? = nil, share: (_ column: Int, _ row: Int) -> Double) {
+        func coverGlyphs(
+            olderThan serial: Int, newerThan: Int = 0, in cells: CellBox? = nil,
+            share: (_ column: Int, _ row: Int) -> Double
+        ) {
             guard !rows.isEmpty else { return }
             guard let cells else {
-                for row in Array(rows.keys) { coverGlyphs(inRow: row, columns: nil, olderThan: serial, share: share) }
+                for row in Array(rows.keys) {
+                    coverGlyphs(inRow: row, columns: nil, olderThan: serial, newerThan: newerThan, share: share)
+                }
                 return
             }
             guard !cells.columns.isEmpty else { return }
-            for row in cells.rows { coverGlyphs(inRow: row, columns: cells.columns, olderThan: serial, share: share) }
+            for row in cells.rows {
+                coverGlyphs(inRow: row, columns: cells.columns, olderThan: serial, newerThan: newerThan, share: share)
+            }
         }
 
-        /// ``coverGlyphs(olderThan:in:share:)`` over row `row`, its glyphs in
-        /// `columns` or all of them.
+        /// ``coverGlyphs(olderThan:newerThan:in:share:)`` over row `row`, its
+        /// glyphs in `columns` or all of them.
         private func coverGlyphs(
-            inRow row: Int, columns: Range<Int>?, olderThan serial: Int, share: (_ column: Int, _ row: Int) -> Double
+            inRow row: Int, columns: Range<Int>?, olderThan serial: Int, newerThan: Int,
+            share: (_ column: Int, _ row: Int) -> Double
         ) {
             var covered: [Int] = []
             if let line = rows[row] {
                 func asks(_ cell: Cell, at column: Int) -> Bool {
-                    guard cell.serial < serial else { return false }
+                    guard cell.serial > newerThan, cell.serial < serial else { return false }
                     glyphsAsked += 1
                     return share(column, row) >= Self.coveringShare
                 }

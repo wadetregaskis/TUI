@@ -141,12 +141,14 @@ final class DocumentSession {
 
     /// The document changed.
     func noteEdit() {
+        guard !isViewer else { return }
         editCount &+= 1
         if !isEdited { isEdited = true }
     }
 
     /// Watches the document for changes that do not come through a binding.
     private func watch(contentType type: UTType? = nil) {
+        guard !isViewer else { return }
         watchNumber &+= 1
         let number = watchNumber
         store.watchForEdits(contentType: type ?? contentType) { [weak self] in
@@ -306,8 +308,9 @@ final class DocumentSession {
         let saved = documentNumber
         saveGeneration &+= 1
         let thisSave = saveGeneration
+        let saveTask = store.startSave(to: url, as: type, existing: existing)
         Task {
-            switch await store.save(to: url, as: type, existing: existing) {
+            switch await saveTask.value {
             case .success:
                 lastFolder = url.deletingLastPathComponent()
                 guard documentNumber == saved, saveGeneration == thisSave else {

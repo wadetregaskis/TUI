@@ -477,12 +477,20 @@ struct FilePanel: View {
         return browser.entries(for: singleSelection.map { [$0] } ?? [])
     }
 
+    /// Whether the folder currently shown can be chosen when nothing inside it
+    /// is selected, honouring `fileDialogURLEnabled(_:)`.
+    private var canChooseCurrentFolder: Bool {
+        guard request.rule.choosesFolders else { return false }
+        guard let predicate = request.rule.urlEnabled else { return true }
+        return (try? predicate.evaluate(browser.directory)) ?? false
+    }
+
     /// What the confirmation button chooses now, of `selected`: its
     /// choosable items, or else the folder shown when a folder may be chosen.
     private func confirmable(_ selected: [FileEntry]) -> [URL] {
         let chosen = selected.filter(\.isChoosable).map(chosenURL)
         if !chosen.isEmpty { return chosen }
-        return request.rule.choosesFolders && selected.isEmpty ? [browser.directory] : []
+        return canChooseCurrentFolder && selected.isEmpty ? [browser.directory] : []
     }
 
     /// Whether the confirmation button does anything: it chooses, or it opens
@@ -496,19 +504,24 @@ struct FilePanel: View {
     private var canConfirm: Bool {
         if request.saveContentTypes != nil { return saveDestination != nil }
         let selected = selectedEntries
-        let choosesAny = selected.contains(where: \.isChoosable) || (request.rule.choosesFolders && selected.isEmpty)
+        let choosesAny = selected.contains(where: \.isChoosable) || (canChooseCurrentFolder && selected.isEmpty)
         return choosesAny || openableSelection(selected) != nil
     }
 
     /// Where a save panel saves now: the folder shown and the name resolved
     /// (``SaveName/resolve(_:contentTypes:)``); `nil` for a name no file can
-    /// have, or one that is a folder's in the folder shown.
+    /// have, or one that is a folder's in the folder shown (unless a save type
+    /// itself conforms to `.directory`, as a package does).
     private var saveDestination: URL? {
         guard let types = request.saveContentTypes, let resolved = SaveName.resolve(name, contentTypes: types)
         else { return nil }
         let destination = browser.directory.appendingPathComponent(resolved)
+        let allowsDirectory = types.contains { $0.conforms(to: .directory) }
         var isDirectory: ObjCBool = false
-        if unsafe FileManager.default.fileExists(atPath: destination.path, isDirectory: &isDirectory), isDirectory.boolValue {
+        if !allowsDirectory,
+            unsafe FileManager.default.fileExists(atPath: destination.path, isDirectory: &isDirectory),
+            isDirectory.boolValue
+        {
             return nil
         }
         return destination

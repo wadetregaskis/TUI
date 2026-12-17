@@ -53,6 +53,7 @@ extension GraphicsContext {
     /// Draws `text` wrapped to `rect`'s width, from its top-left — mirrors
     /// SwiftUI's `draw(_:in:)`. Whatever does not fit `rect`'s height is cut.
     public func draw(_ text: ResolvedText, in rect: CGRect) {
+        let rect = rect.standardized
         let shading = text.shading.map(resolve)
         let (views, words) = (surface.views, text.text)
         let (width, height) = (Self.cellCount(rect.width), Self.cellCount(rect.height / surface.unitsPerRow))
@@ -174,6 +175,7 @@ extension GraphicsContext {
     /// top-left, and takes this context's opacity and colour filters in its
     /// cells.
     public func draw(_ symbol: ResolvedSymbol, in rect: CGRect) {
+        let rect = rect.standardized
         draw(
             symbol, cellWidth: Self.cellCount(rect.width) ?? symbol.cells.width,
             cellHeight: Self.cellCount(rect.height / surface.unitsPerRow) ?? symbol.cells.height, atCellOf: rect.origin)

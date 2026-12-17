@@ -158,11 +158,12 @@ extension GraphicsContext {
         }
         let mapped = filters.isEmpty ? source : source.mapped { filtered($0) }
         draw(raster, mapped, opacity, blendMode, clipMask)
-        // A layer covers what is older when it lands, not as it is drawn: what
-        // it holds so far is not yet over anything.
-        guard layer == nil else { return }
+        // A layer covers what is older when it lands, not as it is drawn;
+        // inside a layer, a paint covers only glyphs drawn earlier in the same
+        // layer (`serial > layerStart`), and a `clipToLayer` mask covers none.
+        guard !suppressesGlyphs else { return }
         let opacity = opacity
-        surface.coverGlyphs(olderThan: Int.max, in: cells) { column, row in
+        surface.coverGlyphs(olderThan: Int.max, newerThan: layer == nil ? 0 : layerStart, in: cells) { column, row in
             // How much of the cell the paint hides: its share of the cell, as
             // strong as it is drawn. A see-through paint hides less than it
             // covers, and one at opacity 0 nothing.
@@ -205,17 +206,18 @@ extension GraphicsContext {
     /// Takes glyphs under `drawing`'s pixels off the surface: those older than
     /// this context's layer, or any at all with no layer.
     func coverGlyphs(by drawing: CanvasRaster) {
-        guard layer == nil else { return }
-        coverGlyphs(by: drawing, olderThan: Int.max)
+        guard !suppressesGlyphs else { return }
+        coverGlyphs(by: drawing, olderThan: Int.max, newerThan: layer == nil ? 0 : layerStart)
     }
 
-    /// Takes off the glyphs older than `serial` that `drawing`, landing at this
-    /// context's opacity through its clip, hides: by the rule a path's paint
-    /// covers by, its mean alpha over the cell, as strong as it lands.
-    private func coverGlyphs(by drawing: CanvasRaster, olderThan serial: Int) {
+    /// Takes off the glyphs older than `serial` (and newer than `newerThan`)
+    /// that `drawing`, landing at this context's opacity through its clip,
+    /// hides: by the rule a path's paint covers by, its mean alpha over the
+    /// cell, as strong as it lands.
+    private func coverGlyphs(by drawing: CanvasRaster, olderThan serial: Int, newerThan: Int = 0) {
         let grid = surface.grid
         let opacity = opacity
-        surface.coverGlyphs(olderThan: serial) { column, row in
+        surface.coverGlyphs(olderThan: serial, newerThan: newerThan) { column, row in
             guard column >= 0, row >= 0, (column + 1) * grid.across <= drawing.width, (row + 1) * grid.down <= drawing.height
             else { return 0 }
             var total = 0
@@ -272,7 +274,10 @@ extension GraphicsContext {
             ?? (minX: 0, minY: 0, maxX: surface.frame.columns * grid.across, maxY: surface.frame.rows * grid.down)
         let rect = CGRect(
             x: CGFloat(box.minX), y: CGFloat(box.minY), width: CGFloat(box.maxX - box.minX), height: CGFloat(box.maxY - box.minY))
-        return rect.applying(transform.concatenating(surface.deviceMatrix).inverted())
+        let combined = transform.concatenating(surface.deviceMatrix)
+        let det = combined.a * combined.d - combined.b * combined.c
+        guard det.isFinite, abs(det) > 1e-12 else { return .null }
+        return rect.applying(combined.inverted())
     }
 
     /// Clips what this context draws next to `path` — mirrors SwiftUI's
@@ -315,7 +320,7 @@ extension GraphicsContext {
     public mutating func clipToLayer(
         opacity: Double = 1, options: ClipOptions = ClipOptions(), content: (inout Self) throws -> Void
     ) rethrows {
-        let drawn = try layerDrawing(content: content)
+        let drawn = try layerDrawing(suppressingGlyphs: true, content: content)
         let inverse = options.contains(.inverse)
         clipMask = CanvasMask(width: drawn.width, height: drawn.height, previous: clipMask) { x, y in
             let share = Double(drawn[x, y].alpha) / 255 * opacity
@@ -335,7 +340,7 @@ extension GraphicsContext {
     /// - Parameter content: Draws the layer.
     public func drawLayer(content: (inout Self) throws -> Void) rethrows {
         let start = surface.nextSerial()
-        let drawn = try layerDrawing(content: content)
+        let drawn = try layerDrawing(layerStart: start, content: content)
         let raster = target
         if layer == nil { surface.notePaint() }
         let landed = filters.contains(where: \.needsPixels) ? applyingFilters(to: drawn) : drawn
@@ -348,14 +353,19 @@ extension GraphicsContext {
     }
 
     /// What `content` draws, in a raster of its own.
-    private func layerDrawing(content: (inout Self) throws -> Void) rethrows -> CanvasRaster {
+    private func layerDrawing(
+        suppressingGlyphs: Bool = false, layerStart: Int = 0, content: (inout Self) throws -> Void
+    ) rethrows -> CanvasRaster {
         let raster = target
         var inner = self
         inner.layer = CanvasRaster(width: raster.width, height: raster.height, isLinear: raster.isLinear)
+        inner.layerStart = layerStart
         inner.opacity = 1
         inner.filters = []
         inner.blendMode = .normal
+        if let clipMask { inner.enclosingClipMasks.append(clipMask) }
         inner.clipMask = nil
+        inner.suppressesGlyphs = suppressingGlyphs || self.suppressesGlyphs
         inner.enclosing = (opacity * enclosing.opacity, filters + enclosing.filters)
         try content(&inner)
         return inner.layer ?? raster

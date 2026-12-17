@@ -204,7 +204,10 @@ extension GraphicsContext {
         _ gradient: Gradient, options: GradientOptions, phase: @escaping (CGPoint) -> Double
     ) -> CanvasSource {
         let table = rampTable(gradient, linear: options.contains(.linearColor))
-        let inverse = transform.concatenating(surface.deviceMatrix).inverted()
+        let combined = transform.concatenating(surface.deviceMatrix)
+        let det = combined.a * combined.d - combined.b * combined.c
+        guard det.isFinite, abs(det) > 1e-12 else { return .flat(table[0]) }
+        let inverse = combined.inverted()
         let (mirrors, repeats) = (options.contains(.mirror), options.contains(.repeat))
         let lastStep = Double(table.count - 1)
         return .sampled { (x: Int, y: Int) -> CanvasRGBA in

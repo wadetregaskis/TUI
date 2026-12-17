@@ -47,6 +47,11 @@ protocol DocumentStore: AnyObject {
     /// current one, if it has one.
     func save(to url: URL, as type: UTType, existing: URL?) async -> Result<URL, any Error>
 
+    /// Captures the document state synchronously on the main actor and starts
+    /// writing it to `url`, so edits or document replacements arriving before
+    /// the write task starts cannot alter or hijack what is written.
+    func startSave(to url: URL, as type: UTType, existing: URL?) -> Task<Result<URL, any Error>, Never>
+
     /// Calls `edited` when the document changes other than through a binding.
     ///
     /// Each call replaces the last, so a change is told of at most once per
@@ -56,6 +61,12 @@ protocol DocumentStore: AnyObject {
     /// The configuration the app's editor or viewer is given, or `nil` with no
     /// document, to draw in `session`.
     func configuration(in session: DocumentSession) -> Any?
+}
+
+extension DocumentStore {
+    func startSave(to url: URL, as type: UTType, existing: URL?) -> Task<Result<URL, any Error>, Never> {
+        Task { await save(to: url, as: type, existing: existing) }
+    }
 }
 
 // MARK: - A value
@@ -95,8 +106,12 @@ final class FileDocumentStore<Document: FileDocument>: DocumentStore {
     }
 
     func save(to url: URL, as type: UTType, existing: URL?) async -> Result<URL, any Error> {
-        guard let document else { return .failure(CocoaError(.fileNoSuchFile)) }
-        return await FileDocumentWrite.write(document, as: type, to: url, existing: existing)
+        await startSave(to: url, as: type, existing: existing).value
+    }
+
+    func startSave(to url: URL, as type: UTType, existing: URL?) -> Task<Result<URL, any Error>, Never> {
+        guard let document else { return Task { .failure(CocoaError(.fileNoSuchFile)) } }
+        return Task { await FileDocumentWrite.write(document, as: type, to: url, existing: existing) }
     }
 
     func watchForEdits(contentType: UTType, _ edited: @escaping @MainActor @Sendable () -> Void) {}
@@ -171,8 +186,17 @@ final class ReferenceDocumentStore<Document: ReferenceFileDocument>: DocumentSto
     }
 
     func save(to url: URL, as type: UTType, existing: URL?) async -> Result<URL, any Error> {
-        guard let document else { return .failure(CocoaError(.fileNoSuchFile)) }
-        return await FileDocumentWrite.write(document, as: type, to: url, existing: existing)
+        await startSave(to: url, as: type, existing: existing).value
+    }
+
+    func startSave(to url: URL, as type: UTType, existing: URL?) -> Task<Result<URL, any Error>, Never> {
+        guard let document else { return Task { .failure(CocoaError(.fileNoSuchFile)) } }
+        do {
+            let snapshot = try document.snapshot(contentType: type)
+            return Task { await FileDocumentWrite.write(snapshot: snapshot, of: document, as: type, to: url, existing: existing) }
+        } catch {
+            return Task { .failure(error) }
+        }
     }
 
     /// Watches both ways a document can say it changed. Observation is asked

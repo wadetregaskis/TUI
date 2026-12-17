@@ -53,6 +53,13 @@ public struct GraphicsContext {
     /// The clip in force, or `nil` for the whole surface.
     var clipMask: CanvasMask?
 
+    /// Clips of enclosing layers that glyphs drawn inside this layer must still
+    /// honour (since glyphs land straight on the surface rather than in `layer`).
+    var enclosingClipMasks: [CanvasMask] = []
+
+    /// Suppresses glyph placement while drawing into a `clipToLayer` mask.
+    var suppressesGlyphs = false
+
     /// The opacity and filters of the contexts this one's layer is inside,
     /// which a glyph, drawn straight into its cell, takes at once.
     var enclosing = (opacity: 1.0, filters: [Filter]())
@@ -171,7 +178,7 @@ public struct GraphicsContext {
     func writeGlyph(
         _ character: String, width: Int, style: SGRState, column: Int, row: Int, claims: [OpacityRegion] = []
     ) {
-        guard clipKeeps(column: column, row: row) else { return }
+        guard !suppressesGlyphs, clipKeeps(column: column, row: row) else { return }
         surface.write(
             Surface.Cell(
                 character: character, width: width, style: textAttributes.applied(to: filtered(style, for: character)),
@@ -182,11 +189,20 @@ public struct GraphicsContext {
     /// Whether the clip keeps at least half of a cell, which is all of it or
     /// none: a glyph cannot be cut.
     private func clipKeeps(column: Int, row: Int) -> Bool {
-        guard let clipMask else { return true }
         let grid = surface.grid
-        guard column >= 0, row >= 0, (column + 1) * grid.across <= clipMask.width, (row + 1) * grid.down <= clipMask.height
-        else { return false }
-        return clipMask.meanShare(column: column, row: row, across: grid.across, down: grid.down) >= 0.5
+        if let clipMask {
+            guard column >= 0, row >= 0,
+                (column + 1) * grid.across <= clipMask.width, (row + 1) * grid.down <= clipMask.height,
+                clipMask.meanShare(column: column, row: row, across: grid.across, down: grid.down) >= 0.5
+            else { return false }
+        }
+        for mask in enclosingClipMasks {
+            guard column >= 0, row >= 0,
+                (column + 1) * grid.across <= mask.width, (row + 1) * grid.down <= mask.height,
+                mask.meanShare(column: column, row: row, across: grid.across, down: grid.down) >= 0.5
+            else { return false }
+        }
+        return true
     }
 
     /// `style` with its colours through the filters.

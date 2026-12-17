@@ -53,6 +53,7 @@ extension GraphicsContext {
     ///   - rect: Where to draw it, in the context's coordinates.
     ///   - style: The fill rule and antialiasing of the rectangle's edge.
     public func draw(_ image: ResolvedImage, in rect: CGRect, style: FillStyle = FillStyle()) {
+        let rect = rect.standardized
         guard let pixels = image.pixels else {
             let (views, width, height) = (surface.views, cellLength(rect.width), cellLength(rect.height / surface.unitsPerRow))
             let picture = image.image
@@ -61,6 +62,8 @@ extension GraphicsContext {
             return
         }
         let device = transform.concatenating(surface.deviceMatrix)
+        let det = device.a * device.d - device.b * device.c
+        guard det.isFinite, abs(det) > 1e-12 else { return }
         let polygons = Path(rect).applying(device).contours(tolerance: Self.flattening).map(\.points)
         let inverse = device.inverted()
         let picture = pictureSource(

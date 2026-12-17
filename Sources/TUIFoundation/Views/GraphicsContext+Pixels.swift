@@ -112,6 +112,8 @@ extension GraphicsContext {
     public func drawPixels(_ pixels: [Color], width: Int, height: Int, in rect: CGRect) {
         guard width > 0, height > 0, pixels.count == width * height, rect.width > 0, rect.height > 0 else { return }
         let device = transform.concatenating(surface.deviceMatrix)
+        let det = device.a * device.d - device.b * device.c
+        guard det.isFinite, abs(det) > 1e-12 else { return }
         let inverse = device.inverted()
         let colours = pixels.map { surface.pixel(of: $0) }
         let polygons = Path(rect).applying(device).contours(tolerance: Self.flattening).map(\.points)

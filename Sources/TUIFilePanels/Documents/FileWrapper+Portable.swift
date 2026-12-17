@@ -316,7 +316,11 @@
                 return .directory(children)
             case .typeSymbolicLink:
                 let destination = try FileManager.default.destinationOfSymbolicLink(atPath: url.path)
-                return .symbolicLink(URL(fileURLWithPath: destination))
+                let resolved =
+                    destination.hasPrefix("/")
+                    ? URL(fileURLWithPath: destination)
+                    : URL(fileURLWithPath: destination, relativeTo: url.deletingLastPathComponent()).standardizedFileURL
+                return .symbolicLink(resolved)
             case .typeRegular:
                 let contents = options.contains(.immediate) ? try Data(contentsOf: url) : nil
                 return .regular(contents, source: url)

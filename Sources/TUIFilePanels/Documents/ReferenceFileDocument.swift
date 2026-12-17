@@ -150,7 +150,7 @@ extension FileDocumentWrite {
     /// `snapshot` serialized by `document` as `type` and written to `url`, off
     /// the main actor.
     @concurrent
-    private static func write<D: ReferenceFileDocument>(
+    package static func write<D: ReferenceFileDocument>(
         snapshot: sending D.Snapshot, of document: D, as type: UTType, to url: URL, existing: URL?
     ) async -> Result<URL, any Error> {
         do {
