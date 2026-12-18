@@ -247,7 +247,11 @@ extension MouseEventDispatcher {
                 case .background:
                     // The selection keeps to the pane the press is in.
                     let pane = Self.rect(of: region)
-                    hold(event, for: (handler, region.localOriginX, region.localOriginY, owner(of: region.handlerID)),
+                    hold(
+                        event,
+                        for: HeldPress.Claimer(
+                            handler: handler, originX: region.localOriginX, originY: region.localOriginY,
+                            owner: owner(of: region.handlerID)),
                         pane: within(pane), widenings: widenings(within: pane),
                         inBoxInterior: inBoxInterior)
                     return true
@@ -307,7 +311,10 @@ extension MouseEventDispatcher {
         }
         guard let pane, let handler = handler(for: pane.handlerID) else { return false }
         hold(
-            event, for: (handler, pane.localOriginX, pane.localOriginY, owner(of: pane.handlerID)),
+            event,
+            for: HeldPress.Claimer(
+                handler: handler, originX: pane.localOriginX, originY: pane.localOriginY,
+                owner: owner(of: pane.handlerID)),
             pane: Self.rect(of: pane), selects: false)
         return true
     }
@@ -380,7 +387,18 @@ final class HeldPress {
     /// The region the click belongs to: its handler, captured at the press
     /// (the table is rebuilt every frame, and a gesture spans frames), and its
     /// origin.
-    typealias Claimer = (handler: (MouseEvent) -> Bool, originX: Int, originY: Int, owner: ViewIdentity?)
+    ///
+    /// A named struct rather than an optional tuple: on Windows Swift 6.4.4,
+    /// `Claimer?` as a closure-bearing tuple crashes `LoadableByAddress`
+    /// (`Assertion failed: srcType == tgtType`, `LoadableByAddress.cpp:2456`,
+    /// the same compiler bug as `PendingHoverExit` in
+    /// `MouseEventDispatcher+Hover.swift`).
+    struct Claimer {
+        let handler: (MouseEvent) -> Bool
+        let originX: Int
+        let originY: Int
+        let owner: ViewIdentity?
+    }
 
     /// The press, as the dispatcher stamped it.
     let press: MouseEvent
