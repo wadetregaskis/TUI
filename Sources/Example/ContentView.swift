@@ -61,9 +61,8 @@ enum DemoPage: Int, CaseIterable {
     /// navigation from the test. The variable is for where there is no command
     /// line to add a flag to: the browser demo sets it from its start-page
     /// picker.
-    static var launchPage: Self {
-        launchPage(arguments: CommandLine.arguments, environment: ProcessInfo.processInfo.environment)
-    }
+    static let launchPage: Self = launchPage(
+        arguments: CommandLine.arguments, environment: ProcessInfo.processInfo.environment)
 
     // Flags beat variables: `Environment variables for developing TUI.md`.
     /// The page `--page NAME` among `arguments` names, or else the one

@@ -20,12 +20,13 @@ struct AlignmentCheckView: View {
     let client: TerminalClient
 
     var body: some View {
+        let field = Clusters.field
         VStack(alignment: .leading, spacing: 1) {
             explanation
             VStack(alignment: .leading, spacing: 0) {
                 ruler
                 ForEach(Clusters.all) { cluster in
-                    Text(card(for: cluster))
+                    Text(cluster.card(field: field))
                 }
             }
             reporting
@@ -50,14 +51,12 @@ struct AlignmentCheckView: View {
             .foregroundStyle(.palette.foregroundTertiary)
     }
 
-    private func card(for cluster: Cluster) -> String { cluster.card }
-
     private var reporting: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Reporting a misalignment").bold()
             Text("Include the terminal and version, and the row's codepoints:")
                 .foregroundStyle(.palette.foregroundSecondary)
-            ForEach(Clusters.all.filter(\.isContentious)) { cluster in
+            ForEach(Clusters.contentious) { cluster in
                 HStack(spacing: 1) {
                     Text("   \(cluster.text)")
                     Text(cluster.codepoints).foregroundStyle(.palette.foregroundSecondary)

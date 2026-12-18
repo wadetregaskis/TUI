@@ -50,8 +50,7 @@ struct ExampleApp: App {
         return Binding(
             get: {
                 if let palette = edited.wrappedValue, palette.id == paletteID.wrappedValue { return palette }
-                let preset = PaletteRegistry.all.first { $0.id == paletteID.wrappedValue } ?? SystemPalette(.green)
-                return CustomizablePalette(from: preset)
+                return CustomizablePalette.preset(id: paletteID.wrappedValue)
             },
             set: {
                 edited.wrappedValue = $0

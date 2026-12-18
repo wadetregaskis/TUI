@@ -32,8 +32,13 @@ struct EmojiPage: View {
     /// The column sorts, one per table. Each starts in the order its corpus
     /// is built in — emoji by codepoint, symbols by name — so the first frame
     /// is the list as it always was and a header click is what changes it.
-    @State private var emojiSort = [KeyPathComparator(\EmojiEntry.codepoint)]
-    @State private var symbolSort = [KeyPathComparator(\SymbolEntry.name)]
+    private static let defaultEmojiSort = [KeyPathComparator(\EmojiEntry.codepoint)]
+    private static let defaultSymbolSort = [KeyPathComparator(\SymbolEntry.name)]
+
+    @State private var emojiSort = defaultEmojiSort
+    @State private var symbolSort = defaultSymbolSort
+    @State private var displayedEmoji: [EmojiEntry] = allEmoji
+    @State private var displayedSymbols: [SymbolEntry] = sortedDefaultSymbols
 
     /// Below this terminal width the two tables stack instead of sitting side
     /// by side. `terminalWidth` is stable across measure and render (published
@@ -67,6 +72,8 @@ struct EmojiPage: View {
             glyph: entry.glyph,
             codepoint: entry.glyph.unicodeScalars.first?.value ?? 0)
     }
+
+    private static let sortedDefaultSymbols: [SymbolEntry] = allSymbols.sorted(using: defaultSymbolSort)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
@@ -139,6 +146,12 @@ struct EmojiPage: View {
         // page ScrollView the reader would be offered the whole viewport again.
         .navigationTitle("menu.item.emoji")
         .navigationSubtitle("page.emoji.subtitle")
+        .onChange(of: filter) {
+            recomputeEmoji()
+            recomputeSymbols()
+        }
+        .onChange(of: emojiSort) { recomputeEmoji() }
+        .onChange(of: symbolSort) { recomputeSymbols() }
     }
 
     // MARK: - Tables
@@ -181,13 +194,13 @@ struct EmojiPage: View {
     /// Both counts sit inside one phrase, as `%1$@`/`%2$@`, so a language can order
     /// them its own way (zh and ja put the total first).
     private var emojiCountLine: some View {
-        Text("page.emoji.emojiCount \(filteredEmoji.count) \(Self.allEmoji.count)")
+        Text("page.emoji.emojiCount \(displayedEmoji.count) \(Self.allEmoji.count)")
             .foregroundStyle(.palette.foregroundSecondary)
     }
 
     /// As ``emojiCountLine``, for the symbols.
     private var symbolCountLine: some View {
-        Text("page.emoji.sfSymbolsCount \(filteredSymbols.count) \(Self.allSymbols.count)")
+        Text("page.emoji.sfSymbolsCount \(displayedSymbols.count) \(Self.allSymbols.count)")
             .foregroundStyle(.palette.foregroundSecondary)
     }
 
@@ -205,7 +218,7 @@ struct EmojiPage: View {
     private func emojiTable(height: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             emojiCountLine
-            Table(sortedEmoji, selection: $selectedID, sortOrder: $emojiSort) {
+            Table(displayedEmoji, selection: $selectedID, sortOrder: $emojiSort) {
                 // Two cells: every entry here has emoji presentation, which is
                 // what makes it wide, and the page exists to show that.
                 TableColumn("page.emoji.column.glyph", value: \EmojiEntry.cluster)
@@ -242,7 +255,7 @@ struct EmojiPage: View {
             VStack(alignment: .leading, spacing: 0) {
                 symbolCountLine
                 Table(
-                    sortedSymbols, selection: $selectedSymbolID, sortOrder: $symbolSort
+                    displayedSymbols, selection: $selectedSymbolID, sortOrder: $symbolSort
                 ) {
                     // Plane-16 Private-Use, two cells wide with Terminal.app
                     // compensation — a cleanly aligned column is the proof.
@@ -274,13 +287,23 @@ struct EmojiPage: View {
 
     // MARK: - Filtering
 
-    /// The filtered corpus in the order the headers ask for. Sorted here
-    /// rather than in an `onChange` writing back to a `@State` array: the
-    /// corpora are `static let`, so there is nothing to mutate, and a
-    /// derived value cannot fall out of step with what derives it.
-    private var sortedEmoji: [EmojiEntry] { filteredEmoji.sorted(using: emojiSort) }
+    /// Updates the cached browse rows when the filter or column sort changes,
+    /// avoiding O(N log N) sorting on unrelated redraws (scroll/hover/selection).
+    private func recomputeEmoji() {
+        let base = filteredEmoji
+        displayedEmoji = emojiSort == Self.defaultEmojiSort ? base : base.sorted(using: emojiSort)
+    }
 
-    private var sortedSymbols: [SymbolEntry] { filteredSymbols.sorted(using: symbolSort) }
+    private func recomputeSymbols() {
+        let needle = filter.trimmingWhitespace().lowercased()
+        let isDefaultSort = symbolSort == Self.defaultSymbolSort
+        if needle.isEmpty && isDefaultSort {
+            displayedSymbols = Self.sortedDefaultSymbols
+            return
+        }
+        let base = filteredSymbols
+        displayedSymbols = isDefaultSort ? base : base.sorted(using: symbolSort)
+    }
 
     private var filteredEmoji: [EmojiEntry] {
         let needle = filter.trimmingWhitespace()

@@ -194,14 +194,8 @@ struct TablePage: View {
     /// body, which runs every frame the page draws: reading the directory
     /// there was 6% of a frame.
     @State private var browserEntries: [BrowserEntry] = []
-    @State private var liveSelection: Int?
     /// Whether the big notes table has a row cursor. See the toggle's note.
     @State private var notesSelectable = true
-    /// Drives the animated-cells table: bumped by a `.task` loop (250 ms).
-    @State private var liveTick: Int = 0
-    /// Whether the page's scroll view shows the animated-cells table: the
-    /// ticker runs only while it does.
-    @State private var liveTableShown = false
     /// The reorder demo's selection is a SET, so several rows can travel
     /// together — grab any one of them and they all move.
     @State private var playlistSelection: Set<String> = []
@@ -410,25 +404,10 @@ struct TablePage: View {
                 }
             }
 
-            // Animated cells: every string below derives from `liveTick`, which
-            // a `.task` loop advances four times a second — spinner frames,
-            // climbing percentages and a running clock, all in plain cells —
-            // while the table is on screen. Each tick draws the whole page
-            // again, about 11 ms, and the page opens with the table scrolled
-            // out of sight: ticking regardless cost the idle page 4% of a core
-            // (2026-11-08), to draw nothing new.
-            Text("page.table.liveCaption")
-                .foregroundStyle(.palette.foregroundSecondary)
-            Table(TransferEntry.liveTransfers(tick: liveTick), selection: $liveSelection) {
-                TableColumn("page.table.column.name", value: \TransferEntry.name)
-                    .width(.fit)
-                TableColumn("page.table.column.status", value: \TransferEntry.status)
-                TableColumn("page.table.column.elapsed", value: \TransferEntry.elapsed)
-                    .width(8)
-                    .alignment(.trailing)
-            }
-            .frame(height: 6)
-            .onScrollVisibilityChange { liveTableShown = $0 }
+            // Animated cells: isolated in its own subview so each 250 ms tick
+            // re-renders only that table instead of rebuilding the whole page
+            // (including the 300-row notes table).
+            LiveTransfersSection()
 
             // Drag-to-reorder, the Table half of the Lists page's `.onMove`
             // section: same state machine, same feedback modes, and here the
@@ -500,9 +479,6 @@ struct TablePage: View {
             Spacer()
         }
         .scrollableDemoPage()
-        .task(id: liveTableShown) {
-            if liveTableShown { await runLiveTicker() }
-        }
         .navigationTitle("menu.item.tables")
     }
 
@@ -521,9 +497,35 @@ struct TablePage: View {
         }
         .frame(maxWidth: .infinity)
     }
+}
 
-    /// The animated-cells ticker. Cancelled automatically when the page goes
-    /// away or the table leaves the screen; every tick re-derives the live
+private struct LiveTransfersSection: View {
+    @State private var liveTick: Int = 0
+    @State private var liveTableShown = false
+    @State private var liveSelection: Int?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text("page.table.liveCaption")
+                .foregroundStyle(.palette.foregroundSecondary)
+            Table(TransferEntry.liveTransfers(tick: liveTick), selection: $liveSelection) {
+                TableColumn("page.table.column.name", value: \TransferEntry.name)
+                    .width(.fit)
+                TableColumn("page.table.column.status", value: \TransferEntry.status)
+                TableColumn("page.table.column.elapsed", value: \TransferEntry.elapsed)
+                    .width(8)
+                    .alignment(.trailing)
+            }
+            .frame(height: 6)
+            .onScrollVisibilityChange { liveTableShown = $0 }
+        }
+        .task(id: liveTableShown) {
+            if liveTableShown { await runLiveTicker() }
+        }
+    }
+
+    /// The animated-cells ticker. Cancelled automatically when the section
+    /// goes away or leaves the screen; every tick re-derives only the live
     /// table's cell strings.
     private func runLiveTicker() async {
         while !Task.isCancelled {

@@ -205,12 +205,13 @@ struct CustomClientView: View {
     /// The same check as the Alignment screen, inline, because a switch is only
     /// meaningful next to what it does. Both bars in every row should line up.
     private var strip: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let field = Clusters.field
+        return VStack(alignment: .leading, spacing: 0) {
             Text("Does it line up?").bold()
             Text(Clusters.ruler)
                 .foregroundStyle(.palette.foregroundTertiary)
-            ForEach(Clusters.all.filter(\.isContentious)) { cluster in
-                Text(cluster.card)
+            ForEach(Clusters.contentious) { cluster in
+                Text(cluster.card(field: field))
             }
         }
     }

@@ -87,19 +87,13 @@ struct LayeringPage: View {
         // and a control you cannot see while you watch what it does is not a
         // control you can learn from.
         //
-        // One `TimelineView` around BOTH panes, with a schedule that stops
-        // rather than a branch that swaps the view out — swapping would change
-        // the subtree's identity every time the toggle moved and take the
-        // sliders' own state with it. Around both, because the travel slider
-        // lives in one pane and the bands it moves live in the other, and the
-        // thumb sweeps with them.
-        TimelineView(AnimationTimelineSchedule(paused: !zstackAnimates)) { timeline in
-            let travel = zstackAnimates ? Self.zstackSweep(at: timeline.date) : zstackTravel
-            NavigationSplitView {
-                controlsPane(travel: travel)
-            } detail: {
-                demoPane(travel: travel)
-            }
+        // One schedule shared across the ZStack slider and the ZStack section,
+        // scoped directly around those two subtrees so ticks never rebuild
+        // the surrounding split view or the five static sections below it.
+        NavigationSplitView {
+            controlsPane
+        } detail: {
+            demoPane
         }
         .navigationTitle("menu.item.layering")
         .navigationSubtitle("page.layering.subtitle")
@@ -110,9 +104,9 @@ struct LayeringPage: View {
     /// Scrollable in its own right: on a short terminal the pane is shorter
     /// than its own contents, and a control that cannot be reached is worse
     /// than one that has to be scrolled to.
-    @ViewBuilder private func controlsPane(travel: Double) -> some View {
+    @ViewBuilder private var controlsPane: some View {
         ScrollView {
-            controls(travel: travel)
+            controls
                 // Only on the side facing the demos. The page already has a
                 // column of gutter down each outer edge (`ContentView`), so a
                 // pane that pads both sides doubles it — which is what the
@@ -127,10 +121,13 @@ struct LayeringPage: View {
     }
 
     /// Every demo, scrolling on its own.
-    @ViewBuilder private func demoPane(travel: Double) -> some View {
+    @ViewBuilder private var demoPane: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 1) {
-                zstackSection(travel: travel)
+                TimelineView(AnimationTimelineSchedule(paused: !zstackAnimates)) { timeline in
+                    let travel = zstackAnimates ? Self.zstackSweep(at: timeline.date) : zstackTravel
+                    zstackSection(travel: travel)
+                }
                 overField
                 throughText
                 nesting
@@ -158,7 +155,7 @@ struct LayeringPage: View {
     /// One section, not two: every knob here drives every demo in the other
     /// pane, and splitting them by which demo they were introduced with would
     /// put the same heading on the page twice.
-    private func controls(travel: Double) -> some View {
+    private var controls: some View {
         DemoSection("page.layering.section.controls") {
             VStack(alignment: .leading, spacing: 0) {
                 Text("page.layering.controls.hint")
@@ -192,7 +189,10 @@ struct LayeringPage: View {
                 }
                 // Where the ZStack demos' top layer sits, and whether it sweeps
                 // there by itself.
-                zstackTravelControls(travel: travel)
+                TimelineView(AnimationTimelineSchedule(paused: !zstackAnimates)) { timeline in
+                    let travel = zstackAnimates ? Self.zstackSweep(at: timeline.date) : zstackTravel
+                    zstackTravelControls(travel: travel)
+                }
             }
         }
     }

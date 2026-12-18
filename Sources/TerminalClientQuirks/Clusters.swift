@@ -26,9 +26,15 @@ struct Cluster: Identifiable {
     /// class name. One `Text`, not an `HStack` of three: a stack would place
     /// each piece by its own measurement and hide exactly the disagreement
     /// the strip exists to expose. One rule, for both screens that draw one.
-    var card: String {
-        let padding = String.spaces(max(0, Clusters.field - character.terminalWidth))
+    /// Formats this cluster's alignment card against a precomputed `field` width.
+    func card(field: Int) -> String {
+        let padding = String.spaces(max(0, field - character.terminalWidth))
         return "│\(text)\(padding)│  \(name)"
+    }
+
+    @MainActor
+    var card: String {
+        card(field: Clusters.field)
     }
 
     var id: String { name }
@@ -80,26 +86,46 @@ struct Cluster: Identifiable {
 }
 
 enum Clusters {
+    @MainActor
+    private struct Snapshot {
+        let traits: TerminalWidthTraits
+        let field: Int
+        let ruler: String
+        let contentious: [Cluster]
+    }
+
+    @MainActor
+    private static var cachedSnapshot: Snapshot?
+
+    @MainActor
+    private static var snapshot: Snapshot {
+        let traits = TerminalWidthTraits.current
+        if let cachedSnapshot, cachedSnapshot.traits == traits {
+            return cachedSnapshot
+        }
+        let field = all.map { $0.character.terminalWidth }.max() ?? 2
+        let rule = String(repeating: "─", count: field)
+        let ruler = "│\(rule)│  (target)"
+        let contentious = all.filter(\.isContentious)
+        let entry = Snapshot(traits: traits, field: field, ruler: ruler, contentious: contentious)
+        cachedSnapshot = entry
+        return entry
+    }
 
     /// The column every closing bar should sit in: the WIDEST claim in the
-    /// corpus under the traits in force — recomputed per read, because the
-    /// "Render as" and "Custom" screens change the traits mid-run. A constant
-    /// 2 here stopped being the widest claim the day widening shipped: under
-    /// Apple Terminal's traits a family ZWJ sequence claims 8 and a skin-tone
-    /// cluster 5, and every one of those rows then closed its bar columns to
-    /// the right of the ruler while TUI's claim matched the host exactly.
-    static var field: Int {
-        all.map { $0.character.terminalWidth }.max() ?? 2
-    }
+    /// corpus under the traits in force — cached per `TerminalWidthTraits`,
+    /// because the "Render as" and "Custom" screens change the traits mid-run.
+    @MainActor
+    static var field: Int { snapshot.field }
 
     /// The ruler above a strip: bars at the field's two edges, which every
     /// row's bars should meet. One line, for both screens that draw a strip.
-    /// Built in typed steps: as one `+` chain inside `Text(…)` it was too slow
-    /// to type-check (the guard's solver threshold).
-    static var ruler: String {
-        let rule = String(repeating: "─", count: field)
-        return "│\(rule)│  (target)"
-    }
+    @MainActor
+    static var ruler: String { snapshot.ruler }
+
+    /// Corpus clusters where at least one known host disagrees with the current claim.
+    @MainActor
+    static var contentious: [Cluster] { snapshot.contentious }
 
     /// Every corpus cluster, in corpus order.
     static let all: [Cluster] = TerminalWidthCorpus.all.map { entry in

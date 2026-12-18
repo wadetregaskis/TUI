@@ -105,7 +105,7 @@ struct ScrollViewPage: View {
                                 Spinner(style: .line)
                                 Text("page.scrollView.liveRow").dim()
                             }
-                            ForEach(loremLines, id: \.self) { line in
+                            ForEach(Self.loremLines, id: \.self) { line in
                                 Text(line)
                             }
                         }
@@ -151,7 +151,7 @@ struct ScrollViewPage: View {
                                 "page.scrollView.sliderValue", sliderValue.formatted(.number.precision(.fractionLength(0))))
 
                             Text("page.scrollView.trailingLabel").bold()
-                            ForEach(Array(loremLines.prefix(20)), id: \.self) { Text($0) }
+                            ForEach(Array(Self.loremLines.prefix(20)), id: \.self) { Text($0) }
                         }
                     }
                     .frame(height: 10)
@@ -177,7 +177,7 @@ struct ScrollViewPage: View {
                     // setting had nothing to show.
                     ScrollView {
                         VStack(alignment: .leading) {
-                            ForEach(Array(loremLines.prefix(18).enumerated()), id: \.offset) { index, line in
+                            ForEach(Array(Self.loremLines.prefix(18).enumerated()), id: \.offset) { index, line in
                                 if (index + 3).isMultiple(of: 4) {
                                     Button(line) {}.buttonStyle(.borderless)
                                 } else {
@@ -282,7 +282,7 @@ struct ScrollViewPage: View {
 
                     ScrollView {
                         VStack(alignment: .leading) {
-                            ForEach(loremLines, id: \.self) { line in
+                            ForEach(Self.loremLines, id: \.self) { line in
                                 Text(line)
                             }
                         }
@@ -316,13 +316,11 @@ struct ScrollViewPage: View {
     /// A long enough body of text to overflow the demo viewports.
     /// Made of distinct lines so the user can see which row is
     /// where as they scroll.
-    private var loremLines: [String] {
-        (1...60).map { line in
-            "Line \(line) — \(loremFragments[line % loremFragments.count])"
-        }
+    private static let loremLines: [String] = (1...60).map { line in
+        "Line \(line) — \(loremFragments[line % loremFragments.count])"
     }
 
-    private let loremFragments: [String] = [
+    private static let loremFragments: [String] = [
         "lorem ipsum dolor sit amet",
         "consectetur adipiscing elit",
         "sed do eiusmod tempor incididunt",

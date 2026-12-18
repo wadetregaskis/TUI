@@ -55,12 +55,12 @@ enum DemoPicture: CaseIterable {
     /// names (by ``name``, any case: `TUI_EXAMPLE_PICTURE="Touko Madobe"`),
     /// for a clip or a screenshot of one in particular, else
     /// ``platformDefault``.
-    static var first: Self {
+    static let first: Self = {
         guard let wanted = ProcessInfo.processInfo.environment["TUI_EXAMPLE_PICTURE"]?.lowercased() else {
             return platformDefault
         }
         return allCases.first { $0.name.lowercased() == wanted } ?? platformDefault
-    }
+    }()
 
     /// The file's name in `Resources/`, and its extension.
     private var resource: (name: String, type: String) {

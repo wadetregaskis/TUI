@@ -107,8 +107,12 @@ enum FileBrowser {
             (try? FileManager.default.contentsOfDirectory(
                 at: url, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])) ?? []
 
+        let keySet = Set(keys)
+        let dateFormatter = DateFormatter()
+        dateFormatter.dateFormat = "yyyy-MM-dd"
+
         let mapped: [BrowserEntry] = contents.map { child in
-            let values = try? child.resourceValues(forKeys: Set(keys))
+            let values = try? child.resourceValues(forKeys: keySet)
             let isDir = values?.isDirectory ?? false
             return BrowserEntry(
                 id: child.path,
@@ -116,7 +120,7 @@ enum FileBrowser {
                 kind: isDir ? .directory : .file,
                 url: child,
                 size: isDir ? "" : formatSize(values?.fileSize),
-                modified: formatDate(values?.contentModificationDate))
+                modified: values?.contentModificationDate.map(dateFormatter.string(from:)) ?? "")
         }
 
         rows.append(
@@ -130,12 +134,5 @@ enum FileBrowser {
     private static func formatSize(_ bytes: Int?) -> String {
         guard let bytes else { return "" }
         return ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
-    }
-
-    private static func formatDate(_ date: Date?) -> String {
-        guard let date else { return "" }
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: date)
     }
 }

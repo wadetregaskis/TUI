@@ -25,7 +25,7 @@ struct DemoVersionInfo: View {
     var body: some View {
         VStack(alignment: .trailing) {
             Text(verbatim: "TUI v\(tuiVersion)")
-            Text(verbatim: systemInfo)
+            Text(verbatim: Self.cachedSystemInfo)
         }
         .foregroundStyle(.palette.foregroundTertiary)
     }
@@ -34,11 +34,9 @@ struct DemoVersionInfo: View {
 // MARK: - System Info
 
 extension DemoVersionInfo {
-    private var systemInfo: String {
-        "\(osName) \(osVersion) · \(architecture)"
-    }
+    private static let cachedSystemInfo = "\(osName) \(osVersion) · \(architecture)"
 
-    private var osName: String {
+    private static var osName: String {
         #if os(macOS)
             return "macOS"
         #elseif os(Linux)
@@ -52,7 +50,7 @@ extension DemoVersionInfo {
         #endif
     }
 
-    private var osVersion: String {
+    private static var osVersion: String {
         #if os(macOS)
             let version = ProcessInfo.processInfo.operatingSystemVersion
             return "\(version.majorVersion).\(version.minorVersion)"
@@ -67,7 +65,7 @@ extension DemoVersionInfo {
         #endif
     }
 
-    private var architecture: String {
+    private static var architecture: String {
         #if arch(wasm32)
             return "wasm32"
         #elseif arch(arm64)
@@ -85,7 +83,7 @@ extension DemoVersionInfo {
 #if os(Linux)
     extension DemoVersionInfo {
         /// Reads a value from /etc/os-release.
-        private func osReleaseValue(for key: String) -> String? {
+        private static func osReleaseValue(for key: String) -> String? {
             guard let contents = try? String(contentsOfFile: "/etc/os-release", encoding: .utf8) else {
                 return nil
             }
@@ -96,15 +94,15 @@ extension DemoVersionInfo {
             return nil
         }
 
-        private var linuxDistroName: String {
+        private static var linuxDistroName: String {
             osReleaseValue(for: "NAME") ?? "Linux"
         }
 
-        private var linuxDistroVersion: String {
+        private static var linuxDistroVersion: String {
             osReleaseValue(for: "VERSION_ID") ?? kernelVersion
         }
 
-        private var kernelVersion: String {
+        private static var kernelVersion: String {
             var uts = utsname()
             unsafe uname(&uts)
             // The field's own size rather than `SYS_NMLN`, which glibc and

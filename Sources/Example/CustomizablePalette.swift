@@ -53,9 +53,7 @@ struct CustomizablePalette: Palette, Hashable {
     ///
     /// An invalid or absent value fades nothing, so a typo cannot quietly half-run
     /// the check.
-    private static var debugFade: Double? {
-        debugAlpha("TUI_EXAMPLE_PALETTE_ALPHA")
-    }
+    private static let debugFade: Double? = debugAlpha("TUI_EXAMPLE_PALETTE_ALPHA")
 
     // The crash it found: §70.4 of `Documentation/Colour and styling/Opacity as composition.md`.
     /// The same seam for the four GROUNDS, which `debugFade` deliberately leaves alone:
@@ -67,9 +65,7 @@ struct CustomizablePalette: Palette, Hashable {
     /// pickers can set exactly this, which once crashed the app. Run the faded-palette
     /// sweep with it set (the sweep passes its environment through) to prove that
     /// across every page.
-    private static var debugGroundFade: Double? {
-        debugAlpha("TUI_EXAMPLE_GROUND_ALPHA")
-    }
+    private static let debugGroundFade: Double? = debugAlpha("TUI_EXAMPLE_GROUND_ALPHA")
 
     /// An alpha in 0…1 read from `variable`; anything else fades nothing, so a typo cannot
     /// quietly half-run the check.
@@ -77,6 +73,21 @@ struct CustomizablePalette: Palette, Hashable {
         ProcessInfo.processInfo.environment[variable]
             .flatMap(Double.init)
             .flatMap { (0...1).contains($0) ? $0 : nil }
+    }
+
+    private static let cachedPresetsByID: [String: Self] = {
+        var map: [String: Self] = [:]
+        for preset in PaletteRegistry.all {
+            map[preset.id] = Self(from: preset)
+        }
+        return map
+    }()
+
+    private static let defaultPreset = Self(from: SystemPalette(.green))
+
+    /// Cached unedited snapshot for `id`, falling back to the green preset.
+    static func preset(id: String) -> Self {
+        cachedPresetsByID[id] ?? defaultPreset
     }
 
     /// Snapshots every *resolved* colour of `source` into editable storage,

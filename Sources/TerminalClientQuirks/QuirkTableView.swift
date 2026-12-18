@@ -17,12 +17,13 @@ struct QuirkTableView: View {
     let client: TerminalClient
 
     var body: some View {
+        let columnWidth = max(7, Clusters.field)
         VStack(alignment: .leading, spacing: 1) {
             header
             VStack(alignment: .leading, spacing: 0) {
-                columnHeadings
+                columnHeadings(glyphWidth: columnWidth)
                 ForEach(Clusters.all) { cluster in
-                    row(for: cluster)
+                    row(for: cluster, glyphWidth: columnWidth)
                 }
             }
             legend
@@ -47,9 +48,7 @@ struct QuirkTableView: View {
         }
     }
 
-    private var glyphWidth: Int { max(7, Clusters.field) }
-
-    private var columnHeadings: some View {
+    private func columnHeadings(glyphWidth: Int) -> some View {
         HStack(spacing: 1) {
             Text("".padded(toWidth: 3)).foregroundStyle(.palette.foregroundTertiary)
             Text("Class".padded(toWidth: 24)).foregroundStyle(.palette.foregroundTertiary)
@@ -60,7 +59,7 @@ struct QuirkTableView: View {
         }
     }
 
-    private func row(for cluster: Cluster) -> some View {
+    private func row(for cluster: Cluster, glyphWidth: Int) -> some View {
         let width = cluster.character.terminalWidth
         let advance = TerminalClient.cursorAdvance(of: cluster.character, on: client.program)
         let diverges = width != advance
