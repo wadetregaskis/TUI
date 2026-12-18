@@ -46,7 +46,7 @@ nonisolated package struct StyleCascadeModifier<Content: View>: View {
             cache.clearAffected(by: context.identity)
         }
         let cascade = context.environment.styleCascade.appending(scope, attributes)
-        var modified = context.withEnvironment(context.environment.setting(\.styleCascade, to: cascade))
+        var modified = context.withDerivedEnvironment(context.environment.setting(\.styleCascade, to: cascade))
         modified.environmentApplicationDepth += 1
         return modified
     }

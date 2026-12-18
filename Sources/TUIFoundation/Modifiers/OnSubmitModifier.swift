@@ -27,7 +27,7 @@ nonisolated package struct OnSubmitModifier<Content: View>: View {
     @MainActor private func modifiedContext(_ context: RenderContext) -> RenderContext {
         var actions = context.environment.submitActions
         actions.append(SubmitActionEntry(triggers: triggers, action: action))
-        return context.withEnvironment(context.environment.setting(\.submitActions, to: actions))
+        return context.withDerivedEnvironment(context.environment.setting(\.submitActions, to: actions))
     }
 }
 
@@ -67,7 +67,7 @@ nonisolated struct SubmitScopeModifier<Content: View>: View {
         // A constant is safe to write with `setting(_:to:)` (which skips the
         // render cache's environment-change tracking): the value cannot differ
         // between frames, so there is nothing for a cached subtree to miss.
-        return context.withEnvironment(context.environment.setting(\.submitActions, to: []))
+        return context.withDerivedEnvironment(context.environment.setting(\.submitActions, to: []))
     }
 }
 

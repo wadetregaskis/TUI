@@ -389,7 +389,7 @@ nonisolated struct _FocusedModifier<Content: View, Value: Hashable>: View {
         // spent.
         let offer = self.offer(context)
         let env = context.environment.setting(\.assignedFocusID, to: offer)
-        let buffer = TUIView.renderToBuffer(content, context: context.withEnvironment(env))
+        let buffer = TUIView.renderToBuffer(content, context: context.withDerivedEnvironment(env))
         // Bound after the content, to the id the control below registered
         // under: the offer, or its own `.focusID(_:)`, which outranks it. Bound
         // to the offer alone, a named control's state mapped its value to an
@@ -481,7 +481,7 @@ extension FocusBindingRegistrar {
     /// The context the content is measured in: `context` with the focus
     /// identity this modifier assigns.
     fileprivate func modifiedContext(_ context: RenderContext) -> RenderContext {
-        context.withEnvironment(
+        context.withDerivedEnvironment(
             context.environment.setting(\.assignedFocusID, to: offer(context)))
     }
 }

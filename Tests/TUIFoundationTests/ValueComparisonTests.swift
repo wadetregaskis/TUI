@@ -8,10 +8,12 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 
 @testable import TUICore
 @testable import TUIFoundation
+@testable import TUITestSupport
 @testable import TUIView
 
 @MainActor
@@ -246,5 +248,56 @@ struct ValueComparisonTests {
         #expect(plans.comparison(for: Row.self)?.holdsOpaque == true)
         #expect(same(Row(title: "a") {}, Row(title: "a") {}) == true)
         #expect(same(Row(title: "a") {}, Row(title: "b") {}) == false)
+    }
+
+    @Test("`@AppStorage` and `@SceneStorage` compare by key, store identity, codec and default")
+    func storagePropertiesCompareAndHashCleanly() {
+        struct Holder: View {
+            @AppStorage("count") var count = 0
+            @SceneStorage("tab") var tab = "inbox"
+            var body: some View { EmptyView() }
+        }
+        struct NamedHolder {
+            let count: AppStorage<Int>
+            let tab: SceneStorage<String>
+        }
+
+        // Two freshly constructed views get new transient Lock boxes, yet compare equal
+        // and hash equal so ValueMemo and FrameBodyKeep can serve them.
+        let firstHolder = Holder()
+        let secondHolder = Holder()
+        #expect(same(firstHolder, secondHolder) == true)
+        #expect(viewValueHash(firstHolder, plans: plans) != nil)
+        #expect(viewValueHash(firstHolder, plans: plans) == viewValueHash(secondHolder, plans: plans))
+        #expect(BodyKeep().mayKeepAcrossFrames(Holder.self))
+
+        let storeA = MockStorageBackend()
+        let storeB = MockStorageBackend()
+        let sameA1 = NamedHolder(
+            count: AppStorage(wrappedValue: 0, "k", store: storeA),
+            tab: SceneStorage(wrappedValue: "a", "s", store: storeA))
+        let sameA2 = NamedHolder(
+            count: AppStorage(wrappedValue: 0, "k", store: storeA),
+            tab: SceneStorage(wrappedValue: "a", "s", store: storeA))
+        let diffStore = NamedHolder(
+            count: AppStorage(wrappedValue: 0, "k", store: storeB),
+            tab: SceneStorage(wrappedValue: "a", "s", store: storeA))
+        let diffKey = NamedHolder(
+            count: AppStorage(wrappedValue: 0, "other", store: storeA),
+            tab: SceneStorage(wrappedValue: "a", "s", store: storeA))
+        let diffDefault = NamedHolder(
+            count: AppStorage(wrappedValue: 0, "k", store: storeA),
+            tab: SceneStorage(wrappedValue: "b", "s", store: storeA))
+
+        #expect(same(sameA1, sameA2) == true)
+        #expect(same(sameA1, diffStore) == false)
+        #expect(same(sameA1, diffKey) == false)
+        #expect(same(sameA1, diffDefault) == false)
+
+        #if canImport(Darwin)
+            let defaultsA = AppStorage(wrappedValue: 0, "k", store: UserDefaults.standard)
+            let defaultsB = AppStorage(wrappedValue: 0, "k", store: UserDefaults.standard)
+            #expect(same(defaultsA, defaultsB) == true)
+        #endif
     }
 }

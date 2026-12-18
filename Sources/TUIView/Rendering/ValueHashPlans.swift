@@ -282,6 +282,12 @@ extension ValueHashPlans {
         comparisons[id] = .some(made)
         return made
     }
+
+    /// Compares two values of `T` using the registered ``ValueComparison`` plan,
+    /// returning `false` if `T` has no comparison plan.
+    package func valuesEqual<T>(_ lhs: T, _ rhs: T, strict: Bool) -> Bool {
+        comparison(for: T.self)?.equal(lhs, rhs, strict: strict, plans: self) ?? false
+    }
 }
 
 extension ValueHashPlans {

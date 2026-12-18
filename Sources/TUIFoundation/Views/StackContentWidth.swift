@@ -445,7 +445,7 @@ struct ContentWidthRecord {
         }
         let tracker = VolatileReadTracker()
         return (
-            measureContext.withEnvironment(
+            measureContext.withDerivedEnvironment(
                 measureContext.environment.setting(\.volatileReadTracker, to: tracker)),
             tracker
         )

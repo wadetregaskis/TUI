@@ -420,3 +420,82 @@ extension AppStorage: PlaceResolvedReader {
 extension AppStorage: Sendable where Value: Sendable {}
 
 extension AppStorage: FrameworkDynamicProperty {}
+
+extension AppStorage: _ValueHashing, _ValueComparing, _ElementTypesProviding {
+    package static var comparedPayloads: [Any.Type] { [Value.self] }
+    package static var elementTypes: [Any.Type] { [Value.self] }
+
+    private var keySpec: StorageKeySpec<Value> {
+        StorageKeySpec(key: key, namedStore: namedStore, codec: codec, defaultValue: defaultValue)
+    }
+
+    package static func _mixValueHash(
+        at pointer: UnsafeRawPointer, into hash: inout UInt64, plans: ValueHashPlans
+    ) -> Bool {
+        let storage = unsafe pointer.assumingMemoryBound(to: Self.self).pointee
+        return mixStorageHash(storage.keySpec, into: &hash, plans: plans)
+    }
+
+    package static func valuesEqual(
+        _ lhs: UnsafeRawPointer, _ rhs: UnsafeRawPointer, strict: Bool, plans: ValueHashPlans
+    ) -> Bool {
+        let left = unsafe lhs.assumingMemoryBound(to: Self.self).pointee
+        let right = unsafe rhs.assumingMemoryBound(to: Self.self).pointee
+        return storageValuesEqual(left.keySpec, right.keySpec, strict: strict, plans: plans)
+    }
+}
+
+struct StorageKeySpec<Value> {
+    let key: String
+    let namedStore: (any StorageBackend)?
+    let codec: any StorageCodec<Value>
+    let defaultValue: Value
+}
+
+func mixStorageHash<Value>(
+    _ spec: StorageKeySpec<Value>,
+    into hash: inout UInt64,
+    plans: ValueHashPlans
+) -> Bool {
+    guard plans.mixValue(spec.key, into: &hash) else { return false }
+    if let namedStore = spec.namedStore {
+        guard let storeID = storageIdentity(of: namedStore) else { return false }
+        let word = UInt64(UInt(bitPattern: storeID))
+        guard plans.mixValue(true, into: &hash), plans.mixValue(word, into: &hash) else { return false }
+    } else {
+        guard plans.mixValue(false, into: &hash) else { return false }
+    }
+    let codecID = UInt64(UInt(bitPattern: ObjectIdentifier(type(of: spec.codec))))
+    guard plans.mixValue(codecID, into: &hash) else { return false }
+    return plans.mixValue(spec.defaultValue, into: &hash)
+}
+
+func storageValuesEqual<Value>(
+    _ lhs: StorageKeySpec<Value>,
+    _ rhs: StorageKeySpec<Value>,
+    strict: Bool,
+    plans: ValueHashPlans
+) -> Bool {
+    guard lhs.key == rhs.key, type(of: lhs.codec) == type(of: rhs.codec) else { return false }
+    switch (lhs.namedStore, rhs.namedStore) {
+    case (nil, nil):
+        break
+    case (let lhs?, let rhs?):
+        guard let leftID = storageIdentity(of: lhs), let rightID = storageIdentity(of: rhs),
+              leftID == rightID
+        else { return false }
+    default:
+        return false
+    }
+    return plans.valuesEqual(lhs.defaultValue, rhs.defaultValue, strict: strict)
+}
+
+private func storageIdentity(of store: any StorageBackend) -> ObjectIdentifier? {
+    #if canImport(Darwin)
+        if let defaultsStore = store as? UserDefaultsStorage {
+            return defaultsStore.defaultsIdentity
+        }
+    #endif
+    guard type(of: store) is AnyObject.Type else { return nil }
+    return ObjectIdentifier(store as AnyObject)
+}

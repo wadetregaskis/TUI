@@ -223,7 +223,7 @@ extension RedactionScope: View {}
     /// publishes them (``SingleContentWrapper/wrappedContentContext(_:)``).
     func wrappedContentContext(_ context: RenderContext) -> RenderContext? {
         let reasons = context.environment.redactionReasons.union(added)
-        return context.withEnvironment(context.environment.setting(\.redactionReasons, to: reasons))
+        return context.withDerivedEnvironment(context.environment.setting(\.redactionReasons, to: reasons))
     }
 
     func rewrapping<V: View>(_ view: V) -> any View {

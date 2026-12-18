@@ -370,11 +370,39 @@ extension EnvironmentValues {
     /// view's divider positions — in the window's scene storage, as an
     /// `@SceneStorage` keeps its value, so that the next launch puts it back.
     ///
+    /// Sets whether TUI's own views keep what the reader set in them — a split
+    /// view's divider positions — in the window's scene storage, as an
+    /// `@SceneStorage` keeps its value, so that the next launch puts it back.
+    ///
     /// Set by an app's render loop where the app keeps its settings: a running
     /// app, in its store, and a `TestApp`, in memory. Never set for a bare
     /// render, so a test that draws a view alone reads and writes no store.
     package var keepsViewState: Bool {
         get { self[KeepsViewStateKey.self] }
         set { self[KeepsViewStateKey.self] = newValue }
+    }
+}
+
+extension SceneStorage: _ValueHashing, _ValueComparing, _ElementTypesProviding {
+    package static var comparedPayloads: [Any.Type] { [Value.self] }
+    package static var elementTypes: [Any.Type] { [Value.self] }
+
+    private var keySpec: StorageKeySpec<Value> {
+        StorageKeySpec(key: key, namedStore: namedStore, codec: codec, defaultValue: defaultValue)
+    }
+
+    package static func _mixValueHash(
+        at pointer: UnsafeRawPointer, into hash: inout UInt64, plans: ValueHashPlans
+    ) -> Bool {
+        let storage = unsafe pointer.assumingMemoryBound(to: Self.self).pointee
+        return mixStorageHash(storage.keySpec, into: &hash, plans: plans)
+    }
+
+    package static func valuesEqual(
+        _ lhs: UnsafeRawPointer, _ rhs: UnsafeRawPointer, strict: Bool, plans: ValueHashPlans
+    ) -> Bool {
+        let left = unsafe lhs.assumingMemoryBound(to: Self.self).pointee
+        let right = unsafe rhs.assumingMemoryBound(to: Self.self).pointee
+        return storageValuesEqual(left.keySpec, right.keySpec, strict: strict, plans: plans)
     }
 }

@@ -60,7 +60,7 @@ nonisolated package struct DisabledModifier<Content: View>: View {
         let wasEnabled = context.environment.isEnabled
         let enabled = wasEnabled && !disabled
         guard enabled != wasEnabled else { return context }
-        return context.withEnvironment(context.environment.setting(\.isEnabled, to: enabled))
+        return context.withDerivedEnvironment(context.environment.setting(\.isEnabled, to: enabled))
     }
 }
 

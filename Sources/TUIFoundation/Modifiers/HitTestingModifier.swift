@@ -168,7 +168,7 @@ nonisolated private struct _HiddenView<Content: View>: View, Renderable, Layouta
         let scheduler = context.environment.animationScheduler
         let ownScheduler = AnimationScheduler()
         if scheduler != nil { environment.animationScheduler = ownScheduler }
-        let drawn = TUIView.renderToBuffer(content, context: context.withEnvironment(environment))
+        let drawn = TUIView.renderToBuffer(content, context: context.withDerivedEnvironment(environment))
         if drawn.overlays.contains(where: \.isScreenLevel) {
             scheduler?.adopt(ownScheduler)
         } else if let tracker {

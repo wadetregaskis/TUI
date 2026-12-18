@@ -285,7 +285,10 @@ package final class BodyKeep {
 
     private static func readsTheWalk(_ type: Any.Type) -> Bool {
         if type is any _DecidedDuringTheWalk.Type { return true }
-        if type is any DynamicProperty.Type { return !(type is any _BoundFromTheWalk.Type || type is any _ComparedOpaquely.Type) }
+        if type is any DynamicProperty.Type {
+            return !(type is any _BoundFromTheWalk.Type || type is any _ComparedOpaquely.Type
+                || type is any _ValueComparing.Type)
+        }
         guard RuntimeFields.Kind(of: type) == .struct else { return false }
         return RuntimeFields.fields(of: type).contains { readsTheWalk($0.type) }
     }

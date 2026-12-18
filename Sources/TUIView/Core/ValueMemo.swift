@@ -174,7 +174,7 @@ func renderValueMemoized<Key: Equatable, Row>(
     let tracker = existingTracker ?? VolatileReadTracker()
     let renderContext =
         existingTracker == nil
-        ? context.withEnvironment(context.environment.setting(\.volatileReadTracker, to: tracker))
+        ? context.withDerivedEnvironment(context.environment.setting(\.volatileReadTracker, to: tracker))
         : context
     // `unreplayableCount`, not `cacheUnsafeCount`: this is the one gate that
     // replays. Every other gate on the tracker keeps counting replayable
@@ -558,7 +558,7 @@ func measureValueMemoized<Key: Equatable, Row>(
     let tracker = existingTracker ?? VolatileReadTracker()
     let measureContext =
         existingTracker == nil
-        ? context.withEnvironment(context.environment.setting(\.volatileReadTracker, to: tracker))
+        ? context.withDerivedEnvironment(context.environment.setting(\.volatileReadTracker, to: tracker))
         : context
     let unsafeBefore = tracker.cacheUnsafeCount
     let windowedBefore = tracker.windowedMeasures

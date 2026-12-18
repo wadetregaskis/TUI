@@ -326,7 +326,7 @@ nonisolated package struct ThemeModifier<Content: View>: View {
             environment.indicatorAnimationSpeeds = Self.applying(
                 theme.indicatorAnimationSpeeds, to: environment.indicatorAnimationSpeeds)
         }
-        var modified = context.withEnvironment(environment)
+        var modified = context.withDerivedEnvironment(environment)
         modified.environmentApplicationDepth += 1
         return modified
     }

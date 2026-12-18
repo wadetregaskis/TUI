@@ -150,7 +150,15 @@ package final class LayerCompositeKeep {
     /// longer drawn, or no longer drawn beside a live timeline.
     func beginPass() {
         pass &+= 1
-        if !table.isEmpty { table = table.filter { $0.value.pass >= pass - 1 } }
+        guard !table.isEmpty else { return }
+        let cutoff = pass - 1
+        var expired: [Int] = []
+        for (slot, kept) in table where kept.pass < cutoff {
+            expired.append(slot)
+        }
+        for slot in expired {
+            table.removeValue(forKey: slot)
+        }
     }
 
     /// Drops everything kept.

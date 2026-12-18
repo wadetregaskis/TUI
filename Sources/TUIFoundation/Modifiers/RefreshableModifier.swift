@@ -276,7 +276,7 @@ nonisolated package struct RefreshableModifier<Content: View>: View {
 @MainActor extension RefreshableModifier: Renderable {
     public func renderToBuffer(context: RenderContext) -> FrameBuffer {
         let action = resolvedAction(context)
-        let childContext = context.withEnvironment(
+        let childContext = context.withDerivedEnvironment(
             context.environment.setting(\.refresh, to: action))
 
         // A measure pass must not register anything: a render-to-measure
@@ -392,7 +392,7 @@ enum RefreshRegistrar {
     public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureChild(
             content, proposal: proposal,
-            context: context.withEnvironment(
+            context: context.withDerivedEnvironment(
                 context.environment.setting(\.refresh, to: resolvedAction(context))))
     }
 }

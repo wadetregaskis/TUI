@@ -404,13 +404,13 @@ package struct ValueHashPlan {
             unsafe items.append(.compared(offset: base, .opaque))
             return true
         }
-        if type is any DynamicProperty.Type { throw Bypass(reason: "\(path): a dynamic property, \(type)") }
         if let typed = type as? any _ValueComparing.Type {
             var held: [Item] = unsafe []
             for payload in typed.comparedPayloads { try unsafe describe(payload, at: 0, path: .unwrapped(path), into: &held) }
             unsafe items.append(.compared(offset: base, .typed(typed)))
             return true
         }
+        if type is any DynamicProperty.Type { throw Bypass(reason: "\(path): a dynamic property, \(type)") }
         if let equatable = type as? any Equatable.Type {
             if unsafe readsWhole(type) {
                 unsafe items.append(.bytes(offset: base, count: Self.layout(of: type).size, leaf: .other))

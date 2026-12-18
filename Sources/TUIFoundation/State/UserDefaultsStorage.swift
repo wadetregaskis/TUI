@@ -43,6 +43,8 @@ import TUICore
         /// watching the key, and they may read this store.
         private let defaults: UserDefaults
 
+        var defaultsIdentity: ObjectIdentifier { ObjectIdentifier(defaults) }
+
         private struct State {
             /// Every key this store has read or written: the bytes last seen
             /// for it, the value they decoded to, and its ``StoredKey``.

@@ -186,7 +186,7 @@ nonisolated package struct TintModifier<Content: View, S: ShapeStyle>: View {
         environment.tint = accent
         environment.tintPaint = paint
         environment.palette = TintedPalette(base: environment.palette, tint: accent)
-        var modified = context.withEnvironment(environment)
+        var modified = context.withDerivedEnvironment(environment)
         modified.environmentApplicationDepth += 1
         return modified
     }

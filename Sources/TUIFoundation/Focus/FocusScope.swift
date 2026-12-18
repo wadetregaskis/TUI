@@ -498,7 +498,7 @@ nonisolated struct _PrefersDefaultFocusModifier<Content: View>: View {
         // needs no journal entry.
         let offer = PreferredFocusOffer(namespace: namespace)
         let env = context.environment.setting(\.preferredFocusOffer, to: offer)
-        return TUIView.renderToBuffer(content, context: context.withEnvironment(env))
+        return TUIView.renderToBuffer(content, context: context.withDerivedEnvironment(env))
     }
 }
 

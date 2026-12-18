@@ -355,7 +355,7 @@ extension _SectionHeader: View {}
 /// header/footer text styles via the cascade (the ``ChromeRole`` defaults plus
 /// any `.chrome(...)` overrides) rather than being post-styled with fixed ANSI.
 package func sectionChromeContext(_ context: RenderContext, _ role: ChromeRole) -> RenderContext {
-    context.withEnvironment(context.environment.setting(\.chromeRole, to: role))
+    context.withDerivedEnvironment(context.environment.setting(\.chromeRole, to: role))
 }
 
 /// Whether a rendered header/footer buffer is entirely blank — so a `List`
@@ -638,7 +638,7 @@ package struct SectionHeaderActions {
     private func objectContext(_ context: RenderContext) -> RenderContext {
         var environment = context.environment
         environment[observable: T.self] = object
-        return context.withEnvironment(environment)
+        return context.withDerivedEnvironment(environment)
     }
 }
 

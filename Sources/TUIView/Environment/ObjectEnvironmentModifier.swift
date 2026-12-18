@@ -49,7 +49,7 @@ nonisolated package struct ObjectEnvironmentModifier<Content: View, T: Observabl
     public func renderToBuffer(context: RenderContext) -> FrameBuffer {
         var modifiedEnvironment = context.environment
         modifiedEnvironment[observable: T.self] = object
-        let modifiedContext = context.withEnvironment(modifiedEnvironment)
+        let modifiedContext = context.withDerivedEnvironment(modifiedEnvironment)
         return TUIView.renderToBuffer(content, context: modifiedContext)
     }
 }
@@ -73,7 +73,7 @@ nonisolated package struct ObjectEnvironmentModifier<Content: View, T: Observabl
     fileprivate func objectContext(_ context: RenderContext) -> RenderContext {
         var modifiedEnvironment = context.environment
         modifiedEnvironment[observable: T.self] = object
-        return context.withEnvironment(modifiedEnvironment)
+        return context.withDerivedEnvironment(modifiedEnvironment)
     }
 }
 

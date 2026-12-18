@@ -164,7 +164,7 @@ nonisolated struct _FocusHandoffModifier<Content: View, Value: Hashable>: View {
         // control takes it again next frame rather than the offer staying spent.
         let offer = FocusHandoffOffer(store: store, value: value)
         let env = context.environment.setting(\.focusHandoffOffer, to: offer)
-        return TUIView.renderToBuffer(content, context: context.withEnvironment(env))
+        return TUIView.renderToBuffer(content, context: context.withDerivedEnvironment(env))
     }
 }
 
