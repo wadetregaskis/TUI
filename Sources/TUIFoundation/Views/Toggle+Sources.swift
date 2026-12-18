@@ -114,3 +114,29 @@ extension Toggle where Label == TUIFoundation.Label<Text, _SymbolIcon> {
         self.init(sources: sources, isOn: isOn) { TUIFoundation.Label(title, systemImage: systemImage) }
     }
 }
+
+extension _ToggleCore {
+    /// Fast path for closed-menu shortcut walks: claims the toggle's keyboard
+    /// shortcut and walks governed content without rendering visual chrome.
+    @MainActor
+    func renderForRegistrationsOnly(context: RenderContext) -> FrameBuffer {
+        guard !context.isMeasuring else { return FrameBuffer() }
+        let context = _ControlLabel.disablingContent(context, controlDisabled: self.isDisabled)
+        let isDisabled = !context.environment.isEnabled
+        if !proxy.contains(.isProxy) {
+            let binding = context.undoable(isOn, propertyIndex: ToggleStateIndex.undo)
+            KeyboardShortcutRegistrar.claim(
+                action: { binding.wrappedValue.toggle() }, isDisabled: isDisabled, repeats: false,
+                title: KeyboardShortcutRegistrar.title(words: "", label: label, context: context),
+                context: context)
+        }
+        if let content {
+            let governedContext = context.withChildIdentity(
+                erasedType: AnyView.self, index: ToggleChildIndex.governedContent)
+            let governed = observingBodyClosure(of: Self.self, context: governedContext) { content() }
+                .disabled(isDisabled || !isOn.wrappedValue)
+            _ = TUIView.renderToBuffer(governed, context: governedContext)
+        }
+        return FrameBuffer()
+    }
+}

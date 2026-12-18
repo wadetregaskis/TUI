@@ -88,6 +88,9 @@ struct _MenuPopupCore: View, Renderable, Layoutable {
         if context.environment.isInPopUpMenu {
             return measureChild(submenuRow, proposal: proposal, context: context)
         }
+        if context.environment.rendersForRegistrationsOnly {
+            return ViewSize(width: 0, height: 0)
+        }
         return measureChild(
             trigger(
                 state(in: context), focusManager: context.environment.focusManager,
@@ -103,6 +106,15 @@ struct _MenuPopupCore: View, Renderable, Layoutable {
         // (`Tools/SwiftUIProbes/Menu items and alert buttons/pickers.out`).
         if context.environment.isInPopUpMenu {
             return TUIView.renderToBuffer(submenuRow, context: context)
+        }
+        if context.environment.rendersForRegistrationsOnly {
+            if !context.isMeasuring {
+                registerMenuItemShortcuts(
+                    content,
+                    context: context.withChildIdentity(
+                        erasedType: MenuStyleConfiguration.Content.self, index: ChildIndex.items))
+            }
+            return FrameBuffer()
         }
         let state = state(in: context)
         if !context.environment.isEnabled, state.isOpen { state.close() }

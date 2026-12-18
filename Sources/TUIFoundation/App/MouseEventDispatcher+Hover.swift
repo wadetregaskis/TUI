@@ -436,10 +436,45 @@ extension MouseEventDispatcher {
     /// Asked once a frame, and only
     /// while a help is held.
     package func reachesHoverObserver(_ id: HitTestRegion.HandlerID) -> Bool {
-        for region in regions where region.handlerID == id {
-            for y in region.offsetY..<(region.offsetY + region.height) {
-                for x in region.offsetX..<(region.offsetX + region.width)
-                where resolveHover(at: x, y: y).observers.contains(where: { $0.handlerID == id }) {
+        guard id != .selectionInterior,
+            hoverObserverIDs.contains(id) || applicationHandlerIDs.contains(id),
+            pointerStyleRegions[id] == nil,
+            !wheelHandlerIDs.contains(id)
+        else { return false }
+        let hasPointerStyles = !pointerStyleRegions.isEmpty
+        let hasWheelOnly = !wheelHandlerIDs.isEmpty
+        for (index, region) in regions.enumerated()
+        where region.handlerID == id && !region.namesNoHandler && region.width > 0 && region.height > 0 {
+            let maxX = region.offsetX + region.width
+            let maxY = region.offsetY + region.height
+            var occluders: [HitTestRegion] = []
+            var completelyOccluded = false
+            for front in regions[(index + 1)...] {
+                guard !front.namesNoHandler, front.width > 0, front.height > 0 else { continue }
+                let frontID = front.handlerID
+                guard frontID != .selectionInterior,
+                    !hoverObserverIDs.contains(frontID),
+                    !applicationHandlerIDs.contains(frontID),
+                    !(hasPointerStyles && pointerStyleRegions[frontID] != nil),
+                    !(hasWheelOnly && wheelHandlerIDs.contains(frontID))
+                else { continue }
+                let frontMaxX = front.offsetX + front.width
+                let frontMaxY = front.offsetY + front.height
+                guard front.offsetX < maxX, frontMaxX > region.offsetX,
+                    front.offsetY < maxY, frontMaxY > region.offsetY
+                else { continue }
+                if front.offsetX <= region.offsetX, frontMaxX >= maxX,
+                    front.offsetY <= region.offsetY, frontMaxY >= maxY
+                {
+                    completelyOccluded = true
+                    break
+                }
+                occluders.append(front)
+            }
+            if completelyOccluded { continue }
+            if occluders.isEmpty { return true }
+            for y in region.offsetY..<maxY {
+                for x in region.offsetX..<maxX where !occluders.contains(where: { $0.contains(x: x, y: y) }) {
                     return true
                 }
             }

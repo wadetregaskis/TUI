@@ -55,4 +55,50 @@ extension FocusManager {
     var focusableIDs: [String] {
         sections.flatMap { $0.focusables.map(\.focusID) }
     }
+
+    /// Invalidates the cached ``currentFocused`` lookup.
+    func invalidateFocusedCache() {
+        cachedFocused = nil
+        cachedFocusedValid = false
+    }
+
+    /// The currently focused element, if any.
+    public var currentFocused: Focusable? {
+        if cachedFocusedValid { return cachedFocused }
+        guard let focusedIdentifier = currentFocusedID else {
+            cachedFocused = nil
+            cachedFocusedValid = true
+            return nil
+        }
+        if let section = activeSection,
+            let element = section.focusables.first(where: { $0.focusID == focusedIdentifier })
+        {
+            cachedFocused = element
+            cachedFocusedValid = true
+            return element
+        }
+        for section in sections where section.id != activeSectionIdentifier {
+            if let element = section.focusables.first(where: { $0.focusID == focusedIdentifier }) {
+                cachedFocused = element
+                cachedFocusedValid = true
+                return element
+            }
+        }
+        cachedFocused = nil
+        cachedFocusedValid = true
+        return nil
+    }
+
+    /// Returns the section with the given ID, or nil if not found.
+    ///
+    /// - Parameter id: The section identifier.
+    /// - Returns: The focus section, or nil.
+    package func section(id: String) -> FocusSection? {
+        sectionsByID[id]
+    }
+
+    /// The first registered section whose id starts with `prefix`.
+    func section(withPrefix prefix: String) -> FocusSection? {
+        sections.first { $0.id.hasPrefix(prefix) }
+    }
 }

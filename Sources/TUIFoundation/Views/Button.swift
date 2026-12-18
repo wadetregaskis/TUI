@@ -514,6 +514,11 @@ private struct _ButtonCore: View, Renderable, Layoutable {
     /// body is structural — `_MenuItemButtonStyle`, whose `_MenuItemRowBar`
     /// answers `sizeThatFits` with `measureChild(row)` — never paints at all.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+        if context.environment.rendersForRegistrationsOnly,
+            context.environment.primitiveButtonStyleChain == nil
+        {
+            return ViewSize(width: 0, height: 0)
+        }
         if let entry = context.environment.primitiveButtonStyleChain {
             let (configuration, bodyContext) = primitiveStyling(entry, context: context)
             return entry.style.makeSize(
@@ -802,10 +807,40 @@ private struct _ButtonCore: View, Renderable, Layoutable {
         return (configuration, bodyContext)
     }
 
+    private func renderForRegistrationsOnly(context: RenderContext) -> FrameBuffer {
+        guard !context.isMeasuring else { return FrameBuffer() }
+        let isDisabled = self.isDisabled || !context.environment.isEnabled
+        let dismissMenu =
+            context.environment.menuActionDismissBehavior.dismissesMenu
+            ? context.environment.dismissMenu : nil
+        let action = self.action
+        let effectiveAction: () -> Void = {
+            AmbientApp.renderState?.noteControlActivated()
+            action()
+            dismissMenu?()
+        }
+        _ = KeyboardShortcutRegistrar.claim(
+            action: effectiveAction, isDisabled: isDisabled,
+            repeats: context.environment.buttonRepeatBehavior == .enabled,
+            title: KeyboardShortcutRegistrar.title(words: title(in: context), label: labelView, context: context),
+            context: context)
+        return FrameBuffer()
+    }
+
+    private func stopRepeatTimerIfNeeded(isDisabled: Bool, context: RenderContext) {
+        guard isDisabled || context.environment.buttonRepeatBehavior != .enabled,
+            !context.isMeasuring, !isMenuTrigger
+        else { return }
+        context.stateStorage?.stopAutoRepeatTimers(context: context, StateIndex.repeatTimer)
+    }
+
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         if let entry = context.environment.primitiveButtonStyleChain {
             let (configuration, bodyContext) = primitiveStyling(entry, context: context)
             return entry.style.makeBuffer(configuration: configuration, context: bodyContext)
+        }
+        if context.environment.rendersForRegistrationsOnly {
+            return renderForRegistrationsOnly(context: context)
         }
         let resolved = resolve(context: context)
         let isDisabled = resolved.isDisabled
@@ -827,11 +862,7 @@ private struct _ButtonCore: View, Renderable, Layoutable {
         // held timer must stop immediately rather than wait for release.
         // Stopping only a timer that exists avoids allocating an unused slot
         // on disabled buttons.
-        if isDisabled || context.environment.buttonRepeatBehavior != .enabled,
-            !context.isMeasuring, !isMenuTrigger
-        {
-            context.stateStorage?.stopAutoRepeatTimers(context: context, StateIndex.repeatTimer)
-        }
+        stopRepeatTimerIfNeeded(isDisabled: isDisabled, context: context)
 
         // Hit-test region for mouse clicks AND hover transitions.
         // A left-button release inside the button's bounds counts

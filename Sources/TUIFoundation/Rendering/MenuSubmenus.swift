@@ -73,11 +73,18 @@ nonisolated package struct _MenuSubmenuRow<Label: View, Items: View>: View, Rend
     }
 
     @MainActor package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureChild(row, proposal: proposal, context: rowContext(context))
+        if context.environment.rendersForRegistrationsOnly { return ViewSize(width: 0, height: 0) }
+        return measureChild(row, proposal: proposal, context: rowContext(context))
     }
 
     @MainActor package func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        TUIView.renderToBuffer(row, context: rowContext(context))
+        if context.environment.rendersForRegistrationsOnly {
+            if !context.isMeasuring {
+                registerMenuItemShortcuts(items, context: Self.itemsContext(context))
+            }
+            return FrameBuffer()
+        }
+        return TUIView.renderToBuffer(row, context: rowContext(context))
     }
 
     /// The row: a button of the menu, which claims an ordinal and draws as a

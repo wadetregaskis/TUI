@@ -52,6 +52,7 @@ extension FocusManager {
             if filed > 0 { section.unfile(place..<(place + filed)) }
             section.registrationPlace = was.isPlaced ? place : nil
         }
+        invalidateFocusedCache()
     }
 
     /// Runs `body` filing every registration it makes at `mark`, in the order
@@ -81,5 +82,6 @@ extension FocusManager {
     /// persisted handler answered to a new one (`FocusSection.reindex()`).
     func reindexSections() {
         for section in sections { section.reindex() }
+        invalidateFocusedCache()
     }
 }

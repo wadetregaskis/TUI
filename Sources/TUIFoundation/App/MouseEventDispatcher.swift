@@ -278,7 +278,7 @@ package final class MouseEventDispatcher {
 
     /// The handlers registered to hear the wheel alone this frame
     /// (``registerWheelHandler(in:_:)``), cleared with the handler table.
-    private var wheelHandlerIDs: Set<HitTestRegion.HandlerID> = []
+    var wheelHandlerIDs: Set<HitTestRegion.HandlerID> = []
 
     /// Where the cursor last reported motion, so a reshaped tree can be
     /// re-resolved against a RESTING cursor, and a report from the cell it
@@ -1465,17 +1465,25 @@ extension MouseEventDispatcher {
         // and is no target either: it is read by the screen selection alone
         // (`HitTestRegion.HandlerID.textFrame`); nor are a click shield and a
         // click passage, which name no handler.
-        var matching = regions.reversed().filter { !$0.namesNoHandler && $0.contains(x: x, y: y) }
+        var shielded: Set<HitTestRegion.HandlerID>?
         if click, carriesClickShields {
-            var shielded: Set<HitTestRegion.HandlerID> = []
             for region in regions where region.isClickShield && region.contains(x: x, y: y) {
-                shielded.insert(region.handlerID.shieldedHandler)
+                if shielded == nil { shielded = [] }
+                shielded?.insert(region.handlerID.shieldedHandler)
             }
-            if !shielded.isEmpty { matching.removeAll { shielded.contains($0.handlerID) } }
         }
-        if !pointerStyleRegions.isEmpty { matching.removeAll { pointerStyleRegions[$0.handlerID] != nil } }
-        guard !includingWheelOnly, !wheelHandlerIDs.isEmpty else { return matching }
-        return matching.filter { !wheelHandlerIDs.contains($0.handlerID) }
+        let hasPointerStyles = !pointerStyleRegions.isEmpty
+        let skipWheelOnly = !includingWheelOnly && !wheelHandlerIDs.isEmpty
+        var matching: [HitTestRegion] = []
+        for region in regions.reversed() {
+            guard !region.namesNoHandler, region.contains(x: x, y: y) else { continue }
+            let id = region.handlerID
+            if let shielded, shielded.contains(id) { continue }
+            if hasPointerStyles, pointerStyleRegions[id] != nil { continue }
+            if skipWheelOnly, wheelHandlerIDs.contains(id) { continue }
+            matching.append(region)
+        }
+        return matching
     }
 
     /// The handler ids of every region containing the given (absolute)

@@ -9,7 +9,7 @@
 /// StateStorage property indices for ``_ToggleCore``. Lifted
 /// out of the generic struct because Swift does not allow
 /// static stored properties in generic types.
-private enum ToggleStateIndex {
+enum ToggleStateIndex {
     // Negative: the label renders at the core's own identity, and 0...
     // belongs to a composite label's own @State. See
     // `StateStorage.StateKey`'s reserved-range table.
@@ -21,7 +21,7 @@ private enum ToggleStateIndex {
 
 /// Child-identity indices for ``_ToggleCore``'s own subviews, so their `@State`
 /// and focus slots stay distinct from each other and from the label's.
-private enum ToggleChildIndex {
+enum ToggleChildIndex {
     /// The controls ``Toggle/toggleContent(_:)`` governs.
     static let governedContent = 0
     /// The row a toggle becomes inside an open pop-up menu.
@@ -89,6 +89,9 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
             return measureChild(
                 menuRow(context: context), proposal: proposal,
                 context: menuRowContext(context))
+        }
+        if context.environment.rendersForRegistrationsOnly {
+            return ViewSize(width: 0, height: 0)
         }
         let size = measureFixedByRendering(self, proposal: proposal, context: context)
         return ViewSize(
@@ -904,6 +907,9 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
         if context.environment.menuRowSink != nil {
             return TUIView.renderToBuffer(
                 menuRow(context: context), context: menuRowContext(context))
+        }
+        if context.environment.rendersForRegistrationsOnly {
+            return renderForRegistrationsOnly(context: context)
         }
         // Its own `.disabled(_:)` reaches its label, style and content, as
         // the view modifier's does.

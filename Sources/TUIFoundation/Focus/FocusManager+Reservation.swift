@@ -18,9 +18,10 @@ extension FocusManager {
     ///   - sectionID: Its section, as ``register(_:inSection:)`` takes it.
     package func reservePlace(_ element: Focusable, inSection sectionID: String?) {
         let targetID = sectionID ?? Self.defaultSectionID
-        if !sections.contains(where: { $0.id == targetID }) {
+        if section(id: targetID) == nil {
             registerSection(id: targetID)
         }
         section(id: targetID)?.reserve(element)
+        if element.focusID == currentFocusedID { invalidateFocusedCache() }
     }
 }

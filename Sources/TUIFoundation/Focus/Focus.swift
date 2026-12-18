@@ -53,6 +53,13 @@ public final class FocusManager {
     /// module boundary").
     private(set) var sections: [FocusSection] = []
 
+    /// Index of ``sections`` by section id for O(1) lookup.
+    var sectionsByID: [String: FocusSection] = [:]
+
+    /// Cached result of ``currentFocused``, invalidated on section/focus mutations.
+    var cachedFocused: Focusable?
+    var cachedFocusedValid = false
+
     /// Sections that sit side by side as one row of columns, keyed by each member's
     /// id, in left-to-right order — so Left and Right can move between them. Posted
     /// every frame by the container that lays them out, through
@@ -83,7 +90,11 @@ public final class FocusManager {
     private var pendingRestoreNotificationID: String?
 
     /// The ID of the currently active section.
-    private var activeSectionID: String?
+    private var activeSectionID: String? {
+        didSet {
+            if oldValue != activeSectionID { invalidateFocusedCache() }
+        }
+    }
 
     /// The currently focused element's ID within the active section.
     ///
@@ -106,6 +117,7 @@ public final class FocusManager {
     private var focusedID: String? {
         didSet {
             guard oldValue != focusedID else { return }
+            invalidateFocusedCache()
             invalidateCachedRender(of: oldValue)
             invalidateCachedRender(of: focusedID)
             dropDrawingsAwaitingFocus()
@@ -614,23 +626,6 @@ public final class FocusManager {
         !sections.isEmpty
     }
 
-    /// The currently focused element, if any.
-    public var currentFocused: Focusable? {
-        guard let focusedIdentifier = focusedID else { return nil }
-        // Search in active section first, then all sections
-        if let section = activeSection,
-            let element = section.focusables.first(where: { $0.focusID == focusedIdentifier })
-        {
-            return element
-        }
-        for section in sections where section.id != activeSectionID {
-            if let element = section.focusables.first(where: { $0.focusID == focusedIdentifier }) {
-                return element
-            }
-        }
-        return nil
-    }
-
     /// The ID of the currently focused element, if any.
     public var currentFocusedID: String? { focusedID }
 
@@ -681,12 +676,13 @@ extension FocusManager {
         let targetID = sectionID ?? Self.defaultSectionID
 
         // Ensure section exists
-        if !sections.contains(where: { $0.id == targetID }) {
+        if sectionsByID[targetID] == nil {
             registerSection(id: targetID)
         }
 
-        guard let section = section(id: targetID) else { return }
+        guard let section = sectionsByID[targetID] else { return }
         section.register(element)
+        if element.focusID == focusedID { invalidateFocusedCache() }
         registrationCount &+= 1
         if element.canBeFocused { focusableRegistrationCount &+= 1 }
 
@@ -817,6 +813,7 @@ extension FocusManager {
         for section in sections {
             section.unregister(element)
         }
+        invalidateFocusedCache()
 
         if wasFocused {
             focusedID = nil
@@ -864,6 +861,8 @@ extension FocusManager {
     /// owes its commit (that is ``clear()``).
     package func clearWithoutNotifying() {
         sections.removeAll()
+        sectionsByID.removeAll(keepingCapacity: true)
+        invalidateFocusedCache()
         activeSectionID = nil
         focusedID = nil
         resignedSectionID = nil
@@ -1267,10 +1266,11 @@ extension FocusManager {
     ///
     /// - Parameter id: The unique section identifier.
     package func registerSection(id: String) {
-        guard !sections.contains(where: { $0.id == id }) else { return }
+        guard sectionsByID[id] == nil else { return }
         if let presenter = presentedContentStack.last, presenter != id { sectionPresenters[id] = presenter }
         let section = FocusSection(id: id)
         sections.append(section)
+        sectionsByID[id] = section
         panes.noteSection(id)
 
         // Auto-activate first section — never a passive one.
@@ -1320,24 +1320,6 @@ extension FocusManager {
         optionalFocusSectionIDs.insert(id)
     }
 
-    /// Returns the section with the given ID, or nil if not found.
-    ///
-    /// - Parameter id: The section identifier.
-    /// - Returns: The focus section, or nil.
-    package func section(id: String) -> FocusSection? {
-        sections.first { $0.id == id }
-    }
-
-    /// The first registered section whose id starts with `prefix`.
-    ///
-    /// Per-instance sections namespace themselves with the view's identity path
-    /// (`modal-<path>`, `nav-split-divider-sidebar-<path>`, …) so two instances of the
-    /// same view in one frame stay distinct. Tests that only care that THE
-    /// section exists match on the stable prefix rather than pinning a path.
-    func section(withPrefix prefix: String) -> FocusSection? {
-        sections.first { $0.id.hasPrefix(prefix) }
-    }
-
     /// Activates the next section (wrapping around).
     ///
     /// When switching sections, the first focusable element in the new
@@ -1383,7 +1365,7 @@ extension FocusManager {
     ///     presented surface's, which the click opened. `false` by default,
     ///     for Tab cycling and a split view's columns.
     package func activateSection(id: String, focusBoundary: FocusDirection? = nil, revertsClickFocus: Bool = false) {
-        guard sections.contains(where: { $0.id == id }) else { return }
+        guard sectionsByID[id] != nil else { return }
 
         // Re-activating the section we're already on is a no-op: leave
         // `focusedID` alone and let `endRenderPass` validate it once the
@@ -1580,6 +1562,8 @@ extension FocusManager {
     /// `activeSectionID` and `focusedID` are all left alone.
     package func beginSceneRender() {
         sections.removeAll()
+        sectionsByID.removeAll(keepingCapacity: true)
+        invalidateFocusedCache()
         // Modal sections are re-marked each render by the presentation modifiers;
         // clearing here means a dismissed modal (which no longer renders, so no
         // longer re-marks) stops grabbing input on the very next frame.
@@ -1630,7 +1614,7 @@ extension FocusManager {
         // A focus a frame laid out at a new size drops — with its section, or
         // alone below — is noted, to be handed back (`Scroll anchoring.md` §6).
         var droppedByResize = vanishedSectionDrop(of: focusOnEntry)
-        if let activeID = activeSectionID, !sections.contains(where: { $0.id == activeID }) {
+        if let activeID = activeSectionID, sectionsByID[activeID] == nil {
             closeUndrawnPresentation(id: activeID)
             rememberFocusForActiveSection()
             notifyFocusLost()
