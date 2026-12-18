@@ -260,7 +260,7 @@ final class KeyboardShortcutOverlay {
         guard isHosted else { return nil }
         return SceneOverlay(
             key: "keyboard-shortcut-overlay", configuration: SceneConfiguration(),
-            view: AnyView(_KeyboardShortcutOverlaySheet(overlay: self)))
+            view: AnyView(_KeyboardShortcutOverlaySheet(overlay: self)), isPresenting: isPresented)
     }
 }
 

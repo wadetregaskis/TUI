@@ -187,7 +187,7 @@ final class QuitPrompt {
         guard isHosted else { return nil }
         return SceneOverlay(
             key: "quit-confirmation", configuration: SceneConfiguration(),
-            view: AnyView(_QuitConfirmationDialog(prompt: self)))
+            view: AnyView(_QuitConfirmationDialog(prompt: self)), isPresenting: isAsking)
     }
 }
 

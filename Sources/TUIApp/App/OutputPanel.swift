@@ -136,7 +136,8 @@ final class OutputPanel {
     var overlay: SceneOverlay? {
         guard isHosted else { return nil }
         return SceneOverlay(
-            key: "captured-output", configuration: SceneConfiguration(), view: AnyView(_OutputSheet(panel: self)))
+            key: "captured-output", configuration: SceneConfiguration(),
+            view: AnyView(_OutputSheet(panel: self)), isPresenting: isPresented)
     }
 }
 

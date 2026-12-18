@@ -221,7 +221,8 @@ extension ScenePresenter {
         let builtIn = BuiltInSettingsTab.allCases.map { ($0, builtInSettingsTab($0)) }
         return SceneOverlay(
             key: "settings-panel", configuration: SceneConfiguration(),
-            view: AnyView(_SettingsPanelSheet(panel: settingsPanel, appTabs: appTabs, builtIn: builtIn)))
+            view: AnyView(_SettingsPanelSheet(panel: settingsPanel, appTabs: appTabs, builtIn: builtIn)),
+            isPresenting: settingsPanel.isPresented)
     }
 }
 

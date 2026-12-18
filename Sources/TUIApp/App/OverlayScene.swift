@@ -67,13 +67,6 @@ package struct SceneOverlay {
 
     /// Whether this overlay is currently presenting over the window content.
     let isPresenting: Bool
-
-    init(key: String, configuration: SceneConfiguration, view: AnyView, isPresenting: Bool = true) {
-        self.key = key
-        self.configuration = configuration
-        self.view = view
-        self.isPresenting = isPresenting
-    }
 }
 
 /// The overlay scenes a window presents this frame, by reference: carried down
