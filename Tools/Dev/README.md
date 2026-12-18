@@ -14,10 +14,14 @@ Tools/Dev/quick.py all [BASE] [--] SuiteA    # all three
 Tools/Dev/quick.py preflight [--fast|--full] # local CI gate (validators, Swift 6.4 warnings, WASI, tests)
 ```
 
-Run `Tools/Dev/quick.py preflight` manually on the development machine before handing off commits to be pushed (use
-`--fast` during iteration and `--full` before major hand-offs or releases). It is intentionally **not** wired to a git
-`pre-push` hook, because pushes may be performed from a different machine that does not have the local build/toolchain
-setup.
+Run `Tools/Dev/quick.py preflight` manually on the development machine on the exact `HEAD` commit before handing off
+commits to be pushed (use `--fast` during iteration, default `preflight` before any push, and `--full` before major
+hand-offs or releases; if you add a follow-up commit, re-run `preflight`). Default `preflight` runs all static
+validators, SwiftLint, `Tools/` Python tests, default build, `modulemap.py check`, Public API baseline, SwiftUI compile
+corpora, Swift 6.4 strict-memory-safety warnings, WebAssembly `--build-tests`, solver-scope budget, full parallel tests,
+`TUI_KEEP_BODIES=all` kept-body tests when `Sources/TUIView/` changes, and 4-way sharded `Stress --check-counts`. It is
+intentionally **not** wired to a git `pre-push` hook, because pushes are performed from a different machine that does
+not have the local build/toolchain setup.
 
 BASE defaults to where the branch left `main`, and on `main` itself to where it left `origin/main`, so the unpushed
 commits are linted (before H-56 the default there was `HEAD`, which linted only uncommitted files). A lint that found
@@ -65,6 +69,10 @@ there. `lint` needs a `swiftlint` on `PATH`, which the Windows toolchains do not
   run the test, see it fail, put the fix back.
 - **Keep the ratchets in your local check.** `python3 Tools/check-ratchets.py` (sleeps in tests, unsafe-concurrency
   exceptions) runs in CI's API-parity job, so a local loop that skips it learns about a rise from CI.
+- **Test view-caching changes with `TUI_KEEP_BODIES=all`.** `BodyKeep` only activates for bodies slower than 20 µs, so
+  bugs in `BodyKeep`, `FrameBodyKeep`, or `PropertyWalk` can pass on an idle local machine and fail only on a loaded CI
+  runner. `preflight` runs the kept-body suites under `TUI_KEEP_BODIES=all` automatically whenever `Sources/TUIView/`
+  changes.
 
 ## The suite in release
 

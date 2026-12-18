@@ -657,3 +657,42 @@ custom_rules:
       - doccomment
       - string
     severity: error
+
+  # Swift 6.4 on x86_64 warns that subnormal decimal float literals like `1e-309`
+  # underflow and lose precision during conversion to `Double`. Express subnormal
+  # test values with `Double.leastNormalMagnitude / 2` instead.
+  subnormal_float_literal:
+    name: "Subnormal float literal"
+    message: >-
+      Decimal float literals below Double.leastNormalMagnitude (~2.225e-308) trigger
+      precision-loss warnings on Swift 6.4 x86_64. Use `Double.leastNormalMagnitude / 2`
+      instead.
+    regex: '\b[0-9]+(?:\.[0-9]+)?[eE]-3(?:0[89]|[1-9][0-9])\b'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - comment.mark
+      - comment.url
+      - doccomment.field
+      - string
+    severity: error
+
+  # Swift 6.6-dev nightly crashes in ConstraintSystem::getCalleeLocator
+  # (`!fnTy->is<TypeVariableType>()`) on chained `await foo(...)()` calls where a
+  # function returns an async closure and is invoked immediately in the same
+  # expression. Bind the closure to a local `let` before awaiting it.
+  chained_await_call:
+    name: "Chained await call"
+    message: >-
+      Avoid chaining `await foo(...)()` directly — Swift 6.6-dev crashes in
+      ConstraintSystem on immediately invoked awaited closures. Bind the closure
+      to a local `let` first, then `await` it.
+    regex: '\bawait\s+[A-Za-z_][A-Za-z0-9_.]*\([^()\n]*\)\(\)'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - comment.mark
+      - comment.url
+      - doccomment.field
+      - string
+    severity: error

@@ -25,6 +25,11 @@
   `FatalSignalTerminalRestore+Windows.swift`. On Windows the C library's
   POSIX names (`isatty`, `getenv`, `write`, `close`) are deprecated, so a
   call to one is a warning there; see those files for what to call instead.
+- **Known compiler & cross-platform pitfalls** (each from a real CI failure):
+  - **No optional closure-bearing tuples (`((...) -> ..., ...)?`):** use a named `struct` instead. On Windows Swift 6.4 (and Swift 6.5-dev), an optional tuple containing a closure crashes `swift-frontend` in `LoadableByAddress` (`Assertion failed: srcType == tgtType`; see `PendingHoverExit` in `MouseEventDispatcher+Hover.swift` and `HeldPress.Claimer` in `MouseEventDispatcher+PressRoles.swift`).
+  - **No chained `await foo(...)()` calls:** bind a returned async closure to a local `let` before `await`. Swift 6.6-dev crashes in `ConstraintSystem.cpp:744` (`!fnTy->is<TypeVariableType>()`) on immediately invoked awaited closures (enforced by SwiftLint `chained_await_call`).
+  - **No underflowing subnormal decimal float literals (`1e-308`, `1e-309`, …):** use `Double.leastNormalMagnitude / 2`. Swift 6.4 on `x86_64` warns on precision loss during literal conversion to `Double` (enforced by SwiftLint `subnormal_float_literal`).
+  - **Swift 6.4 `-strict-memory-safety` differs from Xcode's default Swift 6.2/6.3:** e.g. `Substring.UTF8View.withContiguousStorageIfAvailable` calls generic `Sequence.withContiguousStorageIfAvailable` and requires `unsafe` on Swift 6.4 even when `String.UTF8View`'s does not. Always verify with `Tools/Dev/quick.py preflight` rather than relying on the default toolchain alone.
 
 ### Architecture (non-negotiable)
 
@@ -75,7 +80,8 @@
 
 ### Workflow
 - **NEVER merge PRs autonomously**: stop after creating, let user merge
-- **Run `Tools/Dev/quick.py preflight` before handing off commits to push** (`--fast` for quick static/lint checks during iteration, default or `--full` before declaring work ready to push). Do **not** install git `pre-push` hooks or set `core.hooksPath`, since pushes may happen from a separate machine where local build/test checks do not work.
+- **Run `Tools/Dev/quick.py preflight` on the exact `HEAD` commit before handing off commits to push** (`--fast` for quick static/lint checks during iteration, default `preflight` — including full parallel tests, `modulemap.py check`, Public API baseline, Swift 6.4 strict-safety warnings, WASI, and sharded `Stress --check-counts` — before declaring work ready to push, and `--full` before major hand-offs or releases). Do **not** skip full tests or rely on targeted suites alone before pushing, and if you make *any* follow-up commit after `preflight` (even a one-line fix), re-run `preflight` on the new `HEAD`. Do **not** install git `pre-push` hooks or set `core.hooksPath`, since pushes happen from a separate machine where local build/test checks do not work.
+- **When touching `RenderCache`, `BodyKeep`, `FrameBodyKeep`, or `PropertyWalk` (`Sources/TUIView/`):** test with `TUI_KEEP_BODIES=all` (run automatically by `preflight` when `Sources/TUIView/` changes) so kept-body bugs do not hide behind the 20 µs timing threshold on idle local machines, and check `Stress --check-counts` (re-recording `Sources/Stress/Cases/RecordedCounts.txt` with per-case rationale in the commit if a correctness fix intentionally shifts counts).
 
 ### Performance & profiling (non-negotiable)
 - **Profile with the committed tools.** `Tools/Profiling/` records an

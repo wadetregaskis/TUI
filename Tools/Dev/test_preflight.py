@@ -152,8 +152,24 @@ class TestRunGatesAndPlan(unittest.TestCase):
         changes = preflight.classify_changes(["README.md"])
         labels = [label for label, _ in preflight.build_plan(opts, "origin/main", changes)]
         self.assertIn("Static Linux --build-tests", labels)
+        self.assertIn("BodyKeep suites (TUI_KEEP_BODIES=all)", labels)
         self.assertIn("Stress --selfcheck (render memo verified)", labels)
         self.assertIn("release + Span + DedupCheck + PTY smoke", labels)
+
+    def test_tui_view_changes_enable_kept_body_gate(self):
+        opts = {"fast": False, "full": False, "no_tests": False, "linux": False}
+        core_changes = preflight.classify_changes(["Sources/TUICore/A.swift"])
+        self.assertFalse(core_changes["tui_view"])
+        self.assertNotIn(
+            "BodyKeep suites (TUI_KEEP_BODIES=all)",
+            [label for label, _ in preflight.build_plan(opts, "origin/main", core_changes)],
+        )
+        view_changes = preflight.classify_changes(["Sources/TUIView/Rendering/Renderable.swift"])
+        self.assertTrue(view_changes["tui_view"])
+        self.assertIn(
+            "BodyKeep suites (TUI_KEEP_BODIES=all)",
+            [label for label, _ in preflight.build_plan(opts, "origin/main", view_changes)],
+        )
 
     def test_missing_swift64_reports_explicit_skip(self):
         with mock.patch.object(preflight, "find_toolchain_swift", return_value=None):

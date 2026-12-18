@@ -50,7 +50,7 @@ CI also builds and tests on Linux and Windows (Windows's jobs for the console la
 
 ## Habits that matter here
 
-- **Run `Tools/Dev/quick.py preflight` before handing off commits to push** (`--fast` during iteration, `--full` before major hand-offs). Do not wire it to a git `pre-push` hook (`core.hooksPath`), since pushes may run from a different machine without the local build and toolchain setup.
+- **Run `Tools/Dev/quick.py preflight` on the final `HEAD` commit before handing off commits to push** (`--fast` during iteration, default `preflight` — never targeted suites or `--no-tests` alone — before any push, and `--full` before major hand-offs; re-run after any follow-up commit). Do not wire it to a git `pre-push` hook (`core.hooksPath`), since pushes run from a different machine without the local build and toolchain setup.
 - **Change behaviour and its documentation in one commit,** and keep each commit to one change.
 - **Test through the real thing.** A test that can't fail when the feature breaks is worse than none. Prefer driving the app with `TUITesting`, and use the PTY smokes for what only a terminal shows.
 - **Measure before claiming.** Say what you measured and what you inferred, and don't state a cause you haven't established.

@@ -72,6 +72,7 @@ def classify_changes(files):
     """Summarise which areas of the repository changed so gates run only when relevant."""
     swift_sources = any(f.startswith("Sources/") or f == "Package.swift" for f in files)
     swift_tests = any(f.startswith("Tests/") for f in files)
+    tui_view = any(f.startswith("Sources/TUIView/") for f in files)
     benchmarks = any(f.startswith("Benchmarks/") for f in files)
     docc = any(".docc/" in f or f.endswith(".docc") for f in files)
     parity = swift_sources or any(f.startswith("Tools/APIParity/") for f in files)
@@ -79,6 +80,7 @@ def classify_changes(files):
     return {
         "swift_sources": swift_sources,
         "swift_tests": swift_tests,
+        "tui_view": tui_view,
         "benchmarks": benchmarks,
         "docc": docc,
         "parity": parity,
@@ -352,11 +354,25 @@ def parallel_tests_gate():
     return exec_cmd(cmd, tail_lines=40)
 
 
+def kept_body_tests_gate():
+    """Run kept-body/state suites with `TUI_KEEP_BODIES=all` so BodyKeep bugs surface on idle hosts."""
+    env = dict(quick.env())
+    env["TUI_KEEP_BODIES"] = "all"
+    cmd = [
+        sys.executable,
+        "Tools/ParallelTest/parallel_test.py",
+        "-j", "4",
+        "--no-build",
+        "--filter", "StateKeptValueTests|KeptBodyEnvironmentBoxTests|BodyKeepTests",
+    ]
+    return exec_cmd(cmd, env, tail_lines=40)
+
+
 def stress_counts_gate():
     binary = os.path.join(REPO, ".build", "debug", "Stress")
     if not os.path.isfile(binary):
         return "fail", "missing .build/debug/Stress (build first)"
-    return exec_cmd([binary, "--check-counts"], tail_lines=30)
+    return exec_cmd(["Tools/Stress/selfcheck-sharded.sh", "--binary", binary, "4", "check-counts"], tail_lines=30)
 
 
 def stress_selfcheck_gate():
@@ -403,6 +419,8 @@ def build_plan(opts, base, changes):
             gates.append(("SwiftUI API parity", lambda: exec_cmd([sys.executable, "Tools/APIParity/api_parity.py", "--check"])))
         if not opts["no_tests"]:
             gates.append(("full parallel test suite", parallel_tests_gate))
+            if opts["full"] or changes["tui_view"]:
+                gates.append(("BodyKeep suites (TUI_KEEP_BODIES=all)", kept_body_tests_gate))
             gates.append(("Stress --check-counts", stress_counts_gate))
     else:
         gates.append(("Swift builds & tests", lambda: ("skip", f"no Swift files changed since {base}")))
