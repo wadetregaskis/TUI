@@ -108,7 +108,8 @@ final class FileDocumentStore<Document: FileDocument>: DocumentStore {
     }
 
     func save(to url: URL, as type: UTType, existing: URL?) async -> Result<URL, any Error> {
-        await prepareSave(to: url, as: type, existing: existing)()
+        let performSave = prepareSave(to: url, as: type, existing: existing)
+        return await performSave()
     }
 
     func prepareSave(to url: URL, as type: UTType, existing: URL?) -> @MainActor () async -> Result<URL, any Error> {
@@ -188,7 +189,8 @@ final class ReferenceDocumentStore<Document: ReferenceFileDocument>: DocumentSto
     }
 
     func save(to url: URL, as type: UTType, existing: URL?) async -> Result<URL, any Error> {
-        await prepareSave(to: url, as: type, existing: existing)()
+        let performSave = prepareSave(to: url, as: type, existing: existing)
+        return await performSave()
     }
 
     func prepareSave(to url: URL, as type: UTType, existing: URL?) -> @MainActor () async -> Result<URL, any Error> {
