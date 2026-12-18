@@ -73,9 +73,9 @@ struct DocumentSessionEdgeCaseTests {
         doc.text = "after save"
         session.noteEdit()
 
-        for _ in 0..<200 {
+        for _ in 0..<20_000 {
             if session.fileURL == fileURL { break }
-            try await Task.sleep(for: .milliseconds(5))
+            await Task.yield()
         }
 
         let written = try String(contentsOf: fileURL, encoding: .utf8)
