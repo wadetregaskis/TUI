@@ -31,14 +31,14 @@ struct ImageTileRasterTinyTileTests {
         environment.imageCellAspect = 2.0
         let context = RenderContext(availableWidth: 4, availableHeight: 2, environment: environment, tuiContext: tui)
 
-        let subnormal = 1e-309
+        let subnormal = Double.leastNormalMagnitude / 2
         let tinyWidth = 1e-200
         let tinyHeight = 1e-110
         let cases: [(rect: CGRect, scale: Double)] = [
             (CGRect(origin: .zero, size: CGSize(width: 1, height: subnormal)), 1),
             (CGRect(origin: .zero, size: CGSize(width: subnormal, height: 1)), 1),
             (CGRect(origin: .zero, size: CGSize(width: tinyWidth, height: tinyHeight)), 1e-100),
-            (CGRect(origin: .zero, size: CGSize(width: 1, height: subnormal)), 1e-308),
+            (CGRect(origin: .zero, size: CGSize(width: 1, height: subnormal)), subnormal),
         ]
         for (rect, scale) in cases {
             let view = Rectangle()

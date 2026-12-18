@@ -85,7 +85,7 @@ struct CanvasTiledImageSourceRectTests {
     @Test("Subnormal scale and singular transform do not trap")
     func subnormalScaleAndSingularTransformAreSafe() {
         let image = Self.image
-        let subnormal = CGFloat(1e-309)
+        let subnormal = CGFloat(Double.leastNormalMagnitude / 2)
         let buffer = renderCanvas { context, size in
             let rect = CGRect(origin: .zero, size: size)
             context.fill(Path(rect), with: .tiledImage(image, scale: subnormal))
