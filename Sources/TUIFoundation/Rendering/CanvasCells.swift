@@ -29,9 +29,9 @@ extension CanvasGrain {
         case .cells: mask == 0 ? " " : "█"
         case .halfBlocks: Self.halfBlockGlyphs[mask]
         case .quadrants: Self.quadrantGlyphs[mask]
-        case .sextants: Self.sextant(mask)
-        case .octants: Self.octant(mask)
-        case .braille: Self.braille(mask)
+        case .sextants: Self.sextantGlyphs[mask]
+        case .octants: Self.octantGlyphs[mask]
+        case .braille: Self.brailleGlyphs[mask]
         }
     }
 
@@ -40,6 +40,12 @@ extension CanvasGrain {
     private static let quadrantGlyphs: [Character] = [
         " ", "▘", "▝", "▀", "▖", "▌", "▞", "▛", "▗", "▚", "▐", "▜", "▄", "▙", "▟", "█",
     ]
+
+    private static let sextantGlyphs: [Character] = (0..<64).map(sextant)
+
+    private static let octantGlyphs: [Character] = (0..<256).map(octant)
+
+    private static let brailleGlyphs: [Character] = (0..<256).map(braille)
 
     /// Symbols for Legacy Computing lists the sextants in mask order from
     /// U+1FB00, leaving out those Block Elements already has: none, the left
@@ -123,19 +129,73 @@ enum CanvasCells {
     ) -> ShapeCells {
         var cells = ShapeCells(width: columns, height: rows)
         let (across, down) = grain.cellPixels
-        var samples = [CanvasRGBA](repeating: .clear, count: across * down)
-        for row in 0..<rows {
-            for column in 0..<columns {
-                for y in 0..<down {
-                    for x in 0..<across { samples[y * across + x] = raster[column * across + x, row * down + y] }
+        let subpixelCount = across * down
+        let fullGlyph = grain.glyph(mask: (1 << subpixelCount) - 1)
+        let isBraille = grain.resolvedKind == .braille
+        let rasterWidth = raster.width
+        let rasterHeight = raster.height
+        let hasSpelling = !spelling.isEmpty
+        var samples = [CanvasRGBA](repeating: .clear, count: subpixelCount)
+        raster.bytes.withUnsafeBufferPointer { bytes in
+            @inline(__always)
+            func readPixel(_ px: Int, _ py: Int) -> CanvasRGBA {
+                guard px >= 0, py >= 0, px < rasterWidth, py < rasterHeight else { return .clear }
+                let offset = (py * rasterWidth + px) * 4
+                return unsafe CanvasRGBA(
+                    red: bytes[offset], green: bytes[offset + 1], blue: bytes[offset + 2], alpha: bytes[offset + 3])
+            }
+            for row in 0..<rows {
+                let pyBase = row * down
+                for column in 0..<columns {
+                    let pxBase = column * across
+                    let first = readPixel(pxBase, pyBase)
+                    var uniform = true
+                    var idx = 0
+                    for y in 0..<down {
+                        let py = pyBase + y
+                        for x in 0..<across {
+                            let sample = readPixel(pxBase + x, py)
+                            if sample != first { uniform = false }
+                            samples[idx] = sample
+                            idx += 1
+                        }
+                    }
+                    if uniform {
+                        if monochrome {
+                            let lit = first.alpha >= 128 && first != backdrop
+                            cells[column, row] = ShapeCells.Cell(ink: nil, field: nil, glyph: lit ? fullGlyph : " ")
+                        } else if first.alpha == 0 {
+                            cells[column, row] = .empty
+                        } else {
+                            let whole = singleColor(of: first, spelling: spelling, hasSpelling: hasSpelling)
+                            cells[column, row] =
+                                isBraille
+                                ? ShapeCells.Cell(ink: whole, field: nil, glyph: fullGlyph)
+                                : ShapeCells.Cell(ink: nil, field: whole, glyph: " ")
+                        }
+                        continue
+                    }
+                    cells[column, row] =
+                        monochrome
+                        ? silhouette(samples, grain: grain, backdrop: backdrop)
+                        : cell(samples, grain: grain, spelling: spelling)
                 }
-                cells[column, row] =
-                    monochrome
-                    ? silhouette(samples, grain: grain, backdrop: backdrop)
-                    : cell(samples, grain: grain, spelling: spelling)
             }
         }
         return cells
+    }
+
+    private static func singleColor(
+        of sample: CanvasRGBA, spelling: [UInt32: Color], hasSpelling: Bool
+    ) -> Color {
+        if hasSpelling,
+            let spelled = spelling[UInt32(sample.red) << 16 | UInt32(sample.green) << 8 | UInt32(sample.blue)]
+        {
+            return sample.alpha == .max ? spelled : spelled.opacity(Double(sample.alpha) / 255)
+        }
+        // A canvas's own pixels: content, not ink a palette role could name.
+        let colour = Color.rgb(sample.red, sample.green, sample.blue)  // swiftlint:disable:this framework_colour_literal
+        return sample.alpha == .max ? colour : colour.opacity(Double(sample.alpha) / 255)
     }
 
     /// A cell for a terminal with no colour: a pixel is there at half strength.
@@ -213,7 +273,7 @@ enum CanvasCells {
         func channel(_ sum: Int) -> UInt8 { UInt8((sum + sums.alpha / 2) / sums.alpha) }
         let (red, green, blue) = (channel(sums.red), channel(sums.green), channel(sums.blue))
         let meanAlpha = Double(sums.alpha) / Double(sums.count) / 255
-        if let spelled = spelling[UInt32(red) << 16 | UInt32(green) << 8 | UInt32(blue)] {
+        if !spelling.isEmpty, let spelled = spelling[UInt32(red) << 16 | UInt32(green) << 8 | UInt32(blue)] {
             return meanAlpha >= 1 ? spelled : spelled.opacity(meanAlpha)
         }
         // A canvas's own pixels: content, not ink a palette role could name.

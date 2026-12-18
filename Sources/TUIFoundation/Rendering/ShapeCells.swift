@@ -74,33 +74,34 @@ struct ShapeCells {
         var lines: [String] = []
         lines.reserveCapacity(height)
         var claims: [OpacityRegion] = []
+        let depth = ColorDepth.current
         for row in 0..<height {
             var line = ""
-            var run = ""
             var runInk: Color?
             var runField: Color?
-            func flush() {
-                guard !run.isEmpty else { return }
-                if runInk == nil, runField == nil {
-                    line += run
-                } else {
-                    line += ANSIRenderer.colorize(run, foreground: runInk, background: runField)
-                }
-                run = ""
-            }
+            var styledOpen = false
             for column in 0..<width {
                 let cell = self[column, row]
                 let ink = cell.ink?.opaqueSpelling
                 let field = cell.field?.opaqueSpelling
                 if ink != runInk || field != runField {
-                    flush()
+                    if styledOpen {
+                        line.append(ANSIRenderer.reset)
+                        styledOpen = false
+                    }
                     runInk = ink
                     runField = field
+                    if ink != nil || field != nil {
+                        styledOpen = ANSIRenderer.appendColorIntroducer(
+                            foreground: ink, background: field, depth: depth, to: &line)
+                    }
                 }
-                run.append(cell.glyph)
+                line.append(cell.glyph)
                 claims.appendCoalescing(Self.claim(for: cell, column: column, row: row))
             }
-            flush()
+            if styledOpen {
+                line.append(ANSIRenderer.reset)
+            }
             lines.append(line)
         }
         // Every row is `width` cells, one glyph a cell: said, so a composite

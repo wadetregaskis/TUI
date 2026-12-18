@@ -1151,8 +1151,8 @@ extension Color {
             let cubeRed = cubeIndex / 36
             let cubeGreen = (cubeIndex % 36) / 6
             let cubeBlue = cubeIndex % 6
-            let channelMap: [UInt8] = [0, 95, 135, 175, 215, 255]
-            return (channelMap[Int(cubeRed)], channelMap[Int(cubeGreen)], channelMap[Int(cubeBlue)])
+            func cubeChannel(_ cube: UInt8) -> UInt8 { cube == 0 ? 0 : UInt8(55 + Int(cube) * 40) }
+            return (cubeChannel(cubeRed), cubeChannel(cubeGreen), cubeChannel(cubeBlue))
         default:
             // Grayscale ramp: 232–255 → 8, 18, 28, ..., 238
             let gray = UInt8(8 + Int(index - 232) * 10)

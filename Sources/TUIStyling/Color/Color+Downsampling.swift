@@ -389,7 +389,14 @@ extension Color {
     /// cell, but an app only ever uses a few dozen distinct colours.
     fileprivate static func nearestPalette256Index(red: UInt8, green: UInt8, blue: UInt8) -> UInt8 {
         let key = UInt32(red) << 16 | UInt32(green) << 8 | UInt32(blue)
-        if let cached = quantiseCache.withLock({ $0[key] }) { return cached }
+        var hash = key &* 0x9E37_79B1
+        hash ^= hash >> 16
+        let bucket = quantiseBuckets[Int((hash >> 3) & 511)]
+        let lane = Int(hash & 7)
+        let cached = bucket.load(lane: lane)
+        if cached != 0, (cached & 0xFF_FFFF) == UInt64(key) {
+            return UInt8(truncatingIfNeeded: cached >> 24)
+        }
 
         let target = oklab(red: red, green: green, blue: blue)
         let targetChroma = (target.a * target.a + target.b * target.b).squareRoot()
@@ -419,11 +426,10 @@ extension Color {
             }
         }
 
-        quantiseCache.withLock { cache in
-            if cache.count > 4096 { cache.removeAll(keepingCapacity: true) }
-            cache[key] = UInt8(bestIndex)
-        }
-        return UInt8(bestIndex)
+        let result = UInt8(bestIndex)
+        let packed = (UInt64(1) << 32) | (UInt64(result) << 24) | UInt64(key)
+        bucket.store(packed, lane: lane)
+        return result
     }
 
     /// OKLab coordinates for palette indices 16...255, in index order, each
@@ -441,7 +447,46 @@ extension Color {
             return (lab.l, lab.a, lab.b, (lab.a * lab.a + lab.b * lab.b).squareRoot())
         }
 
-    private static let quantiseCache = Mutex<[UInt32: UInt8]>([:])
+    /// Eight lock-free cache slots packing `(1 << 32) | (index << 24) | rgb24`
+    /// (sentinel `0`), avoiding Mutex lock traffic on hot 256-colour renders.
+    private final class QuantiseBucket: Sendable {
+        private let slot0 = Atomic<UInt64>(0)
+        private let slot1 = Atomic<UInt64>(0)
+        private let slot2 = Atomic<UInt64>(0)
+        private let slot3 = Atomic<UInt64>(0)
+        private let slot4 = Atomic<UInt64>(0)
+        private let slot5 = Atomic<UInt64>(0)
+        private let slot6 = Atomic<UInt64>(0)
+        private let slot7 = Atomic<UInt64>(0)
+
+        func load(lane: Int) -> UInt64 {
+            switch lane {
+            case 0: slot0.load(ordering: .relaxed)
+            case 1: slot1.load(ordering: .relaxed)
+            case 2: slot2.load(ordering: .relaxed)
+            case 3: slot3.load(ordering: .relaxed)
+            case 4: slot4.load(ordering: .relaxed)
+            case 5: slot5.load(ordering: .relaxed)
+            case 6: slot6.load(ordering: .relaxed)
+            default: slot7.load(ordering: .relaxed)
+            }
+        }
+
+        func store(_ value: UInt64, lane: Int) {
+            switch lane {
+            case 0: slot0.store(value, ordering: .relaxed)
+            case 1: slot1.store(value, ordering: .relaxed)
+            case 2: slot2.store(value, ordering: .relaxed)
+            case 3: slot3.store(value, ordering: .relaxed)
+            case 4: slot4.store(value, ordering: .relaxed)
+            case 5: slot5.store(value, ordering: .relaxed)
+            case 6: slot6.store(value, ordering: .relaxed)
+            default: slot7.store(value, ordering: .relaxed)
+            }
+        }
+    }
+
+    private static let quantiseBuckets: [QuantiseBucket] = (0..<512).map { _ in QuantiseBucket() }
 
     /// How much OKLab chroma a colour needs before it counts as HAVING a hue,
     /// and so before it is held to keeping one.

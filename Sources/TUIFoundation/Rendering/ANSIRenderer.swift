@@ -603,6 +603,68 @@ extension ANSIRenderer {
         return (written, runStart > 0)
     }
 
+    /// Appends the SGR colour introducer for `foreground` and `background` at
+    /// `depth` directly into `output` without intermediate string allocations.
+    ///
+    /// - Returns: `true` if an introducer was written (so the caller must emit
+    ///   ``reset`` before changing styles or ending the line), `false` if no
+    ///   colour codes apply at `depth`.
+    package static func appendColorIntroducer(
+        foreground: Color?, background: Color?, depth: ColorDepth, to output: inout String
+    ) -> Bool {
+        guard depth != .noColor else { return false }
+        let fgParams: SGRColourParameters
+        if let foreground {
+            checkOpaque(foreground)
+            fgParams = foreground.uncheckedForegroundParameters(depth: depth)
+        } else {
+            fgParams = .none
+        }
+        let bgParams: SGRColourParameters
+        if let background {
+            checkOpaque(background)
+            bgParams = background.uncheckedBackgroundParameters(depth: depth)
+        } else {
+            bgParams = .none
+        }
+        var opened = false
+        appendColourParameters(fgParams, extended: SGRColourParameters.extendedForeground, opened: &opened, to: &output)
+        appendColourParameters(bgParams, extended: SGRColourParameters.extendedBackground, opened: &opened, to: &output)
+        if opened { output.append("m") }
+        return opened
+    }
+
+    private static func appendColourParameters(
+        _ colour: SGRColourParameters, extended: String, opened: inout Bool, to output: inout String
+    ) {
+        switch colour {
+        case .none:
+            return
+        case .code(let code):
+            output.append(opened ? ";" : csi)
+            opened = true
+            output.append(String(code))
+        case .indexed(let index):
+            output.append(opened ? ";" : csi)
+            opened = true
+            output.append(extended)
+            output.append(";5;")
+            output.append(String(index))
+        // A pattern over parameters already decided, not a colour drawn.
+        // swiftlint:disable:next framework_colour_literal
+        case .rgb(let red, let green, let blue):
+            output.append(opened ? ";" : csi)
+            opened = true
+            output.append(extended)
+            output.append(";2;")
+            output.append(String(red))
+            output.append(";")
+            output.append(String(green))
+            output.append(";")
+            output.append(String(blue))
+        }
+    }
+
     /// Moves the cursor to the specified position.
     ///
     /// - Parameters:
