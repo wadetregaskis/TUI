@@ -410,7 +410,7 @@ package struct SGRState: Sendable, Equatable {
     /// the state without allocating a `String` when storage is contiguous.
     package mutating func apply(utf8 slice: Substring.UTF8View) {
         var writes = Writes()
-        let handled = slice.withContiguousStorageIfAvailable { bytes in
+        let handled = unsafe slice.withContiguousStorageIfAvailable { bytes in
             _ = unsafe fold(bytes, noting: &writes)
         } != nil
         if !handled {
