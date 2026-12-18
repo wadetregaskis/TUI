@@ -9,6 +9,7 @@
 
 import Foundation
 import Observation
+import Synchronization
 import TUIFilePanels
 import TUIFoundation
 
@@ -193,7 +194,14 @@ final class ReferenceDocumentStore<Document: ReferenceFileDocument>: DocumentSto
         guard let document else { return Task { .failure(CocoaError(.fileNoSuchFile)) } }
         do {
             let snapshot = try document.snapshot(contentType: type)
-            return Task { await FileDocumentWrite.write(snapshot: snapshot, of: document, as: type, to: url, existing: existing) }
+            let box = Mutex<Document.Snapshot?>(snapshot)
+            return Task {
+                guard let taken = box.withLock({ $0.take() }) else {
+                    return .failure(CocoaError(.fileNoSuchFile))
+                }
+                return await FileDocumentWrite.write(
+                    snapshot: taken, of: document, as: type, to: url, existing: existing)
+            }
         } catch {
             return Task { .failure(error) }
         }
