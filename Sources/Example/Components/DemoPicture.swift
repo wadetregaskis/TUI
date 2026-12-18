@@ -74,9 +74,23 @@ enum DemoPicture: CaseIterable {
         }
     }
 
+    /// The four platform mascots, excluding the photograph and the animated GIF.
+    static let mascots: [Self] = [.macOS, .windows, .linux, .wasm]
+
+    /// Resolved resource paths cached once, avoiding repeated bundle and filesystem probes.
+    private static let cachedPaths: [Self: String] = {
+        var paths: [Self: String] = [:]
+        for picture in allCases {
+            if let path = bundledResourcePath(picture.resource.name, type: picture.resource.type) {
+                paths[picture] = path
+            }
+        }
+        return paths
+    }()
+
     /// Where the bundled file is, or `nil` if the bundle lacks it.
     var path: String? {
-        bundledResourcePath(resource.name, type: resource.type)
+        Self.cachedPaths[self]
     }
 
     /// The file's name, for the message when it is missing.

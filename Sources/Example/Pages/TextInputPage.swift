@@ -45,7 +45,7 @@ struct TextInputPage: View {
     @State private var disabledText: String = L("page.textField.cannotEdit")
     @State private var disabledPassword: String = "secret123"
 
-    // Cursor settings (F1/F2/F3), applied to the whole page's cursor.
+    // Cursor settings (F4/F8/F9), applied to the whole page's cursor.
     @State private var cursorShapeIndex: Int = 0
     @State private var cursorAnimationIndex: Int = 0
     @State private var cursorSpeedIndex: Int = 1  // Start at standard
@@ -53,7 +53,7 @@ struct TextInputPage: View {
     private let shapes: [TextCursorStyle.Shape] = [.block, .bar, .underscore]
     private let animations: [TextCursorStyle.Animation] = [.none, .blink, .pulse]
     /// The caret's speed is not part of its style: it is the speed set for
-    /// `.textCursor` with `.indicatorAnimationSpeed(_:for:)`. F3 steps through the
+    /// `.textCursor` with `.indicatorAnimationSpeed(_:for:)`. F9 steps through the
     /// three recommended presets, though any positive rate works.
     private let speeds: [IndicatorAnimationSpeed] = [.halfSpeed, .standard, .doubleSpeed]
 
@@ -342,7 +342,7 @@ struct TextInputPage: View {
                 }
             }
             .onSubmit {
-                verticalSubmittedLines = verticalNote.split(separator: "\n", omittingEmptySubsequences: false).count
+                verticalSubmittedLines = verticalNote.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).count
             }
         }
     }
@@ -356,13 +356,13 @@ struct TextInputPage: View {
     private var cursorStatusBarItems: [any StatusBarItemProtocol] {
         [
             StatusBarItem(shortcut: Shortcut.escape, label: "page.textField.back"),
-            StatusBarItem(shortcut: Shortcut.f1, label: shapeLabel) {
+            StatusBarItem(shortcut: Shortcut.f4, label: shapeLabel) {
                 cursorShapeIndex = (cursorShapeIndex + 1) % shapes.count
             },
-            StatusBarItem(shortcut: Shortcut.f2, label: animationLabel) {
+            StatusBarItem(shortcut: Shortcut.f8, label: animationLabel) {
                 cursorAnimationIndex = (cursorAnimationIndex + 1) % animations.count
             },
-            StatusBarItem(shortcut: Shortcut.f3, label: speedLabel) {
+            StatusBarItem(shortcut: Shortcut.f9, label: speedLabel) {
                 cursorSpeedIndex = (cursorSpeedIndex + 1) % speeds.count
             },
         ]

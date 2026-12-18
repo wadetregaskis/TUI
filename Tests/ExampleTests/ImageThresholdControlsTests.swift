@@ -13,6 +13,7 @@ import Testing
 
 @testable import Example
 import TUI
+@testable import TUICore
 import TUITesting
 
 @MainActor
@@ -90,6 +91,36 @@ struct ImageThresholdControlsTests {
         #expect(box.latest.monoThreshold != beforeMono)
         #expect(box.latest.inkThreshold == 0.5)
         #expect(!box.latest.statesInkThreshold)
+    }
+
+    @Test("Braille Ink threshold toggle is disabled when terminal graphics mode is active")
+    func brailleInkThresholdDisabledInGraphicsMode() throws {
+        try KittyGraphics.withSupport(true) {
+            final class Box {
+                var latest = ImageDemoSettings()
+            }
+            struct Harness: View {
+                @State private var settings: ImageDemoSettings = {
+                    var initial = ImageDemoSettings()
+                    initial.terminalGraphics = true
+                    initial.blockStyleIndex = ImageDemoHelpers.blockStyles.firstIndex(of: .braille) ?? 4
+                    return initial
+                }()
+                let box: Box
+
+                var body: some View {
+                    let _ = (box.latest = settings)  // swiftlint:disable:this redundant_discardable_let
+                    ImageRenderingControls(settings: $settings)
+                        .frame(width: 60, height: 100)
+                }
+            }
+
+            let box = Box()
+            let app = TestApp(width: 70, height: 110) { Harness(box: box) }
+            let row = try #require(app.screen.location(of: "component.imageControls.inkThreshold"), "\(app.screen)")
+            app.click(at: CellPoint(x: row.x + 2, y: row.y))
+            #expect(!box.latest.statesInkThreshold)
+        }
     }
 }
 

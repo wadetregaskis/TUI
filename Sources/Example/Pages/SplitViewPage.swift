@@ -11,17 +11,17 @@ import TUI
 /// A mail folder for the sidebar.
 private struct Folder: Identifiable {
     let id: String
-    let name: String
+    let nameKey: String
     let icon: String
     let unreadCount: Int
 
     static let samples: [Self] = [
-        Self(id: "inbox", name: L("page.splitView.folderInbox"), icon: "[>]", unreadCount: 12),
-        Self(id: "starred", name: L("page.splitView.folderStarred"), icon: "[*]", unreadCount: 3),
-        Self(id: "sent", name: L("page.splitView.folderSent"), icon: "[^]", unreadCount: 0),
-        Self(id: "drafts", name: L("page.splitView.folderDrafts"), icon: "[~]", unreadCount: 2),
-        Self(id: "archive", name: L("page.splitView.folderArchive"), icon: "[=]", unreadCount: 0),
-        Self(id: "trash", name: L("page.splitView.folderTrash"), icon: "[x]", unreadCount: 0),
+        Self(id: "inbox", nameKey: "page.splitView.folderInbox", icon: "[>]", unreadCount: 12),
+        Self(id: "starred", nameKey: "page.splitView.folderStarred", icon: "[*]", unreadCount: 3),
+        Self(id: "sent", nameKey: "page.splitView.folderSent", icon: "[^]", unreadCount: 0),
+        Self(id: "drafts", nameKey: "page.splitView.folderDrafts", icon: "[~]", unreadCount: 2),
+        Self(id: "archive", nameKey: "page.splitView.folderArchive", icon: "[=]", unreadCount: 0),
+        Self(id: "trash", nameKey: "page.splitView.folderTrash", icon: "[x]", unreadCount: 0),
     ]
 }
 
@@ -292,7 +292,7 @@ struct SplitViewPage: View {
                 ForEach(Folder.samples) { folder in
                     HStack(spacing: 1) {
                         Text(folder.icon)
-                        Text(folder.name)
+                        Text(L(folder.nameKey))
                     }
                     .badge(folder.unreadCount)
                 }
@@ -394,7 +394,8 @@ extension SplitViewPage {
 
 extension SplitViewPage {
     fileprivate var folderTitle: String {
-        Folder.samples.first { $0.id == selectedFolder }?.name ?? L("page.splitView.messages")
+        let key = Folder.samples.first { $0.id == selectedFolder }?.nameKey ?? "page.splitView.messages"
+        return L(key)
     }
 
     fileprivate var currentMessage: Message? {

@@ -528,6 +528,7 @@ struct TablePage: View {
     private func runLiveTicker() async {
         while !Task.isCancelled {
             try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled else { return }
             liveTick += 1
         }
     }

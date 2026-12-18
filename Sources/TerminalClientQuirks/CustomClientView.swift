@@ -25,7 +25,7 @@ struct CustomClientView: View {
 
     /// Whether the hand-built set is driving the renderer. Off by default: this
     /// screen should be inert until somebody deliberately starts experimenting.
-    @State private var enabled = false
+    @Binding var enabled: Bool
     @State private var quirks = TerminalQuirks()
     @State private var terminalName = ""
     @State private var savedTo: String?

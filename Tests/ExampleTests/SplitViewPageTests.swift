@@ -30,6 +30,31 @@ struct SplitViewPageTests {
             #expect(app.screen.contains(pane), "\(pane) is drawn: \(app.screen)")
         }
     }
+
+    #if !os(WASI)
+        @Test("Sidebar folder names and content list title re-localize when language switches at runtime")
+        func folderNamesRelocalizeAtRuntime() async {
+            await #expect(processExitsWith: .success) {
+                await MainActor.run {
+                    registerExampleLocalizations()
+                    let app = TestApp(width: 100, height: 44) { SplitViewWithLanguageSwitch() }
+                    #expect(app.screen.contains("Inbox"), "\(app.screen)")
+                    #expect(throws: Never.self) { try app.click("Deutsch") }
+                    #expect(app.screen.contains("Posteingang"), "\(app.screen)")
+                    #expect(!app.screen.contains("Inbox"), "\(app.screen)")
+                }
+            }
+        }
+    #endif
+}
+
+private struct SplitViewWithLanguageSwitch: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button("Deutsch") { LocalizationService.shared.setLanguage(.german) }
+            SplitViewPage()
+        }
+    }
 }
 
 #endif

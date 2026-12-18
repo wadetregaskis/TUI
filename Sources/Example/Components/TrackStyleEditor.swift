@@ -182,6 +182,7 @@ struct TrackStyleEditor: View {
             // 1% every half-second — the data's rate, not a frame rate. See
             // `DemoProgress` on the ProgressView page.
             try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
             animatedFraction += 0.01
             if animatedFraction > 1 { animatedFraction = 0 }
         }

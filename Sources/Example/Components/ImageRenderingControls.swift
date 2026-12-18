@@ -254,7 +254,7 @@ struct ImageRenderingControls: View {
                         Text(settings.inkThreshold.formatted(.number.precision(.fractionLength(2)))).dim()
                     }
                 }
-                .disabled(!settings.usesInkThreshold)
+                .disabled(!drawsGlyphs || !settings.usesInkThreshold)
         }
     }
 

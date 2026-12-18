@@ -156,6 +156,45 @@ struct ExampleMenuBarTests {
         #expect(!app.screen.contains(text("settings.title")), "and opens no panel: \(app.screen)")
     }
 
+    @Test("On TextInputPage, F1, F2 and F3 still reach Shortcuts, Settings and Borders while F4/F8/F9 cycle the cursor")
+    func textInputPageLeavesGlobalFunctionKeysFree() throws {
+        let app = TestApp(ExampleApp(), width: 160, height: 40)
+        app.press(.down, times: DemoPage.textInput.rawValue - 1)
+        app.press(.enter)
+        #expect(app.screen.contains("page.textField.section.cursorDemo"), "sanity: on TextInputPage: \(app.screen)")
+
+        app.press(.f2)
+        #expect(app.screen.contains(text("settings.title")), "F2 must still open Settings: \(app.screen)")
+        app.press(.f2)
+        #expect(!app.screen.contains(text("settings.title")))
+
+        app.press(.f1)
+        #expect(app.screen.contains("Keyboard Shortcuts"), "F1 must still open Keyboard Shortcuts: \(app.screen)")
+        app.press(.escape)
+        #expect(!app.screen.contains("Keyboard Shortcuts"))
+
+        // Status bar advertises F4, F8, F9 for cursor shape/animation/speed and clicking/pressing cycles them.
+        #expect(app.screen.contains("F4") && app.screen.contains("page.textField.shape.block"))
+        app.press(.f4)
+        #expect(app.screen.contains("page.textField.shape.bar"), "F4 cycles shape: \(app.screen)")
+        app.press(.f8)
+        #expect(app.screen.contains("page.textField.animation.blink"), "F8 cycles animation: \(app.screen)")
+        app.press(.f9)
+        #expect(app.screen.contains("page.textField.speed.double"), "F9 cycles speed: \(app.screen)")
+    }
+
+    @Test("Vertical TextField counts U+2028 line breaks from Ctrl-Return on submit")
+    func verticalFieldCountsLineSeparators() throws {
+        let app = TestApp(width: 100, height: 120) { TextInputPage() }
+        let prompt = try #require(app.screen.location(of: "page.textInput.verticalPrompt"), "\(app.screen)")
+        app.click(at: prompt)
+        app.press(.character("a"))
+        app.press(.enter, modifiers: .control)
+        app.press(.character("b"))
+        app.press(.enter)
+        #expect(app.screen.contains("page.textInput.verticalSubmitted 2"), "\(app.screen)")
+    }
+
     @Test("The top bar is customizable: Customize Toolbar… opens its panel")
     func customizeToolbar() throws {
         let app = launched()

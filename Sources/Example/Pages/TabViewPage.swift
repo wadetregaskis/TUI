@@ -293,7 +293,7 @@ struct TabViewPage: View {
     /// that draws can be in it; the bundled pictures are the ones the Images
     /// page offers, and one the bundle lacks is left out.
     private var mascotTabs: some View {
-        let mascots = DemoPicture.allCases.filter { $0 != .photo }.filter { $0.path != nil }
+        let mascots = DemoPicture.mascots.filter { $0.path != nil }
         return TabView(selection: $mascotSelection) {
             ForEach(mascots.indices, id: \.self) { index in
                 let mascot = mascots[index]

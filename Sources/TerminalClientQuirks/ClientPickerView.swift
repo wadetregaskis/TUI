@@ -17,6 +17,7 @@ import TUI
 /// evidence.
 struct ClientPickerView: View {
     @Binding var selection: TerminalClient.Program?
+    @Binding var customEnabled: Bool
     let detected: TerminalClient.Program
 
     var body: some View {
@@ -27,6 +28,10 @@ struct ClientPickerView: View {
                     get: { selection },
                     set: {
                         selection = $0
+                        customEnabled = false
+                        // Custom quirks outrank `simulated`, so clear any custom override when
+                        // picking a client preset here.
+                        TerminalClient.simulatedQuirks = nil
                         // The binding above is this view's own state; this is what makes it
                         // take effect. Assigning both keeps the control in step with the
                         // renderer even if the view is rebuilt.

@@ -654,6 +654,7 @@ struct LayoutPage: View {
     private func runMeasureSampler() async {
         while !Task.isCancelled {
             try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
             let measured = measureSink.snapshot()
             if !measured.isEmpty, measured != measuredRows {
                 measuredRows = measured

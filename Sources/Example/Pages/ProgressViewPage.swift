@@ -118,6 +118,7 @@ struct ProgressViewPage: View {
     private func runDemoProgress() async {
         while !Task.isCancelled {
             try? await Task.sleep(for: DemoProgress.interval)
+            guard !Task.isCancelled else { return }
             demoClock.advance()
         }
     }

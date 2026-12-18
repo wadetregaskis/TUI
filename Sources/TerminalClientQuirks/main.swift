@@ -44,6 +44,8 @@ struct QuirksContentView: View {
     /// ``TUI/TerminalClient/simulated``, which is what the renderer reads —
     /// this is the control's copy of it.
     @State private var simulated: TerminalClient.Program?
+    /// Whether the Custom tab's hand-built quirks set is driving the renderer.
+    @State private var customEnabled = false
 
     var body: some View {
         // Read per frame, not once: the "Render as" screen changes it, and every
@@ -58,7 +60,7 @@ struct QuirksContentView: View {
             }
             Tab("Render as", value: 1) {
                 ScrollView {
-                    ClientPickerView(selection: $simulated, detected: detected)
+                    ClientPickerView(selection: $simulated, customEnabled: $customEnabled, detected: detected)
                 }
             }
             Tab("Quirks", value: 2) {
@@ -73,7 +75,7 @@ struct QuirksContentView: View {
             }
             Tab("Custom", value: 4) {
                 ScrollView {
-                    CustomClientView(client: client)
+                    CustomClientView(client: client, enabled: $customEnabled)
                 }
             }
         }

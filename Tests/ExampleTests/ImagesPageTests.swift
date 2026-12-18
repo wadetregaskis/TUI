@@ -50,6 +50,15 @@ struct ImagesPageTests {
             })
         }
     }
+
+    @Test("TabViewPage mascot tabs include the four platform mascots and exclude the animated GIF")
+    func mascotTabsExcludeAnimation() {
+        #expect(DemoPicture.mascots == [.macOS, .windows, .linux, .wasm])
+        let app = TestApp(width: 120, height: 140) { TabViewPage() }
+        #expect(app.screen.contains("page.tabView.imageLabels"), "\(app.screen)")
+        #expect(app.screen.contains("Lil' Finder Guy"), "\(app.screen)")
+        #expect(!app.screen.contains("Bouncing Ball"), "\(app.screen)")
+    }
 }
 
 #endif
