@@ -4,6 +4,7 @@
 //  Created by LAYERED.work
 //  License: MIT
 
+import TUICore
 import TUIFoundation
 
 // MARK: - Gauge
@@ -419,7 +420,7 @@ private struct _GaugeCore<Label: View, CurrentValueLabel: View, BoundsLabel: Vie
         let labelText =
             context.environment.controlLabelsAreHidden ? "" : inlineText(label, slot: .label, context: context)
         let valueText = inlineText(currentValueLabel, slot: .currentValue, context: context)
-        guard !(labelText.stripped.allSatisfy(\.isWhitespace) && valueText.stripped.allSatisfy(\.isWhitespace))
+        guard !(labelText.strippedIsBlank && valueText.strippedIsBlank)
         else { return nil }
         return CaptionValueLine.line(caption: labelText, value: valueText, width: width)
     }

@@ -90,6 +90,30 @@ struct StringANSITests {
         #expect(visible > checked / 4 && visible < checked, "\(visible) of \(checked)")
     }
 
+    @Test("strippedIsBlank agrees with stripped.allSatisfy(\\.isWhitespace) including NBSP and combining marks")
+    func strippedIsBlankAgreesWithStripped() {
+        let pieces = [
+            "", " ", "\t", "\r\n", "\u{00A0}", "\u{2003}", "a", "é", "\u{301}",
+            "\u{1B}[0m", "\u{1B}[31m", "\u{1B}]8;;https://x\u{1B}\\", "\u{1B}(B",
+            "\u{1B}[?25l", "\u{1B}[0m\u{301}",
+        ]
+        var checked = 0
+        var blank = 0
+        for first in pieces {
+            for second in pieces {
+                for third in pieces {
+                    let text = first + second + third
+                    let expected = text.stripped.allSatisfy(\.isWhitespace)
+                    #expect(text.strippedIsBlank == expected, "\(text.debugDescription)")
+                    checked += 1
+                    if expected { blank += 1 }
+                }
+            }
+        }
+        #expect(checked == pieces.count * pieces.count * pieces.count)
+        #expect(blank > 0 && blank < checked, "\(blank) of \(checked)")
+    }
+
     @Test("stripped removes nested ANSI codes")
     func strippedNested() {
         let text = "\u{1B}[1m\u{1B}[31mBold Red\u{1B}[0m"

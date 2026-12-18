@@ -1295,69 +1295,6 @@ extension String {
         return width
     }
 
-    /// Calls `body` with each visible run of the string in turn: what
-    /// ``stripped`` keeps, a borrowed scalar slice at a time.
-    func forEachVisibleANSIRun(_ body: (Substring.UnicodeScalarView) -> Void) {
-        // Single forward pass over the scalar view, tracking the start index of
-        // the current visible run so each run can be yielded as a slice
-        // `self[runStart..<index]` — no array, no per-run copy. A 3-state
-        // machine subsumes the look-ahead:
-        //
-        //   normal — inside (or about to start) a visible run
-        //   sawESC — just saw ESC; a following '[' opens a CSI introducer
-        //   inCSI  — inside ESC[…; consume parameter bytes then one terminator
-        //
-        // An ESC, and a complete CSI introducer (ESC [ params letter), are
-        // dropped; everything else is visible. Exactly one scalar is consumed
-        // for the terminator so a trailing Extend scalar stays visible.
-        let scalars = unicodeScalars
-        var index = scalars.startIndex
-        // Where the visible run in progress began, or nil between runs: one
-        // optional, not an index and a flag, for a compiler bug
-        // (`sanitizedForTerminal` says which).
-        var runStart: String.Index?
-
-        var state = EscapeScanState.normal
-
-        while index < scalars.endIndex {
-            let value = scalars[index].value
-            switch state {
-            case .normal:
-                if value == 0x1B {  // ESC ends the current run
-                    if let start = runStart { body(scalars[start..<index]); runStart = nil }
-                    state = .sawESC
-                } else if runStart == nil {  // first visible scalar of a new run
-                    runStart = index
-                }
-
-            case .sawESC:
-                let seen = Self.escapeIntroducerScan(on: value)
-                state = seen.state
-                if seen.visible {  // the ESC is dropped; this scalar starts a run
-                    runStart = index
-                }
-
-            case .escIntermediate, .string, .stringSawESC:
-                state = Self.escapeBodyScan(state, on: value)
-
-            case .csi:
-                if Self.isCSIBodyByte(value) {
-                    break  // parameter or intermediate byte — stay in CSI
-                }
-                if Self.isCSIFinalByte(value) {
-                    state = .normal  // final byte — introducer complete, consumed
-                } else if value == 0x1B {  // ESC interrupts a malformed CSI
-                    state = .sawESC
-                } else {  // not a CSI byte at all where a terminator was
-                    runStart = index  // expected: it starts a visible run
-                    state = .normal
-                }
-            }
-            index = scalars.index(after: index)
-        }
-        if let start = runStart { body(scalars[start..<index]) }  // index == endIndex
-    }
-
     /// The string with all ANSI escape codes removed — CSI and the
     /// string-terminated families alike.
     public var stripped: String {

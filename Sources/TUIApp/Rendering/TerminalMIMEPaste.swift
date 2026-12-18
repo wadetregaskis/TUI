@@ -76,42 +76,46 @@ struct MIMEPasteSession {
     mutating func receive(_ body: Substring) -> Action? {
         let (metadata, payload) = Self.split(body)
         guard metadata["type"] == "read", let status = metadata["status"] else { return nil }
-        switch (phase, status) {
+        let currentPhase = phase
+        phase = .idle
+        switch (currentPhase, status) {
         case (_, "OK"):
             // Unsolicited, with a password: the user pasted (also recovers
             // from an earlier interrupted paste that never sent DONE/Exx).
             // A middle-click's paste is of the primary selection, and says so.
-            guard let password = metadata["pw"] else { return nil }
-            phase = .listing(password: password, primary: metadata["loc"] == "primary", types: [])
-        case (.listing(let password, let primary, let types), "DATA") where Self.decodedText(metadata["mime"]) == ".":
-            let listed = Self.decoded(payload).flatMap { String(bytes: $0, encoding: .utf8) } ?? ""
-            let more = listed.split(whereSeparator: \.isWhitespace).map(String.init)
-            phase = .listing(password: password, primary: primary, types: types + more)
-        case (.listing(let password, let primary, let types), "DONE"):
-            let wanted = Self.wanted(from: types, accepting: acceptsType)
-            guard !wanted.isEmpty else {
-                phase = .idle
+            guard let password = metadata["pw"] else {
+                phase = currentPhase
                 return nil
             }
+            phase = .listing(password: password, primary: metadata["loc"] == "primary", types: [])
+        case (.listing(let password, let primary, var types), "DATA") where Self.decodedText(metadata["mime"]) == ".":
+            let listed = Self.decoded(payload).flatMap { String(bytes: $0, encoding: .utf8) } ?? ""
+            types.append(contentsOf: listed.split(whereSeparator: \.isWhitespace).map(String.init))
+            phase = .listing(password: password, primary: primary, types: types)
+        case (.listing(let password, let primary, let types), "DONE"):
+            let wanted = Self.wanted(from: types, accepting: acceptsType)
+            guard !wanted.isEmpty else { return nil }
             phase = .reading(parts: [])
             return .request(Self.readRequest(wanted, password: password, primary: primary))
         case (.reading(var parts), "DATA"):
-            guard let type = Self.decodedText(metadata["mime"]), let bytes = Self.decoded(payload) else { return nil }
+            guard let type = Self.decodedText(metadata["mime"]), let bytes = Self.decoded(payload) else {
+                phase = .reading(parts: parts)
+                return nil
+            }
             if parts.last?.type == type {
-                parts[parts.count - 1].bytes += bytes
+                parts[parts.count - 1].bytes.append(contentsOf: bytes)
             } else {
                 parts.append((type, bytes))
             }
             phase = .reading(parts: parts)
         case (.reading(let parts), "DONE"):
-            phase = .idle
             return Self.paste(parts)
         case (_, let status) where status.hasPrefix("E"):
             // Refused, busy, or no such type: the paste is lost, as one the
             // terminal never delivered would be.
-            phase = .idle
-        default:
             break
+        default:
+            phase = currentPhase
         }
         return nil
     }
@@ -191,12 +195,14 @@ extension Terminal {
         writeImmediate(Self.mimePasteEventsOn)
     }
 
+    private static let mimePasteIntroducer: [UInt8] = Array("\u{1B}]5522;".utf8)
+
     /// Hands the OSC 5522 reply of `length` bytes at the head of the input
     /// buffer to the paste session, before the parser consumes it: a request
     /// it makes is written at once, and a paste it completes is the next input
     /// (``completedMIMEPaste``), as a bracketed paste's text is.
     func noteClipboardReply(headOfInputLength length: Int) {
-        let introducer: [UInt8] = Array("\u{1B}]5522;".utf8)
+        let introducer = Self.mimePasteIntroducer
         guard length > introducer.count, input.count >= length,
             (0..<introducer.count).allSatisfy({ input[$0] == introducer[$0] })
         else { return }

@@ -236,8 +236,7 @@ package struct ANSIRowCells: Sendable {
                 index = scalars.index(after: index)
                 continue
             }
-            var sequence = String.UnicodeScalarView()
-            sequence.append(scalars[index])
+            let escapeStart = index
             index = scalars.index(after: index)
             var final: UInt32 = 0
             // A string-terminated sequence — an OSC 8 hyperlink is the one this
@@ -257,21 +256,18 @@ package struct ANSIRowCells: Sendable {
                 return nil
             }
             if index < scalars.endIndex, scalars[index].value == 0x5B {  // '['
-                sequence.append(scalars[index])
                 index = scalars.index(after: index)
                 while index < scalars.endIndex, String.isCSIBodyByte(scalars[index].value) {
-                    sequence.append(scalars[index])
                     index = scalars.index(after: index)
                 }
                 if index < scalars.endIndex, String.isCSIFinalByte(scalars[index].value) {
                     final = scalars[index].value
-                    sequence.append(scalars[index])
                     index = scalars.index(after: index)
                 }
             }
             switch final {
             case 0x6D:  // 'm' — styling, which is what we are here to track
-                state.apply(String(sequence))
+                state.apply(utf8: line.utf8[escapeStart..<index])
                 stateChanged = true
             case 0x4B where cells.isEmpty:  // 'K' — the erase every row opens with
                 break
@@ -301,13 +297,12 @@ package struct ANSIRowCells: Sendable {
         let width = cells.count
         guard previous.cells.count == width else { return .wholeLine }
 
-        var differs = [Bool](repeating: false, count: width)
-        var any = false
+        var differs: [Bool] = []
         forEachDifference(from: previous, columns: 0..<width) { column in
+            if differs.isEmpty { differs = [Bool](repeating: false, count: width) }
             differs[column] = true
-            any = true
         }
-        guard any else { return .identical }
+        guard !differs.isEmpty else { return .identical }
         return .spans(
             spans(covering: differs, width: width, mergingGapsUpTo: gap, emitted: &emitted))
     }
@@ -462,12 +457,20 @@ extension ANSIRowCells {
     /// unknown cells where it is `nil`: the row on screen after a band moved.
     package func splicing(columns: Range<Int>, from source: Self?) -> Self {
         var spliced = self
-        let offset = spliced.styles.count
-        if let source { spliced.styles.append(contentsOf: source.styles) }
-        for column in columns where column < spliced.cells.count {
+        let limit = min(columns.upperBound, spliced.cells.count)
+        guard columns.lowerBound < limit else { return spliced }
+        var remap = source.map { [Int](repeating: -1, count: $0.styles.count) } ?? []
+        for column in columns.lowerBound..<limit {
             if let source, column < source.cells.count {
                 spliced.cells[column] = source.cells[column]
-                spliced.styleRun[column] = source.styleRun[column] + offset
+                let oldRun = source.styleRun[column]
+                var newRun = remap[oldRun]
+                if newRun < 0 {
+                    newRun = spliced.styles.count
+                    spliced.styles.append(source.styles[oldRun])
+                    remap[oldRun] = newRun
+                }
+                spliced.styleRun[column] = newRun
             } else {
                 spliced.cells[column] = Self.unknownCell
             }

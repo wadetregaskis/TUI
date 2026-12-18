@@ -5,6 +5,7 @@
 //  License: MIT
 
 import Foundation
+import TUICore
 import TUIFoundation
 
 // MARK: - ProgressView
@@ -741,7 +742,7 @@ struct _ProgressViewCore<Label: View, CurrentValueLabel: View>: View, Renderable
     private func visibleLabelLine(width: Int, palette: any Palette, context: RenderContext) -> String? {
         guard hasLabelLine else { return nil }
         let line = renderLabelLine(width: width, palette: palette, context: context)
-        return line.stripped.allSatisfy(\.isWhitespace) ? nil : line
+        return line.strippedIsBlank ? nil : line
     }
 
     // MARK: - Bar Line Rendering

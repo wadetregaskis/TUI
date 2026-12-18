@@ -1311,20 +1311,23 @@ extension Terminal {
             }
         }
         guard let start = synchronizedUpdateStart else {
-            lastFrameData = frameBuffer          // snapshot before flush
             flushBuffer()
+            swap(&lastFrameData, &frameBuffer)
+            frameBuffer.removeAll(keepingCapacity: true)
             return
         }
         synchronizedUpdateStart = nil
         if synchronizedDrawsRow {
             frameBuffer.append(contentsOf: Self.synchronizedUpdateEnd.utf8)
-            lastFrameData = frameBuffer
             flushBuffer(holdingDisplay: true)
+            swap(&lastFrameData, &frameBuffer)
+            frameBuffer.removeAll(keepingCapacity: true)
         } else {
             let marker = start..<(start + Self.synchronizedUpdateBegin.utf8.count)
-            lastFrameData = frameBuffer
-            lastFrameData.removeSubrange(marker)
             flushBuffer(omitting: marker)
+            swap(&lastFrameData, &frameBuffer)
+            lastFrameData.removeSubrange(marker)
+            frameBuffer.removeAll(keepingCapacity: true)
         }
     }
 
@@ -1671,7 +1674,6 @@ extension Terminal {
                 }
             }
         }
-        frameBuffer.removeAll(keepingCapacity: true)
     }
 
     /// Writes a string directly to ``outputDescriptor`` without buffering, or to

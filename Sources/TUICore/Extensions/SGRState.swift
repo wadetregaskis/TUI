@@ -399,6 +399,60 @@ package struct SGRState: Sendable, Equatable {
         return apply(sequence, noting: &writes)
     }
 
+    /// Folds one complete escape sequence from a contiguous UTF-8 buffer into
+    /// the state without allocating a `String`.
+    package mutating func apply(utf8 bytes: UnsafeBufferPointer<UInt8>) {
+        var writes = Writes()
+        _ = unsafe fold(bytes, noting: &writes)
+    }
+
+    /// Folds one complete escape sequence from a UTF-8 substring view into
+    /// the state without allocating a `String` when storage is contiguous.
+    package mutating func apply(utf8 slice: Substring.UTF8View) {
+        var writes = Writes()
+        let handled = slice.withContiguousStorageIfAvailable { bytes in
+            _ = unsafe fold(bytes, noting: &writes)
+        } != nil
+        if !handled {
+            Array(slice).withUnsafeBufferPointer { _ = unsafe fold($0, noting: &writes) }
+        }
+    }
+
+    /// Folds `bytes` into the state as ``applyReportingBackground(_:)`` does,
+    /// without allocating a `String`.
+    @discardableResult
+    package mutating func applyReportingBackground(utf8 bytes: UnsafeBufferPointer<UInt8>) -> BackgroundStatement? {
+        var writes = Writes()
+        return unsafe fold(bytes, noting: &writes)
+    }
+
+    /// Whether `bytes` is an SGR reset sequence — `ESC[0m`, `ESC[m`, or any
+    /// parameter list whose `;`-separated codes are all empty or zero.
+    package static func isReset(utf8 bytes: UnsafeBufferPointer<UInt8>) -> Bool {
+        let count = bytes.count
+        guard count >= 3, unsafe bytes[0] == 0x1B, unsafe bytes[1] == 0x5B,
+            unsafe bytes[count - 1] == 0x6D
+        else { return false }
+        var cursor = 2
+        let end = count - 1
+        while cursor < end {
+            let byte = unsafe bytes[cursor]
+            if byte != 0x30 && byte != 0x3B { return false }  // '0' or ';'
+            cursor += 1
+        }
+        return true
+    }
+
+    /// The parameter slice of `bytes` between `ESC[` and `m`, or `nil` when
+    /// `bytes` is not framed as an SGR sequence.
+    package static func sgrParameters(utf8 bytes: UnsafeBufferPointer<UInt8>) -> UnsafeBufferPointer<UInt8>? {
+        let count = bytes.count
+        guard count >= 3, unsafe bytes[0] == 0x1B, unsafe bytes[1] == 0x5B,
+            unsafe bytes[count - 1] == 0x6D
+        else { return nil }
+        return unsafe UnsafeBufferPointer(rebasing: bytes[2..<(count - 1)])
+    }
+
     /// Folds `sequence` into the state as ``applyReportingBackground(_:)`` does,
     /// and notes in `writes` what it wrote that the state cannot show: a reset,
     /// and the slots it turned off (``Writes``).

@@ -150,7 +150,8 @@ extension String {
         var sawReset = false
         var desired = SGRState()
         var emitted: SGRState?
-        var unresetRun: [String] = []
+        var unresetRun: [UInt8] = []
+        var hasUnresetRun = false
         var pending = false
         // Whether a background of `nil` — which `SGRState` keeps for a reset and
         // for a 49 alike — is a STATED 49, in what the row wants and in what this
@@ -159,10 +160,12 @@ extension String {
         var emittedStates49 = false
 
         func flushUnresetRun() {
+            guard hasUnresetRun else { return }
+            hasUnresetRun = false
             defer { unresetRun.removeAll(keepingCapacity: true) }
-            guard !unresetRun.isEmpty else { return }
-            result.append(contentsOf: "\u{1B}[".utf8)
-            result.append(contentsOf: unresetRun.joined(separator: ";").utf8)
+            result.append(0x1B)
+            result.append(0x5B)
+            result.append(contentsOf: unresetRun)
             result.append(0x6D)  // 'm'
         }
 
@@ -206,7 +209,7 @@ extension String {
         /// inherited and unknown, and an unknown state cannot be shown to be
         /// invisible.
         var canDeferAcross: Bool {
-            guard sawReset, unresetRun.isEmpty, let emitted else { return false }
+            guard sawReset, !hasUnresetRun, let emitted else { return false }
             // A blank cell shows its field, and a reset and a stated 49 are two.
             if resetRestoresAField, desiredStates49 != emittedStates49 { return false }
             return desired.paintsBlankCellsIdentically(to: emitted)
@@ -222,17 +225,16 @@ extension String {
                 // wherever they sit relative to styling, and are peeled off
                 // the sequence so it reaches the model whole.
                 let fusedEnd = unsafe clusterEnd(ofByteBefore: end, in: bytes)
-                // swiftlint:disable:next optional_data_string_conversion - no `Data`; whole scalars of valid UTF-8
-                let sequence = unsafe String(decoding: UnsafeBufferPointer(rebasing: bytes[index..<end]), as: UTF8.self)
-                if unsafe bytes[end - 1] == 0x6D {  // 'm'
+                let escapeBytes = unsafe UnsafeBufferPointer(rebasing: bytes[index..<end])
+                if end - index >= 3, unsafe bytes[index + 1] == 0x5B, unsafe bytes[end - 1] == 0x6D {  // ESC[...m
                     if sawReset {
-                        switch desired.applyReportingBackground(sequence) {
+                        switch unsafe desired.applyReportingBackground(utf8: escapeBytes) {
                         case .terminalDefault: desiredStates49 = true
                         case .colour, .reset: desiredStates49 = false
                         case nil: break
                         }
                         pending = true
-                    } else if sequence.isSGRReset {
+                    } else if unsafe SGRState.isReset(utf8: escapeBytes) {
                         // From here on the state is knowable.
                         flushUnresetRun()
                         sawReset = true
@@ -241,14 +243,18 @@ extension String {
                         emitted = nil
                         pending = true
                     } else {
-                        unresetRun.append(sequence.sgrParameters ?? "")
+                        if hasUnresetRun { unresetRun.append(0x3B) }  // ';'
+                        hasUnresetRun = true
+                        if let params = unsafe SGRState.sgrParameters(utf8: escapeBytes) {
+                            unsafe unresetRun.append(contentsOf: params)
+                        }
                     }
                 } else {
                     // An erase paints with the background in force, and a
                     // cursor move must not be crossed by styling: both are
                     // barriers, so settle before letting one past.
                     reconcile()
-                    unsafe result.append(contentsOf: UnsafeBufferPointer(rebasing: bytes[index..<end]))
+                    unsafe result.append(contentsOf: escapeBytes)
                 }
                 if fusedEnd > end {
                     let fused = unsafe UnsafeBufferPointer(rebasing: bytes[end..<fusedEnd])
@@ -360,21 +366,6 @@ extension String {
     /// Whether the string carries any SGR at all — a plain line has nothing to
     /// reconcile, and bailing costs one scan and saves an allocation.
     private var containsAnySGR: Bool { utf8.contains(0x1B) }
-
-    /// Whether this escape is a reset — `ESC[0m`, `ESC[m`, or any parameter
-    /// list whose codes are all zero.
-    fileprivate var isSGRReset: Bool {
-        guard let parameters = sgrParameters else { return false }
-        if parameters.isEmpty { return true }
-        return parameters.split(separator: ";", omittingEmptySubsequences: false)
-            .allSatisfy { $0.isEmpty || Int($0) == 0 }
-    }
-
-    /// This SGR escape's parameter list, without the `ESC[` and the `m`.
-    fileprivate var sgrParameters: String? {
-        guard hasPrefix("\u{1B}["), hasSuffix("m") else { return nil }
-        return String(dropFirst(2).dropLast())
-    }
 
     /// The byte offset just past the escape sequence whose `ESC` is at
     /// `start`, or `nil` when it is neither a complete CSI nor a

@@ -4,6 +4,8 @@
 //  Created by LAYERED.work
 //  License: MIT
 
+import TUICore
+
 /// Reusable building blocks for border rendering.
 ///
 /// Each method produces a single rendered line (`String`) that callers
@@ -359,7 +361,7 @@ extension BorderRenderer {
             title.strippedLength(atMost: maxTitleWidth) == nil
             ? title.ansiAwarePrefix(visibleCount: maxTitleWidth)
             : title
-        return fitted.stripped.allSatisfy(\.isWhitespace) ? nil : fitted
+        return fitted.strippedIsBlank ? nil : fitted
     }
 
     /// Renders a plain top border line.

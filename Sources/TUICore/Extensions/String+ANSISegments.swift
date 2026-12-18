@@ -330,6 +330,67 @@ extension String {
 }
 
 extension String {
+    /// Calls `body` with each visible run of the string in turn: what
+    /// ``stripped`` keeps, a borrowed scalar slice at a time.
+    func forEachVisibleANSIRun(_ body: (Substring.UnicodeScalarView) -> Void) {
+        _ = whileVisitingVisibleANSIRuns { run in
+            body(run)
+            return true
+        }
+    }
+
+    /// Calls `body` with each visible run of the string in turn, stopping as
+    /// soon as `body` returns `false`.
+    @discardableResult
+    func whileVisitingVisibleANSIRuns(_ body: (Substring.UnicodeScalarView) -> Bool) -> Bool {
+        let scalars = unicodeScalars
+        var index = scalars.startIndex
+        var runStart: String.Index?
+        var state = EscapeScanState.normal
+
+        while index < scalars.endIndex {
+            let value = scalars[index].value
+            switch state {
+            case .normal:
+                if value == 0x1B {  // ESC ends the current run
+                    if let start = runStart {
+                        guard body(scalars[start..<index]) else { return false }
+                        runStart = nil
+                    }
+                    state = .sawESC
+                } else if runStart == nil {  // first visible scalar of a new run
+                    runStart = index
+                }
+
+            case .sawESC:
+                let seen = Self.escapeIntroducerScan(on: value)
+                state = seen.state
+                if seen.visible {  // the ESC is dropped; this scalar starts a run
+                    runStart = index
+                }
+
+            case .escIntermediate, .string, .stringSawESC:
+                state = Self.escapeBodyScan(state, on: value)
+
+            case .csi:
+                if Self.isCSIBodyByte(value) {
+                    break  // parameter or intermediate byte — stay in CSI
+                }
+                if Self.isCSIFinalByte(value) {
+                    state = .normal  // final byte — introducer complete, consumed
+                } else if value == 0x1B {  // ESC interrupts a malformed CSI
+                    state = .sawESC
+                } else {  // not a CSI byte at all where a terminator was
+                    runStart = index  // expected: it starts a visible run
+                    state = .normal
+                }
+            }
+            index = scalars.index(after: index)
+        }
+        if let start = runStart { return body(scalars[start..<index]) }
+        return true
+    }
+
     // The 5.2% was measured in SEARCH-MENU-PERF.
     /// Whether ``stripped`` is empty — the string is nothing but escape
     /// sequences, or nothing at all — found without building it: the same
@@ -339,9 +400,35 @@ extension String {
     /// know whether it drew text: building the stripped copy of each was 5.2%
     /// of a frame of a page-filling canvas, every cell of which is written.
     package var strippedIsEmpty: Bool {
-        if !unicodeScalars.contains(where: { $0.value == 0x1B }) { return isEmpty }
-        var visible = false
-        forEachVisibleANSIRun { _ in visible = true }
-        return !visible
+        if !utf8.contains(0x1B) { return isEmpty }
+        return whileVisitingVisibleANSIRuns { _ in false }
+    }
+
+    /// Whether ``stripped`` is empty or all whitespace (`stripped.allSatisfy(\.isWhitespace)`),
+    /// checked without allocating the stripped string for ASCII content.
+    package var strippedIsBlank: Bool {
+        if !utf8.contains(0x1B) {
+            for byte in utf8 {
+                if byte >= 0x80 { return allSatisfy(\.isWhitespace) }
+                if byte != 0x20 && (byte < 0x09 || byte > 0x0D) { return false }
+            }
+            return true
+        }
+        var sawNonASCII = false
+        let allASCIIBlank = whileVisitingVisibleANSIRuns { run in
+            for scalar in run {
+                let value = scalar.value
+                if value >= 0x80 {
+                    sawNonASCII = true
+                    return false
+                }
+                if value != 0x20 && (value < 0x09 || value > 0x0D) {
+                    return false
+                }
+            }
+            return true
+        }
+        if sawNonASCII { return stripped.allSatisfy(\.isWhitespace) }
+        return allASCIIBlank
     }
 }

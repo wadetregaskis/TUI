@@ -144,7 +144,7 @@ public struct FrameBuffer: Sendable, Equatable {
     /// - Note: Considers only the in-flow ``lines``; a buffer carrying only
     ///   `overlays` is still reported blank.
     public var isBlank: Bool {
-        lines.allSatisfy { $0.stripped.allSatisfy(\.isWhitespace) }
+        lines.allSatisfy(\.strippedIsBlank)
     }
 
     /// Free-floating layers composited above the content at render time.
