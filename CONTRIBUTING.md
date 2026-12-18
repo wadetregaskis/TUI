@@ -412,7 +412,8 @@ swift-testing reports.
    released toolchains, Windows; only the nightly-toolchain jobs are
    advisory (see "What CI covers" above)
 4. No new SwiftLint warnings, and no compiler warnings (see "What CI covers")
-5. Follow the architecture and API rules below
+5. Run `Tools/Dev/quick.py preflight` (or `Tools/Dev/quick.py preflight --full`) on your development machine before pushing to catch static/doc/ratchet violations, Swift 6.4 strict-safety warnings, WebAssembly build breaks, and test failures locally (this is run manually rather than from a git `pre-push` hook)
+6. Follow the architecture and API rules below
 
 ## Architecture
 

@@ -75,6 +75,7 @@
 
 ### Workflow
 - **NEVER merge PRs autonomously**: stop after creating, let user merge
+- **Run `Tools/Dev/quick.py preflight` before handing off commits to push** (`--fast` for quick static/lint checks during iteration, default or `--full` before declaring work ready to push). Do **not** install git `pre-push` hooks or set `core.hooksPath`, since pushes may happen from a separate machine where local build/test checks do not work.
 
 ### Performance & profiling (non-negotiable)
 - **Profile with the committed tools.** `Tools/Profiling/` records an

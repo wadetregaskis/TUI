@@ -24,7 +24,7 @@ swift build                                      # zero warnings, on every targe
 Tools/Dev/quick.py test SuiteTypeName            # the Swift type, not the display name; failures only
 Tools/ParallelTest/parallel_test.py -j 8         # the whole suite, far faster than swift test
 Tools/Dev/quick.py lint                          # zero violations, in what you changed
-Tools/Dev/quick.py preflight                     # local pre-push CI gate (validators, 6.4 warnings, WASI, tests)
+Tools/Dev/quick.py preflight                     # local CI gate: run before pushing (validators, 6.4 warnings, WASI, tests)
 Tools/BuildDocs/build-docs.sh --strict           # the documentation, as CI builds it
 ```
 
@@ -50,6 +50,7 @@ CI also builds and tests on Linux and Windows (Windows's jobs for the console la
 
 ## Habits that matter here
 
+- **Run `Tools/Dev/quick.py preflight` before handing off commits to push** (`--fast` during iteration, `--full` before major hand-offs). Do not wire it to a git `pre-push` hook (`core.hooksPath`), since pushes may run from a different machine without the local build and toolchain setup.
 - **Change behaviour and its documentation in one commit,** and keep each commit to one change.
 - **Test through the real thing.** A test that can't fail when the feature breaks is worse than none. Prefer driving the app with `TUITesting`, and use the PTY smokes for what only a terminal shows.
 - **Measure before claiming.** Say what you measured and what you inferred, and don't state a cause you haven't established.

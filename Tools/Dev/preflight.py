@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""preflight.py: local pre-push gate that mirrors CI's fast, cross-toolchain, and cross-platform checks.
+"""preflight.py: local CI gate that mirrors CI's fast, cross-toolchain, and cross-platform checks.
 
-    Tools/Dev/preflight.py [BASE]           # default pre-push gate (validators, builds, 6.4 warnings, WASI, tests)
+    Tools/Dev/preflight.py [BASE]           # default gate (validators, builds, 6.4 warnings, WASI, tests)
     Tools/Dev/preflight.py --fast [BASE]    # static validators, SwiftLint, and Tools/ Python tests (~15 s)
     Tools/Dev/preflight.py --full [BASE]    # default + release build, Span check, DedupCheck, PTY smoke, DocC, Linux
     Tools/Dev/preflight.py --no-tests       # everything in default except the full parallel test suite
     Tools/Dev/preflight.py --linux          # also cross-build for Static Linux if the SDK is installed
 
-Invoked directly, through `Tools/Dev/quick.py preflight ...`, or from the version-controlled
-`Tools/Dev/hooks/pre-push` hook (`./Tools/Dev/install-hooks.sh`).
+Invoked directly or through `Tools/Dev/quick.py preflight ...` on the development machine before
+handing off or pushing commits. Intentionally not wired to a git `pre-push` hook, since pushes may
+happen from a separate machine without the local build and toolchain setup.
 
 Persistent scratch directories (`.build-preflight-*`, ignored by `.gitignore`'s `.build-*/`) keep
 cross-toolchain and cross-platform builds incremental after the first run. When a Swift 6.4 build
@@ -446,7 +447,7 @@ def main(argv):
 
     files = changed_files(base)
     changes = classify_changes(files)
-    mode = "full" if opts["full"] else ("fast" if opts["fast"] else "pre-push")
+    mode = "full" if opts["full"] else ("fast" if opts["fast"] else "default")
     print(f"preflight ({mode}) against {described}: {len(files)} changed file(s){quick.where()}", flush=True)
 
     start = time.monotonic()

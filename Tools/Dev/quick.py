@@ -6,7 +6,7 @@
     Tools/Dev/quick.py test --no-build SuiteA    # run only
     Tools/Dev/quick.py lint [BASE]               # SwiftLint --strict on Swift files changed since BASE
     Tools/Dev/quick.py all [BASE] [--] SuiteA ...  # build, test, lint
-    Tools/Dev/quick.py preflight [--fast|--full] [BASE]  # full local CI pre-push gate
+    Tools/Dev/quick.py preflight [--fast|--full] [BASE]  # local CI preflight gate (run before pushing)
 
 Each prints one verdict line last: "build ok", "tests ok (N)", "lint ok", or what failed, followed by
 "in <checkout> @ <HEAD>": the tree that was built and tested.
