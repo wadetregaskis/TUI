@@ -136,6 +136,10 @@ class TestRunGatesAndPlan(unittest.TestCase):
         changes = preflight.classify_changes(["Sources/TUICore/A.swift"])
         labels = [label for label, _ in preflight.build_plan(opts, "origin/main", changes)]
         self.assertIn("default build (0 warnings)", labels)
+        if preflight.platform.system() == "Darwin":
+            self.assertIn("Module map (modulemap.py check)", labels)
+            self.assertIn("Public API baseline", labels)
+            self.assertIn("SwiftUI compile corpora", labels)
         self.assertIn("Swift 6.4 strict-safety & benchmarks warnings", labels)
         self.assertIn("WebAssembly (wasm32) --build-tests", labels)
         self.assertIn("solver-scope budget (6.2 @ 2000)", labels)

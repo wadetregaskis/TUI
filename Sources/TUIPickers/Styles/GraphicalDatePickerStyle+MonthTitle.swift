@@ -7,6 +7,7 @@
 import Foundation
 import Synchronization
 import TUICore
+import TUIFoundation
 import TUIView
 
 // Profiled 2026-10-26: `-[NSDateFormatter setLocalizedDateFormatFromTemplate:]`

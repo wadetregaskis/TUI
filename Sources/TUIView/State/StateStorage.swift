@@ -226,6 +226,11 @@ import TUICore
     /// sweep before anything draws again (``dropLeftBranch(_:)``).
     var leftBranches: Set<ViewIdentity> = []
 
+    /// Subtrees explicitly dropped during this render pass (sheet dismissal,
+    /// left conditional branch, or absent optional content), so ``isLiveThisPass(_:)``
+    /// returns `false` even when an enclosing `List`/`Table` retains the subtree.
+    var droppedSubtrees: [(root: ViewIdentity, includingItself: Bool)] = []
+
     private var activeIdentities: Set<ViewIdentity> = []
 
     // Probe: Tools/SwiftUIProbes/Row state lifetime. "Row state lifetime" is in
@@ -625,9 +630,14 @@ extension StateStorage {
     }
 
     /// Whether `identity` was marked active or lies inside a retained subtree
-    /// during the current render pass.
+    /// during the current render pass (excluding subtrees explicitly dropped
+    /// this pass by dismissal or conditional-branch teardown).
     package func isLiveThisPass(_ identity: ViewIdentity) -> Bool {
         if activeIdentities.contains(identity) { return true }
+        for dropped in droppedSubtrees
+        where dropped.root.isAncestor(of: identity) || (dropped.includingItself && identity == dropped.root) {
+            return false
+        }
         for root in retainedSubtreeRoots where root == identity || root.isAncestor(of: identity) {
             return true
         }
@@ -884,6 +894,7 @@ extension StateStorage {
         pruneWitness.adopt(active: &activeIdentities, roots: &retainedSubtreeRoots)
         activeIdentities.removeAll(keepingCapacity: true)
         retainedSubtreeRoots.removeAll(keepingCapacity: true)
+        if !droppedSubtrees.isEmpty { droppedSubtrees.removeAll(keepingCapacity: true) }
         beginSceneRender()
     }
 
@@ -1052,6 +1063,7 @@ extension StateStorage {
     ///     dropped with its own. A presentation drops its content this way
     ///     when it is dismissed (`ModalPresentationModifier`).
     public func invalidateDescendants(of ancestor: ViewIdentity, includingItself: Bool = false) {
+        droppedSubtrees.append((ancestor, includingItself))
         dropState { identity in ancestor.isAncestor(of: identity) || (includingItself && identity == ancestor) }
     }
 
@@ -1061,6 +1073,9 @@ extension StateStorage {
     func dropState(at isGone: (ViewIdentity) -> Bool) {
         branchDropCounts.sweeps &+= 1
         branchDropCounts.visits &+= values.count &+ trackedValues.count
+        if !activeIdentities.isEmpty {
+            activeIdentities = activeIdentities.filter { !isGone($0) }
+        }
         let staleKeys = values.keys.filter { isGone($0.identity) }
         for key in staleKeys {
             dropValue(forKey: key)
@@ -1083,6 +1098,10 @@ extension StateStorage {
     /// identity, which may be around the `if` rather than inside it.
     package func dropOptionalContent(at scope: ViewIdentity, heldAt: ViewIdentity?) {
         let ownProperties = heldAt == scope
+        droppedSubtrees.append((scope, ownProperties))
+        if !activeIdentities.isEmpty {
+            activeIdentities = activeIdentities.filter { !(scope.isAncestor(of: $0) || (ownProperties && $0 == scope)) }
+        }
         let isStale = { (key: StateKey) in
             scope.isAncestor(of: key.identity)
                 || (ownProperties && key.identity == scope && key.scope == 0 && key.propertyIndex >= 0)
@@ -1118,6 +1137,7 @@ extension StateStorage {
         placements.isDrawingThrowaway = false
         animations.isDrawingThrowaway = false
         activeIdentities.removeAll()
+        droppedSubtrees.removeAll()
         pruneWitness.reset()
         windowedRows.removeAll()
         lastConditionalCase.removeAll()

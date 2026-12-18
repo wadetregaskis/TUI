@@ -95,7 +95,7 @@ extension PositionView: Animatable {
     public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         let fillsNothing = proposal.height == nil && isNaturalExtentBudget(context.availableHeight)
         return ViewSize(
-            width: context.fillingWidth(proposal: proposal),
+            width: proposal.width ?? context.availableWidth,
             height: fillsNothing ? 0 : proposal.height ?? context.availableHeight,
             isWidthFlexible: true, isHeightFlexible: true)
     }

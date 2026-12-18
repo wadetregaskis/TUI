@@ -308,9 +308,9 @@ final class DocumentSession {
         let saved = documentNumber
         saveGeneration &+= 1
         let thisSave = saveGeneration
-        let saveTask = store.startSave(to: url, as: type, existing: existing)
+        let performSave = store.prepareSave(to: url, as: type, existing: existing)
         Task {
-            switch await saveTask.value {
+            switch await performSave() {
             case .success:
                 lastFolder = url.deletingLastPathComponent()
                 guard documentNumber == saved, saveGeneration == thisSave else {

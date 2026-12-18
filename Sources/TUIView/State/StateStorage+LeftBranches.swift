@@ -44,6 +44,7 @@ extension StateStorage {
     /// again (``sweepLeftBranches()``).
     func dropLeftBranch(_ branch: ViewIdentity) {
         leftBranches.insert(branch)
+        droppedSubtrees.append((branch, true))
     }
 
     /// Sweeps the branches left so far if `branch`, about to draw, is one of

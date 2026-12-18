@@ -17,34 +17,8 @@ private struct DummyCyclable: Cyclable, Sendable {
 }
 
 @MainActor
-@Suite("SceneOverlay background isolation and popup modal shortcut gating", .serialized)
+@Suite("SceneOverlay background isolation", .serialized)
 struct SceneOverlayAndPopupModalTests {
-
-    @Test("InputHandler does not fire page keyboard shortcuts while an escape-claiming popup grabs input")
-    func popupEscapeClaimBlocksPageShortcuts() {
-        let statusBar = StatusBarState()
-        statusBar.escapeLabelOverride = "Close menu"
-        statusBar.escapeClaimGrabsInput = true
-
-        let shortcuts = KeyboardShortcutRegistry()
-        var fired = 0
-        shortcuts.register(KeyboardShortcut("n", modifiers: .control)) { fired += 1 }
-
-        let handler = InputHandler(
-            statusBar: statusBar,
-            keyEventDispatcher: KeyEventDispatcher(),
-            focusManager: FocusManager(),
-            paletteManager: ThemeManager(items: [DummyCyclable(id: "p", name: "p")]),
-            appearanceManager: ThemeManager(items: [DummyCyclable(id: "a", name: "a")]),
-            keyboardShortcuts: shortcuts,
-            dragAndDropSession: nil,
-            onQuit: {},
-            onSuspend: {}
-        )
-
-        _ = handler.handle(KeyEvent(key: .character("n"), ctrl: true))
-        #expect(fired == 0, "page shortcut must not fire while an escape-claiming popup grabs input")
-    }
 
     @Test("_SceneOverlayHost isolates background content when a SceneOverlay is presenting")
     func sceneOverlayHostIsolatesBackgroundWhenPresenting() {

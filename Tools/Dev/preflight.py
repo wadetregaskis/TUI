@@ -389,6 +389,10 @@ def build_plan(opts, base, changes):
     needs_swift = opts["full"] or changes["swift_sources"] or changes["swift_tests"] or changes["benchmarks"]
     if needs_swift:
         gates.append(("default build (0 warnings)", lambda: ("ok", "") if quick.build() else ("fail", "build failed")))
+        if platform.system() == "Darwin" and (opts["full"] or changes["swift_sources"]):
+            gates.append(("Module map (modulemap.py check)", lambda: exec_cmd([sys.executable, "Tools/ModuleMap/modulemap.py", "check"])))
+            gates.append(("Public API baseline", lambda: exec_cmd([sys.executable, "Tools/Release/api_baseline.py", "--check", "--skip-build"])))
+            gates.append(("SwiftUI compile corpora", lambda: exec_cmd(["Tools/APIParity/compile_corpus.sh"])))
         gates.append(("Swift 6.4 strict-safety & benchmarks warnings", lambda: swift64_warnings_gate(changes)))
         gates.append(("WebAssembly (wasm32) --build-tests", wasm_build_gate))
         if opts["full"] or opts["linux"]:
@@ -411,6 +415,8 @@ def build_plan(opts, base, changes):
 
     if opts["full"]:
         gates.append(("Stress --selfcheck (render memo verified)", stress_selfcheck_gate))
+        if platform.system() == "Darwin":
+            gates.append(("library product smoke", lambda: exec_cmd(["Tools/ProductSmoke/verify-products.sh"], tail_lines=30)))
         gates.append(("release + Span + DedupCheck + PTY smoke", release_and_dedup_gate))
 
     return gates

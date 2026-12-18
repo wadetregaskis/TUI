@@ -360,10 +360,9 @@ extension InputHandler {
             focusManager.noteInputToFocusedControl()
             return true
         }
-        if !escapeClaimGrabsInput,
-            keyboardShortcuts.trigger(
-                for: event, activePane: focusManager.activePaneID, reachesPage: !focusManager.activeSectionIsModal,
-                modalSection: focusManager.activeModalSectionID)
+        if keyboardShortcuts.trigger(
+            for: event, activePane: focusManager.activePaneID, reachesPage: !focusManager.activeSectionIsModal,
+            modalSection: focusManager.activeModalSectionID)
         {
             return true
         }
@@ -528,10 +527,9 @@ extension InputHandler {
         // Button firing itself all consumed it earlier (macOS responder-
         // chain semantics); a TextField without `onSubmit` deliberately
         // lets Return through so the dialog's default button fires.
-        if !escapeClaimGrabsInput,
-            keyboardShortcuts.trigger(
-                for: event, activePane: focusManager.activePaneID, reachesPage: !focusManager.activeSectionIsModal,
-                modalSection: focusManager.activeModalSectionID)
+        if keyboardShortcuts.trigger(
+            for: event, activePane: focusManager.activePaneID, reachesPage: !focusManager.activeSectionIsModal,
+            modalSection: focusManager.activeModalSectionID)
         {
             return true
         }
