@@ -328,6 +328,10 @@ func frameKeptBody<V: View>(of view: V, context: RenderContext) -> V.Body? {
         prepareProperties(
             of: &prepared, plan: plan, identity: context.identity, storage: context.stateStorage,
             environment: context.environment, isMeasuring: context.isMeasuring)
+        var incoming = view
+        prepareProperties(
+            of: &incoming, plan: plan, identity: context.identity, storage: context.stateStorage,
+            environment: context.environment, isMeasuring: context.isMeasuring, updates: .none)
     }
     context.stateStorage?.markActive(context.identity)
     return taken.body

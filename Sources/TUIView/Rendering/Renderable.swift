@@ -353,6 +353,10 @@ private func keptBody<V: View>(of view: V, context: RenderContext) -> V.Body? {
         prepareProperties(
             of: &prepared, plan: plan, identity: context.identity, storage: context.stateStorage,
             environment: context.environment, isMeasuring: false)
+        var incoming = view
+        prepareProperties(
+            of: &incoming, plan: plan, identity: context.identity, storage: context.stateStorage,
+            environment: context.environment, isMeasuring: false, updates: .none)
     }
     context.stateStorage?.markActive(context.identity)
     return taken.body

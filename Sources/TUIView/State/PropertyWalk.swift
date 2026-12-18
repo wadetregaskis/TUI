@@ -89,7 +89,7 @@ package func preparedBodyWithView<V: View>(
 @MainActor
 package func prepareProperties<V>(
     of value: inout V, plan: SlotPlan, identity: ViewIdentity, storage: StateStorage?,
-    environment: EnvironmentValues, isMeasuring: Bool
+    environment: EnvironmentValues, isMeasuring: Bool, updates: UpdateMode = .inPlace
 ) {
     var walk = PropertyWalk(identity: identity, storage: storage, environment: environment, isMeasuring: isMeasuring)
     // `&value` goes as a typed pointer argument, not through a closure passed
@@ -97,11 +97,11 @@ package func prepareProperties<V>(
     // carries a run-time check that it runs on the main actor, where a call
     // with a pointer argument carries none. Typed, because `&value` to a raw
     // pointer draws a warning for a type that may hold a reference.
-    unsafe walk.applyRoot(plan, at: &value)
+    unsafe walk.applyRoot(plan, at: &value, updates: updates)
 }
 
 /// Whether the app properties' `update()` runs where the walk is.
-enum UpdateMode {
+package enum UpdateMode {
     /// Not at all: inside a `weak` field, as SwiftUI updates none there.
     case none
     /// In place, so `body` reads what it changed.
@@ -201,23 +201,23 @@ struct PropertyWalk {
     }
 
     /// Walks the value at `root`, whose type's root plan is `plan`.
-    mutating func applyRoot<Root>(_ plan: SlotPlan, at root: UnsafeMutablePointer<Root>) {
+    mutating func applyRoot<Root>(_ plan: SlotPlan, at root: UnsafeMutablePointer<Root>, updates: UpdateMode = .inPlace) {
         let base = UnsafeMutableRawPointer(root)
         if let own = plan.ownEnvironment {
             unsafe own.resolveOwnEnvironment(at: base, environment)
         }
         switch plan.action {
         case .fields(let fields):
-            unsafe applySteps(of: fields, at: base, scope: NestedScope.view, isOwn: true, updates: .inPlace)
+            unsafe applySteps(of: fields, at: base, scope: NestedScope.view, isOwn: true, updates: updates)
         case .enumeration(let enumeration):
-            unsafe applyCase(of: enumeration, at: base, scope: NestedScope.view, updates: .inPlace)
+            unsafe applyCase(of: enumeration, at: base, scope: NestedScope.view, updates: updates)
         case .object:
             // A view that is a class: its fields are its own.
             let object = unsafe base.assumingMemoryBound(to: AnyObject.self).pointee
             objectsReached.append(ObjectIdentifier(object))
             applyContents(
                 of: object, PropertyPlans.contents(ofClass: type(of: object)), scope: NestedScope.view, isOwn: true,
-                updates: .inPlace)
+                updates: updates)
         default:
             break
         }

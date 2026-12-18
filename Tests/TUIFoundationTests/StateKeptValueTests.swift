@@ -177,4 +177,16 @@ struct StateKeptValueTests {
         #expect(frame(SecondPlace(reader: kept), context) == "accent blue")
         #expect(kept.keptRead() == "blue", "the first place is no longer drawn")
     }
+
+    @Test("A kept view value moved to another place resolves its own @Environment box even when BodyKeep hits")
+    func keptValueMovedResolvesInPlaceUnderBodyKeep() {
+        let context = makeRenderContext(width: 30, height: 1)
+        context.renderCache?.bodyKeep.keepsEveryBody = true
+        let kept = KeptReader()
+        #expect(frame(FirstPlace(reader: kept), context) == "accent red")
+        #expect(kept.keptRead() == "red")
+        #expect(frame(SecondPlace(reader: kept), context) == "accent blue")
+        #expect(frame(SecondPlace(reader: kept), context) == "accent blue")
+        #expect(kept.keptRead() == "blue", "BodyKeep must still resolve the incoming view's unplaced box")
+    }
 }
