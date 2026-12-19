@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A key pressed as an app starts is no longer lost.** Raw mode was turned on with a flush, which threw away anything
+typed before it, so an arrow pressed in the first moments after launch, or as an app came back from ⌃Z, could vanish.
+It now arrives. Keys typed at the app are still kept from the shell when the app hands the terminal back.
+
 **A selection made on the screen with the pointer leaves ⌘C and Escape to an app shortcut on them**, and Shift+F10
 opens no Copy Image where the app has a shortcut on it. The app's ⌘C runs rather than the selection being copied, and
 its cancel button rather than the selection being cleared.

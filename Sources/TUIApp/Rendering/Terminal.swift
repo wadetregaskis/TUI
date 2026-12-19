@@ -702,10 +702,16 @@ extension Terminal {
                 consoleInput.resume()
             }
         #elseif !canImport(WASILibc)
+            // Set at once (`TCSANOW`), not `TCSAFLUSH`: a flush threw away
+            // whatever the user typed before raw mode was on, so a key pressed
+            // as the app started (or as it came back from a suspend) vanished.
+            // A half-typed line is handed on as it stands when canonical input
+            // goes off. Handing the terminal back still flushes (see
+            // `disableRawMode`): keys typed at the app must not reach the shell.
             if let lineDiscipline, let original = lineDiscipline.get() {
                 originalTermios = original
                 lineDiscipline.set(
-                    Self.rawModeAttributes(from: original, maskingQuitKey: quitKeyMasked), TCSAFLUSH)
+                    Self.rawModeAttributes(from: original, maskingQuitKey: quitKeyMasked), TCSANOW)
             }
         #endif
         isRawMode = true

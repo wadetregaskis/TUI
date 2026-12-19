@@ -376,7 +376,9 @@ struct QuitKeyMaskTests {
         let line = FakeLineDiscipline()
         terminal.scriptedLineDiscipline = line.discipline
         terminal.enableRawMode()
-        #expect(line.sets.count == 1 && line.sets.last?.when == TCSAFLUSH)
+        #expect(
+            line.sets.count == 1 && line.sets.last?.when == TCSANOW,
+            "raw mode is set at once: a flush would drop keys typed as the app starts")
         #expect(line.lastQuitKey == 0x1C, "raw mode keeps the quit key live")
         #expect(terminal.quitKeyByte == 0x1C)
 
@@ -396,6 +398,7 @@ struct QuitKeyMaskTests {
         #expect(line.sets.last.map { TerminalLineDisciplineTests.same($0.attributes, line.original) } == true)
         terminal.enableRawMode()
         #expect(line.sets.count == 4 && line.lastQuitKey == Self.off)
+        #expect(line.sets.last?.when == TCSANOW, "a resume keeps keys typed as it comes back too")
 
         terminal.maskQuitKey(for: .unbound)
         #expect(line.sets.count == 5 && line.sets.last?.when == TCSANOW && line.lastQuitKey == 0x1C)
