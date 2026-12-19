@@ -46,6 +46,62 @@ extension FrameBuffer {
             }
     }
 
+    // Profiled (remora, a focused window-sized Canvas): the focus tint resolving
+    // a canvas's blank cells against each colour of its breath was 15.5% of the
+    // main thread.
+    /// This buffer — content an OPAQUE fill is about to be painted under — less the
+    /// claims that fill answers by itself: a claim handing a cell's field back to
+    /// what is behind it (its field at 0, its layer and its ink whole, as a blank
+    /// cell of a canvas claims) on cells whose lines, `unpainted`, leave their field
+    /// to the painter (`String.columnsLeavingFieldToPainter(width:)`).
+    ///
+    /// Painted, such a cell's field is the fill, and spent against the fill it is
+    /// the fill again, its glyph and ink untouched. Left on, a claim of that kind
+    /// over a large view had the resolution rebuild every row it covers, and a
+    /// breathing fill rebuild them for every colour of its breath, to draw what the
+    /// painting already drew. A claim over a run's cells is kept: the run's other
+    /// frames are not the lines.
+    ///
+    /// - Parameter unpainted: The content's lines, squared off to the fill.
+    /// - Returns: The buffer, its claims fewer by those.
+    package func droppingClaimsAnOpaqueFillAnswers(unpainted: [String]) -> Self {
+        func handsBackItsField(_ claim: OpacityRegion) -> Bool {
+            claim.fieldOpacity == 0 && claim.opacity == 1 && claim.inkOpacity == 1 && claim.blendMode == .normal
+                && claim.cycle == nil && claim.fieldUnderContent == nil && !claim.frosts && !claim.blendsInLinearLight
+        }
+        guard opacityRegions.contains(where: handsBackItsField) else { return self }
+        var leftToPainter: [Int: [Bool]] = [:]
+        func leavesFieldToPainter(column: Int, row: Int) -> Bool {
+            guard unpainted.indices.contains(row) else { return false }
+            let columns: [Bool]
+            if let known = leftToPainter[row] {
+                columns = known
+            } else {
+                columns = unpainted[row].columnsLeavingFieldToPainter(width: width)
+                leftToPainter[row] = columns
+            }
+            return columns.indices.contains(column) && columns[column]
+        }
+        func coversARun(_ claim: OpacityRegion) -> Bool {
+            animatedCells.contains { run in
+                claim.spans(row: run.offsetY) && run.offsetX < claim.offsetX + claim.width
+                    && claim.offsetX < run.offsetX + run.width
+            }
+        }
+        var result = self
+        result.opacityRegions.removeAll { claim in
+            guard handsBackItsField(claim), !coversARun(claim) else { return false }
+            for row in claim.offsetY..<(claim.offsetY + claim.height) {
+                for column in claim.offsetX..<(claim.offsetX + claim.width)
+                where !leavesFieldToPainter(column: column, row: row) {
+                    return false
+                }
+            }
+            return true
+        }
+        return result
+    }
+
     // "Opacity as composition" §95 (a stated 49), §22 (a translucent fill is no
     // backdrop yet), §122 (a blend mode spent against the fill).
     /// This buffer — content a painter has just painted an OPAQUE field under,

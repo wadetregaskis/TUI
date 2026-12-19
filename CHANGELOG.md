@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A focused view over a large `Canvas` draws its focus tint several times faster**, looking as it did. The tint
+resolved every blank cell of the canvas against each colour of its breath, though its own fill already answered
+them; it now paints them, and resolves only what the fill does not answer.
+
 **`GraphicsContext.setCell(column:row:to:foreground:background:)` writes a cell in about half the time**, byte for
 byte as before. It spelled each colour as an escape sequence and parsed it back, and read the palette and the colour
 depth afresh, for every cell; a game drawing its board a cell at a time spent most of `setCell` there.

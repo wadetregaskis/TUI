@@ -94,7 +94,8 @@ extension FrameBuffer {
             // (`Opacity as composition.md` §86.1).
             buffer = buffer.resolvingOpacity(onReversal: ink.opaqueSpelling, palette: palette)
         case .fill(let color):
-            buffer = Self.bar(under: buffer, lines: plain, in: color, palette: palette, buildingRuns: true)
+            let label = buffer.droppingClaimsAnOpaqueFillAnswers(unpainted: plain)
+            buffer = Self.bar(under: label, lines: plain, in: color, palette: palette, buildingRuns: true)
         case .reversingPulse:
             // Never: `stillFill` holds a reversing breath as a fill or a reversal.
             break
@@ -102,8 +103,11 @@ extension FrameBuffer {
             let cycle = context.environment.selectionEmphasis.cycle(true)
             let now = cycle.colorNow(dim: dim, bright: bright)
             // For a bar that holds still, whose label keeps its runs. A breathing one
-            // drops them below and leaves only its own, which ARE the bar.
-            let label = buffer
+            // drops them below and leaves only its own, which ARE the bar. Its claims
+            // less those every colour of the breath answers by itself, once for all of
+            // them: a focused canvas's blank cells were every row of it resolved again
+            // for each colour.
+            let label = buffer.droppingClaimsAnOpaqueFillAnswers(unpainted: plain)
             buffer = Self.bar(under: label, lines: plain, in: now, palette: palette, buildingRuns: true)
             // A still cycle (`.selectionIndicatorStyle(.none)`, or a blink at rest)
             // was already drawn above; replaying it would emit bytes per tick to
