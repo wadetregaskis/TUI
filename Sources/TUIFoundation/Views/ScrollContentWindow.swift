@@ -542,6 +542,32 @@ final class ScrollContentReply: Hashable {
 
 // MARK: - Scroll-To Requests
 
+/// The id a scroll request was made with, as it was made: an app's own value
+/// (``ScrollToRequest/id``).
+///
+/// An app's id need not be `Sendable`: ``ScrollViewProxy/scrollTo(_:anchor:)``
+/// takes any `Hashable`, as SwiftUI's does. So the id is held by a main-actor
+/// class, which is `Sendable` because only the main actor reads what it holds;
+/// a request is made and read there alone (the proxy, a bound position, and
+/// each render that seeks it).
+///
+/// Every one equals every other, as far as a request's own equality goes: the
+/// request's ``ScrollToRequest/key`` is spelled from the id and stands for it
+/// there, as it did before requests carried ids, and comparing the ids
+/// themselves would need the main actor.
+@MainActor
+package final class ScrollTargetID: Hashable {
+    /// The id.
+    package let value: AnyHashable
+
+    package init(_ value: AnyHashable) {
+        self.value = value
+    }
+
+    package nonisolated static func == (lhs: ScrollTargetID, rhs: ScrollTargetID) -> Bool { true }
+    package nonisolated func hash(into hasher: inout Hasher) {}
+}
+
 /// One programmatic scroll request: the target row's stable identity key
 /// (a `ForEach` element id, stringified exactly as identity keys are) and
 /// the SwiftUI-parity anchor. Created by ``ScrollViewProxy/scrollTo(_:anchor:)``,
@@ -566,6 +592,13 @@ package struct ScrollToRequest: Sendable, Hashable {
     /// (`_ScrollViewCore.offBandRevealSeek`), so the control's row becomes the
     /// anchor instead of the offset moving by the estimate.
     package var focusID: String?
+
+    /// The id ``key`` was spelled from, where the request was made with one: a
+    /// `scrollTo` or a bound `.scrollPosition`. A list whose rows' ids are of its
+    /// type compares them with it, rather than spelling every row's key to
+    /// compare with ``key``. `nil` for a request that names no row by an id,
+    /// and where it is, ``key`` still decides.
+    package var id: ScrollTargetID?
 
     /// One row of headroom per edge when the ScrollView's "N more
     /// above/below" indicators can replace the viewport's first/last line

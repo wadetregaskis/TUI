@@ -565,7 +565,7 @@ package enum ScrollPositionPlacement {
         let seekAnchor = position.requestToken == 0 ? transactionAnchor ?? anchor : anchor ?? transactionAnchor
         // The same stringification `ForEach` derives its keys with, so the
         // comparison in the seek paths is exact.
-        return ScrollToRequest(key: identityKey(value.base), anchor: seekAnchor)
+        return ScrollToRequest(key: identityKey(value.base), anchor: seekAnchor, id: ScrollTargetID(value))
     }
 
     /// The edge or offset this binding asks for on this frame, once, or `nil`.

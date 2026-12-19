@@ -3598,8 +3598,26 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // A glide in flight, then the request, then a bound position — each
         // gliding when made inside an animation, as a `List`'s.
         handler.resolveScrollRequests(
-            rowIndex: { request in rows.firstIndex { identityKey($0.id) == request.key } },
+            rowIndex: { rowIndex(of: $0, in: rows) },
             rowKey: { rows.indices.contains($0) ? identityKey(rows[$0].id) : nil }, context: context)
+    }
+
+    // quadrille's report: ~1.1 s a `scrollTo` at a million rows (debug).
+    /// The first of `rows` a scroll request names. Where the request was made
+    /// with an id of the rows' own id type, the ids are compared; otherwise each
+    /// row's key, as `ForEach` keys its rows, is compared with the request's.
+    ///
+    /// Comparing keys spells every row's key until the row turns up, and the key
+    /// of an id that is not a string, an integer or a UUID is its description and
+    /// its hash: a million of them, for a long table. Exactly the type, not a
+    /// cast's looser match through an `Optional`, so a row is found by an id as it
+    /// is by its key; and as no two ids of one type share a key, a row no id
+    /// matches is one no key would have.
+    private func rowIndex(of request: ScrollToRequest, in rows: [Value]) -> Int? {
+        if let wanted = request.id?.value.base, type(of: wanted) == Value.ID.self, let id = wanted as? Value.ID {
+            return rows.firstIndex { $0.id == id }
+        }
+        return rows.firstIndex { identityKey($0.id) == request.key }
     }
 
     /// The table's content width: the selection gutter plus the columns and their
@@ -8637,7 +8655,7 @@ extension _TableCore {
             }
             let resolved = request.band(total: total) { seek in
                 if seek.focusID != nil { return sought(min(handler?.focusedIndex ?? 0, lines.count - 1)) }
-                return data.firstIndex { identityKey($0.id) == seek.key }.map(sought)
+                return rowIndex(of: seek, in: data).map(sought)
             }
             band = resolved
             lineRange = resolved.lines
@@ -8710,7 +8728,7 @@ extension _TableCore {
             let band = request.band(
                 of: rows, count: lines.count, top: lines.top, bottom: lines.bottom, pitch: height,
                 key: { identityKey(data[$0].id) }, ordinal: { key in data.firstIndex { identityKey($0.id) == key } },
-                seekRow: { seek in seek.focusID != nil ? cursor : data.firstIndex { identityKey($0.id) == seek.key } },
+                seekRow: { seek in seek.focusID != nil ? cursor : rowIndex(of: seek, in: data) },
                 seekChrome: (lines.header, lines.bar))
             table.pulledOffset = band.firstRow
             table.pulledClip = band.clip

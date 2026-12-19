@@ -60,7 +60,8 @@ public struct ScrollViewProxy {
         // so the key comparison in the seek paths is exact.
         // An anchor of the call's own wins; without one, a `withTransaction`
         // around the call may name it (`Transaction.scrollTargetAnchor`).
-        registry.scrollTo(key: identityKey(id), anchor: anchor ?? Transaction.ambient?.scrollTargetAnchor)
+        registry.scrollTo(
+            key: identityKey(id), anchor: anchor ?? Transaction.ambient?.scrollTargetAnchor, id: ScrollTargetID(AnyHashable(id)))
     }
 }
 
@@ -220,16 +221,16 @@ package final class ScrollToRegistry {
     /// in a scroll view inside the reader is that one's to seek, and the outer
     /// one's search stops there (`_ScrollViewCore.sizeThatFits`), so no row is
     /// scrolled to twice.
-    func scrollTo(key: String, anchor: UnitPoint?) {
+    func scrollTo(key: String, anchor: UnitPoint?, id: ScrollTargetID? = nil) {
         for (path, entry) in entries {
             guard let handler = entry.handler else {
                 entries[path] = nil
                 continue
             }
-            handler.pendingScrollTo = ScrollToRequest(key: key, anchor: anchor)
+            handler.pendingScrollTo = ScrollToRequest(key: key, anchor: anchor, id: id)
             entry.renderCacheLink?.invalidateRender(for: entry.identity)
         }
-        enclosing?.scrollTo(key: key, anchor: anchor)
+        enclosing?.scrollTo(key: key, anchor: anchor, id: id)
     }
 }
 
