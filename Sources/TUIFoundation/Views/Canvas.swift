@@ -127,6 +127,10 @@ private struct CanvasPictureSignature: ImageStoreSignature {
     let height: Int
 
     var storeBucket: some Hashable { [width, height] }
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.width == rhs.width && lhs.height == rhs.height && TerminalImageStore.samePixels(lhs.bytes, rhs.bytes)
+    }
 }
 
 /// Where a ``Canvas`` becomes cells: runs the renderer over a surface at the

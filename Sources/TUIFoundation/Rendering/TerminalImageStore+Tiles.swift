@@ -13,7 +13,27 @@
 // for every picture source; a tile-map API stays in tuiarcade.
 // See Documentation/Images and terminal graphics/Terminal graphics protocols.md.
 
+import Foundation
+
 extension TerminalImageStore {
+    // Profiled (remora's flame graph as a picture): `AnyImageSignature.==`, a
+    // canvas's pixels compared with the last frame's, was 299 ms.
+    /// Whether two pictures' pixels are the same bytes: compared as memory,
+    /// where `==` on the arrays compares them a byte at a time. A canvas asks
+    /// it of every pixel it drew, every frame, to learn the terminal already
+    /// has the picture.
+    static func samePixels(_ lhs: [UInt8], _ rhs: [UInt8]) -> Bool {
+        guard lhs.count == rhs.count else { return false }
+        return lhs.withUnsafeBytes { left in
+            rhs.withUnsafeBytes { right in
+                guard let leftStart = left.baseAddress, let rightStart = right.baseAddress,
+                    unsafe leftStart != rightStart
+                else { return true }
+                return unsafe memcmp(leftStart, rightStart, left.count) == 0
+            }
+        }
+    }
+
     /// How big a tile is, in cells. The last column and row of tiles take
     /// what is left.
     static let tileCells = (columns: 8, rows: 4)
@@ -55,7 +75,7 @@ extension TerminalImageStore {
 
         static func == (lhs: Self, rhs: Self) -> Bool {
             lhs.hash == rhs.hash && lhs.width == rhs.width && lhs.height == rhs.height
-                && lhs.format == rhs.format && lhs.bytes == rhs.bytes
+                && lhs.format == rhs.format && TerminalImageStore.samePixels(lhs.bytes, rhs.bytes)
         }
     }
 
