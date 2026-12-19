@@ -177,6 +177,19 @@ class TestRunGatesAndPlan(unittest.TestCase):
         self.assertEqual(status, "skip")
         self.assertIn("swift-6.4", detail)
 
+    def test_unlistable_sdks_fail_rather_than_skip(self):
+        # A listing that failed or timed out is not "no SDK installed".
+        with mock.patch.object(preflight, "find_toolchain_swift", return_value="/fake/swift"), \
+                mock.patch.object(preflight, "installed_sdks", return_value=None):
+            for gate in (preflight.wasm_build_gate, preflight.linux_build_gate):
+                status, detail = gate()
+                self.assertEqual(status, "fail", gate.__name__)
+                self.assertIn("sdk list", detail)
+
+    def test_installed_sdks_reports_a_timeout_as_none(self):
+        with mock.patch.object(preflight.subprocess, "run", side_effect=preflight.subprocess.TimeoutExpired("swift", 120)):
+            self.assertIsNone(preflight.installed_sdks("/fake/swift"))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

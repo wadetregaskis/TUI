@@ -104,13 +104,17 @@ def find_toolchain_swift(prefix, search_roots=None):
 
 
 def installed_sdks(swift_bin):
-    """Return the set of Swift SDK IDs known to `swift_bin`, or an empty set."""
+    """Return the set of Swift SDK IDs known to `swift_bin`, or None when they could not be listed.
+
+    None, not an empty set: a listing that timed out on a loaded machine once read as "SDK not installed",
+    and the WebAssembly gate was skipped with an SDK in place (2026-12-19).
+    """
     try:
-        proc = subprocess.run([swift_bin, "sdk", "list"], cwd=REPO, capture_output=True, text=True, timeout=15)
+        proc = subprocess.run([swift_bin, "sdk", "list"], cwd=REPO, capture_output=True, text=True, timeout=120)
     except (OSError, subprocess.SubprocessError):
-        return set()
+        return None
     if proc.returncode != 0:
-        return set()
+        return None
     return {line.strip() for line in proc.stdout.splitlines() if line.strip() and not line.startswith(" ")}
 
 
@@ -299,6 +303,8 @@ def wasm_build_gate():
     if not swift63:
         return "skip", "no swift-6.3*.xctoolchain installed"
     sdks = installed_sdks(swift63)
+    if sdks is None:
+        return "fail", f"`{swift63} sdk list` failed or timed out"
     if "swift-6.3.3-RELEASE_wasm" not in sdks:
         return "skip", "swift-6.3.3-RELEASE_wasm SDK not installed"
     scratch = os.path.join(REPO, ".build-preflight-wasm")
@@ -320,7 +326,10 @@ def linux_build_gate():
     swift64 = find_toolchain_swift("swift-6.4")
     if not swift64:
         return "skip", "no swift-6.4*.xctoolchain installed"
-    sdks = sorted(s for s in installed_sdks(swift64) if "static-linux" in s)
+    listed = installed_sdks(swift64)
+    if listed is None:
+        return "fail", f"`{swift64} sdk list` failed or timed out"
+    sdks = sorted(s for s in listed if "static-linux" in s)
     if not sdks:
         return "skip", "no static-linux Swift SDK installed"
     scratch = os.path.join(REPO, ".build-preflight-linux")
