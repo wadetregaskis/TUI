@@ -71,4 +71,23 @@ struct OutlineReadlineOptionArrowTests {
         #expect(app.screen.contains("Sub"))
         #expect(!app.screen.contains("Leaf"), "Sub should remain closed after ESC b collapsed descendants")
     }
+
+    @Test("Where the terminal reports keys unambiguously, ESC f is Option-F and the tree leaves it alone")
+    func disambiguatingTerminalLeavesOptionFAlone() {
+        let app = TestApp(width: 40, height: 10) {
+            OutlineReadlineHarness()
+        }
+        // A kitty-protocol terminal sends Option-Right as itself, so ESC f there
+        // can only be Option-F: the menu bar's and the app's, not the tree's.
+        app.terminalCapabilities = TerminalCapabilities(supported: .disambiguatedKeys, unsupported: [])
+        app.press(.character("f"), modifiers: .option)
+        #expect(!app.screen.contains("Sub"), "Option-F opens no branch")
+
+        app.press(.right, modifiers: .option)
+        #expect(app.screen.contains("Leaf"), "Option-Right still opens the branch and everything under it")
+        app.press(.character("b"), modifiers: .option)
+        #expect(app.screen.contains("Leaf"), "Option-B closes nothing")
+        app.press(.left, modifiers: .option)
+        #expect(!app.screen.contains("Sub"), "Option-Left closes it all")
+    }
 }

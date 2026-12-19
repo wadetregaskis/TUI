@@ -2596,6 +2596,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         // content (``RowSource/sectionOutlines``).
         let outline = source.rowsContent as? any OutlineRowActivating ?? SectionOutlines.make(source.sectionOutlines)
         handler.outlineActivation = outline
+        handler.takesReadlineArrows = !context.environment.keyboardReporting.disambiguatesKeys
         // Return ACTIVATES the focused row, and for a branch with no other
         // action the activation is to disclose it. An app's own primary action
         // (`contextMenu(forSelectionType:menu:primaryAction:)`) still wins —

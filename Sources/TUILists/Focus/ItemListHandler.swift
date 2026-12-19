@@ -778,6 +778,12 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// calls.
     package var outlineActivation: (any OutlineRowActivating)?
 
+    /// Whether a tree takes readline's `ESC f` / `ESC b` as ⌥→ / ⌥←. True where
+    /// the terminal sends ⌥→ that way and cannot tell it from ⌥F; false where
+    /// it reports keys unambiguously, so ⌥F and ⌥B reach the menu bar and the
+    /// app. A list and a table set it each frame from the keyboard reporting.
+    package var takesReadlineArrows = true
+
     /// Opens or closes the branch the cursor is on.
     ///
     /// - Parameters:
@@ -790,8 +796,7 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     @MainActor
     func setFocusedRowExpanded(_ expanded: Bool, includingDescendants: Bool = false) -> Bool {
         guard let outlineActivation, let id = id(at: focusedIndex) else { return false }
-        return outlineActivation.setRowExpanded(
-            AnyHashable(id), to: expanded, includingDescendants: includingDescendants)
+        return outlineActivation.setRowExpanded(AnyHashable(id), to: expanded, includingDescendants: includingDescendants)
     }
 
     /// Right opens the focused branch; Left closes it, and — when there is

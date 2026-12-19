@@ -3177,6 +3177,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         handler.primaryAction = rowActivation(handler, context: context)
         handler.openContextMenu = keyboardMenuOpener(handler, context: context)
         handler.outlineActivation = outline
+        handler.takesReadlineArrows = !context.environment.keyboardReporting.disambiguatesKeys
         handler.selectionDisabledRows = selectionDisabledRows
         let undoManager = context.environment.undoManager
         handler.onMove = moveAction.map { action in

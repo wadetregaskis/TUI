@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**⌥F and ⌥B reach the menu bar from a tree, in a terminal that reports keys unambiguously.** A tree took readline's
+`ESC f` and `ESC b` as ⌥→ and ⌥← everywhere, so with a tree focused ⌥F opened no File menu and an app's shortcut on
+⌥F or ⌥B never ran. Where the terminal sends ⌥→ as itself (Ghostty, kitty, WezTerm and others that speak the kitty
+keyboard protocol) a tree now leaves those keys alone; where it sends `ESC f` for ⌥→, as Terminal and iTerm2 do by
+default, the tree still takes them as arrows.
+
 **A key pressed as an app starts is no longer lost.** Raw mode was turned on with a flush, which threw away anything
 typed before it, so an arrow pressed in the first moments after launch, or as an app came back from ⌃Z, could vanish.
 It now arrives. Keys typed at the app are still kept from the shell when the app hands the terminal back.

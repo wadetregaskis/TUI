@@ -29,23 +29,30 @@ extension ItemListHandler {
     /// The disclosure arrow `event` names in a tree: ← / → themselves, or
     /// readline's Meta-B / Meta-F (`ESC b` / `ESC f`), which macOS Terminal
     /// and iTerm2's default profile send for ⌥← and ⌥→.
+    ///
+    /// Only where the terminal cannot tell those apart from ⌥B and ⌥F
+    /// (``takesReadlineArrows``). One that reports keys unambiguously sends ⌥→
+    /// as itself, so an `ESC f` there is ⌥F, which the menu bar's File menu
+    /// and the app's own shortcuts are owed.
     private func outlineArrowKey(for event: KeyEvent) -> Key? {
         switch event.key {
         case .left, .right:
             return event.key
         case .character("b"), .character("B"):
-            guard outlineActivation != nil, event.alt, !event.ctrl, !event.shift, !event.command else { return nil }
+            guard takesReadlineArrows, outlineActivation != nil, event.alt, !event.ctrl, !event.shift, !event.command
+            else { return nil }
             return .left
         case .character("f"), .character("F"):
-            guard outlineActivation != nil, event.alt, !event.ctrl, !event.shift, !event.command else { return nil }
+            guard takesReadlineArrows, outlineActivation != nil, event.alt, !event.ctrl, !event.shift, !event.command
+            else { return nil }
             return .right
         default:
             return nil
         }
     }
 
-    /// Whether `event` is ⌥→ or ⌥← (or their readline equivalents `ESC f` /
-    /// `ESC b`), which in a tree open or close a branch with everything under it.
+    /// Whether `event` is ⌥→ or ⌥← (or, where ``takesReadlineArrows``, their
+    /// readline equivalents `ESC f` / `ESC b`), which in a tree open or close a branch with everything under it.
     private func isTreeChord(_ event: KeyEvent) -> Bool {
         guard outlineActivation != nil, event.alt, !event.ctrl, !event.command else { return false }
         return outlineArrowKey(for: event) != nil
