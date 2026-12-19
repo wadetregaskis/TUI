@@ -120,6 +120,31 @@ final class CanvasRaster {
         return load(at: (y * width + x) * 4)
     }
 
+    /// For each cell of a grid `columns` × `rows` cells of `grid` pixels each,
+    /// row by row, whether every pixel of it is clear; a pixel past the raster
+    /// is.
+    ///
+    /// Read from one copy of the pixels, a cell given up at its first pixel
+    /// that is not clear: through ``subscript(x:y:)`` a canvas's every clear
+    /// pixel was four reads of the class's storage, each one checked.
+    func clearCells(grid: (across: Int, down: Int), columns: Int, rows: Int) -> [Bool] {
+        let bytes = bytes
+        var clear = [Bool](repeating: true, count: max(0, columns) * max(0, rows))
+        for row in 0..<max(0, rows) {
+            let ys = min(height, row * grid.down)..<min(height, (row + 1) * grid.down)
+            for column in 0..<max(0, columns) {
+                let xs = min(width, column * grid.across)..<min(width, (column + 1) * grid.across)
+                cell: for y in ys {
+                    for x in xs where bytes[(y * width + x) * 4 + 3] > 0 {
+                        clear[row * columns + column] = false
+                        break cell
+                    }
+                }
+            }
+        }
+        return clear
+    }
+
     /// Whether every pixel is opaque.
     var isOpaque: Bool {
         stride(from: 3, to: bytes.count, by: 4).allSatisfy { bytes[$0] == 255 }

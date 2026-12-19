@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `Canvas` drawn as a picture with gaps in it renders in about half the time**, byte for byte as before. Each run
+of clear cells between two shapes was laid over the picture's row on its own, reading the whole row again; a flame
+graph's row has one between every two bars. They are now laid in one pass a row.
+
 **A focused view over a large `Canvas` draws its focus tint several times faster**, looking as it did. The tint
 resolved every blank cell of the canvas against each colour of its breath, though its own fill already answered
 them; it now paints them, and resolves only what the fill does not answer.

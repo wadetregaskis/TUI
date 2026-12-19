@@ -267,37 +267,40 @@ private struct _CanvasCore<Symbols: View>: View, Renderable, Layoutable {
         return rgb
     }
 
+    // Profiled (remora's flame graph as a picture): one composite a hole read
+    // and rewrote the hole's row, for each gap between two bars.
     /// `buffer`, a picture's cells, with those whose pixels are all clear made
     /// blank and handed back to what is behind: a picture's cell hides any glyph
     /// beneath it, however clear its pixels.
+    ///
+    /// Laid as one composite a hole would lay each, a row's line read once for
+    /// all its holes (`FrameBuffer.composite(rowOverlays:)`): a row of a flame
+    /// graph has a hole between every two bars, and one composite each read the
+    /// whole row again for every one of them.
     private static func punchingClearCells(
         _ buffer: FrameBuffer, raster: CanvasRaster, grid: (across: Int, down: Int), columns: Int, rows: Int
     ) -> FrameBuffer {
-        var result = buffer
+        let clear = raster.clearCells(grid: grid, columns: columns, rows: rows)
+        var holes: [FrameBuffer.RowOverlay] = []
         for row in 0..<rows {
             var column = 0
             while column < columns {
-                guard isClear(raster, column: column, row: row, grid: grid) else {
+                guard clear[row * columns + column] else {
                     column += 1
                     continue
                 }
                 var end = column + 1
-                while end < columns, isClear(raster, column: end, row: row, grid: grid) { end += 1 }
+                while end < columns, clear[row * columns + end] { end += 1 }
                 let hole = ShapeCells(width: end - column, height: 1).buffer()
-                // In place: only the hole's row is rewritten (`glyphs(over:)`).
-                result.composite(with: hole, at: (x: column, y: row))
+                holes.append(
+                    FrameBuffer.RowOverlay(
+                        row: row, column: column, line: hole.lines[0], width: end - column,
+                        opacityRegions: hole.opacityRegions))
                 column = end
             }
         }
+        var result = buffer
+        result.composite(rowOverlays: holes)
         return result
-    }
-
-    private static func isClear(_ raster: CanvasRaster, column: Int, row: Int, grid: (across: Int, down: Int)) -> Bool {
-        for y in (row * grid.down)..<((row + 1) * grid.down) {
-            for x in (column * grid.across)..<((column + 1) * grid.across) where raster[x, y].alpha > 0 {
-                return false
-            }
-        }
-        return true
     }
 }
