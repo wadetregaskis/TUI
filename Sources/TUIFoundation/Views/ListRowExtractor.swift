@@ -170,6 +170,12 @@ package protocol WindowedListRowExtractor {
     /// spells it: what a `scrollTo` key is compared with.
     func listRowOwnKey(at index: Int, rowsPerElement: Int) -> String
 
+    /// The first row whose own id (``listRowOwnID(at:rowsPerElement:)``)
+    /// equals `id`, compared as ids, or `nil`: none, or `id` is not of the
+    /// rows' id type (``listRowIDType``). A `scrollTo` made with an id finds
+    /// its row so, with no row's key spelled.
+    func listRow(withOwnID id: AnyHashable, rowsPerElement: Int) -> Int?
+
     /// The first row whose view carries `key` as a `.id(_:)` tag, on its own
     /// view or anywhere inside it, or `nil`: what the boxes
     /// ``makeListRowContent(at:rowsPerElement:context:)`` makes answer
@@ -402,6 +408,14 @@ extension ListRowsPassThrough {
         let id = elementID(of: element(at: rowsPerElement > 1 ? index / rowsPerElement : index))
         if ID.self == Int.self || ID.self == String.self || ID.self == UUID.self { return identityKey(id) }
         return identityKey(AnyHashable(id))
+    }
+
+    // An element's first row: each of its rows says the element's id.
+    package func listRow(withOwnID id: AnyHashable, rowsPerElement: Int) -> Int? {
+        guard let wanted = id.base as? ID,
+            let offset = data.lazy.map({ elementID(of: $0) }).enumerated().first(where: { $0.element == wanted })?.offset
+        else { return nil }
+        return rowsPerElement > 1 ? offset * rowsPerElement : offset
     }
 
     // Each row measured as its box's `tagProbe` measures it: an element's row

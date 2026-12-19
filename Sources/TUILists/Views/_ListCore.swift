@@ -270,6 +270,14 @@ final class RowSource<SelectionValue: Hashable>: ListRowSeparatorDeciding {
     /// ``ownIDAt``'s key, as ``scrollKey(at:)`` spells it from ``ownID(at:)``.
     var ownKeyAt: ((Int) -> String)?
 
+    /// The type of the ids ``ownIDAt`` answers, where they are all of one
+    /// (a windowed `ForEach`'s `ID`), and ``firstRowWithOwnID``, the first row
+    /// whose own id equals one of that type: where a source sets both, a
+    /// `scrollTo` made with such an id compares ids rather than every row's
+    /// key (``index(of:)``).
+    var ownIDType: Any.Type?
+    var firstRowWithOwnID: ((AnyHashable) -> Int?)?
+
     /// The first row a ``ScrollViewProxy/scrollTo(_:anchor:)`` key names: a
     /// `ForEach` row by its element's id, which is its row id, stringified as
     /// identity keys are. Asks every row's type until it finds one — once, for
@@ -285,6 +293,30 @@ final class RowSource<SelectionValue: Hashable>: ListRowSeparatorDeciding {
     /// for a key no row's id matches.
     func index(ofScrollTarget key: String) -> Int? {
         if let index = index(ofScrollKey: key) { return index }
+        return index(holdingTag: key)
+    }
+
+    // quadrille's report, of a `Table`: ~1.1 s a `scrollTo` at a million rows
+    // (debug); a `List` spelled its rows' keys alike.
+    /// The row a scroll request names: ``index(ofScrollTarget:)`` by its key,
+    /// but where the request was made with an id of exactly the rows' own id
+    /// type (``ownIDType``), its rows' ids are compared with it instead, as a
+    /// key of an id that is not a string, an integer or a UUID is its
+    /// description and its hash, spelled for each row until the row turns up.
+    /// No two ids of one type share a key, so a row no id matches is one no
+    /// key would have, and the search goes on to the rows' tags.
+    func index(of request: ScrollToRequest) -> Int? {
+        if namesRowsByOwnID, let wanted = request.id?.value, let ownIDType, let firstRowWithOwnID,
+            Swift.type(of: wanted.base) == ownIDType
+        {
+            return firstRowWithOwnID(wanted) ?? index(holdingTag: request.key)
+        }
+        return index(ofScrollTarget: request.key)
+    }
+
+    /// The first row whose view carries `key` as a `.id(_:)` tag: the second
+    /// half of ``index(ofScrollTarget:)``.
+    private func index(holdingTag key: String) -> Int? {
         if let firstRowHoldingTag { return firstRowHoldingTag(key) }
         return (0..<count).first { typeSelectContent(at: $0).tagProbe?(key) == true }
     }
@@ -2568,7 +2600,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
             // A glide in flight, then the request, then a bound position —
             // each gliding when made inside an animation.
             handler.resolveScrollRequests(
-                rowIndex: { source.index(ofScrollTarget: $0.key) }, rowKey: { source.scrollKey(at: $0) },
+                rowIndex: { source.index(of: $0) }, rowKey: { source.scrollKey(at: $0) },
                 context: context)
         }
         // Clamp, snap off the resting duplicate, apply the anchor — one sequence,
@@ -4778,6 +4810,8 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
                     })
                 source.ownIDAt = { windowed.listRowOwnID(at: $0, rowsPerElement: rowsPerElement) }
                 source.ownKeyAt = { windowed.listRowOwnKey(at: $0, rowsPerElement: rowsPerElement) }
+                source.ownIDType = windowed.listRowIDType
+                source.firstRowWithOwnID = { windowed.listRow(withOwnID: $0, rowsPerElement: rowsPerElement) }
                 source.firstRowHoldingTag = {
                     windowed.listRow(holdingTag: $0, rowsPerElement: rowsPerElement, context: context)
                 }

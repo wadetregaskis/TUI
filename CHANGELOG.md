@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`scrollTo` in a long `List` over a `ForEach` finds its row by the id it is given,** as a `Table` now does: about
+four times faster for a row near the end of a million with ids of an app's own type, in a debug build.
+
 **`scrollTo` in a long `Table` finds its row by the id it is given.** It spelled every row's identity key, for an id
 that is not a string, a number or a UUID its description and its hash, until the row turned up: about a third of a
 second for a row near the end of a million in a debug build. It now compares the ids, about eight times faster, and
