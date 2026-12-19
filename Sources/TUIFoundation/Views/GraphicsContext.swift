@@ -224,7 +224,7 @@ public struct GraphicsContext {
                 return SGRColorRewrite.basicColor(base: slot, isBright: isBright)
             case nil:
                 guard !background else { return nil }
-                let resolved = surface.environment.palette.foreground.resolve(with: surface.environment.palette)
+                let resolved = surface.palette.foreground.resolve(with: surface.palette)
                 if case .terminalDefault = resolved.value { return .terminalForeground }
                 return resolved
             }

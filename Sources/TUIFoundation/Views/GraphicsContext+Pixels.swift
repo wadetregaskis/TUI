@@ -148,10 +148,36 @@ extension GraphicsContext {
     ///   - background: The colour behind it; what is drawn beneath it if `nil`.
     public func setCell(column: Int, row: Int, to character: Character, foreground: Color? = nil, background: Color? = nil) {
         guard surface.reaches(CGPoint(x: CGFloat(column), y: CGFloat(row))) else { return }
-        var style = SGRState()
-        let palette = environment.palette
-        if let foreground { style.apply("\u{1B}[" + foreground.resolve(with: palette).opaqueSpelling.foregroundCodes().joined(separator: ";") + "m") }
-        if let background { style.apply(background.resolve(with: palette).opaqueSpelling.backgroundEscape()) }
+        let style = surface.cellStyle(foreground: foreground, background: background)
         writeGlyph(String(character), width: max(1, character.terminalWidth), style: style, column: column, row: row)
+    }
+}
+
+extension GraphicsContext.Surface {
+    // Profiled (tuiarcade's Lightfoot, release): each colour spelled as an
+    // escape sequence and parsed back, and the palette and depth read from the
+    // environment, a cell at a time, were most of `setCell`.
+    /// The style ``GraphicsContext/setCell(column:row:to:foreground:background:)``
+    /// writes a cell in: its colours resolved against the surface's palette and
+    /// quantised to its depth, stated on a style with nothing else, exactly as
+    /// parsing their escape sequences states them.
+    ///
+    /// Which is not quite ``SGRState/settingForeground(_:depth:)``: that keeps
+    /// the terminal's own colours as stated codes, 39 and 49, where a parse of
+    /// `ESC[39m` or `ESC[49m` leaves the slot empty, and the cell said nothing
+    /// else, so the two draw different bytes. A colour at ``ColorDepth/noColor``
+    /// states nothing, as its empty sequence did.
+    func cellStyle(foreground: Color?, background: Color?) -> SGRState {
+        var style = SGRState()
+        guard colorDepth != .noColor else { return style }
+        if let foreground {
+            let ink = foreground.resolve(with: palette).opaqueSpelling.sgrForeground(depth: colorDepth)
+            style.setForeground(ink == .statedTerminalInk ? nil : ink)
+        }
+        if let background {
+            let field = background.resolve(with: palette).opaqueSpelling.sgrBackground(depth: colorDepth)
+            style.setBackground(field == .statedTerminalField ? nil : field)
+        }
+        return style
     }
 }

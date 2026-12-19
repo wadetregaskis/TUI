@@ -67,6 +67,14 @@ extension GraphicsContext {
         let symbolValues: [ContainerValues]
         /// The view's environment.
         let environment: EnvironmentValues
+        /// The environment's palette, read once for the surface: a cell, a pixel
+        /// and a filtered glyph each resolve their colours against it, and an
+        /// environment lookup a cell was a fifth of what writing one cost.
+        let palette: any Palette
+        /// The depth the cells are drawn at, read once for the surface, as
+        /// ``palette`` is: the render the surface is made in is the one it is
+        /// drawn in.
+        let colorDepth: ColorDepth
         /// What a canvas's pixels start as, where it said it is opaque.
         private let backdrop: CanvasRGBA?
         /// Whether colours mix in linear light (`ColorRenderingMode`).
@@ -106,6 +114,8 @@ extension GraphicsContext {
             views = CanvasViews(context: context, unitsPerRow: 1)
             symbolValues = []
             environment = context.environment
+            palette = context.environment.palette
+            colorDepth = ColorDepth.current
             backdrop = nil
             isLinear = false
         }
@@ -128,6 +138,8 @@ extension GraphicsContext {
             views = CanvasViews(context: context, unitsPerRow: CGFloat(unitsPerRow), symbols: symbols)
             symbolValues = symbols.map(\.containerValues)
             environment = context.environment
+            palette = context.environment.palette
+            colorDepth = ColorDepth.current
         }
 
         /// From the context's units past its transform to pixels of the grid.
@@ -146,7 +158,7 @@ extension GraphicsContext {
         /// `color` as a pixel: its channels, or a stand-in for them where the
         /// terminal decides it and has not said (``Color/rgbComponents``).
         func pixel(of color: Color) -> CanvasRGBA {
-            let resolved = color.resolve(with: environment.palette)
+            let resolved = color.resolve(with: palette)
             if let rgb = resolved.rgbComponents {
                 return CanvasRGBA(red: rgb.red, green: rgb.green, blue: rgb.blue, alpha: resolved.alpha)
             }
@@ -407,7 +419,7 @@ extension GraphicsContext {
             let maxAlpha = sums.count * 255
             if sums.alpha < maxAlpha,
                 let bg = backdrop.map({ (red: $0.red, green: $0.green, blue: $0.blue) })
-                    ?? environment.palette.background.resolve(with: environment.palette).rgbComponents
+                    ?? palette.background.resolve(with: palette).rgbComponents
             {
                 let rem = maxAlpha - sums.alpha
                 red = (red * sums.alpha + Int(bg.red) * rem + maxAlpha / 2) / maxAlpha

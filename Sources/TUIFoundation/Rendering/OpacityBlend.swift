@@ -1239,7 +1239,7 @@ extension Color {
     ///
     /// - Parameter depth: The colour depth to quantise for, never `.noColor`.
     /// - Returns: The colour in `SGRState`'s own form.
-    fileprivate func sgrBackground(depth: ColorDepth) -> SGRState.Colour {
+    package func sgrBackground(depth: ColorDepth) -> SGRState.Colour {
         assert(isOpaque, "translucent colour reached sgrBackground: alpha \(alpha)")
         switch downsampled(to: depth).value {
         case .ansi(let slot): return .named(Int(slot.backgroundCode))

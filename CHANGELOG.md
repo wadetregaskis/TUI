@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`GraphicsContext.setCell(column:row:to:foreground:background:)` writes a cell in about half the time**, byte for
+byte as before. It spelled each colour as an escape sequence and parsed it back, and read the palette and the colour
+depth afresh, for every cell; a game drawing its board a cell at a time spent most of `setCell` there.
+
 **⌥F and ⌥B reach the menu bar from a tree, in a terminal that reports keys unambiguously.** A tree took readline's
 `ESC f` and `ESC b` as ⌥→ and ⌥← everywhere, so with a tree focused ⌥F opened no File menu and an app's shortcut on
 ⌥F or ⌥B never ran. Where the terminal sends ⌥→ as itself (Ghostty, kitty, WezTerm and others that speak the kitty
