@@ -2568,7 +2568,8 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
             // A glide in flight, then the request, then a bound position —
             // each gliding when made inside an animation.
             handler.resolveScrollRequests(
-                rowIndex: { source.index(ofScrollTarget: $0) }, rowKey: { source.scrollKey(at: $0) }, context: context)
+                rowIndex: { source.index(ofScrollTarget: $0.key) }, rowKey: { source.scrollKey(at: $0) },
+                context: context)
         }
         // Clamp, snap off the resting duplicate, apply the anchor — one sequence,
         // shared with `Table`'s two paths, along with the render-pass guard that

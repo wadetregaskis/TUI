@@ -84,20 +84,20 @@ extension ItemListHandler {
     }
 
     /// Places what a `.scrollPosition` bound above the list asks for on this
-    /// frame, once, as a `ScrollView` does: a row, by the key `rowIndex`
-    /// finds it under (``scroll(toRow:anchor:)``, so every anchor and the
+    /// frame, once, as a `ScrollView` does: a row, where `rowIndex` finds
+    /// the request's (``scroll(toRow:anchor:)``, so every anchor and the
     /// least move), the top or bottom edge as the first or last row, or a
     /// line of the content. A list does not scroll across, so the leading
     /// and trailing edges and an `x` move nothing. Before the offset settles.
     /// Made inside an animation, each glides there
     /// (``placeProgrammatically(landing:context:_:)``).
     @MainActor
-    package func applyScrollPosition(rowIndex: (String) -> Int?, context: RenderContext) {
+    package func applyScrollPosition(rowIndex: (ScrollToRequest) -> Int?, context: RenderContext) {
         guard !context.isMeasuring, let position = context.environment.scrollPositionBinding else { return }
         if let request = position.rowRequest(
             tracking: &positionTracking, transactionAnchor: context.environment.transaction.scrollTargetAnchor)
         {
-            if let index = rowIndex(request.key) {
+            if let index = rowIndex(request) {
                 placeProgrammatically(landing: .listSeek(request, row: index), context: context) {
                     scroll(toRow: index, anchor: request.anchor)
                 }

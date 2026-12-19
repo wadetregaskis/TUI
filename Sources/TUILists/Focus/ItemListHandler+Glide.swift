@@ -32,20 +32,20 @@ extension ItemListHandler {
     /// is done; then a parked `scrollTo`; then what a bound `.scrollPosition`
     /// asks for (``applyScrollPosition(rowIndex:context:)``). Each glides when
     /// it was made inside an animation and jumps otherwise. `rowIndex` finds
-    /// a row by the key a request names it by, and `rowKey` is the key of the
-    /// row at an index. Render passes only.
+    /// the row a request names, and `rowKey` is the key of the row at an
+    /// index. Render passes only.
     ///
     /// The focus and the selection do not move, gliding or not, as
     /// ``scroll(toRow:anchor:)`` promises.
     @MainActor
     package func resolveScrollRequests(
-        rowIndex: (String) -> Int?, rowKey: (Int) -> String?, context: RenderContext
+        rowIndex: (ScrollToRequest) -> Int?, rowKey: (Int) -> String?, context: RenderContext
     ) {
         guard !context.isMeasuring else { return }
         if glide != nil { settleGlide(rowIndex: rowIndex, rowKey: rowKey, context: context) }
         if let request = pendingScrollTo {
             pendingScrollTo = nil
-            if let index = rowIndex(request.key) {
+            if let index = rowIndex(request) {
                 placeProgrammatically(landing: .listSeek(request, row: index), context: context) {
                     scroll(toRow: index, anchor: request.anchor)
                 }
@@ -92,7 +92,9 @@ extension ItemListHandler {
     /// supersedes a re-seek. Landed, the list is idle again, or — a key's
     /// glide — quiet from here.
     @MainActor
-    private func settleGlide(rowIndex: (String) -> Int?, rowKey: (Int) -> String?, context: RenderContext) {
+    private func settleGlide(
+        rowIndex: (ScrollToRequest) -> Int?, rowKey: (Int) -> String?, context: RenderContext
+    ) {
         let keyboard = glide?.isKeyboard == true
         // Held only for the call: no cycle to break.
         let stepRows: (Int) -> Int = { delta in
@@ -108,11 +110,11 @@ extension ItemListHandler {
         switch landing {
         case .listSeek(let request, let row):
             guard pendingScrollTo == nil,
-                let index = rowKey(row) == request.key ? row : rowIndex(request.key)
+                let index = rowKey(row) == request.key ? row : rowIndex(request)
             else { return }
             scroll(toRow: index, anchor: request.anchor)
         case .seek(let request):
-            guard pendingScrollTo == nil, let index = rowIndex(request.key) else { return }
+            guard pendingScrollTo == nil, let index = rowIndex(request) else { return }
             scroll(toRow: index, anchor: request.anchor)
         case .offset(let line):
             scroll(toLine: line)

@@ -3598,7 +3598,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // A glide in flight, then the request, then a bound position — each
         // gliding when made inside an animation, as a `List`'s.
         handler.resolveScrollRequests(
-            rowIndex: { key in rows.firstIndex { identityKey($0.id) == key } },
+            rowIndex: { request in rows.firstIndex { identityKey($0.id) == request.key } },
             rowKey: { rows.indices.contains($0) ? identityKey(rows[$0].id) : nil }, context: context)
     }
 
