@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A drag whose button release never arrived is cancelled when the next press comes,** so its `@GestureState` resets
+before the press starts it again. Some terminals lose a release, when the button comes up outside the window or
+behind a multiplexer, and the same drag began again with no end or cancel between, reading the new press as the old
+drag moving on. Its `onEnded` doesn't run: where the button came up isn't known. A drag that holds a flag until
+`onEnded` should hold it in a `@GestureState` instead.
+
 **A held button's moves within one cell reach `onMouseEvent` while the terminal reports where in the cell the pointer
 is,** as they reach a gesture, so a handler reading `preciseX` follows a drag pixel by pixel as it follows a move
 with no button down. They were dropped before the handler that took the press heard them, so its drags came a whole

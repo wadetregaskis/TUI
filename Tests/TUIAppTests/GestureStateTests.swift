@@ -56,6 +56,26 @@ struct GestureStateTests {
         #expect(log.entries.suffix(3) == ["reset from 3", "ended", "draw 0"] as ArraySlice<String>)
     }
 
+    /// A press whose release never came — a terminal that dropped it — gives
+    /// up the drag it began before the next press starts it again, as a
+    /// window that loses a press's release cancels its gesture on macOS: the
+    /// state resets and `onEnded` does not run. Started again with nothing
+    /// between, the drag read the new press as the old drag moving on.
+    @Test("A drag whose release was lost is cancelled, its state reset, before the next press starts it")
+    func lostReleaseCancels() {
+        let log = GestureRecord()
+        let harness = InputChainHarness()
+        let view = { Dragged(log: log) }
+        harness.frame(view())
+        harness.pointer([(.pressed, 1, 1), (.dragged, 4, 1)], view)
+        #expect(log.entries.last == "draw 3")
+        harness.pointer([(.pressed, 2, 1)], view)
+        #expect(log.entries.suffix(2) == ["reset from 3", "draw 0"] as ArraySlice<String>)
+        harness.pointer([(.dragged, 4, 1), (.released, 4, 1)], view)
+        #expect(log.entries.suffix(3) == ["reset from 2", "ended", "draw 0"] as ArraySlice<String>)
+        #expect(log.entries.filter { $0 == "ended" }.count == 1, "the drag whose release was lost never ended")
+    }
+
     /// A long press that only ever reads `true` into a gesture state.
     private struct PressingBox: View {
         let log: GestureRecord

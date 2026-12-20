@@ -243,14 +243,25 @@ extension MouseEventDispatcher {
             if arena.waitsOnRankedGesture { waiting.append(arena) } else { done.append(arena) }
         }
         if !done.isEmpty {
-            var kept = waiting.reduce(into: Set<ObjectIdentifier>()) { $0.formUnion($1.participants) }
+            let carriedOn = waiting.reduce(into: Set<ObjectIdentifier>()) { $0.formUnion($1.participants) }
+            var kept = carriedOn
             if let ranking {
                 for contender in ranking.ranked.compactMap(\.contender) + ranking.simultaneous {
                     kept.insert(ObjectIdentifier(contender.participant))
                 }
             }
             for arena in done {
-                arena.cancel(allBut: kept)
+                // An arena whose button is still down lost its release (a
+                // terminal dropped it): this press supersedes it, and every
+                // gesture it began is given up, one under this press too,
+                // which starts afresh. So a drag under way is cancelled, its
+                // `@GestureState` reset and its `onEnded` not run, before this
+                // press begins it again: SwiftUI never starts a gesture twice
+                // with no end or cancel between. Kept, the drag heard this
+                // press as a second start, and read it as the old drag moving
+                // on. Cancelled rather than ended: where the button came up is
+                // not known, and an end would act on the last place reported.
+                arena.cancel(allBut: arena.isButtonDown ? carriedOn : kept)
                 arena.process(nil, dispatcher: self)
                 arena.leave()
             }

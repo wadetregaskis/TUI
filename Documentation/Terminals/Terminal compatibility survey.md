@@ -1525,6 +1525,15 @@ Measured 2026-11-01, `pixel_mouse_probe.py` + `pixel_mouse_driver.swift` (24 poi
   canvas drew; `CanvasPointerLocationTests`), so a location is exact to the pixel where `imageCellAspect` is the
   reported cell's height over its width. Not yet checked on a terminal (2026-12-19).
 
+## A press with no release
+
+A terminal can report a press and never its release: Apple Terminal's ⌃↩ (a right press, "Ctrl-Return is Terminal's
+own"), Windows Terminal's window-activating click (its release dropped), and, reported by the tuiarcade lane
+(2026-12-19, unmeasured), a left button let go outside the window or behind a multiplexer. TUI takes the next press
+of the button as superseding the lost one: the new press's capture replaces its own, a drag and drop under way ends
+as over nothing (`MouseEventDispatcher.supersedeLostDrag`), and the gestures its arena began are cancelled, a drag's
+`@GestureState` reset with no `onEnded`, before the new press starts them (`GestureStateTests`).
+
 ## Inherited state: the defaults raw mode asserts
 
 `Terminal.enableRawMode` (startup, every resume) first sends `Terminal.inheritedDefaults`, undoing modes a killed program

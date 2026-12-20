@@ -121,6 +121,11 @@ struct Draggable: View {
 }
 ```
 
+That makes a `GestureState` the place for what a drag holds while it runs, rather than a flag the gesture's
+`onEnded` lets go of. Some terminals lose a release, when the button comes up outside the window, say, or behind a
+multiplexer. The next press then cancels the gesture the lost release would have ended: its state resets, and its
+`onEnded` doesn't run, before the new press begins.
+
 When several gestures are under the pointer, the view's own come first — its
 subviews', and a control's own press — and one attached with `gesture` gets the
 pointer only if they fail. ``View/highPriorityGesture(_:including:)`` goes
