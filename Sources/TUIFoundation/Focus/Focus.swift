@@ -697,11 +697,13 @@ extension FocusManager {
         // firing a spurious editing-began/ended on the wrong control. The
         // default lands directly in `endRenderPass`.
         // A `.prefersDefaultFocus` that has not had its say yet holds it off
-        // likewise (`FocusScopeRegistry.holdsAutoFocus`).
+        // likewise (`FocusScopeRegistry.holdsAutoFocus`) — from every control
+        // but the preferred one, which takes it here, so it is drawn focused
+        // in the frame it first appears in.
         if targetID == activeSectionID && focusedID == nil && element.canBeFocused
             && !section.holdsReservation
             && !hasUnresolvedDefaultFocus
-            && !focusScopes.holdsAutoFocus
+            && (!focusScopes.holdsAutoFocus || focusScopes.isDuePreference(element.focusID))
             && !optionalFocusSectionIDs.contains(targetID)
             && !suppressesAutoFocus
             && targetID != resignedSectionID

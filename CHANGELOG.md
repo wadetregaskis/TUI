@@ -23,6 +23,10 @@ entry of a 10 Hz timeline beside a grid of 30 such buttons, and 2 now. Its click
 made again from what was kept, at the place the control is drawn now, so a grid that moves or scrolls still takes
 the click where the button shows.
 
+**A control written with `.prefersDefaultFocus(_:in:)` is drawn focused in the frame it first appears in.** Where
+nothing held the focus, a sheet or a page opening on it drew its first frame with no control focused, and gave the
+preferred one the focus in the next.
+
 **A `TextEditor` over a very large text opens in a fraction of the time, and keeps its rows through a resize
 cheaply.** It wrapped every line of its text at the width it drew, twice in its first frame and again at each resize,
 and held every line's rows while it lived. It now counts each line's rows, without laying out a line of plain text at

@@ -57,7 +57,8 @@ extension View {
     /// - **Initially:** on the frame the preference first appears, if nothing
     ///   holds the focus by then — at launch, when a sheet holding it is
     ///   presented, or later — the preferred control takes it, rather than the
-    ///   first control on the screen or in the sheet. The focus manager's own
+    ///   first control on the screen or in the sheet. Where nothing held the
+    ///   focus, it is drawn focused in that very frame. The focus manager's own
     ///   first-control choice does not count as holding it until something
     ///   happens to it: the user moves the focus, clicks or scrolls it, or
     ///   presses a key while it holds the focus, or the app or a
@@ -239,6 +240,16 @@ final class FocusScopeRegistry {
     /// rather than the first control taking it and losing it in one frame.
     var holdsAutoFocus: Bool {
         scopes.keys.contains { applied[$0] == nil } || offered.keys.contains { applied[$0] == nil }
+    }
+
+    /// Whether `focusID` is the first control declared preferred this walk,
+    /// in tree order, whose initial say is still due: the one ``endPass(isLive:)``
+    /// would give the focus first. Where nothing holds the focus as it
+    /// registers, it takes it then, rather than once the walk is done, so the
+    /// frame it first appears in draws it focused.
+    func isDuePreference(_ focusID: String) -> Bool {
+        guard let first = preferenceOrder.first(where: { applied[$0] == nil }) else { return false }
+        return preferences[first] == focusID
     }
 
     /// Ends the pass. Returns the preferred controls whose initial say is due,
@@ -487,11 +498,7 @@ nonisolated struct _PrefersDefaultFocusModifier<Content: View>: View {
         guard prefers, !context.isMeasuring else {
             return TUIView.renderToBuffer(content, context: context)
         }
-        context.stateStorage?.markActive(context.identity)
-        if let manager = context.environment.focusManager, !manager.isBackdrop, !manager.suppressesAutoFocus {
-            if let storage = context.stateStorage { manager.stateStorage = storage }
-            manager.focusScopes.noteOffer(namespace, at: context.identity)
-        }
+        announceDefaultFocusPreference(in: namespace, context: context)
         // A fresh offer per render: the claim is this render's. The control
         // that claims it declines the memos (an offered declaration), so no
         // subtree holding the claim is ever served — which is also why this
@@ -500,6 +507,23 @@ nonisolated struct _PrefersDefaultFocusModifier<Content: View>: View {
         let env = context.environment.setting(\.preferredFocusOffer, to: offer)
         return TUIView.renderToBuffer(content, context: context.withDerivedEnvironment(env))
     }
+}
+
+/// Says that a control drawn below `context`'s view this walk will prefer the
+/// focus in `namespace` (`.prefersDefaultFocus(_:in:)`), so that no control
+/// drawn before it takes the focus by itself in the meantime
+/// (``FocusScopeRegistry/holdsAutoFocus``). What the modifier says as it draws;
+/// a container whose preferred control is not its first, a dialog's default
+/// button, says it before it draws any, so the controls before it do not take
+/// the focus for a frame.
+@MainActor
+package func announceDefaultFocusPreference(in namespace: Namespace.ID, context: RenderContext) {
+    context.stateStorage?.markActive(context.identity)
+    guard let manager = context.environment.focusManager, !manager.isBackdrop, !manager.suppressesAutoFocus else {
+        return
+    }
+    if let storage = context.stateStorage { manager.stateStorage = storage }
+    manager.focusScopes.noteOffer(namespace, at: context.identity)
 }
 
 @MainActor extension _PrefersDefaultFocusModifier: Layoutable {

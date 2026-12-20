@@ -99,6 +99,18 @@ struct FocusScopeTests {
         #expect(log.focusChanges.isEmpty, "the first field never held the focus, not even for a frame")
     }
 
+    @Test("The preferred control is drawn focused in the frame it first appears in, not the frame after")
+    func focusedInItsFirstFrame() {
+        let harness = InputChainHarness()
+        let log = Log()
+        let page = { ScopedOnly(log: log) }
+        let first = harness.frame(page()).lines
+        let second = harness.frame(page()).lines
+        // Given the focus only once the first frame was done, the preferred
+        // button was drawn without it there, and with it in the second.
+        #expect(first == second, "the first frame differs from the second: \(first) / \(second)")
+    }
+
     @Test("A scope appearing on a later frame takes the focus the manager chose, while nothing has happened to it")
     func takesTheUntouchedAutomaticFocus() {
         let harness = InputChainHarness()
