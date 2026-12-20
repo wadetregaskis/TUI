@@ -88,37 +88,6 @@ final class EditorLayout {
         self.init(text: text, breaks: Self.lineBreaks(in: text))
     }
 
-    /// `text`'s lines, each its bytes from one of `starts` — where
-    /// ``lineBreaks(in:)`` found each line starts — to the break after it.
-    static func lines(of text: String, startingAt starts: [Int]) -> [TextCharacters] {
-        // Bridged text read as UTF-8 once, so the offsets below are O(1).
-        var source = text
-        source.makeContiguousUTF8()
-        if let lines = source.utf8.withContiguousStorageIfAvailable({ unsafe Self.lines(inBuffer: $0, startingAt: starts) }) {
-            return lines
-        }
-        let utf8 = source.utf8
-        var lines: [TextCharacters] = []
-        lines.reserveCapacity(starts.count)
-        var lower = utf8.startIndex
-        for index in starts.indices {
-            var length = utf8.count - starts[index]
-            if index + 1 < starts.count {
-                // Less the break: a CRLF's two bytes, a CR's or an LF's one.
-                length = starts[index + 1] - starts[index] - 1
-                if length > 0, utf8[utf8.index(lower, offsetBy: length)] == 0x0A,
-                    utf8[utf8.index(lower, offsetBy: length - 1)] == 0x0D
-                {
-                    length -= 1
-                }
-            }
-            let upper = utf8.index(lower, offsetBy: length)
-            lines.append(TextCharacters(source[lower..<upper]))
-            if index + 1 < starts.count { lower = utf8.index(utf8.startIndex, offsetBy: starts[index + 1]) }
-        }
-        return lines
-    }
-
     /// The layout of `text`, the editor's own edit, written as its lines
     /// joined by `lineEnding`.
     convenience init(text: String, lineEnding: String) {
@@ -185,56 +154,6 @@ final class EditorLayout {
         self.lineEnding = lineEnding
         self.characterStarts = characterStarts
         self.hasOneLineEnding = hasOneLineEnding
-    }
-
-    /// The text's line breaks: where each line starts, in bytes; the ending
-    /// the text uses — CRLF if it has one, else a lone CR if it has one, else
-    /// LF — and whether it uses no other.
-    ///
-    /// A byte at a time: a line break is a grapheme of its own (Unicode's
-    /// rules GB4 and GB5 break after and before every CR and LF), so its bytes
-    /// are where its character is.
-    static func lineBreaks(in text: String) -> (starts: [Int], ending: String, isUniform: Bool) {
-        text.utf8.withContiguousStorageIfAvailable { unsafe lineBreaks(inBuffer: $0) } ?? lineBreaks(inBytes: text.utf8)
-    }
-
-    /// ``lineBreaks(in:)`` of `bytes`, which start at byte `base` of a text:
-    /// the starts are the text's, the first of them `base`.
-    static func lineBreaks(
-        inBytes bytes: some Sequence<UInt8>, startingAt base: Int = 0
-    ) -> (starts: [Int], ending: String, isUniform: Bool) {
-        var starts = [base]
-        var kinds = (lf: false, crlf: false, cr: false)
-        // A CR seen, which the byte after it says is a CRLF's or a lone one.
-        var afterCR = false
-        var offset = base
-        for byte in bytes {
-            if afterCR {
-                afterCR = false
-                if byte == 0x0A {
-                    kinds.crlf = true
-                    starts.append(offset + 1)
-                    offset += 1
-                    continue
-                }
-                kinds.cr = true
-                starts.append(offset)
-            }
-            if byte == 0x0D {
-                afterCR = true
-            } else if byte == 0x0A {
-                kinds.lf = true
-                starts.append(offset + 1)
-            }
-            offset += 1
-        }
-        if afterCR {
-            kinds.cr = true
-            starts.append(offset)
-        }
-        let ending = kinds.crlf ? "\r\n" : kinds.cr ? "\r" : "\n"
-        let seen = [kinds.lf, kinds.crlf, kinds.cr].filter { $0 }.count
-        return (starts, ending, seen <= 1)
     }
 
     /// Where each of `lines` starts, in characters, a line break between each
