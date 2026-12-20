@@ -389,14 +389,16 @@ protocol UndoableText {
     /// What the history holds while it keeps this text whole, in bytes.
     var undoKeptBytes: Int { get }
 
-    /// The text as a `String`, where its steps can be moved around an app's
-    /// edit as byte edits, under `Transaction.preservesTextUndo`
+    /// The edit from this text to `other` as the bytes it changed, where
+    /// the steps of a text like these can be moved around an app's edit as
+    /// byte edits, under `Transaction.preservesTextUndo`
     /// (``TextUndoHistory/followAppWrite(to:drawnInPass:preserving:in:caret:)``);
-    /// `nil` for one that can't.
-    var plainText: String? { get }
+    /// `nil` for one whose can't.
+    func byteEdit(to other: Self) -> TextEdit?
 
-    /// The text that is `plainText`.
-    init(plainText: String)
+    /// This text with `edit` made, where it is the text the edit was made
+    /// to and its steps can be byte edits (``byteEdit(to:)``); else `nil`.
+    func applying(_ edit: TextEdit) -> Self?
 }
 
 /// An edit between two values of a text (``UndoableText``).
@@ -438,7 +440,7 @@ extension String: UndoableText {
 
     var undoKeptBytes: Int { utf8.count }
 
-    var plainText: String? { self }
+    func byteEdit(to other: String) -> TextEdit? { TextEdit(from: self, to: other) }
 
-    init(plainText: String) { self = plainText }
+    func applying(_ edit: TextEdit) -> String? { edit.applied(self) }
 }

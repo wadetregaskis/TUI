@@ -47,13 +47,15 @@ enum EditorUndoText: UndoableText {
         }
     }
 
-    /// A `String`'s; an `AttributedString`'s steps keep the value whole, and
-    /// are forgotten rather than carried through the app's edit.
-    var plainText: String? {
-        if case .plain(let text) = self { text } else { nil }
+    /// Between two `String`s; an `AttributedString`'s steps keep the value
+    /// whole, and are forgotten rather than carried through the app's edit.
+    func byteEdit(to other: Self) -> TextEdit? {
+        if case (.plain(let text), .plain(let other)) = (self, other) { TextEdit(from: text, to: other) } else { nil }
     }
 
-    init(plainText: String) { self = .plain(plainText) }
+    func applying(_ edit: TextEdit) -> Self? {
+        if case .plain(let text) = self { edit.applied(text).map { .plain($0) } } else { nil }
+    }
 }
 
 /// The edit between two of an editor's texts (``EditorUndoText``).

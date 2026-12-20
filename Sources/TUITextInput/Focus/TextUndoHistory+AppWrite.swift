@@ -83,10 +83,9 @@ extension TextUndoHistory where Caret == Int {
             } else {
                 fold(current, into: last, leaving: written, run: run, caret: caret)
             }
-        } else if preserving, let old = written.plainText, let new = current.plainText {
-            let edit = TextEdit(from: old, to: new)
+        } else if preserving, let edit = written.byteEdit(to: current) {
             carryRedo(through: edit)
-            carryUndo(through: edit, leaving: old)
+            carryUndo(through: edit, leaving: written)
         } else {
             forget()
             // The barrier: nothing before it to undo, and the text it left is
@@ -176,7 +175,7 @@ extension TextUndoHistory where Caret == Int {
     /// Carries the undo states through `appEdit`, made to `written`, the text
     /// the newest step left, newest first, until one's text was reached: that
     /// state goes, and every older one with it.
-    private mutating func carryUndo(through appEdit: TextEdit, leaving written: String) {
+    private mutating func carryUndo(through appEdit: TextEdit, leaving written: Text) {
         var edit: TextEdit? = appEdit
         var index = states.count - 1
         while index >= 0, let app = edit {
@@ -190,15 +189,15 @@ extension TextUndoHistory where Caret == Int {
     /// left (`written` for the newest), and answers the edit as made to its
     /// own text; `nil` where the edit reached its text, or it is not a plain
     /// text's.
-    private mutating func carryState(at index: Int, through app: TextEdit, leaving written: String) -> TextEdit? {
+    private mutating func carryState(at index: Int, through app: TextEdit, leaving written: Text) -> TextEdit? {
         // The step from this state's text to the next one's; for the newest,
         // kept whole, that text too.
         let step: TextEdit
-        var whole: String?
+        var whole: Text?
         switch states[index].kept {
         case .text(let text):
-            guard let plain = text.plainText else { return nil }
-            (step, whole) = (TextEdit(from: plain, to: written), plain)
+            guard let plain = text.byteEdit(to: written) else { return nil }
+            (step, whole) = (plain, text)
         case .edit(let kept):
             guard let plain = kept.plainEdit else { return nil }
             step = plain
@@ -207,8 +206,8 @@ extension TextUndoHistory where Caret == Int {
         // text: each moved past the other.
         guard case .moved(let undo, let past) = step.reversed.rebased(over: app) else { return nil }
         if let whole {
-            guard let carried = past.applied(whole) else { return nil }
-            states[index].kept = .text(Text(plainText: carried))
+            guard let carried = whole.applying(past) else { return nil }
+            states[index].kept = .text(carried)
         } else {
             states[index].kept = .edit(Text.UndoEdit(plainEdit: undo.reversed))
         }
