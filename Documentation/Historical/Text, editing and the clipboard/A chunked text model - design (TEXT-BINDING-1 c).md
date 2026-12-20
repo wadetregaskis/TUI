@@ -1,0 +1,547 @@
+# A chunked text model: design (TEXT-BINDING-1 (c))
+
+*Stage 1 of the owner's ruling Q1219-TEXT-BINDING-1 (c), 2026-12-20: a text
+kept in chunks, behind a TUI-only `TextEditor` initialiser, so that a key typed
+into a very large document costs under 1 ms at any size. What the app holds and
+binds, the store and why, what of the editor reads the text and how each reader
+changes, the stages, and four questions for the owner. Written 2026-12-20
+against `textmodel-1220` (891b9b9bf). Nothing here is built; the numbers come
+from a throwaway prototype (see "For a future reader"). Ids: B-CHUNK-1 to 8
+(decided here), TEXT-BINDING-2 to 5 (for the owner).*
+
+## In short
+
+The app holds a **`TextBuffer`**: a value type of TUI's own, a persistent
+B-tree of UTF-8 chunks (a rope), with each node counting its bytes and line
+breaks. It binds it as SwiftUI's newest editor binds an `AttributedString`:
+
+```swift
+@State private var log = TextBuffer(loadedText)    // from any String
+
+TextEditor(text: $log, selection: $selection)   // TUI's own initialiser
+```
+
+An edit of a buffer that others share copies only the path to one leaf, so the
+copy that `Binding<String>` forces on every key (6.6 ms of a key's 8.4 ms at
+100 MB) becomes about 2 µs, whatever the size. Every reader of the editor's
+text that today holds the `String` (the layout, the undo history, the find
+bar's matches, the highlighter's session, the marks) holds a snapshot that
+costs one retain. The rule Q1219 found hardest, that "in place means unshared",
+stops mattering.
+
+Measured in a prototype at 100 MB (release, this machine): an insertion with
+the old version held 1.4 µs (typing) to 1.8 µs (scattered), a line's start
+found by its number 1.0 µs, two versions a key apart compared in 1.4 µs, the
+tree built from a `String` in 26 ms, and 14% more memory than the text. At 512
+MB: 2.1 µs, 2.0 µs, 238 ms and 20% more. A piece table in an array was faster
+at first (0.17 µs), ten times slower than the rope after 20,000 scattered edits
+(15.6 µs), and needs a line index of its own. swift-collections' `BigString`
+took 3.8 s to build at 100 MB and, from 1.4 on, needs macOS 26.
+
+`TextEditor(text: Binding<String>)` stays as it is: the editor reads its text
+through a narrow internal seam with two backings, the `String` it has today and
+the tree. Six lanes, about five weeks, each landable alone and A/B-tested at 1,
+16 and 100 MB: the store, the seam, editing a buffer, rows and find at any
+size, highlighting and marks, and going public. A seventh, the attributed
+editor on the tree, is the owner's call.
+
+## 1. The public API
+
+### What SwiftUI has
+
+SwiftUI's `TextEditor` has three initialisers (the macOS 26.2 SDK's interface):
+
+| Initialiser | Since | The text |
+|---|---|---|
+| `init(text: Binding<String>)` | macOS 11 | a `String`: the editor writes a new one for each key |
+| `init(text: Binding<String>, selection: Binding<TextSelection?>)` | macOS 15 | the same, with a selection of `String.Index` ranges |
+| `init(text: Binding<AttributedString>, selection: Binding<AttributedTextSelection>? = nil)` | macOS 26 | an `AttributedString`, which is a rope inside, with a selection type of its own |
+
+TUI has all three (`TextEditor.swift`, `TextEditor+Attributed.swift`). SwiftUI
+has no text type for large documents: an app with a big file uses
+`TextEditor(text:)` over a `String`, or drops to AppKit's `NSTextView` and its
+`NSTextStorage`, a reference type the view edits in place. `AttributedString`
+is the efficient model already (a B-tree of chunks, 6 µs an insertion at 10 MB,
+Q1219), but Foundation gives no access to its chunks: its `utf8` view arrived
+in macOS 26 and is a collection of bytes, not of runs.
+
+The third initialiser shows the pattern SwiftUI chose for a text that isn't a
+`String`: a value type bound by a `Binding`, a selection type tied to it, and
+the selection optional with a `nil` default. TUI's new initialiser follows it
+exactly.
+
+### B-CHUNK-1. The app holds a value: `TextBuffer`
+
+A `struct` with copy-on-write nodes, as `AttributedString` and `Array` are. Its
+reasons:
+
+- **The binding idiom works unchanged.** `@State`, an `@Observable` model's
+  property, `@Binding` and `.onChange(of:)` all take it as they take a
+  `String`. The editor reads `text.wrappedValue` (a retain), edits its copy
+  (the path to one leaf copied, since the app still holds the old value), and
+  writes it back; the app's old value is freed as the setter replaces it.
+- **Snapshots are free.** Every part of the editor that keeps the text keeps a
+  value. A highlighter's task can read a version while the main actor edits the
+  next, since a value is `Sendable`.
+- **`==` is cheap where it is asked most.** The `@Observable` macro compares
+  the value written with the one before and notifies no one when they are
+  equal. `AttributedString`'s `==` reads both values a character at a time up
+  to the edit (98.7% of a key at 3.2 MB, as `TextEditor+Attributed.swift`
+  warns). `TextBuffer`'s answers at once when the counts differ (every
+  insertion and deletion), and otherwise skips the subtrees the two share: 1.4
+  µs at 100 MB for two versions of one length a key apart, 0.25 µs for equal
+  ones.
+
+A reference type the app owns (`NSTextStorage`'s shape, Q1219's option 1) was
+the other candidate. It is weighed in TEXT-BINDING-2.
+
+### B-CHUNK-2. The name, and what it is not
+
+`TextBuffer` names what it is, in the sense of Emacs's and Vim's buffers.
+Neither the macOS 26.2 SDK (SwiftUI, Foundation, AppKit, Observation) nor TUI
+has a type of that name. Not `BigString` (swift-collections' type, in
+`_RopeModule`), nor `TextDocument` (a document is a file in SwiftUI's
+vocabulary: `FileDocument`), nor `TextStorage` (`NSTextStorage`). Renaming is
+cheap until it goes public in stage 7.
+
+It is not `ExpressibleByStringLiteral`: a literal binding, `TextEditor(text:
+.constant("…"))`, would then have three candidates, and resolving it costs
+every such call's type-check. It is not `Hashable`: hashing it reads every
+byte, which a `Set` or a dictionary key would do without saying. Both can come
+later if asked for.
+
+### B-CHUNK-3. `==` compares bytes
+
+Two buffers are equal when their UTF-8 is, byte for byte: `Data`'s equality,
+not `String`'s, which takes canonically equivalent text for equal ("é" as one
+scalar or as "e" and a combining accent). The editor needs bytes (the undo
+history compares texts by bytes already, `TextEdit.sameBytes`); a canonical
+comparison couldn't skip shared subtrees, since equivalence can straddle a
+chunk's edge. An app that rewrites a text into an equivalent one is told of the
+change, which is harmless. The doc comment says so.
+
+### The proposed signatures
+
+```swift
+/// A text kept in pieces, so that a change costs the piece it changes, not the
+/// whole text: for documents too large to edit as a `String`.
+public struct TextBuffer: Equatable, Sendable, CustomStringConvertible, CustomDebugStringConvertible {
+    /// A position in a buffer: always between two Unicode scalars.
+    public struct Index: Comparable, Hashable, Sendable {}
+
+    public init()
+    public init(_ string: some StringProtocol)
+
+    public var isEmpty: Bool { get }
+    public var utf8Count: Int { get }
+    public var lineCount: Int { get }              // never fewer than one
+    public var startIndex: Index { get }
+    public var endIndex: Index { get }
+
+    /// The whole text as one string: a copy, as long as the text.
+    public var string: String { get }
+    /// The text in `bounds`, copied out.
+    public subscript(bounds: some RangeExpression<Index>) -> String { get }
+    /// The text's chunks, in order, each a substring of a chunk's own string:
+    /// read without copying.
+    public var chunks: Chunks { get }
+    public func chunks(in bounds: some RangeExpression<Index>) -> Chunks
+    public struct Chunks: Sequence { public typealias Element = Substring }
+
+    public func index(atUTF8Offset offset: Int) -> Index   // rounded down to a scalar
+    public func utf8Offset(of index: Index) -> Int
+    public func index(ofLine line: Int) -> Index           // where the line starts
+    public func line(containing index: Index) -> Int
+    public func lineRange(_ line: Int) -> Range<Index>     // its break left out
+
+    public mutating func replaceSubrange(
+        _ bounds: some RangeExpression<Index>, with replacement: some StringProtocol)
+    public mutating func insert(contentsOf string: some StringProtocol, at index: Index)
+    public mutating func removeSubrange(_ bounds: some RangeExpression<Index>)
+    public mutating func append(contentsOf string: some StringProtocol)
+}
+
+/// The selection in a text editor bound to a `TextBuffer`: shaped as
+/// `AttributedTextSelection` is for an `AttributedString`.
+public struct TextBufferSelection: Equatable, Sendable {
+    @frozen public enum Indices: Equatable, Sendable {
+        case insertionPoint(TextBuffer.Index)
+        case ranges(RangeSet<TextBuffer.Index>)
+    }
+    public init()                                    // an insertion point at the end
+    public init(insertionPoint: TextBuffer.Index)
+    public init(range: Range<TextBuffer.Index>)
+    public init(ranges: RangeSet<TextBuffer.Index>)
+    public func indices(in text: TextBuffer) -> Indices
+    public func affinity(in text: TextBuffer) -> TextSelectionAffinity
+}
+
+extension TextEditor {
+    /// TUI-specific. Creates a text editor over a `TextBuffer`: for a document
+    /// too large to edit as a `String`, where a key costs the same at any size.
+    public init(text: Binding<TextBuffer>, selection: Binding<TextBufferSelection>? = nil)
+}
+
+/// TUI-specific: a mark over a range of a `TextBuffer`, as `TextEditorMark` is
+/// over a `String`.
+public struct TextBufferMark: Equatable, Sendable {
+    public var range: Range<TextBuffer.Index>
+    public var attributes: AttributeContainer
+    public init(_ range: Range<TextBuffer.Index>, attributes: AttributeContainer)
+}
+
+extension View {
+    nonisolated public func textEditorMarks(_ marks: [TextBufferMark], in text: TextBuffer) -> some View
+}
+```
+
+`description` is the text (as `print` of a `String` is); `debugDescription` is
+a summary ("TextBuffer: 104,857,607 bytes, 1,850,138 lines"), so a debugger
+never prints 100 MB. The selection uses UTF-8 positions, not characters, so
+placing it costs no walk of the text.
+
+**Nothing here shadows SwiftUI or deviates from it.** The initialiser is an
+extra one of TUI's own, beside SwiftUI's three, with a parameter type SwiftUI
+doesn't have: no SwiftUI call can resolve to it, and none becomes ambiguous (a
+`String` literal binding still prefers `String`, its default type, and
+`TextBuffer` takes no literals). Its cost is one more `init(text:selection:)`
+candidate for the type-checker at every `TextEditor(text:)` call, which stage 4
+measures on the Example's sources. `TextBufferMark` is a type of its own
+because `TextEditorMark.range` is a public `Range<String.Index>`, which can't
+name a place in a buffer. Every other modifier of `TextEditor`
+(`textEditorStyle`, `textEditorWrapsLines`, `findNavigator`,
+`textEditorHighlighter`, `textEditorIndentation`) applies unchanged.
+
+**Later, if asked:** `init(contentsOf: URL, encoding: String.Encoding) throws`,
+reading a file straight into chunks without a `String` of it first (at 100 MB
+the `String` and the tree are both alive for a moment: 215 MB at the peak);
+`changedRange(from older: TextBuffer) -> (old: Range<Index>, new:
+Range<Index>)?`, found by skipping shared subtrees, for an app's parser
+(tree-sitter's `InputEdit`); `utf8` and `unicodeScalars` views. A `characters`
+view is the expensive one (see B-CHUNK-5) and is left out.
+
+## 2. The store
+
+### What each model costs, measured
+
+A prototype of each in a scratch package (`swiftc -O`, macOS 15.8, 14 cores
+shared with three lanes; text of Markdown-like lines averaging 57 bytes, a few
+non-ASCII). "Old held" means the version before each edit is still referenced,
+as the app's model, the undo history and the highlighter hold it: it is the
+case that matters. Medians of 500 to 2,000 edits; the second figure, where
+there is one, is a later run with the machine's load at 19.
+
+| At 100 MB (1,850,138 lines) | `String` (today) | Gap buffer | Piece table, pieces in an array | B-tree of chunks (rope) | `BigString` (swift-collections 1.3) |
+|---|---|---|---|---|---|
+| A key, old held | 6.3 ms (12.2): a fresh copy | ≈0 in place; each holder's snapshot is a 100 MB copy | 0.17 µs with 3 pieces; 1.2 µs at 2,003; 15.6 µs at 20,002 (the array copied) | 1.4 µs typing, 1.8 µs scattered (2.7, 4.9); Backspace 1.2 µs | 2.9 µs |
+| A line's start, by its number | an array read | an array, moved by each edit | 3.1 ms with no line index (`memchr` from the start); 7.9 µs at 20,002 pieces | 1.0 µs (1.4) | no line count kept |
+| The line starts after a key | 0.17 ms moved (`EditorLayout.shift`) | the same | a line index of its own to keep | none: counts in the nodes | — |
+| A snapshot | a copy, 6.3 ms | a copy | the pieces array: O(pieces) | a retain | a retain |
+| Two versions a key apart, `==` | `memcmp`, up to 100 MB | the same | — | 1.4 µs (2,050 bytes compared) | 0.25 µs (lengths differ) |
+| Made from a `String` | — | a copy | 0 (the text is the first piece) | 26 ms (58) | 3,775 ms |
+| Memory beyond the text | none (a copy two keys back, transiently) | the gap | the add buffer, never shrinking, and a line index (8 bytes a line: 15 MB) | +14% (+117 MB): chunks filled to 3 KB of 4 | not measurable here |
+| A `memchr` scan of the whole text | 6.9 ms | the same | the same | 9.4 ms | — |
+| The whole text made a `String` | — | — | — | 89 ms (prototype); 19 ms for `BigString` | 19 ms |
+| A screen: 50 lines read as `String`s | — | — | — | 72 µs (93) | — |
+
+The rope at other sizes (old held, typing / scattered / a line's start / built
+/ memory):
+
+| Size | Key, typing | Key, scattered | Line → start | Built | Memory | `String`'s key | Line starts moved |
+|---|---|---|---|---|---|---|---|
+| 1 MB | 1.1 µs | 1.4 µs | 0.7 µs | 0.33 ms | +1.2 MB | 0.018 ms | 0.0012 ms |
+| 16 MB | 1.5 µs | 1.9 µs | 1.0 µs | 4.9 ms | +19.2 MB (+20%) | 0.29 ms | 0.023 ms |
+| 100 MB | 1.4 µs | 1.8 µs | 1.0 µs | 26 ms | +117 MB (+14%) | 6.3 ms | 0.17 ms |
+| 512 MB | 2.1 µs | 3.7 µs | 2.0 µs | 238 ms | +615 MB (+20%) | (≈35 ms, from Q1219's 66 µs a MB) | 0.71 ms |
+
+What the numbers say:
+
+- **The gap buffer is out.** It is cheapest when one owner edits at one place,
+  which is the rule Q1219's option 1 found the editor can't keep: seven readers
+  hold the text. Each would take a copy.
+- **A piece table in an array degrades with use**, since every key with an old
+  version held copies the array of pieces, and it can't find a line without an
+  index of its own. The real form, VS Code's piece tree (a red-black tree of
+  pieces, each node counting its bytes and line feeds), is a balanced tree
+  whose leaves are spans of two buffers. Made persistent, it is a rope whose
+  leaves point into an append-only buffer rather than owning their bytes. What
+  it gains, a load that copies nothing (the file can even be mapped), is small
+  (26 ms at 100 MB); what it costs is memory that never shrinks (every byte
+  ever typed stays in the add buffer) and a line index built by a scan anyway.
+- **`BigString` is ruled out as a dependency.** It lives in swift-collections'
+  `_RopeModule`, underscored and without a stable API; from 1.4 on it is
+  `@available(SwiftStdlib 6.2)`, macOS 26, so it can't run on macOS 15, which
+  TUI supports; it would be TUI's first runtime dependency; and it keeps
+  grapheme and UTF-16 counts in every 127-byte chunk, which is why it takes 3.8
+  s to build at 100 MB, for metrics the editor doesn't need (it reads graphemes
+  a line at a time, below).
+- **The rope costs the same at every size**, to within the tree's depth: under
+  5 µs a key from 1 to 512 MB, against the `String`'s 6.3 ms at 100 MB and the
+  line starts' 0.71 ms at 512 MB. The price is reading: a scan 35% slower than
+  a contiguous one, a line found in 1 µs rather than a few nanoseconds, and 14
+  to 20% more memory, which is less than today's transient copies.
+
+### B-CHUNK-4. A persistent B-tree of UTF-8 chunks
+
+- **Leaves** are native `String`s of 1 to 4 KB of UTF-8, filled to 3 KB when
+  built (the prototype's numbers; stage 2 tunes them). A `String` rather than
+  `[UInt8]` so a chunk, and a line within one, is handed out as a `Substring`
+  without a copy (`TextBuffer.chunks`, and the editor's
+  `TextCharacters(Substring)`), and an insertion needs no validation, the text
+  inserted being a `String` already. A leaf is split only between scalars and
+  **never between a CR and an LF** (Ropey's rule), so every line break lies
+  whole in one leaf.
+- **Inner nodes** have up to 16 children and a summary of each: UTF-8 bytes,
+  line breaks (an LF, a CRLF, a lone CR, as `EditorLayout.lineBreaks(in:)`
+  counts them) and bytes that aren't ASCII (so a run of ASCII is known to be
+  one byte a character, as `TextCharacters` and `RowCounts` tell today from the
+  whole text).
+- **Copy-on-write by node.** An edit walks from the root, copying each node
+  that another value shares (`isKnownUniquelyReferenced`) and editing the rest
+  in place. Held by the app alone, a buffer is edited in place, as a `String`
+  would be; held by others too, the edit copies the path, sixteen child
+  pointers and one leaf of at most 4 KB a level. The node class is `@unchecked
+  Sendable` on the same reasoning as `Array`'s buffer: it is changed only while
+  one value holds it.
+- **One generic tree, `SummedTree<Leaf>` (internal), serves three things**: the
+  text (leaves: chunks; summary: bytes, breaks, non-ASCII bytes), a document's
+  rows at one width (leaves: runs of up to 512 lines' row counts; summary:
+  lines, rows; stage 5), and the find bar's matches (leaves: runs of matches as
+  offsets from the leaf's start; summary: bytes covered, matches; stage 5).
+  Zed's `SumTree` is the same idea. A single implementation of the hard part,
+  the balancing and the copy-on-write, tested once.
+
+### B-CHUNK-5. Graphemes are read a line at a time; the tree knows scalars and lines only
+
+A line break is a grapheme boundary of its own (Unicode's rules GB4 and GB5),
+so a line's characters depend on its bytes alone. The editor already reads text
+a line at a time (`EditorLines` makes each line's `TextCharacters` from its
+bytes as it is asked for), and the tree keeps every break whole in a leaf. So a
+line is read by copying its bytes out of the one or two leaves it lies in (a
+`Substring` of one leaf, when it lies in one, as most do), and its characters
+are a `String`'s, as today. Nothing finds a grapheme across a leaf's edge,
+which is what spares the tree `BigString`'s grapheme counts and its 3.8 s
+build. A character offset, where one is needed (an app's `String` selection;
+not this API's), is counted within a line.
+
+A very long line (a 100 MB JSON on one line) is read whole, as today.
+TEXT-BINDING-5 asks whether to window it; if so, a window starts at a safe
+boundary, which is found from the bytes: there is a grapheme boundary before
+every ASCII byte except an LF after a CR and except after a Prepend character
+(GB9b, a few dozen scalars, none of them ASCII), so a window backs up to an
+ASCII byte, and one scalar further where the one before it is a Prepend.
+
+### B-CHUNK-6. Undo keeps edits, as now; the newest step's text is a snapshot
+
+`TextUndoHistory` is generic over the text (`UndoableText`) and keeps each step
+as a `TextEdit` (an offset, the bytes removed, the bytes inserted), except the
+newest, whose text it keeps whole until the next step shows where it ended. For
+a buffer that text is a snapshot, a retain rather than a copy of the document.
+An undo replaces the step's bytes, `O(log n)` plus the step's size. Telling the
+app's write from the editor's (`followAppWrite`, `TextEdit.sameBytes`,
+`TextEdit(from:to:)`) compares trees: the same root is the same text, and
+otherwise the shared prefix and suffix are found by skipping the subtrees the
+two share. An app that edits the buffer it was given keeps most of them shared;
+one that builds a new buffer from a file costs a comparison of the bytes, as
+today.
+
+## 3. What reads the text, and what changes
+
+The editor's readers were made over one contiguous `String` and its line-start
+arrays. Stage 3 puts them behind a seam with two backings, so a `String` editor
+keeps today's code and costs, and a buffer editor reads the tree.
+
+### B-CHUNK-7. The seam: `EditorStorage`, an enum with two cases
+
+```swift
+enum EditorStorage {            // internal
+    case string(String)         // today's: contiguous, with [Int] line starts
+    case buffer(TextBuffer)     // the tree: line starts from its counts
+}
+```
+
+An enum, not a generic parameter: the editor's code is compiled once, and a
+switch a line read is lost in the line's copy. Generic code over a protocol
+would specialise much of `TUITextInput` twice (compile time and binary size,
+both measured by the owner's rules). What goes through it: a line's bytes
+(`EditorLines.bytes(ofLine:)`, `made(_:)`), the line index (where a line
+starts, which line holds an offset, how many lines: arrays for `.string`, the
+tree for `.buffer`), a run of chunks from an offset, an edit's splice
+(`EditorLayout.splicing` for `.string`, `replaceSubrange` for `.buffer`) and
+identity (`TextEdit.sameBytes` or the root). About 25 sites read `layout.text`
+or the binding's `String` directly today; each moves onto it.
+
+| Reader | Today | For a buffer | How much |
+|---|---|---|---|
+| **The layout** (`EditorLayout`, `EditorLines`) | the `String`, `lineStarts` and `characterStarts` (`[Int]`, two entries a line), moved after each edit (`shift`, 0.17 ms each at 100 MB) | lines from the tree; no `characterStarts` (the caret is a line and a column, `TextEditorPosition`, and the selection is in UTF-8); an edit is `replaceSubrange` of the lines' span, which `EditorLayout.replacing` already rounds to whole lines | the core of stage 4: `EditorLayout`'s construction, `replacing` and `laidOut` gain a `.buffer` arm; `LineCache` unchanged |
+| **Rows and wrapping** (`RowCounts`, `WrappedRows`, `SoftWrapLayout`) | the first row of each line in an `[Int]`, counted lazily, moved after an edit (`shift`) | the same arrays in stage 4 (0.17 ms at 100 MB, 0.71 at 512); a `SummedTree` of row counts in stage 5, so a key costs `O(log n)` at any size | stage 5; the ASCII fast path reads the non-ASCII count of a line's leaf |
+| **Find** (`FindMatchSet`, `FindMatches`) | `memchr` and Foundation's `range(of:)` over the text's bytes, a slice of lines a frame; matches as `[Range<Int>]`, all moved after each edit | the same slices, a leaf's lines searched in place (a `Substring`), a line across two leaves copied out (a few dozen bytes); a query with a line break scanned across leaves with the last `count − 1` bytes of each carried into the next; matches in a `SummedTree`, so an edit moves none of them (today each key copies every match after the edit into a new array, and a query with a line break searches the whole text again; neither measured here) | stage 5 |
+| **Regular expressions** | none: the find bar has text, case and word placement (`FindOptions`) | if they come, per line (Swift's `Regex` takes a `String` or `Substring`, which a line is); a pattern that can span lines is matched over the text made whole (89 ms at 100 MB) | nothing now |
+| **Highlighting** (`TextEditorHighlightSession`, the SPI `TextEditorText`) | each version a `String` with its own line starts, found incrementally from the last (B-ATTRED-45) or by a scan of the text | a version is the buffer (a retain) and its line index the tree's; `TextEditorText` gains `chunks` and a line's bytes as a `Substring` (a line across two leaves copied); `string` and `withUTF8(_:)` stay, made whole once a version on the highlighter's task, which an adapter should stop asking for | stage 6; tuitree's tree-sitter adapter moves to SwiftTreeSitter's read-callback parse (a chunk at a time), about a day there. The SPI promises nothing (A-ATTRED-10) |
+| **Marks** (`EditorMarks`, the app's and a highlighter's) | UTF-8 ranges of a `String` the app states them with, found again by comparing texts | `TextBufferMark` ranges are UTF-8 already; the text is found again by its root | stage 6 |
+| **Selection, clipboard, drag** (`TextEditorHandler+Clipboard`, `+TextDrag`) | the selection's text a `String` of the range; a paste spliced in | the range copied out of the tree (`O(selection)`); a paste is an insertion. Select All and Copy of 100 MB still makes 100 MB of text and its OSC 52 Base64, as today | stage 4 |
+| **Undo** (`TextUndoHistory`, `TextEdit`) | edits, the newest step's text whole | B-CHUNK-6 | stage 4 |
+| **The app's writes** (`TextEditorHandler+AppEdit`, `EditorWrittenText`) | a `memcmp` from each end, 4 KB at a time | shared subtrees skipped first (B-CHUNK-6) | stage 4 |
+| **Accessibility** | none: TUI has no accessibility tree, and its accessibility modifiers are unavailable (`View+SwiftUIUnavailable.swift`) | nothing; if one comes, it reads the lines on screen, never the whole text | nothing |
+| **`TextField`** | a `String`, short by nature | not in scope: no `TextField(text: Binding<TextBuffer>)`. A field holds a line or a few; a vertical field long enough to need a tree is a `TextEditor`'s job | nothing |
+| **The attributed editor** (`AttributedTextSource`) | the `AttributedString` (a rope, edited in place, 6 µs) and a `String` of its characters beside it, spliced each key as a `String` editor's text is (the same 6.6 ms at 100 MB) | the characters could be a `TextBuffer`: then SwiftUI's own `TextEditor(text: Binding<AttributedString>)` costs under 1 ms a key at any size | stage 8, TEXT-BINDING-4. An attributed `TextBuffer` is not proposed: `AttributedString` is that already |
+
+### B-CHUNK-8. Line styles, heights and alignment stay attributed-only
+
+`EditorLineStyles`, line heights and paragraph alignment come from an
+`AttributedString`'s attributes, which a `TextBuffer` has none of. A buffer
+editor has the highlighter's styles and the marks, as a `String` editor has.
+
+## 4. The stages
+
+Each lane lands alone, with tests that fail with its change reverted, and an
+A/B in a release build at 1, 16 and 100 MB (Stress's `bigtext` sessions at
+`--scale 1`, `5` and `32`, and the `bigbuffer` sessions stage 4 adds), plus 512
+MB where the target says "any size". Stages 2 to 6 are behind
+`@_spi(TextBuffer)`, so a half-built editor is never public; stage 7 promotes
+them.
+
+| Stage | What | Tests | Target (release, p50) | Lane-days |
+|---|---|---|---|---|
+| 1 | This design | — | — | 1 |
+| 2 | **The store**: `SummedTree`, `TextBuffer` (B-CHUNK-1 to 5), its API under SPI | a differential test against `String` over 2,000 random edits in every kind of line break, CRLF and multi-byte scalars at leaves' edges, versions held and dropped; `==` against `String`'s bytes; `Sendable` across tasks | an edit with the old version held ≤ 5 µs, a line's start ≤ 2 µs, `==` a key apart ≤ 5 µs, at 1 to 512 MB; built ≤ 0.6 ms a MB; memory ≤ 1.2× the text | 4 |
+| 3 | **The seam**, a refactor: `EditorStorage` with `.string` alone, every reader through it (B-CHUNK-7) | the existing suite unchanged; `TUI_KEEP_BODIES=all` | the `String` editor within ±3% of before at 1, 16, 100 MB (`bigtext`, `bigtext-undo`, `bigtext-rich`) | 4 |
+| 4 | **Editing a buffer**: `.buffer`, the SPI initialiser, edits, the layout, the caret and selection binding, undo and redo, the app's writes, the clipboard, drag; find and highlighting off for a buffer editor until 5 and 6 | the editing suites run over both backings (a parameterised fixture); a test that a key copies no more than a leaf and a path (counted allocations); `bigbuffer`, `bigbuffer-undo` in Stress | a key, Backspace, Return, a paste of 1 KB, an undo, a redo, each with its frame: ≤ 1 ms at 1, 16 and 100 MB; the type-check time of the Example's `TextEditor(text:)` calls within 2% | 5 |
+| 5 | **Rows and find at any size**: `RowCounts` and `WrappedRows` on a `SummedTree`, the find bar over chunks, its matches in a `SummedTree` | the row and find differential tests over both backings; a query spanning a leaf's edge; Replace All | a key ≤ 1 ms at 512 MB; a key with the find bar open over 800,000 matches ≤ 1 ms at 100 MB; a find slice as today's | 5 |
+| 6 | **Highlighting and marks**: sessions over buffer versions, the SPI's chunks, `TextBufferMark`, `TestHighlightSession` over a buffer | the seam's tests over both backings; tuitree's `SeamTests` against the new SPI | a highlighted key ≤ 1 ms at 100 MB with the JSON styler; a version taken ≤ 10 µs | 4 |
+| 7 | **Public**: the SPI dropped, doc comments, a DocC article ("Editing very large texts"), the CHANGELOG, the API baseline, an Example page; Linux and Windows checks (no platform code is expected) | `EnvironmentVariableCoverageTests`, the DocC build, the API baseline | stage 4's and 5's numbers on the final build | 3 |
+| 8 | **The attributed editor on the tree** (TEXT-BINDING-4) | the attributed suites | an attributed key ≤ 1 ms at 100 MB, less `AttributedString`'s own edit | 5 |
+
+Stages 2 to 7 are about 25 lane-days, five weeks of one lane; stage 3 can run
+beside 2, since it touches the editor and 2 a new file set. What the editor's
+key costs after each, at 100 MB (release, with its frame):
+
+| | A key | Where the rest goes |
+|---|---|---|
+| Today | 8.4 ms | the binding's copy 6.6, the line starts 0.3, the frame, the caret and the binding 0.7 |
+| After 4 | under 1 ms | the frame 0.7 (to be profiled: some of it may grow with the document), the rows moved 0.17 |
+| After 5 | under 1 ms at any size | the frame |
+
+## 5. Risks
+
+- **Two backings are two ways to be wrong.** Every reader's tests must run over
+  both, or the `.buffer` arm rots unseen. The fixture that runs a suite over
+  both is part of stage 4, not an afterthought; the `String` path stays the
+  reference the differential tests check the tree against.
+- **The frame's 0.7 ms at 100 MB is unexplained.** A caret move that edits
+  nothing costs it, so something in a frame grows with the document (the scroll
+  bar's row count, the lines' lookup, a pass over the marks). Stage 4 profiles
+  it with `Tools/Profiling/` before claiming the target; if it is `O(n)`, it is
+  a bug on the `String` path too.
+- **Reading is slower.** A whole-text scan is 35% slower over chunks and a line
+  is found in 1 µs, not nanoseconds. A frame reads a screen of lines (72 µs in
+  the naive prototype, which looked each line's start up twice; a cursor
+  walking the leaves will be a fraction of that). A first frame of a 100 MB
+  buffer counts rows a slice at a time, as today.
+- **Making the whole text a `String` costs 20 to 90 ms at 100 MB.** Anything
+  that asks for `string` on the main actor (an app's `.onChange` that prints
+  it, a highlighter adapter on the old SPI) brings back a cost larger than the
+  one removed. The doc comment says so plainly, and the editor never asks for
+  it.
+- **Memory.** 14 to 20% over the text, plus the paths edits copied while old
+  versions are held. Less than today, whose key holds the text two keys back
+  and the undo's newest text beside the current one.
+- **Load.** 26 ms a 100 MB from a `String`, on the main actor if the app builds
+  the buffer there; 238 ms at 512 MB. Building off the main actor is the app's
+  to do (the type is `Sendable`); `init(contentsOf:encoding:)` would halve the
+  peak memory.
+- **The highlighter SPI changes shape**, and tuitree's adapter with it (about a
+  day there).
+
+## 6. For the owner
+
+#### TEXT-BINDING-2. What the app holds: a value or a reference?
+
+The app needs a text it can keep in its model and bind to the editor. **(a) ★ A
+value, `TextBuffer`, bound as `Binding<TextBuffer>`**, as SwiftUI binds an
+`AttributedString` (B-CHUNK-1): `@State`, `@Observable`, `@Binding` and
+`.onChange(of:)` work as for any value; snapshots cost a retain; `==` is cheap
+where `@Observable` asks it; an app edits it with `replaceSubrange` and writes
+it back. **(b) A reference the app owns** (`@Observable final class
+TextBuffer`, `TextEditor(text: TextBuffer)` with no binding), as AppKit's
+`NSTextStorage`: the app mutates it in place and observes it, but a view
+initialiser taking a reference departs from SwiftUI's binding pattern, and the
+editor would still keep value snapshots inside. **(c) Both**: (a), and a
+reference wrapper over it for apps that want one, about 2 more days. *Until
+answered:* stages 2 to 6 go ahead, since the store is a value inside either;
+stage 7, which makes the API public, waits.
+
+#### TEXT-BINDING-3. Does a `String` editor change?
+
+A `TextEditor(text: Binding<String>)` copies the document each key because of
+its binding, whatever TUI does inside. **(a) ★ It keeps its contiguous
+`String`**, behind the seam's `.string` case (B-CHUNK-7): no change in memory
+or speed, at the price of two backings, each reader tested over both. **(b)
+Every editor reads a tree**, a `String` editor keeping one beside its `String`:
+one reading path, but the document held twice (+114 MB at 100 MB), the tree
+built at load (26 ms at 100 MB), and the key no faster, since the binding's
+copy remains. *Until answered:* (a).
+
+#### TEXT-BINDING-4. The attributed editor on the tree?
+
+The `AttributedString` editor keeps a `String` of its value's characters,
+spliced each key as a `String` editor's text is: about 8 ms at 100 MB, though
+`AttributedString` itself edits in 6 µs. **(a) ★ After stage 7, put those
+characters in a `TextBuffer`** (stage 8, about a week): SwiftUI's own
+`TextEditor(text: Binding<AttributedString>, selection:)` then types in under 1
+ms at any size, less `AttributedString`'s own edit and an `@Observable` model's
+`==`, which its doc comment already shows how to drop. A large rich document
+then needs no TUI-only API at all. **(b) Leave it on a `String`**: large
+documents use `TextBuffer`, without attributes. *Until answered:* (b); nothing
+is built.
+
+#### TEXT-BINDING-5. Very long lines?
+
+The tree makes a key cost its line, not the document. A document that is one
+long line (minified JSON, a base64 blob) gains nothing: its one line is read,
+segmented and wrapped whole after each key, as today: a key costs time that
+grows with its line's length (not measured here). **(a) ★ Out of scope**: say
+so in the article. **(b) Windowed lines**, read and wrapped a screen at a time
+with graphemes resynchronised at ASCII bytes (B-CHUNK-5): about two weeks more,
+after stage 7, touching the wrapping, the caret's column and find. *Until
+answered:* (a).
+
+## For a future reader
+
+- **The prototype** was about 600 lines in a scratch package outside the repo
+  (not kept): a persistent B-tree of `[UInt8]` chunks (fill 3 KB, at most 4 KB,
+  16 children, summaries of bytes and LFs, copy-on-write by
+  `isKnownUniquelyReferenced`), a piece table with its pieces in an array and
+  the added text in one shared append-only buffer, and swift-collections'
+  `BigString`, at tag 1.3.0, the last before its availability moved to macOS 26
+  (`@available(SwiftStdlib 6.2)` from 1.4.1; this machine runs macOS 15.8).
+  Release build through `slot.py`, run alone, three times: the 100 MB numbers
+  moved by up to 2× between a run at a quiet moment and one at a load of 19,
+  and the tables give both where they differ. The 512 MB run measured the rope
+  and the line starts alone.
+- **What it left out:** deletions that empty a leaf (no merging), the
+  CR-before-LF rule, the non-ASCII count, and leaves as `String`s; stage 2
+  builds those. Its `string` was slow (89 ms against `BigString`'s 19 ms at 100
+  MB): it copied chunk by chunk through a closure into a string it then
+  validated.
+- **Sources.** VS Code's piece tree: "Text Buffer Reimplementation", the VS
+  Code blog, 2018-03-23. Ropey's chunking rule: its source, `crlf.rs` (a valid
+  split point is a scalar boundary not inside a CRLF pair), 1.6.1. Zed's
+  `SumTree`: "Zed Decoded: Rope & SumTree", the Zed blog, 2024-04-23. Unicode's
+  grapheme rules: UAX #29, "Grapheme Cluster Boundary Rules" (GB3 to GB9b).
+  SwiftUI's initialisers: the macOS 26.2 SDK's `SwiftUI.swiftinterface`.
+
+## The record
+
+### Q1219-TEXT-BINDING-1 (c). A chunked text model behind a TUI-only initialiser: the design (2026-12-20)
+
+*`TextBuffer`, `TextBufferSelection`, `TextEditor(text: Binding<TextBuffer>,
+selection:)`, `SummedTree`, `EditorStorage`*
+
+The owner, answering Q1219-TEXT-BINDING-1: (c), build a chunked model behind a
+TUI-only initialiser, in stages. Stage 1 is this design: a value-type rope of
+UTF-8 chunks bound as SwiftUI binds an `AttributedString` (B-CHUNK-1 to 3), its
+store chosen by measurement against a piece table, a gap buffer and `BigString`
+(B-CHUNK-4 to 6), the editor's readers behind a seam with a `String` backing
+and a tree backing (B-CHUNK-7, 8), seven lanes, and TEXT-BINDING-2 to 5 put to
+the owner.
