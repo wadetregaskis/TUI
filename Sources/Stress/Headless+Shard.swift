@@ -58,6 +58,7 @@ extension Headless {
         "session/lazy-tab-10k-unsigned": 11, "session/bigtext-replace-all": 10, "session/focus-buttons-200": 9,
         "session/bigtext-rich": 9, "session/case:menu-walk-500": 8, "session/bigtext-find-query": 7,
         "session/settings": 7, "session/lazy-tab-100k": 7, "session/case:mail-idle": 6, "session/notes": 5,
+        "session/bigtext-buffer": 8, "session/bigtext-buffer-undo": 8,
     ]
 
     /// The selfcheck's last line. Unsharded, the one the gate reads. A
