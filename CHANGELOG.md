@@ -38,8 +38,8 @@ something else on screen asked for them, such as a `Button` or an `onHover`, so 
 
 **`TestApp.mouseReporting` says what the app has asked the terminal to report about the mouse:** the scene's
 `MouseSupport`, or a view's `mouseSupport(_:)` in its place, with what the views on screen ask for on top. The mouse
-methods deliver only what a terminal asked for that would send, so `hover(at:)` reaches a view only while `motion` is
-on, and a test can now say why a move didn't arrive.
+methods deliver only what a terminal asked for that support would send, so `hover(at:)` reaches a view only while
+`motion` is on, and a test can now say why a move didn't arrive.
 
 **A control bound to a `@FocusState` value with `focused(_:equals:)` is kept from frame to frame when nothing about
 it has changed,** as a control without one already was. A control under `focused(_:equals:)` was drawn again at every

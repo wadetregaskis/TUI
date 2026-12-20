@@ -48,8 +48,8 @@ extension TestApp {
     /// scene's ``MouseSupport``, or a view's `mouseSupport(_:)` in its place,
     /// with what the views on screen asked for on top of it.
     ///
-    /// The mouse methods deliver what a terminal asked for this would report,
-    /// and nothing else: ``hover(at:)``'s move reaches a view only while
+    /// The mouse methods deliver what a terminal asked for that support would
+    /// report, and nothing else: ``hover(at:)``'s move reaches a view only while
     /// ``MouseSupport/motion`` is on, as a terminal reports a move with no
     /// button down only then. So a test can say what was asked as well as what
     /// arrived:
