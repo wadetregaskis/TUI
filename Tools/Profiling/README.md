@@ -682,6 +682,19 @@ python3 Tools/Profiling/idle_cpu.py BIN [settle_s] [window_s] [keys]
 python3 Tools/Profiling/idle_cpu.py BIN 3 10 --page spinners --wakeups
 ```
 
+`--size COLSxROWS` sets the terminal's size (120x40), and `--cell-pixels WxH`
+reports a cell's size in pixels with it, as a terminal that draws pictures
+does, so that with `TUI_GRAPHICS=1` in the environment the app draws them.
+`--sample FILE` records `/usr/bin/sample` of the app over the window, and a
+window with any bursts also prints **CPU ms/burst**, what each frame cost: the
+reading for a page that draws every frame and holds a core, where CPU % can
+rise no further. Stress's `pixel-swarm`, a picture canvas, in a debug build:
+
+```bash
+TUI_GRAPHICS=1 TUI_STRESS_SCENARIO=app-shapes TUI_STRESS_VARIANT=pixel-swarm TUI_STRESS_AUTOPILOT=0 \
+    python3 Tools/Profiling/idle_cpu.py .build/debug/Stress 4 6 --size 110x40 --cell-pixels 9x18
+```
+
 `--page NAME` launches the binary with `--page NAME` (the Example lands on that
 `DemoPage` case without navigating); positional `keys` still drive there by
 keystroke instead. The child always runs with `TUI_CONFIG_DIR` pointed at a

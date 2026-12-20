@@ -415,6 +415,12 @@ enum AppShapeMatrix {
         variant("canvas-cells", "a character plot: a page-filling Canvas writing every cell with setCell, its characters moved every frame") {
             AnyView(CanvasCellsApp(seed: $0.seed))
         },
+        variant("pixel-swarm", "a pixel-art game: a mostly clear 104 × 36 Canvas of 45 drawPixels sprites stepping every half second, 3 shots every frame") { _ in
+            AnyView(PixelSpritesApp(sky: .swarm))
+        },
+        variant("pixel-sparse", "the same Canvas with ten 2 × 2 drawPixels squares along its top, one moved every frame") { _ in
+            AnyView(PixelSpritesApp(sky: .sparse))
+        },
         variant("canvas-stroke", "a line chart: axis labels, then a 1,000-point polyline stroked over the page-filling Canvas, moved every frame") {
             AnyView(CanvasStrokeApp(points: $0.sized(1_000), seed: $0.seed))
         },

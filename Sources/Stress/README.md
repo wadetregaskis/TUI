@@ -279,7 +279,14 @@ same map without its names, and the pair prices a canvas's text;
 a canvas that already holds the names before it. `canvas-cells` is a character
 plot writing every cell with `setCell`, and `canvas-stroke` a line chart that
 draws its axis labels and then strokes a 1,000-point polyline over them. The
-perf cases of the same names count a second of each. `timeline-tiles-tinted` is `timeline-tiles` with the focused tile's focus
+perf cases of the same names count a second of each. `pixel-swarm` is a
+pixel-art game's sky, as tuiarcade's Starhive draws it: a mostly clear
+104 × 36 `Canvas` of 45 `drawPixels` sprites stepping every half second and
+three shots moving every frame; `pixel-sparse` is the same canvas with ten
+2 × 2 squares along its top, one moving. Where the terminal shows pictures
+(`TUI_GRAPHICS=1`, a cell size in pixels) the canvas is one, and what its clear
+cells cost shows: `Tools/Profiling/idle_cpu.py --cell-pixels` runs them so.
+`timeline-tiles-tinted` is `timeline-tiles` with the focused tile's focus
 effect on, so the tile draws the focus tint a `.focusable()` view draws behind
 its cells: it prices that tint, breathing behind a tile whose preview changes.
 

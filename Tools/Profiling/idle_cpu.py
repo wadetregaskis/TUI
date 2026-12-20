@@ -25,6 +25,12 @@ Output, over the window:
   the previous one: roughly one per frame or replayed tick the app wrote, since
   one frame's bytes arrive together. A proxy for how often the loop woke AND had
   something to say; a wake that wrote nothing is invisible to it.
+- `CPU ms/burst`, where any bursts came: the CPU each cost, the reading for a
+  page that draws every frame and holds a core, where CPU% can rise no further.
+- `--size COLSxROWS` sets the terminal's size (120x40), and `--cell-pixels WxH`
+  reports a cell's pixels with it, as a terminal that draws pictures does;
+  with `TUI_GRAPHICS=1` in the environment the app then draws them.
+- `--sample FILE` records `/usr/bin/sample` of the app over the window.
 - `--wakeups` also samples `top -stats pid,cpu,idlew` once a second across the
   window and reports the IDLEW difference between the first and last sample per
   second: every time the process left an idle state, whether or not it wrote
@@ -47,6 +53,9 @@ parser.add_argument("window", nargs="?", type=float, default=5.0, help="seconds 
 parser.add_argument("keys", nargs="?", default="", help="keystrokes sent after the settle")
 parser.add_argument("--page", help="launch with `--page NAME`")
 parser.add_argument("--wakeups", action="store_true", help="also report top's IDLEW per second")
+parser.add_argument("--size", default="120x40", help="the terminal's size, COLSxROWS (120x40)")
+parser.add_argument("--cell-pixels", help="a cell's size in pixels, WxH, as a terminal that draws pictures reports it")
+parser.add_argument("--sample", metavar="FILE", help="also record `/usr/bin/sample` of the app over the window into FILE")
 args = parser.parse_args()
 binary, settle, window, keys = args.binary, args.settle, args.window, args.keys
 
@@ -68,7 +77,9 @@ config_dir = tempfile.mkdtemp(prefix="tui-idle-cpu-")
 argv = [binary] + (["--page", args.page] if args.page else [])
 
 master, slave = pty.openpty()
-fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 120, 0, 0))
+cols, rows = (int(n) for n in args.size.split("x"))
+cell_width, cell_height = (int(n) for n in args.cell_pixels.split("x")) if args.cell_pixels else (0, 0)
+fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, cols * cell_width, rows * cell_height))
 pid = os.fork()
 if pid == 0:  # child: become the controlling tty for `binary`
     try:
@@ -182,11 +193,21 @@ try:
         top = subprocess.Popen(
             ["top", "-l", str(samples), "-s", "1", "-pid", str(pid), "-stats", "pid,cpu,idlew"],
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    sampler = None
+    if args.sample:
+        sampler = subprocess.Popen(
+            ["/usr/bin/sample", str(pid), str(max(1, int(window))), "-mayDie", "-file", args.sample],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     t0, b0, n0 = cputime_secs(pid), received["bytes"], received["bursts"]
     time.sleep(window)
     t1, b1, n1 = cputime_secs(pid), received["bytes"], received["bursts"]
     line = (f"CPU {(t1 - t0) / window * 100:4.1f}%   bytes/s {int((b1 - b0) / window):7d}   "
             f"bursts/s {(n1 - n0) / window:5.1f}")
+    if n1 > n0:
+        # A busy page's frames: what each cost, where CPU% is held at a core.
+        line += f"   CPU ms/burst {(t1 - t0) * 1000 / (n1 - n0):6.2f}"
+    if sampler is not None:
+        sampler.wait(timeout=window + 30)
     if top is not None:
         output = top.communicate(timeout=15)[0].decode(errors="replace")
         wakeups = idle_wakeups_per_second(output, pid, 1.0)
