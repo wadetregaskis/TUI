@@ -49,7 +49,7 @@ struct EditorAppWriteLayoutTests {
     static func written(_ before: String, _ after: String, reusingStorage: Bool) -> EditorLayout? {
         let layout = EditorLayout(text: before)
         for width in widths { _ = layout.wrapped(width: width, tabWidth: tabWidth) }
-        guard let edit = layout.edit(writing: after) else { return nil }
+        guard let edit = layout.edit(writing: .string(after)) else { return nil }
         return layout.laidOut(edit, reusingStorage: reusingStorage)
     }
 
@@ -180,7 +180,7 @@ struct EditorAppWriteLayoutTests {
                     : Self.pieces[Int.random(in: 0..<Self.pieces.count, using: &random)]
                         .replacing("\n", with: layout.lineEnding)
                 let after = Self.changed(text, at: at, removing: removing, inserting: piece)
-                if let edit = layout.edit(writing: after) {
+                if let edit = layout.edit(writing: .string(after)) {
                     layout = layout.laidOut(edit, reusingStorage: step.isMultiple(of: 2))
                     spliced += 1
                 } else {

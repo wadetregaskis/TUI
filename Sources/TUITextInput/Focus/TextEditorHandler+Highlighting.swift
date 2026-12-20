@@ -38,7 +38,7 @@ extension TextEditorHandler {
     /// already, forgetting the runs drawn in the old ones: a palette change
     /// restyles, and asks the highlighter for nothing.
     @MainActor
-    func adopt(text: Binding<String>, attributed: AttributedTextBinding?, environment: EnvironmentValues) {
+    func adopt(text: EditorTextBinding, attributed: AttributedTextBinding?, environment: EnvironmentValues) {
         indentUnit = environment.textEditorIndentation
         if let attributed { adoptAttributed(attributed, environment: environment) } else { self.text = text }
         guard highlightLayer != nil else { return }

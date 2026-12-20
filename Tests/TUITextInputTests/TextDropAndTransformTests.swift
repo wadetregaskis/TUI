@@ -70,7 +70,7 @@ struct TextDropAndTransformTests {
         editorHandler.adoptSelectionFromApp()
         #expect(editorHandler.selectionOffsets == 1..<3)
 
-        editorHandler.write("eab")
+        editorHandler.write(.string("eab"))
         editorHandler.publishSelection()
         if case .selection(let range)? = editorSelection?.indices {
             let slice = String(editorText[range])

@@ -193,7 +193,7 @@ import TUIFoundation
 /// caret is unaffected, as is a palette that states ordinary colours, on any
 /// terminal. ``TextField`` draws the same way.
 public struct TextEditor {
-    let text: Binding<String>
+    let text: EditorTextBinding
     var focusID: String?
     var isDisabled: Bool
 
@@ -210,7 +210,7 @@ public struct TextEditor {
     ///
     /// - Parameter text: The multi-line text to edit.
     public init(text: Binding<String>) {
-        self.text = text
+        self.text = .string(text)
         self.focusID = nil
         self.isDisabled = false
     }
@@ -348,7 +348,7 @@ extension TextEditor: View {}
         if let handler {
             handler.select(characters: offsets)
         } else {
-            selection?.write(offsets, text.wrappedValue, .automatic, WalkedCharacterOffsets())
+            selection?.write(offsets, text.storage.string, .automatic, WalkedCharacterOffsets())
         }
     }
 
@@ -362,11 +362,11 @@ extension TextEditor: View {}
     /// told from its own byte for byte: two passes over the document on every
     /// evaluation of the bar. Read as the core's `layout(context:)`
     /// reads it for a measure. Before the editor has drawn, ``text``.
-    private func searchedText() -> String {
+    private func searchedText() -> EditorStorage {
         if let attributed, let source = (menuTarget.handler as? TextEditorHandler)?.attributedSource {
-            return source.string(for: attributed.text.wrappedValue)
+            return .string(source.string(for: attributed.text.wrappedValue))
         }
-        return text.wrappedValue
+        return text.storage
     }
 
     /// Whether an app shortcut is on `press`'s chord, and takes it from the
@@ -461,7 +461,7 @@ private enum TextEditorStateIndex {
 /// Renders the editor: a windowed view of the text with a block cursor,
 /// scrolling to follow the cursor. Greedy on both axes.
 struct _TextEditorCore: View, Renderable, Layoutable {
-    let text: Binding<String>
+    let text: EditorTextBinding
     let focusID: String?
     let isDisabled: Bool
     var selection: _TextSelectionChannel?
@@ -904,8 +904,8 @@ struct _TextEditorCore: View, Renderable, Layoutable {
         // they are this view's value's: no reading them again.
         let current =
             attributed.flatMap { attributed in
-                box?.value.attributedSource?.string(for: attributed.text.wrappedValue)
-            } ?? text.wrappedValue
+                box?.value.attributedSource.map { EditorStorage.string($0.string(for: attributed.text.wrappedValue)) }
+            } ?? text.storage
         // As drawn: a hidden text's glyphs (``TextEditorHandler/displayLayout(of:)``).
         let glyph = Self.hidingGlyph(in: context)
         if let handler = box?.value {

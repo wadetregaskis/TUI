@@ -270,7 +270,7 @@ struct TextEditorMarkTests {
                 find: FindMatchSet(query: "one", options: FindOptions(), text: text),
                 environment: rig.context.environment)
             let core = _TextEditorCore(
-                text: rig.text.binding, focusID: nil, isDisabled: false, menuTarget: TextEditingMenuTarget())
+                text: .string(rig.text.binding), focusID: nil, isDisabled: false, menuTarget: TextEditingMenuTarget())
             let styling = _TextEditorCore.RowStyling(
                 palette: rig.context.environment.palette, isDisabled: false, background: nil)
             let row = TextEditorHighlightLayerTests.cells(

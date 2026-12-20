@@ -126,11 +126,11 @@ enum FindMatches {
 /// with the bar up searched the whole document two or three times.
 struct _FindBar: View {
     /// The text, written by Replace before the editor has drawn.
-    let text: Binding<String>
+    let text: EditorTextBinding
     /// The text as the matches are found in: the editor's
-    /// (`TextEditor.searchedText()`), the same `String` while it is unchanged,
+    /// (`TextEditor.searchedText()`), the same text while it is unchanged,
     /// which the cache knows at once.
-    let searched: () -> String
+    let searched: () -> EditorStorage
     @Binding var query: String
     @Binding var replacement: String
     @Binding var current: Int
@@ -330,13 +330,13 @@ struct _FindBar: View {
             }
             return accepted
         } else {
-            let previous = text.wrappedValue
-            let edited = FindMatches.replacing(replaced, in: previous, with: replacement)
-            text.wrappedValue = edited
+            let previous = text.storage
+            let edited = EditorStorage.string(FindMatches.replacing(replaced, in: previous.string, with: replacement))
+            text.write(edited)
             // Refused only where the binding kept the text it had, as the
             // handler's write judges: one that normalises the edit took it.
-            let kept = text.wrappedValue
-            return !(TextEdit.sameBytes(kept, previous) && !TextEdit.sameBytes(edited, previous))
+            let kept = text.storage
+            return !(kept.hasSameBytes(as: previous) && !edited.hasSameBytes(as: previous))
         }
     }
 

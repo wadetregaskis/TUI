@@ -205,12 +205,12 @@ extension TextEditorHandler {
     @MainActor
     func recordingUndoStep(typing: Bool = false, continuingTyping: Bool = false, _ edit: () -> Bool) -> Bool {
         followAppWriteInHistory()
-        let textBefore = text.wrappedValue
-        let undoBefore = attributedSource.map { EditorUndoText.attributed($0.value) } ?? .plain(textBefore)
+        let textBefore = text.storage
+        let undoBefore = attributedSource.map { EditorUndoText.attributed($0.value) } ?? EditorUndoText(textBefore)
         let caretBefore = caretByte
         let handled = edit()
         if !refusedWrite { followAppEdit() }
-        if !TextEdit.sameBytes(text.wrappedValue, textBefore) {
+        if !text.storage.hasSameBytes(as: textBefore) {
             if continuingTyping { undoHistory.endTypingRun(unlessNewestIn: undoManager) }
             let canReuse = undoHistory.lastStepIsNewest(in: undoManager)
             if let mark = undoHistory.record(
@@ -239,12 +239,12 @@ extension TextEditorHandler {
     private func restore(_ state: (text: EditorUndoText, caret: Int, edit: EditorUndoEdit)) {
         switch state.text {
         case .plain(let text):
-            let spliced = if case .plain(let step) = state.edit { writeStep(step, leaving: text) } else { false }
-            if !spliced { write(text) }
+            let spliced = if case .plain(let step) = state.edit { writeStep(step, leaving: .string(text)) } else { false }
+            if !spliced { write(.string(text)) }
         // The value the step kept, its attributes with it.
         case .attributed(let value):
             attributedSource?.stageWhole(value)
-            write(AttributedTextSource.characters(of: value))
+            write(.string(AttributedTextSource.characters(of: value)))
         }
         guard !isOffScreen else { return }
         selectionAnchor = nil

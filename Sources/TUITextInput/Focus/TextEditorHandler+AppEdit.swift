@@ -26,28 +26,28 @@ extension TextEditorHandler {
     /// A selection the app writes in the same update (`TextEditor(text:selection:)`)
     /// is taken after this (``adoptSelectionFromApp()``), and wins.
     func followAppEdit() {
-        let current = text.wrappedValue
+        let current = text.storage
         let seen = selectionText
-        guard !TextEdit.sameBytes(seen, current) else { return }
+        guard !seen.hasSameBytes(as: current) else { return }
         // The layout of the text the caret is in: the one drawn last — kept
         // aside where a measure has laid the new text out, else still the
         // handler's — unless the editor wrote a text the binding did not keep.
         let drawn = [layoutBeforeAppEdit, cachedLayout].lazy.compactMap(\.self).first {
-            TextEdit.sameBytes($0.text, seen)
+            $0.storage.hasSameBytes(as: seen)
         }
         layoutBeforeAppEdit = nil
         selectionText = current
         guard let edit = AppTextEdit(from: seen, to: current) else { return }
-        let before = drawn ?? EditorLayout(text: seen)
+        let before = drawn ?? EditorLayout(storage: seen)
         let after = layout()
         // Read before the caret moves: whether the app's selection is still
         // the one last exchanged with it, so it has not written one of its own.
-        let untouched = selectionChannel.map { $0.read(before, seen) == exchangedSelection } ?? false
+        let untouched = hasSelectionChannel && appSelection(in: before) == exchangedSelection
         carry(through: edit, from: before, to: after)
-        if untouched, let selectionChannel {
+        if untouched {
             // What its binding reads as now, which the editor's carried
             // selection stands in for until the next key writes it back.
-            exchangedSelection = selectionChannel.read(after, current)
+            exchangedSelection = appSelection(in: after)
         }
     }
 
@@ -65,10 +65,10 @@ extension TextEditorHandler {
     /// through a key's (``carryDisplayLayout(through:from:)``), rather than
     /// the hidden text being laid out afresh, whole, and hidden a `Character`
     /// at a time.
-    func laidOut(writing current: String) -> EditorLayout? {
+    func laidOut(writing current: EditorStorage) -> EditorLayout? {
         guard var before = cachedLayout, let edit = before.edit(writing: current) else { return nil }
         cachedLayout = nil
-        let previous = (text: before.text, ending: before.lineEnding)
+        let previous = (text: before.storage, ending: before.lineEnding)
         // Asked first, not as the call's argument, as ``writeSpliced(_:)``
         // asks: Xcode 26's 6.2.4 aborts the -O build otherwise.
         let unshared = isKnownUniquelyReferenced(&before)
@@ -184,7 +184,7 @@ extension TextEditorHandler {
         guard attributedSource == nil else { return nil }
         guard let wrapWidth else { return .lines }
         let drawn = hidingGlyph.map { glyph in
-            TextEdit.sameBytes(layout.text, text.wrappedValue)
+            layout.storage.hasSameBytes(as: text.storage)
                 ? displayLayout() : EditorLayout(text: Self.hiding(layout.text, with: glyph))
         } ?? layout
         return .wrapped(drawn.wrapped(width: wrapWidth, tabWidth: tabWidth))

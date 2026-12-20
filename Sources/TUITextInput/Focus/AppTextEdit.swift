@@ -57,35 +57,23 @@ struct AppTextEdit: Equatable {
             new.withUTF8 { newBytes in unsafe Self.edit(oldBytes, newBytes) }
         }
         guard let found else { return nil }
-        self = Self.alignedToGraphemeBoundaries(found, old: old, new: new)
+        self = found.aligned(old: CharacterEdges(old), new: CharacterEdges(new))
     }
 
-    /// Rounds `edit`'s UTF-8 byte bounds outward to valid `Character`
-    /// (grapheme cluster) boundaries in both `old` and `new`, so callers never
-    /// split a multi-byte scalar or combining sequence.
-    private static func alignedToGraphemeBoundaries(_ edit: Self, old: String, new: String) -> Self {
-        func roundDown(_ offset: Int, in string: String) -> Int {
-            guard offset > 0 else { return 0 }
-            let total = string.utf8.count
-            guard offset < total else { return total }
-            let idx = string.utf8.index(string.startIndex, offsetBy: offset)
-            let aligned = string.index(before: string.index(after: idx))
-            return string.utf8.distance(from: string.startIndex, to: aligned)
-        }
-        func roundUp(_ offset: Int, in string: String) -> Int {
-            guard offset > 0 else { return 0 }
-            let total = string.utf8.count
-            guard offset < total else { return total }
-            let idx = string.utf8.index(string.startIndex, offsetBy: offset)
-            let down = string.index(before: string.index(after: idx))
-            if down == idx { return offset }
-            let up = string.index(after: down)
-            return string.utf8.distance(from: string.startIndex, to: up)
-        }
-        let start = min(roundDown(edit.change.start, in: old), roundDown(edit.change.start, in: new))
-        let earliest = min(start, min(roundDown(edit.earliestStart, in: old), roundDown(edit.earliestStart, in: new)))
-        let oldEnd = max(start, roundUp(edit.change.oldEnd, in: old))
-        let newEnd = max(start, roundUp(edit.change.newEnd, in: new))
+    /// The edit that turns `old` into `new`, two of an editor's texts, or
+    /// `nil` where they are the same bytes.
+    init?(from old: EditorStorage, to new: EditorStorage) {
+        self.init(from: old.string, to: new.string)
+    }
+
+    /// This edit with its UTF-8 byte bounds rounded outward to valid
+    /// `Character` (grapheme cluster) boundaries in both `old` and `new`, so
+    /// callers never split a multi-byte scalar or combining sequence.
+    private func aligned(old: CharacterEdges, new: CharacterEdges) -> Self {
+        let start = min(old.roundDown(change.start), new.roundDown(change.start))
+        let earliest = min(start, min(old.roundDown(earliestStart), new.roundDown(earliestStart)))
+        let oldEnd = max(start, old.roundUp(change.oldEnd))
+        let newEnd = max(start, new.roundUp(change.newEnd))
         return Self(change: EditorMarkEdit(start: start, oldEnd: oldEnd, newEnd: newEnd), earliestStart: earliest)
     }
 
@@ -160,6 +148,34 @@ struct AppTextEdit: Equatable {
                 return .moved(selection)
             }
             return .collapsed(change.newEnd)
+        }
+    }
+}
+
+/// Where a text's characters start, for rounding an edit's bounds to them
+/// (``AppTextEdit``).
+private struct CharacterEdges {
+    /// The start of the character the byte at an offset is in.
+    let roundDown: (Int) -> Int
+    /// The first character's start at or after an offset.
+    let roundUp: (Int) -> Int
+
+    init(_ string: String) {
+        let total = string.utf8.count
+        roundDown = { offset in
+            guard offset > 0 else { return 0 }
+            guard offset < total else { return total }
+            let index = string.utf8.index(string.startIndex, offsetBy: offset)
+            let aligned = string.index(before: string.index(after: index))
+            return string.utf8.distance(from: string.startIndex, to: aligned)
+        }
+        roundUp = { offset in
+            guard offset > 0 else { return 0 }
+            guard offset < total else { return total }
+            let index = string.utf8.index(string.startIndex, offsetBy: offset)
+            let down = string.index(before: string.index(after: index))
+            if down == index { return offset }
+            return string.utf8.distance(from: string.startIndex, to: string.index(after: down))
         }
     }
 }

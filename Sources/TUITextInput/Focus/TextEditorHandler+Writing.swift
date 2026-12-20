@@ -50,7 +50,7 @@ extension TextEditorHandler {
     ///   the text whole leaves to the next frame, if there is one), nor where
     ///   the step's lines cannot be spliced, or the splice is not `result`
     ///   byte for byte. The caller writes those whole.
-    func writeStep(_ step: TextEdit, leaving result: String) -> Bool {
+    func writeStep(_ step: TextEdit, leaving result: EditorStorage) -> Bool {
         guard let edit = edit(of: step, leaving: result) else { return false }
         _ = writeSpliced(edit)
         return true
@@ -60,14 +60,14 @@ extension TextEditorHandler {
     /// `result`. A function of its own for the reason
     /// ``edit(making:beforeWriting:)`` is one: the lines, which share the
     /// layout's array, are let go when it returns.
-    private func edit(of step: TextEdit, leaving result: String) -> EditorLayout.Edit? {
+    private func edit(of step: TextEdit, leaving result: EditorStorage) -> EditorLayout.Edit? {
         // The splice must be the step's text exactly, as writing that text
         // whole made it: compared by memcmp, and the edit's text that string,
         // so the undo makes no second copy of the document.
-        guard let layout = cachedLayout, TextEdit.sameBytes(layout.text, text.wrappedValue),
+        guard let layout = cachedLayout, layout.storage.hasSameBytes(as: text.storage),
             let lines = layout.lines(after: step)
         else { return nil }
-        return layout.replacing(lines, known: .string(result))
+        return layout.replacing(lines, known: result)
     }
 
     /// An edit as it is written: spliced into the text's bytes
@@ -109,10 +109,10 @@ extension TextEditorHandler {
     /// edit is made in that layout's own arrays where nothing else holds them.
     private func writeSpliced(_ edit: EditorLayout.Edit) -> EditedLines {
         var before = layout()
-        write(edit.text)
+        write(edit.storage)
         // Unless the binding kept something else: that is laid out afresh by
         // the next read.
-        guard !edit.isUnchanged, TextEdit.sameBytes(text.wrappedValue, edit.text) else {
+        guard !edit.isUnchanged, text.storage.hasSameBytes(as: edit.storage) else {
             return EditedLines(base: before.lines, replacing: edit.replaced, with: edit.lines)
         }
         // The layout before is the edit's alone once the handler lets go,
@@ -130,7 +130,7 @@ extension TextEditorHandler {
         let marked = markEdit(edit, from: before)
         // The find bar's matches, where they are of the text before.
         let found = findCache?.carries(from: before) == true ? marked?.edit ?? EditorMarkEdit(edit, from: before) : nil
-        let previous = (text: before.text, ending: before.lineEnding)
+        let previous = (text: before.storage, ending: before.lineEnding)
         let after = before.laidOut(edit, reusingStorage: unshared)
         cachedLayout = after
         carryDisplayLayout(through: edit, from: previous)
@@ -161,28 +161,28 @@ extension TextEditorHandler {
     /// text's own layout can keep a CRLF it no longer has.
     ///
     /// An app's write is carried here too (``laidOut(writing:)``).
-    func carryDisplayLayout(through edit: EditorLayout.Edit, from previous: (text: String, ending: String)) {
+    func carryDisplayLayout(through edit: EditorLayout.Edit, from previous: (text: EditorStorage, ending: String)) {
         guard let glyph = hidingGlyph, var shown = takeDisplayLayout(of: previous.text, hiddenBy: glyph),
             shown.lineEnding == previous.ending, let hidden = Self.hiddenEdit(edit, of: shown, glyph: glyph)
         else { return }
         // Asked first, not as the call's argument, as ``writeSpliced(_:)``
         // asks: Xcode 26's 6.2.4 aborts the -O build otherwise.
         let unshared = isKnownUniquelyReferenced(&shown)
-        cachedDisplayLayout = (edit.text, glyph, shown.laidOut(hidden, reusingStorage: unshared))
+        cachedDisplayLayout = (edit.storage, glyph, shown.laidOut(hidden, reusingStorage: unshared))
     }
 
     /// The hidden layout kept, where it is of `text` hidden by `glyph`.
-    func keptDisplayLayout(of text: String, hiddenBy glyph: Character) -> EditorLayout? {
-        guard let kept = cachedDisplayLayout, kept.glyph == glyph, TextEdit.sameBytes(kept.text, text) else { return nil }
+    func keptDisplayLayout(of text: EditorStorage, hiddenBy glyph: Character) -> EditorLayout? {
+        guard let kept = cachedDisplayLayout, kept.glyph == glyph, kept.text.hasSameBytes(as: text) else { return nil }
         return kept.layout
     }
 
     /// The hidden layout kept, taken from the handler, where it is of
     /// `text` hidden by `glyph`; else `nil`, and nothing kept.
-    private func takeDisplayLayout(of text: String, hiddenBy glyph: Character) -> EditorLayout? {
+    private func takeDisplayLayout(of text: EditorStorage, hiddenBy glyph: Character) -> EditorLayout? {
         guard let kept = cachedDisplayLayout else { return nil }
         cachedDisplayLayout = nil
-        return kept.glyph == glyph && TextEdit.sameBytes(kept.text, text) ? kept.layout : nil
+        return kept.glyph == glyph && kept.text.hasSameBytes(as: text) ? kept.layout : nil
     }
 
     /// The edit of `shown`, a hidden layout, that `edit` of the text makes:
@@ -201,15 +201,15 @@ extension TextEditorHandler {
     ///
     /// - Returns: The lines written, as the layout of the text joined has them.
     private func writeJoined(_ lines: [TextCharacters], ending: String) -> EditorLines {
-        let joined = lines.map(\.string).joined(separator: ending)
+        let joined = EditorStorage.string(lines.map(\.string).joined(separator: ending))
         write(joined)
-        let written = EditorLayout(text: joined, lineEnding: ending)
+        let written = EditorLayout(storage: joined, lineEnding: ending)
         // The lines just written are the layout of the text just written —
         // unless the binding kept something else (one that transforms what it
         // is given), which the next read lays out afresh.
         // Each line as its string's characters, as an edit spliced in keeps
         // them (``EditorLayout/segmented(_:)``): made from the text's bytes.
-        if TextEdit.sameBytes(text.wrappedValue, joined) {
+        if text.storage.hasSameBytes(as: joined) {
             cachedLayout = written
             if drawsLineStyles { lineStyleCache.removeAll() }
             keptLineGaps = nil

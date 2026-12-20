@@ -75,7 +75,7 @@ struct ZeroWidthCharacterTests {
 
     private func row(_ line: String, width: Int = 10) -> String {
         let core = _TextEditorCore(
-            text: .constant(line), focusID: nil, isDisabled: false, menuTarget: TextEditingMenuTarget())
+            text: .string(.constant(line)), focusID: nil, isDisabled: false, menuTarget: TextEditingMenuTarget())
         let styling = _TextEditorCore.RowStyling(
             palette: EnvironmentValues().palette, isDisabled: false, background: nil)
         return core.styledRow(

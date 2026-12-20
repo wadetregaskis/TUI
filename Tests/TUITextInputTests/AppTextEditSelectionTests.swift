@@ -192,7 +192,7 @@ struct AppTextEditSelectionTests {
         handler.clampCursor()
         #expect(text == "aXbc")
         #expect(handler.selectionOffsets == 2..<2)
-        #expect(handler.selectionText == text)
+        #expect(handler.selectionText.string == text)
     }
 
     // MARK: - Helpers

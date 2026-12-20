@@ -56,11 +56,20 @@ extension TextEditorHandler {
         return min(anchor, caret)..<max(anchor, caret)
     }
 
+    /// Whether the app has a selection binding, which the editor's caret and
+    /// selection are exchanged with.
+    var hasSelectionChannel: Bool { selectionChannel != nil }
+
+    /// The app's selection, read in `layout`'s text, or `nil` where it holds
+    /// none or has no binding.
+    func appSelection(in layout: EditorLayout) -> Range<Int>? {
+        selectionChannel?.read(layout, layout.text)
+    }
+
     /// Adopts a selection the app wrote, if it changed since the last exchange.
     func adoptSelectionFromApp() {
         let layout = layout()
-        guard let channel = selectionChannel, let wanted = channel.read(layout, layout.text), wanted != exchangedSelection
-        else { return }
+        guard let wanted = appSelection(in: layout), wanted != exchangedSelection else { return }
         let caret = layout.position(ofCharacter: wanted.upperBound)
         selectionAnchor = wanted.isEmpty ? nil : layout.position(ofCharacter: wanted.lowerBound)
         cursorLine = caret.line
@@ -79,6 +88,7 @@ extension TextEditorHandler {
         let current = selectionOffsets
         guard current != exchangedSelection else { return }
         exchangedSelection = current
-        channel.write(current, text.wrappedValue, selectionAffinity, layout())
+        let layout = layout()
+        channel.write(current, layout.text, selectionAffinity, layout)
     }
 }

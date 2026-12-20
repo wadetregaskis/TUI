@@ -196,8 +196,8 @@ struct TextEditorFindAndMenuRefusedWriteTests {
         func view() -> some View {
             _FindBar(
                 // Takes every edit, in capitals: a change, so no refusal.
-                text: Binding(get: { bar.text }, set: { bar.text = $0.uppercased() }),
-                searched: { bar.text },
+                text: .string(Binding(get: { bar.text }, set: { bar.text = $0.uppercased() })),
+                searched: { .string(bar.text) },
                 query: Binding(get: { bar.query }, set: { bar.query = $0 }),
                 replacement: Binding(get: { bar.replacement }, set: { bar.replacement = $0 }),
                 current: Binding(get: { bar.current }, set: { bar.current = $0 }),

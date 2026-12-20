@@ -19,7 +19,7 @@ import TUIFoundation
 /// identity at the end of a pass that did not draw it, as a box does, and the
 /// render that makes the handler takes it out.
 struct FirstEditorLayout {
-    let text: String
+    let text: EditorStorage
     let glyph: Character?
     let layout: EditorLayout
 }
@@ -34,17 +34,18 @@ extension _TextEditorCore {
     /// Each measure of a new editor used to lay its
     /// whole text out afresh, and its render once more, six times over in a
     /// pane beside a tree and under a heading (`EditorLayoutFirstFrameTests`).
-    func firstLayout(of current: String, hidingWith glyph: Character?, context: RenderContext) -> EditorLayout {
+    func firstLayout(of current: EditorStorage, hidingWith glyph: Character?, context: RenderContext) -> EditorLayout {
         let key = StateStorage.StateKey(identity: context.identity, propertyIndex: Self.firstLayoutStateIndex)
         // Byte equality rather than `String ==`: canonically equivalent forms
         // (such as NFD `"e\u{0301}"` vs NFC `"\u{00E9}"`) have different UTF-8
         // lengths, so a layout built for one cannot index into the other.
         if let kept: FirstEditorLayout = context.stateStorage?.trackedValue(for: key), kept.glyph == glyph,
-            TextEdit.sameBytes(kept.text, current)
+            kept.text.hasSameBytes(as: current)
         {
             return kept.layout
         }
-        let fresh = EditorLayout(text: glyph.map { TextEditorHandler.hiding(current, with: $0) } ?? current)
+        let fresh = glyph.map { EditorLayout(text: TextEditorHandler.hiding(current.string, with: $0)) }
+            ?? EditorLayout(storage: current)
         context.stateStorage?.setTrackedValue(FirstEditorLayout(text: current, glyph: glyph, layout: fresh), for: key)
         return fresh
     }

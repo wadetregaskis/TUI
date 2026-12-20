@@ -130,7 +130,7 @@ struct TextEditorSidewaysRowTests {
     @Test("A row drawn from its window's sample is the row the whole line's walk drew")
     func rowsMatchTheWholeWalk() {
         let core = _TextEditorCore(
-            text: .constant(""), focusID: nil, isDisabled: false, menuTarget: TextEditingMenuTarget())
+            text: .string(.constant("")), focusID: nil, isDisabled: false, menuTarget: TextEditingMenuTarget())
         let environment = EnvironmentValues()
         let palette = environment.palette
         let field = palette.fieldBackground.resolve(with: palette)
@@ -234,7 +234,7 @@ struct TextEditorSidewaysRowTests {
         let styling = RowStyling(
             in: environment, isDisabled: false, background: palette.fieldBackground.resolve(with: palette))
         let core = _TextEditorCore(
-            text: .constant(""), focusID: nil, isDisabled: false, menuTarget: TextEditingMenuTarget())
+            text: .string(.constant("")), focusID: nil, isDisabled: false, menuTarget: TextEditingMenuTarget())
         for row in 0..<height {
             let line = drawnLines[row]
             let selection = handler.selectedColumns(inLine: row, lineLength: line.count).map {

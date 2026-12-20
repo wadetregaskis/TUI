@@ -65,7 +65,7 @@ extension TextEditorHandler {
                 MainActor.assumeIsolated { self?.attributedStyles(ofLine: line) ?? [] }
             }
         }
-        text = source.plainText
+        text = .string(source.plainText)
         let styling = EditorAttributedStyling(in: environment)
         if styling != attributedStyling {
             lineStyleCache.removeAll()

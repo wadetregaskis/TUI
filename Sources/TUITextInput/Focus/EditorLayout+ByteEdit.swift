@@ -90,8 +90,8 @@ extension EditorLayout {
     ///   the splice is not `text` byte for byte, and where the change is most
     ///   of the text — a text replaced whole, which costs less laid out afresh
     ///   than read twice to be spliced. The caller lays those out afresh.
-    func edit(writing text: String) -> Edit? {
-        guard hasOneLineEnding, case .string(var old) = storage else { return nil }
+    func edit(writing written: EditorStorage) -> Edit? {
+        guard hasOneLineEnding, case .string(var old) = storage, case .string(let text) = written else { return nil }
         var new = text
         let step: TextEdit? = old.withUTF8 { oldBytes in
             new.withUTF8 { newBytes in

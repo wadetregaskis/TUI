@@ -137,12 +137,33 @@ final class EditorLayout {
     /// The layout of `buffer`: its lines read from the tree, which counts
     /// them, and its kinds of line break from a search of its chunks for
     /// carriage returns, which most texts have none of.
-    convenience init(buffer: TextBuffer) {
+    ///
+    /// - Parameter lineEnding: The ending of the editor's own edit, written
+    ///   as its lines joined by it; `nil` for the one the text uses.
+    convenience init(buffer: TextBuffer, lineEnding: String? = nil) {
         Self.buildReporter?()
         let breaks = Self.lineBreakKinds(of: buffer)
         self.init(
-            storage: .buffer(buffer), lineEnding: breaks.ending, lineStarts: [], characterStarts: [],
+            storage: .buffer(buffer), lineEnding: lineEnding ?? breaks.ending, lineStarts: [], characterStarts: [],
             hasOneLineEnding: breaks.isUniform)
+    }
+
+    /// The layout of `storage`: a `String`'s lines split (``init(text:)``),
+    /// a buffer's read from its tree (``init(buffer:lineEnding:)``).
+    convenience init(storage: EditorStorage) {
+        switch storage {
+        case .string(let text): self.init(text: text)
+        case .buffer(let buffer): self.init(buffer: buffer)
+        }
+    }
+
+    /// The layout of `storage`, the editor's own edit, written as its lines
+    /// joined by `lineEnding`.
+    convenience init(storage: EditorStorage, lineEnding: String) {
+        switch storage {
+        case .string(let text): self.init(text: text, lineEnding: lineEnding)
+        case .buffer(let buffer): self.init(buffer: buffer, lineEnding: lineEnding)
+        }
     }
 
     /// A layout made by ``laidOut(_:reusingStorage:)``, with its parts

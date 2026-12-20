@@ -25,6 +25,15 @@ enum EditorUndoText: UndoableText {
 
     typealias UndoEdit = EditorUndoEdit
 
+    /// The text an editor bound to `storage` keeps.
+    init(_ storage: EditorStorage) {
+        switch storage {
+        case .string(let text): self = .plain(text)
+        // No editor is bound to a buffer yet.
+        case .buffer(let buffer): self = .plain(buffer.string)
+        }
+    }
+
     /// Two `String`s byte for byte; two `AttributedString`s by their
     /// characters, byte for byte, so a value the app recoloured is still the
     /// text the history's edits left.
