@@ -17,6 +17,7 @@
 //                   [--shard I/N]   only the Ith of N interleaved slices of the cases (Shard.swift)
 //    --bench        timed render loop of one scenario (no PTY; for xctrace --launch)
 //    --state-access what one @State read and write costs, on and off the main actor
+//    --text-buffer  what a TextBuffer's edits and lookups cost at 1, 16, 100 and 512 MB [--sizes a,b]
 //
 //  Common options (env var | flag):
 //    TUI_STRESS_SCENARIO | --scenario <id>   pick a scenario
@@ -88,6 +89,7 @@ let usageText = """
                   [--frame-checksums]  (each frame's checksum, for Tools/Profiling/frame_parity.py)
                   [--cache-sizes N]  (every cache's entry count, every N frames)
     State access: Stress --state-access  (one @State read and write, on and off the main actor, in ns)
+    Text buffer:  Stress --text-buffer [--sizes 1,16,100,512]  (a TextBuffer's keys, lines, build and memory, in MB)
     Variants:     Stress --variants
     Sessions:     Stress --sessions
     Session:      Stress --session <id> [--steps N] [--verify] [--resize-every N] [--cols C] [--rows R] [--show]
@@ -211,6 +213,11 @@ if rawArgs.contains("--help") || rawArgs.contains("-h") {
     // What one `@State` read and write costs, on the main actor and off it
     // (StateAccessBench.swift).
     exit(await StateAccessBench.run())
+} else if rawArgs.contains("--text-buffer") {
+    // What a TextBuffer's edits and lookups cost at each size, in MB
+    // (TextBufferBench.swift).
+    let sizes = flagValue("--sizes")?.split(separator: ",").compactMap { Int($0) } ?? [1, 16, 100, 512]
+    exit(TextBufferBench.run(sizes: sizes))
 } else if rawArgs.contains("--selfcheck") {
     refuseStripes(in: "selfcheck")
     let fullLength = rawArgs.contains("--full-length")

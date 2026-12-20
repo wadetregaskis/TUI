@@ -43,6 +43,13 @@ swift run -c release Stress -- --bench --scenario fanout --iterations 2000 --col
 # What one @State read and write costs: on the main actor outside a render and
 # in a body, and off the main actor (StateAccessBench.swift), median of 7 runs.
 swift run -c release Stress -- --state-access
+
+# What a TextBuffer (the chunked text model's store) costs at 1, 16, 100 and
+# 512 MB: a key typed, scattered and erased with the version before it held, a
+# line found both ways, == a key apart, built from a String, made one again,
+# and its memory beyond the text (TextBufferBench.swift). It peaks at about 3.5 GB of
+# memory at 512 MB.
+swift run -c release Stress -- --text-buffer [--sizes 1,16,100,512]
 ```
 
 ### Configuration (environment variable | CLI flag)
