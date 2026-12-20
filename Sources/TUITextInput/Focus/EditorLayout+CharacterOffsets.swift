@@ -33,8 +33,8 @@ extension EditorLayout: TextCharacterOffsets {
         // Onto the character the index is in, as the editor's characters are.
         let index = text.index(index, offsetBy: 0)
         let byte = text.utf8.distance(from: text.utf8.startIndex, to: index)
-        let line = Self.lastIndex(in: lineStarts, atOrBefore: byte)
-        let start = text.utf8.index(text.utf8.startIndex, offsetBy: lineStarts[line])
+        let line = self.line(containingUTF8Offset: byte)
+        let start = text.utf8.index(text.utf8.startIndex, offsetBy: lineStart(line))
         return characterStarts[line] + min(text[start..<index].count, lines[line].count)
     }
 
@@ -44,7 +44,7 @@ extension EditorLayout: TextCharacterOffsets {
             return text.endIndex
         }
         let bytes = lines[position.line].utf8Offset(of: position.column)
-        return text.utf8.index(text.utf8.startIndex, offsetBy: lineStarts[position.line] + bytes)
+        return text.utf8.index(text.utf8.startIndex, offsetBy: lineStart(position.line) + bytes)
     }
 
     /// Each of `offsets`, UTF-8 offsets into the text in ascending order, on
@@ -56,7 +56,7 @@ extension EditorLayout: TextCharacterOffsets {
         var (line, column, byte) = (-1, 0, 0)
         for offset in offsets {
             let found = self.line(containingUTF8Offset: offset)
-            if found != line { (line, column, byte) = (found, 0, lineStarts[found]) }
+            if found != line { (line, column, byte) = (found, 0, lineStart(found)) }
             let characters = lines[line]
             while column < characters.count, byte < offset {
                 byte += characters.utf8Length(of: column)
@@ -71,13 +71,13 @@ extension EditorLayout: TextCharacterOffsets {
     /// back from ``positions(ofUTF8:)``.
     func utf8Offset(of position: TextEditorPosition) -> Int {
         let line = min(max(0, position.line), lines.count - 1)
-        return lineStarts[line] + lines[line].utf8Offset(of: min(max(0, position.column), lines[line].count))
+        return lineStart(line) + lines[line].utf8Offset(of: min(max(0, position.column), lines[line].count))
     }
 
     /// The line the byte at `offset` is in, a line's break counted as its
     /// own: the last line for an offset past the text.
     func line(containingUTF8Offset offset: Int) -> Int {
-        Self.lastIndex(in: lineStarts, atOrBefore: offset)
+        lines.line(containingUTF8Offset: offset)
     }
 
     /// The last index of `starts`, ascending from 0, whose value is at most

@@ -278,7 +278,7 @@ struct TextEditorSlicedWorkTests {
         // A query every line has: a match found twice, or missed, shows.
         let query = "Line"
         var layout = EditorLayout(text: Self.document)
-        var set = FindMatchSet.unsearched(query, options: FindOptions(), in: layout.text)
+        var set = FindMatchSet.unsearched(query, options: FindOptions(), in: layout.storage)
             .searchingOn(bytes: 3_000)
         #expect(!set.isComplete && set.searched > 0)
         for spanEdit in edits.map({ Self.spanEdits[$0] }) {

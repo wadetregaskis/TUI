@@ -35,25 +35,22 @@ extension EditorLayout {
     ///   layout made afresh gives LF.
     func lines(after edit: TextEdit) -> EditedLines? {
         guard hasOneLineEnding else { return nil }
-        var source = text
-        // Bridged text read as UTF-8 once, so the offsets below are bytes.
-        source.makeContiguousUTF8()
-        let utf8 = source.utf8
+        let total = storage.utf8Count
         let end = edit.offset + edit.removed.count
-        guard end <= utf8.count else { return nil }
+        guard end <= total else { return nil }
         let first = line(containingUTF8Offset: edit.offset)
         let last = line(containingUTF8Offset: end)
         // The span of the lines reached, with the break after the last where
         // a line follows it: so an edit at a line's very end, or to its break,
         // is inside it.
-        let followed = last + 1 < lineStarts.count
-        let lower = lineStarts[first]
-        let upper = followed ? lineStarts[last + 1] : utf8.count
+        let followed = last + 1 < self.lines.count
+        let lower = lineStart(first)
+        let upper = followed ? lineStart(last + 1) : total
         var bytes: [UInt8] = []
         bytes.reserveCapacity(upper - lower - edit.removed.count + edit.inserted.count)
-        bytes += utf8[utf8.index(utf8.startIndex, offsetBy: lower)..<utf8.index(utf8.startIndex, offsetBy: edit.offset)]
+        storage.appendBytes(in: lower..<edit.offset, to: &bytes)
         bytes += edit.inserted
-        bytes += utf8[utf8.index(utf8.startIndex, offsetBy: end)..<utf8.index(utf8.startIndex, offsetBy: upper)]
+        storage.appendBytes(in: end..<upper, to: &bytes)
         // Bytes, not `Data`: lines' UTF-8 and an edit's, which the text was.
         // swiftlint:disable:next optional_data_string_conversion
         let spliced = String(decoding: bytes, as: UTF8.self)
@@ -64,7 +61,7 @@ extension EditorLayout {
         // breaks it had, and the next Return puts in an LF: so the step that
         // leaves one is written whole, as it was until H-87, rather than keep
         // this layout's CRLF or CR. One line is cheap to lay out.
-        if lineEnding != "\n", first == 0, last == lineStarts.count - 1, breaks.starts.count == 1 { return nil }
+        if lineEnding != "\n", first == 0, last == self.lines.count - 1, breaks.starts.count == 1 { return nil }
         var lines = Self.lines(of: spliced, startingAt: breaks.starts)
         // The break after the last line reached ends the span: what follows
         // it is the next line's, kept.
@@ -94,8 +91,7 @@ extension EditorLayout {
     ///   of the text — a text replaced whole, which costs less laid out afresh
     ///   than read twice to be spliced. The caller lays those out afresh.
     func edit(writing text: String) -> Edit? {
-        guard hasOneLineEnding else { return nil }
-        var old = self.text
+        guard hasOneLineEnding, case .string(var old) = storage else { return nil }
         var new = text
         let step: TextEdit? = old.withUTF8 { oldBytes in
             new.withUTF8 { newBytes in
@@ -111,7 +107,7 @@ extension EditorLayout {
         // it leaves then shares, so the next frame's check of the text
         // answers from its storage.
         guard let step, let lines = lines(after: step) else { return nil }
-        return replacing(lines, known: text)
+        return replacing(lines, known: .string(text))
     }
 
     // Until 2026-12-20 an undo, a redo and the app's write each made the

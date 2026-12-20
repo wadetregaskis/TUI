@@ -65,12 +65,12 @@ struct FindMatchSetTests {
     static func carry(
         _ set: FindMatchSet, through replacement: TextEditorReplacement
     ) -> (carried: FindMatchSet, text: String) {
-        let before = EditorLayout(text: set.text)
+        let before = EditorLayout(text: set.text.string)
         var lines = EditedLines(before.lines)
         lines.apply(replacement)
         guard let edit = before.replacing(lines) else {
             Issue.record("a text of one kind of line break did not splice")
-            return (set, set.text)
+            return (set, set.text.string)
         }
         let markEdit = EditorMarkEdit(edit, from: before)
         let after = before.laidOut(edit, reusingStorage: false)
@@ -111,7 +111,7 @@ struct FindMatchSetTests {
                 with: inserted.split(separator: "\n", omittingEmptySubsequences: false).map { TextCharacters($0) })
             let (carried, after) = Self.carry(set, through: replacement)
             let fresh = FindMatchSet(query: query, options: options, text: after)
-            if carried.utf8 != fresh.utf8 || carried.text != after {
+            if carried.utf8 != fresh.utf8 || carried.text.string != after {
                 wrong.append("round \(round): \(text.debugDescription) → \(after.debugDescription): "
                     + "\(carried.utf8) where a search finds \(fresh.utf8)")
             }

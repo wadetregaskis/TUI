@@ -43,7 +43,7 @@ extension TextEditorHandler {
     func findMatches(for request: FindRequest?) -> FindMatchSet? {
         findCache = request?.cache
         guard let request else { return nil }
-        return request.cache.matches(of: request.query, options: request.options, in: layout().text)
+        return request.cache.matches(of: request.query, options: request.options, in: layout().storage)
     }
 
     /// The find bar's matches on `line`, as its columns, which its rows tint.

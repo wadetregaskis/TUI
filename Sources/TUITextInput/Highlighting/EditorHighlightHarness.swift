@@ -80,7 +80,7 @@ package final class EditorHighlightHarness<Token: Hashable & Sendable> {
     /// does.
     package func write(_ text: String) {
         let written = EditorLayout(text: text)
-        _ = session.textWritten(to: written.text, lineStarts: written.lineStarts)
+        _ = session.textWritten(to: written.text, lineStarts: written.lines.starts)
         layout = written
     }
 

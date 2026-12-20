@@ -86,9 +86,9 @@ struct EditorMarkEdit: Equatable, Sendable {
         // it replaced, are as they were: lines taken at the end take the break
         // before them, which is the line above's.
         let first = min(edit.replaced.lowerBound, lineCount)
-        let head = min(first > 0 ? before.lineStarts[first - 1] : 0, oldTotal, newTotal)
+        let head = min(first > 0 ? before.lineStart(first - 1) : 0, oldTotal, newTotal)
         let tail = min(
-            edit.replaced.upperBound < lineCount ? oldTotal - before.lineStarts[edit.replaced.upperBound] : 0,
+            edit.replaced.upperBound < lineCount ? oldTotal - before.lineStart(edit.replaced.upperBound) : 0,
             oldTotal - head, newTotal - head)
         // Bounds named one by one: written inline, the two slices put the expression past the type-check guard's
         // limit (`-solver-scope-threshold=2000`).
@@ -203,7 +203,7 @@ struct EditorMarkStore {
     /// at each frame, and after each of the editor's edits, which the bar's
     /// matches are carried through. Matches of another text draw nothing.
     mutating func note(find matches: FindMatchSet?, in layout: EditorLayout) {
-        let matches = matches.flatMap { Self.isSameText($0.text, layout.text) ? $0 : nil }
+        let matches = matches.flatMap { $0.text.isSameText(as: layout.storage) ? $0 : nil }
         guard matches?.identity !== find?.identity || (matches != nil && findLayout !== layout) else { return }
         (find, findLayout) = (matches, matches == nil ? nil : layout)
         forgetDrawn()
@@ -285,9 +285,8 @@ struct EditorMarkStore {
         if drawsFind, let find {
             // The line's own bytes, its break included, found among the
             // matches by a search rather than a table of every line's.
-            let starts = layout.lineStarts
-            let start = starts[line]
-            let end = line + 1 < starts.count ? starts[line + 1] : layout.text.utf8.count
+            let start = layout.lineStart(line)
+            let end = line + 1 < layout.lines.count ? layout.lineStart(line + 1) : layout.storage.utf8Count
             let ranges = find.matches(touching: start..<end).map {
                 (max($0.lowerBound, start) - start)..<(min($0.upperBound, end) - start)
             }
@@ -320,15 +319,15 @@ struct EditorMarkStore {
     /// and the start of the next.
     static func byLine(_ marks: [EditorMark], in layout: EditorLayout) -> [Int: [EditorMark]] {
         var table: [Int: [EditorMark]] = [:]
-        let starts = layout.lineStarts
+        let lineCount = layout.lines.count
         for mark in marks {
             var line = layout.line(containingUTF8Offset: mark.utf8.lowerBound)
-            while line < starts.count {
-                let next = line + 1 < starts.count ? starts[line + 1] : Int.max
-                let (lower, upper) = (max(mark.utf8.lowerBound, starts[line]), min(mark.utf8.upperBound, next))
+            while line < lineCount {
+                let start = layout.lineStart(line)
+                let next = line + 1 < lineCount ? layout.lineStart(line + 1) : Int.max
+                let (lower, upper) = (max(mark.utf8.lowerBound, start), min(mark.utf8.upperBound, next))
                 if lower < upper {
-                    table[line, default: []].append(
-                        EditorMark(utf8: (lower - starts[line])..<(upper - starts[line]), style: mark.style))
+                    table[line, default: []].append(EditorMark(utf8: (lower - start)..<(upper - start), style: mark.style))
                 }
                 guard mark.utf8.upperBound > next else { break }
                 line += 1

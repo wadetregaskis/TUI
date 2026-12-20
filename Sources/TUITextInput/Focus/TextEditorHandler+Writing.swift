@@ -67,7 +67,7 @@ extension TextEditorHandler {
         guard let layout = cachedLayout, TextEdit.sameBytes(layout.text, text.wrappedValue),
             let lines = layout.lines(after: step)
         else { return nil }
-        return layout.replacing(lines, known: result)
+        return layout.replacing(lines, known: .string(result))
     }
 
     /// An edit as it is written: spliced into the text's bytes

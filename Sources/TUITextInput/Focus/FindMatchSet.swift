@@ -33,7 +33,7 @@ struct FindMatchSet {
     let query: String
     let options: FindOptions
     /// The text the matches are of.
-    let text: String
+    let text: EditorStorage
     /// The matches, as UTF-8 offsets into ``text``: those before
     /// ``searched``, while the search has not reached the end.
     let utf8: [Range<Int>]
@@ -49,31 +49,36 @@ struct FindMatchSet {
     final class Identity: Sendable {}
 
     /// The matches of `query` in all of `text`.
-    init(query: String, options: FindOptions, text: String) {
+    init(query: String, options: FindOptions, text: EditorStorage) {
         self.query = query
         self.options = options
         self.text = text
-        utf8 = Self.search(query, options: options, in: text, bytes: 0..<text.utf8.count)
-        searched = text.utf8.count
+        utf8 = Self.search(query, options: options, in: text, bytes: 0..<text.utf8Count)
+        searched = text.utf8Count
+    }
+
+    /// The matches of `query` in all of `text`, an editor's `String`.
+    init(query: String, options: FindOptions, text: String) {
+        self.init(query: query, options: options, text: .string(text))
     }
 
     /// The matches of `query` in `text` up to `searched`.
-    private init(query: String, options: FindOptions, text: String, utf8: [Range<Int>], searched: Int) {
+    private init(query: String, options: FindOptions, text: EditorStorage, utf8: [Range<Int>], searched: Int) {
         (self.query, self.options, self.text, self.utf8, self.searched) = (query, options, text, utf8, searched)
     }
 
     /// No match of `query` in `text` found yet, and none of it searched: what
     /// ``searchingOn(bytes:)`` goes on from. An empty query matches nothing,
     /// so its search is over before it begins.
-    static func unsearched(_ query: String, options: FindOptions, in text: String) -> Self {
-        Self(query: query, options: options, text: text, utf8: [], searched: query.isEmpty ? text.utf8.count : 0)
+    static func unsearched(_ query: String, options: FindOptions, in text: EditorStorage) -> Self {
+        Self(query: query, options: options, text: text, utf8: [], searched: query.isEmpty ? text.utf8Count : 0)
     }
 
     var count: Int { utf8.count }
     var isEmpty: Bool { utf8.isEmpty }
 
     /// Whether the whole text is searched, and every match found.
-    var isComplete: Bool { searched >= text.utf8.count }
+    var isComplete: Bool { searched >= text.utf8Count }
 
     /// These matches with the search gone on from ``searched`` through a
     /// run of whole lines `bytes` long, or a little longer, to the end of the
@@ -92,10 +97,10 @@ struct FindMatchSet {
     /// The first line's start at or after `offset` in `text`: just after the
     /// next line feed, or the text's end where none follows (a text of lone
     /// carriage returns is searched whole).
-    static func lineStart(atOrAfter offset: Int, in text: String) -> Int {
-        let total = text.utf8.count
+    static func lineStart(atOrAfter offset: Int, in text: EditorStorage) -> Int {
+        let total = text.utf8Count
         guard offset > 0, offset < total else { return min(max(0, offset), total) }
-        return text.utf8.withContiguousStorageIfAvailable { bytes -> Int in
+        return text.withContiguousBytes { bytes -> Int in
             guard let base = bytes.baseAddress else { return total }
             // At a line's start already where the byte before is a line feed.
             if unsafe bytes[offset - 1] == 0x0A { return offset }
@@ -105,13 +110,20 @@ struct FindMatchSet {
     }
 
     /// Whether these are the matches of `query` under `options` in `text`.
-    func answers(_ query: String, options: FindOptions, in text: String) -> Bool {
-        self.query == query && self.options == options && EditorMarkStore.isSameText(self.text, text)
+    func answers(_ query: String, options: FindOptions, in text: EditorStorage) -> Bool {
+        self.query == query && self.options == options && self.text.isSameText(as: text)
     }
 
     /// The matches of `query` in the bytes `bytes` of `text`, which start and
     /// end on a character's edge: the search starts there, and a match's
     /// edges as a word are read from `text`'s characters either side.
+    static func search(_ query: String, options: FindOptions, in text: EditorStorage, bytes: Range<Int>) -> [Range<Int>] {
+        switch text {
+        case .string(let text): search(query, options: options, in: text, bytes: bytes)
+        }
+    }
+
+    /// ``search(_:options:in:bytes:)`` of a `String`.
     static func search(_ query: String, options: FindOptions, in text: String, bytes: Range<Int>) -> [Range<Int>] {
         asciiSearch(query, options: options, in: text, bytes: bytes)
             ?? foundationSearch(query, options: options, in: text, bytes: bytes)
@@ -141,17 +153,14 @@ struct FindMatchSet {
     /// matches before it as they are, and one that reaches across it is
     /// searched as far as the lines it touched, where the search goes on.
     func carried(through edit: EditorMarkEdit, to layout: EditorLayout) -> Self {
-        let after = layout.text
+        let after = layout.storage
         guard !query.contains(where: \.isNewline) else {
             return Self(query: query, options: options, text: after)
         }
         guard isComplete else { return carriedPartly(through: edit, to: layout) }
-        let starts = layout.lineStarts
-        let total = after.utf8.count
+        let total = after.utf8Count
         // Every line the edit's new bytes touch, whole, breaks included.
-        let first = layout.line(containingUTF8Offset: edit.start)
-        let last = layout.line(containingUTF8Offset: max(edit.start, edit.newEnd))
-        let region = starts[first]..<(last + 1 < starts.count ? starts[last + 1] : total)
+        let region = Self.lines(touchedBy: edit, in: layout)
         let shift = edit.newEnd - edit.oldEnd
         // The same lines in the text before: they start where they did, and
         // end where they did, moved by what the edit put in.
@@ -168,11 +177,8 @@ struct FindMatchSet {
 
     /// ``carried(through:to:)`` of matches not all found yet.
     private func carriedPartly(through edit: EditorMarkEdit, to layout: EditorLayout) -> Self {
-        let after = layout.text
-        let starts = layout.lineStarts
-        let first = layout.line(containingUTF8Offset: edit.start)
-        let last = layout.line(containingUTF8Offset: max(edit.start, edit.newEnd))
-        let region = starts[first]..<(last + 1 < starts.count ? starts[last + 1] : after.utf8.count)
+        let after = layout.storage
+        let region = Self.lines(touchedBy: edit, in: layout)
         let shift = edit.newEnd - edit.oldEnd
         // Past the search: what it found stands, and it goes on from where it was.
         guard region.lowerBound < searched else {
@@ -187,6 +193,15 @@ struct FindMatchSet {
         let kept = Self.firstIndex(in: utf8, startingAtOrAfter: region.upperBound - shift)
         for match in utf8[kept...] { carried.append((match.lowerBound + shift)..<(match.upperBound + shift)) }
         return Self(query: query, options: options, text: after, utf8: carried, searched: searched + shift)
+    }
+
+    /// The bytes of every line `edit`'s new bytes touch in `layout`, the text
+    /// it left: whole lines, breaks included.
+    private static func lines(touchedBy edit: EditorMarkEdit, in layout: EditorLayout) -> Range<Int> {
+        let first = layout.line(containingUTF8Offset: edit.start)
+        let last = layout.line(containingUTF8Offset: max(edit.start, edit.newEnd))
+        let end = last + 1 < layout.lines.count ? layout.lineStart(last + 1) : layout.storage.utf8Count
+        return layout.lineStart(first)..<end
     }
 
     /// The matches that reach into `bytes`, as offsets into ``text``.
@@ -222,10 +237,12 @@ struct FindMatchSet {
     /// walking the text.
     func characterOffsets(of index: Int, layout: EditorLayout?) -> Range<Int> {
         let match = utf8[index]
+        // Character offsets are a `String` editor's: its text is its own.
+        let text = text.string
         let view = text.utf8
         let lower = view.index(view.startIndex, offsetBy: match.lowerBound)
         let upper = view.index(view.startIndex, offsetBy: match.upperBound)
-        if let layout, EditorMarkStore.isSameText(layout.text, text) {
+        if let layout, layout.storage.isSameText(as: self.text) {
             return layout.offset(of: lower, in: text)..<layout.offset(of: upper, in: text)
         }
         let start = text.distance(from: text.startIndex, to: lower)
@@ -287,13 +304,19 @@ final class FindMatchCache {
     /// they are of that text and that query, else searched for afresh, a
     /// slice of the text now and the rest over the frames after
     /// (``searchMore()``).
-    func matches(of query: String, options: FindOptions, in text: String) -> FindMatchSet {
+    func matches(of query: String, options: FindOptions, in text: EditorStorage) -> FindMatchSet {
         if let current, current.answers(query, options: options, in: text) { return current }
         let found = FindMatchSet.unsearched(query, options: options, in: text)
             .searchingOn(bytes: Self.sliceBytes)
         searches += 1
         current = found
         return found
+    }
+
+    /// The matches of `query` under `options` in `text`, an editor's
+    /// `String`.
+    func matches(of query: String, options: FindOptions, in text: String) -> FindMatchSet {
+        matches(of: query, options: options, in: .string(text))
     }
 
     /// Whether the matches kept are still being searched for.
@@ -331,7 +354,7 @@ final class FindMatchCache {
     /// it carries them (``carry(_:to:)``). Asked before the edit is laid out,
     /// while `layout` still has its text.
     func carries(from layout: EditorLayout) -> Bool {
-        current.map { EditorMarkStore.isSameText($0.text, layout.text) } ?? false
+        current.map { $0.text.isSameText(as: layout.storage) } ?? false
     }
 
     /// Carries the matches kept through `edit`, which left `layout`'s text:

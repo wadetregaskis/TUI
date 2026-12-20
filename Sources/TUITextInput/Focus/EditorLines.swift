@@ -28,11 +28,10 @@ import TUIFoundation
 struct EditorLines: RandomAccessCollection {
     typealias Indices = Range<Int>
 
-    /// The text the lines are of: native and contiguous, so its bytes are
-    /// read by offset.
-    let text: String
+    /// The text the lines are of (``EditorStorage``).
+    let storage: EditorStorage
 
-    /// Where each line starts in ``text``, in bytes: never empty, but for
+    /// Where each line starts in ``storage``, in bytes: never empty, but for
     /// lines held as an array.
     let starts: [Int]
 
@@ -46,10 +45,12 @@ struct EditorLines: RandomAccessCollection {
     /// The lines of `text`, which start at `starts`
     /// (``EditorLayout/lineBreaks(in:)``).
     init(text: String, starts: [Int]) {
-        var text = text
-        // Bridged text read as UTF-8 once, so the offsets below are O(1).
-        text.makeContiguousUTF8()
-        self.text = text
+        self.init(storage: EditorStorage(text), starts: starts)
+    }
+
+    /// The lines of `storage`, which start at `starts`.
+    init(storage: EditorStorage, starts: [Int]) {
+        self.storage = storage
         self.starts = starts.isEmpty ? [0] : starts
         array = nil
         cache = LineCache()
@@ -58,20 +59,20 @@ struct EditorLines: RandomAccessCollection {
     /// `lines`, as they are: what a test, or an edit's lines, hands over,
     /// with no text of their own. One empty line where `lines` is empty.
     init(_ lines: [TextCharacters]) {
-        text = ""
+        storage = .empty
         starts = []
         array = lines.isEmpty ? [[]] : lines
         cache = LineCache()
     }
 
     /// One empty line.
-    static var empty: Self { Self(text: "", starts: [0]) }
+    static var empty: Self { Self(storage: .empty, starts: [0]) }
 
     var startIndex: Int { 0 }
     var endIndex: Int { array?.count ?? starts.count }
 
-    /// Whether the lines are read from ``text``, at ``starts``, rather than
-    /// held as an array.
+    /// Whether the lines are read from ``storage``, at ``starts``, rather
+    /// than held as an array.
     var isReadFromText: Bool { array == nil }
 
     /// Line `index`: made from its bytes, unless it was made lately.
@@ -97,35 +98,40 @@ struct EditorLines: RandomAccessCollection {
     /// Line `index` made from its bytes.
     private func made(_ index: Int) -> TextCharacters {
         Self.madeReporter?()
-        let bytes = bytes(ofLine: index)
-        let utf8 = text.utf8
-        if let line = utf8.withContiguousStorageIfAvailable({ buffer in
-            // Whole lines of a string's own bytes: valid UTF-8.
-            // swiftlint:disable:next optional_data_string_conversion
-            TextCharacters(unsafe String(decoding: UnsafeBufferPointer(rebasing: buffer[bytes]), as: UTF8.self))
-        }) {
-            return line
-        }
-        let lower = utf8.index(utf8.startIndex, offsetBy: bytes.lowerBound)
-        return TextCharacters(text[lower..<utf8.index(lower, offsetBy: bytes.count)])
+        return storage.characters(in: bytes(ofLine: index))
     }
 
-    /// Line `index`'s bytes in ``text``, its break left out: a CRLF's two
+    /// Where line `index` starts in ``storage``, in bytes.
+    func start(ofLine index: Int) -> Int {
+        starts[index]
+    }
+
+    /// The line the byte at `offset` is in, a line's break counted as its
+    /// own: the last line for an offset past the text.
+    func line(containingUTF8Offset offset: Int) -> Int {
+        Self.lastIndex(in: starts, atOrBefore: offset)
+    }
+
+    /// The last index of `starts`, ascending from 0, whose value is at most
+    /// `value`.
+    private static func lastIndex(in starts: [Int], atOrBefore value: Int) -> Int {
+        var low = 0
+        var high = starts.count - 1
+        while low < high {
+            let middle = (low + high + 1) / 2
+            if starts[middle] <= value { low = middle } else { high = middle - 1 }
+        }
+        return low
+    }
+
+    /// Line `index`'s bytes in ``storage``, its break left out: a CRLF's two
     /// bytes, a CR's or an LF's one.
     func bytes(ofLine index: Int) -> Range<Int> {
         let lower = starts[index]
-        let utf8 = text.utf8
-        guard index + 1 < starts.count else { return lower..<utf8.count }
+        guard index + 1 < starts.count else { return lower..<storage.utf8Count }
         var upper = starts[index + 1] - 1
-        if upper > lower, Self.byte(upper, of: text) == 0x0A, Self.byte(upper - 1, of: text) == 0x0D { upper -= 1 }
+        if upper > lower, storage.byte(at: upper) == 0x0A, storage.byte(at: upper - 1) == 0x0D { upper -= 1 }
         return lower..<upper
-    }
-
-    /// The byte at `offset` in `text`.
-    private static func byte(_ offset: Int, of text: String) -> UInt8 {
-        let utf8 = text.utf8
-        return utf8.withContiguousStorageIfAvailable { unsafe $0[offset] }
-            ?? utf8[utf8.index(utf8.startIndex, offsetBy: offset)]
     }
 }
 

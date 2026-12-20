@@ -45,7 +45,7 @@ struct EditorLayoutEditTests {
         #expect(Array(made.text.utf8) == Array(fresh.text.utf8), comment)
         let after = before.laidOut(made, reusingStorage: false)
         #expect(after.lines == fresh.lines, comment)
-        #expect(after.lineStarts == fresh.lineStarts, comment)
+        #expect(after.lines.starts == fresh.lines.starts, comment)
         #expect(after.characterStarts == fresh.characterStarts, comment)
         // No change is the layout before, which wrapped at both widths.
         let wraps = after === before ? 2 : 0
@@ -116,7 +116,7 @@ struct EditorLayoutEditTests {
                 #expect(Array(made.text.utf8) == Array(fresh.text.utf8), comment)
                 let after = layout.laidOut(made, reusingStorage: step.isMultiple(of: 2))
                 #expect(after.lines == fresh.lines, comment)
-                #expect(after.lineStarts == fresh.lineStarts, comment)
+                #expect(after.lines.starts == fresh.lines.starts, comment)
                 #expect(after.characterStarts == fresh.characterStarts, comment)
                 layout = after
             }

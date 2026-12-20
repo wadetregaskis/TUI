@@ -417,7 +417,7 @@ extension TextEditor: View {}
         handler.followAppEdit()
         guard let span = handler.selectionRange else { return nil }
         let layout = handler.layout()
-        guard TextEdit.sameBytes(layout.text, matches.text) else { return nil }
+        guard layout.storage.hasSameBytes(as: matches.text) else { return nil }
         let bytes = layout.utf8Offset(of: span.start)..<layout.utf8Offset(of: span.end)
         let index = FindMatchSet.firstIndex(in: matches.utf8, startingAtOrAfter: bytes.lowerBound)
         return index < matches.count && matches.utf8[index] == bytes ? index : nil

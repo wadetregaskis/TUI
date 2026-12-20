@@ -95,11 +95,11 @@ struct EditedLinesTests {
                 let fresh = EditorLayout(text: lines.map { String($0) }.joined(separator: layout.lineEnding))
                 #expect(Array(edit.text.utf8) == Array(fresh.text.utf8), comment)
                 let inPlace = step.isMultiple(of: 2)
-                let (text, oldLines, oldStarts) = (layout.text, layout.lines, layout.lineStarts)
+                let (text, oldLines, oldStarts) = (layout.text, layout.lines, layout.lines.starts)
                 let after = layout.laidOut(edit, reusingStorage: inPlace)
                 #expect(after.text == fresh.text, comment)
                 #expect(after.lines == fresh.lines, comment)
-                #expect(after.lineStarts == fresh.lineStarts, comment)
+                #expect(after.lines.starts == fresh.lines.starts, comment)
                 #expect(after.characterStarts == fresh.characterStarts, comment)
                 let kept = after.wrapped(width: 5, tabWidth: .periodic(4))
                 let anew = fresh.wrapped(width: 5, tabWidth: .periodic(4))
@@ -109,7 +109,7 @@ struct EditedLinesTests {
                     // A layout something else holds keeps its text and lines.
                     #expect(layout.text == text, comment)
                     #expect(layout.lines == oldLines, comment)
-                    #expect(layout.lineStarts == oldStarts, comment)
+                    #expect(layout.lines.starts == oldStarts, comment)
                 }
                 layout = after
             }
@@ -127,7 +127,7 @@ struct EditedLinesTests {
         let empty: [TextCharacters] = [[]]
         #expect(layout.text.isEmpty)
         #expect(Array(layout.lines) == empty)
-        #expect(layout.lineStarts == [0])
+        #expect(layout.lines.starts == [0])
         #expect(layout.characterStarts == [0])
         #expect(layout.wrappings.isEmpty)
     }
@@ -144,14 +144,14 @@ struct EditedLinesTests {
         handler.clipboard = FakeClipboard().access
         let before = handler.layout()
         _ = before.wrapped(width: 8, tabWidth: .periodic(4))
-        let (text, lines, starts, wrappings) = (before.text, before.lines, before.lineStarts, before.wrappings.count)
+        let (text, lines, starts, wrappings) = (before.text, before.lines, before.lines.starts, before.wrappings.count)
         handler.moveCursor(toLine: 100, column: 2)
         _ = handler.handleKeyEvent(KeyEvent(key: .character("#")))
         #expect(box.text == text, "the binding refused the #")
         #expect(handler.layout() === before)
         #expect(before.text == text)
         #expect(before.lines == lines)
-        #expect(before.lineStarts == starts)
+        #expect(before.lines.starts == starts)
         #expect(before.wrappings.count == wrappings)
         // And one it takes is laid out as the text it holds.
         _ = handler.handleKeyEvent(KeyEvent(key: .character("x")))
@@ -159,7 +159,7 @@ struct EditedLinesTests {
         let fresh = EditorLayout(text: box.text)
         #expect(after.text == box.text)
         #expect(after.lines == fresh.lines)
-        #expect(after.lineStarts == fresh.lineStarts)
+        #expect(after.lines.starts == fresh.lines.starts)
         #expect(after.characterStarts == fresh.characterStarts)
     }
 }

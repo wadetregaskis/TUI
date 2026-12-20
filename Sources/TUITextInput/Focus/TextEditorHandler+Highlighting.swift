@@ -148,7 +148,7 @@ extension TextEditorHandler {
         let feed = connection.feed
         let layout = layout()
         if connection.syncedLayout !== layout {
-            lineStyleCache.forgetDrawnRuns(ofEach: feed.textWritten(to: layout.text, lineStarts: layout.lineStarts))
+            lineStyleCache.forgetDrawnRuns(ofEach: feed.textWritten(to: layout.text, lineStarts: layout.lines.starts))
             connection.syncedLayout = layout
         }
         lineStyleCache.forgetDrawnRuns(ofEach: feed.takeChangedLines())
@@ -178,9 +178,9 @@ extension EditorHighlightEdit {
         // break, which the edit's bytes start with.
         var first = edit.replaced.lowerBound
         if reachesEnd, edit.replaced.isEmpty || edit.replacement.isEmpty, first > 0 { first -= 1 }
-        let (oldTotal, newTotal) = (before.text.utf8.count, edit.text.utf8.count)
-        let suffix = reachesEnd ? 0 : oldTotal - before.lineStarts[edit.replaced.upperBound]
-        let start = before.lineStarts[first]
+        let (oldTotal, newTotal) = (before.storage.utf8Count, edit.storage.utf8Count)
+        let suffix = reachesEnd ? 0 : oldTotal - before.lineStart(edit.replaced.upperBound)
+        let start = before.lineStart(first)
         self.init(
             change: TextEditorTextChange(
                 oldLines: first..<edit.replaced.upperBound, newLines: first..<edit.replacement.upperBound,

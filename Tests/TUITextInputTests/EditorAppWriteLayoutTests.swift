@@ -34,7 +34,7 @@ struct EditorAppWriteLayoutTests {
         #expect(layout.lines.map { Array($0.string.utf8) } == fresh.lines.map { Array($0.string.utf8) }, comment)
         #expect(layout.lineEnding == fresh.lineEnding, comment)
         #expect(layout.hasOneLineEnding == fresh.hasOneLineEnding, comment)
-        #expect(layout.lineStarts == fresh.lineStarts, comment)
+        #expect(layout.lines.starts == fresh.lines.starts, comment)
         #expect(layout.characterStarts == fresh.characterStarts, comment)
         for width in widths {
             let kept = layout.wrapped(width: width, tabWidth: tabWidth)

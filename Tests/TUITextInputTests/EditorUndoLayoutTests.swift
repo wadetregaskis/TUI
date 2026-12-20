@@ -167,7 +167,7 @@ struct EditorUndoLayoutTests {
         #expect(Array(layout.text.utf8) == Array(fresh.text.utf8), comment)
         #expect(layout.lines.map(\.string) == fresh.lines.map(\.string), comment)
         #expect(layout.lines == fresh.lines, comment)
-        #expect(layout.lineStarts == fresh.lineStarts, comment)
+        #expect(layout.lines.starts == fresh.lines.starts, comment)
         #expect(layout.characterStarts == fresh.characterStarts, comment)
         for width in widths {
             let kept = layout.wrapped(width: width, tabWidth: .periodic(4))

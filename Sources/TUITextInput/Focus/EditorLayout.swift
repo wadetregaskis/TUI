@@ -20,8 +20,12 @@ import TUIFoundation
 /// as they are, so a key costs the lines it touched and not the document
 /// (tuitree's M4 feedback, item 3).
 final class EditorLayout {
-    /// The text laid out.
-    var text: String { lines.text }
+    /// The text laid out, as its lines read it (``EditorStorage``).
+    var storage: EditorStorage { lines.storage }
+
+    /// The text laid out, as one `String`: the text of an editor bound to
+    /// one, which its handler compares with the binding's.
+    var text: String { storage.string }
 
     /// Its lines, as characters, a newline between each and the next, each
     /// made from the text's bytes when it is asked for. Never empty: an
@@ -31,8 +35,8 @@ final class EditorLayout {
     /// The line ending separator detected from the text ("\n", "\r\n", or "\r").
     let lineEnding: String
 
-    /// Where each line starts in the text, in UTF-8 bytes.
-    var lineStarts: [Int] { lines.starts }
+    /// Where line `line` starts in the text, in UTF-8 bytes.
+    func lineStart(_ line: Int) -> Int { lines.start(ofLine: line) }
 
     /// Where each line starts in the text, in characters: a line break is one.
     private(set) var characterStarts: [Int]
@@ -161,8 +165,8 @@ final class EditorLayout {
 
     /// A layout made by ``laidOut(_:reusingStorage:)``, with its parts
     /// worked out there.
-    private init(text: String, lineEnding: String, lineStarts: [Int], characterStarts: [Int]) {
-        self.lines = EditorLines(text: text, starts: lineStarts)
+    private init(storage: EditorStorage, lineEnding: String, lineStarts: [Int], characterStarts: [Int]) {
+        self.lines = EditorLines(storage: storage, starts: lineStarts)
         self.lineEnding = lineEnding
         self.characterStarts = characterStarts
         self.hasOneLineEnding = true
@@ -240,7 +244,10 @@ extension EditorLayout {
     /// (``laidOut(_:reusingStorage:)``) once the binding has taken the text.
     struct Edit {
         /// The text with the edit made.
-        let text: String
+        let storage: EditorStorage
+        /// The text with the edit made, as one `String`: what an editor bound
+        /// to one writes to its binding.
+        var text: String { storage.string }
         /// The lines of the layout before it that the edit replaced
         /// (``EditorLayout/lines`` indices), and those of the layout after it
         /// that took their place.
@@ -284,7 +291,7 @@ extension EditorLayout {
     ///   the edit's text is `known`, compared with the splice by `memcmp`
     ///   rather than made, and the answer is `nil` where they differ: so the
     ///   edit makes no second copy of the document.
-    func replacing(_ edited: EditedLines, known: String? = nil) -> Edit? {
+    func replacing(_ edited: EditedLines, known: EditorStorage? = nil) -> Edit? {
         // Never empty from an editor's lines: an empty text is one empty line.
         guard hasOneLineEnding, edited.count >= 1 else { return nil }
         let old = lines
@@ -293,9 +300,9 @@ extension EditorLayout {
         var first = min(edited.replaced.lowerBound, shorter)
         while first < shorter, Self.same(old[first], edited[first]) { first += 1 }
         if first == old.count, first == newCount {
-            if let known, !TextEdit.sameBytes(known, text) { return nil }
+            if let known, !known.hasSameBytes(as: storage) { return nil }
             return Edit(
-                text: known ?? text, replaced: first..<first, replacement: first..<first, lines: [], lineStarts: [],
+                storage: known ?? storage, replaced: first..<first, replacement: first..<first, lines: [], lineStarts: [],
                 characterStarts: [], byteShift: 0, characterShift: 0)
         }
         var kept = min(old.count - edited.replaced.upperBound, shorter - first)
@@ -313,7 +320,7 @@ extension EditorLayout {
             return Self.same(segmented, line) ? line : segmented
         }
         let ending = Array(lineEnding.utf8)
-        let total = text.utf8.count
+        let total = storage.utf8Count
 
         // The bytes the edit replaces, and those it puts there: each new line
         // with the break after it while lines follow, else the break before
@@ -324,7 +331,7 @@ extension EditorLayout {
         let span: Range<Int>
         var firstStart: Int
         if kept > 0 {
-            span = lineStarts[replaced.lowerBound]..<lineStarts[replaced.upperBound]
+            span = lineStart(replaced.lowerBound)..<lineStart(replaced.upperBound)
             firstStart = span.lowerBound
             for line in newLines {
                 let utf8 = line.string.utf8
@@ -335,9 +342,9 @@ extension EditorLayout {
         } else if first < old.count {
             if replacement.isEmpty {
                 // Lines at the end gone, with the break before them.
-                span = (lineStarts[first] - ending.count)..<total
+                span = (lineStart(first) - ending.count)..<total
             } else {
-                span = lineStarts[first]..<total
+                span = lineStart(first)..<total
             }
             firstStart = span.lowerBound
             for (index, line) in newLines.enumerated() {
@@ -357,12 +364,12 @@ extension EditorLayout {
                 bytes += utf8
             }
         }
-        let newText: String
+        let newText: EditorStorage
         if let known {
-            guard Self.isSplice(known, of: text, bytes: span, with: bytes) else { return nil }
+            guard storage.isSplice(known, bytes: span, with: bytes) else { return nil }
             newText = known
         } else {
-            newText = Self.splicing(text, bytes: span, with: bytes)
+            newText = storage.splicing(bytes: span, with: bytes)
         }
 
         // Where the lines start: the kept ones before as they were, the new
@@ -382,9 +389,9 @@ extension EditorLayout {
         }
         // Nothing follows the replaced lines unless some were kept after them.
         return Edit(
-            text: newText, replaced: replaced, replacement: replacement, lines: newLines, lineStarts: newStarts,
+            storage: newText, replaced: replaced, replacement: replacement, lines: newLines, lineStarts: newStarts,
             characterStarts: newCharacters,
-            byteShift: kept > 0 ? firstStart - lineStarts[replaced.upperBound] : 0,
+            byteShift: kept > 0 ? firstStart - lineStart(replaced.upperBound) : 0,
             characterShift: kept > 0 ? characterStart - characterStarts[replaced.upperBound] : 0)
     }
 
@@ -406,7 +413,7 @@ extension EditorLayout {
     ///   the `bigtext` session's time.
     func laidOut(_ edit: Edit, reusingStorage: Bool) -> EditorLayout {
         if edit.isUnchanged { return self }
-        var (starts, characters) = (lineStarts, characterStarts)
+        var (starts, characters) = (lines.starts, characterStarts)
         // The wrappings read the lines too: let go of them before the splice.
         var taken = wrappings
         wrappings = []
@@ -421,7 +428,8 @@ extension EditorLayout {
         }
         Self.splice(&starts, edit.replaced, with: edit.lineStarts, shiftingRestBy: edit.byteShift)
         Self.splice(&characters, edit.replaced, with: edit.characterStarts, shiftingRestBy: edit.characterShift)
-        let layout = EditorLayout(text: edit.text, lineEnding: lineEnding, lineStarts: starts, characterStarts: characters)
+        let layout = EditorLayout(
+            storage: edit.storage, lineEnding: lineEnding, lineStarts: starts, characterStarts: characters)
         if !lineCells.isEmpty {
             layout.lineCells = cellsKept(through: edit)
             lineCells = [:]
