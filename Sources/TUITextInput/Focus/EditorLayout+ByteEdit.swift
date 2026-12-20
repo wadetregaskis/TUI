@@ -121,26 +121,40 @@ extension EditorLayout {
     /// `inserted`: compared a block at a time by `memcmp`, never made.
     static func isSplice(_ known: String, of text: String, bytes span: Range<Int>, with inserted: [UInt8]) -> Bool {
         var (old, new) = (text, known)
+        // The comparison is in functions of its own, each closure a single call: written as one expression of
+        // nested closures it took the type checker past the gate's solver budget.
         return old.withUTF8 { before in
-            new.withUTF8 { after in
-                guard after.count == before.count - span.count + inserted.count else { return false }
-                let tail = before.count - span.upperBound
-                return inserted.withUnsafeBufferPointer { middle in
-                    unsafe sameBytes(before.baseAddress, after.baseAddress, span.lowerBound)
-                        && sameBytes(middle.baseAddress, after.baseAddress.map { $0 + span.lowerBound }, middle.count)
-                        && sameBytes(
-                            before.baseAddress.map { $0 + span.upperBound },
-                            after.baseAddress.map { $0 + span.lowerBound + inserted.count }, tail)
-                }
-            }
+            new.withUTF8 { after in unsafe isSplice(after, of: before, bytes: span, with: inserted) }
         }
     }
 
-    /// Whether the `count` bytes at `a` and at `b` are the same: no bytes
-    /// are, whatever the pointers.
-    private static func sameBytes(_ a: UnsafePointer<UInt8>?, _ b: UnsafePointer<UInt8>?, _ count: Int) -> Bool {
+    /// ``isSplice(_:of:bytes:with:)`` over the two texts' bytes.
+    private static func isSplice(
+        _ after: UnsafeBufferPointer<UInt8>, of before: UnsafeBufferPointer<UInt8>, bytes span: Range<Int>,
+        with inserted: [UInt8]
+    ) -> Bool {
+        guard after.count == before.count - span.count + inserted.count else { return false }
+        return inserted.withUnsafeBufferPointer { middle in unsafe isSplice(after, of: before, bytes: span, middle: middle) }
+    }
+
+    /// ``isSplice(_:of:bytes:with:)`` with the inserted bytes as a buffer too: the head, the middle and the tail.
+    private static func isSplice(
+        _ after: UnsafeBufferPointer<UInt8>, of before: UnsafeBufferPointer<UInt8>, bytes span: Range<Int>,
+        middle: UnsafeBufferPointer<UInt8>
+    ) -> Bool {
+        guard unsafe sameBytes(before, at: 0, after, at: 0, count: span.lowerBound) else { return false }
+        guard unsafe sameBytes(middle, at: 0, after, at: span.lowerBound, count: middle.count) else { return false }
+        let tail = before.count - span.upperBound
+        return unsafe sameBytes(before, at: span.upperBound, after, at: span.lowerBound + middle.count, count: tail)
+    }
+
+    /// Whether the `count` bytes of `a` from `i` are those of `b` from `j`:
+    /// no bytes always are, whatever the buffers.
+    private static func sameBytes(
+        _ a: UnsafeBufferPointer<UInt8>, at i: Int, _ b: UnsafeBufferPointer<UInt8>, at j: Int, count: Int
+    ) -> Bool {
         guard count > 0 else { return true }
-        guard let a, let b else { return false }
-        return unsafe memcmp(a, b, count) == 0
+        guard let left = a.baseAddress, let right = b.baseAddress else { return false }
+        return unsafe memcmp(left + i, right + j, count) == 0
     }
 }
