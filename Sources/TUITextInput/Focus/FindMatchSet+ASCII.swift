@@ -45,8 +45,17 @@ extension FindMatchSet {
         let wanted = ASCIIQuery(query, folding: options.ignoresCase)
         var text = text
         text.makeContiguousUTF8()
+        // A text all of ASCII, as a native string knows from its flags (its
+        // UTF-16 as long as its UTF-8), is searched whole: no match takes in
+        // a line feed, so its lines need no telling apart.
+        let isASCII = bytes == 0..<text.utf8.count && text.utf16.count == text.utf8.count
         return text.utf8.withContiguousStorageIfAvailable { buffer -> [Range<Int>] in
             var matches: [Range<Int>] = []
+            if isASCII {
+                unsafe Self.appendASCIIMatches(
+                    of: wanted, placement: options.placement, in: buffer, line: bytes, to: &matches)
+                return matches
+            }
             var lineStart = bytes.lowerBound
             while lineStart < bytes.upperBound {
                 let (lineEnd, isASCII) = unsafe Self.lineEnd(from: lineStart, before: bytes.upperBound, in: buffer)
@@ -134,30 +143,50 @@ extension FindMatchSet {
 
     /// The matches of `wanted` in `buffer`'s bytes `line`, all ASCII, each
     /// starting where the last standing match ends, appended to `matches`.
+    ///
+    /// A match can start only at the query's first byte, in either case
+    /// where case is ignored, and `memchr` finds the next of each: at the C
+    /// library's speed in a debug build too, where a loop over every byte
+    /// took 0.7 s of 100 MB of Markdown for each key typed into the bar.
     private static func appendASCIIMatches(
         of wanted: ASCIIQuery, placement: FindOptions.Placement, in buffer: UnsafeBufferPointer<UInt8>,
         line: Range<Int>, to matches: inout [Range<Int>]
     ) {
         let length = wanted.bytes.count
-        guard line.count >= length else { return }
-        let (first, firstBit) = (wanted.bytes[0], wanted.caseBits[0])
-        var start = line.lowerBound
+        guard line.count >= length, let base = buffer.baseAddress else { return }
+        // The query's first byte, folded to lower case where case is
+        // ignored, and its upper case: a lower-case letter less its case bit.
+        let first = wanted.bytes[0]
+        let upper = first & ~wanted.caseBits[0]
         let last = line.upperBound - length
-        while start <= last {
-            guard unsafe buffer[start] | firstBit == first else {
-                start += 1
-                continue
+        /// The offset of the first `byte` from `start` to `last`, or one past
+        /// `last` where there is none.
+        func next(_ byte: UInt8, from start: Int) -> Int {
+            guard start <= last, let found = unsafe memchr(base + start, Int32(byte), last + 1 - start) else {
+                return last + 1
             }
+            return unsafe UnsafeRawPointer(base).distance(to: UnsafeRawPointer(found))
+        }
+        var nextFirst = next(first, from: line.lowerBound)
+        var nextUpper = upper == first ? nextFirst : next(upper, from: line.lowerBound)
+        var start = min(nextFirst, nextUpper)
+        while start <= last {
             var matched = 1
             while matched < length, unsafe wanted.matches(buffer[start + matched], at: matched) { matched += 1 }
+            var resume = start + 1
             if matched == length,
                 unsafe Self.standsASCII(start: start, end: start + length, in: buffer, as: placement)
             {
                 matches.append(start..<(start + length))
-                start += length
-            } else {
-                start += 1
+                resume = start + length
             }
+            if nextFirst < resume { nextFirst = next(first, from: resume) }
+            if upper == first {
+                nextUpper = nextFirst
+            } else if nextUpper < resume {
+                nextUpper = next(upper, from: resume)
+            }
+            start = min(nextFirst, nextUpper)
         }
     }
 }

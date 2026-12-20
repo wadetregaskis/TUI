@@ -76,6 +76,25 @@ struct FindMatchASCIITests {
         #expect(wrong.isEmpty, "\(wrong.prefix(3))")
     }
 
+    @Test(
+        "Random texts all of ASCII, searched whole: the matches are Foundation's, under every option",
+        arguments: ["a", "ab", "K", "aa", "a b", "b_1", "k.", ".", "1"])
+    func asciiTextsMatchFoundation(query: String) {
+        let ascii: [Character] = ["a", "b", "k", "A", "B", "K", "_", "1", " ", ".", "\n", "\r\n", "\r", "a", "b", "k"]
+        var random = Random(state: UInt64(query.utf8.reduce(7) { $0 &* 31 &+ Int($1) }))
+        var wrong: [String] = []
+        for round in 0..<400 {
+            let text = random.text(1 + random.below(80), from: ascii)
+            for options in Self.allOptions {
+                let (found, foundation) = Self.both(query, options, in: text)
+                if found != foundation {
+                    wrong.append("round \(round) \(options): \(text.debugDescription): \(found), Foundation \(foundation)")
+                }
+            }
+        }
+        #expect(wrong.isEmpty, "\(wrong.prefix(3))")
+    }
+
     @Test("A region of whole lines, as an edit's lines are searched again, finds what Foundation finds there")
     func linesOfATextMatchFoundation() {
         var random = Random(state: 42)
