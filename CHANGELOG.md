@@ -22,6 +22,12 @@ a mark drawn where a click landed came out at half the height. Now the point `on
 the terminal reports the pointer in pixels (Ghostty, iTerm2). Other coordinate spaces, a view the canvas only partly
 fills, a `Shape` and a drag's `minimumDistance` stay in cells; see "Drawing with Canvas".
 
+**A stack whose views have a `layoutPriority` measures each of them once when they all fit.** To keep back the room
+a lower-priority view needs at the least, it measured that view offered no room at all, even where every view fitted
+whole and the answer decided nothing: a game's sidebar, beside a board given its room first, was measured twice on
+every frame of the game's loop. Where nothing has to give way, it is now measured once, as in a stack without
+priorities.
+
 **`scrollTo` in a long `List` over a `ForEach` finds its row by the id it is given,** as a `Table` now does: about
 four times faster for a row near the end of a million with ids of an app's own type, in a debug build.
 

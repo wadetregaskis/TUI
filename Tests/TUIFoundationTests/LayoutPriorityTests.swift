@@ -248,6 +248,34 @@ struct LayoutPriorityTests {
                 priorities: [0, 1], minimumSize: { _ in 1 }) == [1, 3])
     }
 
+    @Test("A lower child's minimum is measured only where it decides something")
+    func minimumMeasuredOnlyWhenItDecides() {
+        var asked: [Int] = []
+        func deal(_ naturals: [Int], fills: [Bool], in available: Int, priorities: [Double]) -> [Int] {
+            asked = []
+            return distributeLinearSpace(
+                naturalSizes: naturals, isFlexible: fills, available: available, spacing: 2,
+                priorities: priorities, minimumSize: { index in
+                    asked.append(index)
+                    return 1
+                })
+        }
+        // A board given its room first beside a sidebar, both whole: nothing
+        // to reserve, so the sidebar is not asked for its minimum.
+        #expect(deal([22, 20], fills: [false, false], in: 60, priorities: [1, 0]) == [22, 20])
+        #expect(asked.isEmpty, "measured the minimums of \(asked)")
+        // Three levels that all fit, as many.
+        #expect(deal([5, 6, 7], fills: [false, false, false], in: 40, priorities: [2, 0, 1]) == [5, 6, 7])
+        #expect(asked.isEmpty, "measured the minimums of \(asked)")
+        // One cell short: the sidebar keeps its minimum, and the board its room.
+        #expect(deal([22, 20], fills: [false, false], in: 43, priorities: [1, 0]) == [22, 19])
+        #expect(asked == [1])
+        // A higher child that fills takes all it is offered, so what the lower
+        // one reserves decides its share even though everything would fit.
+        #expect(deal([22, 20], fills: [true, false], in: 60, priorities: [1, 0]) == [57, 1])
+        #expect(asked == [1])
+    }
+
     @Test("HStackLayout gives space by priority as HStack does")
     func stackLayout() {
         let drawn =

@@ -767,6 +767,20 @@ private func distributeLinearSpace(
     byPriority priorities: [Double], naturalSizes: [Int], isFlexible: [Bool], isSpacer: (Int) -> Bool, available: Int, gaps: StackGaps,
     minimum: (Int) -> Int, group: (_ members: [Int], _ available: Int) -> [Int]
 ) -> [Int] {
+    // Whether a group takes its natural sizes whatever the minimums below it
+    // are: none of it fills, so it takes no more than those, and they fit
+    // beside every lower child at ITS natural size, which no minimum exceeds.
+    // Then the minimums decide nothing, and are not measured: a game's board
+    // given its room first beside a sidebar measured the sidebar offered no
+    // width on every layout, which on a page above a live `TimelineView` is
+    // every frame, though both fitted whole.
+    func fitsWhole(_ members: [Int], level: Double, in remaining: Int) -> Bool {
+        guard !members.contains(where: { isFlexible[$0] }) else { return false }
+        var natural = 0
+        for index in naturalSizes.indices where priorities[index] <= level { natural += max(0, naturalSizes[index]) }
+        return natural <= remaining
+    }
+
     func deal(excluding: Set<Int>) -> [Int] {
         // Every gap between the children that occupy the axis, as the
         // one-priority path charges them.
@@ -781,7 +795,9 @@ private func distributeLinearSpace(
             // `available` by that gap.
             let members = naturalSizes.indices.filter { priorities[$0] == level && !excluding.contains($0) }
             var reserved = 0
-            for index in naturalSizes.indices where priorities[index] < level { reserved += minimum(index) }
+            if !fitsWhole(members, level: level, in: remaining) {
+                for index in naturalSizes.indices where priorities[index] < level { reserved += minimum(index) }
+            }
             let sizes = group(members, max(0, remaining - reserved))
             for (offset, index) in members.enumerated() { result[index] = sizes[offset] }
             remaining = max(0, remaining - sizes.reduce(0, +))
