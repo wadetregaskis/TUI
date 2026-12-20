@@ -73,6 +73,11 @@ counted whole before its first frame draws. And it keeps the layouts of the line
 a scroll has passed. Its find bar searches a megabyte of the text a frame, so a key typed into it over 100 MB takes 30
 ms rather than 200; the count is of the matches found so far, with a `+` while the search goes on.
 
+**A `Canvas` drawn as a picture that is mostly clear costs what its drawing touches, not its size.** Finding the
+cells it leaves clear, to hand them back to what is behind it, read every pixel of the canvas on every frame. It now
+reads only the cells something was drawn in: ten small squares moving on a 104 × 36 canvas take 24 ms a frame
+rather than 90, in a debug build.
+
 **A tap, a drag or a hover on a `Canvas` reports its location in the canvas's units,** as SwiftUI's does in the
 points its canvas draws in. It was in cells while the canvas draws a column across and about two units down a row, so
 a mark drawn where a click landed came out at half the height. Now the point `onTapGesture`, `SpatialTapGesture`,

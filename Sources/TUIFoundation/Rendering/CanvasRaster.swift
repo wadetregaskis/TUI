@@ -103,6 +103,9 @@ final class CanvasRaster {
     private(set) var bytes: [UInt8]
     /// Whether colours decode to linear light to mix.
     let isLinear: Bool
+    /// Where anything has been written, so that finding the clear cells costs
+    /// what was drawn rather than the whole grid (``clearCells(grid:columns:rows:)``).
+    private var touched: TouchedTiles
 
     /// A grid of `width` × `height` pixels of `fill`.
     init(width: Int, height: Int, fill: CanvasRGBA = .clear, isLinear: Bool = false) {
@@ -110,7 +113,9 @@ final class CanvasRaster {
         self.height = max(0, height)
         self.isLinear = isLinear
         bytes = [UInt8](repeating: 0, count: self.width * self.height * 4)
+        touched = TouchedTiles(width: self.width, height: self.height)
         guard fill != .clear else { return }
+        touched.markAll()
         store(fill, pixels: 0..<(self.width * self.height))
     }
 
@@ -120,24 +125,51 @@ final class CanvasRaster {
         return load(at: (y * width + x) * 4)
     }
 
+    // Profiled (tuiarcade's Starhive, 45 sprites on a 936 × 648 picture, debug):
+    // reading every cell took 500–595 of 2,740 main-thread samples, for a canvas
+    // nearly all clear.
     /// For each cell of a grid `columns` × `rows` cells of `grid` pixels each,
     /// row by row, whether every pixel of it is clear; a pixel past the raster
     /// is.
     ///
-    /// Read from one copy of the pixels, a cell given up at its first pixel
-    /// that is not clear: through ``subscript(x:y:)`` a canvas's every clear
-    /// pixel was four reads of the class's storage, each one checked.
+    /// Only the cells under a tile something wrote to are read (``TouchedTiles``):
+    /// the rest have held clear since the raster was made. A cell is given up at
+    /// its first pixel that is not clear.
     func clearCells(grid: (across: Int, down: Int), columns: Int, rows: Int) -> [Bool] {
-        let bytes = bytes
-        var clear = [Bool](repeating: true, count: max(0, columns) * max(0, rows))
-        for row in 0..<max(0, rows) {
-            let ys = min(height, row * grid.down)..<min(height, (row + 1) * grid.down)
-            for column in 0..<max(0, columns) {
+        let columns = max(0, columns)
+        let rows = max(0, rows)
+        var clear = [Bool](repeating: true, count: columns * rows)
+        // A cell of no pixels is clear, as is every cell where nothing was written.
+        guard grid.across > 0, grid.down > 0, !touched.tiles.isEmpty || touched.everywhere else { return clear }
+        bytes.withUnsafeBufferPointer { bytes in
+            func isClear(column: Int, row: Int) -> Bool {
                 let xs = min(width, column * grid.across)..<min(width, (column + 1) * grid.across)
-                cell: for y in ys {
-                    for x in xs where bytes[(y * width + x) * 4 + 3] > 0 {
-                        clear[row * columns + column] = false
-                        break cell
+                for y in min(height, row * grid.down)..<min(height, (row + 1) * grid.down) {
+                    for x in xs where unsafe bytes[(y * width + x) * 4 + 3] > 0 { return false }
+                }
+                return true
+            }
+            guard !touched.everywhere else {
+                for row in 0..<rows {
+                    for column in 0..<columns { clear[row * columns + column] = isClear(column: column, row: row) }
+                }
+                return
+            }
+            // A cell under two tiles is read once.
+            var read = [Bool](repeating: false, count: columns * rows)
+            for tile in touched.tiles {
+                let pixels = touched.pixels(of: tile)
+                // The cells the tile's pixels lie in; none past the grid's.
+                let first = (column: pixels.x.lowerBound / grid.across, row: pixels.y.lowerBound / grid.down)
+                let last = (
+                    column: min(columns, (pixels.x.upperBound - 1) / grid.across + 1),
+                    row: min(rows, (pixels.y.upperBound - 1) / grid.down + 1)
+                )
+                guard first.column < last.column, first.row < last.row else { continue }
+                for row in first.row..<last.row {
+                    for column in first.column..<last.column where !read[row * columns + column] {
+                        read[row * columns + column] = true
+                        clear[row * columns + column] = isClear(column: column, row: row)
                     }
                 }
             }
@@ -147,11 +179,14 @@ final class CanvasRaster {
 
     /// Whether every pixel is opaque.
     var isOpaque: Bool {
-        stride(from: 3, to: bytes.count, by: 4).allSatisfy { bytes[$0] == 255 }
+        // A tile nothing wrote to is clear.
+        guard touched.everywhere || touched.tiles.count == touched.count else { return false }
+        return stride(from: 3, to: bytes.count, by: 4).allSatisfy { bytes[$0] == 255 }
     }
 
     /// Replaces the pixels, `transform` asked for each — what a filter does.
     func transformPixels(_ transform: (_ x: Int, _ y: Int, CanvasRGBA) -> CanvasRGBA) {
+        touched.markAll()
         for y in 0..<height {
             for x in 0..<width {
                 let index = (y * width + x) * 4
@@ -192,6 +227,7 @@ final class CanvasRaster {
         mode: GraphicsContext.BlendMode, clip: CanvasMask?
     ) {
         guard let box = Self.pixelBox(of: polygons, width: width, height: height) else { return }
+        touched.mark(x: box.minX..<box.maxX, y: box.minY..<box.maxY)
         let shifted = polygons.map { polygon in
             polygon.map { CGPoint(x: $0.x - CGFloat(box.minX), y: $0.y - CGFloat(box.minY)) }
         }
@@ -242,6 +278,7 @@ final class CanvasRaster {
     /// Lays `layer`, a raster of this size, over this one at `opacity`.
     func paint(layer: CanvasRaster, opacity: Double, mode: GraphicsContext.BlendMode, clip: CanvasMask?) {
         guard layer.width == width, layer.height == height else { return }
+        touched.mark(layer.touched)
         // Its alpha read first: most of a layer is commonly clear.
         let drawn = layer.bytes
         for y in 0..<height {
@@ -255,6 +292,7 @@ final class CanvasRaster {
     /// Paints one pixel, `share` of the way: a raw write, past any polygon.
     func paintPixel(x: Int, y: Int, source: CanvasSource, opacity: Double, mode: GraphicsContext.BlendMode, clip: CanvasMask?) {
         guard x >= 0, y >= 0, x < width, y < height else { return }
+        touched.mark(x: x..<(x + 1), y: y..<(y + 1))
         composite(at: y * width + x, source: source, x: x, y: y, share: opacity, mode: mode, clip: clip)
     }
 
