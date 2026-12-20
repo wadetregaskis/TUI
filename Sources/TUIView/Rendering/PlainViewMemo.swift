@@ -373,6 +373,10 @@ func renderPlainMemoized<V: View>(
     let hash = context.identity.structuralHash ^ plainMemoSlot
     if memo.isCoolingDown(hash) {
         memo.counts.cooled &+= 1
+        // Above a live timeline its measure still keeps its size
+        // (`measurePlainMemoized`), which the pass's prune would drop with
+        // nothing to say it is on screen.
+        if memo.frameBodies.holds(context.identity) { cache.markActive(context.identity) }
         return render(view, context)
     }
     let plans = cache.valueHashPlans
@@ -403,7 +407,17 @@ func measurePlainMemoized<V: View>(
         memo.noteMeasured(V.self, since: started)
         return size
     }
-    if memo.isCoolingDown(context.identity.structuralHash ^ plainMemoSlot) { return measure(view, context) }
+    // A composite cooling down is drawn straight through, and measured so too,
+    // except one above a live timeline (its body kept across frames): its draw
+    // can never be stored, which cools it for good, while its size can be.
+    // Measured straight through, a game's board in its border beside its loop
+    // was measured afresh at every entry, down to the canvas's own memo, though
+    // the loop's frame pinned its size and nothing on the board had moved.
+    if memo.isCoolingDown(context.identity.structuralHash ^ plainMemoSlot),
+        !memo.frameBodies.holds(context.identity, isMeasuring: true)
+    {
+        return measure(view, context)
+    }
     let plans = cache.valueHashPlans
     return measureValueMemoized(
         key: PlainKey(

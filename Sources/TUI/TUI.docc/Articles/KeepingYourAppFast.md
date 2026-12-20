@@ -222,6 +222,20 @@ A built-in ``Spinner``, an indeterminate ``ProgressView`` and the breathing focu
 
 A view that asks what time it is as it draws does the opposite: it costs a walk of the whole tree for every frame of its animation. A ``SpinnerStyle/custom(_:)`` spinner whose frames differ in width has to work this way, so its neighbours are the views that gain most from ``View/equatable()``.
 
+A ``TimelineView`` that only keeps time, such as a game's loop stepping its rules, belongs in a frame of no size, put round the timeline rather than inside it:
+
+```swift
+ZStack {
+    BoardView(game: game)
+    TimelineView(.animation) { timeline in
+        Color.clear.onChange(of: timeline.date) { _, date in game.step(to: date) }
+    }
+    .frame(width: 0, height: 0)
+}
+```
+
+Every view above a running timeline is drawn again at each of its entries. A frame pinned on both axes never asks the timeline for its size, though, so the views around it keep theirs, and are laid out from what they kept. Put inside the timeline, the frame is part of what the timeline builds afresh at every entry, and its size could change with the clock, as far as TUI can tell.
+
 ## The Frame Rate
 
 An app renders at most 60 frames a second, unless you say otherwise. That counts from the start of one frame to the start of the next, so a frame that takes 20 ms is followed straight away by the next one, if anything has asked for it. To say otherwise, give your `App` a `maxFrameRate`:

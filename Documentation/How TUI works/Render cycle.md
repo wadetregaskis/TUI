@@ -794,6 +794,16 @@ pins whatever it holds, and its measure does not ask its content: a timeline in
 one, as a launcher's animated preview is, leaves the measures above the frame to
 be kept.
 
+Kept by a composite's memo too, though its draw is not. A composite above a live
+timeline is drawn at every entry, and a memo whose draws are never stored cools
+down (["What stops asking"](#memoizing-your-own-views)), which used to stop its
+measure asking as well: a game's board in its border, beside a loop in a pinned
+frame, was measured through to the canvas at every entry of the loop, though
+nothing on the board had moved. A composite whose body is kept across frames
+goes on asking for its size while it cools, and its draw marks it on screen, so
+the pass's prune leaves the size it keeps. Where the timeline's own size is
+measured, the size is still not kept, as above.
+
 ### What Declines the Cache
 
 A buffer is only *stored* when serving it again would be safe. The render

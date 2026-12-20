@@ -22,6 +22,12 @@ a mark drawn where a click landed came out at half the height. Now the point `on
 the terminal reports the pointer in pixels (Ghostty, iTerm2). Other coordinate spaces, a view the canvas only partly
 fills, a `Shape` and a drag's `minimumDistance` stay in cells; see "Drawing with Canvas".
 
+**A view above a running `TimelineView` keeps its size from frame to frame** where nothing in it has changed and the
+timeline sits in a frame of fixed size, as a game's loop beside its board does. It was drawn at each of the timeline's
+entries, as it must be, and measured again through to the bottom each time as well. A game's board, standing still
+beside its loop, is now laid out from the size it kept, and the row it shares with a sidebar in about a third less
+time.
+
 **A stack whose views have a `layoutPriority` measures each of them once when they all fit.** To keep back the room
 a lower-priority view needs at the least, it measured that view offered no room at all, even where every view fitted
 whole and the answer decided nothing: a game's sidebar, beside a board given its room first, was measured twice on
