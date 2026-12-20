@@ -22,13 +22,26 @@ extension _TextEditorCore {
         layout.countRows(lines: RowCounts.sliceLines, inPass: pass)
     }
 
-    /// Ends the frame this render draws (``EditorLayout/endFrame()``), and,
-    /// where rows are left to count, asks for the next frame, a 60 Hz frame
-    /// on, to count the next slice.
+    /// Ends the frame this render draws (``EditorLayout/endFrame()``), and
+    /// does a slice of the find bar's search
+    /// (``FindMatchCache/searchMore()``). Where rows are left to count or
+    /// the search goes on, asks for the next frame, a 60 Hz frame on, to do
+    /// the next slice.
     func endFrame(_ handler: TextEditorHandler, context: RenderContext) {
         let layout = handler.displayLayout()
         layout.endFrame()
-        guard !layout.isCounted else { return }
+        // One slice a frame: a walk of it made again, for what an effect
+        // wrote (`FrameSettling`), does none, but asks for the next frame
+        // again, as each walk's requests are the frame's. The find bar's
+        // count, which the slice moves on, is such a write: a slice in each
+        // walk was three a frame, and a key typed into the bar over 100 MB
+        // took 200 ms.
+        let pass = context.stateStorage?.currentPass
+        if pass == nil || handler.searchedPass != pass {
+            handler.searchedPass = pass
+            handler.findCache?.searchMore()
+        }
+        guard !layout.isCounted || (handler.findCache?.isSearching ?? false) else { return }
         context.requestWake(token: "texteditor-slice-\(context.identity.path)", afterSeconds: 1.0 / 60)
     }
 }

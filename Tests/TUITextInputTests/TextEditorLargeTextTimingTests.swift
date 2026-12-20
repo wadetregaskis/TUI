@@ -153,6 +153,8 @@ struct TextEditorLargeTextTimingTests {
             return app
         }
         for character in "dog" { timed("the query's \(character)") { app.type(String(character)) } }
+        // The matches the query's last key left to find, a slice a frame.
+        timed("the frames after it, searching the rest") { app.advance(by: .seconds(5)) }
         timed("the next match") { app.press(.enter) }
     }
 }

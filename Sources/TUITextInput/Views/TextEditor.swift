@@ -389,7 +389,11 @@ extension TextEditor: View {}
     /// Selects the next (`delta` 1) or previous (-1) match of the query, wrapping:
     /// Ctrl-G's, with the bar up or not.
     private func stepFind(by delta: Int) {
-        let matches = findCache.matches(of: findQuery, options: findOptions, in: searchedText())
+        let first = findCache.matches(of: findQuery, options: findOptions, in: searchedText())
+        let index = selectedMatch(in: first) ?? findMatch
+        let matches = _FindBar.searched(for: delta, from: index, in: findCache) {
+            findCache.matches(of: findQuery, options: findOptions, in: searchedText())
+        }
         guard !matches.isEmpty else { return }
         findMatch = FindMatches.index(from: selectedMatch(in: matches) ?? findMatch, by: delta, among: matches.count)
         selectMatch(findMatch, of: matches)

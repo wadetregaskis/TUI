@@ -26,14 +26,46 @@ struct BigTextFindPage: View {
 
 /// What the find bar's counter says on `screen`: the current match and how
 /// many there are, read from the row that holds Done (`3/40000`), or `nil`
-/// where no such row is drawn. `bigtext-rich-find` reads it too.
+/// where no such row is drawn. `searching` where the count ends in `+`
+/// (`1/27728+`): the matches found so far while the search goes on.
+/// `bigtext-rich-find` reads it too.
 @MainActor
-func findCounter(on screen: [String]) -> (current: Int, total: Int)? {
+func findCounter(on screen: [String]) -> (current: Int, total: Int, searching: Bool)? {
     for row in screen where row.contains("Done") {
         for word in row.split(separator: " ") {
-            let parts = word.split(separator: "/")
-            if parts.count == 2, let current = Int(parts[0]), let total = Int(parts[1]) { return (current, total) }
+            let searching = word.hasSuffix("+")
+            let parts = (searching ? word.dropLast() : word).split(separator: "/")
+            if parts.count == 2, let current = Int(parts[0]), let total = Int(parts[1]) {
+                return (current, total, searching)
+            }
         }
+    }
+    return nil
+}
+
+/// The check of the find bar's counter on `screen`, `steps` steps after the
+/// query was last typed: drawn, and once its search is over, counting at
+/// least `atLeast` matches where that is given.
+///
+/// A query is searched for a megabyte of the text at a time, whole lines,
+/// and a session draws a frame a step: the frame the query is typed in
+/// searches a slice as the bar asks for its matches and another at its end,
+/// and each frame after it one more at its end. The bar draws its count
+/// before its frame's last slice, so the count drawn `steps` frames after
+/// the query is of `steps + 1` slices at least, and the whole of `bytes`
+/// once that is all of them. A count still searching then never ends.
+@MainActor
+func checkFindCounter(on screen: [String], query: String, steps: Int, bytes: Int, atLeast: Int?) -> String? {
+    guard let counter = findCounter(on: screen) else { return "the find bar's counter is not drawn" }
+    if counter.searching {
+        let slices = (bytes + (1 << 20) - 1) >> 20
+        guard steps + 1 < slices else {
+            return "the find bar still searches for \"\(query)\" \(steps) steps after it, \(slices) slices of the text"
+        }
+        return nil
+    }
+    if let atLeast, counter.total < atLeast {
+        return "the find bar counts \(counter.total) matches of \"\(query)\", fewer than \(atLeast)"
     }
     return nil
 }
@@ -83,13 +115,14 @@ final class BigTextFindSession: StressSession {
     }
 
     /// `bigtext`'s check, and the bar counts a match for every record once
-    /// the query is typed.
+    /// the query is typed and searched for (``checkFindCounter(on:query:steps:bytes:atLeast:)``).
     func check(_ screen: [String], after index: Int) -> String? {
-        if index >= Self.query.count - 1 {
-            guard let counter = findCounter(on: screen) else { return "the find bar's counter is not drawn" }
-            guard counter.total >= records else {
-                return "the find bar counts \(counter.total) matches of \"\(Self.query)\" in \(records) records"
-            }
+        let typed = Self.query.count - 1
+        if index >= typed,
+            let problem = checkFindCounter(
+                on: screen, query: Self.query, steps: index - typed, bytes: document.text.utf8.count, atLeast: records)
+        {
+            return problem
         }
         return script.check(screen, bytes: document.text.utf8.count)
     }
@@ -119,6 +152,8 @@ final class BigTextFindQuerySession: StressSession {
     private let records: Int
     /// The query as the keys so far left it.
     private var typed = ""
+    /// The step that last changed the query.
+    private var typedAt = 0
 
     /// The query spelled out: every record has a `"size"` key.
     static let query = "size"
@@ -138,21 +173,28 @@ final class BigTextFindQuerySession: StressSession {
         let phase = index % (2 * query.count + Self.returns)
         if phase < query.count {
             typed.append(query[phase])
+            typedAt = index
             return SessionStep(action: "query", keys: [KeyEvent(key: .character(query[phase]))])
         }
         if phase < query.count + Self.returns { return SessionStep(action: "next", keys: [KeyEvent(key: .enter)]) }
         typed.removeLast()
+        typedAt = index
         return SessionStep(action: "query-erase", keys: [KeyEvent(key: .backspace)])
     }
 
     /// The text is untouched, and the bar counts a match for every record
-    /// while the whole query is typed, and none while there is no query.
+    /// once the whole query is searched for, and none while there is no
+    /// query.
     func check(_ screen: [String], after index: Int) -> String? {
         guard index >= 0 else { return nil }
-        guard let counter = findCounter(on: screen) else { return "the find bar's counter is not drawn" }
-        if typed.isEmpty, counter.total != 0 { return "the find bar counts \(counter.total) matches of no query" }
-        if typed == Self.query, counter.total < records {
-            return "the find bar counts \(counter.total) matches of \"\(typed)\" in \(records) records"
+        if let problem = checkFindCounter(
+            on: screen, query: typed, steps: index - typedAt, bytes: document.text.utf8.count,
+            atLeast: typed == Self.query ? records : nil)
+        {
+            return problem
+        }
+        if typed.isEmpty, let counter = findCounter(on: screen), counter.total != 0 || counter.searching {
+            return "the find bar counts \(counter.total) matches of no query"
         }
         guard screen.first?.hasPrefix("\(document.text.utf8.count) bytes") == true else {
             return "the status line does not say \(document.text.utf8.count) bytes"

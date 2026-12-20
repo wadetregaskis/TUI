@@ -3,9 +3,10 @@
 //
 //  What an editor does a slice of a frame rather than all in its first: a
 //  large document's rows are counted as far as a frame draws, and the rest
-//  over the frames after. While they are, the editor draws, moves and edits
-//  as it does with every row counted: each step is checked against an editor
-//  that counts them all at once.
+//  over the frames after; and its find bar's matches come in the same way.
+//  While they do, the editor draws, moves and edits as it does with every row
+//  counted: each step is checked against an editor that counts them all at
+//  once.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -18,7 +19,7 @@ import TUITesting
 @testable import TUITextInput
 
 @MainActor
-@Suite("Text editor: a large text's rows, a slice a frame")
+@Suite("Text editor: a large text's rows and matches, a slice a frame")
 struct TextEditorSlicedWorkTests {
     typealias Frames = EditorLayoutTests.Frames
     typealias Box = EditorLayoutTests.Box
@@ -173,5 +174,125 @@ struct TextEditorSlicedWorkTests {
             step("scrolled by the wheel") { app, _ in app.scroll(.down, by: 4) }
             step("every row counted") { app, _ in app.advance(by: .seconds(10)) }
         }
+    }
+
+    @Test("A find bar's matches come in a slice a frame, the count with them, the first selected when it comes")
+    func findStreams() throws {
+        // The only match is near the end: the first slices find nothing.
+        let text = Self.document + "\nneedle"
+        let document = TimedDocument(text: text)
+        try FindMatchCache.$bytesPerSlice.withValue(2_000) {
+            let binding = Binding(get: { document.text }, set: { document.text = $0 })
+            let selection = Binding(get: { document.selection }, set: { document.selection = $0 })
+            let app = TestApp(width: 60, height: 10) {
+                TextEditor(text: binding, selection: selection).findNavigator(isPresented: .constant(true))
+            }
+            app.type("needle")
+            #expect(app.screen.contains("0/0+"), "searching: \(app.screen)")
+            app.advance(by: .seconds(5))
+            #expect(app.screen.contains("1/1"))
+            #expect(!app.screen.contains("1/1+"))
+            let selected = try #require(document.selection)
+            guard case .selection(let range) = selected.indices else {
+                Issue.record("the match is not selected: \(selected)")
+                return
+            }
+            #expect(document.text[range] == "needle")
+        }
+    }
+
+    /// Every line matches, so the slice that ends the search changes nothing
+    /// but the count: no selection, no other state. The bar has drawn the
+    /// count as it was before that slice, and the frame after it draws the
+    /// whole count, as nothing else would.
+    @Test("The slice that ends a search draws the whole count in the frame after it")
+    func findDrawsTheWholeCount() {
+        let document = TimedDocument(text: Self.document)
+        FindMatchCache.$bytesPerSlice.withValue(20_000) {
+            let binding = Binding(get: { document.text }, set: { document.text = $0 })
+            let selection = Binding(get: { document.selection }, set: { document.selection = $0 })
+            let app = TestApp(width: 60, height: 10) {
+                TextEditor(text: binding, selection: selection).findNavigator(isPresented: .constant(true))
+            }
+            app.type("Line")
+            #expect(app.screen.contains("+"), "searching: \(app.screen)")
+            app.advance(by: .seconds(5))
+            #expect(app.screen.contains("/3000"), "\(app.screen)")
+            #expect(!app.screen.contains("/3000+"))
+        }
+    }
+
+    @Test("A query changed while it is searched for is searched for afresh, and only it")
+    func findQueryChangedMidSearch() throws {
+        let text = Self.document + "\nneedle haystack"
+        let document = TimedDocument(text: text)
+        try FindMatchCache.$bytesPerSlice.withValue(2_000) {
+            let binding = Binding(get: { document.text }, set: { document.text = $0 })
+            let selection = Binding(get: { document.selection }, set: { document.selection = $0 })
+            let app = TestApp(width: 60, height: 10) {
+                TextEditor(text: binding, selection: selection).findNavigator(isPresented: .constant(true))
+            }
+            app.type("Line 1")
+            #expect(app.screen.contains("+"))
+            app.advance(by: .milliseconds(50))
+            // Changed mid-search: the match selected, and the count, are the
+            // new query's.
+            app.type("2")
+            app.advance(by: .seconds(30))
+            let expected = FindMatchSet(query: "Line 12", options: FindOptions(), text: text).count
+            #expect(app.screen.contains("/\(expected)"))
+            #expect(!app.screen.contains("/\(expected)+"))
+            let selected = try #require(document.selection)
+            guard case .selection(let range) = selected.indices else {
+                Issue.record("no match is selected: \(selected)")
+                return
+            }
+            #expect(document.text[range] == "Line 12")
+        }
+    }
+
+    // A struct, not a tuple holding a closure: Swift 6.4 can't infer the tuple's
+    // type where the edits are mapped and taken apart (CLAUDE.md's pitfalls).
+    /// Bytes `lower` to `upper`, from where a search has reached and the
+    /// text's length, and the lines that replace them.
+    struct SpanEdit: Sendable {
+        /// The UTF-8 span replaced, from how far the search has reached and the text's length.
+        let span: @Sendable (_ reached: Int, _ total: Int) -> (lower: Int, upper: Int)
+        let lines: [String]
+    }
+
+    nonisolated static let spanEdits: [SpanEdit] = [
+        // Before where the search has reached.
+        SpanEdit(span: { _, _ in (10, 10) }, lines: ["Line a", "Line b"]),
+        // Across it, taking more away than it puts in, and putting in more.
+        SpanEdit(span: { reached, _ in (reached - 1, reached + 40) }, lines: ["Line c"]),
+        SpanEdit(span: { reached, _ in (reached - 1, reached + 1) }, lines: ["Line d", "Line e", "Line f"]),
+        // Past it.
+        SpanEdit(span: { _, total in (total - 50, total - 50) }, lines: ["Line g", "Line h"]),
+    ]
+
+    @Test(
+        "Matches carried through edits before, across and after where the search has reached are all found",
+        arguments: [[0], [1], [2], [3], [0, 1, 2, 3]])
+    func partialMatchesCarriedThroughEdits(edits: [Int]) throws {
+        // A query every line has: a match found twice, or missed, shows.
+        let query = "Line"
+        var layout = EditorLayout(text: Self.document)
+        var set = FindMatchSet.unsearched(query, options: FindOptions(), in: layout.text)
+            .searchingOn(bytes: 3_000)
+        #expect(!set.isComplete && set.searched > 0)
+        for spanEdit in edits.map({ Self.spanEdits[$0] }) {
+            let lines = spanEdit.lines
+            let (lower, upper) = spanEdit.span(set.searched, layout.text.utf8.count)
+            var edited = EditedLines(layout.lines)
+            let ends = layout.positions(ofUTF8: [lower, upper])
+            edited.apply(TextEditorReplacement(from: ends[0], to: ends[1], with: lines.map { TextCharacters($0) }))
+            let edit = try #require(layout.replacing(edited))
+            let after = layout.laidOut(edit, reusingStorage: false)
+            set = set.carried(through: EditorMarkEdit(edit, from: layout), to: after)
+            layout = after
+        }
+        while !set.isComplete { set = set.searchingOn(bytes: 3_000) }
+        #expect(set.utf8 == FindMatchSet(query: query, options: FindOptions(), text: layout.text).utf8)
     }
 }

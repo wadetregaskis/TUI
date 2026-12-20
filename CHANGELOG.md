@@ -16,16 +16,17 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 ## Unreleased
 
 **A `TextEditor` over a very large text opens in a fraction of the time, and keeps its rows through a resize
-cheaply.** It wrapped every line of its text at the width it drew, twice in its first frame and again at each
-resize, and held every line's rows while it lived. It now counts each line's rows, without laying out a line of
-plain text at all, and lays out only the lines it draws or the caret passes through: 100 MB of Markdown opened in
-under a second rather than 43 s, in a debug build. A key near the start of it takes 21 ms rather than 415. A key typed
-into its find bar searches a text all of ASCII three to four times as fast. It reads each line from its text as it
-draws it, rather than keeping a copy of every line beside the text, so it holds a fifth of the memory it did. Its
-first frame counts the rows of the lines it draws and of 131,072 lines more, and the frames after it as many each, while
-keys are answered, so 100 MB opens in a fifth of a second; its scroll bar is sized to an estimate until then. A smaller
-text is counted whole before its first frame draws. And it keeps the layouts of the lines on screen, rather than of every
-line a scroll has passed.
+cheaply.** It wrapped every line of its text at the width it drew, twice in its first frame and again at each resize,
+and held every line's rows while it lived. It now counts each line's rows, without laying out a line of plain text at
+all, and lays out only the lines it draws or the caret passes through: 100 MB of Markdown opened in under a second
+rather than 43 s, in a debug build. A key near the start of it takes 21 ms rather than 415. A key typed into its find
+bar searches a text all of ASCII three to four times as fast. It reads each line from its text as it draws it, rather
+than keeping a copy of every line beside the text, so it holds a fifth of the memory it did. Its first frame counts
+the rows of the lines it draws and of 131,072 lines more, and the frames after it as many each, while keys are
+answered, so 100 MB opens in a fifth of a second; its scroll bar is sized to an estimate until then. A smaller text is
+counted whole before its first frame draws. And it keeps the layouts of the lines on screen, rather than of every line
+a scroll has passed. Its find bar searches a megabyte of the text a frame, so a key typed into it over 100 MB takes 30
+ms rather than 200; the count is of the matches found so far, with a `+` while the search goes on.
 
 **A tap, a drag or a hover on a `Canvas` reports its location in the canvas's units,** as SwiftUI's does in the
 points its canvas draws in. It was in cells while the canvas draws a column across and about two units down a row, so

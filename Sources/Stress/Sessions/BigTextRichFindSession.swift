@@ -67,13 +67,14 @@ final class BigTextRichFindSession: StressSession {
     }
 
     /// `bigtext-rich`'s check, and the bar counts a match for every record
-    /// once the query is typed.
+    /// once the query is typed and searched for (``checkFindCounter(on:query:steps:bytes:atLeast:)``).
     func check(_ screen: [String], after index: Int) -> String? {
-        if index >= Self.query.count - 1 {
-            guard let counter = findCounter(on: screen) else { return "the find bar's counter is not drawn" }
-            guard counter.total >= records else {
-                return "the find bar counts \(counter.total) matches of \"\(Self.query)\" in \(records) records"
-            }
+        let typed = Self.query.count - 1
+        if index >= typed,
+            let problem = checkFindCounter(
+                on: screen, query: Self.query, steps: index - typed, bytes: document.bytes, atLeast: records)
+        {
+            return problem
         }
         return script.check(screen, bytes: document.bytes)
     }

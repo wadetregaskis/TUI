@@ -93,6 +93,12 @@ extension View {
     /// closes the bar. Without this modifier, an editor's own Ctrl-F presents
     /// it, as ⌘F does on macOS.
     ///
+    /// The bar counts the matches of its query, `3/7` for the third of seven.
+    /// Over a very large text, the matches are found a megabyte of the text
+    /// a frame, so a key typed into the bar is answered at once; until the
+    /// search is over the count is of those found so far, and a `+` says more
+    /// may come: `3/7+`.
+    ///
     /// - Parameter isPresented: Whether the find interface is shown.
     /// - Returns: A view whose text editors present the interface with it.
     nonisolated public func findNavigator(isPresented: Binding<Bool>) -> some View {

@@ -46,9 +46,10 @@ extension FindMatchSet {
         var text = text
         text.makeContiguousUTF8()
         // A text all of ASCII, as a native string knows from its flags (its
-        // UTF-16 as long as its UTF-8), is searched whole: no match takes in
-        // a line feed, so its lines need no telling apart.
-        let isASCII = bytes == 0..<text.utf8.count && text.utf16.count == text.utf8.count
+        // UTF-16 as long as its UTF-8), is searched whole, or the run of
+        // lines asked for whole (``searchingOn(bytes:)``): no match
+        // takes in a line feed, so its lines need no telling apart.
+        let isASCII = text.utf16.count == text.utf8.count
         return text.utf8.withContiguousStorageIfAvailable { buffer -> [Range<Int>] in
             var matches: [Range<Int>] = []
             if isASCII {

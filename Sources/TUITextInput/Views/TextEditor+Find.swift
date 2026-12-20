@@ -155,6 +155,10 @@ struct _FindBar: View {
     }
 
     @FocusState private var isQueryFocused: Bool
+    /// Whether the query changed while its search had found nothing yet: the
+    /// first match it finds is then selected, as it would have been had the
+    /// search found it at once.
+    @State private var selectsFirstFound = false
     @Environment(\.stringLanguage) private var stringLanguage
 
     private func string(_ key: some FrameworkLocalizationKey) -> String {
@@ -173,7 +177,8 @@ struct _FindBar: View {
                 TextField(string(LocalizationKey.Label.find), text: $query)
                     .erasedFocused($isQueryFocused)
                     .onSubmit { step(by: 1) }
-                Text(verbatim: Self.counter(current: currentIndex(in: matches), of: matches.count))
+                Text(verbatim: Self.counter(
+                    current: currentIndex(in: matches), of: matches.count, searching: !matches.isComplete))
                 Button("‹") { step(by: -1) }
                 Button("›") { step(by: 1) }
                 Button(localized: LocalizationKey.Button.done) { close() }
@@ -191,15 +196,39 @@ struct _FindBar: View {
         .onExitCommand { close() }
         .erasedOnAppear { isQueryFocused = true }
         .onChange(of: query) { _, newQuery in
-            current = 0
-            let first = found(newQuery, options: options)
-            if !first.isEmpty { select(first, 0) }
+            selectFirst(of: found(newQuery, options: options))
         }
         .onChange(of: options) { _, newOptions in
-            current = 0
-            let first = found(query, options: newOptions)
-            if !first.isEmpty { select(first, 0) }
+            selectFirst(of: found(query, options: newOptions))
         }
+        // A large text's matches come in over the frames after a key.
+        .onChange(of: matches.isEmpty) { _, isEmpty in
+            guard selectsFirstFound, !isEmpty else { return }
+            selectsFirstFound = false
+            select(matches, 0)
+        }
+        // Over with nothing found: nothing will be. (With a match, the
+        // change above selects it, whichever of the two is seen first.)
+        .onChange(of: matches.isComplete) { _, isComplete in
+            if isComplete, matches.isEmpty { selectsFirstFound = false }
+        }
+    }
+
+    /// The matches `found` gives once the search has gone far enough for a
+    /// step of `delta` from match `index`: past the next match, or, back from
+    /// the first, to the last. Not round to the first while the next is not
+    /// found yet. Ctrl-G's too (`TextEditor.stepFind(by:)`).
+    static func searched(
+        for delta: Int, from index: Int, in cache: FindMatchCache, _ found: () -> FindMatchSet
+    ) -> FindMatchSet {
+        let matches = found()
+        guard !matches.isComplete else { return matches }
+        if delta < 0, index + delta < 0 {
+            cache.searchToEnd()
+        } else {
+            cache.searchUntil(moreThan: index + delta)
+        }
+        return found()
     }
 
     /// Which match is current, of how many: `3/7`, or `0/0` with none. A
@@ -209,8 +238,19 @@ struct _FindBar: View {
     /// a key, its ternary of a literal and an interpolation took the body past
     /// the type-check guard's 2,000 solver scopes once `LocalizedStringKey`
     /// had SwiftUI's typed interpolations, and as a `String` it still did.
-    private static func counter(current: Int, of count: Int) -> String {
-        count == 0 ? "0/0" : "\(min(current, count - 1) + 1)/\(count)"
+    /// While the search goes on, the count is of the matches found so far,
+    /// and a `+` says more may come: `3/7+`.
+    private static func counter(current: Int, of count: Int, searching: Bool) -> String {
+        (count == 0 ? "0/0" : "\(min(current, count - 1) + 1)/\(count)") + (searching ? "+" : "")
+    }
+
+    /// Selects the first of `matches`, a new query's or new options', where
+    /// there is one; where the search has not found it yet, the first it
+    /// finds.
+    private func selectFirst(of matches: FindMatchSet) {
+        current = 0
+        selectsFirstFound = matches.isEmpty && !matches.isComplete
+        if !matches.isEmpty { select(matches, 0) }
     }
 
     // Decisions B81: the options as a row of their own.
@@ -268,7 +308,9 @@ struct _FindBar: View {
     /// snapshot, so back-to-back activations before the next render see
     /// up-to-date offsets.
     private func step(by delta: Int) {
-        let matches = found(query, options: options)
+        let matches = Self.searched(for: delta, from: currentIndex(in: found(query, options: options)), in: cache) {
+            found(query, options: options)
+        }
         guard !matches.isEmpty else { return }
         current = FindMatches.index(from: currentIndex(in: matches), by: delta, among: matches.count)
         select(matches, current)
@@ -319,8 +361,10 @@ struct _FindBar: View {
         select(remaining, current)
     }
 
-    /// Replaces every match.
+    /// Replaces every match: the search finished first, where it had not.
     private func replaceAll() {
+        _ = found(query, options: options)
+        cache.searchToEnd()
         let matches = found(query, options: options)
         guard !matches.isEmpty else { return }
         if replace(matches.utf8) { current = 0 }

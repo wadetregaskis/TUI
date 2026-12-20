@@ -165,6 +165,11 @@ final class TextEditorHandler: PersistedFocusable {
     /// it is the column in the caret's ROW.
     var desiredColumn = 0
 
+    /// The render pass the editor last did a slice of its find bar's search
+    /// in (`TextEditor+Slices.swift`): one a frame, however often the frame
+    /// is walked.
+    var searchedPass: UInt32?
+
     /// The width the editor last wrapped its rows at, or `nil` where it
     /// scrolls sideways instead — synced by the rendering core each frame, so
     /// the vertical keys move by the rows on screen.
