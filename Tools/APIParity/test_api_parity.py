@@ -68,6 +68,19 @@ class LabelDeviationTests(unittest.TestCase):
             api_parity.label_deviations(swiftui, tui),
             {"View.border(_:width:)": ["View.border(style:width:)"]})
 
+    def test_a_declined_declaration_is_not_a_deviation(self):
+        # TUI declines `Image(systemName:variableValue:)` in the parity map; its
+        # own `Image(pixels:scale:)` shares the name and arity, and is no
+        # misspelling of it.
+        swiftui = symbols("Image.init(systemName:variableValue:)")
+        tui = symbols("Image.init(pixels:scale:)")
+        declined = {"Image.init(systemName:variableValue:)": ("func", {"why": "declined"})}
+        self.assertEqual(
+            api_parity.label_deviations(swiftui, tui, declined=declined), {})
+        self.assertEqual(
+            api_parity.label_deviations(swiftui, tui),
+            {"Image.init(systemName:variableValue:)": ["Image.init(pixels:scale:)"]})
+
     def test_a_symbol_tui_has_is_not_a_deviation(self):
         swiftui = symbols("View.padding(_:)", "View.padding(_:_:)")
         tui = symbols("View.padding(_:)", "View.padding(_:_:)")

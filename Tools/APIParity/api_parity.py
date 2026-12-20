@@ -540,7 +540,7 @@ def signature(key):
     return base, tuple(label for label in rest.rstrip(")").split(":") if label)
 
 
-def label_deviations(swiftui, tui, compatible=None):
+def label_deviations(swiftui, tui, compatible=None, declined=None):
     """Absent SwiftUI symbols whose name AND arity TUI has, spelled
     differently.
 
@@ -565,8 +565,15 @@ def label_deviations(swiftui, tui, compatible=None):
     by skipping the defaulted `style:`, and was also listed here against the
     same-arity `border(style:width:)` — a misspelling report for a call that
     works, contradicting the compatible section a few lines above it.
+
+    Nor is a SwiftUI declaration the parity map explains (`declined`, the
+    `explained` of `compare`): TUI lacks it on purpose, so a TUI addition
+    sharing its name and arity is not a misspelling of it. TUI's own
+    `Image(pixels:scale:)` is not `Image(systemName:variableValue:)` spelt
+    wrong; that one is declined with the rest of the variable-value symbols.
     """
     compatible = compatible or {}
+    declined = declined or {}
     by_name = {}
     for key in tui:
         if key in swiftui:
@@ -576,7 +583,7 @@ def label_deviations(swiftui, tui, compatible=None):
             by_name.setdefault(name, []).append((labels, key))
     found = {}
     for key in swiftui:
-        if key in tui or key in compatible:
+        if key in tui or key in compatible or key in declined:
             continue
         name, labels = signature(key)
         if labels is None or name not in by_name:
@@ -859,7 +866,7 @@ def main():
         if os.path.exists(BASELINE_PATH):
             with open(BASELINE_PATH) as handle:
                 baseline = json.load(handle)
-        deviations = label_deviations(swiftui, tui, compatible)
+        deviations = label_deviations(swiftui, tui, compatible, explained)
         new, fixed = report(
             swiftui, tui, gaps, explained, stale, deviations, baseline,
             compatible, tui_modules)
