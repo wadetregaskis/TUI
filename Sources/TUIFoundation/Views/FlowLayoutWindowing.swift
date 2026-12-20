@@ -24,21 +24,39 @@
 import TUICore
 import TUIView
 
-/// One line of a windowed flow: its items, where each sits in the line, and
-/// the line's size, every line as wide as the flow.
+/// One line of a layout drawn as the rows of a lazy stack: its items, where
+/// each sits in the line, and the line's size: a windowed flow's lines, every
+/// one as wide as the flow.
 @MainActor
-struct FlowLineRun: Identifiable {
-    /// The line's place among the flow's lines.
+struct LayoutLineRun: Identifiable {
+    /// The line's place among the layout's lines.
     let id: Int
     let members: [(child: ChildView, x: Int, y: Int, size: ViewSize)]
     let width: Int
     let height: Int
+
+    /// The line drawn: its items at their places, each at the identity it
+    /// has under the layout at `parent`, not under the line, so a line break
+    /// that moves moves no item's state or focus.
+    func draw(parent: ViewIdentity, context: RenderContext) -> FrameBuffer {
+        var items = context
+        items.identity = parent
+        var result = FrameBuffer(emptyWithWidth: width, height: height)
+        let environment = CompositeEnvironment(context.environment)
+        for member in members {
+            let picture = member.child.render(
+                width: member.size.width, height: member.size.height,
+                context: items.placingChild(gradient: nil, x: member.x, y: member.y))
+            result.compositeCarryingClaimsOverNothing(with: picture, at: (x: member.x, y: member.y), in: environment)
+        }
+        return result
+    }
 }
 
 /// A windowed flow's line drawn as a lazy stack's row: its items at their
 /// places, each at the identity it has under the flow at `parent`.
 nonisolated struct _FlowLine: View, Renderable, Layoutable {
-    let run: FlowLineRun
+    let run: LayoutLineRun
     let parent: ViewIdentity
 
     @MainActor var body: Never {
@@ -50,18 +68,7 @@ nonisolated struct _FlowLine: View, Renderable, Layoutable {
     }
 
     @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        // The items are the flow's children, not the line's.
-        var items = context
-        items.identity = parent
-        var result = FrameBuffer(emptyWithWidth: run.width, height: run.height)
-        let environment = CompositeEnvironment(context.environment)
-        for member in run.members {
-            let picture = member.child.render(
-                width: member.size.width, height: member.size.height,
-                context: items.placingChild(gradient: nil, x: member.x, y: member.y))
-            result.compositeCarryingClaimsOverNothing(with: picture, at: (x: member.x, y: member.y), in: environment)
-        }
-        return result
+        run.draw(parent: parent, context: context)
     }
 }
 
@@ -74,7 +81,7 @@ nonisolated struct _FlowLine: View, Renderable, Layoutable {
     /// whole is drawn as in scroll content, its lines broken at `width`;
     /// `nil` for any other layout, a smaller flow, or one outside scroll
     /// content, which is laid out whole as before.
-    func windowedFlow(width: Int, context: RenderContext) -> _VStackCore<ForEach<[FlowLineRun], Int, _FlowLine>>? {
+    func windowedFlow(width: Int, context: RenderContext) -> _VStackCore<ForEach<[LayoutLineRun], Int, _FlowLine>>? {
         guard let flow = layout as? FlowLayout, context.scrollContentOriginDepth != 0,
             !context.environment.drawsContainerRowsWhole,
             resolveChildViewCollection(from: content, context: context).count
@@ -126,7 +133,7 @@ nonisolated struct _FlowLine: View, Renderable, Layoutable {
         let flowWidth = min(widest, width)
         let runs = lines.enumerated().map { ordinal, line in
             let lineX = flow.alignment.horizontal.childOffset(childWidth: line.width, in: flowWidth)
-            return FlowLineRun(
+            return LayoutLineRun(
                 id: ordinal,
                 members: line.members.map { member in
                     (
@@ -148,9 +155,9 @@ nonisolated struct _FlowLine: View, Renderable, Layoutable {
 final class FlowLineComposition {
     let width: Int
     let availableWidth: Int
-    let runs: [FlowLineRun]
+    let runs: [LayoutLineRun]
 
-    init(width: Int, availableWidth: Int, runs: [FlowLineRun]) {
+    init(width: Int, availableWidth: Int, runs: [LayoutLineRun]) {
         self.width = width
         self.availableWidth = availableWidth
         self.runs = runs
