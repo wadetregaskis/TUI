@@ -206,6 +206,10 @@ public struct TextEditor {
     /// characters of its value.
     var attributed: AttributedTextBinding?
 
+    /// The app's selection binding of an editor bound to a ``TextBuffer``,
+    /// or `nil` for none (`TextEditor+TextBuffer.swift`).
+    var bufferSelection: Binding<TextBufferSelection>?
+
     /// Creates a text editor over a string binding.
     ///
     /// - Parameter text: The multi-line text to edit.
@@ -278,7 +282,7 @@ public struct TextEditor {
                 }
                 _TextEditorCore(
                     text: text, focusID: focusID, isDisabled: isDisabled,
-                    selection: selection, menuTarget: menuTarget, attributed: attributed,
+                    selection: selection, bufferSelection: bufferSelection, menuTarget: menuTarget, attributed: attributed,
                     opensFindOnControlF: !findIsOff,
                     // Every match tinted while the bar is up, the current one
                     // selected over it, as macOS's find bar marks them.
@@ -344,6 +348,18 @@ extension TextEditor: View {}
     /// in the app's `String` selection, if it has one.
     private func selectMatch(_ index: Int, of matches: FindMatchSet) {
         let handler = menuTarget.handler as? TextEditorHandler
+        // A buffer's matches are selected by their bytes: its layout counts
+        // no characters, and its selection binding counts bytes.
+        if case .buffer(let buffer) = text.storage {
+            let match = matches.utf8[index]
+            if let handler {
+                handler.select(utf8: match)
+            } else {
+                bufferSelection?.wrappedValue = TextBufferSelection(
+                    range: buffer.index(atUTF8Offset: match.lowerBound)..<buffer.index(atUTF8Offset: match.upperBound))
+            }
+            return
+        }
         let offsets = matches.characterOffsets(of: index, layout: handler?.layout())
         if let handler {
             handler.select(characters: offsets)
@@ -465,6 +481,8 @@ struct _TextEditorCore: View, Renderable, Layoutable {
     let focusID: String?
     let isDisabled: Bool
     var selection: _TextSelectionChannel?
+    /// A buffer's selection binding (``TextEditor/bufferSelection``).
+    var bufferSelection: Binding<TextBufferSelection>?
     /// Where the editor's context menu finds the handler.
     let menuTarget: TextEditingMenuTarget
     /// An attributed editor's bindings (``TextEditor/attributed``).
@@ -587,7 +605,7 @@ struct _TextEditorCore: View, Renderable, Layoutable {
         handler.bell = context.environment.terminalBell
         // The channel first: carrying the selection through an edit of the
         // app's asks it whether the app wrote a selection of its own too.
-        handler.selectionChannel = selection ?? handler.attributedSelectionChannel
+        (handler.selectionChannel, handler.bufferSelection) = (selection ?? handler.attributedSelectionChannel, bufferSelection)
         handler.clampCursor()
         // The app's write followed, after the caret, which a run of typing
         // the write was folded into goes on from; the steps behind a barrier

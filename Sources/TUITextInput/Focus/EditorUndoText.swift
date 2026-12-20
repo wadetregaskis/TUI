@@ -19,9 +19,14 @@ import Foundation
 /// the copy a `String`'s whole text would be:
 /// an `AttributedString` is a tree, and a value edited in place shares every
 /// part of it the edit did not touch with the value before.
+///
+/// A ``TextBuffer``'s steps are byte edits, as a `String`'s are, found and
+/// made by the subtrees two versions share (B-CHUNK-6); the newest step's
+/// text, kept whole, is a version of the buffer, which shares its chunks.
 enum EditorUndoText: UndoableText {
     case plain(String)
     case attributed(AttributedString)
+    case buffer(TextBuffer)
 
     typealias UndoEdit = EditorUndoEdit
 
@@ -29,8 +34,7 @@ enum EditorUndoText: UndoableText {
     init(_ storage: EditorStorage) {
         switch storage {
         case .string(let text): self = .plain(text)
-        // No editor is bound to a buffer yet.
-        case .buffer(let buffer): self = .plain(buffer.string)
+        case .buffer(let buffer): self = .buffer(buffer)
         }
     }
 
@@ -43,41 +47,52 @@ enum EditorUndoText: UndoableText {
         case (.attributed(let a), .attributed(let b)):
             AttributedTextSource.isIdentical(a, b)
                 || TextEdit.sameBytes(AttributedTextSource.characters(of: a), AttributedTextSource.characters(of: b))
+        case (.buffer(let a), .buffer(let b)): a == b
         default: false
         }
     }
 
-    /// An attributed value shares its storage with the text, and is counted
-    /// as nothing.
+    /// An attributed value and a buffer share their storage with the text,
+    /// and are counted as nothing.
     var undoKeptBytes: Int {
         switch self {
         case .plain(let text): text.undoKeptBytes
-        case .attributed: 0
+        case .attributed, .buffer: 0
         }
     }
 
     /// Between two `String`s; an `AttributedString`'s steps keep the value
     /// whole, and are forgotten rather than carried through the app's edit.
     func byteEdit(to other: Self) -> TextEdit? {
-        if case (.plain(let text), .plain(let other)) = (self, other) { TextEdit(from: text, to: other) } else { nil }
+        switch (self, other) {
+        case (.plain(let text), .plain(let other)): TextEdit(from: text, to: other)
+        case (.buffer(let text), .buffer(let other)): TextEdit(from: text, to: other)
+        default: nil
+        }
     }
 
     func applying(_ edit: TextEdit) -> Self? {
-        if case .plain(let text) = self { edit.applied(text).map { .plain($0) } } else { nil }
+        switch self {
+        case .plain(let text): edit.applied(text).map { .plain($0) }
+        case .buffer(let text): edit.applied(text).map { .buffer($0) }
+        case .attributed: nil
+        }
     }
 }
 
-/// The edit between two of an editor's texts (``EditorUndoText``).
+/// The edit between two of an editor's texts (``EditorUndoText``): a
+/// `String`'s or a buffer's as the bytes it changed.
 enum EditorUndoEdit: UndoableTextEdit {
     case plain(TextEdit)
     case attributed(before: AttributedString, after: AttributedString)
-    /// Between a `String` and an `AttributedString`, which no editor makes:
+    /// Between texts of two kinds, which no editor makes:
     /// neither undone nor redone.
     case none
 
     init(from before: EditorUndoText, to after: EditorUndoText) {
         switch (before, after) {
         case (.plain(let before), .plain(let after)): self = .plain(TextEdit(from: before, to: after))
+        case (.buffer(let before), .buffer(let after)): self = .plain(TextEdit(from: before, to: after))
         case (.attributed(let before), .attributed(let after)): self = .attributed(before: before, after: after)
         default: self = .none
         }
@@ -86,6 +101,7 @@ enum EditorUndoEdit: UndoableTextEdit {
     func reverted(_ after: EditorUndoText) -> EditorUndoText? {
         switch (self, after) {
         case (.plain(let edit), .plain(let text)): edit.reverted(text).map { .plain($0) }
+        case (.plain(let edit), .buffer(let text)): edit.reverted(text).map { .buffer($0) }
         case (.attributed(let before, let left), .attributed):
             EditorUndoText.sameContent(.attributed(left), after) ? .attributed(before) : nil
         default: nil
@@ -95,6 +111,7 @@ enum EditorUndoEdit: UndoableTextEdit {
     func applied(_ before: EditorUndoText) -> EditorUndoText? {
         switch (self, before) {
         case (.plain(let edit), .plain(let text)): edit.applied(text).map { .plain($0) }
+        case (.plain(let edit), .buffer(let text)): edit.applied(text).map { .buffer($0) }
         case (.attributed(let from, let after), .attributed):
             EditorUndoText.sameContent(.attributed(from), before) ? .attributed(after) : nil
         default: nil

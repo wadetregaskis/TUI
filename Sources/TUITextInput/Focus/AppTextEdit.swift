@@ -63,7 +63,31 @@ struct AppTextEdit: Equatable {
     /// The edit that turns `old` into `new`, two of an editor's texts, or
     /// `nil` where they are the same bytes.
     init?(from old: EditorStorage, to new: EditorStorage) {
-        self.init(from: old.string, to: new.string)
+        switch (old, new) {
+        case (.buffer(let old), .buffer(let new)): self.init(from: old, to: new)
+        default: self.init(from: old.string, to: new.string)
+        }
+    }
+
+    /// The edit that turns `old` into `new`, two buffers, or `nil` where they
+    /// are the same bytes: found by the subtrees the two share
+    /// (``TextBuffer/sharedEnds(_:_:)``), not by reading them.
+    init?(from old: TextBuffer, to new: TextBuffer) {
+        let (start, end) = TextBuffer.sharedEnds(old, new)
+        let (oldEnd, newEnd) = (old.utf8Count - end, new.utf8Count - end)
+        guard start < oldEnd || start < newEnd else { return nil }
+        var earliest = start
+        // As ``edit(_:_:)`` slides an insertion or a deletion left.
+        if start == oldEnd || start == newEnd {
+            var shared = end
+            let shorter = min(old.utf8Count, new.utf8Count)
+            while shared < shorter, old.byte(at: old.utf8Count - 1 - shared) == new.byte(at: new.utf8Count - 1 - shared) {
+                shared += 1
+            }
+            earliest = shorter - shared
+        }
+        let found = Self(change: EditorMarkEdit(start: start, oldEnd: oldEnd, newEnd: newEnd), earliestStart: earliest)
+        self = found.aligned(old: CharacterEdges(old), new: CharacterEdges(new))
     }
 
     /// This edit with its UTF-8 byte bounds rounded outward to valid
@@ -153,7 +177,7 @@ struct AppTextEdit: Equatable {
 }
 
 /// Where a text's characters start, for rounding an edit's bounds to them
-/// (``AppTextEdit``).
+/// (``AppTextEdit``): a `String`'s, or a buffer's, read a line at a time.
 private struct CharacterEdges {
     /// The start of the character the byte at an offset is in.
     let roundDown: (Int) -> Int
@@ -176,6 +200,33 @@ private struct CharacterEdges {
             let down = string.index(before: string.index(after: index))
             if down == index { return offset }
             return string.utf8.distance(from: string.startIndex, to: string.index(after: down))
+        }
+    }
+
+    // B-CHUNK-5: a line break is a character's edge of its own, so a line's
+    // characters are its bytes' alone.
+    /// A buffer's, each found in the line the offset is in, break and all,
+    /// copied out: a buffer knows no characters.
+    init(_ buffer: TextBuffer) {
+        let total = buffer.utf8Count
+        /// The line the byte at `offset` is in, with its break, and where it starts.
+        func line(around offset: Int) -> (start: Int, edges: Self) {
+            let line = buffer.line(containing: TextBuffer.Index(offset))
+            let start = buffer.lineStart(line)
+            let end = line + 1 < buffer.lineCount ? buffer.lineStart(line + 1) : total
+            return (start, Self(buffer[TextBuffer.Index(start)..<TextBuffer.Index(end)]))
+        }
+        roundDown = { offset in
+            guard offset > 0 else { return 0 }
+            guard offset < total else { return total }
+            let (start, edges) = line(around: offset)
+            return start + edges.roundDown(offset - start)
+        }
+        roundUp = { offset in
+            guard offset > 0 else { return 0 }
+            guard offset < total else { return total }
+            let (start, edges) = line(around: offset)
+            return start + edges.roundUp(offset - start)
         }
     }
 }

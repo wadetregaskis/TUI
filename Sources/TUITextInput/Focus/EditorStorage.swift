@@ -149,6 +149,20 @@ enum EditorStorage {
         }
     }
 
+    /// The text with each of `matches`, UTF-8 offsets into it in order and
+    /// apart, given way to `replacement`: a `String` built afresh in one pass
+    /// (``FindMatches/replacing(_:in:with:)``), a buffer changed at each,
+    /// the last first, so the offsets before it hold.
+    func replacing(_ matches: [Range<Int>], with replacement: String) -> Self {
+        switch self {
+        case .string(let text):
+            return .string(FindMatches.replacing(matches, in: text, with: replacement))
+        case .buffer(var buffer):
+            for match in matches.reversed() { buffer.replaceSubrange(Self.indices(match), with: replacement) }
+            return .buffer(buffer)
+        }
+    }
+
     /// Whether `known` is this text with the bytes in `span` given way to
     /// `inserted`: two `String`s compared a block at a time by `memcmp`,
     /// never made (``EditorLayout/isSplice(_:of:bytes:with:)``); a buffer's

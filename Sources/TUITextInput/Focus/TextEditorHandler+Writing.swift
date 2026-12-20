@@ -201,7 +201,7 @@ extension TextEditorHandler {
     ///
     /// - Returns: The lines written, as the layout of the text joined has them.
     private func writeJoined(_ lines: [TextCharacters], ending: String) -> EditorLines {
-        let joined = EditorStorage.string(lines.map(\.string).joined(separator: ending))
+        let joined = text.storage(of: lines.map(\.string).joined(separator: ending))
         write(joined)
         let written = EditorLayout(storage: joined, lineEnding: ending)
         // The lines just written are the layout of the text just written —

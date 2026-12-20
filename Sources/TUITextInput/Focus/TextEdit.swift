@@ -10,6 +10,9 @@
 import Foundation
 
 extension TextEdit: UndoableTextEdit {
+    // Named, as a buffer's edit is a `TextEdit` too (`TextEdit+TextBuffer.swift`).
+    typealias Text = String
+
     var reversed: TextEdit { TextEdit(offset: offset, removed: inserted, inserted: removed) }
 
     var changesNothing: Bool { removed == inserted }

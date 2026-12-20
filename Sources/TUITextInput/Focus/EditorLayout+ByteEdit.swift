@@ -72,7 +72,7 @@ extension EditorLayout {
     // EDITOR-REWRAP (2026-12-05) made this; before it such a text was laid out
     // and wrapped again whole: 22% of the frame of Stress's
     // `app-shapes/text-editor-typing`.
-    /// The edit of this layout's text that `text`, the app's write of a new
+    /// The edit of this layout's text that `written`, the app's write of a new
     /// one, makes: the bytes between the two texts' common start and common
     /// end (``TextEdit/sharedEnds(_:_:)``, a `memcmp` a block at a time),
     /// whose lines are made again and spliced in as an undo's are
@@ -86,28 +86,51 @@ extension EditorLayout {
     /// text laid out afresh makes, line for line and row for row
     /// (`EditorAppWriteLayoutTests`).
     ///
+    /// Two buffers' common start and end are found by the subtrees they
+    /// share (``TextBuffer/sharedScalarEnds(_:_:)``), so an app's write of a
+    /// buffer it edited costs the change, whatever the buffer's size.
+    ///
     /// - Returns: `nil` where ``lines(after:)`` can't place the change, where
-    ///   the splice is not `text` byte for byte, and where the change is most
+    ///   the splice is not `written` byte for byte, and where the change is most
     ///   of the text — a text replaced whole, which costs less laid out afresh
     ///   than read twice to be spliced. The caller lays those out afresh.
     func edit(writing written: EditorStorage) -> Edit? {
-        guard hasOneLineEnding, case .string(var old) = storage, case .string(let text) = written else { return nil }
-        var new = text
-        let step: TextEdit? = old.withUTF8 { oldBytes in
-            new.withUTF8 { newBytes in
-                let (start, end) = unsafe TextEdit.sharedEnds(oldBytes, newBytes)
-                let (oldEnd, newEnd) = (oldBytes.count - end, newBytes.count - end)
-                guard 2 * max(oldEnd - start, newEnd - start) <= max(oldBytes.count, newBytes.count) else { return nil }
-                return unsafe TextEdit(
-                    offset: start, removed: Array(oldBytes[start..<oldEnd]), inserted: Array(newBytes[start..<newEnd]))
+        guard hasOneLineEnding else { return nil }
+        let step: TextEdit?
+        switch (storage, written) {
+        case (.string(var old), .string(var new)):
+            step = old.withUTF8 { oldBytes in
+                new.withUTF8 { newBytes in
+                    let (start, end) = unsafe TextEdit.sharedEnds(oldBytes, newBytes)
+                    let (oldEnd, newEnd) = (oldBytes.count - end, newBytes.count - end)
+                    guard Self.isSmall(start, oldEnd, newEnd, of: oldBytes.count, newBytes.count) else { return nil }
+                    return unsafe TextEdit(
+                        offset: start, removed: Array(oldBytes[start..<oldEnd]), inserted: Array(newBytes[start..<newEnd]))
+                }
             }
+        case (.buffer(let old), .buffer(let new)):
+            let (start, end) = TextBuffer.sharedScalarEnds(old, new)
+            let (oldEnd, newEnd) = (old.utf8Count - end, new.utf8Count - end)
+            step =
+                Self.isSmall(start, oldEnd, newEnd, of: old.utf8Count, new.utf8Count)
+                ? TextEdit(offset: start, removed: storage.bytes(in: start..<oldEnd), inserted: written.bytes(in: start..<newEnd))
+                : nil
+        default:
+            return nil
         }
         // The splice compared with the text written, byte for byte, by memcmp,
         // and the edit's text that string: the binding's, which the layout
         // it leaves then shares, so the next frame's check of the text
         // answers from its storage.
         guard let step, let lines = lines(after: step) else { return nil }
-        return replacing(lines, known: .string(text))
+        return replacing(lines, known: written)
+    }
+
+    /// Whether a change of the bytes `start..<oldEnd` of a text `oldCount`
+    /// long to `start..<newEnd` of one `newCount` long is less than half of
+    /// the longer: a text the app changed, not one it replaced whole.
+    private static func isSmall(_ start: Int, _ oldEnd: Int, _ newEnd: Int, of oldCount: Int, _ newCount: Int) -> Bool {
+        2 * max(oldEnd - start, newEnd - start) <= max(oldCount, newCount)
     }
 
     // Until 2026-12-20 an undo, a redo and the app's write each made the

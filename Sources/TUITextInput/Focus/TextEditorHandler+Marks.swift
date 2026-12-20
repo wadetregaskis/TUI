@@ -32,7 +32,10 @@ extension TextEditorHandler {
     /// the find bar's matches.
     @MainActor
     func noteMarks(app: EditorMarkStatement?, find: FindMatchSet?, environment: EnvironmentValues) {
-        marks.note(app: app, find: find, in: layout()) {
+        // TEXT-BINDING-1 (c): an app's marks are stated over a `String`,
+        // which a buffer's text never is, so none are drawn over one until
+        // stage 6.
+        marks.note(app: text.isBuffer ? nil : app, find: find, in: layout()) {
             (attributedSource != nil ? attributedStyling : nil) ?? EditorAttributedStyling(in: environment)
         }
     }

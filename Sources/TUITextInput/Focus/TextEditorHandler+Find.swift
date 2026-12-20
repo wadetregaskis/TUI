@@ -20,8 +20,24 @@ extension TextEditorHandler {
     @MainActor
     func select(characters range: Range<Int>) {
         let layout = layout()
-        let caret = layout.position(ofCharacter: range.upperBound)
-        selectionAnchor = range.isEmpty ? nil : layout.position(ofCharacter: range.lowerBound)
+        select(layout.position(ofCharacter: range.lowerBound)..<layout.position(ofCharacter: range.upperBound), in: layout)
+    }
+
+    /// Selects the bytes `range`, as UTF-8 offsets, as ``select(characters:)``
+    /// selects characters: a find bar's match in a ``TextBuffer``, whose
+    /// layout counts no characters.
+    @MainActor
+    func select(utf8 range: Range<Int>) {
+        let layout = layout()
+        let positions = layout.positions(ofUTF8: [range.lowerBound, range.upperBound])
+        select(positions[0]..<positions[1], in: layout)
+    }
+
+    /// Selects `span` of `layout`'s lines, and hands it to the app.
+    @MainActor
+    private func select(_ span: Range<TextEditorPosition>, in layout: EditorLayout) {
+        let caret = span.upperBound
+        selectionAnchor = span.isEmpty ? nil : span.lowerBound
         (cursorLine, cursorColumn) = (caret.line, caret.column)
         block = nil
         syncDesiredColumn(EditedLines(layout.lines))

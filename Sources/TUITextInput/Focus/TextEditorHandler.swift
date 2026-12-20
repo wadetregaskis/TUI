@@ -116,6 +116,10 @@ final class TextEditorHandler: PersistedFocusable {
     /// ``_TextSelectionChannel``.
     var selectionChannel: _TextSelectionChannel?
 
+    /// The app's selection binding of an editor bound to a ``TextBuffer``,
+    /// in the buffer's indices, or `nil` for none.
+    var bufferSelection: Binding<TextBufferSelection>?
+
     /// The affinity reported with each selection written to the app.
     var selectionAffinity: TextSelectionAffinity = .automatic
 
@@ -143,8 +147,9 @@ final class TextEditorHandler: PersistedFocusable {
     /// the bar's next question costs no search.
     var findCache: FindMatchCache?
 
-    /// The selection last exchanged with the app, as character offsets, so
-    /// each side writes only a change.
+    /// The selection last exchanged with the app, as offsets in the units
+    /// its binding counts in (``selectionOffsets``), so each side writes
+    /// only a change.
     var exchangedSelection: Range<Int>?
 
     /// The text the caret, the selection and a block are places in: the one

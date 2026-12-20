@@ -19,7 +19,9 @@ extension _TextEditorCore {
     /// never a measure's; and only where effects fire, so a snapshot render
     /// starts no highlighter.
     func syncHighlighter(_ handler: TextEditorHandler, window: Window, height: Int, context: RenderContext) {
-        let wanted = context.environment.textEditorHighlighting
+        // TEXT-BINDING-1 (c): a session's text is a `String`, so a buffer's
+        // highlighting waits for stage 6, which reads it in chunks.
+        let wanted = handler.text.isBuffer ? nil : context.environment.textEditorHighlighting
         guard let lifecycle = context.environment.lifecycle, let stateStorage = context.stateStorage,
             wanted != nil || handler.highlightConnection != nil
         else { return }

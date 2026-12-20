@@ -241,6 +241,9 @@ extension TextEditorHandler {
         case .plain(let text):
             let spliced = if case .plain(let step) = state.edit { writeStep(step, leaving: .string(text)) } else { false }
             if !spliced { write(.string(text)) }
+        case .buffer(let text):
+            let spliced = if case .plain(let step) = state.edit { writeStep(step, leaving: .buffer(text)) } else { false }
+            if !spliced { write(.buffer(text)) }
         // The value the step kept, its attributes with it.
         case .attributed(let value):
             attributedSource?.stageWhole(value)

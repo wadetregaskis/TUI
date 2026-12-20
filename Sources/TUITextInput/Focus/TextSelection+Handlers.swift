@@ -47,31 +47,39 @@ extension TextFieldHandler {
 }
 
 extension TextEditorHandler {
-    /// The caret and selection as character offsets, found from where the
-    /// layout's lines start (``EditorLayout/characterOffset(of:)``).
+    /// The caret and selection as offsets in the units the app's binding
+    /// counts in: characters, found from where the layout's lines start
+    /// (``EditorLayout/characterOffset(of:)``), for a `String`'s; UTF-8
+    /// bytes, found from the buffer's tree, for a ``TextBuffer``'s.
     var selectionOffsets: Range<Int> {
         let layout = layout()
-        let caret = layout.characterOffset(of: TextEditorPosition(line: cursorLine, column: cursorColumn))
-        guard let anchor = selectionAnchor.map({ layout.characterOffset(of: $0) }) else { return caret..<caret }
+        let offset: (TextEditorPosition) -> Int =
+            layout.storage.isBuffer ? { layout.utf8Offset(of: $0) } : { layout.characterOffset(of: $0) }
+        let caret = offset(TextEditorPosition(line: cursorLine, column: cursorColumn))
+        guard let anchor = selectionAnchor.map(offset) else { return caret..<caret }
         return min(anchor, caret)..<max(anchor, caret)
     }
 
     /// Whether the app has a selection binding, which the editor's caret and
     /// selection are exchanged with.
-    var hasSelectionChannel: Bool { selectionChannel != nil }
+    var hasSelectionChannel: Bool { selectionChannel != nil || bufferSelection != nil }
 
-    /// The app's selection, read in `layout`'s text, or `nil` where it holds
-    /// none or has no binding.
+    /// The app's selection, read in `layout`'s text in the binding's units
+    /// (``selectionOffsets``), or `nil` where it holds none or has no binding.
     func appSelection(in layout: EditorLayout) -> Range<Int>? {
-        selectionChannel?.read(layout, layout.text)
+        if case .buffer(let buffer) = layout.storage { return bufferSelection?.wrappedValue.utf8Range(in: buffer) }
+        return selectionChannel?.read(layout, layout.text)
     }
 
     /// Adopts a selection the app wrote, if it changed since the last exchange.
     func adoptSelectionFromApp() {
         let layout = layout()
         guard let wanted = appSelection(in: layout), wanted != exchangedSelection else { return }
-        let caret = layout.position(ofCharacter: wanted.upperBound)
-        selectionAnchor = wanted.isEmpty ? nil : layout.position(ofCharacter: wanted.lowerBound)
+        let (lower, caret) =
+            layout.storage.isBuffer
+            ? (layout.positions(ofUTF8: [wanted.lowerBound])[0], layout.positions(ofUTF8: [wanted.upperBound])[0])
+            : (layout.position(ofCharacter: wanted.lowerBound), layout.position(ofCharacter: wanted.upperBound))
+        selectionAnchor = wanted.isEmpty ? nil : lower
         cursorLine = caret.line
         cursorColumn = caret.column
         syncDesiredColumn(EditedLines(layout.lines))
@@ -84,11 +92,19 @@ extension TextEditorHandler {
     /// exchange.
     func publishSelection() {
         if !refusedWrite { followAppEdit() }
-        guard let channel = selectionChannel else { return }
+        guard hasSelectionChannel else { return }
         let current = selectionOffsets
         guard current != exchangedSelection else { return }
         exchangedSelection = current
         let layout = layout()
-        channel.write(current, layout.text, selectionAffinity, layout)
+        if case .buffer(let buffer) = layout.storage {
+            guard let bufferSelection else { return }
+            var chosen = TextBufferSelection(range: buffer.index(atUTF8Offset: current.lowerBound)..<buffer.index(atUTF8Offset: current.upperBound))
+            // The lean the editor's keys leave, as an attributed editor reports it.
+            chosen.lean = selectionAffinity == .automatic ? caretLean : selectionAffinity
+            if bufferSelection.wrappedValue != chosen { bufferSelection.wrappedValue = chosen }
+        } else {
+            selectionChannel?.write(current, layout.text, selectionAffinity, layout)
+        }
     }
 }

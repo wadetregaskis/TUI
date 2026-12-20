@@ -331,7 +331,7 @@ struct _FindBar: View {
             return accepted
         } else {
             let previous = text.storage
-            let edited = EditorStorage.string(FindMatches.replacing(replaced, in: previous.string, with: replacement))
+            let edited = previous.replacing(replaced, with: replacement)
             text.write(edited)
             // Refused only where the binding kept the text it had, as the
             // handler's write judges: one that normalises the edit took it.
