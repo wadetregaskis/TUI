@@ -26,7 +26,7 @@ struct TextBufferValueTests {
         var pending = [buffer.tree.root]
         while let node = pending.popLast() {
             found.append(ObjectIdentifier(node))
-            pending += node.children
+            pending += node.children.map(\.node)
         }
         return found
     }

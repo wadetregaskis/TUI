@@ -55,12 +55,15 @@ enum TextBufferChecks {
         if count > SummedTreeShape.maximumChildren { faults.append("a node of \(count) children") }
         if !isRoot, count < SummedTreeShape.minimumChildren { faults.append("a node of \(count) children below the root") }
         if isRoot, count < 2 { faults.append("a root of one child") }
-        for child in node.children where child.height != node.height - 1 {
-            faults.append("a child of height \(child.height) under one of \(node.height)")
+        for child in node.children where child.node.height != node.height - 1 {
+            faults.append("a child of height \(child.node.height) under one of \(node.height)")
+        }
+        for child in node.children where child.summary != child.node.summary {
+            faults.append("a child's counts \(child.node.summary), kept as \(child.summary)")
         }
         let sum = node.children.reduce(into: TextSummary.zero) { $0 += $1.summary }
         if sum != node.summary { faults.append("a node's counts \(node.summary), its children's \(sum)") }
-        for child in node.children { check(child, isRoot: false, faults: &faults, leaves: &leaves) }
+        for child in node.children { check(child.node, isRoot: false, faults: &faults, leaves: &leaves) }
     }
 
     /// Where each line of `bytes` starts, as the editor finds them.

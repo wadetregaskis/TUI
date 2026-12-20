@@ -32,7 +32,7 @@ extension SummedTree {
                 let length = child.summary.length
                 let lower = max(range.lowerBound - offset, 0)
                 let upper = min(range.upperBound - offset, length)
-                if lower < upper { append(child, range: lower..<upper) }
+                if lower < upper { append(child.node, range: lower..<upper) }
                 offset += length
                 if offset >= range.upperBound { break }
             }
@@ -47,7 +47,7 @@ extension SummedTree {
         /// The tree gathered, without a root of one child.
         func finish() -> Node {
             var node = root ?? Node(leaf: Leaf())
-            while node.height > 0, node.children.count == 1 { node = node.children[0] }
+            while node.height > 0, node.children.count == 1 { node = node.children[0].node }
             return node
         }
     }
@@ -57,17 +57,17 @@ extension SummedTree {
     static func join(_ left: Node, _ right: Node) -> Node {
         if left.height < right.height {
             let children = right.children
-            if left.height == right.height - 1, left.isWellFilled { return merge([left], children) }
-            let joined = join(left, children[0])
+            if left.height == right.height - 1, left.isWellFilled { return merge([Node.Child(left)], children) }
+            let joined = join(left, children[0].node)
             return joined.height == right.height - 1
-                ? merge([joined], children.dropFirst()) : merge(joined.children, children.dropFirst())
+                ? merge([Node.Child(joined)], children.dropFirst()) : merge(joined.children, children.dropFirst())
         }
         if left.height > right.height {
             let children = left.children
-            if right.height == left.height - 1, right.isWellFilled { return merge(children, [right]) }
-            let joined = join(children[children.count - 1], right)
+            if right.height == left.height - 1, right.isWellFilled { return merge(children, [Node.Child(right)]) }
+            let joined = join(children[children.count - 1].node, right)
             return joined.height == left.height - 1
-                ? merge(children.dropLast(), [joined]) : merge(children.dropLast(), joined.children)
+                ? merge(children.dropLast(), [Node.Child(joined)]) : merge(children.dropLast(), joined.children)
         }
         if left.isWellFilled, right.isWellFilled { return Node(children: [left, right]) }
         guard left.height > 0 else {
@@ -80,11 +80,11 @@ extension SummedTree {
 
     /// A node over `first` and then `second`, of one height: two levels where
     /// they are too many for one node.
-    private static func merge(_ first: some Collection<Node>, _ second: some Collection<Node>) -> Node {
+    private static func merge(_ first: some Collection<Node.Child>, _ second: some Collection<Node.Child>) -> Node {
         let all = Array(first) + Array(second)
-        guard all.count > SummedTreeShape.maximumChildren else { return Node(children: all) }
+        guard all.count > SummedTreeShape.maximumChildren else { return Node(all) }
         let split = min(SummedTreeShape.maximumChildren, all.count - SummedTreeShape.minimumChildren)
-        return Node(children: [Node(children: Array(all[..<split])), Node(children: Array(all[split...]))])
+        return Node(children: [Node(Array(all[..<split])), Node(Array(all[split...]))])
     }
 }
 
@@ -107,7 +107,7 @@ extension SummedTree {
                 let (index, before) = node.child(where: { $0.length > target }, after: .zero)
                 path.append((node, index))
                 start += before.length
-                node = node.children[index]
+                node = node.children[index].node
             }
             pending = node.summary.length > 0 ? node : nil
         }
@@ -120,10 +120,10 @@ extension SummedTree {
             while let (parent, index) = path.popLast() {
                 guard index + 1 < parent.children.count else { continue }
                 path.append((parent, index + 1))
-                var next = parent.children[index + 1]
+                var next = parent.children[index + 1].node
                 while next.height > 0 {
                     path.append((next, 0))
-                    next = next.children[0]
+                    next = next.children[0].node
                 }
                 pending = next
                 break

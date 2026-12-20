@@ -70,7 +70,22 @@ final class SummedTreeNode<Leaf: SummedTreeLeaf>: @unchecked Sendable {  // swif
     /// The leaf, where ``height`` is 0; empty otherwise.
     var leaf: Leaf
     /// The children, where ``height`` is above 0; none otherwise.
-    var children: [SummedTreeNode]
+    var children: [Child]
+
+    /// A child, and its summary kept beside it: a search reads its
+    /// parent's array, not each child it passes.
+    struct Child {
+        /// The child's ``SummedTreeNode/summary``.
+        var summary: Leaf.Summary
+        /// The child.
+        var node: SummedTreeNode
+
+        /// `node`, with its summary.
+        init(_ node: SummedTreeNode) {
+            summary = node.summary
+            self.node = node
+        }
+    }
 
     /// A node holding `leaf`.
     init(leaf: Leaf) {
@@ -81,8 +96,13 @@ final class SummedTreeNode<Leaf: SummedTreeLeaf>: @unchecked Sendable {  // swif
     }
 
     /// A node over `children`, which share one height: at least one.
-    init(children: [SummedTreeNode]) {
-        height = children[0].height + 1
+    convenience init(children: [SummedTreeNode]) {
+        self.init(children.map(Child.init))
+    }
+
+    /// A node over `children`, which share one height: at least one.
+    init(_ children: [Child]) {
+        height = children[0].node.height + 1
         summary = children.reduce(into: .zero) { $0 += $1.summary }
         leaf = Leaf()
         self.children = children
@@ -133,26 +153,28 @@ final class SummedTreeNode<Leaf: SummedTreeLeaf>: @unchecked Sendable {  // swif
             return rest.map { Self(leaf: $0) }
         }
         let (index, childBefore) = child(where: reached, after: before)
-        if !isKnownUniquelyReferenced(&children[index]) { children[index] = children[index].copy() }
-        let child = children[index]
-        let old = child.summary
+        if !isKnownUniquelyReferenced(&children[index].node) { children[index].node = children[index].node.copy() }
+        let child = children[index].node
+        let old = children[index].summary
         let added = child.modifyLeaf(after: childBefore, where: reached, body, result: &result)
+        children[index].summary = child.summary
         summary = summary - old + child.summary
         guard !added.isEmpty else { return [] }
-        children.insert(contentsOf: added, at: index + 1)
+        children.insert(contentsOf: added.map(Child.init), at: index + 1)
         guard children.count > SummedTreeShape.maximumChildren else {
             summary = added.reduce(into: summary) { $0 += $1.summary }
             return []
         }
-        let groups = SummedTree.groups(of: children)
+        let groups = SummedTree<Leaf>.groups(of: children)
         children = groups[0]
         summary = children.reduce(into: .zero) { $0 += $1.summary }
-        return groups.dropFirst().map { Self(children: $0) }
+        return groups.dropFirst().map { Self($0) }
     }
 }
 
+// B-CHUNK-4.
 /// A persistent B-tree of leaves that knows the sum of every subtree's
-/// counts (B-CHUNK-4): a value, copied on write a node at a time.
+/// counts: a value, copied on write a node at a time.
 struct SummedTree<Leaf: SummedTreeLeaf>: Sendable {
     /// A node of this tree.
     typealias Node = SummedTreeNode<Leaf>
@@ -184,11 +206,11 @@ struct SummedTree<Leaf: SummedTreeLeaf>: Sendable {
 
     /// `nodes` in as few runs as hold them, as even as they can be: each run
     /// at least `minimumChildren` long where there is more than one.
-    static func groups(of nodes: [Node]) -> [[Node]] {
+    static func groups<Element>(of nodes: [Element]) -> [[Element]] {
         let count = nodes.count
         let groupCount = (count + SummedTreeShape.maximumChildren - 1) / SummedTreeShape.maximumChildren
         guard groupCount > 1 else { return [nodes] }
-        var groups: [[Node]] = []
+        var groups: [[Element]] = []
         groups.reserveCapacity(groupCount)
         var start = 0
         for group in 0..<groupCount {
@@ -207,7 +229,7 @@ struct SummedTree<Leaf: SummedTreeLeaf>: Sendable {
         var before = Summary.zero
         while node.height > 0 {
             let (index, childBefore) = node.child(where: reached, after: before)
-            node = node.children[index]
+            node = node.children[index].node
             before = childBefore
         }
         return (node.leaf, before)
@@ -249,6 +271,6 @@ struct SummedTree<Leaf: SummedTreeLeaf>: Sendable {
         guard left.height == right.height, left.height > 0, left.children.count == right.children.count,
             zip(left.children, right.children).allSatisfy({ $0.summary.length == $1.summary.length })
         else { return !differ(left, right) }
-        return zip(left.children, right.children).allSatisfy { same($0, $1, unlessContents: differ) }
+        return zip(left.children, right.children).allSatisfy { same($0.node, $1.node, unlessContents: differ) }
     }
 }
