@@ -51,6 +51,12 @@ struct AlertAction {
     /// fallback.
     var view: some View { button.keyboardShortcut(shortcut).keyboardShortcutFallback(fallback) }
 
+    /// ``view``, preferring the focus in `namespace` where `prefersFocus`: the
+    /// button the dialog opens with the focus on (``Swift/Array/initialFocusIndex``).
+    func view(prefersFocus: Bool, in namespace: Namespace.ID) -> some View {
+        view.prefersDefaultFocus(prefersFocus, in: namespace)
+    }
+
     /// This action, running `action` instead of its own.
     func running(_ action: @escaping () -> Void) -> Self {
         Self(Button(button, action: action), shortcut: shortcut, fallback: fallback)
@@ -71,9 +77,43 @@ extension [AlertAction] {
     /// failing that one carrying `.keyboardShortcut(.cancelAction)`, as a macOS
     /// alert gives that button Escape (read back on 15.8) — and neither when it
     /// is disabled, since it cannot be chosen.
-    var escapeAction: AlertAction? {
-        first { $0.role == .cancel && !$0.isDisabled }
-            ?? first { $0.shortcut == .cancelAction && !$0.isDisabled }
+    var escapeAction: AlertAction? { escapeActionIndex.map { self[$0] } }
+
+    /// Where ``escapeAction`` is.
+    private var escapeActionIndex: Int? {
+        firstIndex { $0.role == .cancel && !$0.isDisabled }
+            ?? firstIndex { $0.shortcut == .cancelAction && !$0.isDisabled }
+    }
+
+    // Probe: Tools/SwiftUIProbes/Menu items and alert buttons/alert.out and
+    // dialog.out (macOS 15.8): sets b and e make the first button the default,
+    // set d (a destructive button first) makes none, and set f keeps a disabled
+    // marked default as the default.
+    /// Where the dialog's default button is, as a macOS alert or confirmation
+    /// dialog chooses it: the first marked `.keyboardShortcut(.defaultAction)`,
+    /// enabled or not; where none is marked, the first button that answers
+    /// neither as Cancel (the `.cancel` role) nor to Escape
+    /// (`.keyboardShortcut(.cancelAction)`), unless that one is destructive,
+    /// when the dialog has none. `nil` for none.
+    var defaultActionIndex: Int? {
+        if let marked = firstIndex(where: { $0.shortcut == .defaultAction }) { return marked }
+        guard let first = firstIndex(where: { $0.role != .cancel && $0.shortcut != .cancelAction }) else {
+            return nil
+        }
+        return self[first].role == .destructive ? nil : first
+    }
+
+    // The owner's ruling (2026-12-20) on B-MENUS-1: a dialog opens on its
+    // default button, as a Mac's does, not on Cancel.
+    /// Where the button the dialog opens with the focus on is: its default
+    /// button (``defaultActionIndex``) where that can be chosen; otherwise the
+    /// one Escape answers with (``escapeAction``) — a dialog with no default
+    /// button, one whose default is disabled, or one with only a Cancel. `nil`
+    /// where neither can take it, and the focus goes to the first button that
+    /// can.
+    var initialFocusIndex: Int? {
+        if let index = defaultActionIndex, !self[index].isDisabled { return index }
+        return escapeActionIndex
     }
 }
 

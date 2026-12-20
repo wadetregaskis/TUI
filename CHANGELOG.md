@@ -23,6 +23,13 @@ entry of a 10 Hz timeline beside a grid of 30 such buttons, and 2 now. Its click
 made again from what was kept, at the place the control is drawn now, so a grid that moves or scrolls still takes
 the click where the button shows.
 
+**An alert or a confirmation dialog opens with the focus on its default button, so Return chooses it,** as on a Mac.
+It opened on its first button, which in an alert was Cancel. The default button is the one marked
+`.keyboardShortcut(.defaultAction)`; where none is, it's the first button that isn't a Cancel, unless that one is
+destructive, as macOS chooses it. A dialog with no default button it can choose, because there's none or it's
+disabled, still opens on Cancel. An app whose dialog relied on Return cancelling should mark its safe button as the
+default, or give the risky one the `.destructive` role.
+
 **A control written with `.prefersDefaultFocus(_:in:)` is drawn focused in the frame it first appears in.** Where
 nothing held the focus, a sheet or a page opening on it drew its first frame with no control focused, and gave the
 preferred one the focus in the next.

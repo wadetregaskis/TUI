@@ -78,12 +78,23 @@ public struct Namespace: DynamicProperty, RenderIdentityBindable, Sendable {
             /// Read before any render: unique to the property value, and
             /// never equal to a bound id.
             case unbound(ObjectIdentifier)
+            /// Made by TUI itself for a view of its own (``init(framework:)``):
+            /// never equal to an app's.
+            case framework(String)
         }
 
         private let storage: Storage
 
         fileprivate init(bound key: String) {
             storage = .bound(key)
+        }
+
+        /// A namespace TUI keys itself, for a view of its own that has no
+        /// `@Namespace` to hold one — a dialog preferring the focus for its
+        /// default button. Equal to another made from the same `key`, and never
+        /// to an app's namespace.
+        package init(framework key: String) {
+            storage = .framework(key)
         }
 
         fileprivate init(unbound box: ObjectIdentifier) {

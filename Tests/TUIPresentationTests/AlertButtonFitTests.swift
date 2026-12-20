@@ -109,7 +109,10 @@ struct AlertButtonFitTests {
             harness.press(KeyEvent(key: .enter))
             let ran = try #require(log.runs.first, "Return ran nothing after \(presses) Tabs")
             reached.insert(ran)
-            if presses == 0 { #expect(ran == "Cancel", "stacked, the alert still opens on Cancel, as its row does") }
+            // Its default button: the first that is not Cancel, unless that
+            // is destructive (``three``'s Don't Save), when it opens on Cancel.
+            let opening = titles == Self.five ? "Save All" : "Cancel"
+            if presses == 0 { #expect(ran == opening, "stacked, the alert still opens on \(opening), as its row does") }
             #expect(drawn.contains { $0.contains(ran) }, "Tab reached \(ran), which is not drawn: \(drawn)")
         }
         #expect(reached == Set(titles), "the ring reaches every button")

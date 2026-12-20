@@ -238,12 +238,13 @@ struct AlertDismissalTests {
 
         renderArmed(view, tui: tui, context: context)
         let focus = try #require(context.environment.focusManager)
-        // Move off whatever auto-focused, onto the second (Cancel) button.
+        // Move off Cancel, where the dialog opens (a destructive first button
+        // is no default button), onto Delete.
         _ = focus.dispatchKeyEvent(KeyEvent(key: .tab))
         renderArmed(view, tui: tui, context: context)
         _ = focus.dispatchKeyEvent(KeyEvent(key: .enter))
 
-        #expect(chose == "Cancel", "Return ran the focused button's action, got \(chose)")
+        #expect(chose == "Delete", "Return ran the focused button's action, got \(chose)")
     }
 
     // MARK: - Escape

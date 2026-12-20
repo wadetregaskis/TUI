@@ -10,15 +10,17 @@ B-MENUS-1 to 4. The menu engine's design is live, in
 A `Menu` or a `Picker` inside a pop-up menu is a submenu, opened by Right and
 closed by Left or Escape, in the one engine every pop-up menu shares. Type
 select in an open drop-down or menu follows the list's rule. An alert keeps
-`.disabled` and `.keyboardShortcut` on its buttons, and its default button
-answers Return. A menu the keyboard opens takes no row from a resting pointer
+`.disabled` and `.keyboardShortcut` on its buttons, and opens with the focus on
+its default button, so Return chooses it. A menu the keyboard opens takes no row from a resting pointer
 until it moves.
 
 ## How it unfolded
 
 **2026-10-18, lane MENUS** worked through the open menu items of that day's
 inventory. On 2026-10-23 the owner's B77-KEYTIME ruling extended type select's
-hold on bare keys to open drop-downs and menus (in the lists topic).
+hold on bare keys to open drop-downs and menus (in the lists topic). On
+2026-12-20 the owner ruled that a dialog opens on its default button
+(B-MENUS-1).
 
 **PICKER-POINTER-OPEN** (settled 2026-10-18): a `Picker`'s drop-down opened by
 the pointer keeps its highlight on the current value. A pointer-opened `Menu`
@@ -62,6 +64,22 @@ first frame, pinned by a test, and a look at the drawn order, which puts a
 `.cancel`-role button first in a row and so gives it the focus today. Not done
 here because it changes what Return does in every existing dialog that marks a
 default button, which is the owner's to weigh.
+
+**The owner's ruling (2026-12-20): the fuller version, for every dialog.** On
+remora's dialog asking whether to use sudo, the owner asked that it open with
+the focus on the sudo button, not on Cancel, and that every dialog do as macOS
+does. A dialog now opens with the focus on its default button: the one marked
+`.keyboardShortcut(.defaultAction)`, or where none is, the one macOS makes the
+default, read from the probes: the first button that is not a Cancel, unless it
+is destructive, when there is none (`[AlertAction].defaultActionIndex`). Where
+there is no default button that can be chosen, it opens on the button Escape
+answers with (`initialFocusIndex`). The button prefers the focus in a namespace
+of the panel's own (`AlertButtonColumn.drawn`, `.prefersDefaultFocus(_:in:)`),
+rather than a focus request, so a focus the person already moved is left alone.
+The drawn order is unchanged: the probes show macOS's alert reordering its
+buttons inconsistently (set f moved a disabled default first, set c did not),
+nothing cheap to match. Return answering the default wherever the focus is
+still differs (deviations W15).
 
 ### B-MENUS-2. A `Menu` and a `Picker` in a pop-up menu are submenus, opened by Right and closed by Left or Escape
 

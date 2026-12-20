@@ -24,7 +24,11 @@ import TUIFoundation
 /// - **Header**: Title (rendered in the top border)
 /// - **Body**: Message
 /// - **Footer**: Action buttons (separated by optional separator line), in a
-///   row, or stacked one to a row where they do not fit on one
+///   row, or stacked one to a row where they do not fit on one. Presented, the
+///   panel opens with the focus on its default button: the one marked
+///   `.keyboardShortcut(.defaultAction)`, or else the first that isn't a
+///   Cancel, unless that one is destructive. With no default it can choose,
+///   it opens on Cancel
 ///
 /// A border part left `nil` here comes from ``View/dialogBorder(_:style:titleColor:)``
 /// around the panel, as it does for the alerts the presentation modifiers draw.
@@ -369,10 +373,10 @@ struct _AlertPanelCore<Actions: View>: View, Renderable, Layoutable {
 /// In `confirmationOrder`, a confirmation dialog laid out in a row
 /// (``View/dialogButtonAxis(_:)``), the buttons keep the column's focus order:
 /// they are drawn, and so join the focus ring, as ``AlertButtonColumn`` draws
-/// them, the first button first and Cancel last, so the dialog opens on the
-/// first, which Return answers. They are placed as a Mac's save question
-/// places them: the first at the trailing end, Cancel before it, the rest
-/// leading. Tab goes on from the first to the leading end.
+/// them, the first button first and Cancel last. They are placed as a Mac's
+/// save question places them: the first at the trailing end, Cancel before
+/// it, the rest leading. Tab goes on from the first to the leading end. Either
+/// way the dialog opens on its default button (``AlertButtonColumn/drawn(_:context:)``).
 struct AlertButtonRow: View, Renderable {
     let actions: [AlertAction]
     var confirmationOrder = false
@@ -399,12 +403,7 @@ struct AlertButtonRow: View, Renderable {
 
         // Render each button under its OWN child identity — see the note in
         // `AlertButtonColumn`, which had the identical defect.
-        var buttonBuffers: [FrameBuffer] = []
-        for (index, action) in sortedButtons.enumerated() {
-            let childContext = context.withChildIdentity(type: Button.self, index: index)
-            let buffer = TUIView.renderToBuffer(action.view, context: childContext)
-            buttonBuffers.append(buffer)
-        }
+        let buttonBuffers = AlertButtonColumn.drawn(sortedButtons, context: context)
 
         // Find the maximum height
         let maxHeight = buttonBuffers.map { $0.height }.max() ?? 0
@@ -424,9 +423,9 @@ struct AlertButtonRow: View, Renderable {
         // reached a button not on screen and Return ran it. Stacked from the
         // buffers just drawn, in the row's order: each button is drawn once,
         // at the identity it registered its focus under, so the Tab order
-        // runs top to bottom and the alert opens on Cancel (a confirmation's,
-        // on its first button) whichever way its buttons are laid out. This row has no `sizeThatFits`, so the alert
-        // measures it by rendering it and sizes itself for what is drawn.
+        // runs top to bottom and the alert opens on the same button whichever
+        // way its buttons are laid out. This row has no `sizeThatFits`, so the
+        // alert measures it by rendering it and sizes itself for what is drawn.
         guard totalNeededWidth <= availableWidth else {
             return AlertButtonColumn.stacked(buttonBuffers, width: availableWidth)
         }
@@ -538,11 +537,28 @@ struct AlertButtonColumn: View, Renderable {
         //
         // Indexed by SORTED position, which is both the drawn order and the
         // order the focus ring walks, so Tab runs top to bottom.
-        let buffers = sortedButtons.enumerated().map { index, action in
+        return Self.stacked(Self.drawn(sortedButtons, context: context), width: context.availableWidth)
+    }
+
+    /// `actions`, in the order given, each drawn at its own identity; in a
+    /// presented dialog, the one it opens with the focus on
+    /// (``Swift/Array/initialFocusIndex``), its default button, prefers the
+    /// focus, so the dialog opens there rather than on the first button in
+    /// the focus order. Not in a panel drawn in a page, which would take the
+    /// page's own first focus.
+    static func drawn(_ actions: [AlertAction], context: RenderContext) -> [FrameBuffer] {
+        let focused = context.environment.isPresented ? actions.initialFocusIndex : nil
+        // One namespace per panel, keyed by where it is drawn: TUI's own, so
+        // no app's `.focusScope(_:)` can be it.
+        let namespace = Namespace.ID(framework: "dialog-default::\(context.identity.path)")
+        // Said before any button is drawn, so a button before it (an alert's
+        // Cancel) does not take the focus by itself for the first frame.
+        if focused != nil, !context.isMeasuring { announceDefaultFocusPreference(in: namespace, context: context) }
+        return actions.enumerated().map { index, action in
             TUIView.renderToBuffer(
-                action.view, context: context.withChildIdentity(type: Button.self, index: index))
+                action.view(prefersFocus: index == focused, in: namespace),
+                context: context.withChildIdentity(type: Button.self, index: index))
         }
-        return Self.stacked(buffers, width: context.availableWidth)
     }
 
     /// `buffers`, buttons each drawn at its own identity, stacked in order one

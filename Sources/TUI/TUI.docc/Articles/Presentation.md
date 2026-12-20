@@ -80,7 +80,12 @@ close it with; and a confirmation dialog with no `.cancel`-role button has a
 standard **Cancel** below its own. Each does nothing but close the dialog.
 
 Each action is a separate focusable control: <kbd>Tab</kbd> moves between them
-in drawn order and <kbd>Return</kbd> activates the focused one.
+in drawn order and <kbd>Return</kbd> activates the focused one. A dialog opens
+with the focus on its default button, as a Mac's does, so <kbd>Return</kbd>
+chooses that one until the focus moves. The default button is the one marked
+`.keyboardShortcut(.defaultAction)`; where none is, it's the first button that
+isn't a Cancel, unless that one is destructive. A dialog with no default
+button it can choose, because there's none or it's disabled, opens on Cancel.
 
 ### Alerts for an error or a value
 

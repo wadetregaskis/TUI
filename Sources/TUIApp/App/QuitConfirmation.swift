@@ -193,11 +193,9 @@ final class QuitPrompt {
 
 // MARK: - The dialog
 
-/// The question: an alert, Cancel first, so the focus starts on it and Return
+/// The question: an alert whose Quit is destructive, so it has no default
+/// button and opens with the focus on Cancel (`initialFocusIndex`): Return
 /// stays, as Escape does. Quit is a Tab away.
-///
-/// An alert and not a confirmation dialog: that kind has its destructive action
-/// first and its Cancel last, so Return would quit.
 struct _QuitConfirmationDialog: View {
     let prompt: QuitPrompt
 

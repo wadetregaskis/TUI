@@ -3441,18 +3441,27 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   and `.foregroundStyle`; the button marked `.keyboardShortcut(.defaultAction)`
   is the default button, which Return chooses wherever the keyboard focus is
   (measured on macOS 15.8, the `NSAlert` read back:
-  `Tools/SwiftUIProbes/Menu items and alert buttons/alert.out`).
+  `Tools/SwiftUIProbes/Menu items and alert buttons/alert.out`). Where none is
+  marked, the first button that is not a Cancel is the default, unless it is
+  destructive, when there is none (sets b, d and e there, and `dialog.out`).
 - **TUI:** keeps the same two and drops the same three (`AlertAction`,
-  `AlertButtonModifierTests`), but the default button answers Return only when
-  the focused control lets the key through — TUI's rule for every default
-  button, under which a focused button keeps its own Return
-  (``KeyboardShortcut``). A dialog opens with the focus on its first button, so
-  Return chooses that one until the focus moves.
+  `AlertButtonModifierTests`). A dialog opens with the focus on its default
+  button, chosen as macOS chooses it (`defaultActionIndex`), so Return chooses
+  it until the person moves the focus; with no default button, or a disabled
+  one, it opens on the button Escape answers with (`initialFocusIndex`,
+  `DialogDefaultButtonFocusTests`). What still differs: the default button
+  answers Return only when the focused control lets the key through — TUI's
+  rule for every default button, under which a focused button keeps its own
+  Return (``KeyboardShortcut``) — so once the focus has moved to another
+  button, Return chooses that one, where macOS's still chooses the default.
+  And a dialog whose default is disabled, or that has none, answers Return
+  with the button the focus opened on, Cancel, where macOS's does nothing.
 - **Why:** the dialog's buttons are ordinary `Button`s in its focus section, and
-  the default button's rule is the framework's, not the dialog's; opening on the
-  default button is the fuller version, priced in the decision.
+  the default button's rule is the framework's, not the dialog's. Opening on
+  the default button gives Return macOS's answer until the focus moves.
 - **Decided:** [B-MENUS-1](<../Historical/Menus, toolbars and chrome/Pop-up menus - submenus, type select and an alert's buttons.md#b-menus-1-an-alert-keeps-disabled-and-keyboardshortcut-on-its-buttons-its-default-button-answers-the-return-the-focused-button-lets-through>).
-  **Lane**.
+  **Lane**; the focus opening on the default button is the **owner's** ruling
+  of 2026-12-20, on that decision's fuller version.
 
 ### W16. Escape closes one submenu, and the pointer's way into a submenu is across
 

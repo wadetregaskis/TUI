@@ -333,7 +333,7 @@ other key handler (see <doc:SelectingText>).
 
 ⌃C isn't one of them. It copies a selection, and where there's none and nothing of yours binds it, it goes nowhere.
 
-The dialog is an alert: Cancel has the focus, so Return stays, as Escape does, and Quit is a Tab away. It says what
+The dialog is an alert whose Quit is destructive, so it has no default button and opens on Cancel: Return stays, as Escape does, and Quit is a Tab away. It says what
 `quitWarning(_:isActive:)` said, for every view drawn that states one, and a ``View/terminalProgress(_:)`` still
 going counts as one with no words of its own. ``Scene/quitConfirmation(_:)`` sets when it appears:
 
