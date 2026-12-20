@@ -114,10 +114,24 @@ struct GesturePointer {
         }
     }
 
+    /// How many units of the view's own space a row is: 1, a cell, except on a
+    /// canvas, whose units are square (``FrameBuffer/canvasUnitsPerRow``).
+    var localUnitsPerRow = 1.0
+
     /// The location in the requested coordinate space, as a gesture reports it
-    /// to the app. A recognizer's own decisions go by whole cells
-    /// (``location(in:)``).
+    /// to the app: in the view's own units for `.local` — a canvas's are
+    /// square — and in cells for every other space, each another view's. A
+    /// recognizer's own decisions go by cells (``location(in:)``,
+    /// ``preciseCellLocation(in:)``).
     func preciseLocation(in space: CoordinateSpace) -> CGPoint {
+        let cells = preciseCellLocation(in: space)
+        guard space == .local else { return cells }
+        return CGPoint(x: cells.x, y: cells.y * localUnitsPerRow)
+    }
+
+    /// The location in the requested coordinate space in cells, with the
+    /// fraction of its cell: what a distance is measured in, on a canvas too.
+    func preciseCellLocation(in space: CoordinateSpace) -> CGPoint {
         let cell = location(in: space)
         return CGPoint(x: Double(cell.x) + subcell.width, y: Double(cell.y) + subcell.height)
     }

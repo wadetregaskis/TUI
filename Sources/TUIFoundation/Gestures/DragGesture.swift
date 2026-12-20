@@ -38,7 +38,11 @@ import TUICore
 /// pointer is `minimumDistance` cells from the press along either axis — at
 /// the press itself when that is zero — and ends with the release, which
 /// `onEnded` hears only if the drag started. Its value has SwiftUI's types,
-/// measured in cells where SwiftUI's are in points.
+/// measured in cells where SwiftUI's are in points. On a ``Canvas``, its
+/// locations in the canvas's own space, and the translation and velocity made
+/// from them, are in the units the canvas draws in, a column across and
+/// ``EnvironmentValues/imageCellAspect`` down a row; `minimumDistance` is
+/// cells there too.
 nonisolated public struct DragGesture: Gesture {
     /// Where a drag has got to: where it began, where the pointer is now, and
     /// how fast it is moving.
@@ -46,13 +50,15 @@ nonisolated public struct DragGesture: Gesture {
         /// When the latest pointer report of the drag arrived.
         public var time: Date
 
-        /// Where the pointer is now, in cells.
+        /// Where the pointer is now, in cells, or in a canvas's units on a
+        /// ``Canvas``.
         public var location: CGPoint
 
-        /// Where the pointer was pressed, in cells.
+        /// Where the pointer was pressed, in the units of ``location``.
         public var startLocation: CGPoint
 
-        /// How fast the pointer is moving, in cells per second.
+        /// How fast the pointer is moving, in the units of ``location`` per
+        /// second.
         ///
         /// Estimated from the times the terminal's motion reports arrived, as a
         /// Mac mouse's is from its events' timestamps: a least-squares fit of
@@ -61,8 +67,8 @@ nonisolated public struct DragGesture: Gesture {
         /// motion's — as macOS 15.8's is, measured.
         public internal(set) var velocity: CGSize
 
-        /// How far the pointer has moved since the press, in cells: `location`
-        /// less `startLocation`, axis by axis.
+        /// How far the pointer has moved since the press: `location` less
+        /// `startLocation`, axis by axis.
         public var translation: CGSize {
             CGSize(width: location.x - startLocation.x, height: location.y - startLocation.y)
         }
@@ -146,6 +152,9 @@ final class DragGestureNode: GestureNode<DragGesture.Value> {
     var coordinateSpace = CoordinateSpace.local
 
     private var start = CGPoint()
+    /// The press in cells, which the minimum distance is counted in: on a
+    /// canvas, whose locations are in its square units, too.
+    private var startCell = CGPoint()
     private var velocity = CGSize()
 
     /// The press and the moves since, as far back as a fit reaches
@@ -158,6 +167,7 @@ final class DragGestureNode: GestureNode<DragGesture.Value> {
         switch pointer.kind {
         case .down:
             start = location
+            startCell = pointer.preciseCellLocation(in: coordinateSpace)
             velocity = CGSize()
             samples.removeAll(keepingCapacity: true)
             samples.append(DragSample(time: pointer.timeNanos, location: location))
@@ -171,10 +181,9 @@ final class DragGestureNode: GestureNode<DragGesture.Value> {
         case .moved:
             guard phase == .possible || phase == .active else { return }
             track(location, at: pointer.timeNanos)
-            if phase == .possible,
-                max(abs(location.x - start.x), abs(location.y - start.y)) >= minimumDistance
-            {
-                phase = .active
+            if phase == .possible {
+                let cell = pointer.preciseCellLocation(in: coordinateSpace)
+                if max(abs(cell.x - startCell.x), abs(cell.y - startCell.y)) >= minimumDistance { phase = .active }
             }
             if phase == .active { report(currentValue(at: location)) }
         case .up:

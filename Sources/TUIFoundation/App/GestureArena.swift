@@ -557,6 +557,7 @@ final class GestureArena {
         case .pointer(let event, let time):
             var pointer = Self.pointer(event, in: contender.region, at: time)
             pointer.spaceOrigin = contender.participant.pointerSpaces
+            pointer.localUnitsPerRow = contender.participant.localUnitsPerRow
             root.receive(.pointer(pointer), deliver: deliver)
         }
     }

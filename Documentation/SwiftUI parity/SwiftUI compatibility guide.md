@@ -283,6 +283,14 @@ cell a location falls in, and `CellSize(translation)` the nearest whole cells.
 types. So does a `GestureState` holding a translation, and a ported drag compiles
 untouched.
 
+**On a `Canvas`** a tap's, a drag's and a hover's location in the canvas's own
+space is in the canvas's square units (§2.12): a column across, `imageCellAspect`
+down a row, the fraction scaled with the row. So the point a tap gives is the
+point to draw at, as in SwiftUI. Only `.local` on a view the canvas fills: the
+other spaces, a padded canvas or a stack holding one, a `Shape`, a drag's
+`minimumDistance` and a drop's location stay in cells (the canvas the owner's
+ruling of 2026-12-19; what stays in cells lane canvastap's, to be confirmed).
+
 **Everything else is whole cells**, and that part is intentional and should NOT
 change: a view is laid out and drawn on the grid, so a position between cells would
 be a fiction. `UnitPoint` is the exception that is not one: it is SwiftUI's own,

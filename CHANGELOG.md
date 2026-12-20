@@ -15,6 +15,13 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A tap, a drag or a hover on a `Canvas` reports its location in the canvas's units,** as SwiftUI's does in the
+points its canvas draws in. It was in cells while the canvas draws a column across and about two units down a row, so
+a mark drawn where a click landed came out at half the height. Now the point `onTapGesture`, `SpatialTapGesture`,
+`DragGesture` or `onContinuousHover` gives in the canvas's own space is the point to draw at, exact to the pixel where
+the terminal reports the pointer in pixels (Ghostty, iTerm2). Other coordinate spaces, a view the canvas only partly
+fills, a `Shape` and a drag's `minimumDistance` stay in cells; see "Drawing with Canvas".
+
 **`scrollTo` in a long `List` over a `ForEach` finds its row by the id it is given,** as a `Table` now does: about
 four times faster for a row near the end of a million with ids of an app's own type, in a debug build.
 

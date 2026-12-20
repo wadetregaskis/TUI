@@ -27,6 +27,31 @@ The initializer's other parameters are SwiftUI's too: `opaque: true` starts ever
 
 `size` and every position are in the square units a ``Shape`` uses: a column across, and about two of them down a row (``EnvironmentValues/imageCellAspect``). So a 24 × 12-cell frame is a 24 × 24 canvas, and a circle in it is round. Line widths and offsets are in the same units.
 
+## Where the pointer is
+
+A tap, a drag or a hover on a canvas reports its location in those units too, as SwiftUI's does in the points its canvas draws in. So the point a tap gives is the point to draw at:
+
+```swift
+struct Marks: View {
+    @State private var marks: [CGPoint] = []
+
+    var body: some View {
+        Canvas { context, _ in
+            for mark in marks {
+                context.fill(Path(ellipseIn: CGRect(x: mark.x - 1, y: mark.y - 1, width: 2, height: 2)),
+                             with: .color(.orange))
+            }
+        }
+        .frame(width: 40, height: 12)
+        .onTapGesture { location in marks.append(location) }
+    }
+}
+```
+
+That holds for ``View/onTapGesture(count:coordinateSpace:perform:)``, ``SpatialTapGesture``, ``DragGesture`` (its locations, translation and velocity) and ``View/onContinuousHover(coordinateSpace:perform:)``, written on the canvas or on a frame it fills. Where the terminal reports the pointer in pixels, as Ghostty and iTerm2 do, the location is exact to the pixel; elsewhere it's the top-left of the cell, as on any view.
+
+What stays in cells: `.global` and named coordinate spaces, which belong to other views; a view the canvas only partly fills, such as a padded canvas or a stack with a canvas in it; and a drag's `minimumDistance`. A ``Shape`` reports in cells too, as the views it usually sits behind do.
+
 ## How fine it draws
 
 Paths and images land on pixels, and what a pixel is depends on the terminal:

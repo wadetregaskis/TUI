@@ -89,6 +89,8 @@ nonisolated package struct OnHoverModifier<Content: View>: View {
         let spaceOrigin = PointerSpaceOrigin(
             named: space.isNamed ? [space] : [], global: space == .global, context: context)
         spaceOrigin?.stamp(into: &buffer, context: context)
+        // On a canvas, its own space is in its square units.
+        let unitsPerRow = readsLocation ? buffer.canvasUnitsPerRow ?? 1 : 1
         // An OBSERVER, not an ordinary region. This region goes on after the
         // content's, so on every cell it is the innermost match, and as an
         // ordinary region it took the `.entered` / `.exited` the wrapped
@@ -98,7 +100,7 @@ nonisolated package struct OnHoverModifier<Content: View>: View {
         let handlerID = dispatcher.registerHoverObserver(
             in: context, reentersAfterReshape: reentersAfterReshape
         ) { event in
-            let location = pointerLocation(of: event, in: space, origin: spaceOrigin)
+            let location = pointerLocation(of: event, in: space, origin: spaceOrigin, localUnitsPerRow: unitsPerRow)
             switch event.phase {
             case .entered:
                 capturedObserve(.entered(location))
@@ -273,7 +275,9 @@ extension View {
     /// in and each time the terminal reports it moving within, and with
     /// ``HoverPhase/ended`` when it leaves. Most terminals report the pointer's
     /// cell, so a move is the pointer reaching another cell and the location a
-    /// whole number; one in pixel reporting reports it within the cell.
+    /// whole number; one in pixel reporting reports it within the cell. On a
+    /// ``Canvas`` the local location is in the canvas's units, as what it draws
+    /// is.
     /// Like ``View/onHover(perform:)`` it needs the terminal's any-event mouse
     /// reporting, which it asks for while the view is on screen, and a view
     /// inside `.disabled(true)` hears nothing.

@@ -294,6 +294,8 @@ nonisolated struct GestureAttachment<Content: View, G: Gesture>: View {
         var buffer = TUIView.renderToBuffer(content, context: context)
         pointerSpaces?.stamp(into: &buffer, context: context)
         participant.pointerSpaces = pointerSpaces
+        // On a canvas, its own space is in its square units.
+        participant.localUnitsPerRow = spaces.isEmpty ? 1 : buffer.canvasUnitsPerRow ?? 1
 
         let isLive = mask.contains(.gesture)
         if isLive { participant.update(gesture) }
@@ -400,6 +402,11 @@ final class GestureParticipant {
     /// locations in, as of the last frame that drew it — `nil` when it reports
     /// in none. Read by the arena as it hands each event to the recognizers.
     var pointerSpaces: PointerSpaceOrigin?
+
+    /// How many units of the view's own space a row is, as of the last frame
+    /// that drew it: a canvas's where the view is one, otherwise 1, a cell
+    /// (``GesturePointer/localUnitsPerRow``).
+    var localUnitsPerRow = 1.0
 
     /// The gesture value of the last frame that rendered the attachment, until
     /// ``root`` builds it. An existential: a tap's value fits its inline

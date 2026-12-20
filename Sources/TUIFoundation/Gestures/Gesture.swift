@@ -34,7 +34,9 @@ import TUIView
 /// A gesture is the **pointer's** API: the left mouse button, as the terminal
 /// reports it in SGR mouse mode. A location is a `CGPoint`, a translation and a
 /// velocity a `CGSize`, as SwiftUI's are, measured in cells where SwiftUI's are
-/// in points, and distances are counted in cells along either axis. A terminal
+/// in points, and distances are counted in cells along either axis. On a
+/// ``Canvas`` a location in the canvas's own space is in the units it draws in,
+/// so the point a tap gives is the point to draw at (<doc:DrawingWithCanvas>). A terminal
 /// reports no touches, pressure, pinch or rotation, so `MagnifyGesture`, `RotateGesture` and the other
 /// multi-touch gestures are absent.
 ///

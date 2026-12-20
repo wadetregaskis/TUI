@@ -159,7 +159,12 @@ private struct _CanvasCore<Symbols: View>: View, Renderable, Layoutable {
             let blank = String(repeating: " ", count: columns)
             return FrameBuffer(lines: Array(repeating: blank, count: rows), width: columns, lineWidths: Array(repeating: columns, count: rows))
         }
-        return drawn(columns: columns, rows: rows, context: context)
+        var buffer = drawn(columns: columns, rows: rows, context: context)
+        // Where it is and how tall its units are, for a gesture or a hover
+        // around it to report a location in them (`canvasUnitsPerRow`).
+        buffer.hitTestRegions += HitTestRegion.canvasFrameCorners(
+            width: columns, height: rows, unitsPerRow: context.environment.imageCellAspect)
+        return buffer
     }
 
     /// The canvas drawn, as a picture or in cells.

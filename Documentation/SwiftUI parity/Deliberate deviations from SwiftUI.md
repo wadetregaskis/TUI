@@ -149,7 +149,8 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
 - **TUI:** whole cells along either axis. A drag and a long press allow one
   cell by default, the smallest move a terminal reports; a tap allows five
   columns or two rows. `DragGesture(minimumDistance: 10)` written for SwiftUI
-  asks for ten cells.
+  asks for ten cells, on a `Canvas` too, whose locations are in its square
+  units (U5).
 - **Why:** a terminal reports the pointer by cell.
 - **Decided:** [B90](<../Historical/Input, keys and gestures/Gestures, taps and the press a control takes.md#b90-distances-are-cells-along-either-axis>). **Lane** (the fuller version converts points
   through the reported cell size).
@@ -165,7 +166,12 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   rectangle keeps its proportions — a circle is round — and every literal
   length is in columns, so `lineWidth: 1` is a column wide and half a row tall
   where it runs along a row. A shape's `sizeThatFits(_:)` answers in cells, as a
-  custom `Layout`'s does (`ShapeTests`, `PathTests`).
+  custom `Layout`'s does (`ShapeTests`, `PathTests`). A `Canvas` draws in
+  the same units, and a tap's, a drag's or a hover's location in its own space
+  is in them too, as SwiftUI's is in the points its canvas draws in; other
+  spaces (`.global`, named), a view a canvas only partly fills, a `Shape` and a
+  drop report in cells (`CanvasPointerLocationTests`; the canvas the owner's
+  ruling of 2026-12-19, what stays in cells lane canvastap's, to be confirmed).
 - **Why:** in cells a circle would be twice as tall as it is wide; in pixels the
   numbers are large and wrong by up to 2.3× where the terminal does not say its
   cell size. The aspect is a ratio, in which the display scale cancels.

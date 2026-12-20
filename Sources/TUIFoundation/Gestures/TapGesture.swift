@@ -132,14 +132,16 @@ nonisolated public struct TapGesture: Gesture {
 /// }
 /// ```
 ///
-/// The location is the release's, a `CGPoint` as SwiftUI's is, measured in cells.
+/// The location is the release's, a `CGPoint` as SwiftUI's is, measured in cells:
+/// on a ``Canvas``, in its own space, in the units the canvas draws in.
 /// It is recognized as ``TapGesture`` is, and like it reports nothing until it ends —
 /// SwiftUI's `onChanged` on a spatial tap never runs either (measured on
 /// macOS 15.8).
 nonisolated public struct SpatialTapGesture: Gesture {
     /// Where a spatial tap landed.
     public struct Value: Equatable, Sendable {
-        /// Where the pointer was released, in cells.
+        /// Where the pointer was released, in cells, or in a canvas's units on
+        /// a ``Canvas``.
         public var location: CGPoint
     }
 

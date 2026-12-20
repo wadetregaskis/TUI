@@ -185,10 +185,15 @@ final class PointerSpaceOrigin {
 /// Where `event`, measured from its region's top-left, is in `space`: moved by
 /// where `origin` found the region's view there (the global space for a name
 /// no owner found it in) — or left where it is when nothing says, a handler
-/// with no region to measure from.
-func pointerLocation(of event: MouseEvent, in space: CoordinateSpace, origin: PointerSpaceOrigin?) -> CGPoint {
+/// with no region to measure from. In `.local`, a row is `localUnitsPerRow`
+/// of the view's units: a canvas's square ones (``FrameBuffer/canvasUnitsPerRow``),
+/// otherwise one, a cell; every other space is another view's, in cells.
+func pointerLocation(
+    of event: MouseEvent, in space: CoordinateSpace, origin: PointerSpaceOrigin?, localUnitsPerRow: Double = 1
+) -> CGPoint {
     let cell = pointerCell(of: event, in: space, origin: origin)
-    return CGPoint(x: Double(cell.x) + event.subcellX, y: Double(cell.y) + event.subcellY)
+    let y = Double(cell.y) + event.subcellY
+    return CGPoint(x: Double(cell.x) + event.subcellX, y: space == .local ? y * localUnitsPerRow : y)
 }
 
 /// The cell of ``pointerLocation(of:in:origin:)``.

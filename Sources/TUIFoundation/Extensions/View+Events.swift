@@ -184,7 +184,8 @@ extension View {
     ///
     /// The ``SpatialTapGesture`` it attaches with ``gesture(_:including:)``: the
     /// location is the click's release, a `CGPoint` as SwiftUI's is, measured in
-    /// cells.
+    /// cells. On a ``Canvas`` the local one is in the canvas's units, so the
+    /// canvas can draw at it as it is.
     ///
     /// - Parameters:
     ///   - count: How many clicks in a row it takes to run `action`.
