@@ -3,7 +3,8 @@
 //
 //  What a test can say about the terminal around the app: its window losing
 //  and gaining the focus, and what the terminal can do; and what the app sent
-//  the terminal beyond its cells: its progress bar and desktop notifications.
+//  the terminal beyond its cells: the pointer's shape, its progress bar and
+//  desktop notifications.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -29,6 +30,11 @@ extension TestApp {
     /// app.press(KeyEvent(key: .left, phase: .release))            // …to here
     /// ```
     ///
+    /// Where ``TerminalCapabilities/Feature/pointerShapes`` is supported, the
+    /// terminal is taken to set the pointer's shape when asked, so
+    /// `pointerStyle(_:)` and TUI's own controls give it one, which
+    /// ``pointerStyle`` reads.
+    ///
     /// The keyboard's features (``TerminalCapabilities/Feature/keyReleases``,
     /// ``TerminalCapabilities/Feature/keyRepeats`` and the rest the kitty
     /// keyboard protocol negotiates) also set what the terminal is taken to
@@ -40,6 +46,7 @@ extension TestApp {
         set {
             headless.terminalCapabilities = newValue
             headless.keyboardReporting = KeyboardReporting(newValue)
+            headless.takesPointerShapes(newValue.supports(.pointerShapes))
             if headless.framesDrawn > 0, headless.takeFrameRequest() { drawFrames() }
         }
     }
@@ -62,6 +69,32 @@ extension TestApp {
         start()
         drawAskedFrames()
         return headless.mouseReporting
+    }
+
+    /// The pointer's shape where it rests, as the app last asked the terminal
+    /// to show it: the ``View/pointerStyle(_:)`` of the view under it, or the
+    /// shape a control gives it, such as the I-beam over a text field. `nil`
+    /// for the terminal's own pointer: where no view gives it a shape, before
+    /// the pointer has moved, and once the view that gave one has gone.
+    ///
+    /// A running app sends a shape only to a terminal that sets the pointer's
+    /// shape, so this is `nil` until ``terminalCapabilities`` supports
+    /// ``TerminalCapabilities/Feature/pointerShapes``. Move the pointer with
+    /// ``hover(at:)``:
+    ///
+    /// ```swift
+    /// let app = TestApp { Arena().pointerStyle(.rectSelection) }
+    /// app.terminalCapabilities = TerminalCapabilities(supported: .pointerShapes, unsupported: [])
+    /// app.hover(at: CellPoint(x: 5, y: 2))
+    /// #expect(app.pointerStyle == .rectSelection)
+    /// ```
+    ///
+    /// No terminal lets an app hide the pointer, so there is no visibility to
+    /// read beside it.
+    public var pointerStyle: PointerStyle? {
+        start()
+        drawAskedFrames()
+        return headless.pointerShape.map(PointerStyle.init(shape:))
     }
 
     /// Reports the terminal's window losing or gaining the focus, as a

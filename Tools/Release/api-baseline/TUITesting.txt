@@ -28,6 +28,7 @@ TestApp.init(_:width:height:locale:) | @MainActor init<A>(_ app: A, width: Int =
 TestApp.init(width:height:locale:content:) | @MainActor init<Content>(width: Int = 80, height: Int = 24, locale: Locale = Locale(identifier: "en"), @ViewBuilder content: @escaping () -> Content) where Content : View
 TestApp.mouse(_:) | @discardableResult @MainActor func mouse(_ event: MouseEvent) -> Bool
 TestApp.mouseReporting | @MainActor var mouseReporting: MouseSupport { get }
+TestApp.pointerStyle | @MainActor var pointerStyle: PointerStyle? { get }
 TestApp.press(_:modifiers:times:) | @discardableResult @MainActor func press(_ key: Key, modifiers: EventModifiers = [], times: Int = 1) -> Bool
 TestApp.press(_:times:) | @discardableResult @MainActor func press(_ event: KeyEvent, times: Int = 1) -> Bool
 TestApp.reportFocus(_:) | @MainActor func reportFocus(_ isFocused: Bool)

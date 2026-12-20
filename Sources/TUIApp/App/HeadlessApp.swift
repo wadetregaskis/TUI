@@ -250,6 +250,30 @@ package final class HeadlessApp {
     /// have sent the rest.
     package private(set) var mouseReporting: MouseSupport = .standard
 
+    /// The shape the views under the pointer give it where it last rested, or
+    /// `nil` for the terminal's own: what `AppRunner.showPointerShape()` has a
+    /// terminal that takes shapes show, after each batch of input and each
+    /// frame. Read where the pointer rests now, as that does.
+    ///
+    /// `nil` too wherever the terminal is not taken to take shapes
+    /// (``takesPointerShapes(_:)``): no view files one then, as in a run.
+    package var pointerShape: PointerShape? {
+        tuiContext.mouseEventDispatcher.pointerShapeUnderPointer()
+    }
+
+    /// Takes the terminal to set the pointer's shape when asked, or not, as a
+    /// run decides at launch for the terminal it identified: `pointerStyle(_:)`
+    /// and TUI's own controls file their shapes from the next frame, and ask
+    /// for motion reporting while they are on screen.
+    package func takesPointerShapes(_ takes: Bool) {
+        let features = tuiContext.terminalFeatures
+        guard features.pointerShapes != takes else { return }
+        tuiContext.terminalFeatures = features.withPointerShapes(takes, controlPointerShapes: takes)
+        // A kept body filed its shapes, or none, under the old answer.
+        tuiContext.renderCache.clearAll()
+        tuiContext.appState.setNeedsRender()
+    }
+
     /// Every message the frames have posted as a desktop notification, oldest
     /// first, whichever route each took: through the terminal (`OSC 9`), or
     /// handed to this machine's own notifications, which here post nothing

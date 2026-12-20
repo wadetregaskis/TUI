@@ -169,6 +169,16 @@ test can check that a view asks for what it needs:
 #expect(app.mouseReporting.motion)
 ```
 
+``TestApp/pointerStyle`` is the pointer's shape where it rests, as the app last asked the terminal to show it: a
+view's ``View/pointerStyle(_:)``, or a control's own, such as the I-beam over a text field. A running app sends a shape
+only to a terminal that sets one, so it's `nil` until ``TestApp/terminalCapabilities`` supports `.pointerShapes`:
+
+```swift
+app.terminalCapabilities = TerminalCapabilities(supported: .pointerShapes, unsupported: [])
+app.hover(at: CellPoint(x: 5, y: 2))
+#expect(app.pointerStyle == .rectSelection)
+```
+
 For what these cannot say, such as a button held down while the clock moves (a long press), deliver the
 ``MouseEvent`` yourself with ``TestApp/mouse(_:)``.
 

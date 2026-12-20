@@ -24,6 +24,13 @@ into the editor's binding is laid out without that second copy too.
 edit made in the value read every line of the text first, so a key in 13 MB of coloured JSON took 34 ms in a release
 build; it now takes under 2.
 
+**`TestApp.pointerStyle` says what shape the app gave the pointer where it rests,** a view's `pointerStyle(_:)` or a
+control's own, such as a text field's I-beam, on a terminal whose `terminalCapabilities` supports `.pointerShapes`;
+setting that now has the app's views give the pointer their shapes, as a running app does on such a terminal. No
+terminal lets an app hide the pointer: those that hide it at all (Ghostty, kitty, foot, xterm) do so while the person
+types, and show it again at the next move of the mouse. So SwiftUI's `pointerVisibility(_:)` is still unavailable, and
+a game the pointer steers can show the crosshair, `.pointerStyle(.rectSelection)`, instead.
+
 **A drag whose button release never arrived is cancelled when the next press comes,** so its `@GestureState` resets
 before the press starts it again. Some terminals lose a release, when the button comes up outside the window or
 behind a multiplexer, and the same drag began again with no end or cancel between, reading the new press as the old
