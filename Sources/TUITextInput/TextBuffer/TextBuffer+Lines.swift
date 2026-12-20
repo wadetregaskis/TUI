@@ -34,9 +34,10 @@ extension TextBuffer {
     public func line(containing index: Index) -> Int {
         let offset = offset(of: index)
         let (chunk, before) = tree.leaf { $0.bytes > offset }
-        return before.lineBreaks + chunk.withBytes { bytes in
+        let breaks = unsafe chunk.withBytes { bytes in
             unsafe TextBytes.lineBreaks(before: offset - before.bytes, in: bytes)
         }
+        return before.lineBreaks + breaks
     }
 
     /// Line `line`'s text, its break left out: `line` must be less than
@@ -46,7 +47,7 @@ extension TextBuffer {
         let start = lineStart(line)
         guard line + 1 < lineCount else { return Index(start)..<endIndex }
         let (chunk, before) = tree.leaf { $0.lineBreaks > line }
-        let end = chunk.withBytes { bytes in
+        let end = unsafe chunk.withBytes { bytes in
             // B-CHUNK-4: a break lies whole in one chunk, so the bytes before
             // its end are this chunk's.
             let end = unsafe TextBytes.end(ofBreak: line + 1 - before.lineBreaks, in: bytes) ?? bytes.count
@@ -92,7 +93,7 @@ extension TextBuffer {
     func lineStart(_ line: Int) -> Int {
         guard line > 0 else { return 0 }
         let (chunk, before) = tree.leaf { $0.lineBreaks >= line }
-        let end = chunk.withBytes { bytes in
+        let end = unsafe chunk.withBytes { bytes in
             unsafe TextBytes.end(ofBreak: line - before.lineBreaks, in: bytes) ?? bytes.count
         }
         return before.bytes + end

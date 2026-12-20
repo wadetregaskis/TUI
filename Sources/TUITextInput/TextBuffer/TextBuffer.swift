@@ -131,8 +131,8 @@ public struct TextBuffer: Equatable, Sendable, CustomStringConvertible, CustomDe
         var rightOffset = 0
         while let leftBytes = leftChunk, let rightBytes = rightChunk {
             let length = min(leftBytes.summary.bytes - leftOffset, rightBytes.summary.bytes - rightOffset)
-            let same = leftBytes.withBytes { lefts in
-                rightBytes.withBytes { rights in
+            let same = unsafe leftBytes.withBytes { lefts in
+                unsafe rightBytes.withBytes { rights in
                     unsafe memcmp(lefts.baseAddress! + leftOffset, rights.baseAddress! + rightOffset, length) == 0
                 }
             }

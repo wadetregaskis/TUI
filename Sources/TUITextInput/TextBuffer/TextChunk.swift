@@ -98,7 +98,7 @@ struct TextChunk: SummedTreeLeaf {
     /// the chunk must not pair a CR with an LF across its edges; the
     /// buffer's edit sees to that.
     mutating func replace(_ range: Range<Int>, with text: Substring) {
-        let removed = withBytes { bytes in
+        let removed = unsafe withBytes { bytes in
             unsafe Self.contribution(of: range, in: bytes)
         }
         let before = range.lowerBound > 0 ? byte(at: range.lowerBound - 1) : nil
@@ -127,7 +127,7 @@ struct TextChunk: SummedTreeLeaf {
     private static func contribution(of bytes: UnsafeRawBufferPointer, between before: UInt8?, and after: UInt8?) -> TextSummary {
         let cr = TextBytes.carriageReturn
         let lf = TextBytes.lineFeed
-        guard !bytes.isEmpty else {
+        guard unsafe !bytes.isEmpty else {
             return TextSummary(bytes: 0, lineBreaks: before == cr && after == lf ? -1 : 0, nonASCII: 0)
         }
         var summary = unsafe TextBytes.summary(of: bytes)
