@@ -123,10 +123,30 @@ extension View {
     ///     }
     /// ```
     ///
-    /// - Parameter handler: The handler. Returns `true` if consumed.
+    /// A terminal reports which cell the pointer is in. Some can say where in
+    /// the cell too (Ghostty and iTerm2 among them): pass `subCellLocations:
+    /// true` to ask, and read `MouseEvent/preciseX` and `MouseEvent/preciseY`.
+    /// The request adds to the app's ``MouseSupport`` while the view is on
+    /// screen, rather than replacing it as ``View/mouseSupport(_:)`` would. A
+    /// terminal that can't say goes on reporting whole cells.
+    ///
+    /// ```swift
+    /// Canvas { context, size in draw(in: context) }
+    ///     .onMouseEvent(subCellLocations: true) { event in
+    ///         aim(at: event.preciseX, event.preciseY)
+    ///         return true
+    ///     }
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - subCellLocations: Whether to ask the terminal where in its cell the
+    ///     pointer is. Defaults to `false`.
+    ///   - handler: The handler. Returns `true` if consumed.
     /// - Returns: A view that handles mouse events landing on it.
-    nonisolated public func onMouseEvent(_ handler: @escaping (MouseEvent) -> Bool) -> some View {
-        OnMouseEventModifier(content: self, handler: handler)
+    nonisolated public func onMouseEvent(
+        subCellLocations: Bool = false, _ handler: @escaping (MouseEvent) -> Bool
+    ) -> some View {
+        OnMouseEventModifier(content: self, asksForSubCellLocations: subCellLocations, handler: handler)
     }
 
     /// Runs `action` when the view is clicked `count` times in quick

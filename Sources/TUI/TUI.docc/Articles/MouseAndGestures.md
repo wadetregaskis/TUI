@@ -99,9 +99,9 @@ there. While a view on screen reads a location, TUI asks the terminal whether it
 report pixels instead (xterm's SGR-Pixels mode), and where it can, a location is
 fractional: 2.5 is half way across the third column. That is measured on Ghostty and
 iTerm2. Nothing else changes: a click still hits the whole cell it is in, and every
-terminal without the mode goes on as before. An ``View/onMouseEvent(_:)`` handler can
-read the same through `MouseEvent.preciseX`, by asking with
-``MouseSupport/subCellLocations``. `TUI_PIXEL_MOUSE=0` turns it off.
+terminal without the mode goes on as before. An ``View/onMouseEvent(subCellLocations:_:)``
+handler can read the same through `MouseEvent.preciseX`, by asking with
+`onMouseEvent(subCellLocations: true)`. `TUI_PIXEL_MOUSE=0` turns it off.
 
 A ``GestureState`` holds what a gesture is doing while it runs, and goes back
 to its initial value when the gesture is over:

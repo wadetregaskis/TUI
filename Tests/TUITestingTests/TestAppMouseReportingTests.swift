@@ -27,6 +27,18 @@ struct TestAppMouseReportingTests {
         #expect(TestApp { Text("x").onContinuousHover { _ in } }.mouseReporting.subCellLocations)
     }
 
+    @Test("onMouseEvent asks where in the cell the pointer is when it says so, adding to the app's support")
+    func mouseEventAsksForSubCellLocations() {
+        #expect(!TestApp { Text("x").onMouseEvent { _ in false } }.mouseReporting.subCellLocations)
+        let asking = TestApp { Text("x").onMouseEvent(subCellLocations: true) { _ in false } }
+        #expect(asking.mouseReporting == MouseSupport(
+            clicks: true, scrolling: true, drag: true, motion: true, subCellLocations: true))
+        let scrolling = TestApp {
+            Text("x").onMouseEvent(subCellLocations: true) { _ in false }.mouseSupport(.scrollOnly)
+        }
+        #expect(scrolling.mouseReporting == MouseSupport(scrolling: true, motion: true, subCellLocations: true))
+    }
+
     @Test("onMouseEvent asks for the pointer's moves, and hears them")
     func mouseEventHearsMoves() {
         let heard = Heard()

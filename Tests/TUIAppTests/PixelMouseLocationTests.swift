@@ -149,6 +149,8 @@ struct PixelMouseLocationTests {
         #expect(!asks(Text("x").onTapGesture {}))
         #expect(!asks(Text("x").gesture(LongPressGesture())))
         #expect(!asks(Text("x").onMouseEvent { _ in false }))
+        #expect(asks(Text("x").onMouseEvent(subCellLocations: true) { _ in false }))
+        #expect(!asks(Text("x").onMouseEvent(subCellLocations: true) { _ in false }.disabled(true)))
     }
 
     @Test("The cell a location falls in rounds down, not toward zero, and survives what is not a number")

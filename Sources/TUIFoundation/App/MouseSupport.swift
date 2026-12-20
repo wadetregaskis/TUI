@@ -100,10 +100,10 @@ public struct MouseSupport: Sendable, Equatable {
     /// Whether to report the pointer's place within a cell, on a terminal that
     /// can say (`MouseEvent/subcellX`).
     ///
-    /// A gesture that reports a location and `onContinuousHover` ask for this
-    /// themselves while they are on screen; state it only for an
-    /// ``View/onMouseEvent(_:)`` handler that reads `MouseEvent/preciseX`. A
-    /// terminal that cannot say goes on reporting whole cells. Where one can, the
+    /// A gesture that reports a location, `onContinuousHover` and
+    /// `onMouseEvent(subCellLocations: true)` ask for this themselves while
+    /// they are on screen, so few apps need to state it. A terminal that
+    /// cannot say goes on reporting whole cells. Where one can, the
     /// whole cell is worked out from the pixels it reports, and a pointer moved
     /// across one cell sends a report per step of the mouse, which is why this is
     /// not always on.

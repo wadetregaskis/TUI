@@ -90,7 +90,7 @@ package enum PressRole {
     /// takes no plain left press — a scope, a hover observer, a drop zone, a
     /// context menu's trigger
     /// (``MouseEventDispatcher/takesNoPlainLeftPress(_:)``) — is not a
-    /// control. Nor is the app's own ``View/onMouseEvent(_:)`` closure taken
+    /// control. Nor is the app's own ``View/onMouseEvent(subCellLocations:_:)`` closure taken
     /// for one: it says whether it takes a left press only when offered one
     /// (``MouseEventDispatcher/isApplicationHandler(_:)``), so the handle
     /// stands aside, and the closure is offered the press in turn — one that

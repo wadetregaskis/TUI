@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`onMouseEvent(subCellLocations: true)` asks the terminal where in its cell the pointer is,** for a handler that
+reads `MouseEvent.preciseX` and `preciseY`, on a terminal that can say (Ghostty and iTerm2 among them). It adds to the
+app's mouse configuration while the view is on screen; the only way to ask was `mouseSupport(_:)`, which replaces the
+whole of it.
+
 **A view's `onMouseEvent` hears the pointer move over it in every terminal,** as `onHover` does: it asks the terminal
 to report the pointer's moves while it is on screen. Its handler heard `.entered`, `.moved` and `.exited` only while
 something else on screen asked for them, such as a `Button` or an `onHover`, so a board drawn in a `Canvas` with an

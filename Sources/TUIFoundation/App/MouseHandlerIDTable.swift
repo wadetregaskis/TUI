@@ -382,7 +382,7 @@ extension MouseEventDispatcher {
         registerInterned(handler, lane: .passive, in: context)
     }
 
-    /// Registers a handler the app wrote — an ``View/onMouseEvent(_:)``
+    /// Registers a handler the app wrote — an ``View/onMouseEvent(subCellLocations:_:)``
     /// closure — for a region offered presses as ``register(in:_:)``'s is,
     /// but whose answer to a plain left press only the closure knows, and
     /// gives only by being offered one.

@@ -30,6 +30,10 @@ nonisolated package struct OnMouseEventModifier<Content: View>: View {
     /// only the wheel, and asks for nothing.
     var asksForMotion = true
 
+    /// Whether it asks the terminal for where in its cell the pointer is
+    /// (``MouseSupport/subCellLocations``), adding to what the app asked for.
+    var asksForSubCellLocations = false
+
     /// Where the handler's coordinates are measured from: the view's own
     /// top-left cell (`.local`), as the dispatcher hands them over, or the
     /// terminal's (`.global`).
@@ -96,6 +100,7 @@ nonisolated package struct OnMouseEventModifier<Content: View>: View {
         // `.exited`), which a terminal reports only when asked: without this
         // it heard them only while something else on screen asked.
         if asksForMotion { dispatcher.requestFeature(.motion, in: context) }
+        if asksForSubCellLocations { dispatcher.requestFeature(.subCellLocations, in: context) }
         // A pointer style in the content shows through: the closure hears the
         // events, and hides nothing.
         dispatcher.fileSeeThroughPointerShapes(for: handlerID, over: buffer.hitTestRegions, in: context)
@@ -125,7 +130,8 @@ nonisolated package struct OnMouseEventModifier<Content: View>: View {
     /// A copy of it round `view`, a member of the group it is written on.
     package func rewrapping<V: View>(_ view: V) -> any View {
         OnMouseEventModifier<V>(
-            content: view, asksForMotion: asksForMotion, coordinateSpace: coordinateSpace, handler: handler)
+            content: view, asksForMotion: asksForMotion, asksForSubCellLocations: asksForSubCellLocations,
+            coordinateSpace: coordinateSpace, handler: handler)
     }
 
     public var wrappedContent: Content { content }

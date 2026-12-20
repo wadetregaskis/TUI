@@ -5257,7 +5257,7 @@ View.onKeyPress(phases:action:) | nonisolated func onKeyPress(phases: KeyPress.P
 View.onLongPressGesture(minimumDuration:maximumDistance:perform:onPressingChanged:) | nonisolated func onLongPressGesture(minimumDuration: Double = 0.5, maximumDistance: Int = 1, perform action: @escaping () -> Void, onPressingChanged: ((Bool) -> Void)? = nil) -> some View
 View.onMenuOpen(_:) | nonisolated func onMenuOpen(_ action: @escaping () -> Void) -> some View
 View.onModifierKeysChanged(mask:initial:_:) | nonisolated func onModifierKeysChanged(mask: EventModifiers = .all, initial: Bool = true, _ action: @escaping (EventModifiers, EventModifiers) -> Void) -> some View
-View.onMouseEvent(_:) | nonisolated func onMouseEvent(_ handler: @escaping (MouseEvent) -> Bool) -> some View
+View.onMouseEvent(subCellLocations:_:) | nonisolated func onMouseEvent(subCellLocations: Bool = false, _ handler: @escaping (MouseEvent) -> Bool) -> some View
 View.onMoveCommand(perform:) | nonisolated func onMoveCommand(perform action: ((MoveCommandDirection) -> Void)?) -> some View
 View.onPasteCommand(of:perform:) | nonisolated func onPasteCommand(of supportedContentTypes: [UTType], perform payloadAction: @escaping ([NSItemProvider]) -> Void) -> some View
 View.onPasteCommand(of:validator:perform:) | nonisolated func onPasteCommand<Payload>(of supportedContentTypes: [UTType], validator: @escaping ([NSItemProvider]) -> Payload?, perform payloadAction: @escaping (Payload) -> Void) -> some View
