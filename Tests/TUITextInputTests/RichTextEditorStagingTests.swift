@@ -1,0 +1,77 @@
+//  🖥️ TUI — A Terminal UI framework for Swift
+//  RichTextEditorStagingTests.swift
+//
+//  An attributed TextEditor's edit made in its value (`AttributedTextSource.
+//  stage`): a key reads the lines it edits, not the document's, and an edit
+//  of several lines at once — Tab over a selection — places each in the
+//  lines the ones before it left, every other character keeping its own ink.
+//
+//  Created by Wade Tregaskis
+//  License: MIT
+
+import Foundation
+import Synchronization
+import Testing
+
+@testable import TUIFoundation
+@testable import TUITestSupport
+@testable import TUITextInput
+
+@MainActor
+@Suite("Text editor over an attributed string: an edit staged in the value")
+struct RichTextEditorStagingTests {
+    final class Box<Value>: @unchecked Sendable {
+        var value: Value
+        init(_ value: Value) { self.value = value }
+        var binding: Binding<Value> { Binding(get: { self.value }, set: { self.value = $0 }) }
+    }
+
+    private typealias Runs = SelectionTestText
+
+    /// An editor over `text`, rendered once, and its handler.
+    private func editor(_ text: Box<AttributedString>) -> TextEditorHandler {
+        let context = makeRenderContext(width: 30, height: 4)
+        _ = renderToBuffer(TextEditor(text: text.binding).frame(width: 30, height: 4), context: context)
+        return context.environment.focusManager!.activeSection!.focusables.compactMap { $0 as? TextEditorHandler }.first!
+    }
+
+    /// The ink of each character of `text`, in order.
+    private func inks(_ text: AttributedString) -> [Color?] {
+        text.runs.flatMap { run in Array(repeating: run.foregroundColor, count: text[run.range].characters.count) }
+    }
+
+    @Test("A key typed reads the lines it edits, not every line of the document")
+    func keyReadsItsLines() {
+        let lines = (0..<2_000).map { "line \($0)" }
+        let text = Box(Runs.runs(lines.map { ($0 + "\n", $0.count.isMultiple(of: 2) ? Runs.red : Runs.blue) }))
+        let handler = editor(text)
+        handler.moveCursor(toLine: 1_000, column: 2)
+        let made = Mutex(0)
+        EditorLines.$madeReporter.withValue(TaskLocalReporter { made.withLock { $0 += 1 } }) {
+            _ = handler.handleKeyEvent(KeyEvent(key: .character("X")))
+        }
+        let count = made.withLock { $0 }
+        #expect(count <= 16, "made \(count) of 2,001 lines for one key")
+        #expect(String(text.value.characters).hasPrefix(lines[..<1_000].joined(separator: "\n") + "\nliXne 1000\n"))
+    }
+
+    @Test("Tab and Shift-Tab over several lines place each line's indent where the ones before left it")
+    func indentSeveralLines() {
+        let text = Box(Runs.runs([("one\n", Runs.red), ("two\n", Runs.blue), ("three\n", Runs.green), ("four", Runs.yellow)]))
+        let handler = editor(text)
+        let before = inks(text.value)
+        handler.indentUnit = "  "
+        handler.moveCursor(toLine: 1, column: 1)
+        handler.selectionAnchor = handler.cursor
+        handler.moveCursor(toLine: 3, column: 2)
+        _ = handler.handleKeyEvent(KeyEvent(key: .tab))
+        #expect(String(text.value.characters) == "one\n  two\n  three\n  four")
+        // Every character but the indents keeps its ink, in its place.
+        var kept = inks(text.value)
+        for offset in [19, 18, 11, 10, 5, 4] { kept.remove(at: offset) }
+        #expect(kept == before)
+        _ = handler.handleKeyEvent(KeyEvent(key: .tab, shift: true))
+        #expect(String(text.value.characters) == "one\ntwo\nthree\nfour")
+        #expect(inks(text.value) == before)
+    }
+}

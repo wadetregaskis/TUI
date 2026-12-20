@@ -170,7 +170,11 @@ final class AttributedTextSource {
             return
         }
         var text = value
-        var lines = Array(layout.lines)
+        // The lines the replacements before leave, as the handler makes them
+        // (``EditedLines``): never every line copied into an array, which
+        // read the whole document's lines on every key once the layout's
+        // lines were read from its text as asked for.
+        var lines = EditedLines(layout.lines)
         for replacement in replacements {
             // One replacement is placed by the layout; several (a block's rows,
             // last first) by the lines the ones before left.
@@ -180,9 +184,9 @@ final class AttributedTextSource {
                 start = layout.characterOffset(of: replacement.start)
                 end = layout.characterOffset(of: replacement.end)
             } else {
-                start = Self.offset(of: replacement.start, in: lines)
-                end = Self.offset(of: replacement.end, in: lines)
-                replacement.apply(to: &lines)
+                start = lines.characterOffset(of: replacement.start, baseStarts: layout.characterStarts)
+                end = lines.characterOffset(of: replacement.end, baseStarts: layout.characterStarts)
+                lines.apply(replacement)
             }
             let lower = text.characters.index(text.startIndex, offsetBy: start)
             let upper = text.characters.index(lower, offsetBy: end - start)
@@ -357,11 +361,5 @@ final class AttributedTextSource {
         // deduplication can make two storages share one.
         // swiftlint:disable:next function_address_identity
         return unsafe unsafeBitCast(a, to: UnsafeRawPointer.self) == unsafeBitCast(b, to: UnsafeRawPointer.self)
-    }
-
-    /// The character offset of `position` in `lines`, joined by one-character
-    /// line breaks.
-    private static func offset(of position: TextEditorPosition, in lines: [TextCharacters]) -> Int {
-        lines[..<position.line].reduce(position.column) { $0 + $1.count + 1 }
     }
 }

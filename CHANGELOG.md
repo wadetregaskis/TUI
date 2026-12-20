@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A key in a large `TextEditor` bound to an `AttributedString` costs the lines it edits, not the document.** Each
+edit made in the value read every line of the text first, so a key in 13 MB of coloured JSON took 34 ms in a release
+build; it now takes under 2.
+
 **A drag whose button release never arrived is cancelled when the next press comes,** so its `@GestureState` resets
 before the press starts it again. Some terminals lose a release, when the button comes up outside the window or
 behind a multiplexer, and the same drag began again with no end or cancel between, reading the new press as the old

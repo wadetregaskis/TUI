@@ -67,6 +67,24 @@ struct EditedLines {
         return lines
     }
 
+    /// Where `position` is in these lines, in characters from the first, a
+    /// line break one, where `baseStarts` is where each of ``base``'s lines
+    /// starts so: a line before the replacement by its start, one in it by
+    /// the counts of the replacement's lines before it, and one after it by
+    /// its start in the base moved by the difference the replacement makes.
+    /// So no line but the replacement's is read, where adding up every line
+    /// before `position` read the document's.
+    func characterOffset(of position: TextEditorPosition, baseStarts: [Int]) -> Int {
+        let line = position.line
+        if isUnedited || line < replaced.lowerBound { return baseStarts[line] + position.column }
+        let inside = line - replaced.lowerBound
+        var offset = baseStarts[replaced.lowerBound]
+        for index in 0..<min(inside, replacement.count) { offset += replacement[index].count + 1 }
+        if inside < replacement.count { return offset + position.column }
+        let baseLine = line - replacement.count + replaced.count
+        return offset + baseStarts[baseLine] - baseStarts[replaced.upperBound] + position.column
+    }
+
     /// Makes `edit`, on the lines the edits before it left, as
     /// ``TextEditorReplacement/apply(to:)`` makes it in an array: the span
     /// replaced grown to take in the lines it reaches.
