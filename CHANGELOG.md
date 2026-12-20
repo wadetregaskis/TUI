@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An undo or a redo in a very large `TextEditor` or `TextField` copies the text once, as a key does.** It copied the
+whole text into an array, built the result in another and checked every byte of it: at 100 MB an undo took 53 ms in a
+debug build, and now takes 32.
+
 **A key in a large `TextEditor` bound to an `AttributedString` costs the lines it edits, not the document.** Each
 edit made in the value read every line of the text first, so a key in 13 MB of coloured JSON took 34 ms in a release
 build; it now takes under 2.

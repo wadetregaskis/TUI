@@ -113,15 +113,53 @@ struct TextEdit: Equatable {
         Self.splice(before, at: offset, expecting: removed, putting: inserted)
     }
 
+    // Until 2026-12-20 every splice copied the text into an array, built the
+    // result in another and decoded it, checking every byte: most of an
+    // undo's 33 ms at 100 MB in a release build, where a key, its text
+    // spliced as blocks, cost 8.
+    /// `text` with `expecting`, the bytes at `offset`, given way to `putting`,
+    /// or `nil` where `text` does not hold `expecting` there.
+    ///
+    /// Made as a key's edit is (``EditorLayout/splicing(_:bytes:with:)``): the
+    /// bytes kept copied once, as blocks, into a string made the size it ends
+    /// up, the text checked for the expected bytes with a `memcmp`. Only where
+    /// the edit starts and ends between two scalars and `putting` is UTF-8 of
+    /// its own; an edit inside a scalar (an "é" made an "è" changes its last
+    /// byte alone) is spliced as bytes and decoded whole, which gives back the
+    /// very bytes there were.
     private static func splice(_ text: String, at offset: Int, expecting: [UInt8], putting: [UInt8]) -> String? {
+        var source = text
+        // Bridged text read as UTF-8 once, so the offsets below are bytes.
+        source.makeContiguousUTF8()
+        let end = offset + expecting.count
+        let found: (holds: Bool, aligned: Bool) = source.withUTF8 { bytes in
+            guard offset >= 0, end <= bytes.count else { return (false, false) }
+            let holds = expecting.isEmpty || expecting.withUnsafeBufferPointer { wanted in
+                unsafe memcmp(bytes.baseAddress! + offset, wanted.baseAddress!, wanted.count) == 0
+            }
+            // A scalar starts at a byte that is not a continuation byte
+            // (10xxxxxx), and at the text's end.
+            func startsScalar(_ index: Int) -> Bool { unsafe index == bytes.count || bytes[index] & 0xC0 != 0x80 }
+            return (holds, startsScalar(offset) && startsScalar(end))
+        }
+        guard found.holds else { return nil }
+        // Bytes, not `Data`: whether they are UTF-8 of their own is the question.
+        // swiftlint:disable:next optional_data_string_conversion
+        if found.aligned, String(decoding: putting, as: UTF8.self).utf8.elementsEqual(putting) {
+            return EditorLayout.splicing(source, bytes: offset..<end, with: putting)
+        }
+        return splicedAsBytes(source, at: offset, removing: expecting.count, putting: putting)
+    }
+
+    /// `text` with the `removing` bytes at `offset` given way to `putting`,
+    /// spliced as bytes and decoded: an edit inside a scalar.
+    private static func splicedAsBytes(_ text: String, at offset: Int, removing: Int, putting: [UInt8]) -> String? {
         let bytes = Array(text.utf8)
-        guard offset + expecting.count <= bytes.count, bytes[offset..<(offset + expecting.count)].elementsEqual(expecting)
-        else { return nil }
         var result = [UInt8]()
-        result.reserveCapacity(bytes.count - expecting.count + putting.count)
+        result.reserveCapacity(bytes.count - removing + putting.count)
         result += bytes[..<offset]
         result += putting
-        result += bytes[(offset + expecting.count)...]
+        result += bytes[(offset + removing)...]
         return String(bytes: result, encoding: .utf8)
     }
 }

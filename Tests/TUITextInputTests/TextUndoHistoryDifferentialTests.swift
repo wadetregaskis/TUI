@@ -244,7 +244,12 @@ struct TextUndoHistoryDifferentialTests {
 
     @Test("An edit gives back exactly the bytes it took, splitting a cluster or not")
     func byteExact() {
-        let pairs = [("a🇦🇺b", "a🇦b"), ("e\u{301}x", "ex"), ("x\r\ny", "x\ry"), ("", "👩‍👩‍👧"), ("abc", "abc"), ("ab", "ba")]
+        // The last three change a scalar's last byte alone: an edit inside
+        // a scalar, which is spliced as bytes rather than as blocks.
+        let pairs = [
+            ("a🇦🇺b", "a🇦b"), ("e\u{301}x", "ex"), ("x\r\ny", "x\ry"), ("", "👩‍👩‍👧"), ("abc", "abc"), ("ab", "ba"),
+            ("é", "è"), ("xéy", "xèy"), ("日本語", "日木語"),
+        ]
         for (before, after) in pairs {
             let edit = TextEdit(from: before, to: after)
             #expect(edit.applied(before).map { Array($0.utf8) } == Array(after.utf8), "\(before) → \(after)")
