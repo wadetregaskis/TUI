@@ -37,4 +37,19 @@ struct EditorLineBreaksTests {
             #expect(found.isUniform == walked.isUniform, "\(text.debugDescription)")
         }
     }
+
+    @Test("A layout's lines start where their characters, counted, put them")
+    func characterStartsAreTheLinesCounts() {
+        let special = ["", "\r\n", "plain\nascii\nlines", "crlf\r\nlines\r\nhere", "cr\rlines", "mixed\r\nand\nlf"]
+        for text in special + Self.texts(seed: 2) {
+            let layout = EditorLayout(text: text)
+            var expected: [Int] = []
+            var next = 0
+            for line in layout.lines {
+                expected.append(next)
+                next += line.count + 1
+            }
+            #expect(layout.characterStarts == expected, "\(text.debugDescription)")
+        }
+    }
 }

@@ -128,7 +128,39 @@ final class EditorLayout {
         self.lineEnding = lineEnding ?? breaks.ending
         self.lineStarts = breaks.starts
         self.hasOneLineEnding = breaks.isUniform
-        self.characterStarts = Self.characterStarts(of: self.lines)
+        self.characterStarts =
+            Self.asciiCharacterStarts(of: text, breaks: breaks, lineCount: self.lines.count)
+            ?? Self.characterStarts(of: self.lines)
+    }
+
+    /// Where each line of `text` starts in characters, read from `breaks`,
+    /// where each starts in bytes, where `text` is ASCII with one kind of line
+    /// break: each byte a character, and each break one, so a line starts as
+    /// many characters in as bytes, less one for each CRLF before it. `nil`
+    /// otherwise, or where the breaks are not `lineCount` lines'.
+    ///
+    /// A text of LFs or of CRs shares the byte starts' array. Counted from
+    /// each line's characters, the starts of 1.95 M lines took 265 ms in a
+    /// debug build.
+    private static func asciiCharacterStarts(
+        of text: String, breaks: (starts: [Int], ending: String, isUniform: Bool), lineCount: Int
+    ) -> [Int]? {
+        // ASCII, as a native string knows from its flags: its UTF-16 is as
+        // long as its UTF-8 only where every scalar is one byte.
+        guard breaks.isUniform, breaks.starts.count == lineCount, text.utf16.count == text.utf8.count else {
+            return nil
+        }
+        guard breaks.ending == "\r\n" else { return breaks.starts }
+        var starts = breaks.starts
+        starts.withUnsafeMutableBufferPointer { buffer in
+            guard let base = buffer.baseAddress else { return }
+            var index = 0
+            while index < buffer.count {
+                unsafe base[index] -= index
+                index += 1
+            }
+        }
+        return starts
     }
 
     /// A layout made by ``laidOut(_:reusingStorage:)``, with its parts
