@@ -78,6 +78,10 @@ cells it leaves clear, to hand them back to what is behind it, read every pixel 
 reads only the cells something was drawn in: ten small squares moving on a 104 × 36 canvas take 24 ms a frame
 rather than 90, in a debug build.
 
+**A screen showing a picture with clear cells handed back, or a translucent view beside one, redraws only the rows
+that changed.** Each frame resolved every row holding a picture again, in case it faded the picture; a row whose
+resolution asked nothing of the picture is now kept from the frame before, as every other row already was.
+
 **A tap, a drag or a hover on a `Canvas` reports its location in the canvas's units,** as SwiftUI's does in the
 points its canvas draws in. It was in cells while the canvas draws a column across and about two units down a row, so
 a mark drawn where a click landed came out at half the height. Now the point `onTapGesture`, `SpatialTapGesture`,

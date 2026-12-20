@@ -296,7 +296,8 @@ extension FrameBuffer {
                 &rewritten, claims: translucent,
                 under: OpacityRowReuse.Inputs(
                     surface: resolvedSurface, defaultForeground: resolvedForeground,
-                    statingTheSurface: statingTheSurface, fillingStatedTerminalField: fillingStatedTerminalField)
+                    statingTheSurface: statingTheSurface, fillingStatedTerminalField: fillingStatedTerminalField),
+                images: images
             ) { row, line, covering in
                 rebuildCovered(row, line, covering, substituting: { $0.cellAlpha })
             }

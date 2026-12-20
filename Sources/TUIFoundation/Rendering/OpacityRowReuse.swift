@@ -24,9 +24,12 @@ import TUIStyling
 /// where the line and the claims are equal to the ones kept, and the inputs are
 /// the ones in force, the kept answer is exactly the one a rebuild would give.
 ///
-/// The one exception is a row drawing a picture. Its blend asks the image store
+/// The one exception is a row drawing a picture whose blend asks the image store
 /// for a mixed copy of the picture (`OpacityBlend+Pictures.swift`), which the
-/// store keeps track of, so such a row is rebuilt every frame and never kept.
+/// store keeps track of: such a row is rebuilt every frame and never kept. A
+/// row drawing a picture whose claims ask for no copy — a canvas's clear cells
+/// handed back beside its picture's — is kept as any other is: its rebuild
+/// asked the store nothing (``TerminalImageStore/copyQuestions``).
 ///
 /// What it saves is the whole of a row's rebuild: taking the line apart into
 /// cells, blending them, spelling the span and splicing it back. A page that
@@ -110,10 +113,12 @@ package final class OpacityRowReuse {
     ///   - claims: Every claim the resolution spends on them.
     ///   - inputs: What the rebuild reads besides; a row kept under other ones is
     ///     not used, and none is kept past them.
+    ///   - images: The store a row drawing a picture asks for its copies, or
+    ///     `nil` where there is none: then no such row is kept.
     ///   - rebuild: A row's rebuild, from its index, its line and the claims
     ///     covering it, or `nil` where it leaves the line alone.
     func rebuild(
-        _ lines: inout [String], claims: [OpacityRegion], under inputs: Inputs,
+        _ lines: inout [String], claims: [OpacityRegion], under inputs: Inputs, images: TerminalImageStore?,
         with rebuild: (Int, String, [OpacityRegion]) -> String?
     ) {
         keeping(
@@ -122,6 +127,7 @@ package final class OpacityRowReuse {
                 let covering = claims.filter { $0.spans(row: row) }
                 return covering.isEmpty ? nil : covering
             },
+            pictureQuestions: images.map { images in { images.copyQuestions } },
             with: { row, line, covering, _ in .line(rebuild(row, line, covering)) })
     }
 
@@ -167,9 +173,14 @@ package final class OpacityRowReuse {
     /// Rebuilds each of `lines` that `covering` gives claims for (`nil` leaves a
     /// row alone, kept or not), keyed on its line, those claims and the width of the
     /// layer's line on it: what every use of the reuse shares.
+    ///
+    /// `pictureQuestions` counts what the rebuilds ask the image store
+    /// (``TerminalImageStore/copyQuestions``): a row drawing a picture is kept
+    /// where its rebuild asked nothing. `nil` keeps no such row.
     private func keeping(
         _ lines: inout [String], under inputs: Inputs, covering claimsOn: (Int) -> [OpacityRegion]?,
-        layer layerOn: (Int) -> String? = { _ in nil }, with rebuild: (Int, String, [OpacityRegion], Int?) -> Answer
+        layer layerOn: (Int) -> String? = { _ in nil }, pictureQuestions: (() -> Int)? = nil,
+        with rebuild: (Int, String, [OpacityRegion], Int?) -> Answer
     ) {
         if inputs != self.inputs {
             self.inputs = inputs
@@ -193,12 +204,14 @@ package final class OpacityRowReuse {
                 apply(kept.answer)
                 continue
             }
+            let asked = pictureQuestions?()
             let answer = rebuild(row, line, covering, layerWidth)
             apply(answer)
-            // A picture's blend asks the store for a copy of it, which a kept
+            // A picture's blend may ask the store for a copy of it, which a kept
             // answer would not: such a row is rebuilt every frame. (Nothing of a
             // layer's line is kept, so a picture in it is drawn afresh as it is.)
-            guard !line.unicodeScalars.contains(.terminalImagePlaceholder) else {
+            let askedNothing = asked != nil && asked == pictureQuestions?()
+            guard askedNothing || !line.unicodeScalars.contains(.terminalImagePlaceholder) else {
                 if rows.indices.contains(row) { rows[row] = nil }
                 continue
             }

@@ -61,13 +61,19 @@ struct OpacityRowReuseTests {
     }
 
     /// The rebuilds the reuse asks for, by row, over one resolution of `buffer`.
+    ///
+    /// - Parameters:
+    ///   - images: The store a picture's row asks, if any.
+    ///   - asking: Whether each rebuild asks the store about a picture's copies.
     private func rebuilds(
-        of buffer: FrameBuffer, _ reuse: OpacityRowReuse, under inputs: OpacityRowReuse.Inputs? = nil
+        of buffer: FrameBuffer, _ reuse: OpacityRowReuse, under inputs: OpacityRowReuse.Inputs? = nil,
+        images: TerminalImageStore? = nil, asking: Bool = false
     ) -> [Int] {
         var asked: [Int] = []
         var lines = buffer.lines
-        reuse.rebuild(&lines, claims: buffer.opacityRegions, under: inputs ?? self.inputs) { row, line, _ in
+        reuse.rebuild(&lines, claims: buffer.opacityRegions, under: inputs ?? self.inputs, images: images) { row, line, _ in
             asked.append(row)
+            if asking { _ = images?.isBackdrop(1) }
             return line + "!"
         }
         return asked
@@ -95,24 +101,85 @@ struct OpacityRowReuseTests {
         let reuse = OpacityRowReuse()
         let buffer = frame()
         var first = buffer.lines
-        reuse.rebuild(&first, claims: buffer.opacityRegions, under: inputs) { row, line, _ in
+        reuse.rebuild(&first, claims: buffer.opacityRegions, under: inputs, images: nil) { row, line, _ in
             row == 0 ? line + "!" : nil
         }
         var second = buffer.lines
-        reuse.rebuild(&second, claims: buffer.opacityRegions, under: inputs) { _, _, _ in "never" }
+        reuse.rebuild(&second, claims: buffer.opacityRegions, under: inputs, images: nil) { _, _, _ in "never" }
         #expect(second == first)
         #expect(second[0] == buffer.lines[0] + "!")
         #expect(second[2] == buffer.lines[2])
     }
 
-    @Test("A row drawing a picture is rebuilt on every frame")
-    func pictureRowsAreNeverKept() {
-        let reuse = OpacityRowReuse()
-        var buffer = frame()
-        buffer = buffer.replacingLines([
+    /// `frame()` with its last row drawing a picture.
+    private func pictureFrame() -> FrameBuffer {
+        let buffer = frame()
+        return buffer.replacingLines([
             buffer.lines[0], buffer.lines[1], String(Character(Unicode.Scalar.terminalImagePlaceholder)) + "pic",
         ])
-        #expect(rebuilds(of: buffer, reuse) == [0, 2])
-        #expect(rebuilds(of: buffer, reuse) == [2])
     }
+
+    @Test("A row drawing a picture is rebuilt on every frame where there is no store to ask")
+    func pictureRowsWithoutAStoreAreNeverKept() {
+        let reuse = OpacityRowReuse()
+        #expect(rebuilds(of: pictureFrame(), reuse) == [0, 2])
+        #expect(rebuilds(of: pictureFrame(), reuse) == [2])
+    }
+
+    @Test("A row drawing a picture is rebuilt on every frame where its rebuild asks the store about copies")
+    func pictureRowsAskingTheStoreAreNeverKept() {
+        let reuse = OpacityRowReuse()
+        let store = TerminalImageStore()
+        #expect(rebuilds(of: pictureFrame(), reuse, images: store, asking: true) == [0, 2])
+        #expect(rebuilds(of: pictureFrame(), reuse, images: store, asking: true) == [2])
+    }
+
+    @Test("A picture's rows resolve through the reuse as afresh, with a clear hole or a fade, frame after frame")
+    func pictureRowsMatchFreshOnes() throws {
+        let palette = palette()
+        let store = TerminalImageStore()
+        let rows = try #require(
+            store.placeholderRows(
+                token: "picture", signature: TestPicture(name: "sprite"), columns: 6, rows: 2,
+                pixels: { ([UInt8](repeating: 0x80, count: 12 * 4 * 4), .rgba, 12, 4) }))
+        _ = store.takePending()
+        // A canvas's clear cells handed back (row 0, columns 2..<4), and a fade over
+        // the picture itself (row 1), which asks the store for a copy.
+        var buffer = FrameBuffer(lines: rows, width: 6, uniformWidth: true, lineWidths: [6, 6])
+        buffer.opacityRegions = [
+            OpacityRegion(offsetX: 2, offsetY: 0, width: 2, height: 1, opacity: 0),
+            OpacityRegion(offsetX: 0, offsetY: 1, width: 6, height: 1, opacity: 0.5),
+        ]
+        let reuse = OpacityRowReuse()
+        for frame in 0..<3 {
+            let reused = buffer.resolvingOpacity(surface: .rgb(0, 0, 0), palette: palette, images: store, reusing: reuse)
+            let fresh = buffer.resolvingOpacity(surface: .rgb(0, 0, 0), palette: palette, images: store)
+            #expect(reused.lines == fresh.lines, "frame \(frame)")
+        }
+        // The hole's row was kept, and the faded row was not.
+        let rootInputs = OpacityRowReuse.Inputs(
+            surface: Color.rgb(0, 0, 0).resolve(with: palette), defaultForeground: palette.foreground.resolve(with: palette),
+            statingTheSurface: true, fillingStatedTerminalField: false)
+        var asked: [Int] = []
+        var lines = buffer.lines
+        reuse.rebuild(&lines, claims: buffer.opacityRegions, under: rootInputs, images: store) { row, _, _ in
+            asked.append(row)
+            return nil
+        }
+        #expect(asked == [1])
+    }
+
+    @Test("A row drawing a picture is kept where its rebuild asked the store nothing")
+    func pictureRowsAskingNothingAreKept() {
+        let reuse = OpacityRowReuse()
+        let store = TerminalImageStore()
+        #expect(rebuilds(of: pictureFrame(), reuse, images: store) == [0, 2])
+        #expect(rebuilds(of: pictureFrame(), reuse, images: store).isEmpty)
+    }
+}
+
+/// A picture the tests put in a store, known by its name.
+private struct TestPicture: ImageStoreSignature {
+    let name: String
+    var storeBucket: String { name }
 }

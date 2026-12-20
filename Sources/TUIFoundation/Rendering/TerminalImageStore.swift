@@ -434,6 +434,7 @@ package final class TerminalImageStore {
     package func derived(
         _ cell: KittyGraphics.PlaceholderCell, by transform: ImageTransform
     ) -> KittyGraphics.PlaceholderCell? {
+        copyQuestions += 1
         // A copy's cell — a faded picture under a veil — is copied again from the
         // picture itself, by its transform and then this one.
         if images[cell.id] == nil, let origin = derivedImages.origin(of: cell.id) {
@@ -506,8 +507,15 @@ package final class TerminalImageStore {
     /// Whether `id` is a frost's backdrop (``backdrop(pixels:columns:rows:pixelsPerCell:)``),
     /// already blurred: its copies are not blurred again.
     package func isBackdrop(_ id: KittyGraphics.ImageID) -> Bool {
-        backdrops.contains { $0.id == id }
+        copyQuestions += 1
+        return backdrops.contains { $0.id == id }
     }
+
+    /// How many times a blend has asked about a picture's copies
+    /// (``derived(_:by:)``, ``isBackdrop(_:)``). A row whose rebuild leaves it
+    /// as it was read nothing of the store, so its answer is its line's and its
+    /// claims' alone, and the screen root can keep it (``OpacityRowReuse``).
+    package private(set) var copyQuestions = 0
 
     /// The small copy's pixels of `cell` of a picture or a copy — what a
     /// frost's backdrop takes for that cell (``DerivedImages/cellPixels(of:column:row:across:down:)``).
