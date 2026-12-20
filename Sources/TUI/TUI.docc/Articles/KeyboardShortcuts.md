@@ -407,6 +407,11 @@ hears every key hears the byte once, as ⌃\\. Bind both ⌃\\ and ⌃4 and the 
 cannot be told apart. So ``KeyboardShortcut/isDeliverableInTerminal`` is
 `true` for ⌃\\ and `false` for the other three.
 
+TUI keeps no quit key back from you. Bind ⌃\\, the quit key and F10 (the menu bar, with its Quit) all to
+something else, and nothing the person presses quits. Give them a Quit of your own, such as a menu item or a button
+that calls `dismiss()` at the top level, where they'll find it: otherwise the only way out is to close the terminal
+window.
+
 Two things to know. A handler that hears every key — `onKeyEvent`,
 `onKeyPress(phases:action:)` — cannot be read without running it, so it does
 not count as a binding: it hears ⌃\\ on its way through while the app has the key,
