@@ -612,14 +612,14 @@ struct _TextEditorCore: View, Renderable, Layoutable {
             app: context.environment.textEditorMarks, find: handler.findMatches(for: find), environment: context.environment)
         let window = window(
             handler, layout: drawnLayout, width: width, height: height, tabWidth: tabWidth,
-            wraps: context.environment.textEditorWrapsLines, follows: !context.isMeasuring,
+            wraps: context.environment.textEditorWrapsLines, drawingIn: context.isMeasuring ? nil : stateStorage.currentPass,
             barWidth: barOverText ? 0 : context.environment.scrollbarWidth)
         let contentWidth = window.contentWidth
         // The widths this frame asked for are the ones to keep (see
         // `EditorLayout.endFrame()`); a measure is not the end of a frame.
         // And where the caret is, for the run loop to park the terminal's cursor on.
         if !context.isMeasuring {
-            handler.displayLayout().endFrame()
+            endFrame(handler, context: context)
             handler.insertionPoint = handler.drawnInsertionPoint(column: window.caretColumn, rows: window.rows, width: window.contentWidth, height: height)
             syncHighlighter(handler, window: window, height: height, context: context)
         }
@@ -775,7 +775,7 @@ struct _TextEditorCore: View, Renderable, Layoutable {
     /// The frame's window onto the document, its scroll moved to follow the
     /// caret — in lines and display columns where the editor scrolls sideways,
     /// in rows where it wraps. Moving the scroll is persistent state, so it is
-    /// done only in a render pass (`follows`), never while measuring.
+    /// done only in a render pass, `pass`, never while measuring (`pass` nil).
     ///
     /// When the text is taller than the view, the trailing column is reserved
     /// for a scroll indicator, so the user can see there is content out of
@@ -787,8 +787,9 @@ struct _TextEditorCore: View, Renderable, Layoutable {
     /// layout, so it is not laid out again the next frame.
     private func window(
         _ handler: TextEditorHandler, layout: EditorLayout, width: Int, height: Int, tabWidth: TabWidth,
-        wraps: Bool, follows: Bool, barWidth: Int
+        wraps: Bool, drawingIn pass: UInt32?, barWidth: Int
     ) -> Window {
+        let follows = pass != nil
         if let pulledTop {
             return pulledWindow(
                 handler, top: pulledTop, layout: layout, width: width, height: height, tabWidth: tabWidth,
@@ -823,7 +824,7 @@ struct _TextEditorCore: View, Renderable, Layoutable {
             // read now (`TextEditorHandler.lineGaps(for:)`), add blank rows.
             for _ in 0..<(follows ? 3 : 0) {
                 if handler.isWheelScrolled {
-                    handler.clampWheelScroll(rowCount: spaced.rowCount, height: height, in: nil)
+                    handler.clampWheelScroll(height: height, in: nil)
                 } else {
                     followCursor(
                         handler, cursorDisplayColumn: caretColumn, caretCells: caretCells, width: contentWidth,
@@ -845,9 +846,12 @@ struct _TextEditorCore: View, Renderable, Layoutable {
         // third of what an editor of a large text held (measured 2026-11-22:
         // 10 MB of 30-byte lines, 889 B a line, of which 168 that wrapping).
         let overflows =
-            lines.count > height || handler.wrappedRows(width: width, tabWidth: tabWidth).rowCount > height
+            lines.count > height || handler.wrappedRows(width: width, tabWidth: tabWidth).rowCount(reaching: height + 1) > height
         let contentWidth = overflows ? max(1, width - barWidth) : width
         var rows = handler.wrappedRows(width: contentWidth, tabWidth: tabWidth)
+        // This frame's slice of the rows not counted yet, before it draws
+        // them and sizes its scroll bar to them: all of a small document's.
+        if follows { countSlice(layout: layout, pass: pass) }
         // The width the keys move by: the one drawn, never a measure's probe,
         // which would leave the keys between frames moving by rows at a width
         // nobody sees.
@@ -862,7 +866,7 @@ struct _TextEditorCore: View, Renderable, Layoutable {
             // read now (`TextEditorHandler.lineGaps(for:)`), add blank rows.
             for _ in 0..<3 {
                 if handler.isWheelScrolled {
-                    handler.clampWheelScroll(rowCount: rows.rowCount, height: height, in: rows)
+                    handler.clampWheelScroll(height: height, in: rows)
                 } else {
                     handler.followCaretRow(in: rows, height: height)
                 }
@@ -873,7 +877,7 @@ struct _TextEditorCore: View, Renderable, Layoutable {
             handler.settleChosenScroll(in: rows)
         }
         return Window(
-            contentWidth: contentWidth, hasVerticalOverflow: overflows, extent: rows.rowCount,
+            contentWidth: contentWidth, hasVerticalOverflow: overflows, extent: rows.estimatedRowCount,
             offset: handler.topRow(in: rows), caretColumn: handler.caretColumnInRow(in: rows), rows: rows)
     }
 

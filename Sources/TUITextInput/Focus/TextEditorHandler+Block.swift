@@ -40,7 +40,7 @@ extension TextEditorHandler {
     /// `row` and `column` counted from its top-left on screen.
     func gridPoint(atScreenRow row: Int, column: Int) -> CellPoint {
         if let rows = wrappedRows() {
-            return CellPoint(x: max(0, column), y: min(max(0, topRow(in: rows) + row), max(0, rows.rowCount - 1)))
+            return CellPoint(x: max(0, column), y: rows.clampedRow(topRow(in: rows) + row))
         }
         let spaced = sidewaysRows()
         return CellPoint(
@@ -64,10 +64,10 @@ extension TextEditorHandler {
             swap(&current.anchor, &current.head)
             current.pointerOffset = CellPoint(x: current.head.x - point.x, y: current.head.y - point.y)
         }
-        let lastRow = wrappedRows().map { max(0, $0.rowCount - 1) } ?? (sidewaysRows().rowCount - 1)
+        let row = point.y + current.pointerOffset.y
         current.head = CellPoint(
             x: max(0, point.x + current.pointerOffset.x),
-            y: min(max(0, point.y + current.pointerOffset.y), lastRow))
+            y: wrappedRows().map { $0.clampedRow(row) } ?? min(max(0, row), sidewaysRows().rowCount - 1))
         block = current
     }
 
@@ -93,7 +93,7 @@ extension TextEditorHandler {
             return block.rows.compactMap { row in
                 // A paragraph's blank rows hold no characters.
                 let place = rows.placement(ofRow: row)
-                guard row < rows.rowCount, place.blank == 0 else { return nil }
+                guard rows.contains(row: row), place.blank == 0 else { return nil }
                 let (line, rowInLine) = (place.line, place.rowInLine)
                 let layout = rows.lines[line]
                 let span = layout.rows[rowInLine]

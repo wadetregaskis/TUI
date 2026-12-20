@@ -178,7 +178,9 @@ extension _TextEditorCore {
         guard context.environment.textEditorWrapsLines, width > 0 else {
             return SidewaysRows(lineCount: layout.lines.count, gaps: gaps).rowCount
         }
-        return max(1, layout.wrapped(width: width, tabWidth: context.environment.tabWidth, gaps: gaps).rowCount)
+        let rows = layout.wrapped(width: width, tabWidth: context.environment.tabWidth, gaps: gaps)
+        // Counted no further than the limit asks.
+        return max(1, limit.map { rows.rowCount(reaching: $0) } ?? rows.rowCount)
     }
 
     /// The editor's handler, when it has one.

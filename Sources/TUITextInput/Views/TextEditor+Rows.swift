@@ -35,10 +35,11 @@ extension _TextEditorCore {
         for screenRow in 0..<height {
             let rendered: RenderedRow
             let (line, rowInLine) = (place.line, place.rowInLine)
-            if top + screenRow < rows.rowCount, place.blank > 0 {
+            let isRow = rows.contains(row: top + screenRow)
+            if isRow, place.blank > 0 {
                 rendered = emptyRow(width: rows.width, background: styling.background)
                 place = rows.placement(after: place)
-            } else if top + screenRow < rows.rowCount {
+            } else if isRow {
                 let layout = rows.lines[line]
                 let span = layout.rows[rowInLine]
                 // Only what starts inside the row: a hanging run may run on.

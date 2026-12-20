@@ -21,7 +21,10 @@ resize, and held every line's rows while it lived. It now counts each line's row
 plain text at all, and lays out only the lines it draws or the caret passes through: 100 MB of Markdown opened in
 under a second rather than 43 s, in a debug build. A key near the start of it takes 21 ms rather than 415. A key typed
 into its find bar searches a text all of ASCII three to four times as fast. It reads each line from its text as it
-draws it, rather than keeping a copy of every line beside the text, so it holds a fifth of the memory it did.
+draws it, rather than keeping a copy of every line beside the text, so it holds a fifth of the memory it did. Its
+first frame counts the rows of the lines it draws and of 131,072 lines more, and the frames after it as many each, while
+keys are answered, so 100 MB opens in a fifth of a second; its scroll bar is sized to an estimate until then. A smaller
+text is counted whole before its first frame draws.
 
 **A tap, a drag or a hover on a `Canvas` reports its location in the canvas's units,** as SwiftUI's does in the
 points its canvas draws in. It was in cells while the canvas draws a column across and about two units down a row, so

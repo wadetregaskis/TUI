@@ -54,7 +54,7 @@ extension TextEditorHandler {
     /// The blank cells in front of `row`, among all of a wrapping editor's
     /// rows; none past the last.
     func alignmentCells(ofRow row: Int, in rows: WrappedRows) -> Int {
-        guard attributedSource != nil, row >= 0, row < rows.rowCount else { return 0 }
+        guard attributedSource != nil, rows.contains(row: row) else { return 0 }
         let (line, rowInLine) = rows.location(ofRow: row)
         return alignmentCells(line: line, rowInLine: rowInLine, in: rows)
     }

@@ -123,6 +123,9 @@ struct TextEditorLargeTextTimingTests {
             _ = app.screen
             return app
         }
+        // The rows the first frame left to count, a slice a frame
+        // (`TextEditor+Slices.swift`), then a frame with nothing left.
+        Self.timed("the frames after it, counting the rest") { app.advance(by: .seconds(5)) }
         Self.timed("an idle frame") { app.advance(by: .milliseconds(500)) }
         for (label, fraction) in [("start", 0.0), ("middle", 0.5), ("end", 1.0)] {
             let utf8 = document.text.utf8

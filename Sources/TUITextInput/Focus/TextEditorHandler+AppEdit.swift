@@ -199,7 +199,7 @@ private enum BlockGrid {
 
     func line(ofRow row: Int) -> Int {
         switch self {
-        case .wrapped(let rows): rows.location(ofRow: min(max(0, row), max(0, rows.rowCount - 1))).line
+        case .wrapped(let rows): rows.location(ofRow: rows.clampedRow(row)).line
         case .lines: max(0, row)
         }
     }

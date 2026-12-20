@@ -56,9 +56,8 @@ extension TextEditorHandler {
     /// The top row on screen, among all of them: a blank one too.
     func topRow(in rows: WrappedRows) -> Int {
         let line = min(max(0, scrollLine), rows.lines.count - 1)
-        return min(
-            rows.row(line: scrollLine, rowInLine: scrollRowInLine) + min(scrollBlankRows, rows.gap(ofLine: line)),
-            max(0, rows.rowCount - 1))
+        return rows.clampedRow(
+            rows.row(line: scrollLine, rowInLine: scrollRowInLine) + min(scrollBlankRows, rows.gap(ofLine: line)))
     }
 
     /// Moves the caret `delta` rows, keeping the column it was asked to keep
@@ -78,10 +77,10 @@ extension TextEditorHandler {
         var target = caretRow(in: rows) + delta
         // Down onto a paragraph's blank rows goes on to the next text row; up
         // onto them, to the row they belong to (``moveToRow(_:in:)``).
-        if delta > 0, target < rows.rowCount { target = rows.textRow(atOrAfter: target) }
-        guard target >= 0, target < rows.rowCount else {
+        if delta > 0, rows.contains(row: target) { target = rows.textRow(atOrAfter: target) }
+        guard rows.contains(row: target) else {
             guard pastTheEnds else {
-                moveToRow(min(max(0, target), rows.rowCount - 1), in: rows)
+                moveToRow(rows.clampedRow(target), in: rows)
                 return
             }
             let lines = readLines()
@@ -120,7 +119,7 @@ extension TextEditorHandler {
         } else if caret >= top + height {
             top = caret - height + 1
         }
-        top = max(0, min(top, max(0, rows.rowCount - height)))
+        top = rows.clampedTop(top, height: height)
         scroll(toRow: top, in: rows)
         scrollColumn = 0
     }

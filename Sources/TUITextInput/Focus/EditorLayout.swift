@@ -428,7 +428,7 @@ extension EditorLayout {
         if !taken.isEmpty {
             for index in taken.indices {
                 taken[index].rows.replaceLines(
-                    edit.replaced, with: edit.replacement, of: layout.lines, tabWidth: taken[index].tabWidth)
+                    edit.replaced, with: edit.replacement, of: layout.rowCountSource, tabWidth: taken[index].tabWidth)
             }
             layout.wrappings = taken
             layout.frame = frame

@@ -56,12 +56,15 @@ struct WrappedLines: RandomAccessCollection {
     /// laid out only the lines it needed.
     var madeCount: Int { made.layouts.count }
 
-    /// The lines `replaced` given way to `layouts`, the layouts of the lines
-    /// that took their place in `newLines`: the layouts made of the lines
-    /// before them kept, those of the lines after them moved by as many
-    /// lines as the edit adds or takes away, in layouts of this value's own.
-    mutating func replace(_ replaced: Range<Int>, with layouts: [SoftWrapLayout], of newLines: EditorLines) {
-        let shift = layouts.count - replaced.count
+    /// The lines `replaced` given way to `count` lines of `newLines`, whose
+    /// layouts are `layouts` (none, where they are not made yet): the layouts
+    /// made of the lines before them kept, those of the lines after them
+    /// moved by as many lines as the edit adds or takes away, in layouts of
+    /// this value's own.
+    mutating func replace(
+        _ replaced: Range<Int>, with layouts: [SoftWrapLayout], count: Int, of newLines: EditorLines
+    ) {
+        let shift = count - replaced.count
         var kept: [Int: SoftWrapLayout] = [:]
         kept.reserveCapacity(made.layouts.count + layouts.count)
         for (line, layout) in made.layouts {

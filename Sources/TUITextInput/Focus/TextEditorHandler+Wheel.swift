@@ -22,7 +22,7 @@ extension TextEditorHandler {
     func scrollByWheel(_ delta: Int, height: Int) -> Bool {
         if let rows = wrappedRows() {
             let top = topRow(in: rows)
-            let moved = max(0, min(top + delta, rows.rowCount - height))
+            let moved = rows.clampedTop(top + delta, height: height)
             guard moved != top else { return false }
             scroll(toRow: moved, in: rows)
         } else {
@@ -38,13 +38,12 @@ extension TextEditorHandler {
 
     /// Keeps a wheel-scrolled top row in range — the text may have shrunk
     /// under it — without moving it to the caret.
-    func clampWheelScroll(rowCount: Int, height: Int, in rows: WrappedRows?) {
+    func clampWheelScroll(height: Int, in rows: WrappedRows?) {
         guard let rows else {
             let spaced = sidewaysRows()
-            scrollSideways(toRow: max(0, min(sidewaysTopRow(in: spaced), rowCount - height)), in: spaced)
+            scrollSideways(toRow: max(0, min(sidewaysTopRow(in: spaced), spaced.rowCount - height)), in: spaced)
             return
         }
-        let top = max(0, min(topRow(in: rows), rowCount - height))
-        scroll(toRow: top, in: rows)
+        scroll(toRow: rows.clampedTop(topRow(in: rows), height: height), in: rows)
     }
 }
