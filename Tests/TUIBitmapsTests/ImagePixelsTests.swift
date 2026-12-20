@@ -89,7 +89,7 @@ struct ImagePixelsTests {
         }
         #expect(sharp.pending.contains("s=16,v=16"), "\(sharp.pending.prefix(80))")
         let pixels = try #require(Self.payload(of: sharp.pending))
-        #expect(pixels.count == 16 * 16 * 4)
+        try #require(pixels.count == 16 * 16 * 4)
         func pixel(_ x: Int, _ y: Int) -> RGBA {
             let index = (y * 16 + x) * 4
             return RGBA(r: pixels[index], g: pixels[index + 1], b: pixels[index + 2], a: pixels[index + 3])
