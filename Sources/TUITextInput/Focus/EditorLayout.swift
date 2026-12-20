@@ -87,6 +87,9 @@ final class EditorLayout {
         // Bridged text read as UTF-8 once, so the offsets below are O(1).
         var source = text
         source.makeContiguousUTF8()
+        if let lines = source.utf8.withContiguousStorageIfAvailable({ unsafe Self.lines(inBuffer: $0, startingAt: starts) }) {
+            return lines
+        }
         let utf8 = source.utf8
         var lines: [TextCharacters] = []
         lines.reserveCapacity(starts.count)

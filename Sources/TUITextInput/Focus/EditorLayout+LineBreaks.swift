@@ -1,7 +1,8 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  EditorLayout+LineBreaks.swift
 //
-//  A text's line breaks found in its bytes in memory by `memchr`.
+//  A text's line breaks, and its lines, found in its bytes in memory: the
+//  breaks by `memchr`, each line's string made from its bytes by offset.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -56,5 +57,30 @@ extension EditorLayout {
         let ending = kinds.crlf ? "\r\n" : kinds.cr ? "\r" : "\n"
         let seen = [kinds.lf, kinds.crlf, kinds.cr].filter { $0 }.count
         return (starts, ending, seen <= 1)
+    }
+
+    /// ``lines(of:startingAt:)`` of a text's bytes in memory: each line's
+    /// string made from its bytes by offset, where the string's indices,
+    /// moved a line at a time, were about half the time 1.95 M lines took to
+    /// make in a debug build.
+    static func lines(inBuffer bytes: UnsafeBufferPointer<UInt8>, startingAt starts: [Int]) -> [TextCharacters] {
+        var lines: [TextCharacters] = []
+        lines.reserveCapacity(starts.count)
+        var index = 0
+        while index < starts.count {
+            let lower = starts[index]
+            var upper = bytes.count
+            if index + 1 < starts.count {
+                // Less the break: a CRLF's two bytes, a CR's or an LF's one.
+                upper = starts[index + 1] - 1
+                if upper > lower, unsafe bytes[upper] == 0x0A, unsafe bytes[upper - 1] == 0x0D { upper -= 1 }
+            }
+            // Whole lines of a string's own bytes: valid UTF-8.
+            // swiftlint:disable:next optional_data_string_conversion
+            let line = unsafe String(decoding: UnsafeBufferPointer(rebasing: bytes[lower..<upper]), as: UTF8.self)
+            lines.append(TextCharacters(line))
+            index += 1
+        }
+        return lines
     }
 }
