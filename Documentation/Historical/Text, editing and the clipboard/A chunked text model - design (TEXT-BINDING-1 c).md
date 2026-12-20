@@ -556,6 +556,105 @@ Every target is met at every size. What building it changed of the design:
 - **`debugDescription` has no digit grouping** ("TextBuffer: 104857607 bytes,
   1850138 lines"), so it reads the same in every locale.
 
+## Stage 3, as built (2026-12-20)
+
+The seam, on `textchunks-seam-1220`, in two commits: a refactor that puts
+every reader of the layout's text behind `EditorStorage` with its `String`
+case alone, then the `TextBuffer` case and an arm for it in each reader.
+
+**Its shape.** `EditorStorage` (`Focus/EditorStorage.swift`) is the enum
+B-CHUNK-7 proposed, `.string(String)` and `.buffer(TextBuffer)`, and answers
+the questions the readers ask of the bytes: the length, one byte, a line's
+characters (`characters(in:)`; a line in one chunk is that chunk's substring,
+uncopied), a run of bytes copied out, an edit's splice (`splicing`, the old
+`EditorLayout.splicing` for a `String`, `replaceSubrange` for a buffer),
+whether a known text is that splice (`isSplice`: `memcmp` for a `String`, the
+splice made and compared by `==` for a buffer), and whether two texts are the
+same (`hasSameBytes`, `isSameText`, each keeping the comparison its `String`
+callers made before). The line index is `EditorLines`': `start(ofLine:)`,
+`line(containingUTF8Offset:)`, `bytes(ofLine:)` and the count read the
+`[Int]` of starts beside a `String`, and the tree's counts for a buffer.
+`EditorLayout.lineStarts` is gone, so nothing indexes the array but the
+layout's own edit (its splice of the starts) and `RowCounts`' ASCII pass, both
+a `String`'s. Through the seam now: the layout's construction, its edit
+(`replacing`, `laidOut`), an undo's and an app's byte edit (`lines(after:)`,
+`replacing(known:)`), line reading, the caret's UTF-8 positions, row counting,
+the find bar's search and its carry through edits, the marks' edits and
+lines, the highlighting's edit description, and the clipboard's selected text,
+which reads lines.
+
+**A buffer's layout** (`EditorLayout(buffer:)`) keeps no line starts and no
+character starts; it learns its kinds of line break from its carriage returns
+(`memchr` over the chunks) and the tree's count of breaks, so a text with no
+CR costs one `memchr` pass. A key's edit splices the replaced lines' bytes
+into the buffer and moves nothing. `EditorStorageSeamTests` drives a test's
+editor (`SeamEditor`) over a `String` and a buffer side by side through typing,
+Backspace, Delete, caret moves, an undo's splice, the find bar's matches carried
+through every edit and rows at two widths, over LF, CRLF and CR texts of
+several chunks, each step checked against the other backing and the text laid
+out afresh. It found one bug on the way: the find bar's next line start, read
+from a buffer, counted from an offset inside a scalar while the chunks were
+read from the scalar's start.
+
+**The `String` editor's speed** (release `Stress`, main 1c103f58e against the
+seam's tip, `Tools/Profiling/ab_bench.py`, paired and randomised, CPU a frame;
+`bigtext` at `--scale` 1, 5 and 32 is 3.2, 16 and 102 MB of JSON):
+
+| Session | Size | Main, µs a frame | Seam, µs a frame | Change (95% CI) |
+|---|---|---|---|---|
+| `bigtext` (a key, its frame) | 3.2 MB | 854 | 855 | +0.1% (−0.8, +1.3) |
+| `bigtext-undo` | 3.2 MB | 890 | 897 | +0.9% (−0.7, +1.6) |
+| `bigtext-rich` (attributed) | 3.2 MB | 1,114 | 1,116 | −0.1% (−1.7, +0.9) |
+| `bigtext` | 16 MB | 1,157 | 1,161 | +0.0% (−0.1, +1.5) |
+| `bigtext-undo` | 16 MB | 1,250 | 1,269 | +0.7% (−0.9, +3.0) |
+| `bigtext-rich` | 16 MB | 2,119 | 2,084 | −0.9% (−5.9, +5.1) |
+| `bigtext-rich` | 12.8 MB (`--scale 4`) | 1,834 | 1,822 | −2.0% (−2.7, +1.0) |
+| `bigtext` | 102 MB | 6,915 | 6,758 | −2.7% (−7.6, +4.5) |
+| `bigtext-undo` | 102 MB | 7,378 | 7,379 | −3.1% (−6.0, +6.5) |
+
+Every one is "indistinguishable", ten paired reps each, at a load of about 6.
+`Stress` has no 1 MB size (its `--scale` is a whole number of 40,000-record
+documents); the debug `TUI_EDITOR_TIMING_KEYS=7` run of main at 1, 16 and
+100 MB (a character 2.6, 5.2 and 18.4 ms, an undo 4.2, 7.7 and 25.4 ms, a redo
+4.4, 7.8 and 26.5 ms, medians) is the baseline for stage 4's own.
+
+**The idle frame.** The design's 0.7 ms "with nothing edited" is a caret move's frame,
+and it does not grow with the document. `Stress --session bigtext --trace`,
+release main, 400 steps: a move (one to three arrow keys and their frame)
+648 µs at 3.2 MB and 693 µs at 102 MB (p50; minimum 484 and 490), and an app's
+jump of the caret 1.33 and 1.27 ms. The debug timing test agrees: an idle
+frame 2.6, 1.9 and 2.5 ms at 1, 16 and 100 MB. Every per-frame check of the
+text answers from its storage's identity (`TextEdit.sameBytes`, `String ==`),
+and the scroll bar reads the row counts' totals. So it is the editor's fixed
+cost of drawing a 100 × 40 screen, not `O(n)`, and not in the seam's path;
+nothing was changed. A key at 102 MB is still 7.3 ms (p50; 0.88 at 3.2 MB):
+the binding's copy, which stage 4 removes for a buffer.
+
+**What stage 4 must know.**
+
+- **The handler still holds a `String`.** About 27 sites read the layout's
+  `text` (or an edit's) to compare with `Binding<String>`'s value, to write
+  it, or to hand it to the highlighting session's SPI (`TextEditorHandler`,
+  `+Writing`, `+AppEdit`, `+Highlighting`, `+Marks`, `TextSelection+Handlers`,
+  `TextEditor+FirstLayout`, `EditorHighlightHarness`). For a buffer `text` and
+  `Edit.text` make the whole document a `String`: each must become a storage
+  comparison or a buffer write before a buffer is bound.
+- **Character offsets are a `String`'s.** A buffer's layout has no
+  `characterStarts`, so `position(ofCharacter:)`, `characterOffset(of:)`,
+  `offset(of:in:)`, `index(atOffset:in:)` and the attributed paths would trap
+  on one; the buffer's selection goes through `positions(ofUTF8:)` and
+  `utf8Offset(of:)`, which read the tree.
+- **Not yet through the seam:** the app's write (`edit(writing:)` takes a
+  `String`; a buffer needs B-CHUNK-6's shared-subtree diff), the undo history
+  (`EditorUndoText` needs a `.buffer` case), a mixed-break text's joined write
+  (`writeJoined` makes a `String`), and the highlighting session's SPI (stage
+  6).
+- **Slow but correct over a buffer, for stage 5:** rows are counted a line at a
+  time from each line's characters (the ASCII pass needs the array of starts),
+  and the find bar copies each slice and each edited region out as a `String`.
+  `EditorLayout(buffer:)`'s carriage-return pass is `O(n)`; a CR count in
+  `TextSummary` would make it `O(1)`.
+
 ## For a future reader
 
 - **The prototype** was about 600 lines in a scratch package outside the repo
