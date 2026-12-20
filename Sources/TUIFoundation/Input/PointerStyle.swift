@@ -24,7 +24,9 @@ import TUITerminalHost
 ///
 /// A style a terminal has no name for — a closed hand on iTerm2, say — shows
 /// that terminal's own pointer. SwiftUI's `image(_:hotSpot:)` is not available: no
-/// terminal takes a picture for its pointer.
+/// terminal takes a picture for its pointer. Nor is `pointerVisibility(_:)`: no
+/// terminal lets an app hide the pointer, so a game the pointer steers shows
+/// ``rectSelection``, the crosshair, instead.
 public struct PointerStyle: Hashable, Sendable {
     /// What the style asks the terminal for.
     package let shape: PointerShape

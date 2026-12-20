@@ -1113,6 +1113,28 @@ Paste events (mode 5522, kitty ≥ 0.44.1) are set where supported: from kitty's
 - Open: Ghostty's reset (`PointerShapeHost.resetIsMeasured` false); unmeasured hosts' reset on quit and Ctrl-Z.
   `pointerVisibility(_:)` stays refused unless a host has a hiding name.
 
+### Hiding the pointer — source-read 2026-12-20
+
+**No terminal lets an app hide the pointer.** Every hiding a host does is its own, while the person types, and the
+next move of the mouse shows the pointer again, so none can hide it while the pointer steers something (a paddle, an
+aim). Read from each host's source at its development head on 2026-12-20, and from the shape table in the installed
+Ghostty 1.4.0 binary; not seen on screen (the pointer is not in a screenshot here, and placing it needs the owner's).
+
+| Host | OSC 22 name that hides | Hides itself | App control |
+|---|---|---|---|
+| Ghostty 1.4.0 | none: `terminal/mouse.zig`'s `Shape` is CSS's names without `none`; an unknown name is dropped | `mouse-hide-while-typing` (macOS: `NSCursor.setHiddenUntilMouseMoves`) | none |
+| kitty | none: the 30 CSS names of its pointer-shapes page and some X11 aliases; `screen.c` refuses any other name, shape unchanged | `mouse_hide_wait` | none |
+| foot | none: `cursor-shape-v1`'s names, else the cursor theme's; its `hidden` shape is internal | `[mouse] hide-when-typing` | none |
+| iTerm2 | none: `screenSetPointerShape`'s 23 X11 names (19 up to 3.6.11); an unknown name gives the default pointer | not read | none |
+| xterm | none: X11 cursor-font or Xcursor-theme names | `pointerMode` resource | XTSMPOINTER `CSI > Ps p` (a private CSI, not a DECSET): `2`/`3` hide on every key, mouse mode or not; "redisplayed if the user moves the mouse" (xterm(1)) |
+| WezTerm | no OSC 22 at all (`wezterm-escape-parser/src/osc.rs` has no 22) | `hide_mouse_cursor_when_typing` | none |
+| Apple Terminal 2.14, Warp, Windows Terminal, tmux | no OSC 22 (see the table above) | — | none |
+
+- So `pointerVisibility(_:)` stays refused (decisions C-O12-2): an inert one would compile a SwiftUI game, but its
+  pointer would stay. A game steered by the pointer keeps a shape that says so — `.pointerStyle(.rectSelection)`, the
+  crosshair, where the host draws one (iTerm2, Ghostty, kitty, foot, xterm).
+- XTSMPOINTER is not sent: it hides only until the next move, and changes the user's own setting for the session.
+
 ## Focus reporting (mode 1004)
 
 Set by `Terminal.enableRawMode`, reset on quit and suspend; `ESC [ I` / `ESC [ O` move `ScenePhase` between `.active` and

@@ -225,3 +225,9 @@ No terminal documents a name that hides the pointer: `none` is not among the
 names Ghostty, kitty or foot read, and iTerm2 and xterm take none. Refused
 unless the card finds a name that hides it on a host (parity map,
 `notImplemented`).
+
+Re-read on 2026-12-20, for games steered by the pointer: still no host has a
+name that hides it — Ghostty, kitty, foot, iTerm2 and xterm read from their
+sources, WezTerm takes no OSC 22 — and every host's own hiding (while typing,
+and xterm's XTSMPOINTER) ends at the next move of the mouse. The refusal
+stands; the table is in the compatibility survey, "Hiding the pointer".

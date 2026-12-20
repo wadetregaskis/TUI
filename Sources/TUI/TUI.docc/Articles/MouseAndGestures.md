@@ -70,10 +70,22 @@ More of SwiftUI's pointer modifiers work as they do there:
 - `onContinuousHover(coordinateSpace:perform:)` reports where the pointer is as
   it moves over the view, as a ``HoverPhase``.
 - ``View/pointerStyle(_:)`` changes the pointer's shape over the view, on the
-  terminals that let an app choose it. `TUI_POINTER_SHAPES=0` turns that off.
+  terminals that let an app choose it: iTerm2 from 3.5, Ghostty, kitty, foot
+  and xterm. Apple Terminal, Warp, WezTerm, Windows Terminal and anything
+  inside tmux keep their own pointer. `TUI_POINTER_SHAPES=0` turns that off.
 - ``View/onModifierKeysChanged(mask:initial:_:)`` hears Shift, Control and Option
   pressed and released on their own, where the terminal reports them (under the
   kitty keyboard protocol), so offer another route to what it reveals.
+
+No terminal lets an app hide the pointer. Some hide it themselves while you
+type, but it comes back as soon as the mouse moves, so SwiftUI's
+`pointerVisibility(_:)` isn't available. A game steered by the pointer can show
+a crosshair instead, where the terminal draws one:
+
+```swift
+Arena()
+    .pointerStyle(.rectSelection)
+```
 
 ## SwiftUI Gestures
 
