@@ -64,7 +64,7 @@ package final class EditorHighlightHarness<Token: Hashable & Sendable> {
         lines.apply(
             TextEditorReplacement(
                 from: TextEditorPosition(line: 0, column: 0),
-                to: TextEditorPosition(line: last, column: before.lines[last].count), with: EditorLayout(text: new).lines))
+                to: TextEditorPosition(line: last, column: before.lines[last].count), with: Array(EditorLayout(text: new).lines)))
         guard let edit = before.replacing(lines), edit.text == new else {
             write(new)
             return

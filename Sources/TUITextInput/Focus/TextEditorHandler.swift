@@ -412,7 +412,7 @@ final class TextEditorHandler: PersistedFocusable {
     }
 
     /// The bound text as per-line character arrays (always at least one line).
-    func readLines() -> [TextCharacters] {
+    func readLines() -> EditorLines {
         layout().lines
     }
 
@@ -441,7 +441,7 @@ final class TextEditorHandler: PersistedFocusable {
     }
 
     /// The lines as drawn (``displayLayout()``).
-    func displayLines() -> [TextCharacters] {
+    func displayLines() -> EditorLines {
         displayLayout().lines
     }
 
@@ -528,7 +528,7 @@ final class TextEditorHandler: PersistedFocusable {
 
     /// Whether `position` denotes a real place in `lines` (column may sit at
     /// the end-of-line insertion point).
-    private func isInBounds(_ position: TextEditorPosition, lines: [TextCharacters]) -> Bool {
+    private func isInBounds(_ position: TextEditorPosition, lines: EditorLines) -> Bool {
         position.line >= 0 && position.line < lines.count
             && position.column >= 0 && position.column <= lines[position.line].count
     }

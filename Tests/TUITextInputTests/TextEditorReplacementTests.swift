@@ -24,7 +24,7 @@ struct TextEditorReplacementTests {
     }
 
     private static func applied(_ replacement: TextEditorReplacement, to text: String) -> String {
-        var lines = EditorLayout(text: text).lines
+        var lines = Array(EditorLayout(text: text).lines)
         replacement.apply(to: &lines)
         return lines.map { String($0) }.joined(separator: "\n")
     }
@@ -48,7 +48,7 @@ struct TextEditorReplacementTests {
     @Test("The lines a replacement does not reach keep their storage")
     func untouchedLinesShareStorage() {
         // Past 15 bytes, so each line's string has storage of its own.
-        let before = EditorLayout(text: "alpha alpha alpha alpha\nbeta\ngamma gamma gamma gamma").lines
+        let before = Array(EditorLayout(text: "alpha alpha alpha alpha\nbeta\ngamma gamma gamma gamma").lines)
         var after = before
         TextEditorReplacement(line: 1, columns: 0..<1).apply(to: &after)
         for index in [0, 2] {

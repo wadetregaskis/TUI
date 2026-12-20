@@ -21,7 +21,7 @@ extension _TextEditorCore {
     /// (``SoftWrapLayout/column(of:inRow:)``). A paragraph's line height's
     /// blank rows (``WrappedRows``) are drawn empty, in the well's field.
     func renderWrappedRows(
-        _ rows: WrappedRows, lines: [TextCharacters], handler: TextEditorHandler, height: Int,
+        _ rows: WrappedRows, lines: EditorLines, handler: TextEditorHandler, height: Int,
         tabWidth: TabWidth, caret: RowCaret?, styling: RowStyling
     ) -> (lines: [String], claims: [OpacityRegion], caret: AnimatedCellRun?) {
         var output: [String] = []

@@ -38,7 +38,7 @@ struct EditorLayoutEditTests {
         let before = EditorLayout(text: text)
         let wrapped = [before.wrapped(width: 7, tabWidth: .periodic(4)), before.wrapped(width: 3, tabWidth: .periodic(4))]
         #expect(wrapped.count == 2)
-        let newLines = edit(before.lines)
+        let newLines = edit(Array(before.lines))
         let made = try #require(Self.replacing(before, with: newLines), comment)
         let fresh = EditorLayout(text: Self.joined(newLines, before.lineEnding))
         #expect(made.text == fresh.text, comment)
@@ -105,11 +105,11 @@ struct EditorLayoutEditTests {
             var layout = EditorLayout(text: (0..<count).map { _ in String(line(6)) }.joined(separator: ending))
             for step in 0..<25 {
                 let comment: Comment = "\(ending.debugDescription) round \(round) step \(step)"
-                let a = position(in: layout.lines)
-                let b = position(in: layout.lines)
+                let a = position(in: Array(layout.lines))
+                let b = position(in: Array(layout.lines))
                 // One to three lines put in: a deletion, typing, a paste of lines.
                 let inserted = (0..<Int.random(in: 1...3, using: &random)).map { _ in line(3) }
-                var lines = layout.lines
+                var lines = Array(layout.lines)
                 TextEditorReplacement(from: min(a, b), to: max(a, b), with: inserted).apply(to: &lines)
                 let made = try #require(Self.replacing(layout, with: lines), comment)
                 let fresh = EditorLayout(text: lines.map { String($0) }.joined(separator: layout.lineEnding))

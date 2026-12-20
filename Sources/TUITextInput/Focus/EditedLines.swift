@@ -19,7 +19,7 @@
 /// and never written; the replacement holds the lines the edit reached.
 struct EditedLines {
     /// The lines before the edit.
-    let base: [TextCharacters]
+    let base: EditorLines
     /// The lines of ``base`` the edit replaced.
     private(set) var replaced: Range<Int>
     /// What took their place: never all of the text's lines unless the edit
@@ -27,14 +27,14 @@ struct EditedLines {
     private(set) var replacement: [TextCharacters]
 
     /// `lines`, unedited.
-    init(_ lines: [TextCharacters]) {
+    init(_ lines: EditorLines) {
         base = lines
         replaced = 0..<0
         replacement = []
     }
 
     /// `base` with `replaced` given way to `replacement`.
-    init(base: [TextCharacters], replacing replaced: Range<Int>, with replacement: [TextCharacters]) {
+    init(base: EditorLines, replacing replaced: Range<Int>, with replacement: [TextCharacters]) {
         self.base = base
         self.replaced = replaced
         self.replacement = replacement
@@ -58,7 +58,7 @@ struct EditedLines {
     /// Every line, as one array: what the lines were as an array, for an edit
     /// that is joined whole.
     var array: [TextCharacters] {
-        if isUnedited { return base }
+        if isUnedited { return Array(base) }
         var lines: [TextCharacters] = []
         lines.reserveCapacity(count)
         lines += base[..<replaced.lowerBound]

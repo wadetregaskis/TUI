@@ -49,7 +49,7 @@ extension TextEditorHandler {
     /// when non-empty.
     private func richRepresentations(
         for segments: [(line: Int, characters: Range<Int>)],
-        in lines: [TextCharacters]
+        in lines: EditorLines
     ) -> [ClipboardRepresentation] {
         guard !segments.isEmpty, segments.contains(where: { !$0.characters.isEmpty }) else { return [] }
 

@@ -21,17 +21,18 @@ import TUIFoundation
 /// (tuitree's M4 feedback, item 3).
 final class EditorLayout {
     /// The text laid out.
-    private(set) var text: String
+    var text: String { lines.text }
 
-    /// Its lines, as characters, a newline between each and the next. Never
-    /// empty: an empty text is one empty line.
-    private(set) var lines: [TextCharacters]
+    /// Its lines, as characters, a newline between each and the next, each
+    /// made from the text's bytes when it is asked for. Never empty: an
+    /// empty text is one empty line.
+    private(set) var lines: EditorLines
 
     /// The line ending separator detected from the text ("\n", "\r\n", or "\r").
     let lineEnding: String
 
     /// Where each line starts in the text, in UTF-8 bytes.
-    private(set) var lineStarts: [Int]
+    var lineStarts: [Int] { lines.starts }
 
     /// Where each line starts in the text, in characters: a line break is one.
     private(set) var characterStarts: [Int]
@@ -74,11 +75,11 @@ final class EditorLayout {
     /// Each line is its bytes between the breaks ``lineBreaks(in:)`` finds, a
     /// byte at a time: not the text split on `Character` comparisons, which
     /// walked every character of it. A line break is a character of its own
-    /// (GB4, GB5), so a line's bytes are the characters the split found.
+    /// (GB4, GB5), so a line's bytes are the characters the split found. The
+    /// lines are made as they are asked for (``EditorLines``).
     convenience init(text: String) {
         Self.buildReporter?()
-        let breaks = Self.lineBreaks(in: text)
-        self.init(text: text, lines: Self.lines(of: text, startingAt: breaks.starts), breaks: breaks)
+        self.init(text: text, breaks: Self.lineBreaks(in: text))
     }
 
     /// `text`'s lines, each its bytes from one of `starts` — where
@@ -112,21 +113,16 @@ final class EditorLayout {
         return lines
     }
 
-    /// The layout of `text`, whose lines the caller already has — the editor's
-    /// own edit, written as these lines joined.
-    convenience init(text: String, lines: [TextCharacters], lineEnding: String? = nil) {
-        self.init(text: text, lines: lines, lineEnding: lineEnding, breaks: Self.lineBreaks(in: text))
+    /// The layout of `text`, the editor's own edit, written as its lines
+    /// joined by `lineEnding`.
+    convenience init(text: String, lineEnding: String) {
+        self.init(text: text, lineEnding: lineEnding, breaks: Self.lineBreaks(in: text))
     }
 
-    /// The layout of `text`, whose lines and breaks the caller has found.
-    private init(
-        text: String, lines: [TextCharacters], lineEnding: String? = nil,
-        breaks: (starts: [Int], ending: String, isUniform: Bool)
-    ) {
-        self.text = text
-        self.lines = lines.isEmpty ? [[]] : lines
+    /// The layout of `text`, whose breaks the caller has found.
+    private init(text: String, lineEnding: String? = nil, breaks: (starts: [Int], ending: String, isUniform: Bool)) {
+        self.lines = EditorLines(text: text, starts: breaks.starts)
         self.lineEnding = lineEnding ?? breaks.ending
-        self.lineStarts = breaks.starts
         self.hasOneLineEnding = breaks.isUniform
         self.characterStarts =
             Self.asciiCharacterStarts(of: text, breaks: breaks, lineCount: self.lines.count)
@@ -165,13 +161,9 @@ final class EditorLayout {
 
     /// A layout made by ``laidOut(_:reusingStorage:)``, with its parts
     /// worked out there.
-    private init(
-        text: String, lines: [TextCharacters], lineEnding: String, lineStarts: [Int], characterStarts: [Int]
-    ) {
-        self.text = text
-        self.lines = lines
+    private init(text: String, lineEnding: String, lineStarts: [Int], characterStarts: [Int]) {
+        self.lines = EditorLines(text: text, starts: lineStarts)
         self.lineEnding = lineEnding
-        self.lineStarts = lineStarts
         self.characterStarts = characterStarts
         self.hasOneLineEnding = true
     }
@@ -228,7 +220,7 @@ final class EditorLayout {
 
     /// Where each of `lines` starts, in characters, a line break between each
     /// and the next.
-    private static func characterStarts(of lines: [TextCharacters]) -> [Int] {
+    private static func characterStarts(of lines: EditorLines) -> [Int] {
         var starts: [Int] = []
         starts.reserveCapacity(lines.count)
         var next = 0
@@ -412,7 +404,7 @@ extension EditorLayout {
     ///   the `bigtext` session's time.
     func laidOut(_ edit: Edit, reusingStorage: Bool) -> EditorLayout {
         if edit.isUnchanged { return self }
-        var (newLines, starts, characters) = (lines, lineStarts, characterStarts)
+        var (starts, characters) = (lineStarts, characterStarts)
         // The wrappings read the lines too: let go of them before the splice.
         var taken = wrappings
         wrappings = []
@@ -423,13 +415,11 @@ extension EditorLayout {
         }
         if reusingStorage {
             // Let go, so the arrays above are the only references to them.
-            (text, lines, lineStarts, characterStarts) = ("", [[]], [0], [0])
+            (lines, characterStarts) = (.empty, [0])
         }
-        newLines.replaceSubrange(edit.replaced, with: edit.lines)
         Self.splice(&starts, edit.replaced, with: edit.lineStarts, shiftingRestBy: edit.byteShift)
         Self.splice(&characters, edit.replaced, with: edit.characterStarts, shiftingRestBy: edit.characterShift)
-        let layout = EditorLayout(
-            text: edit.text, lines: newLines, lineEnding: lineEnding, lineStarts: starts, characterStarts: characters)
+        let layout = EditorLayout(text: edit.text, lineEnding: lineEnding, lineStarts: starts, characterStarts: characters)
         if !lineCells.isEmpty {
             layout.lineCells = cellsKept(through: edit)
             lineCells = [:]
@@ -438,7 +428,7 @@ extension EditorLayout {
         if !taken.isEmpty {
             for index in taken.indices {
                 taken[index].rows.replaceLines(
-                    edit.replaced, with: edit.replacement, of: newLines, tabWidth: taken[index].tabWidth)
+                    edit.replaced, with: edit.replacement, of: layout.lines, tabWidth: taken[index].tabWidth)
             }
             layout.wrappings = taken
             layout.frame = frame

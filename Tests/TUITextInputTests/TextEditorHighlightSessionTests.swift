@@ -63,7 +63,7 @@ struct TextEditorHighlightSessionTests {
         let last = TextEditorPosition(line: before.lines.count - 1, column: before.lines[before.lines.count - 1].count)
         editedLines.apply(
             TextEditorReplacement(
-                from: TextEditorPosition(line: 0, column: 0), to: last, with: EditorLayout(text: edited).lines))
+                from: TextEditorPosition(line: 0, column: 0), to: last, with: Array(EditorLayout(text: edited).lines)))
         let edit = try #require(before.replacing(editedLines))
         #expect(edit.text == edited)
         let change = try #require(handler.highlightEdit(edit, from: before))

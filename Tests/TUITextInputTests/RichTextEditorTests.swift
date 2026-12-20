@@ -201,7 +201,7 @@ struct RichTextEditorTests {
         // Characters the app replaced: laid out afresh, and the history forgotten.
         text.value = AttributedString("new")
         _ = drawn.render()
-        #expect(drawn.handler.readLines() == [TextCharacters("new")] as [TextCharacters])
+        #expect(Array(drawn.handler.readLines()) == [TextCharacters("new")] as [TextCharacters])
     }
 
     @Test("The selection is written as the caret moves and after every edit, and the app's moves the caret")

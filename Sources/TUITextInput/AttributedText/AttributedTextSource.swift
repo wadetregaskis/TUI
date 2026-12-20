@@ -170,7 +170,7 @@ final class AttributedTextSource {
             return
         }
         var text = value
-        var lines = layout.lines
+        var lines = Array(layout.lines)
         for replacement in replacements {
             // One replacement is placed by the layout; several (a block's rows,
             // last first) by the lines the ones before left.

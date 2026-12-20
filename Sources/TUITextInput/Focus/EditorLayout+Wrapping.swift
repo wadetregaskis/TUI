@@ -58,7 +58,7 @@ struct WrappedRows {
 
     /// Wraps `lines` at `width`, tabs reaching their stops from each row's
     /// start: each line's rows counted, and none laid out.
-    init(lines: [TextCharacters], width: Int, tabWidth: TabWidth) {
+    init(lines: EditorLines, width: Int, tabWidth: TabWidth) {
         self.init(
             lines: lines, rowStarts: Self.rowStarts(of: lines, width: width, tabWidth: tabWidth), width: width,
             tabWidth: tabWidth)
@@ -66,7 +66,7 @@ struct WrappedRows {
 
     /// `lines` wrapped at `width`, their rows starting at `rowStarts`, as
     /// ``rowStarts(of:width:tabWidth:)`` counts them; none laid out.
-    init(lines: [TextCharacters], rowStarts: [Int], width: Int, tabWidth: TabWidth) {
+    init(lines: EditorLines, rowStarts: [Int], width: Int, tabWidth: TabWidth) {
         self.width = max(1, width)
         self.lines = WrappedLines(source: lines, width: self.width, tabWidth: tabWidth)
         self.rowStarts = rowStarts
@@ -74,7 +74,7 @@ struct WrappedRows {
 
     /// The first row of each of `lines` wrapped at `width`, and one past the
     /// last row at the end: each line's rows counted, a line at a time.
-    static func rowStarts(of lines: [TextCharacters], width: Int, tabWidth: TabWidth) -> [Int] {
+    static func rowStarts(of lines: EditorLines, width: Int, tabWidth: TabWidth) -> [Int] {
         var starts: [Int] = [0]
         starts.reserveCapacity(lines.count + 1)
         var next = 0
@@ -116,7 +116,7 @@ struct WrappedRows {
     /// and no other (``EditorLayout/laidOut(_:reusingStorage:)``). In place,
     /// where the rows are this value's alone.
     mutating func replaceLines(
-        _ replaced: Range<Int>, with replacement: Range<Int>, of newLines: [TextCharacters], tabWidth: TabWidth
+        _ replaced: Range<Int>, with replacement: Range<Int>, of newLines: EditorLines, tabWidth: TabWidth
     ) {
         // Only an unspaced wrapping is kept across an edit: its spaced rows
         // are made again from it (``spaced(by:)``).

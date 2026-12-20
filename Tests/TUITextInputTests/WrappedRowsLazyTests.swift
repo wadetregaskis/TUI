@@ -8,6 +8,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Synchronization
 import Testing
 
 @testable import TUIFoundation
@@ -51,7 +52,7 @@ struct WrappedRowsLazyTests {
     @Test("A document's rows start where its lines, each laid out, put them", arguments: [1, 2, 5, 9, 40])
     func rowStartsAreTheLayouts(width: Int) {
         let lines = Self.lines(seed: 7, count: 300).map(TextCharacters.init)
-        let rows = WrappedRows(lines: lines, width: width, tabWidth: .periodic(4))
+        let rows = WrappedRows(lines: EditorLines(lines), width: width, tabWidth: .periodic(4))
         var start = 0
         for (index, line) in lines.enumerated() {
             #expect(rows.rowStarts[index] == start)
@@ -119,5 +120,20 @@ struct WrappedRowsLazyTests {
         _ = frames.pass { renderToBuffer(editor, context: narrower) }
         let resized = try #require(Self.laidOut(by: handler))
         #expect(resized > 0 && resized <= 16, "laid out \(resized) of 2,000 lines at the new width")
+    }
+
+    @Test("A frame makes the lines it draws from the text, not the document's every line", arguments: [false, true])
+    func framesMakeTheirLines(wraps: Bool) throws {
+        let frames = Frames(width: 30, height: 8)
+        let box = Box(Self.document)
+        let editor = TextEditor(text: Binding(get: { box.value }, set: { box.value = $0 })).textEditorWrapsLines(wraps)
+        let made = Mutex(0)
+        EditorLines.$madeReporter.withValue(TaskLocalReporter { made.withLock { $0 += 1 } }) {
+            _ = frames.pass { renderToBuffer(editor, context: frames.context) }
+            _ = frames.pass { renderToBuffer(editor, context: frames.context) }
+        }
+        let count = made.withLock { $0 }
+        #expect(count > 0 && count <= 64, "made \(count) of 2,000 lines")
+        #expect(try #require(frames.handler).layout().lines.count == 2_000)
     }
 }

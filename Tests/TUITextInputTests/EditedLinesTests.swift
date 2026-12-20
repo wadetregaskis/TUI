@@ -65,7 +65,7 @@ struct EditedLinesTests {
             let count = round.isMultiple(of: 10) ? 1 : Int.random(in: 1...12, using: &random)
             let base = (0..<count).map { _ in Self.line(6, &random) }
             let (made, expected) = Self.replacements(in: base, &random)
-            var edited = EditedLines(base)
+            var edited = EditedLines(EditorLines(base))
             for replacement in made { edited.apply(replacement) }
             #expect(edited.count == expected.count, "round \(round)")
             #expect((0..<edited.count).map { edited[$0] } == expected, "round \(round)")
@@ -88,7 +88,7 @@ struct EditedLinesTests {
             _ = layout.wrapped(width: 5, tabWidth: .periodic(4))
             for step in 0..<25 {
                 let comment: Comment = "\(ending.debugDescription) round \(round) step \(step)"
-                let (made, lines) = Self.replacements(in: layout.lines, &random)
+                let (made, lines) = Self.replacements(in: Array(layout.lines), &random)
                 var edited = EditedLines(layout.lines)
                 for replacement in made { edited.apply(replacement) }
                 let edit = try #require(layout.replacing(edited), comment)
@@ -126,7 +126,7 @@ struct EditedLinesTests {
         #expect(after.text == "one\nXtwo\nthree")
         let empty: [TextCharacters] = [[]]
         #expect(layout.text.isEmpty)
-        #expect(layout.lines == empty)
+        #expect(Array(layout.lines) == empty)
         #expect(layout.lineStarts == [0])
         #expect(layout.characterStarts == [0])
         #expect(layout.wrappings.isEmpty)

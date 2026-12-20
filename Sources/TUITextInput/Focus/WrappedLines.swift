@@ -18,7 +18,7 @@ struct WrappedLines: RandomAccessCollection {
     typealias Indices = Range<Int>
 
     /// The lines laid out.
-    private(set) var source: [TextCharacters]
+    private(set) var source: EditorLines
 
     /// The cells a row may draw on, and how far a tab reaches.
     let width: Int
@@ -28,7 +28,7 @@ struct WrappedLines: RandomAccessCollection {
     private var made: MadeLayouts
 
     /// The lines `source`, none laid out yet.
-    init(source: [TextCharacters], width: Int, tabWidth: TabWidth) {
+    init(source: EditorLines, width: Int, tabWidth: TabWidth) {
         self.source = source
         self.width = width
         self.tabWidth = tabWidth
@@ -49,7 +49,7 @@ struct WrappedLines: RandomAccessCollection {
     /// Lets go of the lines (``WrappedRows/releaseLines()``): none, until
     /// ``replace(_:with:of:)`` hands it those an edit leaves.
     mutating func releaseSource() {
-        source = []
+        source = .empty
     }
 
     /// How many lines are laid out: for a test, which asks that a frame
@@ -60,7 +60,7 @@ struct WrappedLines: RandomAccessCollection {
     /// that took their place in `newLines`: the layouts made of the lines
     /// before them kept, those of the lines after them moved by as many
     /// lines as the edit adds or takes away, in layouts of this value's own.
-    mutating func replace(_ replaced: Range<Int>, with layouts: [SoftWrapLayout], of newLines: [TextCharacters]) {
+    mutating func replace(_ replaced: Range<Int>, with layouts: [SoftWrapLayout], of newLines: EditorLines) {
         let shift = layouts.count - replaced.count
         var kept: [Int: SoftWrapLayout] = [:]
         kept.reserveCapacity(made.layouts.count + layouts.count)

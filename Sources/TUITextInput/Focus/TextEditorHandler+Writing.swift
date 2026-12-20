@@ -34,8 +34,7 @@ extension TextEditorHandler {
         switch edit(making: replacements, beforeWriting: prepare) {
         case .spliced(let edit): return writeSpliced(edit)
         case .joined(let lines):
-            writeJoined(lines, ending: layout().lineEnding)
-            return EditedLines(lines)
+            return EditedLines(writeJoined(lines, ending: layout().lineEnding))
         }
     }
 
@@ -199,18 +198,22 @@ extension TextEditorHandler {
 
     /// Writes `lines` joined by `ending`: an edit of a text with more than
     /// one kind of line break, which writes each as `ending`.
-    private func writeJoined(_ lines: [TextCharacters], ending: String) {
+    ///
+    /// - Returns: The lines written, as the layout of the text joined has them.
+    private func writeJoined(_ lines: [TextCharacters], ending: String) -> EditorLines {
         let joined = lines.map(\.string).joined(separator: ending)
         write(joined)
+        let written = EditorLayout(text: joined, lineEnding: ending)
         // The lines just written are the layout of the text just written —
         // unless the binding kept something else (one that transforms what it
         // is given), which the next read lays out afresh.
         // Each line as its string's characters, as an edit spliced in keeps
-        // them (``EditorLayout/segmented(_:)``).
+        // them (``EditorLayout/segmented(_:)``): made from the text's bytes.
         if TextEdit.sameBytes(text.wrappedValue, joined) {
-            cachedLayout = EditorLayout(text: joined, lines: lines.map(EditorLayout.segmented), lineEnding: ending)
+            cachedLayout = written
             if drawsLineStyles { lineStyleCache.removeAll() }
             keptLineGaps = nil
         }
+        return written.lines
     }
 }
