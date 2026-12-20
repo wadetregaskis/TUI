@@ -73,7 +73,8 @@ nonisolated package struct OnMouseEventModifier<Content: View>: View {
             let local = self.handler
             handler = { event in
                 let cell = pointerCell(of: event, in: space, origin: spaceOrigin)
-                return local(event.moved(by: (x: cell.x - event.x, y: cell.y - event.y)))
+                return local(
+                    event.movedTo(x: cell.x, y: cell.y, subcellX: event.subcellX, subcellY: event.subcellY))
             }
         } else {
             handler = self.handler
@@ -88,15 +89,6 @@ nonisolated package struct OnMouseEventModifier<Content: View>: View {
         dispatcher.fileSeeThroughPointerShapes(for: handlerID, over: buffer.hitTestRegions, in: context)
         buffer.hitTestRegions += buffer.frameHitRegions(handlerID: handlerID)
         return buffer
-    }
-}
-
-extension MouseEvent {
-    /// This event with its position moved by `offset` cells.
-    func moved(by offset: (x: Int, y: Int)) -> MouseEvent {
-        MouseEvent(
-            button: button, phase: phase, x: x + offset.x, y: y + offset.y,
-            shift: shift, ctrl: ctrl, meta: meta, clickCount: clickCount)
     }
 }
 

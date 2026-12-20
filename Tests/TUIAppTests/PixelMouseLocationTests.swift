@@ -117,6 +117,21 @@ struct PixelMouseLocationTests {
         #expect(log.events.first?.preciseX == 1.25, "and what it does hear says where, local to its region")
     }
 
+    @Test("A handler in the terminal's cells hears where in the cell, as one in its own does")
+    func globalHandlerKeepsTheFraction() {
+        let log = Log()
+        let harness = InputChainHarness()
+        let view = padded(
+            OnMouseEventModifier(content: Text("handler"), coordinateSpace: .global) { event in
+                log.events.append(event)
+                return true
+            })
+        harness.frame(view)
+        harness.mouse(report(.pressed, 3.25, 1.5))
+        #expect(log.events.map(\.preciseX) == [3.25])
+        #expect(log.events.map(\.preciseY) == [1.5])
+    }
+
     @Test("Only a view that reads a location asks for it")
     func demand() {
         func asks(_ view: some View) -> Bool {
