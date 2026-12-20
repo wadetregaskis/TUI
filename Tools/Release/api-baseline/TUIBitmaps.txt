@@ -23,6 +23,7 @@ Image.init(_:bundle:label:) | nonisolated init(_ name: String, bundle: Bundle? =
 Image.init(_:scale:orientation:label:) | nonisolated init(_ cgImage: CGImage, scale: CGFloat, orientation: Image.Orientation = .up, label: Text)
 Image.init(decorative:bundle:) | nonisolated init(decorative name: String, bundle: Bundle? = nil)
 Image.init(decorative:scale:orientation:) | nonisolated init(decorative cgImage: CGImage, scale: CGFloat, orientation: Image.Orientation = .up)
+Image.init(pixels:scale:) | nonisolated init(pixels: RGBAImage, scale: CGFloat = 1)
 ImageFitTarget | conforms to Swift.CaseIterable
 ImageFitTarget | conforms to Swift.Equatable
 ImageFitTarget | conforms to Swift.Hashable

@@ -107,7 +107,7 @@ struct Sparkline: View {
 
 ## Pictures
 
-An ``Image`` shows a picture from a file, a URL or your package's resources, at whatever size you give it. A terminal that can show pictures shows it in its own pixels, and any other shows it in coloured half blocks. <doc:WorkingWithImages> has the details, from animated pictures to ones that take a while to arrive. If you compute the pixels yourself each frame, ``GraphicsContext/drawPixels(_:width:height:in:)`` draws them in a canvas without making an ``Image`` of them first.
+An ``Image`` shows a picture from a file, a URL or your package's resources, at whatever size you give it. A terminal that can show pictures shows it in its own pixels, and any other shows it in coloured half blocks. <doc:WorkingWithImages> has the details, from animated pictures to ones that take a while to arrive. Pixels you make yourself can be an image too, with ``Image/init(pixels:scale:)``: it suits sprites that move about, since a terminal that shows pictures is sent each one once. If you compute a whole new picture every frame, ``GraphicsContext/drawPixels(_:width:height:in:)`` draws it in a canvas without making an ``Image`` of it first.
 
 ## Drawing Cells Yourself
 

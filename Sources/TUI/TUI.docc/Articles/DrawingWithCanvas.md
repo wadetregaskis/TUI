@@ -107,7 +107,7 @@ These are TUI additions, for when a path is the wrong tool.
 - ``GraphicsContext/pixelGrid`` is how many pixels this canvas has, which varies with the terminal and the grain.
 - ``GraphicsContext/setPixel(x:y:to:)`` sets one, past the transform: a plot, a cellular automaton.
 - ``GraphicsContext/drawLine(from:to:with:)`` draws a line one sharp pixel wide, where a thin stroke would blur.
-- ``GraphicsContext/drawPixels(_:width:height:in:)`` draws a dense bitmap you compute, stretched to a rectangle, without making an ``Image`` of it each frame.
+- ``GraphicsContext/drawPixels(_:width:height:in:)`` draws a dense bitmap you compute, stretched to a rectangle, without making an ``Image`` of it each frame. For a sprite that keeps its pixels and only moves, an ``Image/init(pixels:scale:)`` of it, placed with `.offset`, is sent to the terminal once rather than painted every frame.
 - ``GraphicsContext/setCell(column:row:to:foreground:background:)`` writes a character into a whole cell.
 
 ```swift

@@ -116,20 +116,26 @@ extension _ImageCore {
         }
 
         /// The pixels to send for a box of `wanted` pixels, never more than
-        /// the picture (or the part of it a crop keeps) has.
-        func pixels(of image: RGBAImage, fitting wanted: (width: Int, height: Int)) -> (width: Int, height: Int) {
+        /// the picture (or the part of it a crop keeps) has — unless it
+        /// `enlarges`, where as many as the box has: a picture drawn larger
+        /// under `.interpolation(.none)`, enlarged here a pixel a sharp block,
+        /// since the terminal would smooth it.
+        func pixels(
+            of image: RGBAImage, fitting wanted: (width: Int, height: Int), enlarging enlarges: Bool = false
+        ) -> (width: Int, height: Int) {
             switch self {
-            case .stretch:
-                return _ImageCore.pixelSize(of: image, fitting: wanted)
-            case .crop:
-                return _ImageCore.pixelSize(of: image.croppedSize(toAspectOf: wanted.width, wanted.height), fitting: wanted)
+            case .stretch, .crop:
+                guard !enlarges else { return (max(1, wanted.width), max(1, wanted.height)) }
+                let kept = self == .crop ? image.croppedSize(toAspectOf: wanted.width, wanted.height) : (image.width, image.height)
+                return _ImageCore.pixelSize(of: kept, fitting: wanted)
             case .ownAspect:
                 // In steps: as one expression the type-check guard times out.
                 let imageWidth = Double(image.width)
                 let imageHeight = Double(image.height)
                 let acrossScale = Double(max(1, wanted.width)) / imageWidth
                 let downScale = Double(max(1, wanted.height)) / imageHeight
-                let scale: Double = min(1.0, min(acrossScale, downScale))
+                let fitted = min(acrossScale, downScale)
+                let scale: Double = enlarges ? fitted : min(1.0, fitted)
                 let width: Int = max(1, Int(clamping: (imageWidth * scale).rounded()))
                 let height: Int = max(1, Int(clamping: (imageHeight * scale).rounded()))
                 return (width, height)
@@ -225,7 +231,10 @@ extension _ImageCore {
         // second with a placement instead of megabytes.
         let viewToken = "image-\(context.identity.path)"
         let fit = PixelFit(stretches: stretches, contentMode: context.environment.imageContentMode)
-        let boxPixels = fit.pixels(of: rawImage, fitting: (wantedWidth, wantedHeight))
+        // Pixel art: under `.interpolation(.none)` a picture drawn larger than it
+        // is goes enlarged, each pixel a block, where the terminal would smooth it.
+        let enlarges = context.environment.imageSupersampling == Image.Interpolation.nearestSamplingFactor
+        let boxPixels = fit.pixels(of: rawImage, fitting: (wantedWidth, wantedHeight), enlarging: enlarges)
         // A playing picture's frames stay in the terminal, each its own picture,
         // so that a loop's second time round costs only the cells naming them.
         // One the terminal plays by itself is one picture, whichever frame shows.
@@ -258,7 +267,11 @@ extension _ImageCore {
                 adjustments: adjustments, posterizationLevels: posterizationLevels)
             // A filled picture is the part of it its box shows, at
             // its own aspect; any other, the whole picture.
-            let source = fit == .crop ? image.centreCropped(toAspectOf: pixelWidth, pixelHeight) : image
+            var source = fit == .crop ? image.centreCropped(toAspectOf: pixelWidth, pixelHeight) : image
+            // Enlarged a pixel a block, so `recoloured` resamples nothing.
+            if enlarges, pixelWidth > source.width || pixelHeight > source.height {
+                source = source.resampled(to: pixelWidth, pixelHeight, enlargement: .nearest)
+            }
             return Self.pixelBytes(
                 converter.recoloured(
                     source, width: pixelWidth, height: pixelHeight,
@@ -361,8 +374,9 @@ extension _ImageCore {
         } else {
             let (grownW, overflowW) = wanted.width.multipliedReportingOverflow(by: 2)
             let (grownH, overflowH) = wanted.height.multipliedReportingOverflow(by: 2)
+            let enlarges = context.environment.imageSupersampling == Image.Interpolation.nearestSamplingFactor
             let grown = fit.pixels(
-                of: rawImage, fitting: (overflowW ? .max : grownW, overflowH ? .max : grownH))
+                of: rawImage, fitting: (overflowW ? .max : grownW, overflowH ? .max : grownH), enlarging: enlarges)
             (signature.pixelWidth, signature.pixelHeight) = (grown.width, grown.height)
         }
         return signature

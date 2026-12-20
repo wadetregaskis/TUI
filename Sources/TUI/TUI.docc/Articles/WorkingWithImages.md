@@ -77,6 +77,29 @@ Image(.file("photo.png"))
     .frame(maxWidth: .infinity)
 ```
 
+## Pictures your program makes
+
+A sprite, a chart or anything else you compute can be an image too. Give ``Image/init(pixels:scale:)`` an `RGBAImage` of your pixels:
+
+```swift
+let green = RGBA(r: 0, g: 200, b: 0)
+let clear = RGBA(r: 0, g: 0, b: 0, a: 0)
+let invader = RGBAImage(width: 5, height: 3, pixels: [
+    green, clear, green, clear, green,
+    clear, green, green, green, clear,
+    green, clear, clear, clear, green,
+])
+
+Image(pixels: invader)
+    .resizable()
+    .interpolation(.none)
+    .frame(width: 5, height: 2)
+```
+
+It's drawn like any other picture: in real pixels where the terminal has them, and in coloured half blocks elsewhere. Clear pixels let what's behind show through. With `.interpolation(.none)`, every pixel stays a crisp square however large you draw it, which is what pixel art wants. Leave it out, and the picture is smoothed as it grows.
+
+The terminal is sent the pixels once. After that, moving the image, or drawing it in fifty places, only tells the terminal where to put it, so a game can move its sprites every frame for very little. An image is known by its pixels, so making it again from the same pixels costs a read of them and nothing more. For a large picture that's different every frame, draw the pixels in a ``Canvas`` with ``GraphicsContext/drawPixels(_:width:height:in:)`` instead.
+
 ## Animated pictures
 
 An animated file plays by itself, with no code of its own:

@@ -221,6 +221,15 @@ extension RGBAImage {
     /// - Returns: The resampled image — or an empty image when the target is
     ///   empty, or when this image is: there is nothing to read.
     public func resampled(to targetWidth: Int, _ targetHeight: Int) -> RGBAImage {
+        resampled(to: targetWidth, targetHeight, enlargement: .bilinear)
+    }
+
+    /// ``resampled(to:_:)``, reading an axis it lengthens as `enlargement`
+    /// says: `.nearest` keeps each pixel a sharp block, as pixel art drawn
+    /// large under `.interpolation(.none)` wants.
+    package func resampled(
+        to targetWidth: Int, _ targetHeight: Int, enlargement: PixelResampler.Enlargement
+    ) -> RGBAImage {
         guard targetWidth > 0, targetHeight > 0, width > 0, height > 0 else {
             return RGBAImage(width: 0, height: 0, pixels: [])
         }
@@ -232,7 +241,7 @@ extension RGBAImage {
             pixels.withUnsafeBytes { source in
                 unsafe PixelResampler.resample(
                     source, bytesPerPixel: 4, size: (width, height), to: (targetWidth, targetHeight),
-                    window: (0..<targetWidth, 0..<targetHeight), enlargement: .bilinear,
+                    window: (0..<targetWidth, 0..<targetHeight), enlargement: enlargement,
                     into: UnsafeMutableRawBufferPointer(destination))
             }
             initialized = count
