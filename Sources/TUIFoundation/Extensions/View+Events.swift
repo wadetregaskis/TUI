@@ -108,7 +108,8 @@ extension View {
     /// (`.entered`, `.moved`, `.exited`) reaches the handler as it reaches
     /// ``View/onHover(perform:)``: beside the views inside this one, which
     /// keep their own hover, a `help(_:)` and an `onContinuousHover` among
-    /// them, whatever the handler returns.
+    /// them, whatever the handler returns. Like `onHover`, it asks the
+    /// terminal to report the pointer's moves while the view is on screen.
     ///
     /// ```swift
     /// Text("Drag me")
@@ -258,7 +259,9 @@ extension View {
     nonisolated public func onScrollWheel(
         _ action: @escaping (_ direction: ScrollDirection) -> Bool
     ) -> some View {
-        onMouseEvent { event in
+        // The wheel alone: no request for the pointer's moves, which
+        // `onMouseEvent` makes.
+        OnMouseEventModifier(content: self, asksForMotion: false) { event in
             guard event.phase == .scrolled else { return false }
             switch event.button {
             case .scrollUp: return action(.up)

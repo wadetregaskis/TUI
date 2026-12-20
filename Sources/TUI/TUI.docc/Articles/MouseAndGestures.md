@@ -227,7 +227,8 @@ content
 
 The pointer coming in, moving and leaving (`.entered`, `.moved`, `.exited`) reaches the
 handler as it reaches `onHover`: beside the views inside yours, which keep their own
-hover whatever you return.
+hover whatever you return. Like `onHover`, the handler asks the terminal to report the
+pointer's moves while its view is on screen.
 
 Events come from the terminal's mouse reports, in the modern SGR encoding or the
 legacy X10 one, and reach you as `MouseEvent` values. Each view that wants the mouse registers a hit-test region (the rectangle of cells where a click counts as its own) for its on-screen
@@ -294,7 +295,7 @@ The view modifier of the same name changes it while the app runs, for instance t
 | `.standard` | Clicks, scrolling, and drag tracking (the default) |
 | `.full` | Everything, including every movement of the cursor |
 
-A view that uses `onHover` asks for cursor movement by itself, so hover doesn't need `.full`.
+A view that uses `onHover` or `onMouseEvent` asks for cursor movement by itself, so neither needs `.full`.
 
 Two settings of the person running the app change what the mouse does. `TUI_SHIFT_CLICKS=0` leaves Shift-clicks to the terminal, which usually selects text with them. `TUI_FOCUS_FOLLOWS_POINTER=1`, or Focus Follows Pointer in the settings panel (F2) or the View menu, gives the keyboard to the control under the pointer as it moves, and an app can ask for that with ``Scene/focusFollowsPointer(_:)``. See <doc:FocusSystem> and <doc:EnvironmentVariables>.
 

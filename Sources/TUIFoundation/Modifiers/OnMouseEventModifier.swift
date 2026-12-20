@@ -18,9 +18,17 @@ import TUICore
 /// dispatcher routes every subsequent `.dragged` / `.released` event
 /// for that button to the same handler regardless of where the cursor
 /// actually is, so drag tracking works naturally.
+///
+/// While it is on screen it asks the terminal to report the pointer's moves
+/// with no button down, as `.onHover` does, so its handler hears them.
 nonisolated package struct OnMouseEventModifier<Content: View>: View {
     /// The content view.
     let content: Content
+
+    /// Whether it asks the terminal for the pointer's moves with no button
+    /// down. Every `onMouseEvent` does; `onScrollWheel`, built on it, hears
+    /// only the wheel, and asks for nothing.
+    var asksForMotion = true
 
     /// Where the handler's coordinates are measured from: the view's own
     /// top-left cell (`.local`), as the dispatcher hands them over, or the
@@ -84,6 +92,10 @@ nonisolated package struct OnMouseEventModifier<Content: View>: View {
         // stands aside for selectable text and lets it say.
         let handlerID = dispatcher.registerApplicationHandler(in: context, handler)
         spaceOrigin?.handlerID = handlerID
+        // The handler hears the pointer's moves (`.entered`, `.moved`,
+        // `.exited`), which a terminal reports only when asked: without this
+        // it heard them only while something else on screen asked.
+        if asksForMotion { dispatcher.requestFeature(.motion, in: context) }
         // A pointer style in the content shows through: the closure hears the
         // events, and hides nothing.
         dispatcher.fileSeeThroughPointerShapes(for: handlerID, over: buffer.hitTestRegions, in: context)
@@ -112,7 +124,8 @@ nonisolated package struct OnMouseEventModifier<Content: View>: View {
 @MainActor extension OnMouseEventModifier: ContentRewrapping {
     /// A copy of it round `view`, a member of the group it is written on.
     package func rewrapping<V: View>(_ view: V) -> any View {
-        OnMouseEventModifier<V>(content: view, coordinateSpace: coordinateSpace, handler: handler)
+        OnMouseEventModifier<V>(
+            content: view, asksForMotion: asksForMotion, coordinateSpace: coordinateSpace, handler: handler)
     }
 
     public var wrappedContent: Content { content }

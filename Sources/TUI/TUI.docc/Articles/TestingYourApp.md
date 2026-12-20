@@ -162,7 +162,7 @@ A click is a press, a frame, a release and a frame. Two clicks in one place with
 click, as they would be for a person. To make them two clicks, move the clock between them.
 
 As in a terminal, the pointer's moves arrive only if the app has asked to hear of them, which `.onHover`,
-`.onContinuousHover` and `.help` do. ``TestApp/mouseReporting`` is what the app has asked the terminal to report, so a
+`.onContinuousHover`, `.onMouseEvent` and `.help` do. ``TestApp/mouseReporting`` is what the app has asked the terminal to report, so a
 test can check that a view asks for what it needs:
 
 ```swift

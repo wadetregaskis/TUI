@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A view's `onMouseEvent` hears the pointer move over it in every terminal,** as `onHover` does: it asks the terminal
+to report the pointer's moves while it is on screen. Its handler heard `.entered`, `.moved` and `.exited` only while
+something else on screen asked for them, such as a `Button` or an `onHover`, so a board drawn in a `Canvas` with an
+`onMouseEvent` alone heard no moves. `onScrollWheel` and `onScrollGesture` still ask for the wheel alone.
+
 **`TestApp.mouseReporting` says what the app has asked the terminal to report about the mouse:** the scene's
 `MouseSupport`, or a view's `mouseSupport(_:)` in its place, with what the views on screen ask for on top. The mouse
 methods deliver only what a terminal asked for that would send, so `hover(at:)` reaches a view only while `motion` is

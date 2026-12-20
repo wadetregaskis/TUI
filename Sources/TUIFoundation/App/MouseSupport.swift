@@ -31,12 +31,12 @@
 /// - **Standard** (``standard``): clicks, scrolling, and drag
 ///   tracking, with no cursor motion of its own: the terminal reports
 ///   none without a button held. A view with `onHover`,
-///   `onContinuousHover` or `pointerStyle(_:)` asks for motion itself
-///   while it is on screen, so hover works under this level too.
+///   `onContinuousHover`, `onMouseEvent` or `pointerStyle(_:)` asks for
+///   motion itself while it is on screen, so hover works under this level
+///   too.
 ///
 /// - **Full** (``full``): everything including cursor motion, all the
-///   time. Use this for an ``View/onMouseEvent(_:)`` handler that wants
-///   live coordinate read-outs. Motion floods the terminal with reports,
+///   time, whatever is on screen. Motion floods the terminal with reports,
 ///   so this level is opt-in.
 ///
 /// ## Adaptive elevation
@@ -93,8 +93,8 @@ public struct MouseSupport: Sendable, Equatable {
     /// Whether to report cursor motion regardless of button state.
     ///
     /// Floods the terminal with events — most apps should leave this
-    /// off. Hover modifiers don't need it: they ask for motion
-    /// themselves while they are on screen.
+    /// off. Hover modifiers and `onMouseEvent` don't need it: they ask for
+    /// motion themselves while they are on screen.
     public var motion: Bool
 
     /// Whether to report the pointer's place within a cell, on a terminal that
