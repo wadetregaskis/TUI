@@ -14,9 +14,12 @@ struct TextChunk: SummedTreeLeaf {
     static let minimumLength = 1_024
     /// Longer than this, a chunk is split: 4 KB.
     static let maximumLength = 4_096
-    /// How full a chunk is made when a text is cut into chunks: 3 KB, so that
-    /// typing into one splits it only after a kilobyte.
-    static let filledLength = 3_072
+    /// How full a chunk is made when a text is cut into chunks: about 3 KB,
+    /// so that typing into one splits it only after a kilobyte. Less 41
+    /// bytes, so that the string's storage (its header, its terminating NUL
+    /// and the text) takes 3 KB exactly: on macOS 15, 3,031 bytes of text
+    /// took 3,072 and 3,032 took 3,584, so a chunk of 3,072 wasted 14%.
+    static let filledLength = 3_072 - 41
 
     /// The text: always native UTF-8, so its `utf8` offsets are `O(1)`.
     private(set) var string: String
