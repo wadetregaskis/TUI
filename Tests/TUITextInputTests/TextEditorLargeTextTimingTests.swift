@@ -15,9 +15,10 @@ import Observation
 import Testing
 
 @testable import TUIFoundation
-import TUITesting
+import TUIJSONStyler
+@_spi(TextEditorHighlighting) import TUITesting
 @testable import TUITestSupport
-@testable import TUITextInput
+@_spi(TextEditorHighlighting) @testable import TUITextInput
 import TUIView
 
 /// The text the timed editor edits, and its caret.
@@ -94,20 +95,26 @@ struct TextEditorLargeTextTimingTests {
 
     @Test("The passes of a first frame, and a key near the start, middle and end", arguments: documents)
     func firstFrameAndKeys(spec: String) throws {
-        let text = try Self.text(spec)
-        Self.report("EDITOR-TIMING \(spec): \(text.utf8.count) bytes")
+        let document = TimedDocument(text: try Self.text(spec))
+        let bytes = document.text.utf8.count
+        Self.report("EDITOR-TIMING \(spec): \(bytes) bytes")
         // The passes alone, unless `TUI_EDITOR_TIMING_PASSES=0`.
         if ProcessInfo.processInfo.environment["TUI_EDITOR_TIMING_PASSES"] != "0" {
-            Self.timePasses(of: text)
+            Self.timePasses(of: document.text)
         }
 
-        let document = TimedDocument(text: text)
-        let app = Self.timed("TestApp + first frame") { () -> TestApp in
-            let app = TestApp(width: 100, height: 40) {
-                TextEditor(
-                    text: Binding(get: { document.text }, set: { document.text = $0 }),
-                    selection: Binding(get: { document.selection }, set: { document.selection = $0 }))
-            }
+        let text = Binding(get: { document.text }, set: { document.text = $0 })
+        let selection = Binding(get: { document.selection }, set: { document.selection = $0 })
+        // Highlighted as JSON, under `TUI_EDITOR_TIMING_HIGHLIGHT=1`: the
+        // highlighter's session given the text, as an app's highlighter's is.
+        let highlights = ProcessInfo.processInfo.environment["TUI_EDITOR_TIMING_HIGHLIGHT"] == "1"
+        let app = Self.timed("TestApp + first frame\(highlights ? ", highlighted" : "")") { () -> TestApp in
+            let app = highlights
+                ? TestApp(width: 100, height: 40) {
+                    TextEditor(text: text, selection: selection)
+                        .textEditorHighlighter(JSONHighlighter(), style: JSONLineStyler.style)
+                }
+                : TestApp(width: 100, height: 40) { TextEditor(text: text, selection: selection) }
             _ = app.screen
             return app
         }
@@ -124,6 +131,6 @@ struct TextEditorLargeTextTimingTests {
             _ = Self.timed("a second key at the \(label)") { app.press(.character("y")) }
         }
         _ = Self.timed("undo") { app.press(.character("z"), modifiers: .control) }
-        #expect(document.text.utf8.count > text.utf8.count)
+        #expect(document.text.utf8.count > bytes)
     }
 }
