@@ -6,6 +6,25 @@ Give a control a shortcut, respond to key presses, and find out which key goes w
 
 A terminal app has to work from the keyboard, so TUI does most of this for you: Tab moves between controls, and each control handles its own keys. Add a shortcut when you want a key to do something wherever the focus is, and a key handler when a view wants the keys themselves.
 
+### Who Gets a Key
+
+A terminal app always has something focused, so the focused view gets the first pick of every key, and the rest are
+asked in this order:
+
+1. **The focused view.** The `onKeyPress` handlers on the way to it, outermost first, then the control itself: a
+   text field's typing, a list's arrows and type-select.
+2. **Your shortcuts.** A `.keyboardShortcut` on a button, a menu item or a command, wherever the focus is.
+3. **TUI's own keys.** Tab and F7 move the focus, F10 opens the menu bar, ⌃Q quits, and so on
+   (<doc:KeyboardShortcuts#Default-Bindings>). A shortcut of yours on one of these keys comes first, and TUI says
+   so where it matters: the status bar offers F7 while Tab is yours.
+
+A text control's editing chords, such as ⌃F for a character forward, are TUI's own keys too, so a chord shortcut of
+yours comes before them even while a text field has the focus
+(<doc:KeyboardShortcuts#Your-Shortcuts-and-the-Editing-Chords>). A key nothing takes rings the terminal's bell.
+
+On a Mac, a menu's key equivalent usually comes before the focused view. TUI asks the focused view first because a
+terminal app is used from the keyboard, so the view you're in keeps the keys it uses.
+
 ## Giving a Control a Shortcut
 
 A shortcut is a key that presses a button from anywhere on the screen, wherever the focus is. ``View/keyboardShortcut(_:modifiers:)`` works as it does in SwiftUI, where ⌘ is the Mac's Command key, the usual modifier for shortcuts there. Most terminals don't report ⌘, so a shortcut that SwiftUI would give to ⌘ answers to Control here:
