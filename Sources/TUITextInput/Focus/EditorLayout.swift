@@ -448,8 +448,27 @@ extension EditorLayout {
     /// session's time.
     static func splice(_ starts: inout [Int], _ replaced: Range<Int>, with inserted: [Int], shiftingRestBy shift: Int) {
         starts.replaceSubrange(replaced, with: inserted)
-        guard shift != 0 else { return }
-        for index in (replaced.lowerBound + inserted.count)..<starts.count { starts[index] += shift }
+        Self.shift(&starts, from: replaced.lowerBound + inserted.count, by: shift)
+    }
+
+    /// Adds `shift` to each of `values` from `start` on: an edit's move of
+    /// the starts of every line, and every row, after it.
+    ///
+    /// Through the array's buffer, a `while` at a time: the array subscripted
+    /// in a `for`, each step a call to the range's iterator and each write a
+    /// check that the array is unshared, took 200 ms for each of a key's two
+    /// line-start arrays near the start of 1.95 M lines, in a debug build.
+    static func shift(_ values: inout [Int], from start: Int, by shift: Int) {
+        guard shift != 0, start < values.count else { return }
+        values.withUnsafeMutableBufferPointer { buffer in
+            guard let base = buffer.baseAddress else { return }
+            var index = start
+            let count = buffer.count
+            while index < count {
+                unsafe base[index] &+= shift
+                index &+= 1
+            }
+        }
     }
 
     /// `line` as its string's characters. An edit that takes characters out

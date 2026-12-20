@@ -120,9 +120,7 @@ struct WrappedRows {
         // A line's row ends are the next line's starts: those of the lines
         // replaced give way to the new lines', and the rest move.
         rowStarts.replaceSubrange((replaced.lowerBound + 1)..<(replaced.upperBound + 1), with: ends)
-        if shift != 0 {
-            for index in (replaced.lowerBound + 1 + ends.count)..<rowStarts.count { rowStarts[index] += shift }
-        }
+        EditorLayout.shift(&rowStarts, from: replaced.lowerBound + 1 + ends.count, by: shift)
     }
 
     /// The row a line's `rowInLine` is, among all of them.
