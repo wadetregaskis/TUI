@@ -159,6 +159,11 @@ private struct _CanvasCore<Symbols: View>: View, Renderable, Layoutable {
             let blank = String(repeating: " ", count: columns)
             return FrameBuffer(lines: Array(repeating: blank, count: rows), width: columns, lineWidths: Array(repeating: columns, count: rows))
         }
+        return drawn(columns: columns, rows: rows, context: context)
+    }
+
+    /// The canvas drawn, as a picture or in cells.
+    private func drawn(columns: Int, rows: Int, context: RenderContext) -> FrameBuffer {
         let asked = context.environment.canvasGrain
         if asked == .automatic, let picture = picture(columns: columns, rows: rows, context: context) { return picture }
         let grain = asked.inCells(of: context.environment)
