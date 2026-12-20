@@ -17,6 +17,12 @@ extension CaseTables {
     //   timeline and the focused button should be drawn: a button claiming the id its `.focused` offers declined the
     //   memo, so every button on screen was. Not rerun (`-`): a count of a few views plus one per row is neither `flat`
     //   nor `linear`.
+    // grid-lazy-wheel: `grid.buttons` with 1,500 buttons, wheeled and Tab walked. Past the lazy stack's threshold a
+    //   `LazyVGrid` in scroll content is a lazy stack of its rows (`LayoutLineWindowing.swift`), so a step builds the
+    //   rows it brings on screen and the first frame a screenful and the stack's samples, the same at 10n: `flat`.
+    //   Laid out whole, every button was measured and drawn on every frame. 1,500, not more: from 2,000 to 10,000
+    //   buttons the counts are these, and from 20,000 to 50,000 a line more (4 bodies) on the first frame and in
+    //   each phase, a step between 2,500 and 5,000 rows, not growth, which is not traced yet.
     // form-grouped-tab / form-columns-tab: a form of the value controls and a toggle per row, Tab walked through 10
     //   controls and one toggled, in both styles: a focus move must cost the controls it moves between.
     // focus-tab-200 / focus-tab-scaling: Tab through 200 buttons in a scroll view, the page scrolling to follow, to
@@ -37,6 +43,7 @@ extension CaseTables {
         grid-scroll        grid          title  80x24   120  open;wheel:+3*5                             linear  -      grid,scroll
         grid-edit          grid          title  80x24   60   open;edit:mid*5                             linear  -      grid,invalidate
         grid-buttons-timeline  grid.buttons  alone  80x24  30  open;tick:100*20                        -       t      grid,focus,memo
+        grid-lazy-wheel    grid.buttons  alone  80x24   1500 open;wheel:+3*5;key:tab*5                flat    -      grid,lazy,scroll,window
         form-grouped-tab   form.grouped  alone  80x24   10   open;key:tab*10;key:space                   flat    t      form,focus
         form-columns-tab   form.columns  alone  120x40  10   open;key:tab*10;key:space                   flat    -      form,focus
         focus-tab-200      controls      title  80x24   200  open;key:tab*199                            -       -      focus,scroll
