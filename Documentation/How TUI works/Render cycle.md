@@ -891,7 +891,15 @@ registering again is not the same thing as having rendered:
 - **A probe's focus manager**, which renders rows the frame never draws.
 - **A control named by an offered declaration** — `.focused(_:equals:)` or
   `.focusHandoff(_:_:)` — since the offer is planted above the control and
-  possibly above the memo, where the key cannot see it.
+  possibly above the memo, where the key cannot see it. An id
+  `.focused(_:equals:)` offers INSIDE the memo now recording is the exception:
+  the offer is stamped with the memo nesting where it was planted
+  (`AssignedFocusID.isPlanted(insideMemoAt:)`, as a keyboard shortcut's
+  carrier is), a hit serves the modifier along with the control, so no offer
+  stands for another focusable to take, and the binding is replayed beside the
+  registration. Declining there kept every `ForEach` of buttons bound to a
+  `@FocusState` out of the cache, with everything around it: a grid of 29 such
+  buttons beside a timeline drew all 29 again at each of its entries.
 
 A backdrop's focus manager used to be a fourth, which kept everything behind a
 sheet, and under a navigation stack's pushed screen, out of the cache: drawn

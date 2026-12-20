@@ -15,6 +15,14 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A control bound to a `@FocusState` value with `focused(_:equals:)` is kept from frame to frame when nothing about
+it has changed,** as a control without one already was. A control under `focused(_:equals:)` was drawn again at every
+frame, and everything around it with it, so a grid of buttons each bound to a game beside an animation (a game
+launcher's preview, a spinner, a clock) drew every button again at each of the animation's frames: 31 subtrees an
+entry of a 10 Hz timeline beside a grid of 30 such buttons, and 2 now. Its clicks, its focus and its binding are
+made again from what was kept, at the place the control is drawn now, so a grid that moves or scrolls still takes
+the click where the button shows.
+
 **A `TextEditor` over a very large text opens in a fraction of the time, and keeps its rows through a resize
 cheaply.** It wrapped every line of its text at the width it drew, twice in its first frame and again at each resize,
 and held every line's rows while it lived. It now counts each line's rows, without laying out a line of plain text at

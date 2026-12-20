@@ -9,7 +9,9 @@
 //
 //  Three shapes still decline, and they are the interesting half: a control that
 //  HOLDS the focus, a control registering against the throwaway manager a dimmed
-//  backdrop renders under, and a control an offered declaration named.
+//  backdrop renders under, and a control an offered declaration named — for
+//  `.focused(_:equals:)`, one planted above the memo, since one planted inside
+//  it is served with the control and replayed with it.
 //
 //  A `.defaultFocus` declaration is the same kind of per-frame presence and is
 //  replayed the same way. Its failure was the reverse of a dropped registration:
@@ -215,6 +217,60 @@ private struct DimmedLabelPage: View {
 
     var body: some View {
         DimmedLabelCard(title: "card", focus: $focus).equatable()
+    }
+}
+
+/// A memoizable card whose stop takes the id a `.focused(_:equals:)` INSIDE
+/// the card offers it — a `ForEach` row of buttons each bound to a value.
+private struct BoundCard: View, @MainActor Equatable {
+    let title: String
+    let focus: FocusState<ProbeField?>.Binding
+
+    static func == (lhs: Self, rhs: Self) -> Bool { lhs.title == rhs.title }
+
+    var body: some View {
+        FocusProbe(bound: title).focused(focus, equals: .second)
+    }
+}
+
+/// A memoizable card whose stop takes whatever id is offered ABOVE the card.
+private struct OfferedCard: View, @MainActor Equatable {
+    let title: String
+
+    static func == (lhs: Self, rhs: Self) -> Bool { lhs.title == rhs.title }
+
+    var body: some View {
+        FocusProbe(bound: title)
+    }
+}
+
+/// A stop outside every memo, which takes the focus first, and a card that
+/// binds its own stop to the second value.
+private struct BoundCardPage: View {
+    @FocusState var focus: ProbeField?
+
+    var body: some View {
+        VStack {
+            FocusProbe(focusID: "outside")
+            BoundCard(title: "card", focus: $focus).equatable()
+        }
+    }
+}
+
+/// One `.focused(_:equals:)` over a card and a stop after it: the card's stop
+/// renders first, so it is the one that takes the offer.
+private struct OfferAbovePage: View {
+    @FocusState var focus: ProbeField?
+
+    var body: some View {
+        VStack {
+            FocusProbe(focusID: "outside")
+            VStack {
+                OfferedCard(title: "inner").equatable()
+                FocusProbe(bound: "after")
+            }
+            .focused($focus, equals: .second)
+        }
     }
 }
 
@@ -618,6 +674,27 @@ struct FocusRegistrationMemoTests {
         #expect(harness.misses(page) == 0, "the dimmed card was drawn again")
     }
 
+    @Test("A control claiming an id offered inside the memo is stored, and its binding replayed")
+    func offerInsideTheMemoIsStored() {
+        let harness = LoopHarness()
+        let page = BoundCardPage()
+        // The first frame persists the id the stop took, a write the second
+        // frame draws.
+        harness.frame(page)
+        harness.frame(page)
+        let ring = harness.focusManager.focusableIDs
+        for number in 3...4 {
+            #expect(harness.misses(page) == 0, "frame \(number) drew the bound card again")
+            #expect(harness.focusManager.focusableIDs == ring, "frame \(number) changed the ring")
+        }
+        // The app's write finds the binding the served frames made again.
+        page.focus = .second
+        harness.frame(page)
+        #expect(page.focus == .second, "the served frames lost the binding")
+        let drawn = harness.frame(page)
+        #expect(drawn.contains { $0.contains("*card") }, "the bound stop drew unfocused: \(drawn)")
+    }
+
     @Test("A kept control a focus intent waits for is drawn, and shows the focus on that frame")
     func pendingIntentDrawsTheKeptControl() {
         let harness = LoopHarness()
@@ -634,5 +711,22 @@ struct FocusRegistrationMemoTests {
         #expect(
             drawn.contains { $0.contains("*two") },
             "the card took the focus as it was served, drawn without it: \(drawn)")
+    }
+
+    @Test("An id offered above the memo still declines it, and no second stop takes the id")
+    func offerAboveTheMemoDeclines() {
+        let harness = LoopHarness()
+        let page = OfferAbovePage()
+        harness.frame(page)
+        for number in 2...3 {
+            // Served, the card would replay the offered id while the stop after
+            // it, rendered, claimed the same offer afresh.
+            #expect(harness.misses(page) > 0, "frame \(number) served the card under an offer above it")
+        }
+        page.focus = .second
+        harness.frame(page)
+        let drawn = harness.frame(page)
+        #expect(drawn.contains { $0.contains("*inner") }, "the offered value focused the wrong stop: \(drawn)")
+        #expect(drawn.contains { $0.contains("-after") }, "the stop after the card took the offer: \(drawn)")
     }
 }

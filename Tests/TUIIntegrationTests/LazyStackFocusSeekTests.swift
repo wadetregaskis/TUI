@@ -457,9 +457,16 @@ struct LazyStackFocusSeekTests {
 
     /// The labels one frame of the page draws on its own, with nothing
     /// sought, once its reads have settled (``readUntilQuiet(_:_:reads:)``).
+    ///
+    /// Drawn with the render cache emptied: a row on screen that nothing
+    /// changed is served from the cache from frame to frame, so it draws no
+    /// label on a settled frame, and the frames of a search that write the
+    /// page's state draw it again.
     private static func pageFrameNames(_ app: TestApp, _ log: RowLog) -> [String] {
         readUntilQuiet(app, log)
         let start = log.names.count
+        app.headless.clearsRenderCacheEachFrame = true
+        defer { app.headless.clearsRenderCacheEachFrame = false }
         app.advance(by: .milliseconds(17))
         _ = app.screen
         return Array(log.names[start...])

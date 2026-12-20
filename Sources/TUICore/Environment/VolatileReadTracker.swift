@@ -94,7 +94,8 @@ package final class VolatileReadTracker {
     ///   (below).
     /// - a focus registration the buffer memo cannot make again: one by a
     ///   control that holds the focus, one against a backdrop's or a probe's
-    ///   focus manager, and one by a control an offered declaration named. See
+    ///   focus manager, and one by a control an offered declaration named —
+    ///   for `.focused(_:equals:)`, only one planted above the memo. See
     ///   `FocusRegistration.register`.
     /// - a `Button`'s `.keyboardShortcut` whose carrier was planted ABOVE the
     ///   memo — the modifier offers its shortcut to the first control that

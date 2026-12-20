@@ -80,6 +80,16 @@ package final class AssignedFocusID {
     /// the offer as it is.
     package private(set) var claimantFocusID: String?
 
+    /// How many value memos were recording where this offer was planted —
+    /// `RenderContext.effectRecordingDepth` there — or `nil` for an offer
+    /// nobody stamped, which is never inside the memo (``isPlanted(insideMemoAt:)``).
+    ///
+    /// The keyboard shortcut's carrier answers the same question the same way
+    /// (`KeyboardShortcutAssignment`): whether the control claiming this offer
+    /// may be stored by the memo now recording, with its registration made
+    /// again on every hit.
+    private var plantedAtEffectRecordingDepth: Int?
+
     package init(id: String) {
         resolvedID = id
         prefix = id
@@ -124,6 +134,33 @@ package final class AssignedFocusID {
     /// The id the binding maps its value to: the one the claimant registers
     /// under.
     var boundFocusID: String { claimantFocusID ?? id }
+
+    /// Records that this offer was planted where `depth` value memos were
+    /// recording.
+    func planted(atEffectRecordingDepth depth: Int) {
+        plantedAtEffectRecordingDepth = depth
+    }
+
+    /// Whether this offer was planted inside the memo recording at `context`:
+    /// the innermost of them, at the same depth, since an offer is always an
+    /// ancestor of the control claiming it and the depth only grows down the
+    /// tree.
+    ///
+    /// Inside it, a hit serves the modifier that planted the offer as well as
+    /// the control that claimed it, so nothing is left on offer for another
+    /// focusable to take, and the binding is made again with the control's
+    /// registration (`FocusBindingRegistrar.registerReplay`). Above it, the
+    /// offer is planted afresh on a served frame and nothing in the memo claims
+    /// it. Nesting is answered conservatively, as the keyboard shortcut's
+    /// carrier answers it: an offer planted between two nested memos declines
+    /// for both.
+    ///
+    /// `@usableFromInline`: the `@inlinable`
+    /// `FocusRegistration.register(context:handler:focusID:)` asks it.
+    @usableFromInline
+    func isPlanted(insideMemoAt context: RenderContext) -> Bool {
+        plantedAtEffectRecordingDepth == context.effectRecordingDepth
+    }
 }
 
 private struct AssignedFocusIDKey: EnvironmentKey {
@@ -388,6 +425,9 @@ nonisolated struct _FocusedModifier<Content: View, Value: Hashable>: View {
         // control takes the id again next frame rather than the offer staying
         // spent.
         let offer = self.offer(context)
+        // Stamped with the memo nesting here, so the control that claims it
+        // can tell whether the memo storing it stores this modifier too.
+        offer.planted(atEffectRecordingDepth: context.effectRecordingDepth)
         let env = context.environment.setting(\.assignedFocusID, to: offer)
         let buffer = TUIView.renderToBuffer(content, context: context.withDerivedEnvironment(env))
         // Bound after the content, to the id the control below registered

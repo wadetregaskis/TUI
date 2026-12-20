@@ -164,9 +164,11 @@ package enum FocusRegistration {
         // `.focused($x, equals:)` offers an id to the first focusable that
         // renders under it, and `.focusHandoff(_:_:)` offers a target the same
         // way; both are planted above the control and may be planted above a
-        // memo boundary too, where the memo's key cannot see them.
+        // memo boundary too, where the memo's key cannot see them. An id
+        // offered INSIDE the memo now recording is served with the modifier
+        // that offered it, and so is no reason to decline.
         let carriesOfferedDeclaration =
-            context.environment.assignedFocusID != nil
+            context.environment.assignedFocusID.map { !$0.isPlanted(insideMemoAt: context) } ?? false
             || context.environment.focusHandoffOffer != nil
             || context.environment.preferredFocusOffer != nil
         FocusRegistrar.register(
@@ -254,7 +256,13 @@ package enum FocusRegistration {
     /// - **A control under an offered declaration**, per the caller: replayed, it
     ///   would hold an id another focusable is free to claim on the frame that
     ///   serves it, and a handoff — pruned at the end of every pass — would not
-    ///   be re-declared at all.
+    ///   be re-declared at all. An id `.focused(_:equals:)` offered inside the
+    ///   memo now recording is not one of these: a hit serves the modifier with
+    ///   the control, so no offer stands for another to take, and the binding
+    ///   is made again beside the registration. Declining there turned caching
+    ///   off for every `ForEach` of buttons each bound to a `@FocusState`
+    ///   value, and for everything around it: a grid of 29 such buttons beside
+    ///   a timeline drew all 29 again at every entry of the timeline.
     ///
     /// **A backdrop's manager** (`isBackdrop`) used to be a fourth. The page
     /// beneath a modal is a picture drawn with everything unfocused; stored, it
