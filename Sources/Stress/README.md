@@ -283,9 +283,11 @@ perf cases of the same names count a second of each. `pixel-swarm` is a
 pixel-art game's sky, as tuiarcade's Starhive draws it: a mostly clear
 104 × 36 `Canvas` of 45 `drawPixels` sprites stepping every half second and
 three shots moving every frame; `pixel-sparse` is the same canvas with ten
-2 × 2 squares along its top, one moving. Where the terminal shows pictures
-(`TUI_GRAPHICS=1`, a cell size in pixels) the canvas is one, and what its clear
-cells cost shows: `Tools/Profiling/idle_cpu.py --cell-pixels` runs them so.
+2 × 2 squares along its top, one moving, and `pixel-images` draws the swarm
+and its shots as an `Image(pixels:)` each, moved by an offset, in place of the
+canvas. Where the terminal shows pictures (`TUI_GRAPHICS=1`, a cell size in
+pixels) the canvas is one, and what its clear cells cost shows:
+`Tools/Profiling/idle_cpu.py --cell-pixels` runs them so.
 `timeline-tiles-tinted` is `timeline-tiles` with the focused tile's focus
 effect on, so the tile draws the focus tint a `.focusable()` view draws behind
 its cells: it prices that tint, breathing behind a tile whose preview changes.

@@ -26,6 +26,10 @@ struct PixelSpritesApp: View {
         case swarm
         /// Ten squares along the top, one moving.
         case sparse
+        /// The swarm and its shots as an `Image` of pixels each, moved by an
+        /// offset, in place of one canvas: what drawing a sprite as a picture
+        /// sent once costs beside painting it.
+        case images
     }
 
     static let columns = 104
@@ -53,38 +57,43 @@ private struct PixelSky: View {
     let sky: PixelSpritesApp.Sky
 
     var body: some View {
-        Canvas { [frame, sky] context, size in
-            switch sky {
-            case .swarm: Self.drawSwarm(in: &context, size: size, frame: frame)
-            case .sparse: Self.drawSparse(in: &context, frame: frame)
+        if sky == .images {
+            PixelImages(frame: frame)
+        } else {
+            Canvas { [frame, sky] context, size in
+                if sky == .swarm { Self.drawSwarm(in: &context, size: size, frame: frame) } else { Self.drawSparse(in: &context, frame: frame) }
             }
         }
     }
 
+    /// The invader as the rows of its pixels, `#` drawn.
+    static let invaderRows = [
+        "..#.....#..",
+        "...#...#...",
+        "..#######..",
+        ".##.###.##.",
+        "###########",
+        "#.#######.#",
+        "#.#.....#.#",
+        "...##.##...",
+    ]
+
+    /// Sideways and back across twenty columns, a column every half second:
+    /// between its steps, only the shots' rows change.
+    static func sweep(at frame: Int) -> Int {
+        let step = frame / 30
+        return step % 40 < 20 ? step % 20 : 20 - step % 20
+    }
+
     /// An invader, 11 × 8 pixels.
-    private static let invader: [Color] = {
-        let rows = [
-            "..#.....#..",
-            "...#...#...",
-            "..#######..",
-            ".##.###.##.",
-            "###########",
-            "#.#######.#",
-            "#.#.....#.#",
-            "...##.##...",
-        ]
-        return rows.flatMap { $0.map { $0 == "#" ? Color.green : Color.clear } }
-    }()
+    private static let invader: [Color] = invaderRows.flatMap { $0.map { $0 == "#" ? Color.green : Color.clear } }
 
     private static func drawSwarm(in context: inout GraphicsContext, size: CGSize, frame: Int) {
         // A sprite's pixel is half a column across and as tall as it is wide:
         // an invader about six cells by two, nine of them abreast.
         let pixel = CGSize(width: size.width / 208, height: size.width / 208)
         let sprite = CGSize(width: 11 * pixel.width, height: 8 * pixel.height)
-        // Sideways and back across twenty columns, a column every half second:
-        // between its steps, only the shots' rows change.
-        let step = frame / 30
-        let sweep = step % 40 < 20 ? step % 20 : 20 - step % 20
+        let sweep = sweep(at: frame)
         for index in 0..<45 {
             let origin = CGPoint(
                 x: CGFloat(4 + sweep) * pixel.width * 2 + CGFloat(index % 9) * sprite.width * 1.4,
@@ -104,5 +113,68 @@ private struct PixelSky: View {
             let moved = x == 0 ? frame % 90 : x
             context.drawPixels([.red], width: 1, height: 1, in: CGRect(x: moved, y: 0, width: 2, height: 2))
         }
+    }
+}
+
+/// The swarm and its shots as images of pixels, each placed by an offset in
+/// cells: an invader is about six cells by two, as the canvas draws it.
+private struct PixelImages: View {
+    let frame: Int
+
+    private static let invader = RGBAImage(width: 11, height: 8, pixels: invaderPixels())
+    private static let shot = RGBAImage(width: 1, height: 1, pixels: [RGBA(r: 230, g: 230, b: 0)])
+
+    // In pieces: the body as one expression (the images, their modifiers and
+    // the offsets' arithmetic) takes the type checker past the guard's limit.
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color.clear
+            invaders
+            shots
+        }
+    }
+
+    private var invaders: some View {
+        let sweep = PixelSky.sweep(at: frame)
+        return ForEach(0..<45, id: \.self) { index in
+            Self.sprite(Self.invader, width: 6, height: 2, at: Self.invaderPlace(index, sweep: sweep))
+        }
+    }
+
+    private var shots: some View {
+        ForEach(0..<3, id: \.self) { shot in
+            Self.sprite(Self.shot, width: 1, height: 1, at: Self.shotPlace(shot, frame: frame))
+        }
+    }
+
+    private static func sprite(_ pixels: RGBAImage, width: Int, height: Int, at place: CGSize) -> some View {
+        Image(pixels: pixels)
+            .resizable()
+            .interpolation(.none)
+            .frame(width: width, height: height)
+            .offset(place)
+    }
+
+    /// Where invader `index` is, in cells: nine to a row, three rows apart.
+    private static func invaderPlace(_ index: Int, sweep: Int) -> CGSize {
+        let column = 1 + sweep + index % 9 * 8
+        let row = 1 + index / 9 * 3
+        return CGSize(width: column, height: row)
+    }
+
+    /// Where shot `shot` is, in cells: rising a cell every four frames.
+    private static func shotPlace(_ shot: Int, frame: Int) -> CGSize {
+        let row = 35 - (frame / 4 + shot * 13) % 36
+        return CGSize(width: 20 + shot * 30, height: row)
+    }
+
+    private static func invaderPixels() -> [RGBA] {
+        let ink = RGBA(r: 0, g: 200, b: 0)
+        let clear = RGBA(r: 0, g: 0, b: 0, a: 0)
+        var pixels: [RGBA] = []
+        for row in PixelSky.invaderRows {
+            for mark in row.unicodeScalars { pixels.append(mark == "#" ? ink : clear) }
+        }
+        return pixels
     }
 }

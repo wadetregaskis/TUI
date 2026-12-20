@@ -140,6 +140,11 @@ enum Headless {
         // scenario trapped without this. Nothing here had published a
         // preference before, which is how it stayed missing.
         environment.preferenceStorage = PreferenceStorage()
+        // A lifecycle, as an app has: an `Image` keys its loading and its
+        // picture's playback by it and traps without one, as `.task` does
+        // (pixel-images was the first scenario to draw an `Image`). Effects
+        // off, so no scenario's `onAppear` or `.task` starts running here.
+        environment.lifecycle = LifecycleManager(firesEffects: false)
         // `TUI_PLAIN_TEXT=transliterate`, as the app runner writes it at the
         // root, so a bench can price spelling text in ASCII before layout.
         environment.respell(PlainTerminalText.respelling(in: ProcessInfo.processInfo.environment))
