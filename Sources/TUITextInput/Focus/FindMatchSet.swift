@@ -101,7 +101,7 @@ struct FindMatchSet {
         let total = text.utf8Count
         guard offset > 0, offset < total else { return min(max(0, offset), total) }
         if case .buffer(let buffer) = text { return lineStart(atOrAfter: offset, in: buffer) }
-        return text.withContiguousBytes { bytes -> Int in
+        return unsafe text.withContiguousBytes { bytes -> Int in
             guard let base = bytes.baseAddress else { return total }
             // At a line's start already where the byte before is a line feed.
             if unsafe bytes[offset - 1] == 0x0A { return offset }

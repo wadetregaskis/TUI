@@ -223,7 +223,7 @@ final class RowCounts {
         let lines = source.lines
         let fromBytes: Bool? =
             lines.isReadFromText && source.characterStarts.count == lineCount && lines.count == lineCount
-            ? lines.storage.withContiguousBytes { bytes in
+            ? unsafe lines.storage.withContiguousBytes { bytes in
                 unsafe countLines(range, in: bytes, source: source)
                 return true
             } : nil
