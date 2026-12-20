@@ -28,14 +28,17 @@ RATCHETS = [
     # alone would read "at the limit" past every one of those. Counted where the
     # rule looks: code only (not comments or string literals), in `Sources/` less
     # the rule's excluded directories. 15 constructs, each with its comment, when
-    # the count changed to them.
+    # the count changed to them. 16 from 2026-12-20: `SummedTreeNode`, the chunked
+    # text model's copy-on-write node, changed only while one tree holds it
+    # uniquely, as `Array`'s buffer is; a `Sendable` value over shared mutable
+    # nodes needs one such exception, and a Mutex would cost every key.
     {
         "name": "unsafe-concurrency exceptions",
         "pattern": r"@unchecked\s+Sendable|nonisolated\(unsafe\)",
         "code_only": True,
         "paths": ["Sources"],
         "exclude": r"^Sources/TUI(MacrosPlugin|WidthCorpus)/",
-        "limit": 15,
+        "limit": 16,
         "instead": "try dropping Sendable, a Mutex, an Atomic, @MainActor or sending",
     },
     # The exceptions to the SwiftLint rule `safe_escape`: a type marked `@safe`, which
