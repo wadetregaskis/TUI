@@ -1517,6 +1517,10 @@ Measured 2026-11-01, `pixel_mouse_probe.py` + `pixel_mouse_driver.swift` (24 poi
   (`?1006` moving 1 → 2 confirms). Cell size from `CSI 16 t`, re-asked on a grid or `TIOCGWINSZ` change.
 - End to end (Ghostty 1.4.0, iTerm2 3.7.6): 16 taps, all correct. Unmeasured: kitty, foot, WezTerm, xterm; other fonts,
   mixed-scale displays.
+- Within one cell a held button's move is reported as a drag at the same cell, as a move without it is reported as
+  motion (the tuiarcade lane's repro, Ghostty and iTerm2, 2026-12-19; not re-measured here). TUI hands such a drag to
+  gestures and to the `onMouseEvent` that took the press; a control hears a drag only to another cell, as from a
+  terminal reporting cells (`MouseEventDispatcher.saysOnlyWhereInTheCell`).
 - On a `Canvas` the fraction is scaled with the row into the canvas's square units (y × `imageCellAspect`, as the
   canvas drew; `CanvasPointerLocationTests`), so a location is exact to the pixel where `imageCellAspect` is the
   reported cell's height over its width. Not yet checked on a terminal (2026-12-19).

@@ -120,6 +120,13 @@ package final class MouseEventDispatcher {
         /// with the closure, for the same reason — or `nil` for a control
         /// that files none (``ClickRecognizer``).
         var recognizer: ClickRecognizer?
+
+        /// Whether the handler is the app's own closure (an `onMouseEvent`),
+        /// which hears a held button's moves within a cell while the terminal
+        /// reports them, as it hears moves with no button down
+        /// (``saysOnlyWhereInTheCell(_:)``). A control hears only a drag to
+        /// another cell.
+        var hearsWhereInTheCell = false
     }
 
     /// The handler that most recently consumed a button-down event for
@@ -1101,12 +1108,22 @@ extension MouseEventDispatcher {
     /// ``dispatch(_:)`` has given it by now. A control hears what it would hear
     /// from a terminal reporting cells, where a press that wobbles by a pixel has
     /// not been dragged. A change of modifiers is news at any place.
+    ///
+    /// The app's own closure that took the press hears it, where the pointer
+    /// moved within the cell while the terminal is asked where in the cell it
+    /// is (``PressCapture/hearsWhereInTheCell``): it reads `MouseEvent/preciseX`
+    /// as a gesture reads a location, and hears a move with no button down
+    /// within a cell already.
     private func saysOnlyWhereInTheCell(_ event: MouseEvent) -> Bool {
         guard event.phase == .dragged else { return false }
         defer { lastDragReport = event }
-        guard let last = lastDragReport else { return false }
-        return last.x == event.x && last.y == event.y && last.shift == event.shift && last.ctrl == event.ctrl
-            && last.meta == event.meta
+        guard let last = lastDragReport,
+            last.x == event.x && last.y == event.y && last.shift == event.shift && last.ctrl == event.ctrl
+                && last.meta == event.meta
+        else { return false }
+        let movedWithin = activeSupport.subCellLocations
+            && (last.subcellX != event.subcellX || last.subcellY != event.subcellY)
+        return !(movedWithin && pressedHandlers[event.button]?.hearsWhereInTheCell == true)
     }
 
     /// Dispatches one mouse event to the appropriate handler.
@@ -1319,7 +1336,8 @@ extension MouseEventDispatcher {
             regionOffsetX: region.localOriginX,
             regionOffsetY: region.localOriginY,
             handlerID: region.handlerID,
-            recognizer: event.button == .left ? clickRecognizers[region.handlerID] : nil
+            recognizer: event.button == .left ? clickRecognizers[region.handlerID] : nil,
+            hearsWhereInTheCell: applicationHandlerIDs.contains(region.handlerID)
         )
         return .captured
     }

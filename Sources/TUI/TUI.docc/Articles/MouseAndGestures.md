@@ -101,7 +101,8 @@ fractional: 2.5 is half way across the third column. That is measured on Ghostty
 iTerm2. Nothing else changes: a click still hits the whole cell it is in, and every
 terminal without the mode goes on as before. An ``View/onMouseEvent(subCellLocations:_:)``
 handler can read the same through `MouseEvent.preciseX`, by asking with
-`onMouseEvent(subCellLocations: true)`. `TUI_PIXEL_MOUSE=0` turns it off.
+`onMouseEvent(subCellLocations: true)`, and hears a held button's moves within a cell as
+drags. `TUI_PIXEL_MOUSE=0` turns it off.
 
 A ``GestureState`` holds what a gesture is doing while it runs, and goes back
 to its initial value when the gesture is over:

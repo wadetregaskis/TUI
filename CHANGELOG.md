@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A held button's moves within one cell reach `onMouseEvent` while the terminal reports where in the cell the pointer
+is,** as they reach a gesture, so a handler reading `preciseX` follows a drag pixel by pixel as it follows a move
+with no button down. They were dropped before the handler that took the press heard them, so its drags came a whole
+cell at a time. A control still hears a drag only once it reaches another cell.
+
 **`onMouseEvent(subCellLocations: true)` asks the terminal where in its cell the pointer is,** for a handler that
 reads `MouseEvent.preciseX` and `preciseY`, on a terminal that can say (Ghostty and iTerm2 among them). It adds to the
 app's mouse configuration while the view is on screen; the only way to ask was `mouseSupport(_:)`, which replaces the

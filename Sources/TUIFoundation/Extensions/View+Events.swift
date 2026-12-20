@@ -128,7 +128,10 @@ extension View {
     /// true` to ask, and read `MouseEvent/preciseX` and `MouseEvent/preciseY`.
     /// The request adds to the app's ``MouseSupport`` while the view is on
     /// screen, rather than replacing it as ``View/mouseSupport(_:)`` would. A
-    /// terminal that can't say goes on reporting whole cells.
+    /// terminal that can't say goes on reporting whole cells. While a terminal
+    /// says, a held button's moves within a cell reach the handler that took
+    /// the press as `.dragged`, as moves with no button down reach it as
+    /// `.moved`.
     ///
     /// ```swift
     /// Canvas { context, size in draw(in: context) }
