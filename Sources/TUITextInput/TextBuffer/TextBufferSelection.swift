@@ -14,9 +14,9 @@ import TUIFoundation
 /// an insertion point, or one or more ranges of the text.
 ///
 /// Its indices are the buffer's, which count UTF-8 bytes, so placing a
-/// selection costs no walk of the text. An index that falls inside a
-/// character is taken as the start of that character's scalar, and one past
-/// the end of the text as its end.
+/// selection costs no walk of the text. The editor takes an index inside a
+/// character as that character's start, and one past the end of the text as
+/// its end.
 ///
 /// ```swift
 /// @State private var log = TextBuffer(loadedText)

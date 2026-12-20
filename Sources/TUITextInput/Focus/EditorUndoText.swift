@@ -11,6 +11,7 @@ import Foundation
 
 // Decisions G3 L4 (attributed steps); owner ruling B-PASTE-1-EDITOR (edits,
 // not snapshots, for a `String`).
+// A buffer's steps are the chunked text model's B-CHUNK-6.
 /// The text a ``TextEditor``'s undo history keeps: its `String`, kept as byte
 /// edits (``TextEdit``), or the `AttributedString` of an editor bound to one,
 /// whose steps give back its attributes with its characters.
@@ -21,8 +22,8 @@ import Foundation
 /// part of it the edit did not touch with the value before.
 ///
 /// A ``TextBuffer``'s steps are byte edits, as a `String`'s are, found and
-/// made by the subtrees two versions share (B-CHUNK-6); the newest step's
-/// text, kept whole, is a version of the buffer, which shares its chunks.
+/// made by the subtrees two versions share; the newest step's text, kept
+/// whole, is a version of the buffer, which shares its chunks.
 enum EditorUndoText: UndoableText {
     case plain(String)
     case attributed(AttributedString)
