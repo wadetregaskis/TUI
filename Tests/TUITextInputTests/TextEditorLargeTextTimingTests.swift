@@ -24,7 +24,7 @@ import TUIView
 /// The text the timed editor edits, and its caret.
 @Observable
 @MainActor
-private final class TimedDocument {
+final class TimedDocument {
     var text: String
     var selection: TextSelection?
 
@@ -72,6 +72,7 @@ struct TextEditorLargeTextTimingTests {
 
     /// Runs `work`, prints how long it took under `label`, and returns its
     /// result.
+    @discardableResult
     static func timed<T>(_ label: String, _ work: () throws -> T) rethrows -> T {
         let clock = ContinuousClock()
         let start = clock.now
@@ -127,10 +128,24 @@ struct TextEditorLargeTextTimingTests {
                 document.selection = TextSelection(insertionPoint: index)
                 app.advance(by: .milliseconds(20))
             }
-            _ = Self.timed("a key at the \(label)") { app.press(.character("x")) }
-            _ = Self.timed("a second key at the \(label)") { app.press(.character("y")) }
+            Self.timed("a key at the \(label)") { app.press(.character("x")) }
+            Self.timed("a second key at the \(label)") { app.press(.character("y")) }
         }
-        _ = Self.timed("undo") { app.press(.character("z"), modifiers: .control) }
+        Self.timed("undo") { app.press(.character("z"), modifiers: .control) }
         #expect(document.text.utf8.count > bytes)
+        if ProcessInfo.processInfo.environment["TUI_EDITOR_TIMING_FIND"] == "1" { Self.timeFind(in: document) }
+    }
+
+    /// Times a find bar's query typed a key at a time over `document`, and
+    /// a step to the next match, under `TUI_EDITOR_TIMING_FIND=1`.
+    static func timeFind(in document: TimedDocument) {
+        let text = Binding(get: { document.text }, set: { document.text = $0 })
+        let app = timed("TestApp + first frame, find bar up") { () -> TestApp in
+            let app = TestApp(width: 100, height: 40) { TextEditor(text: text).findNavigator(isPresented: .constant(true)) }
+            _ = app.screen
+            return app
+        }
+        for character in "dog" { timed("the query's \(character)") { app.type(String(character)) } }
+        timed("the next match") { app.press(.enter) }
     }
 }
