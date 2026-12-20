@@ -506,6 +506,56 @@ with graphemes resynchronised at ASCII bytes (B-CHUNK-5): about two weeks more,
 after stage 7, touching the wrapping, the caret's column and find. *Until
 answered:* (a).
 
+## Stage 2, as built (2026-12-20)
+
+The store, on `textchunks-design-1220`: `SummedTree`, `TextChunk` and
+`TextBuffer` in `TUITextInput`, under `@_spi(TextBuffer)`, with a seeded
+differential test of 2,400 edits against the same bytes in an array, and
+`Stress --text-buffer`, which measures what the prototype measured. Release,
+medians of 2,000 operations with the version before each edit held, two runs
+at a load of 9 to 11 (the prototype's figure in brackets):
+
+| | 1 MB | 16 MB | 100 MB | 512 MB | Target |
+|---|---|---|---|---|---|
+| A key, typing | 1.0–1.1 µs | 1.0–2.3 µs | 1.1–1.5 µs (1.4) | 1.5–1.6 µs (2.1) | ≤ 5 µs |
+| A key, scattered | 1.0–1.2 µs | 1.4–1.6 µs | 1.8–3.9 µs (1.8) | 3.0–3.1 µs (3.7) | ≤ 5 µs |
+| Backspace | 1.0–1.1 µs | 1.1 µs | 1.3–1.6 µs (1.2) | 1.7 µs | ≤ 5 µs |
+| A line's start, by its number | 0.4–0.5 µs | 0.5 µs | 0.6–0.8 µs (1.0) | 1.2–1.3 µs (2.0) | ≤ 2 µs |
+| The line holding an index | 0.4–0.5 µs | 0.5 µs | 0.6–0.7 µs | 0.8–0.9 µs | |
+| `==`, a key apart | 0.4–0.5 µs | 0.5 µs | 0.6–0.7 µs (1.4) | 0.8–0.9 µs | ≤ 5 µs |
+| Built from a `String` | 0.24–0.28 ms | 4.8 ms | 31–38 ms (26) | 192–269 ms (238) | ≤ 0.6 ms a MB |
+| Made one `String` | 0.05 ms | 0.9 ms | 14 ms (89) | 58–73 ms | |
+| Allocated beyond the text | +4% | +5 to 6% | +6 to 7% (+14%) | +7% (+20%) | ≤ 1.2× |
+| A `String`'s key, for comparison | 0.08 ms | 1.3–1.4 ms | 8.6–9.1 ms (6.3) | 55–76 ms | |
+
+Every target is met at every size. What building it changed of the design:
+
+- **Chunks are filled to 3,031 bytes, not 3 KB.** A string's storage is its
+  header, its terminating NUL and its text, and on macOS 15 Darwin's
+  allocator gives 3,031 bytes of text 3,072 bytes and 3,032 bytes 3,584. At
+  3 KB a buffer allocated 18 to 22% more than its text; at 3,031, 4 to 7%.
+- **A node keeps its children's counts in its own array**, beside the
+  children, as Zed's `SumTree` does. Read from each child instead, a search
+  touched up to 16 objects a level, about 80 cache misses at 512 MB: a line's
+  start took 1.6 µs there, and 0.8 to 1.2 µs after.
+- **An edit's edges never part a CR from its LF.** The design says a chunk is
+  never cut between them; an edit could still put an LF after a chunk ending
+  in a CR, or remove what lay between them. Such an edit takes the CR or the
+  LF in, so the chunks it makes keep both together.
+- **Two kinds of edit.** One inside a chunk changes it in place, copying it
+  and the path where shared, and splits it (and the nodes above, B-tree
+  fashion) where it grows past 4 KB. Any other, across chunks or leaving one
+  under 1 KB, rebuilds the tree from the subtrees either side, shared, and the
+  new text's chunks, joined as xi-editor's rope joins them.
+- **The index rules, which the design left open.** An index is a count of
+  UTF-8 bytes. A change keeps every index before it; an index that falls
+  inside a scalar (another buffer's, or this one's from before a change) is
+  rounded down to the scalar's start; one past the end stops the program.
+  Resolving a `RangeExpression` of indices needs a collection of them, so the
+  buffer has an internal one of its scalars' boundaries.
+- **`debugDescription` has no digit grouping** ("TextBuffer: 104857607 bytes,
+  1850138 lines"), so it reads the same in every locale.
+
 ## For a future reader
 
 - **The prototype** was about 600 lines in a scratch package outside the repo
