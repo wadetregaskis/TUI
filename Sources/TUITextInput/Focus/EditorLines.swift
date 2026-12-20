@@ -31,9 +31,13 @@ struct EditorLines: RandomAccessCollection {
     /// The text the lines are of (``EditorStorage``).
     let storage: EditorStorage
 
-    /// Where each line starts in ``storage``, in bytes: never empty, but for
-    /// lines held as an array.
+    /// Where each line starts in a `String` ``storage``, in bytes: never
+    /// empty, but for lines held as an array, and for a buffer's, whose tree
+    /// counts its lines.
     let starts: [Int]
+
+    /// How many lines there are.
+    private let lineCount: Int
 
     /// The lines, where they are held as an array rather than read from a
     /// text (``init(_:)``).
@@ -48,10 +52,18 @@ struct EditorLines: RandomAccessCollection {
         self.init(storage: EditorStorage(text), starts: starts)
     }
 
-    /// The lines of `storage`, which start at `starts`.
+    /// The lines of `storage`: a `String`'s, which start at `starts`, or a
+    /// buffer's, which the tree finds.
     init(storage: EditorStorage, starts: [Int]) {
         self.storage = storage
-        self.starts = starts.isEmpty ? [0] : starts
+        switch storage {
+        case .string:
+            self.starts = starts.isEmpty ? [0] : starts
+            lineCount = self.starts.count
+        case .buffer(let buffer):
+            self.starts = []
+            lineCount = buffer.lineCount
+        }
         array = nil
         cache = LineCache()
     }
@@ -61,7 +73,9 @@ struct EditorLines: RandomAccessCollection {
     init(_ lines: [TextCharacters]) {
         storage = .empty
         starts = []
-        array = lines.isEmpty ? [[]] : lines
+        let array: [TextCharacters] = lines.isEmpty ? [[]] : lines
+        self.array = array
+        lineCount = array.count
         cache = LineCache()
     }
 
@@ -69,7 +83,7 @@ struct EditorLines: RandomAccessCollection {
     static var empty: Self { Self(storage: .empty, starts: [0]) }
 
     var startIndex: Int { 0 }
-    var endIndex: Int { array?.count ?? starts.count }
+    var endIndex: Int { lineCount }
 
     /// Whether the lines are read from ``storage``, at ``starts``, rather
     /// than held as an array.
@@ -103,13 +117,17 @@ struct EditorLines: RandomAccessCollection {
 
     /// Where line `index` starts in ``storage``, in bytes.
     func start(ofLine index: Int) -> Int {
-        starts[index]
+        if case .buffer(let buffer) = storage { return buffer.lineStart(index) }
+        return starts[index]
     }
 
     /// The line the byte at `offset` is in, a line's break counted as its
     /// own: the last line for an offset past the text.
     func line(containingUTF8Offset offset: Int) -> Int {
-        Self.lastIndex(in: starts, atOrBefore: offset)
+        if case .buffer(let buffer) = storage {
+            return buffer.line(containing: TextBuffer.Index(Swift.min(Swift.max(0, offset), buffer.utf8Count)))
+        }
+        return Self.lastIndex(in: starts, atOrBefore: offset)
     }
 
     /// The last index of `starts`, ascending from 0, whose value is at most
@@ -127,6 +145,10 @@ struct EditorLines: RandomAccessCollection {
     /// Line `index`'s bytes in ``storage``, its break left out: a CRLF's two
     /// bytes, a CR's or an LF's one.
     func bytes(ofLine index: Int) -> Range<Int> {
+        if case .buffer(let buffer) = storage {
+            let range = buffer.lineRange(index)
+            return range.lowerBound.offset..<range.upperBound.offset
+        }
         let lower = starts[index]
         guard index + 1 < starts.count else { return lower..<storage.utf8Count }
         var upper = starts[index + 1] - 1

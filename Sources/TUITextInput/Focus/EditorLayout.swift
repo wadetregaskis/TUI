@@ -38,7 +38,9 @@ final class EditorLayout {
     /// Where line `line` starts in the text, in UTF-8 bytes.
     func lineStart(_ line: Int) -> Int { lines.start(ofLine: line) }
 
-    /// Where each line starts in the text, in characters: a line break is one.
+    /// Where each line starts in the text, in characters: a line break is
+    /// one. Empty for a buffer's: a `String` binding's selection is in
+    /// characters, a buffer's is not, and nothing else asks.
     private(set) var characterStarts: [Int]
 
     /// Whether every line break in the text is ``lineEnding``, so the text is
@@ -163,13 +165,26 @@ final class EditorLayout {
         return starts
     }
 
+    /// The layout of `buffer`: its lines read from the tree, which counts
+    /// them, and its kinds of line break from a search of its chunks for
+    /// carriage returns, which most texts have none of.
+    convenience init(buffer: TextBuffer) {
+        Self.buildReporter?()
+        let breaks = Self.lineBreakKinds(of: buffer)
+        self.init(
+            storage: .buffer(buffer), lineEnding: breaks.ending, lineStarts: [], characterStarts: [],
+            hasOneLineEnding: breaks.isUniform)
+    }
+
     /// A layout made by ``laidOut(_:reusingStorage:)``, with its parts
     /// worked out there.
-    private init(storage: EditorStorage, lineEnding: String, lineStarts: [Int], characterStarts: [Int]) {
+    private init(
+        storage: EditorStorage, lineEnding: String, lineStarts: [Int], characterStarts: [Int], hasOneLineEnding: Bool = true
+    ) {
         self.lines = EditorLines(storage: storage, starts: lineStarts)
         self.lineEnding = lineEnding
         self.characterStarts = characterStarts
-        self.hasOneLineEnding = true
+        self.hasOneLineEnding = hasOneLineEnding
     }
 
     /// The text's line breaks: where each line starts, in bytes; the ending
@@ -379,8 +394,11 @@ extension EditorLayout {
         var newCharacters: [Int] = []
         newStarts.reserveCapacity(replacement.count)
         newCharacters.reserveCapacity(replacement.count)
+        // A buffer's lines have no character starts (``characterStarts``).
+        let countsCharacters = !storage.isBuffer
         var characterStart =
-            first < old.count ? characterStarts[first] : characterStarts[old.count - 1] + old[old.count - 1].count + 1
+            !countsCharacters ? 0
+            : first < old.count ? characterStarts[first] : characterStarts[old.count - 1] + old[old.count - 1].count + 1
         for (line, length) in zip(newLines, lengths) {
             newStarts.append(firstStart)
             newCharacters.append(characterStart)
@@ -392,7 +410,7 @@ extension EditorLayout {
             storage: newText, replaced: replaced, replacement: replacement, lines: newLines, lineStarts: newStarts,
             characterStarts: newCharacters,
             byteShift: kept > 0 ? firstStart - lineStart(replaced.upperBound) : 0,
-            characterShift: kept > 0 ? characterStart - characterStarts[replaced.upperBound] : 0)
+            characterShift: kept > 0 && countsCharacters ? characterStart - characterStarts[replaced.upperBound] : 0)
     }
 
     // The copy below cost 26.8% of the `bigtext` session's time until
@@ -426,8 +444,11 @@ extension EditorLayout {
             // Let go, so the arrays above are the only references to them.
             (lines, characterStarts) = (.empty, [0])
         }
-        Self.splice(&starts, edit.replaced, with: edit.lineStarts, shiftingRestBy: edit.byteShift)
-        Self.splice(&characters, edit.replaced, with: edit.characterStarts, shiftingRestBy: edit.characterShift)
+        // A buffer's tree has the lines' starts: there are none to move.
+        if !edit.storage.isBuffer {
+            Self.splice(&starts, edit.replaced, with: edit.lineStarts, shiftingRestBy: edit.byteShift)
+            Self.splice(&characters, edit.replaced, with: edit.characterStarts, shiftingRestBy: edit.characterShift)
+        }
         let layout = EditorLayout(
             storage: edit.storage, lineEnding: lineEnding, lineStarts: starts, characterStarts: characters)
         if !lineCells.isEmpty {

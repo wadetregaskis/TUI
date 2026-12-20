@@ -59,6 +59,32 @@ extension EditorLayout {
         return (starts, ending, seen <= 1)
     }
 
+    /// The line ending `buffer` uses (CRLF if it has one, else a lone CR if
+    /// it has one, else LF) and whether it uses no other, as
+    /// ``lineBreaks(in:)`` tells a `String`'s: from its carriage returns
+    /// alone, each found by `memchr`, and the tree's count of its breaks. A
+    /// chunk never ends between a CR and its LF, so a CR at a chunk's end is
+    /// a lone one.
+    static func lineBreakKinds(of buffer: TextBuffer) -> (ending: String, isUniform: Bool) {
+        var (pairs, lone) = (0, 0)
+        for chunk in buffer.chunks {
+            var chunk = chunk
+            chunk.withUTF8 { bytes in
+                guard let base = bytes.baseAddress else { return }
+                var offset = 0
+                while offset < bytes.count, let found = unsafe memchr(base + offset, 0x0D, bytes.count - offset) {
+                    let cr = unsafe UnsafeRawPointer(base).distance(to: UnsafeRawPointer(found))
+                    if cr + 1 < bytes.count, unsafe bytes[cr + 1] == 0x0A { pairs += 1 } else { lone += 1 }
+                    offset = cr + 1
+                }
+            }
+        }
+        // Every other break is an LF of its own.
+        let kinds = (lf: buffer.lineCount - 1 - pairs - lone > 0, crlf: pairs > 0, cr: lone > 0)
+        let ending = kinds.crlf ? "\r\n" : kinds.cr ? "\r" : "\n"
+        return (ending, [kinds.lf, kinds.crlf, kinds.cr].filter { $0 }.count <= 1)
+    }
+
     /// ``lines(of:startingAt:)`` of a text's bytes in memory: each line's
     /// string made from its bytes by offset, where the string's indices,
     /// moved a line at a time, were about half the time 1.95 M lines took to

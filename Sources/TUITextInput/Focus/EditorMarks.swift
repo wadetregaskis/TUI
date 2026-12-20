@@ -79,8 +79,7 @@ struct EditorMarkEdit: Equatable, Sendable {
     /// them. So a mark on a line edited keeps its place in it,
     /// rather than the whole line being taken as replaced.
     init(_ edit: EditorLayout.Edit, from before: EditorLayout) {
-        let (old, new) = (before.text.utf8, edit.text.utf8)
-        let (oldTotal, newTotal) = (old.count, new.count)
+        let (oldTotal, newTotal) = (before.storage.utf8Count, edit.storage.utf8Count)
         let lineCount = before.lines.count
         // The bytes before the line above the edit, and those after the lines
         // it replaced, are as they were: lines taken at the end take the break
@@ -90,16 +89,32 @@ struct EditorMarkEdit: Equatable, Sendable {
         let tail = min(
             edit.replaced.upperBound < lineCount ? oldTotal - before.lineStart(edit.replaced.upperBound) : 0,
             oldTotal - head, newTotal - head)
-        // Bounds named one by one: written inline, the two slices put the expression past the type-check guard's
-        // limit (`-solver-scope-threshold=2000`).
-        let oldFrom: String.UTF8View.Index = old.index(old.startIndex, offsetBy: head)
-        let oldTo: String.UTF8View.Index = old.index(old.startIndex, offsetBy: oldTotal - tail)
-        let newFrom: String.UTF8View.Index = new.index(new.startIndex, offsetBy: head)
-        let newTo: String.UTF8View.Index = new.index(new.startIndex, offsetBy: newTotal - tail)
-        let shift = EditorLineShift(from: old[oldFrom..<oldTo], to: new[newFrom..<newTo])
+        let shift: EditorLineShift
+        if case .string(let old) = before.storage, case .string(let new) = edit.storage {
+            shift = Self.shift(from: old, to: new, head: head, tail: tail)
+        } else {
+            // A buffer's: the bytes between copied out, the lines the edit
+            // reached.
+            shift = EditorLineShift(
+                from: before.storage.bytes(in: head..<(oldTotal - tail)),
+                to: edit.storage.bytes(in: head..<(newTotal - tail)))
+        }
         start = head + shift.prefix
         oldEnd = head + shift.oldSuffixStart
         newEnd = oldEnd + shift.delta
+    }
+
+    /// The shift between `old`'s bytes and `new`'s, each less its first
+    /// `head` bytes and its last `tail`, read in place.
+    private static func shift(from old: String, to new: String, head: Int, tail: Int) -> EditorLineShift {
+        let (old, new) = (old.utf8, new.utf8)
+        // Bounds named one by one: written inline, the two slices put the expression past the type-check guard's
+        // limit (`-solver-scope-threshold=2000`).
+        let oldFrom: String.UTF8View.Index = old.index(old.startIndex, offsetBy: head)
+        let oldTo: String.UTF8View.Index = old.index(old.startIndex, offsetBy: old.count - tail)
+        let newFrom: String.UTF8View.Index = new.index(new.startIndex, offsetBy: head)
+        let newTo: String.UTF8View.Index = new.index(new.startIndex, offsetBy: new.count - tail)
+        return EditorLineShift(from: old[oldFrom..<oldTo], to: new[newFrom..<newTo])
     }
 
     init(start: Int, oldEnd: Int, newEnd: Int) {
