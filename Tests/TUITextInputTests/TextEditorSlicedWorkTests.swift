@@ -62,6 +62,22 @@ struct TextEditorSlicedWorkTests {
         }
     }
 
+    @Test("A page through a document keeps the layouts of the lines on screen, not every line it passed")
+    func pagingKeepsTheLinesOnScreen() throws {
+        let frames = Frames(width: 40, height: 10)
+        let box = Box(Self.document)
+        let editor = TextEditor(text: Binding(get: { box.value }, set: { box.value = $0 }))
+        for _ in 0..<2 { _ = frames.pass { renderToBuffer(editor, context: frames.context) } }
+        let handler = try #require(frames.handler)
+        for _ in 0..<60 {
+            _ = handler.handleKeyEvent(KeyEvent(key: .pageDown))
+            _ = frames.pass { renderToBuffer(editor, context: frames.context) }
+        }
+        #expect(handler.cursorLine > 300)
+        let kept = try Self.drawnRows(handler).lines.madeCount
+        #expect(kept > 0 && kept <= 30, "kept the layouts of \(kept) lines")
+    }
+
     /// An editor of ``document`` with a caret the test writes, as an app's
     /// Go to Line would.
     static func app(_ document: TimedDocument) -> TestApp {

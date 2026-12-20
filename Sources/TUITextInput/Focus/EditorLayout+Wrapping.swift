@@ -354,6 +354,7 @@ extension EditorLayout {
     /// rows ask for theirs after this, stamped with the next frame.
     func endFrame() {
         wrappings.removeAll { $0.frame != frame }
+        for wrapping in wrappings { wrapping.rows.lines.endFrame() }
         if !lineCells.isEmpty { lineCells = lineCells.filter { frame &- $0.value.frame <= 1 } }
         frame &+= 1
     }

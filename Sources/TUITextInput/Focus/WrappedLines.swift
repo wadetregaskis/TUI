@@ -9,7 +9,10 @@
 //  License: MIT
 
 /// Each line of a document laid out at one width (``SoftWrapLayout``), made
-/// the first time it is asked for and kept.
+/// the first time it is asked for and kept while frames ask for it: a layout
+/// no frame has asked for since the one before is let go of at the end of a
+/// frame (``endFrame()``), so what is kept is the lines on screen and the
+/// caret's, not every line a scroll has passed.
 ///
 /// A copy shares the layouts made so far with the value it was copied from,
 /// as both are of the same lines; an edit (``replace(_:with:of:)``) gives the
@@ -40,10 +43,24 @@ struct WrappedLines: RandomAccessCollection {
 
     /// Line `line` laid out: made now if no one asked for it before.
     subscript(line: Int) -> SoftWrapLayout {
-        if let layout = made.layouts[line] { return layout }
+        if let kept = made.layouts[line] {
+            if kept.frame != made.frame { made.layouts[line]?.frame = made.frame }
+            return kept.layout
+        }
         let layout = SoftWrapLayout(source[line], width: width, tabWidth: tabWidth)
-        made.layouts[line] = layout
+        made.layouts[line] = (layout, made.frame)
         return layout
+    }
+
+    /// Ends a drawn frame: lets go of the layouts no frame has asked for
+    /// since the one before this, and stamps what is asked from now on as
+    /// the next frame's.
+    func endFrame() {
+        let frame = made.frame
+        if made.layouts.contains(where: { frame &- $0.value.frame > 1 }) {
+            made.layouts = made.layouts.filter { frame &- $0.value.frame <= 1 }
+        }
+        made.frame &+= 1
     }
 
     /// Lets go of the lines (``WrappedRows/releaseLines()``): none, until
@@ -65,7 +82,7 @@ struct WrappedLines: RandomAccessCollection {
         _ replaced: Range<Int>, with layouts: [SoftWrapLayout], count: Int, of newLines: EditorLines
     ) {
         let shift = count - replaced.count
-        var kept: [Int: SoftWrapLayout] = [:]
+        var kept: [Int: (layout: SoftWrapLayout, frame: UInt)] = [:]
         kept.reserveCapacity(made.layouts.count + layouts.count)
         for (line, layout) in made.layouts {
             if line < replaced.lowerBound {
@@ -74,8 +91,8 @@ struct WrappedLines: RandomAccessCollection {
                 kept[line + shift] = layout
             }
         }
-        for (offset, layout) in layouts.enumerated() { kept[replaced.lowerBound + offset] = layout }
-        made = MadeLayouts(kept)
+        for (offset, layout) in layouts.enumerated() { kept[replaced.lowerBound + offset] = (layout, made.frame) }
+        made = MadeLayouts(kept, frame: made.frame)
         source = newLines
     }
 }
@@ -91,9 +108,14 @@ extension WrappedLines: Equatable {
 /// The layouts a ``WrappedLines`` has made, by line: a reference, so a
 /// layout made through one copy is there for the others.
 private final class MadeLayouts {
-    var layouts: [Int: SoftWrapLayout]
+    /// Each layout, with the frame that last asked for it.
+    var layouts: [Int: (layout: SoftWrapLayout, frame: UInt)]
 
-    init(_ layouts: [Int: SoftWrapLayout] = [:]) {
+    /// The frame what is asked for now is stamped with.
+    var frame: UInt
+
+    init(_ layouts: [Int: (layout: SoftWrapLayout, frame: UInt)] = [:], frame: UInt = 0) {
         self.layouts = layouts
+        self.frame = frame
     }
 }

@@ -24,7 +24,8 @@ into its find bar searches a text all of ASCII three to four times as fast. It r
 draws it, rather than keeping a copy of every line beside the text, so it holds a fifth of the memory it did. Its
 first frame counts the rows of the lines it draws and of 131,072 lines more, and the frames after it as many each, while
 keys are answered, so 100 MB opens in a fifth of a second; its scroll bar is sized to an estimate until then. A smaller
-text is counted whole before its first frame draws.
+text is counted whole before its first frame draws. And it keeps the layouts of the lines on screen, rather than of every
+line a scroll has passed.
 
 **A tap, a drag or a hover on a `Canvas` reports its location in the canvas's units,** as SwiftUI's does in the
 points its canvas draws in. It was in cells while the canvas draws a column across and about two units down a row, so
