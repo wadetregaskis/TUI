@@ -7,8 +7,9 @@
 import TUIFoundation
 
 // Owner's ruling A-ATTRED-13: a paragraph's `lineHeight` as blank rows.
-/// A document's lines wrapped into rows at one width: each line's
-/// ``SoftWrapLayout``, and where each line's rows start among all of them.
+/// A document's lines wrapped into rows at one width: where each line's
+/// rows start among all of them, and each line's ``SoftWrapLayout``, made
+/// when it is first asked for.
 ///
 /// An attributed editor's paragraph may take more rows a line (its
 /// `lineHeight`): ``gaps`` blank rows after
@@ -17,12 +18,19 @@ import TUIFoundation
 /// belongs to the text row above it (``location(ofRow:)``), the caret is never
 /// on one (``row(ofLine:column:affinity:)``), and none follows the document's
 /// last row (``rowCount``).
+///
+/// Only the rows are counted for every line, and a line of ASCII with no tab
+/// is counted without being laid out (``SoftWrapLayout/rowCount(of:width:tabWidth:)``):
+/// a line's layout, with its rows and its characters' widths, is made for the
+/// lines a frame draws or the caret moves through (``WrappedLines``). Laid out
+/// whole, 100 MB of Markdown took 19 s a width in a debug build, twice in its
+/// first frame, and once again at every resize.
 struct WrappedRows {
     /// The cells a row may draw on.
     let width: Int
 
     /// Each line's layout, by line.
-    private(set) var lines: [SoftWrapLayout]
+    private(set) var lines: WrappedLines
 
     /// The first row of each line, and one past the last row at the end — so
     /// `rowStarts[line + 1] - rowStarts[line]` is a line's row count, its
@@ -42,26 +50,25 @@ struct WrappedRows {
         return gaps[line]
     }
 
-    /// Wraps `lines` at `width`, tabs reaching their stops from each row's
-    /// start.
-    init(lines: [TextCharacters], width: Int, tabWidth: TabWidth) {
-        self.width = max(1, width)
-        var layouts: [SoftWrapLayout] = []
-        layouts.reserveCapacity(lines.count)
-        var starts: [Int] = [0]
-        starts.reserveCapacity(lines.count + 1)
-        for line in lines {
-            let layout = Self.layout(of: line, width: self.width, tabWidth: tabWidth)
-            layouts.append(layout)
-            starts.append(starts[starts.count - 1] + layout.rowCount)
-        }
-        (self.lines, rowStarts) = (layouts, starts)
+    /// How many rows of text `line` wraps into, its blank rows not counted:
+    /// read from the rows' starts, without laying the line out.
+    func textRowCount(ofLine line: Int) -> Int {
+        (rowStarts[line + 1] - rowStarts[line]) / (1 + gap(ofLine: line))
     }
 
-    /// One line wrapped at `width`, tabs reaching their stops from each row's
-    /// start.
-    private static func layout(of line: TextCharacters, width: Int, tabWidth: TabWidth) -> SoftWrapLayout {
-        SoftWrapLayout(line, width: width, tabWidth: tabWidth)
+    /// Wraps `lines` at `width`, tabs reaching their stops from each row's
+    /// start: each line's rows counted, and none laid out.
+    init(lines: [TextCharacters], width: Int, tabWidth: TabWidth) {
+        self.width = max(1, width)
+        var starts: [Int] = [0]
+        starts.reserveCapacity(lines.count + 1)
+        var next = 0
+        for line in lines {
+            next += SoftWrapLayout.rowCount(of: line, width: self.width, tabWidth: tabWidth)
+            starts.append(next)
+        }
+        self.lines = WrappedLines(source: lines, width: self.width, tabWidth: tabWidth)
+        rowStarts = starts
     }
 
     /// These rows with `gaps[line]` blank rows after each of `line`'s
@@ -74,22 +81,33 @@ struct WrappedRows {
         var next = 0
         for line in lines.indices {
             spaced.rowStarts[line] = next
-            next += lines[line].rowCount * (1 + spaced.gap(ofLine: line))
+            next += textRowCount(ofLine: line) * (1 + spaced.gap(ofLine: line))
         }
         spaced.rowStarts[lines.count] = next
         return spaced
     }
 
-    /// Replaces the lines `replaced` with `newLines`, wrapped, and moves the
-    /// rows of the lines after them by as many rows as that adds or takes
-    /// away: an edit's lines wrapped again, and no other
-    /// (``EditorLayout/laidOut(_:reusingStorage:)``). In place, where the rows
-    /// are this value's alone.
-    mutating func replaceLines(_ replaced: Range<Int>, with newLines: ArraySlice<TextCharacters>, tabWidth: TabWidth) {
+    /// Lets go of the lines these rows lay out, until
+    /// ``replaceLines(_:with:of:tabWidth:)`` hands them the lines an edit
+    /// leaves: so the layout making that edit holds the only reference to
+    /// its lines' array, and splices it in place
+    /// (``EditorLayout/laidOut(_:reusingStorage:)``).
+    mutating func releaseLines() {
+        lines.releaseSource()
+    }
+
+    /// Replaces the lines `replaced` with the lines `replacement` of
+    /// `newLines`, wrapped, and moves the rows of the lines after them by as
+    /// many rows as that adds or takes away: an edit's lines wrapped again,
+    /// and no other (``EditorLayout/laidOut(_:reusingStorage:)``). In place,
+    /// where the rows are this value's alone.
+    mutating func replaceLines(
+        _ replaced: Range<Int>, with replacement: Range<Int>, of newLines: [TextCharacters], tabWidth: TabWidth
+    ) {
         // Only an unspaced wrapping is kept across an edit: its spaced rows
         // are made again from it (``spaced(by:)``).
         assert(gaps == nil, "an edit replaces the lines of unspaced rows")
-        let layouts = newLines.map { Self.layout(of: $0, width: width, tabWidth: tabWidth) }
+        let layouts = newLines[replacement].map { SoftWrapLayout($0, width: width, tabWidth: tabWidth) }
         var ends: [Int] = []
         ends.reserveCapacity(layouts.count)
         var next = rowStarts[replaced.lowerBound]
@@ -98,7 +116,7 @@ struct WrappedRows {
             ends.append(next)
         }
         let shift = next - rowStarts[replaced.upperBound]
-        lines.replaceSubrange(replaced, with: layouts)
+        lines.replace(replaced, with: layouts, of: newLines)
         // A line's row ends are the next line's starts: those of the lines
         // replaced give way to the new lines', and the rest move.
         rowStarts.replaceSubrange((replaced.lowerBound + 1)..<(replaced.upperBound + 1), with: ends)
@@ -110,7 +128,7 @@ struct WrappedRows {
     /// The row a line's `rowInLine` is, among all of them.
     func row(line: Int, rowInLine: Int) -> Int {
         let line = min(max(0, line), lines.count - 1)
-        return rowStarts[line] + min(max(0, rowInLine), lines[line].rowCount - 1) * (1 + gap(ofLine: line))
+        return rowStarts[line] + min(max(0, rowInLine), textRowCount(ofLine: line) - 1) * (1 + gap(ofLine: line))
     }
 
     /// The line `row` belongs to, and which of its rows it is: a blank row's
@@ -142,7 +160,7 @@ struct WrappedRows {
         if place.blank < gap(ofLine: place.line) {
             return RowPlacement(line: place.line, rowInLine: place.rowInLine, blank: place.blank + 1)
         }
-        if place.rowInLine + 1 < lines[place.line].rowCount {
+        if place.rowInLine + 1 < textRowCount(ofLine: place.line) {
             return RowPlacement(line: place.line, rowInLine: place.rowInLine + 1, blank: 0)
         }
         return RowPlacement(line: place.line + 1, rowInLine: 0, blank: 0)

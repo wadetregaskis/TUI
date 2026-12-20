@@ -364,7 +364,7 @@ extension EditorLayout {
     /// The layout `edit`, which ``replacing(_:)`` made from this layout,
     /// leaves: this layout's lines and line starts with the edit's spliced
     /// in, and its wrappings, the lines the edit replaced wrapped again
-    /// (``WrappedRows/replaceLines(_:with:tabWidth:)``), so a key wraps the
+    /// (``WrappedRows/replaceLines(_:with:of:tabWidth:)``), so a key wraps the
     /// lines it touched and not the document. Made once the binding has taken
     /// the edit's text: this layout keeps no wrappings, being the layout of a
     /// text no longer there.
@@ -378,6 +378,14 @@ extension EditorLayout {
     func laidOut(_ edit: Edit, reusingStorage: Bool) -> EditorLayout {
         if edit.isUnchanged { return self }
         var (newLines, starts, characters) = (lines, lineStarts, characterStarts)
+        // The wrappings read the lines too: let go of them before the splice.
+        var taken = wrappings
+        wrappings = []
+        for index in taken.indices {
+            taken[index].rows.releaseLines()
+            // Spaced by the gaps of the lines before the edit.
+            taken[index].spaced = nil
+        }
         if reusingStorage {
             // Let go, so the arrays above are the only references to them.
             (text, lines, lineStarts, characterStarts) = ("", [[]], [0], [0])
@@ -392,14 +400,10 @@ extension EditorLayout {
             lineCells = [:]
             layout.frame = frame
         }
-        if !wrappings.isEmpty {
-            var taken = wrappings
-            wrappings = []
+        if !taken.isEmpty {
             for index in taken.indices {
                 taken[index].rows.replaceLines(
-                    edit.replaced, with: newLines[edit.replacement], tabWidth: taken[index].tabWidth)
-                // Spaced by the gaps of the lines before the edit.
-                taken[index].spaced = nil
+                    edit.replaced, with: edit.replacement, of: newLines, tabWidth: taken[index].tabWidth)
             }
             layout.wrappings = taken
             layout.frame = frame
