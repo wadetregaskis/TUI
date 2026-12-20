@@ -170,8 +170,9 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   the same units, and a tap's, a drag's or a hover's location in its own space
   is in them too, as SwiftUI's is in the points its canvas draws in; other
   spaces (`.global`, named), a view a canvas only partly fills, a `Shape` and a
-  drop report in cells (`CanvasPointerLocationTests`; the canvas the owner's
-  ruling of 2026-12-19, what stays in cells lane canvastap's, to be confirmed).
+  drop report in cells (`CanvasPointerLocationTests`; the owner's rulings of
+  2026-12-19, Q1219-CANVAS-TAP (a) and Q1219-SHAPE-TAP (a): a `Shape` is mostly a
+  backdrop, where its own units would change ordinary taps).
 - **Why:** in cells a circle would be twice as tall as it is wide; in pixels the
   numbers are large and wrong by up to 2.3× where the terminal does not say its
   cell size. The aspect is a ratio, in which the display scale cancels.

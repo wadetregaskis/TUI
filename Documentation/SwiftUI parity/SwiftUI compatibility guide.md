@@ -288,8 +288,8 @@ space is in the canvas's square units (§2.12): a column across, `imageCellAspec
 down a row, the fraction scaled with the row. So the point a tap gives is the
 point to draw at, as in SwiftUI. Only `.local` on a view the canvas fills: the
 other spaces, a padded canvas or a stack holding one, a `Shape`, a drag's
-`minimumDistance` and a drop's location stay in cells (the canvas the owner's
-ruling of 2026-12-19; what stays in cells lane canvastap's, to be confirmed).
+`minimumDistance` and a drop's location stay in cells (the owner's rulings of
+2026-12-19, Q1219-CANVAS-TAP (a) and Q1219-SHAPE-TAP (a)).
 
 **Everything else is whole cells**, and that part is intentional and should NOT
 change: a view is laid out and drawn on the grid, so a position between cells would
