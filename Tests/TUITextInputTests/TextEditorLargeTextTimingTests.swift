@@ -33,6 +33,18 @@ final class TimedDocument {
     }
 }
 
+/// The attributed text the timed editor edits, and its selection.
+@Observable
+@MainActor
+final class TimedAttributedDocument {
+    var text: AttributedString
+    var selection = AttributedTextSelection()
+
+    init(text: AttributedString) {
+        self.text = text
+    }
+}
+
 @MainActor
 @Suite(
     "Text editor: how long a very large text takes",
@@ -141,6 +153,76 @@ struct TextEditorLargeTextTimingTests {
         Self.timed("undo") { app.press(.character("z"), modifiers: .control) }
         #expect(document.text.utf8.count > bytes)
         if ProcessInfo.processInfo.environment["TUI_EDITOR_TIMING_FIND"] == "1" { Self.timeFind(in: document) }
+    }
+
+    /// Times each kind of edit in the middle of the document, under
+    /// `TUI_EDITOR_TIMING_KEYS=n`, `n` of each (5 if not a number): a
+    /// character typed, Backspace, Delete, Return, a paste of a kilobyte, an
+    /// undo and a redo. Each line gives the fastest and the median of the `n`,
+    /// a frame drawn after each key as in a running app. The editor is bound
+    /// to a `String`, or to an `AttributedString` under
+    /// `TUI_EDITOR_TIMING_ATTRIBUTED=1`.
+    @Test("Each kind of edit in the middle", arguments: documents)
+    func editsOfEachKind(spec: String) throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let count = environment["TUI_EDITOR_TIMING_KEYS"].map({ max(1, Int($0) ?? 5) }) else { return }
+        let plain = try Self.text(spec)
+        let middle = plain.utf8.count / 2
+        let app: TestApp
+        let kind: String
+        if environment["TUI_EDITOR_TIMING_ATTRIBUTED"] == "1" {
+            let document = TimedAttributedDocument(text: AttributedString(plain))
+            let characters = document.text.characters
+            // The documents timed are ASCII: a byte is a character.
+            let index = characters.index(characters.startIndex, offsetBy: middle)
+            document.selection = AttributedTextSelection(insertionPoint: index)
+            let text = Binding(get: { document.text }, set: { document.text = $0 })
+            let selection = Binding(get: { document.selection }, set: { document.selection = $0 })
+            app = TestApp(width: 100, height: 40) { TextEditor(text: text, selection: selection) }
+            kind = "AttributedString"
+        } else {
+            let document = TimedDocument(text: plain)
+            let utf8 = document.text.utf8
+            document.selection = TextSelection(insertionPoint: utf8.index(utf8.startIndex, offsetBy: middle))
+            let text = Binding(get: { document.text }, set: { document.text = $0 })
+            let selection = Binding(get: { document.selection }, set: { document.selection = $0 })
+            app = TestApp(width: 100, height: 40) { TextEditor(text: text, selection: selection) }
+            kind = "String"
+        }
+        Self.report("EDITOR-TIMING \(spec): \(plain.utf8.count) bytes, a \(kind), \(count) of each edit")
+        _ = app.screen
+        app.advance(by: .seconds(5))
+        Self.timeEdits(count, in: app, label: "\(spec) MB, \(kind)")
+    }
+
+    /// Presses each kind of edit `count` times in `app`, and reports the
+    /// fastest and the median of each.
+    static func timeEdits(_ count: Int, in app: TestApp, label: String) {
+        let pasted = String(repeating: "Pasted words, a line of them.\n", count: 34)
+        let kinds: [(String, KeyEvent)] = [
+            ("a character", KeyEvent(key: .character("x"))),
+            ("Backspace", KeyEvent(key: .backspace)),
+            ("Delete", KeyEvent(key: .delete)),
+            ("Return", KeyEvent(key: .enter)),
+            ("a paste of \(pasted.utf8.count) bytes", KeyEvent(key: .paste(pasted))),
+            // Each paste above is a step: so many undos, then as many redos.
+            ("undo", KeyEvent(key: .character("z"), ctrl: true)),
+            ("redo", KeyEvent(key: .character("Z"), ctrl: true, shift: true)),
+        ]
+        let clock = ContinuousClock()
+        let style = Duration.UnitsFormatStyle.units(allowed: [.milliseconds], fractionalPart: .show(length: 2))
+        for (name, event) in kinds {
+            var times: [Duration] = []
+            for _ in 0..<count {
+                let start = clock.now
+                app.press(event)
+                times.append(clock.now - start)
+            }
+            times.sort()
+            report(
+                "EDITOR-TIMING \(label), \(name): fastest \(times[0].formatted(style)), "
+                    + "median \(times[times.count / 2].formatted(style))")
+        }
     }
 
     /// Times a find bar's query typed a key at a time over `document`, and

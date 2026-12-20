@@ -140,8 +140,10 @@ could see and wouldn't set.
 | `TUI_COLLISION_REPORT` | `StateColourCollisionTests` | Any value prints what the sweep found, for a commit message's before and after. |
 | `TUI_EDITOR_MEMORY` | `TextEditorMemoryTests` | Sizes in megabytes, such as `1,10`: measures the heap an editor holds for a text of each size, per line. |
 | `TUI_EDITOR_TIMING` | `TextEditorLargeTextTimingTests` | Sizes in megabytes, such as `1,8`, or texts' paths: times an editor's first frame and a key at the start, middle and end of each. |
+| `TUI_EDITOR_TIMING_ATTRIBUTED` | `TextEditorLargeTextTimingTests` | `1` binds the editor to an `AttributedString` for `TUI_EDITOR_TIMING_KEYS`, rather than a `String`. |
 | `TUI_EDITOR_TIMING_FIND` | `TextEditorLargeTextTimingTests` | `1` times the find bar's query too. |
 | `TUI_EDITOR_TIMING_HIGHLIGHT` | `TextEditorLargeTextTimingTests` | `1` times the editor with a highlighter. |
+| `TUI_EDITOR_TIMING_KEYS` | `TextEditorLargeTextTimingTests` | A number `n` (5 if not a number): times `n` of each kind of edit in the middle of each text, a key, Backspace, Delete, Return, a pasted kilobyte, an undo and a redo. |
 | `TUI_EDITOR_TIMING_MARK` | `TextEditorLargeTextTimingTests` | A file each line it prints is also written to, for a sampler waiting to start. |
 | `TUI_EDITOR_TIMING_PASSES` | `TextEditorLargeTextTimingTests` | `0` skips timing the layout's passes on their own. |
 | `TUI_LAZY_SEEK_COSTS` | `LazyStackFocusSeekTests` | Any value prints a line of what each focus seek through a lazy stack cost, for the record. |
