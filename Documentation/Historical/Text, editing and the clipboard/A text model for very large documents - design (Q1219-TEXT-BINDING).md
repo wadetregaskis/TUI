@@ -225,7 +225,7 @@ app needs it; (c) only if editing documents of hundreds of MB becomes a goal.
 
 ## The record
 
-### Q1219-TEXT-BINDING. A more efficient model than `Binding<String>` for a large `TextEditor` (2026-12-19, 2026-12-20)
+### Q1219-TEXT-BINDING. A more efficient model than a `String` binding for a large `TextEditor` (2026-12-19, 2026-12-20)
 
 *`TextEditorHandler`, `EditorLayout`, `TextEdit`, `AttributedTextSource`*
 
