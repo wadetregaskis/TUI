@@ -8,6 +8,8 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
+
 extension SoftWrapLayout {
     /// How many rows `characters` wraps into at `width`, as
     /// ``init(_:width:tabWidth:)`` would lay them out.
@@ -35,8 +37,7 @@ extension SoftWrapLayout {
     /// `budget` cells or more into it: after the last space before that
     /// character, or at the character itself where the row has none.
     private static func plainRowCount(of bytes: UnsafeBufferPointer<UInt8>, budget: Int) -> Int? {
-        // A tab, LF, VT, FF or CR: 0x09 to 0x0D.
-        for byte in unsafe bytes where byte &- 0x09 < 5 { return nil }
+        if unsafe holdsTabOrBreak(bytes) { return nil }
         let end = bytes.count
         var rows = 1
         var rowStart = 0
@@ -57,5 +58,19 @@ extension SoftWrapLayout {
             rows += 1
         }
         return rows
+    }
+
+    /// Whether `bytes` holds a tab, an LF, a VT, an FF or a CR (0x09 to
+    /// 0x0D), each looked for by `memchr`: at the C library's speed in a debug
+    /// build too, where a loop over every byte of 100 MB of lines took most
+    /// of the second their rows took to count.
+    private static func holdsTabOrBreak(_ bytes: UnsafeBufferPointer<UInt8>) -> Bool {
+        guard let base = bytes.baseAddress else { return false }
+        var byte: Int32 = 0x09
+        while byte <= 0x0D {
+            if unsafe memchr(base, byte, bytes.count) != nil { return true }
+            byte += 1
+        }
+        return false
     }
 }

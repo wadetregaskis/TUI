@@ -39,7 +39,7 @@ struct WrappedRowsLazyTests {
 
     @Test("A line's rows, counted without laying it out, are as many as its layout has", arguments: 1...14)
     func countsAreTheWalks(width: Int) {
-        let special = ["", " ", "a", "    ", "a\tb c", "é é é é é", "日本語のテキスト", "a\u{0B}b", "ab  ", "  ab"]
+        let special = ["", " ", "a", "    ", "a\tb c", "é é é é é", "日本語のテキスト", "a\u{0B}b", "a\u{0C}b", "ab  ", "  ab", "tab at the end\t"]
         for line in Self.lines(seed: UInt64(width), count: 400) + special {
             let characters = TextCharacters(line)
             let walked = SoftWrapLayout(characters, width: width, tabWidth: .periodic(4)).rowCount
