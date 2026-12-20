@@ -13,43 +13,71 @@
 extension TextBuffer {
     /// Replaces the text in `bounds` with `replacement`.
     public mutating func replaceSubrange(_ bounds: some RangeExpression<Index>, with replacement: some StringProtocol) {
-        replace(offsets(of: bounds), with: Self.contiguous(replacement))
+        replace(places(of: bounds), with: Self.contiguous(replacement))
     }
 
     /// Inserts `string` at `index`.
     public mutating func insert(contentsOf string: some StringProtocol, at index: Index) {
-        let offset = offset(of: index)
-        replace(offset..<offset, with: Self.contiguous(string))
+        let place = place(of: index.offset)
+        replace((place, place), with: Self.contiguous(string))
     }
 
     /// Removes the text in `bounds`.
     public mutating func removeSubrange(_ bounds: some RangeExpression<Index>) {
-        replace(offsets(of: bounds), with: "")
+        replace(places(of: bounds), with: "")
     }
 
     /// Appends `string` to the end.
     public mutating func append(contentsOf string: some StringProtocol) {
-        replace(utf8Count..<utf8Count, with: Self.contiguous(string))
+        let end = place(of: utf8Count)
+        replace((end, end), with: Self.contiguous(string))
     }
 
-    /// Replaces the bytes in `range`, which lie between scalars, with
-    /// `text`, native UTF-8.
-    mutating func replace(_ range: Range<Int>, with text: Substring) {
+    /// An edit's place: an offset between scalars, and the bytes either
+    /// side of it.
+    struct Place {
+        /// The UTF-8 bytes before it.
+        var offset: Int
+        /// The byte just before it, where there is one.
+        var before: UInt8?
+        /// The byte just after it, where there is one.
+        var after: UInt8?
+    }
+
+    /// `offset` rounded down to a scalar's start, and the bytes either side:
+    /// one search of the tree, two where it is a chunk's start.
+    func place(of offset: Int) -> Place {
+        precondition(offset >= 0 && offset <= utf8Count, "TextBuffer: an index outside the text")
+        let (chunk, before) = tree.leaf { $0.bytes > offset }
+        var local = offset - before.bytes
+        let length = chunk.summary.bytes
+        while local > 0, local < length, chunk.byte(at: local) & 0xC0 == 0x80 { local -= 1 }
+        let previous = local > 0 ? chunk.byte(at: local - 1) : before.bytes > 0 ? byte(at: before.bytes - 1) : nil
+        return Place(offset: before.bytes + local, before: previous, after: local < length ? chunk.byte(at: local) : nil)
+    }
+
+    /// `bounds`' places.
+    func places(of bounds: some RangeExpression<Index>) -> (lower: Place, upper: Place) {
+        let range = bounds.relative(to: ScalarIndices(buffer: self))
+        let lower = place(of: range.lowerBound.offset)
+        return (lower, range.isEmpty ? lower : place(of: range.upperBound.offset))
+    }
+
+    /// Replaces the bytes between two places with `text`, native UTF-8.
+    mutating func replace(_ places: (lower: Place, upper: Place), with text: Substring) {
+        var range = places.lower.offset..<places.upper.offset
         guard !range.isEmpty || !text.isEmpty else { return }
-        var range = range
         var text = text
         // B-CHUNK-4: no CR is left on one side of the edit's edges and its LF
         // on the other, or chunks cut there would part them. The edit takes
         // in the CR, or the LF, instead.
         let lineFeed = TextBytes.lineFeed
         let carriageReturn = TextBytes.carriageReturn
-        let first = text.utf8.first ?? (range.upperBound < utf8Count ? byte(at: range.upperBound) : nil)
-        if first == lineFeed, range.lowerBound > 0, byte(at: range.lowerBound - 1) == carriageReturn {
+        if (text.utf8.first ?? places.upper.after) == lineFeed, places.lower.before == carriageReturn {
             range = range.lowerBound - 1..<range.upperBound
             text = Substring("\r" + text)
         }
-        let last = text.utf8.last ?? (range.lowerBound > 0 ? byte(at: range.lowerBound - 1) : nil)
-        if last == carriageReturn, range.upperBound < utf8Count, byte(at: range.upperBound) == lineFeed {
+        if (text.utf8.last ?? places.lower.before) == carriageReturn, places.upper.after == lineFeed {
             range = range.lowerBound..<range.upperBound + 1
             text = Substring(text + "\n")
         }
