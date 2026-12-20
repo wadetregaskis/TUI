@@ -114,12 +114,16 @@ package final class EffectJournal {
         /// the registration again there, or must draw the subtree instead;
         /// `nil` for a registration that can always be made again.
         ///
-        /// A view's presence is the one that can't (`recordPresence`): once
+        /// A view's presence is one that can't (`recordPresence`): once
         /// the view has left the frame its disappear action has run, deleting
         /// its picture from the terminal, say, so the stored cells name what is
         /// gone, and only drawing it puts it back. A memo whose entry is kept
         /// while its view is not drawn (a windowed flow's items off screen, a
         /// lazy stack's walk window) would otherwise serve them on its return.
+        ///
+        /// A focus registration a focus intent waits for is the other
+        /// (`FocusRegistration.declareRegistration`): made again, it takes the
+        /// focus while the stored cells draw the control without it.
         package let canReplay: ((EnvironmentValues) -> Bool)?
 
         /// Creates an entry.

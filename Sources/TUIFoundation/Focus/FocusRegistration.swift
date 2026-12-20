@@ -307,12 +307,18 @@ package enum FocusRegistration {
         let identity = context.identity
         journal.append(
             EffectJournal.Entry(
-                kind: FocusRegistrar.kind, channelToken: context.environment.keyChannelToken
-            ) { [handler] replay in
-                FocusRegistrar.register(
-                    identity: identity, handler: handler, focusID: focusID,
-                    sectionID: sectionID, context: replay)
-            })
+                kind: FocusRegistrar.kind, channelToken: context.environment.keyChannelToken,
+                // Not while a focus intent waits for this control (an app's
+                // `@FocusState` write naming a row off the window, say): the
+                // registration would take the focus, and the picture served
+                // with it draws the control without it. Drawn, it registers,
+                // takes the focus and shows it, on the same frame.
+                canReplay: { [weak manager] _ in manager?.pendingFocusID != focusID },
+                apply: { [handler] replay in
+                    FocusRegistrar.register(
+                        identity: identity, handler: handler, focusID: focusID,
+                        sectionID: sectionID, context: replay)
+                }))
     }
 
     // Made `@usableFromInline` in module split step A3.

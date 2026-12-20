@@ -617,4 +617,22 @@ struct FocusRegistrationMemoTests {
         harness.frame(page)
         #expect(harness.misses(page) == 0, "the dimmed card was drawn again")
     }
+
+    @Test("A kept control a focus intent waits for is drawn, and shows the focus on that frame")
+    func pendingIntentDrawsTheKeptControl() {
+        let harness = LoopHarness()
+        for _ in 1...2 { harness.frame(Self.page()) }
+        #expect(harness.misses(Self.page()) == 0, "the cards were not kept")
+        // An intent for a control not in the ring, as an app's `@FocusState`
+        // write naming a row of a lazy stack off its window leaves one: the
+        // ring is emptied first.
+        harness.focusManager.beginSceneRender()
+        harness.focusManager.focus(id: "two")
+        #expect(harness.focusManager.pendingFocusID == "two", "the arrangement leaves an intent waiting")
+        let drawn = harness.frame(Self.page())
+        #expect(harness.focusManager.currentFocusedID == "two")
+        #expect(
+            drawn.contains { $0.contains("*two") },
+            "the card took the focus as it was served, drawn without it: \(drawn)")
+    }
 }
