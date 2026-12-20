@@ -87,7 +87,7 @@ private struct _LazyGridLayout: Layout, Sendable, Equatable {
     /// A `nil` proposal (an unconstrained context — a `ScrollView`'s scrolling
     /// axis, or a stack probing a child's ideal size) resolves against the
     /// grid's own IDEAL demand instead.
-    private func across(of proposal: ProposedViewSize, subviewCount: Int) -> Int {
+    func across(of proposal: ProposedViewSize, subviewCount: Int) -> Int {
         let proposed = axis == .vertical ? proposal.width : proposal.height
         guard let proposed, proposed > 0 else { return idealAcross(for: subviewCount) }
         return proposed.heldToStatedLength
@@ -228,6 +228,23 @@ private struct _LazyGridLayout: Layout, Sendable, Equatable {
     }
 }
 
+// MARK: - Windowed Lines
+
+/// A vertical grid's rows are lines of as many views as it has columns, so in
+/// scroll content a long one is drawn as a lazy stack of its rows, as a
+/// ``LazyVStack`` draws its own: only the rows on screen are built
+/// (`LayoutLineWindowing.swift`). Not a horizontal one: no scroll view windows
+/// a row of columns, so a ``LazyHStack``'s columns are all built too.
+extension _LazyGridLayout: LineWindowedLayout {
+    func lineShape(proposal: ProposedViewSize, subviewCount: Int) -> LayoutLineShape? {
+        guard axis == .vertical else { return nil }
+        let width = across(of: proposal, subviewCount: subviewCount)
+        let tracks = GridItem.resolve(items, available: width, wrapping: axis)
+        guard width > 0, !tracks.isEmpty else { return nil }
+        return LayoutLineShape(perLine: tracks.count, width: width, spacing: spacing)
+    }
+}
+
 // MARK: - LazyVGrid
 
 // Probe: Tools/SwiftUIProbes/Covered navigation root (NAV-HIDDEN)/covered-lazy.out. Owner's ruling
@@ -278,10 +295,16 @@ private struct _LazyGridLayout: Layout, Sendable, Equatable {
 /// can sit across it. Its `spacing` falls between every two rows — a header
 /// and its section's first row too — as SwiftUI's does.
 ///
-/// - Note: Unlike SwiftUI's, this grid measures every subview — "lazy" here
-///   describes the API shape, not deferred construction. A grid whose rows must
-///   be built lazily belongs inside a ``ScrollView``, which windows what it
-///   renders — section by section, when it has sections.
+/// # Lazy rows
+///
+/// In a ``ScrollView``, a grid of more than 256 views builds only the rows on
+/// screen, as a ``LazyVStack`` builds only its rows on screen, wherever it
+/// stands in the scroll view's content: a frame costs the rows you can see,
+/// however many there are. Tab, the arrow keys and
+/// ``ScrollViewProxy/scrollTo(_:anchor:)`` reach the rows not yet built, and a
+/// view keeps its `@State` while its row is scrolled away. A smaller grid, one
+/// outside a scroll view, and one with sections, whose views are all made as
+/// its sections are taken apart, build every view.
 ///
 /// - Note: Under a screen pushed over a `NavigationStack`'s root, a grid in the
 ///   root draws none of its cells, and keeps their state for the pop, whose
@@ -501,6 +524,10 @@ private struct _LazyGridSections<Content: View>: View, Renderable, Layoutable {
 ///
 /// A sectioned grid fills the height it is offered, so a section's header
 /// can sit down it.
+///
+/// - Note: Unlike a ``LazyVGrid``, this grid lays out every view, in a
+///   horizontal ``ScrollView`` too, as a ``LazyHStack`` there builds every
+///   column.
 ///
 /// - Note: Under a screen pushed over a `NavigationStack`'s root, a grid in the
 ///   root draws none of its cells, and keeps their state for the pop, whose

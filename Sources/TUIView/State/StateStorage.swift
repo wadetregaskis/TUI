@@ -86,6 +86,7 @@ import TUICore
     /// | -270… | `AnyView`: the type of the content it draws and the state that content made (`erasedContentIndex`), one per depth in `scope` |
     /// | -280… | `_NavigationStackCore`: the box its pushed screens' `\.dismiss` runs (`navigationStackDismissIndex`) |
     /// | -290… | an inline menu's column: its scroller's position, kept while a size drops the scroller (`keptScrollPositionIndex`) |
+    /// | -300… | a layout windowed as a lazy stack of its lines: where its last item asked about lies (`LayoutLineWindowing.swift`) |
     ///
     /// Taking a new range: claim the next free ten here, in this table.
     /// (Leaf `Renderable` views whose slots can never share an identity with

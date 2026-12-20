@@ -26,7 +26,8 @@ import TUIView
 
 /// One line of a layout drawn as the rows of a lazy stack: its items, where
 /// each sits in the line, and the line's size: a windowed flow's lines, every
-/// one as wide as the flow.
+/// one as wide as the flow, and a windowed lazy grid's
+/// (`LayoutLineWindowing.swift`).
 @MainActor
 struct LayoutLineRun: Identifiable {
     /// The line's place among the layout's lines.

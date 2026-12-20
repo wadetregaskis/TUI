@@ -36,9 +36,10 @@ import TUIView
         guard let focusID else { return nil }
         let stackPath = context.identity.path
         let address = Self.focusAddress(focusID, belowStackPath: stackPath, context: context)
-        guard let key = Self.rowKey(inFocusID: address, belowStackPath: stackPath),
-            let ordinal = resolveOrdinal(forKey: key, children: children, state: state)
-        else { return nil }
+        guard let key = Self.rowKey(inFocusID: address, belowStackPath: stackPath) else { return nil }
+        // A windowed layout's line: the key is its item's.
+        if let lines = layoutLines { return lines.line(holdingKey: key) }
+        guard let ordinal = resolveOrdinal(forKey: key, children: children, state: state) else { return nil }
         return Self.memberOrdinal(near: ordinal, key: key, addressedBy: address, children: children)
     }
 
@@ -110,6 +111,10 @@ import TUIView
         let stackPath = context.identity.path
         let address = Self.focusAddress(focusID, belowStackPath: stackPath, context: context)
         guard address.containsPath(stackPath) else { return nil }
+        // A windowed layout's line, which its item's path does not lie under.
+        if let lines = layoutLines {
+            return Self.rowKey(inFocusID: address, belowStackPath: stackPath).flatMap(lines.line(holdingKey:))
+        }
         return slots.firstIndex { slot in
             FocusManager.focusID(address, addressesSubtreeAt: slot.child.identity(under: context).path)
         }

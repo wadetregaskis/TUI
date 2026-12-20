@@ -436,6 +436,11 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
         if let flow = windowedFlow(width: proposal.width ?? max(0, childContext.availableWidth), context: childContext) {
             return flow.sizeThatFits(proposal: proposal, context: childContext)
         }
+        // A long lazy grid in scroll content is a lazy stack of its lines
+        // (`LayoutLineWindowing.swift`).
+        if let lines = windowedLines(proposal: grounded(proposal, in: childContext), context: childContext) {
+            return lines.sizeThatFits(proposal: proposal, context: childContext)
+        }
         noteLayout(context: childContext)
         let (subviews, placements, _) = resolve(context: childContext)
         var cache = freshCache(subviews)
@@ -478,6 +483,12 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
         let context = publishingChildAxis(context)
         if let flow = windowedFlow(width: max(0, context.availableWidth), context: context) {
             return flow.renderToBuffer(context: context)
+        }
+        if let lines = windowedLines(
+            proposal: ProposedViewSize(width: max(0, context.availableWidth), height: max(0, context.availableHeight)),
+            context: context)
+        {
+            return lines.renderToBuffer(context: context)
         }
         let (subviews, placements, departing) = resolve(context: context)
         guard !subviews.isEmpty else {

@@ -15,6 +15,13 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `LazyVGrid` in a `ScrollView` builds only the rows on screen, as a `LazyVStack` does.** A grid of more than 256
+views is drawn as a lazy stack of its rows, wherever it stands in the scroll view's content: at 10,000 views, the first
+frame builds 280 of them and a page down about 70, the same as at 2,000, where the grid laid out all of them on every
+frame. Tab, the arrow keys and `scrollTo` reach rows not yet built, and a view keeps its `@State` while its row is
+scrolled away. A smaller grid, one outside a scroll view, one with sections and a `LazyHGrid` build every view, as
+before.
+
 **An undo or a redo in a very large `TextEditor` or `TextField` copies the text once, as a key does.** It copied the
 whole text into an array, built the result in another and checked every byte of it, and the editor then made the same
 text again to lay it out: at 100 MB an undo took 38 ms in a release build, and now takes 12. A text the app writes
