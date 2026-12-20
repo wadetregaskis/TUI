@@ -12,6 +12,11 @@ extension CaseTables {
     // grid-scroll / grid-edit: a `Grid` of n rows in a scroll view, scrolled (never to its end, at n or 2n), and its
     //   middle row edited. A grid is eager (every row laid out), so `linear`; what an edit of one row rebuilds is the
     //   question. (Scrolled to its end at n and not at 2n, as `wheel:+5*10` over 100 rows was, it broke `linear`.)
+    // grid-buttons-timeline: a `LazyVGrid` of buttons, each bound to a `@FocusState` value, beside a timeline at ten
+    //   entries a second, as a game launcher is (tuiarcade's feedback, "The launcher's grid"). At each entry only the
+    //   timeline and the focused button should be drawn: a button claiming the id its `.focused` offers declined the
+    //   memo, so every button on screen was. Not rerun (`-`): a count of a few views plus one per row is neither `flat`
+    //   nor `linear`.
     // form-grouped-tab / form-columns-tab: a form of the value controls and a toggle per row, Tab walked through 10
     //   controls and one toggled, in both styles: a focus move must cost the controls it moves between.
     // focus-tab-200 / focus-tab-scaling: Tab through 200 buttons in a scroll view, the page scrolling to follow, to
@@ -31,6 +36,7 @@ extension CaseTables {
         id                 composition   in     size    n    script                                      scales  timed  tags
         grid-scroll        grid          title  80x24   120  open;wheel:+3*5                             linear  -      grid,scroll
         grid-edit          grid          title  80x24   60   open;edit:mid*5                             linear  -      grid,invalidate
+        grid-buttons-timeline  grid.buttons  alone  80x24  30  open;tick:100*20                        -       t      grid,focus,memo
         form-grouped-tab   form.grouped  alone  80x24   10   open;key:tab*10;key:space                   flat    t      form,focus
         form-columns-tab   form.columns  alone  120x40  10   open;key:tab*10;key:space                   flat    -      form,focus
         focus-tab-200      controls      title  80x24   200  open;key:tab*199                            -       -      focus,scroll

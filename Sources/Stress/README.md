@@ -602,6 +602,8 @@ every row can then use it.
   (`expansion:`), and `outline.open` (`outline.bound`, every branch open
   from the start); and the
   controls (`CaseControlView.swift`): `grid` (a `Grid`, four cells a row),
+  `grid.buttons` (a `LazyVGrid` of a `Button` a row, each bound to a
+  `@FocusState` value, beside a `TimelineView` at ten entries a second),
   `form.grouped` and `form.columns` (a `Form` of a `Stepper`, a `Slider` and a
   `DatePicker`, then a `Toggle` a row), `controls` (a `Button` a row),
   `values` (the stepper, slider and date picker alone; `n` draws nothing) and

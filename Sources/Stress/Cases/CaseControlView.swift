@@ -19,8 +19,11 @@ struct CaseControlView: View {
 
     var body: some View {
         switch leaf {
-        case .grid:
-            AnyView(CaseGrid(rows: rows))
+        // One arm for both, as `CaseLeafView`'s lists share one: an arm of its
+        // own would nest the switch's later arms a level deeper and move their
+        // cases' counts.
+        case .grid, .gridButtons:
+            grid
         case .formGrouped:
             AnyView(CaseForm(rows: rows).formStyle(.grouped))
         case .formColumns:
@@ -59,6 +62,12 @@ struct CaseControlView: View {
         }
     }
 
+    /// The `grid` or the `grid.buttons` page.
+    private var grid: AnyView {
+        if leaf == .grid { return AnyView(CaseGrid(rows: rows)) }
+        return AnyView(CaseButtonGrid(rows: rows))
+    }
+
     /// The menu's title, as a string rather than a literal: a literal is a
     /// localization key, and a case adds none.
     static let menuTitle = "Actions"
@@ -82,6 +91,48 @@ private struct CaseGrid: View {
                 }
             }
         }
+    }
+}
+
+/// A `LazyVGrid` of a `Button` per row in a scroll view, each bound to a
+/// `@FocusState` value, beside a `TimelineView` moving ten times a second.
+///
+/// What a frame of the timeline costs the buttons beside it: each claims the
+/// focus id its `.focused(_:equals:)` offers, which once kept every button out
+/// of the render memo, so all of them were drawn again at every entry.
+private struct CaseButtonGrid: View {
+    let rows: CaseRows
+    @FocusState private var chosen: Int?
+
+    // The grid and the clock are separate properties: written as one expression, the body took
+    // longer to type-check than the gate's guard allows.
+    var body: some View {
+        HStack(alignment: .top) {
+            grid
+            clock
+        }
+    }
+
+    private var grid: some View {
+        ScrollView {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 14))], spacing: 0) {
+                ForEach(rows.rows) { row in
+                    Button(rows.name(row)) {}.focused($chosen, equals: row.id)
+                }
+            }
+        }
+        .frame(width: 60)
+    }
+
+    private var clock: some View {
+        TimelineView(.animation(minimumInterval: 0.1)) { context in
+            Text(verbatim: Self.tenths(of: context.date))
+        }
+    }
+
+    /// The tenths of a second `date` is past the reference date, the last three digits.
+    private static func tenths(of date: Date) -> String {
+        String(Int(date.timeIntervalSinceReferenceDate * 10) % 1_000)
     }
 }
 

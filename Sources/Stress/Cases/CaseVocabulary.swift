@@ -83,6 +83,10 @@ enum CaseLeaf: String, CaseIterable, Sendable {
 
     /// A `Grid` of the rows, four cells each: eager, every row laid out.
     case grid
+    /// A `LazyVGrid` of a `Button` per row in a scroll view, each bound to a
+    /// `@FocusState` value by `.focused(_:equals:)`, beside a `TimelineView`
+    /// moving ten times a second: a game launcher's shape.
+    case gridButtons = "grid.buttons"
     /// A `Form` in `.grouped` style: a section of a `Stepper`, a `Slider` and
     /// a `DatePicker`, then a section of a `Toggle` per row.
     case formGrouped = "form.grouped"
@@ -115,7 +119,7 @@ extension CaseLeaf {
     /// Whether the leaf is one of the controls `CaseControlView` draws.
     var isControl: Bool {
         switch self {
-        case .grid, .formGrouped, .formColumns, .controls, .values, .menu, .picker: true
+        case .grid, .gridButtons, .formGrouped, .formColumns, .controls, .values, .menu, .picker: true
         default: false
         }
     }
