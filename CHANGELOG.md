@@ -19,7 +19,7 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 cheaply.** It wrapped every line of its text at the width it drew, twice in its first frame and again at each
 resize, and held every line's rows while it lived. It now counts each line's rows, without laying out a line of
 plain text at all, and lays out only the lines it draws or the caret passes through: 100 MB of Markdown opened in
-4.5 s rather than 43 s, in a debug build. A key near the start of it takes 21 ms rather than 415.
+3 s rather than 43 s, in a debug build. A key near the start of it takes 21 ms rather than 415.
 
 **A tap, a drag or a hover on a `Canvas` reports its location in the canvas's units,** as SwiftUI's does in the
 points its canvas draws in. It was in cells while the canvas draws a column across and about two units down a row, so

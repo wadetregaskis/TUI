@@ -21,6 +21,8 @@ struct TextCharactersTests {
         "a\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}b", "\u{1F1EF}\u{1F1F5}\u{1F1FA}\u{1F1F8}",
         "e\u{301}e\u{300}\u{323}", "\u{4E2D}\u{6587}\u{65E5}\u{672C}", "\u{05E9}\u{05DC}\u{05D5}\u{05DD} abc",
         "a\r\nb", "a\rb", "mixed \u{4E2D} and \u{1F600} and e\u{301}",
+        // Longer than a small string, so held in storage of its own.
+        "a line of plain ascii\r\nand a CRLF in it", "a line of plain ascii\rand a lone CR in it",
     ]
 
     @Test("Made from a string, it is the string's characters", arguments: texts)

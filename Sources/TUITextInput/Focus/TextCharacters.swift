@@ -8,6 +8,8 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
+
 // EDMEM-1 (2026-11-22): measured cost of the `[Character]` lines replaced.
 /// Characters, indexed from 0 as an array of them is, held as their UTF-8 in
 /// one string, with where each starts kept only when some character is more
@@ -62,8 +64,16 @@ struct TextCharacters {
 
     /// Where each of `string`'s characters starts, in bytes, or `nil` where
     /// each is one byte: an ASCII string with no CR before an LF, which are
-    /// one character (GB3), found in one pass of its bytes.
+    /// one character (GB3).
+    ///
+    /// An ASCII string with no CR is told without reading its bytes in this
+    /// module: its UTF-16 is as long as its UTF-8 only where every scalar is
+    /// one byte, which a native string knows from when it was made, and a CR
+    /// is looked for by `memchr`. Read a byte at a time, the bytes of a
+    /// 100 MB text's lines took most of the 2.3 s its lines took to make, in a
+    /// debug build. Any other string is read in one pass of its bytes.
     private static func characterStarts(of string: String) -> [UInt32]? {
+        if string.utf16.count == string.utf8.count, !hasCR(string) { return nil }
         var afterCR = false
         var isOneByteEach = true
         for byte in string.utf8 {
@@ -81,6 +91,14 @@ struct TextCharacters {
             offset += character.utf8.count
         }
         return starts
+    }
+
+    /// Whether `string` holds a CR, found by `memchr` in its bytes.
+    private static func hasCR(_ string: String) -> Bool {
+        string.utf8.withContiguousStorageIfAvailable { bytes in
+            guard let base = bytes.baseAddress else { return false }
+            return unsafe memchr(base, 0x0D, bytes.count) != nil
+        } ?? string.utf8.contains(0x0D)
     }
 
     /// The string these characters spell: their bytes, at no cost.
