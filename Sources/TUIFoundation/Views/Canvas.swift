@@ -242,9 +242,12 @@ private struct _CanvasCore<Symbols: View>: View, Renderable, Layoutable {
                 tiles: true,
                 pixels: { (opaque ? Self.opaqueBytes(bytes) : bytes, opaque ? .rgb : .rgba, width, height) })
         else { return nil }
-        var buffer = FrameBuffer(
-            lines: lines, width: columns, uniformWidth: true, lineWidths: Array(repeating: columns, count: lines.count))
-        if !opaque { buffer = Self.punchingClearCells(buffer, raster: raster, grid: grid, columns: columns, rows: rows) }
+        let buffer =
+            opaque
+            ? FrameBuffer(
+                lines: lines, width: columns, uniformWidth: true, lineWidths: Array(repeating: columns, count: lines.count))
+            : FrameBuffer(
+                picture: lines, punchingClear: raster.clearCells(grid: grid, columns: columns, rows: rows), columns: columns)
         return surface.glyphs(over: buffer, samplingPictureBackground: true)
     }
 
@@ -279,42 +282,5 @@ private struct _CanvasCore<Symbols: View>: View, Renderable, Layoutable {
             out += 3
         }
         return rgb
-    }
-
-    // Profiled (remora's flame graph as a picture): one composite a hole read
-    // and rewrote the hole's row, for each gap between two bars.
-    /// `buffer`, a picture's cells, with those whose pixels are all clear made
-    /// blank and handed back to what is behind: a picture's cell hides any glyph
-    /// beneath it, however clear its pixels.
-    ///
-    /// Laid as one composite a hole would lay each, a row's line read once for
-    /// all its holes (`FrameBuffer.composite(rowOverlays:)`): a row of a flame
-    /// graph has a hole between every two bars, and one composite each read the
-    /// whole row again for every one of them.
-    private static func punchingClearCells(
-        _ buffer: FrameBuffer, raster: CanvasRaster, grid: (across: Int, down: Int), columns: Int, rows: Int
-    ) -> FrameBuffer {
-        let clear = raster.clearCells(grid: grid, columns: columns, rows: rows)
-        var holes: [FrameBuffer.RowOverlay] = []
-        for row in 0..<rows {
-            var column = 0
-            while column < columns {
-                guard clear[row * columns + column] else {
-                    column += 1
-                    continue
-                }
-                var end = column + 1
-                while end < columns, clear[row * columns + end] { end += 1 }
-                let hole = ShapeCells(width: end - column, height: 1).buffer()
-                holes.append(
-                    FrameBuffer.RowOverlay(
-                        row: row, column: column, line: hole.lines[0], width: end - column,
-                        opacityRegions: hole.opacityRegions))
-                column = end
-            }
-        }
-        var result = buffer
-        result.composite(rowOverlays: holes)
-        return result
     }
 }

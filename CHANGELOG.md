@@ -75,8 +75,13 @@ ms rather than 200; the count is of the matches found so far, with a `+` while t
 
 **A `Canvas` drawn as a picture that is mostly clear costs what its drawing touches, not its size.** Finding the
 cells it leaves clear, to hand them back to what is behind it, read every pixel of the canvas on every frame. It now
-reads only the cells something was drawn in: ten small squares moving on a 104 × 36 canvas take 24 ms a frame
-rather than 90, in a debug build.
+reads only the cells something was drawn in, and a row left clear from end to end is made blank outright: ten small
+squares moving on a 104 × 36 canvas take 14 ms a frame rather than 90, in a debug build.
+
+**`Image(pixels:scale:)` makes an image of pixels your program made, such as a sprite.** It's drawn as any
+picture is, in the terminal's own pixels where it has them and in half blocks elsewhere, and a terminal is sent its
+pixels once however often it moves. Under `.interpolation(.none)`, a picture drawn larger than it is is now sent
+enlarged a pixel a sharp block, rather than at its own size for the terminal to smooth.
 
 **A screen showing a picture with clear cells handed back, or a translucent view beside one, redraws only the rows
 that changed.** Each frame resolved every row holding a picture again, in case it faded the picture; a row whose
