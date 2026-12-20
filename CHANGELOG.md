@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`TestApp.mouseReporting` says what the app has asked the terminal to report about the mouse:** the scene's
+`MouseSupport`, or a view's `mouseSupport(_:)` in its place, with what the views on screen ask for on top. The mouse
+methods deliver only what a terminal asked for that would send, so `hover(at:)` reaches a view only while `motion` is
+on, and a test can now say why a move didn't arrive.
+
 **A control bound to a `@FocusState` value with `focused(_:equals:)` is kept from frame to frame when nothing about
 it has changed,** as a control without one already was. A control under `focused(_:equals:)` was drawn again at every
 frame, and everything around it with it, so a grid of buttons each bound to a game beside an animation (a game

@@ -200,6 +200,7 @@ extension TestApp {
     ///
     /// As in a terminal, the move arrives only if the app has asked to hear of
     /// moves: `.onHover`, `.help` and `.onContinuousHover` ask for them.
+    /// ``mouseReporting`` says whether it has.
     public func hover(at point: CellPoint) {
         start()
         drawAskedFrames()

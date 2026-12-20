@@ -243,6 +243,13 @@ package final class HeadlessApp {
     /// `nil` where no view states one.
     package private(set) var terminalProgress: TerminalProgress?
 
+    /// What the last frame asked the terminal to report about the mouse, as
+    /// `AppRunner.renderFrame` sets the terminal's mode from it: the scene's
+    /// base, or a view's override, with the views' requests on top. The
+    /// events a test sends are filtered against it, as a terminal would never
+    /// have sent the rest.
+    package private(set) var mouseReporting: MouseSupport = .standard
+
     /// Every message the frames have posted as a desktop notification, oldest
     /// first, whichever route each took: through the terminal (`OSC 9`), or
     /// handed to this machine's own notifications, which here post nothing
@@ -396,7 +403,8 @@ package final class HeadlessApp {
         // last reported under. Not set, the dispatcher kept the base the walk
         // sets mid-frame, so a pointer's move in an app that declares no
         // `.mouseSupport` was dropped here, though the app hears it.
-        tuiContext.mouseEventDispatcher.setActiveSupport(renderer.effectiveMouseSupport(), isFrameFinal: true)
+        mouseReporting = renderer.effectiveMouseSupport()
+        tuiContext.mouseEventDispatcher.setActiveSupport(mouseReporting, isFrameFinal: true)
         // As `AppRunner` presses them, once the frame is drawn: a menu bar's
         // item's key, or its Quit. The next frame shows what they did, asked
         // for here as the run loop asks for it: a key that moves a handler's
