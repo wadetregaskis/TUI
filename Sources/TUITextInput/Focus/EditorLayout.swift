@@ -149,7 +149,7 @@ final class EditorLayout {
     /// rules GB4 and GB5 break after and before every CR and LF), so its bytes
     /// are where its character is.
     static func lineBreaks(in text: String) -> (starts: [Int], ending: String, isUniform: Bool) {
-        lineBreaks(inBytes: text.utf8)
+        text.utf8.withContiguousStorageIfAvailable { unsafe lineBreaks(inBuffer: $0) } ?? lineBreaks(inBytes: text.utf8)
     }
 
     /// ``lineBreaks(in:)`` of `bytes`, which start at byte `base` of a text:
