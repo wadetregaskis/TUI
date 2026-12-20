@@ -62,6 +62,39 @@ struct WrappedRowsLazyTests {
         #expect(rows.rowCount == start)
     }
 
+    /// Texts of every kind of line: ASCII, multi-byte and wide, with tabs,
+    /// vertical tabs and form feeds, long and short, empty, under every kind
+    /// of line break and a mix of them.
+    static let texts: [String] = {
+        let words = lines(seed: 11, count: 40)
+        let odd = ["\tindented and then some words", "é è ê ë and so on and so forth", "日本語のテキストです", "a\u{0B}b c",
+                   "form\u{0C}feed", "", "x", String(repeating: "w", count: 30), "🇦🇺 flags 🇯🇵 and e\u{301}"]
+        let all = words + odd
+        return [all.joined(separator: "\n"), all.joined(separator: "\r\n"), all.joined(separator: "\r"),
+                all.joined(separator: "\n") + "\n", "", "\n", "a\r\nb\nc\rd\r\n\te\n", words.joined(separator: "\n")]
+    }()
+
+    @Test("A layout's rows, counted from its text's bytes, start where its lines' counts put them",
+          arguments: [1, 3, 8, 40])
+    func layoutCountsAreTheLines(width: Int) throws {
+        for text in Self.texts {
+            let layout = EditorLayout(text: text)
+            let counted = layout.rowStarts(width: width, tabWidth: .periodic(4))
+            #expect(counted == WrappedRows.rowStarts(of: layout.lines, width: width, tabWidth: .periodic(4)),
+                    "\(text.prefix(40).debugDescription) at \(width)")
+            // And the layout an edit leaves, whose text is spliced: in a text
+            // of one kind of line break, which an edit is spliced into.
+            let replaced = 1..<min(3, layout.lines.count)
+            guard !replaced.isEmpty, layout.hasOneLineEnding else { continue }
+            let lines = [TextCharacters("an\tedit é"), TextCharacters(""), TextCharacters("of three lines")]
+            let edit = try #require(layout.replacing(EditedLines(base: layout.lines, replacing: replaced, with: lines)))
+            let after = layout.laidOut(edit, reusingStorage: false)
+            #expect(after.rowStarts(width: width, tabWidth: .periodic(4))
+                == WrappedRows.rowStarts(of: after.lines, width: width, tabWidth: .periodic(4)),
+                "edited: \(text.prefix(40).debugDescription) at \(width)")
+        }
+    }
+
     /// A long document in an editor of a few rows.
     static let document = lines(seed: 3, count: 2_000).joined(separator: "\n")
 

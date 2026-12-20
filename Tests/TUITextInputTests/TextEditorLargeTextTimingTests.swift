@@ -88,9 +88,13 @@ struct TextEditorLargeTextTimingTests {
         report("EDITOR-TIMING \(breaks.starts.count) lines")
         let lines = timed("lines(of:startingAt:)") { EditorLayout.lines(of: text, startingAt: breaks.starts) }
         let layout = timed("EditorLayout(text:)") { EditorLayout(text: text) }
-        let rows = timed("WrappedRows at 99 cells") {
+        let rows = timed("WrappedRows at 99 cells, a line at a time") {
             WrappedRows(lines: layout.lines, width: 99, tabWidth: .periodic(4))
         }
+        let counted = timed("the layout's rows at 99 cells, from its bytes") {
+            layout.rowStarts(width: 99, tabWidth: .periodic(4))
+        }
+        #expect(counted == rows.rowStarts)
         withExtendedLifetime((lines, layout, rows)) {}
     }
 

@@ -59,16 +59,30 @@ struct WrappedRows {
     /// Wraps `lines` at `width`, tabs reaching their stops from each row's
     /// start: each line's rows counted, and none laid out.
     init(lines: [TextCharacters], width: Int, tabWidth: TabWidth) {
+        self.init(
+            lines: lines, rowStarts: Self.rowStarts(of: lines, width: width, tabWidth: tabWidth), width: width,
+            tabWidth: tabWidth)
+    }
+
+    /// `lines` wrapped at `width`, their rows starting at `rowStarts`, as
+    /// ``rowStarts(of:width:tabWidth:)`` counts them; none laid out.
+    init(lines: [TextCharacters], rowStarts: [Int], width: Int, tabWidth: TabWidth) {
         self.width = max(1, width)
+        self.lines = WrappedLines(source: lines, width: self.width, tabWidth: tabWidth)
+        self.rowStarts = rowStarts
+    }
+
+    /// The first row of each of `lines` wrapped at `width`, and one past the
+    /// last row at the end: each line's rows counted, a line at a time.
+    static func rowStarts(of lines: [TextCharacters], width: Int, tabWidth: TabWidth) -> [Int] {
         var starts: [Int] = [0]
         starts.reserveCapacity(lines.count + 1)
         var next = 0
         for line in lines {
-            next += SoftWrapLayout.rowCount(of: line, width: self.width, tabWidth: tabWidth)
+            next += SoftWrapLayout.rowCount(of: line, width: max(1, width), tabWidth: tabWidth)
             starts.append(next)
         }
-        self.lines = WrappedLines(source: lines, width: self.width, tabWidth: tabWidth)
-        rowStarts = starts
+        return starts
     }
 
     /// These rows with `gaps[line]` blank rows after each of `line`'s
@@ -236,7 +250,8 @@ extension EditorLayout {
             wrappings[index].frame = frame
             return index
         }
-        let rows = WrappedRows(lines: lines, width: width, tabWidth: tabWidth)
+        let rows = WrappedRows(
+            lines: lines, rowStarts: rowStarts(width: width, tabWidth: tabWidth), width: width, tabWidth: tabWidth)
         wrapsMade += 1
         if wrappings.count >= Self.wrappingLimit {
             // The one asked for longest ago.
