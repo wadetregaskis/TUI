@@ -257,17 +257,6 @@ extension EditorLayout {
 
         /// Whether the edit changed no line: its layout is the one before.
         var isUnchanged: Bool { replaced.isEmpty && replacement.isEmpty }
-
-        /// This edit with `text` for its text: the same bytes as its own,
-        /// in a string of the caller's — the binding's, which the layout it
-        /// leaves then shares, so the next frame's check of the text answers
-        /// from its storage rather than by comparing its bytes
-        /// (``EditorLayout/edit(writing:)``).
-        func writing(_ text: String) -> Self {
-            Self(
-                text: text, replaced: replaced, replacement: replacement, lines: lines, lineStarts: lineStarts,
-                characterStarts: characterStarts, byteShift: byteShift, characterShift: characterShift)
-        }
     }
 
     /// The text `edited` is, made from this layout's: the lines that differ
@@ -289,7 +278,13 @@ extension EditorLayout {
     ///
     /// Each line the edit replaced is laid out as its string's characters
     /// (``segmented(_:)``), whatever characters the edit put together.
-    func replacing(_ edited: EditedLines) -> Edit? {
+    ///
+    /// - Parameter known: The text the edit should leave, where the caller has
+    ///   it already — an undo's, a redo's, the app's write — or `nil`. Given,
+    ///   the edit's text is `known`, compared with the splice by `memcmp`
+    ///   rather than made, and the answer is `nil` where they differ: so the
+    ///   edit makes no second copy of the document.
+    func replacing(_ edited: EditedLines, known: String? = nil) -> Edit? {
         // Never empty from an editor's lines: an empty text is one empty line.
         guard hasOneLineEnding, edited.count >= 1 else { return nil }
         let old = lines
@@ -298,8 +293,9 @@ extension EditorLayout {
         var first = min(edited.replaced.lowerBound, shorter)
         while first < shorter, Self.same(old[first], edited[first]) { first += 1 }
         if first == old.count, first == newCount {
+            if let known, !TextEdit.sameBytes(known, text) { return nil }
             return Edit(
-                text: text, replaced: first..<first, replacement: first..<first, lines: [], lineStarts: [],
+                text: known ?? text, replaced: first..<first, replacement: first..<first, lines: [], lineStarts: [],
                 characterStarts: [], byteShift: 0, characterShift: 0)
         }
         var kept = min(old.count - edited.replaced.upperBound, shorter - first)
@@ -361,7 +357,13 @@ extension EditorLayout {
                 bytes += utf8
             }
         }
-        let newText = Self.splicing(text, bytes: span, with: bytes)
+        let newText: String
+        if let known {
+            guard Self.isSplice(known, of: text, bytes: span, with: bytes) else { return nil }
+            newText = known
+        } else {
+            newText = Self.splicing(text, bytes: span, with: bytes)
+        }
 
         // Where the lines start: the kept ones before as they were, the new
         // ones where their bytes went, the kept ones after moved by as much

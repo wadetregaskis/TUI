@@ -283,6 +283,30 @@ struct TextUndoHistoryDifferentialTests {
         #expect(history.keptBytes < text.utf8.count + 50 * 64, "kept \(history.keptBytes) bytes for \(text.utf8.count)")
     }
 
+    @Test("A splice compared with a text agrees with the splice made, whatever the bytes")
+    func spliceComparedMatchesMade() {
+        var random = SplitMix(state: 0x5_911CE)
+        let alphabet = Array("ab\né😀".utf8)
+        for round in 0..<400 {
+            // Bytes of a valid text's scalars, cut anywhere: a text of whole
+            // scalars and, where the cut splits one, its repair.
+            let picked = (0..<Int.random(in: 0...60, using: &random)).map { _ in alphabet.randomElement(using: &random)! }
+            // swiftlint:disable:next optional_data_string_conversion
+            let text = String(decoding: picked, as: UTF8.self)
+            let bytes = Array(text.utf8)
+            let lower = Int.random(in: 0...bytes.count, using: &random)
+            let upper = Int.random(in: lower...bytes.count, using: &random)
+            let inserted = Array("x\nü".utf8.prefix(Int.random(in: 0...4, using: &random)))
+            let made = EditorLayout.splicing(text, bytes: lower..<upper, with: inserted)
+            var spliced = bytes
+            spliced.replaceSubrange(lower..<upper, with: inserted)
+            // A splice the made one can't spell is no splice of the compared one either.
+            let exact = Array(made.utf8) == spliced
+            #expect(EditorLayout.isSplice(made, of: text, bytes: lower..<upper, with: inserted) == exact, "round \(round)")
+            #expect(!EditorLayout.isSplice(made + "!", of: text, bytes: lower..<upper, with: inserted), "round \(round)")
+        }
+    }
+
     /// The scan a byte at a time from each end that `sharedEnds` was until
     /// H-87, the reference its blocks of `memcmp` are checked against.
     private static func scannedEnds(_ old: [UInt8], _ new: [UInt8]) -> (start: Int, end: Int) {

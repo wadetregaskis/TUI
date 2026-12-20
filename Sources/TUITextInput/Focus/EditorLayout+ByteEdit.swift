@@ -9,6 +9,8 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
+
 extension EditorLayout {
     /// The lines `edit`, a byte edit of this layout's text, leaves: the lines
     /// its bytes reach, from the start of the first to the break after the
@@ -104,11 +106,41 @@ extension EditorLayout {
                     offset: start, removed: Array(oldBytes[start..<oldEnd]), inserted: Array(newBytes[start..<newEnd]))
             }
         }
-        guard let step, let lines = lines(after: step), let edit = replacing(lines),
-            // A memcmp of the text, against laying it out: the splice must be
-            // the text written, byte for byte.
-            TextEdit.sameBytes(edit.text, text)
-        else { return nil }
-        return edit.writing(text)
+        // The splice compared with the text written, byte for byte, by memcmp,
+        // and the edit's text that string: the binding's, which the layout
+        // it leaves then shares, so the next frame's check of the text
+        // answers from its storage.
+        guard let step, let lines = lines(after: step) else { return nil }
+        return replacing(lines, known: text)
+    }
+
+    // Until 2026-12-20 an undo, a redo and the app's write each made the
+    // splice's text afresh and compared it with theirs: a second copy of
+    // the document, 6.6 ms of a 100 MB one's undo in a release build.
+    /// Whether `known` is `text` with the bytes in `span` given way to
+    /// `inserted`: compared a block at a time by `memcmp`, never made.
+    static func isSplice(_ known: String, of text: String, bytes span: Range<Int>, with inserted: [UInt8]) -> Bool {
+        var (old, new) = (text, known)
+        return old.withUTF8 { before in
+            new.withUTF8 { after in
+                guard after.count == before.count - span.count + inserted.count else { return false }
+                let tail = before.count - span.upperBound
+                return inserted.withUnsafeBufferPointer { middle in
+                    unsafe sameBytes(before.baseAddress, after.baseAddress, span.lowerBound)
+                        && sameBytes(middle.baseAddress, after.baseAddress.map { $0 + span.lowerBound }, middle.count)
+                        && sameBytes(
+                            before.baseAddress.map { $0 + span.upperBound },
+                            after.baseAddress.map { $0 + span.lowerBound + inserted.count }, tail)
+                }
+            }
+        }
+    }
+
+    /// Whether the `count` bytes at `a` and at `b` are the same: no bytes
+    /// are, whatever the pointers.
+    private static func sameBytes(_ a: UnsafePointer<UInt8>?, _ b: UnsafePointer<UInt8>?, _ count: Int) -> Bool {
+        guard count > 0 else { return true }
+        guard let a, let b else { return false }
+        return unsafe memcmp(a, b, count) == 0
     }
 }

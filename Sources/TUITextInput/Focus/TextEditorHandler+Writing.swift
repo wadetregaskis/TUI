@@ -61,13 +61,13 @@ extension TextEditorHandler {
     /// ``edit(making:beforeWriting:)`` is one: the lines, which share the
     /// layout's array, are let go when it returns.
     private func edit(of step: TextEdit, leaving result: String) -> EditorLayout.Edit? {
+        // The splice must be the step's text exactly, as writing that text
+        // whole made it: compared by memcmp, and the edit's text that string,
+        // so the undo makes no second copy of the document.
         guard let layout = cachedLayout, TextEdit.sameBytes(layout.text, text.wrappedValue),
-            let lines = layout.lines(after: step), let edit = layout.replacing(lines),
-            // A memcmp of the text, against laying it out: the splice must be
-            // the step's text exactly, as writing that text whole made it.
-            TextEdit.sameBytes(edit.text, result)
+            let lines = layout.lines(after: step)
         else { return nil }
-        return edit
+        return layout.replacing(lines, known: result)
     }
 
     /// An edit as it is written: spliced into the text's bytes
