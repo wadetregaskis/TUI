@@ -294,8 +294,8 @@ extension _SymbolIcon {
                 guard case .symbol(let name) = image.content else { return false }
                 return !SFSymbol.draws(named: name, drawingSymbols: drawingSymbols)
             }
-            guard let wrapper = current as? any DrawsContentUnchanged else { return false }
-            current = wrapper.wrappedContent
+            guard let content = contentDrawnUnchanged(by: current) else { return false }
+            current = content
         }
     }
 }

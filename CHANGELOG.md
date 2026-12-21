@@ -38,6 +38,12 @@ stack of so few does. Tab, the arrow keys and `scrollTo` reach rows not yet draw
 its row is scrolled away. A grid of one row, one outside a scroll view, one with sections and a `LazyHGrid` draw every
 view, as before.
 
+**An `.equatable()` view keeps its picture while what is laid over it changes.** A launcher of cards, each an
+`.equatable()` button in a `ForEach` row with a preview playing in an `.overlay` on it, ran every card's `body` again
+at each frame of the previews, though only the previews moved; it now runs none of them. The view's content is drawn a
+step below the view, as a `body` is, so a change in an overlay on it, or in the row round it, no longer reaches it,
+and a change in the content itself still does.
+
 **An undo or a redo in a very large `TextEditor` or `TextField` copies the text once, as a key does.** It copied the
 whole text into an array, built the result in another and checked every byte of it, and the editor then made the same
 text again to lay it out: at 100 MB an undo took 38 ms in a release build, and now takes 12. A text the app writes

@@ -103,10 +103,17 @@ nonisolated public struct EquatableView<Content: View & Equatable>: View {
     /// `ForEach` element instead and so claims something weaker — that the row is
     /// a pure function of that element — which is why the argument lives here and
     /// at that type rather than once in the shared code.
+    ///
+    /// The content is drawn, and its picture kept, a step below this view's
+    /// identity (`contentContext(_:)`); what it drew is all this view draws,
+    /// so a removal transition written on it plays, as under a `body`.
     public func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        renderValueMemoized(
-            key: content, viewType: Content.self, context: context, comparesBytes: comparesBytes(context),
+        let inner = contentContext(context)
+        let buffer = renderValueMemoized(
+            key: content, viewType: Content.self, context: inner, comparesBytes: comparesBytes(context),
             build: { content }, render: { TUIView.renderToBuffer($0, context: $1) })
+        context.noteDepartureDrawnWhole(of: Content.self, at: inner.identity, by: Self.self)
+        return buffer
     }
 }
 
@@ -126,12 +133,31 @@ nonisolated public struct EquatableView<Content: View & Equatable>: View {
     /// measure memo is not.
     public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureValueMemoized(
-            key: content, proposal: proposal, context: context, comparesBytes: comparesBytes(context),
+            key: content, proposal: proposal, context: contentContext(context), comparesBytes: comparesBytes(context),
             build: { content }, measure: { measureChild($0, proposal: proposal, context: $1) })
     }
 }
 
 @MainActor extension EquatableView {
+    // LAUNCHER-2 (fun's card launcher, 2026-12-21): `ForEach(games) { game in
+    // Card(game).equatable().overlay { Preview(game) } }`. Drawn at this
+    // view's own identity, the card's picture shared it with the `ForEach`
+    // row's memo and the overlay modifier round it — one cache key for two
+    // memos, each storing over the other — and the preview's identity was
+    // below it, so every frame the preview moved dropped the card it is laid
+    // over, as a read in the preview drops what contains it, and its body ran
+    // again: 96 bodies a frame for six cards that never changed.
+    /// The context the content is drawn and measured in, and its picture and
+    /// size kept at: a step below this view's identity, as a `body` is below
+    /// the view that has it. What is laid round this view at its identity — an
+    /// overlay beside it, a `ForEach` row's memo — is then not the content's
+    /// container, so a change there does not drop the content's picture, and
+    /// a change inside the content still does.
+    @inline(__always)
+    package func contentContext(_ context: RenderContext) -> RenderContext {
+        context.withChildIdentity(type: Content.self)
+    }
+
     // O-26 (owner, 2026-11-21); Documentation/SwiftUI parity/POD-COMPARE.
     /// Whether the content is also equal when its bytes are the same: plain
     /// data every byte of which is defined (``ValueHashPlans/readsWhole(_:)``).
@@ -179,12 +205,14 @@ extension View where Self: Equatable {
 @MainActor extension EquatableView: SingleContentWrapper {
     public var wrappedContent: Content { content }
 
-    /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
-    public func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
+    /// It lays its content out where it is laid out itself, at its size and
+    /// origin, so a guide its content states is its own.
+    public static var _keepsContentGeometry: Bool { true }
+
+    /// Its content is laid out a step below its identity (`contentContext(_:)`).
+    public func wrappedContentContext(_ context: RenderContext) -> RenderContext? { contentContext(context) }
 }
 
-// MARK: - Removal Transitions
-
-/// Draws its content unchanged, at its own identity, so a removal transition
-/// written inside it plays — see `DrawsContentUnchanged`.
-@MainActor extension EquatableView: DrawsContentUnchanged {}
+/// Draws its content unchanged, a step below its identity, and says so as it
+/// draws (``EquatableView/renderToBuffer(context:)``).
+@MainActor extension EquatableView: DrawsContentUnchangedBelow {}

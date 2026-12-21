@@ -285,9 +285,12 @@ struct ObservationLeaseTests {
         let model = LeaseModel()
         let (tui, census) = leaseContext(rule, readers: [DrawnReader.self])
         for _ in 0..<50 { _ = observedFrame(HeldReader(model: model).equatable(), tui: tui) }
-        // The body's scope, and the kept render's and kept measure's around it
-        // (`observingKeptResult`): three, however many frames serve them.
-        if rule == .leases { #expect(census.snapshot.live == 3, "the served entry's scopes: \(census.snapshot.live)") }
+        // The bodies' scopes and the kept render's around them
+        // (`observingKeptResult`), three, and the one the memo's content is
+        // built under at its parent (`observingRowBuild`), which it has because
+        // `.equatable()` keeps its content's picture a step below the root:
+        // four, however many frames serve them.
+        if rule == .leases { #expect(census.snapshot.live == 4, "the served entry's scopes: \(census.snapshot.live)") }
         model.shared = 7
         let warm = observedFrame(HeldReader(model: model).equatable(), tui: tui)
         #expect(warm.first?.hasPrefix("shared 7") == true, "\(rule): \(warm)")

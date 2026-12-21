@@ -150,7 +150,7 @@ struct Header: View, Equatable {
 Header(title: "Inbox", count: messages.count).equatable()
 ```
 
-It's worth it for a view that's slow to draw, or one that sits beside something changing all the time. It isn't worth it for one `Text`, or for a view that changes on every frame, which pays for the comparison and then draws anyway.
+It's worth it for a view that's slow to draw, or one that sits beside something changing all the time, or under it: a card with a preview playing in an `.overlay` on it keeps its picture while the preview moves. It isn't worth it for one `Text`, or for a view that changes on every frame, which pays for the comparison and then draws anyway.
 
 Two limits come up in practice:
 

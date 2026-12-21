@@ -158,6 +158,23 @@ package func departingSlot<Content: View>(
 @MainActor
 package protocol DrawsContentUnchanged: SingleContentWrapper {}
 
+/// A wrapper that draws its content unchanged a step below its own identity,
+/// and says so as it draws, as a view with a `body` does: `EquatableView`. A
+/// departing slot does not look through it (``departingPictureType(heldAs:)``),
+/// but a walk asking what a view draws does (``contentDrawnUnchanged(by:)``).
+package protocol DrawsContentUnchangedBelow: SingleContentWrapper {}
+
+/// The content `view` draws unchanged, at its own identity or a step below it
+/// (``DrawsContentUnchanged``, ``DrawsContentUnchangedBelow``), or `nil` where
+/// it is not such a wrapper: one step of a walk that looks for what a view
+/// draws through the wrappers that change nothing of it.
+@MainActor
+package func contentDrawnUnchanged(by view: any View) -> (any View)? {
+    if let wrapper = view as? any DrawsContentUnchanged { return wrapper.wrappedContent }
+    if let wrapper = view as? any DrawsContentUnchangedBelow { return wrapper.wrappedContent }
+    return nil
+}
+
 /// The type of view whose parting picture a slot that held a view of `type`
 /// may draw: `type` itself, or the view inside it, through every wrapper that
 /// draws its content unchanged at its own identity — a `DrawsContentUnchanged`

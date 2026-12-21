@@ -254,6 +254,7 @@ EquatableView | conforms to Renderable [where Content : Equatable, Content : Vie
 EquatableView | conforms to SingleContentWrapper [where Content : Equatable, Content : View]
 EquatableView | conforms to View
 EquatableView | nonisolated struct EquatableView<Content> where Content : Equatable, Content : View
+EquatableView._keepsContentGeometry | @MainActor static var _keepsContentGeometry: Bool { get } [extension where Content : Equatable, Content : View]
 EquatableView.body | @MainActor var body: Never { get }
 EquatableView.content | var content: Content
 EquatableView.init(content:) | init(content: Content)
