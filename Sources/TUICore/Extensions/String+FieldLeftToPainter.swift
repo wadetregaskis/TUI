@@ -197,6 +197,22 @@ extension String {
     ) -> [Answer] {
         var result = [Answer](repeating: beyondTheEnd, count: max(0, width))
         guard width > 0, !isEmpty else { return result }
+        let walked = unsafe utf8.withContiguousStorageIfAvailable { bytes in
+            unsafe Self.columns(ofSimpleCells: bytes, into: &result, answering: answer)
+        }
+        if walked == true { return result }
+        return columnsBySegments(width: width, beyondTheEnd: beyondTheEnd, answering: answer)
+    }
+
+    /// ``columns(width:beyondTheEnd:answering:)`` read segment by segment, for
+    /// any line: what the byte walk answers for the lines it reads, and what a
+    /// test compares it with.
+    func columnsBySegments<Answer>(
+        width: Int, beyondTheEnd: Answer,
+        answering answer: (_ stated: Bool, _ state: SGRState, _ character: Character) -> Answer
+    ) -> [Answer] {
+        var result = [Answer](repeating: beyondTheEnd, count: max(0, width))
+        guard width > 0, !isEmpty else { return result }
         var state = SGRState()
         var stated = false
         var column = 0
@@ -219,5 +235,67 @@ extension String {
             return true
         }
         return result
+    }
+
+    // Profiled (Stress app-shapes/pixel-timeline-scroll, 200 × 50, release): read
+    // segment by segment, every escape copied out as a String and every block
+    // element clustered as a run of its own, a canvas's rows were 10% of a frame
+    // in the screen root's reading of which cells leave their field to the page.
+    /// ``columns(width:beyondTheEnd:answering:)`` read from the line's bytes, for
+    /// a line whose every character is one scalar the walk can take for a
+    /// cluster without clustering: printable ASCII, a box-drawing or block
+    /// element, or a braille pattern, each a cluster of its own beside any of
+    /// the others, and one column wide. Escapes are read as the segment walk
+    /// reads them.
+    ///
+    /// - Returns: `false`, with `result` partly answered, at the first byte of
+    ///   anything else, which the segment walk must read.
+    private static func columns<Answer>(
+        ofSimpleCells bytes: UnsafeBufferPointer<UInt8>, into result: inout [Answer],
+        answering answer: (_ stated: Bool, _ state: SGRState, _ character: Character) -> Answer
+    ) -> Bool {
+        let width = result.count
+        var state = SGRState()
+        var stated = false
+        var column = 0
+        var index = 0
+        while index < bytes.count {
+            let byte = unsafe bytes[index]
+            let scalar: Unicode.Scalar
+            if byte == 0x1B {
+                let (end, isSGR) = unsafe escapeSequenceEnd(startingAt: index, in: bytes)
+                if isSGR,
+                    let statement = unsafe state.applyReportingBackground(
+                        utf8: UnsafeBufferPointer(rebasing: bytes[index..<end]))
+                {
+                    stated = statement != .reset
+                }
+                index = end
+                continue
+            } else if byte >= 0x20, byte <= 0x7E {
+                scalar = Unicode.Scalar(byte)
+                index += 1
+            } else if byte == 0xE2, index + 2 < bytes.count,
+                let decoded = unsafe Self.threeByteCellScalar(bytes[index + 1], bytes[index + 2]),
+                decoded.loneTerminalWidth == 1
+            {
+                scalar = decoded
+                index += 3
+            } else {
+                return false
+            }
+            guard column < width else { return true }
+            result[column] = answer(stated, state, Character(scalar))
+            column += 1
+        }
+        return true
+    }
+
+    /// The scalar `E2 lead trail` spells when it is a box-drawing or block
+    /// element (U+2500–U+259F) or a braille pattern (U+2800–U+28FF), or `nil`.
+    private static func threeByteCellScalar(_ lead: UInt8, _ trail: UInt8) -> Unicode.Scalar? {
+        guard (0x80...0xBF).contains(trail), (0x94...0x96).contains(lead) || (0xA0...0xA3).contains(lead)
+        else { return nil }
+        return Unicode.Scalar(0x2000 | UInt32(lead & 0x3F) << 6 | UInt32(trail & 0x3F))
     }
 }
