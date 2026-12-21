@@ -657,13 +657,16 @@ the binding's copy, which stage 4 removes for a buffer.
 
 ## Stage 4, as built (2026-12-20)
 
-Editing a buffer, on `textchunks-binding-1220`, in eight commits: three
+Editing a buffer, on `textchunks-binding-1220`, in ten commits: three
 refactors that make room (`EditorLayout`'s line-break finders moved to a file
 of their own; `UndoableText` asked for byte edits rather than a `String`; the
 handler's binding read and written as `EditorStorage` through
 `EditorTextBinding`, its `String` case alone), the feature, and Stress's two
 sessions with the refactor of `bigtext-undo` they share keys through, then
-two doc comments corrected, and this record.
+two doc comments corrected, this record, and a fix the solver-scope guard
+asked for (`TextBuffer`'s chunk comparison, two nested `withBytes` closures
+whose inferred types took the type checker past its threshold; with their
+types stated and the comparison a function of its own it passes).
 
 **The API.** Both behind `@_spi(TextBuffer)`:
 `TextEditor.init(text: Binding<TextBuffer>, selection: Binding<TextBufferSelection>? = nil)`
