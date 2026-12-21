@@ -854,7 +854,8 @@ extension String {
 
         let traits = TerminalWidthTraits.current
         var result = ""
-        result.reserveCapacity(self.count + 8)
+        // Bytes, not `count`: counting characters is a walk of its own, and a byte count is what is appended.
+        result.reserveCapacity(utf8.count + 8)
         var index = startIndex
 
         func appendCompensated(_ character: Character) {
@@ -889,6 +890,14 @@ extension String {
         }
 
         while index < endIndex {
+            // A picture's cell advances the one cell it claims on every host, so it is copied as it is, without
+            // taking it apart into a `Character` (fun's Toadie in pixels, in Ghostty: this walk was a sixth of the
+            // app's time, nearly all of it on rows of picture cells).
+            if let end = pictureCellEnd(from: index) {
+                result += self[index..<end]
+                index = end
+                continue
+            }
             let c = self[index]
 
             if c == "\u{1B}" {
@@ -919,6 +928,21 @@ extension String {
         }
 
         return result
+    }
+}
+
+extension String {
+    /// The end of the picture cell starting at `index` (Kitty's placeholder and the row and column marks after
+    /// it), or `nil` where no picture cell starts there, or where what follows its marks could join its cluster.
+    /// What follows is then ASCII, an escape, another placeholder or the end, so the cell is a whole cluster.
+    func pictureCellEnd(from index: Index) -> Index? {
+        guard utf8[index] == 0xF4 else { return nil }
+        let scalars = unicodeScalars
+        guard scalars[index] == .terminalImagePlaceholder else { return nil }
+        var end = scalars.index(after: index)
+        while end < endIndex, KittyGraphics.isRowColumnDiacritic(scalars[end]) { end = scalars.index(after: end) }
+        guard end == endIndex || scalars[end].isASCII || scalars[end] == .terminalImagePlaceholder else { return nil }
+        return end
     }
 }
 

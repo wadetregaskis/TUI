@@ -65,6 +65,24 @@ struct TerminalImagePlaceholderWidthTests {
         }
     }
 
+    @Test("A picture's cells pass every host's walk as they are, beside a symbol the walk compensates")
+    func pictureCellsPassEveryWalk() {
+        let cells = KittyGraphics.placeholderRows(id: 7, columns: 3, rows: 1)[0]
+        let symbol = String(Self.symbol)
+        // Each walk taken apart: its compensation of the symbol is all it changes.
+        let walks: [(String) -> String] = [
+            { $0.withITerm2CursorCompensation() }, { $0.withGhosttyCursorCompensation() },
+            { $0.withWarpCursorCompensation() }, { $0.withGnomeTerminalCursorCompensation() },
+            { $0.withXtermJSCursorCompensation() }, { $0.withWindowsTerminalCursorCompensation() },
+            { $0.withWindowsConsoleCursorCompensation() }, { $0.withTmuxCursorCompensation(widensVariationSelectors: true) },
+        ]
+        for walk in walks {
+            #expect(walk(cells + "ab" + symbol + cells) == cells + "ab" + walk(symbol) + cells)
+            // A cell followed by a mark not its own is the walk's to measure as one cluster, as before.
+            #expect(walk("\u{10EEEE}\u{0305}\u{030D}\u{0301}x") == "\u{10EEEE}\u{0305}\u{030D}\u{0301}x")
+        }
+    }
+
     @Test("The SF Symbol under-advance is untouched")
     func symbolStillUnderAdvances() {
         let symbol = Self.symbol
