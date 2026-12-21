@@ -295,6 +295,16 @@ and its shots as an `Image(pixels:)` each, moved by an offset, in place of the
 canvas. Where the terminal shows pictures (`TUI_GRAPHICS=1`, a cell size in
 pixels) the canvas is one, and what its clear cells cost shows:
 `Tools/Profiling/idle_cpu.py --cell-pixels` runs them so.
+`pixel-timeline-scroll` is a profiler's timeline, as remora draws it: one
+page-filling `Canvas` whose spans, a cell row each in 300 colours, are a bitmap
+drawn with `drawPixels`, the cells under each column's stack clear; the window
+moves a column a tick, so every cell of the frame changes, and what the frame
+costs is mostly writing it (resolving the clear cells, collapsing the escapes).
+`pixel-timeline-hover` is the same timeline standing still with the span under
+a moving pointer lightened at 0.8: one span's cells change a tick, and what is
+left is drawing the bitmap again. Both read the harness's clock, so under
+`--autopilot` they draw 30 frames a second: profile them with `record.sh` at
+200 × 50, and A/B them with `emit_bench.py`, as `--bench` does not write.
 `timeline-tiles-tinted` is `timeline-tiles` with the focused tile's focus
 effect on, so the tile draws the focus tint a `.focusable()` view draws behind
 its cells: it prices that tint, breathing behind a tile whose preview changes.

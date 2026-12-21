@@ -424,6 +424,12 @@ enum AppShapeMatrix {
         variant("pixel-images", "pixel-swarm's invaders and shots as an Image(pixels:) each, moved by an offset, not one Canvas") { _ in
             AnyView(PixelSpritesApp(sky: .images))
         },
+        scrolling("pixel-timeline-scroll", "a profiler's timeline: a page-filling drawPixels Canvas of spans in 300 colours, a column along a tick") {
+            AnyView(PixelTimelineApp(motion: .scrolls, seed: $0.seed))
+        },
+        variant("pixel-timeline-hover", "the same timeline standing still, the span under a moving pointer lightened at 0.8: one span's cells change a tick") {
+            AnyView(PixelTimelineApp(motion: .hovers, seed: $0.seed))
+        },
         variant("canvas-stroke", "a line chart: axis labels, then a 1,000-point polyline stroked over the page-filling Canvas, moved every frame") {
             AnyView(CanvasStrokeApp(points: $0.sized(1_000), seed: $0.seed))
         },
