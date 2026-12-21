@@ -185,6 +185,14 @@ extension String {
             // compare against — and the writer, whose rows never pass
             // `resetRestoresAField`, threw it away every time: 868 allocations a
             // frame on the `processes` session (2026-09-27).
+            // The commonest change, a delta from what this emitted, spelled
+            // straight into the row's bytes.
+            if let previous = emitted, !(resetRestoresAField && desired.backgroundColour == nil) {
+                desired.appendRendered(changingFrom: previous, to: &result)
+                emitted = desired
+                emittedStates49 = desiredStates49
+                return
+            }
             var change: String
             if let emitted {
                 change = desired.rendered(changingFrom: emitted)

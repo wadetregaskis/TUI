@@ -35,21 +35,29 @@ extension SGRState {
 
         /// Appends the parameters to a sequence under construction.
         func append(to parameters: inout String, introducer: Int) {
+            var bytes: [UInt8] = []
+            append(to: &bytes, introducer: introducer)
+            // swiftlint:disable:next optional_data_string_conversion - no `Data`; ASCII
+            parameters += String(decoding: bytes, as: UTF8.self)
+        }
+
+        /// Appends the parameters to a sequence under construction, as UTF-8.
+        func append(to bytes: inout [UInt8], introducer: Int) {
             switch self {
             case .named(let code):
-                parameters += String(code)
+                bytes.appendDecimal(code)
             case .indexed(let index):
-                parameters += String(introducer)
-                parameters += ";5;"
-                parameters += String(index)
+                bytes.appendDecimal(introducer)
+                bytes.append(contentsOf: [0x3B, 0x35, 0x3B])  // ;5;
+                bytes.appendDecimal(index)
             case .rgb(let red, let green, let blue):
-                parameters += String(introducer)
-                parameters += ";2;"
-                parameters += String(red)
-                parameters += ";"
-                parameters += String(green)
-                parameters += ";"
-                parameters += String(blue)
+                bytes.appendDecimal(introducer)
+                bytes.append(contentsOf: [0x3B, 0x32, 0x3B])  // ;2;
+                bytes.appendDecimal(red)
+                bytes.append(0x3B)
+                bytes.appendDecimal(green)
+                bytes.append(0x3B)
+                bytes.appendDecimal(blue)
             }
         }
 

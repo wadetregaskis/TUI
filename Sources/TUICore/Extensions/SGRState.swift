@@ -651,38 +651,51 @@ package struct SGRState: Sendable, Equatable {
     /// — an unstable rendering would make buffers that ARE equal compare
     /// unequal and defeat the render memo.
     public var parameters: String {
-        var result = passthrough.joined(separator: ";")
+        var bytes: [UInt8] = []
+        appendParameters(to: &bytes)
+        // swiftlint:disable:next optional_data_string_conversion - no `Data`; whole scalars of valid UTF-8
+        return String(decoding: bytes, as: UTF8.self)
+    }
+
+    /// Appends ``parameters`` to `bytes`, as UTF-8.
+    private func appendParameters(to bytes: inout [UInt8]) {
+        let start = bytes.count
+        for (index, code) in passthrough.enumerated() {
+            if index > 0 { bytes.append(0x3B) }
+            bytes.append(contentsOf: code.utf8)
+        }
         var attribute = 1
         while attribute <= 9 {
             if attributes & Self.bit(attribute) != 0 {
-                if !result.isEmpty { result += ";" }
-                appendAttribute(attribute, to: &result)
+                if bytes.count > start { bytes.append(0x3B) }
+                appendAttribute(attribute, to: &bytes)
             }
             attribute += 1
         }
         if let foreground {
-            if !result.isEmpty { result += ";" }
-            foreground.append(to: &result, introducer: 38)
+            if bytes.count > start { bytes.append(0x3B) }
+            foreground.append(to: &bytes, introducer: 38)
         }
         if let background {
-            if !result.isEmpty { result += ";" }
-            background.append(to: &result, introducer: 48)
+            if bytes.count > start { bytes.append(0x3B) }
+            background.append(to: &bytes, introducer: 48)
         }
         if let underlineColour {
-            if !result.isEmpty { result += ";" }
-            underlineColour.appendUnderlineColour(to: &result)
+            if bytes.count > start { bytes.append(0x3B) }
+            var code = ""
+            underlineColour.appendUnderlineColour(to: &code)
+            bytes.append(contentsOf: code.utf8)
         }
-        return result
     }
 
     /// Appends the code that turns `attribute` on: its number, and for an
     /// underline drawn other than single, `4:n`.
-    private func appendAttribute(_ attribute: Int, to parameters: inout String) {
+    private func appendAttribute(_ attribute: Int, to bytes: inout [UInt8]) {
         if attribute == 4, underlineShape != 0 {
-            parameters += "4:"
-            parameters += String(underlineShape)
+            bytes.append(contentsOf: [0x34, 0x3A])  // 4:
+            bytes.appendDecimal(Int(underlineShape))
         } else {
-            parameters += String(attribute)
+            bytes.appendDecimal(attribute)
         }
     }
 
@@ -693,67 +706,114 @@ package struct SGRState: Sendable, Equatable {
     /// an attribute that went OFF has no single off-code that is safe on every
     /// terminal, so that case falls back to a reset-prefixed absolute.
     public func rendered(changingFrom previous: Self) -> String {
-        guard self != previous else { return "" }
+        var bytes: [UInt8] = []
+        appendRendered(changingFrom: previous, to: &bytes)
+        // swiftlint:disable:next optional_data_string_conversion - no `Data`; whole scalars of valid UTF-8
+        return String(decoding: bytes, as: UTF8.self)
+    }
+
+    // Profiled (Stress app-shapes/pixel-timeline-scroll, 200 × 50, release): the
+    // writer's collapse of a row whose colour changes at every cell spelled each
+    // change as Strings, a String a number, joined and copied into its bytes:
+    // 16.2% of a frame under `rendered(changingFrom:)`.
+    /// Appends ``rendered(changingFrom:)`` to `bytes`, as UTF-8, with no String
+    /// made on the way.
+    package func appendRendered(changingFrom previous: Self, to bytes: inout [UInt8]) {
+        guard self != previous else { return }
         // Spelled only where it is the answer or a delta might be longer: it is
-        // the whole state's parameters built again, a string per colour, and a
-        // row whose colour changes at every cell asked for it at every cell
-        // (2026-10-26: `SGRState.parameters` was 4.5% of a frame of
-        // `translucent --variant material`, nearly all of it from here).
-        var absolute: String { isDefault ? "\u{1B}[0m" : "\u{1B}[0;" + parameters + "m" }
+        // the whole state's parameters built again, and a row whose colour
+        // changes at every cell asked for it at every cell (2026-10-26:
+        // `SGRState.parameters` was 4.5% of a frame of `translucent --variant
+        // material`, nearly all of it from here).
+        func appendAbsolute(to bytes: inout [UInt8]) {
+            if isDefault {
+                bytes.append(contentsOf: [0x1B, 0x5B, 0x30, 0x6D])  // ESC[0m
+            } else {
+                bytes.append(contentsOf: [0x1B, 0x5B, 0x30, 0x3B])  // ESC[0;
+                appendParameters(to: &bytes)
+                bytes.append(0x6D)
+            }
+        }
         guard previous.attributes & ~attributes == 0,
             previous.passthrough == passthrough
-        else { return absolute }
+        else {
+            appendAbsolute(to: &bytes)
+            return
+        }
 
-        var codes = ""
+        let start = bytes.count
+        bytes.append(contentsOf: [0x1B, 0x5B])  // ESC[
+        let codes = bytes.count
         var turnedOn = attributes & ~previous.attributes
         // An underline that stays on in another shape is stated again.
         if underlineShape != previous.underlineShape { turnedOn |= attributes & Self.bit(4) }
         var attribute = 1
         while attribute <= 9 {
             if turnedOn & Self.bit(attribute) != 0 {
-                if !codes.isEmpty { codes += ";" }
-                appendAttribute(attribute, to: &codes)
+                if bytes.count > codes { bytes.append(0x3B) }
+                appendAttribute(attribute, to: &bytes)
             }
             attribute += 1
         }
-        let clearsAColour = appendColourChanges(from: previous, to: &codes)
+        let clearsAColour = appendColourChanges(from: previous, to: &bytes, codesFrom: codes)
         // Unreachable — equal attributes, shape and colours with equal
         // passthrough IS equality — but a delta that says nothing would silently
         // leave the previous styling in force, so spend the bytes rather than
         // trust the reasoning.
-        guard !codes.isEmpty else { return absolute }
-        let delta = "\u{1B}[" + codes + "m"
+        guard bytes.count > codes else {
+            bytes.removeSubrange(start...)
+            appendAbsolute(to: &bytes)
+            return
+        }
+        bytes.append(0x6D)  // m
         // A delta that only turns things on names a subset of what the absolute
         // names, spelled the same, without the absolute's `0;`: it is shorter,
         // and the absolute need not be built to find that out.
-        guard clearsAColour else { return delta }
+        guard clearsAColour else { return }
         // Otherwise it is usually shorter, but not always: going back to the
         // default spells out `ESC[39;49m` where `ESC[0m` says the same in four
         // bytes. Both are correct, so take whichever is smaller.
-        let reset = absolute
-        return delta.utf8.count <= reset.utf8.count ? delta : reset
+        var absolute: [UInt8] = []
+        appendAbsolute(to: &absolute)
+        if bytes.count - start > absolute.count {
+            bytes.removeSubrange(start...)
+            bytes.append(contentsOf: absolute)
+        }
     }
 
     /// Appends the codes for each colour that differs from `previous`'s: the
-    /// colour, or its slot's default code (39, 49, 59) where it went.
+    /// colour, or its slot's default code (39, 49, 59) where it went, each after
+    /// a `;` where `bytes` has codes past `codes` already.
     ///
     /// - Returns: Whether any of them went — a code the absolute does not name.
-    private func appendColourChanges(from previous: Self, to codes: inout String) -> Bool {
+    private func appendColourChanges(from previous: Self, to bytes: inout [UInt8], codesFrom codes: Int) -> Bool {
         var clears = false
         if foreground != previous.foreground {
-            if !codes.isEmpty { codes += ";" }
-            if let foreground { foreground.append(to: &codes, introducer: 38) } else { codes += "39"; clears = true }
+            if bytes.count > codes { bytes.append(0x3B) }
+            if let foreground {
+                foreground.append(to: &bytes, introducer: 38)
+            } else {
+                bytes.append(contentsOf: [0x33, 0x39])  // 39
+                clears = true
+            }
         }
         if background != previous.background {
-            if !codes.isEmpty { codes += ";" }
-            if let background { background.append(to: &codes, introducer: 48) } else { codes += "49"; clears = true }
+            if bytes.count > codes { bytes.append(0x3B) }
+            if let background {
+                background.append(to: &bytes, introducer: 48)
+            } else {
+                bytes.append(contentsOf: [0x34, 0x39])  // 49
+                clears = true
+            }
         }
         if underlineColour != previous.underlineColour {
-            if !codes.isEmpty { codes += ";" }
+            if bytes.count > codes { bytes.append(0x3B) }
             if let underlineColour {
-                underlineColour.appendUnderlineColour(to: &codes)
+                var code = ""
+                underlineColour.appendUnderlineColour(to: &code)
+                bytes.append(contentsOf: code.utf8)
             } else {
-                codes += "59"
+                bytes.append(contentsOf: [0x35, 0x39])  // 59
                 clears = true
             }
         }
