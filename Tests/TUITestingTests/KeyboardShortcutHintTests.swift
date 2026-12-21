@@ -3,7 +3,7 @@
 //
 //  `keyboardShortcutHint(_:)`, as an app writes it, with no `@testable`: a
 //  menu item shows a key that something else binds, and the key does not run
-//  the item (tuitree's feedback, Milestone 2 item 8).
+//  the item (bonsai's (née tuitree) feedback, Milestone 2 item 8).
 //
 //  Created by Wade Tregaskis
 //  License: MIT

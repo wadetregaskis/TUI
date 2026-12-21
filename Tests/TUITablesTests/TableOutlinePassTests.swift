@@ -25,7 +25,7 @@ struct TableOutlinePassTests {
         let id: String
     }
 
-    /// Whether the folder shows its rows: the app's, as tuitree's is.
+    /// Whether the folder shows its rows: the app's, as bonsai's (née tuitree) is.
     @MainActor
     private final class Open {
         var isOpen = true

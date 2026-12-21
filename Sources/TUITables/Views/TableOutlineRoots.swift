@@ -124,7 +124,7 @@ extension _TableOutline {
 
 // MARK: - Kept from pass to pass
 
-// Finding M6-2, from tuitree: an opened branch costs its own rows.
+// Finding M6-2, from bonsai (née tuitree): an opened branch costs its own rows.
 /// A `Table(_:children:)`'s outline, kept at the table's identity while its
 /// roots and its open branches are the same, so a pass that changes neither —
 /// a cursor move, a scroll, a selection — makes none.

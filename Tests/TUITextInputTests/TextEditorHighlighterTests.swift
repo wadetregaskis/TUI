@@ -249,7 +249,7 @@ struct TextEditorHighlighterTests {
 
     @Test("Scrolled away and back between two updates, the lines that lost their tokens are the next update's to style")
     func scrollAwayAndBackListsLinesToStyle() async throws {
-        // tuitree's SeamTests, "Scrolling away and back drops a line's tokens": the update after had the screen
+        // bonsai's (née tuitree) SeamTests, "Scrolling away and back drops a line's tokens": the update after had the screen
         // where it was and a change of one line, and said nothing of the lines the scroll had emptied.
         let inbox = SessionInbox()
         let rig = Rig((0..<200).map { "line \($0)" }.joined(separator: "\n")) {
@@ -281,7 +281,7 @@ struct TextEditorHighlighterTests {
 
     @Test("An undo and the app's write, written whole, keep the tokens of the lines they left, and come as changes")
     func wholeWritesKeepTokens() async throws {
-        // tuitree's SeamTests, "A text written whole comes with no change, and takes every token with it": the undo
+        // bonsai's SeamTests, "A text written whole comes with no change, and takes every token with it": the undo
         // drew the pane plain until the highlighter answered, and handed it no change to re-parse incrementally.
         let inbox = SessionInbox()
         let text = (0..<4).map { "line \($0)" }.joined(separator: "\n")
@@ -308,7 +308,7 @@ struct TextEditorHighlighterTests {
         #expect(undone.change?.oldLines == 2..<3 && undone.change?.newLines == 2..<3)
         #expect(undone.linesToStyle == [2..<3])
         styler.step(undone, in: session)
-        // The app's own write, as tuitree prints its tree into the pane.
+        // The app's own write, as bonsai prints its tree into the pane.
         rig.text.value = text + "!"
         #expect(rig.ink(line: 1, column: 1) == Self.ink(Self.green))
         #expect(try #require(await session.nextUpdate()).change?.newLines == 3..<4)

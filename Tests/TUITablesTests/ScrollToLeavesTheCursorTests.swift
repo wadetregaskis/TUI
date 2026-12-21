@@ -7,7 +7,7 @@
 //  and brings it back into view. macOS does the same
 //  (`Tools/SwiftUIProbes/Scroll to a row/selrow.swift`, `selrow.out`: after
 //  `scrollTo(50)` with row 0 selected, Down selects row 1 and scrolls back to
-//  it; with nothing selected, Down selects row 0). tuitree's feedback, G6.
+//  it; with nothing selected, Down selects row 0). bonsai's (née tuitree) feedback, G6.
 //
 //  Created by Wade Tregaskis
 //  License: MIT

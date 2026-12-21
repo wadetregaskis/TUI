@@ -7,7 +7,7 @@
 #  Usage:  sh probe.sh [sdk26|sdk15|all]     (default all)
 #
 #  sdk26: Xcode's swiftc and SDK (26.2 when recorded).
-#  sdk15: the Command Line Tools' macOS 15.5 SDK, which tuitree builds against,
+#  sdk15: the Command Line Tools' macOS 15.5 SDK, which bonsai (née tuitree) builds against,
 #         with the same swiftc.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)

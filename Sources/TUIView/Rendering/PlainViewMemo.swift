@@ -260,7 +260,7 @@ package final class PlainMemo {
     }
 }
 
-// tuiarcade's feedback (2026-11-17), TUI-FEEDBACK.md.
+// fun's (née tuiarcade) feedback (2026-11-17), TUI-FEEDBACK.md.
 /// A view of the framework's own that the plain memo takes as it takes an app's:
 /// ``FrameworkModules`` keeps the framework's composites out, and this lets one
 /// back in.
@@ -281,7 +281,7 @@ package final class PlainMemo {
 /// configuration, the focus — which is why the framework's composites stay out.
 package protocol _PlainMemoizedFrameworkView {}
 
-// tuiarcade's feedback: TUI-FEEDBACK.md, M2 item 3.
+// fun's feedback: TUI-FEEDBACK.md, M2 item 3.
 /// A control of the framework's own that the plain memo takes as it takes an
 /// app's view while a `TimelineView` is live, and only then: a `List`, a
 /// `Button`.

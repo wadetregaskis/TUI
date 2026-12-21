@@ -11,16 +11,16 @@ extension CaseTables {
     // outline-list / outline-table / outline-rows / outline-section: a tree of n rows under one root
     //   (`CaseRows.tree`), opened all the way by Option-Right on the root, so n + 1 rows show; then scrolled, paged
     //   down, and a branch closed and opened again (Left walks from a leaf to its group, Left again closes it). Every
-    //   step must cost the rows on screen, not the rows open (finding G1, from building tuitree). outline-rows is
-    //   the table tuitree draws: its rows written as `Table(of:columns:rows:)` content, a `DisclosureTableRow` for
-    //   each branch; outline-rows-stacked is that table under a title in a `VStack`, as tuitree's page holds it,
+    //   step must cost the rows on screen, not the rows open (finding G1, from building bonsai (née tuitree)). outline-rows is
+    //   the table bonsai draws: its rows written as `Table(of:columns:rows:)` content, a `DisclosureTableRow` for
+    //   each branch; outline-rows-stacked is that table under a title in a `VStack`, as bonsai's page holds it,
     //   where the stack measures the table before it is drawn; outline-section is the list's outline inside a
     //   `Section`. outline-children-bound is outline-table with the app keeping its expansion
     //   (`Table(_:children:expansion:)`, the windowed way to a tree that starts open, G1-rows (d)): the keys write
     //   the app's set, and every count is outline-table's. outline-list-bound and outline-section-bound are the same for
     //   outline-list and outline-section (`List(_:children:expansion:)`, `OutlineGroup(_:children:expansion:)`): every
     //   count is their twin's.
-    // outline-toggle: one branch opened and closed in a big open outline (finding M6-2, from tuitree, whose → and ← on
+    // outline-toggle: one branch opened and closed in a big open outline (finding M6-2, from bonsai, whose → and ← on
     //   200,000 open rows cost 240 ms where ↓ cost 8). `outline.open` is outline-children-bound's table with every
     //   branch open from the start, the app's set holding them all: n + 1 rows and n / 10 + 1 branches, about 5,000
     //   at n. The cursor goes to the first group, a branch of 99 rows; Left closes it, Right opens it, Option-Left

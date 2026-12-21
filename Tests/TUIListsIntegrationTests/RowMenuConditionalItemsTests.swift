@@ -3,7 +3,7 @@
 //
 //  A row menu whose items are a view of the app's with an `if` among its
 //  buttons runs the button chosen, in a `Table`'s and a `List`'s selection
-//  menu alike (tuitree's feedback, Milestone 2 item 1: Duplicate ran Copy
+//  menu alike (bonsai's (née tuitree) feedback, Milestone 2 item 1: Duplicate ran Copy
 //  PlistBuddy Path).
 //
 //  Created by Wade Tregaskis

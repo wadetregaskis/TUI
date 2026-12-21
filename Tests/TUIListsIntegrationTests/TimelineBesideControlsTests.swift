@@ -4,7 +4,7 @@
 //  A `List` and a `Button` beside a running `TimelineView` are not drawn
 //  again at each of its entries when nothing they read changed: the list does
 //  not list its rows again, a button's style does not make its body again.
-//  SwiftUI runs the timeline's content alone; tuiarcade measured TUI drawing
+//  SwiftUI runs the timeline's content alone; fun (née tuiarcade) measured TUI drawing
 //  both controls whole at every entry (TUI-FEEDBACK.md, M2 item 3).
 //
 //  Counted, not compared: a picture served and one drawn again look the same.

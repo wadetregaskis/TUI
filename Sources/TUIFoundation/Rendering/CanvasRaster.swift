@@ -125,7 +125,7 @@ final class CanvasRaster {
         return load(at: (y * width + x) * 4)
     }
 
-    // Profiled (tuiarcade's Starhive, 45 sprites on a 936 × 648 picture, debug):
+    // Profiled (fun's (née tuiarcade) Starhive, 45 sprites on a 936 × 648 picture, debug):
     // reading every cell took 500–595 of 2,740 main-thread samples, for a canvas
     // nearly all clear.
     /// For each cell of a grid `columns` × `rows` cells of `grid` pixels each,

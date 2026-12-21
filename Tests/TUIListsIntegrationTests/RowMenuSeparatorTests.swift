@@ -3,7 +3,7 @@
 //
 //  A row menu's `Divider` and `Section`s draw as every other TUI menu draws
 //  them: a divider as wide as the items give the menu, and a rule between
-//  sections (tuitree's feedback, Milestone 2 item 2: a `Divider` drew a
+//  sections (bonsai's (née tuitree) feedback, Milestone 2 item 2: a `Divider` drew a
 //  table's selection menu across the whole terminal, and sections drew no
 //  rule).
 //
@@ -37,7 +37,7 @@ private struct SeparatedTable<Items: View>: View {
     }
 }
 
-/// The items, as a view of the app's own, as tuitree writes them.
+/// The items, as a view of the app's own, as bonsai writes them.
 private struct DividedItems: View {
     var body: some View {
         Button("First") {}

@@ -74,7 +74,7 @@ PROFILE_PRODUCT=Stress TUI_STRESS_AUTOPILOT=0 TUI_STRESS_SCENARIO=app-shapes \
     TUI_STRESS_VARIANT=game-loop Tools/Profiling/record.sh still 12 24 80
 # An app on TUI in its own package, built there in release: walked to a screen
 # by the keys PROFILE_KEYS names, a step apart, and then left alone:
-PROFILE_BINARY=../tuiarcade/.build/release/tuiarcade PROFILE_KEYS="right enter" \
+PROFILE_BINARY=../fun/.build/release/fun PROFILE_KEYS="right enter" \
     Tools/Profiling/record.sh keys 12 52 160
 ```
 

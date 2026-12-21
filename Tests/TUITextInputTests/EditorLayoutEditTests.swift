@@ -131,7 +131,7 @@ struct EditorLayoutEditTests {
     }
 
     /// The whole document wrapped again was most of a key's cost in a large
-    /// text (tuitree's M4 feedback, item 3).
+    /// text (bonsai's (née tuitree) M4 feedback, item 3).
     @Test("A key in a wrapping editor wraps the line it changed, not the document")
     func aKeyWrapsItsLine() throws {
         let frames = EditorLayoutTests.Frames(width: 30, height: 6)

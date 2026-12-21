@@ -2,7 +2,7 @@
 //  TestAppWindowTitleTests.swift
 //
 //  `TestApp.windowTitle`: the title the app has given the terminal's window,
-//  which a test reads as an app's tests do, with no `@testable` (tuitree's
+//  which a test reads as an app's tests do, with no `@testable` (bonsai's (née tuitree)
 //  feedback, Milestone 2 item 9).
 //
 //  Created by Wade Tregaskis

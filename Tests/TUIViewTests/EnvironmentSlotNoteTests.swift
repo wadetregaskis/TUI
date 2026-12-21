@@ -98,7 +98,7 @@ struct EnvironmentSlotNoteTests {
     /// An object that is not `Equatable` compares by identity, and an
     /// `Optional`'s `nil` as itself, as an environment stamp compares them:
     /// incomparable, they turned off every memo below the modifier
-    /// (tuiarcade's TUI-FEEDBACK.md, Milestone 3 item 3).
+    /// (fun's (née tuiarcade) TUI-FEEDBACK.md, Milestone 3 item 3).
     @Test("An object compares by identity, and nil as itself")
     func objectComparesByIdentity() {
         let cache = RenderCache()

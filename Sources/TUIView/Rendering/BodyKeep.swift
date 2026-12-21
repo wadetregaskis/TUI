@@ -181,7 +181,7 @@ package final class BodyKeep {
         unservableSeen = true
     }
 
-    // The tuiarcade count: TUI-FEEDBACK.md, Milestone 3 item 3.
+    // The fun (née tuiarcade) count: TUI-FEEDBACK.md, Milestone 3 item 3.
     /// Whether a composite of `V` is one to keep: seen to be slow, measured where
     /// no memo can hold anything (`unservable`), or a test says so.
     ///
@@ -191,7 +191,7 @@ package final class BodyKeep {
     /// frame, and without this twice: the measure's, and the draw's. Kept, the
     /// draw takes the measure's, and each body runs once a frame, however quick:
     /// where nothing is served, a keep that is taken is cheaper than the body it
-    /// saves, and one that is not is cooled as a slow type's is. tuiarcade
+    /// saves, and one that is not is cooled as a slow type's is. fun
     /// counted 125 bodies a second beside a 60 Hz timeline. Asked only once the
     /// pass has met such a value (``unservableSeen``): the flag is a look in
     /// the environment's table, and a page with none pays one load a measure

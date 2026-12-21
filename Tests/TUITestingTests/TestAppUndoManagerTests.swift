@@ -3,7 +3,7 @@
 //
 //  A `TestApp` has an undo manager, as a running app's window does: a view
 //  reads it from `\.undoManager`, the undo keys reach it, and a test reads it
-//  as `undoManager` (tuitree's feedback, Milestone 2 item 6).
+//  as `undoManager` (bonsai's (née tuitree) feedback, Milestone 2 item 6).
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -40,7 +40,7 @@ private struct Adder: View {
 
 /// An adder with a field after it that Escape closes, handing the focus back
 /// to the button, as a row's inline rename field closes and hands it back to
-/// its table (tuitree's feedback, Milestone 3 item 1). The focus moves in the
+/// its table (bonsai's feedback, Milestone 3 item 1). The focus moves in the
 /// same event, so nothing about it asks for a frame after the one that drops
 /// the field.
 private struct AdderWithField: View {

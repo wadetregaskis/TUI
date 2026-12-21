@@ -5,7 +5,7 @@
 //  the rows beneath each branch that opened or closed put in or taken out,
 //  and the rest kept, rather than the whole tree flattened again — so opening
 //  one branch of a big open tree costs that branch's rows (finding M6-2, from
-//  tuitree).
+//  bonsai (née tuitree)).
 //
 //  Created by Wade Tregaskis
 //  License: MIT

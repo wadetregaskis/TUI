@@ -42,7 +42,7 @@ import TUIFoundation
 /// `@_spi(TextEditorHighlighting) import TUITextInput`, and gives a
 /// highlighter to an editor with `textEditorHighlighter(_:maximumLineLength:style:)`.
 /// It is outside the API stability policy, and may change in any release,
-/// minor ones included, until a real highlighter outside TUI (tuitree's
+/// minor ones included, until a real highlighter outside TUI (bonsai's (née tuitree)
 /// tree-sitter adapter is to be the first) has been written against it and
 /// settled, and it is made public in a minor release.
 @_spi(TextEditorHighlighting)

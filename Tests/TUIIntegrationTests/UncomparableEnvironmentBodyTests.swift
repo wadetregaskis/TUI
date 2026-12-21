@@ -2,7 +2,7 @@
 //  UncomparableEnvironmentBodyTests.swift
 //
 //  A value handed down with `.environment(\.key, value)` that is not
-//  `Equatable`, beside a running timeline: tuiarcade's TUI-FEEDBACK.md,
+//  `Equatable`, beside a running timeline: fun's (née tuiarcade) TUI-FEEDBACK.md,
 //  Milestone 3 item 3, where every body below a model object ran twice a frame.
 //
 //  Counted, not compared: a buffer served and one drawn again look the same.
@@ -67,7 +67,7 @@ private struct Ticking: View {
 }
 
 /// A picture that is drawn only when something it shows changes: an
-/// `.equatable()` canvas, as tuiarcade's launcher previews are.
+/// `.equatable()` canvas, as fun's launcher previews are.
 private struct Picture: View, Equatable {
     var body: some View {
         Canvas { _, _ in
@@ -109,7 +109,7 @@ private func countOverASecond(_ app: TestApp) -> (bodies: Int, frames: Int) {
         #expect(counts.bodies <= 2)
     }
 
-    /// tuiarcade's launcher test failed four runs in five: a frame that changed
+    /// fun's launcher test failed four runs in five: a frame that changed
     /// nothing drew its previews again under the model object, and a preview
     /// that fills its colours in a dictionary's order came out different.
     @Test func `a frame that changes nothing draws nothing again below an object handed down`() {

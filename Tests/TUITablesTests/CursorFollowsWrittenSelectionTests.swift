@@ -3,7 +3,7 @@
 //
 //  A selection the app writes moves a list's or table's cursor onto it, so
 //  the next arrow goes on from there, as it does on macOS, where the cursor is
-//  the selection — with `.selectionFollowsCursor()` and without it (tuitree's
+//  the selection — with `.selectionFollowsCursor()` and without it (bonsai's (née tuitree)
 //  feedback, Milestone 2 item 3). The list's own writes — Space toggling the
 //  cursor's row off, say — leave the cursor where it is.
 //

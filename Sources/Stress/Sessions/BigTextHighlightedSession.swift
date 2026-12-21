@@ -3,7 +3,7 @@
 //
 //  `bigtext` highlighted: the same 3.2 MB of JSON, typed into by the same
 //  keys, with the JSON styler (`TUIJSONStyler`) highlighting it through the
-//  seam, as tuitree's tree-sitter adapter will. What a key and a scroll cost
+//  seam, as bonsai's (née tuitree) tree-sitter adapter will. What a key and a scroll cost
 //  the editor when what it draws is highlighted: the session told of each
 //  edit, the tokens kept moved with it, the window's runs joined to the
 //  text's and drawn.

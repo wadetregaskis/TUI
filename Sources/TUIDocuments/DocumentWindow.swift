@@ -105,7 +105,7 @@ struct DocumentWindow<Content: View>: View {
     /// `.searchable`'s field when it has another — as each document's window
     /// opens on macOS, rather than on the neighbour of the last document's
     /// focused control, which is the new content's first control, its search
-    /// field (tuitree's M4 feedback, item 1).
+    /// field (bonsai's (née tuitree) M4 feedback, item 1).
     ///
     /// Told once a document; again while only a backdrop's throwaway manager
     /// has heard, as under the open panel.

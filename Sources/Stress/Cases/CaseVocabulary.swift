@@ -55,11 +55,11 @@ enum CaseLeaf: String, CaseIterable, Sendable {
     /// (`Table(_:children:expansion:)`, ``CaseRows/open``).
     case outlineBound = "outline.bound"
     /// The same, every branch open from the start: the app's set holds
-    /// them all, as an app's tree that starts open does (tuitree's, after
+    /// them all, as an app's tree that starts open does (bonsai's (née tuitree), after
     /// an Option-Right on its root).
     case outlineOpen = "outline.open"
     /// The same tree as a selectable `Table(of:columns:rows:)` of three
-    /// columns whose rows are written as tuitree writes its own: a `ForEach`
+    /// columns whose rows are written as bonsai writes its own: a `ForEach`
     /// of a `DisclosureTableRow` for each branch, its rows built by the same
     /// row content again, and a `TableRow` for each leaf.
     case outlineRows = "outline.rows"

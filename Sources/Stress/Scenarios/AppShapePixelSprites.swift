@@ -1,13 +1,13 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  AppShapePixelSprites.swift
 //
-//  A pixel-art game's shape, as tuiarcade's Starhive draws its sky: one
+//  A pixel-art game's shape, as fun's (née tuiarcade) Starhive draws its sky: one
 //  `Canvas` of 104 × 36 cells, mostly clear, with sprites painted into it by
 //  `drawPixels`: a swarm stepping every half second and shots moving at every
 //  frame of a `TimelineView(.animation)`.
 //  Where the terminal shows pictures the canvas is one, and its clear cells are
 //  handed back to what is behind it, so the frame's cost is what finding and
-//  resolving those cells costs beside the drawing (tuiarcade's TUI-FEEDBACK.md,
+//  resolving those cells costs beside the drawing (fun's TUI-FEEDBACK.md,
 //  "Pixel art", item 1). The sparse variant is that report's repro: ten small
 //  squares along the top, one moving a frame.
 //

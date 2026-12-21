@@ -3,7 +3,7 @@
 //
 //  A debug build's word when a `List`'s selection can name none of its rows:
 //  a selection of one type over rows identified by another selects nothing, as
-//  in SwiftUI, and says nothing there either (tuiarcade's feedback,
+//  in SwiftUI, and says nothing there either (fun's (née tuiarcade) feedback,
 //  2026-11-17: `GameID?` over rows whose `id` was a `String`).
 //
 //  Created by Wade Tregaskis

@@ -107,7 +107,7 @@ struct TestHighlightSessionTests {
 
     @Test("A change that reaches the text's end ends mid-line, its end point found from the text as documented")
     func changeAtTheEnd() async throws {
-        // tuitree's SeamTests, "A change that reaches the text's end ends mid-line": `TextEditorTextChange`'s
+        // bonsai's (née tuitree) SeamTests, "A change that reaches the text's end ends mid-line": `TextEditorTextChange`'s
         // comment put tree-sitter's end points at column 0 of a line after the change, which there is not.
         let test = TestHighlightSession<Token>(text: "a\nb", visibleLines: 0..<2)
         let old = try #require(await test.session.nextUpdate()).text
@@ -123,7 +123,7 @@ struct TestHighlightSessionTests {
 
     @Test("A highlighter asks whether its text is still the editor's, without publishing anything")
     func isCurrent() async throws {
-        // tuitree's SeamTests, "A publish of no lines says whether a version is still the editor's": the only way to
+        // bonsai's SeamTests, "A publish of no lines says whether a version is still the editor's": the only way to
         // ask, which looked like an accident.
         let test = TestHighlightSession<Token>(text: "a\nb", visibleLines: 0..<2)
         let update = try #require(await test.session.nextUpdate())
@@ -138,7 +138,7 @@ struct TestHighlightSessionTests {
 
     @Test("A publish refused for a stale text has its lines listed again, where the edits since put them")
     func refusedLinesListedAgain() async throws {
-        // tuitree's SeamTests, "A refused publish's lines aren't listed again": the lines a refused parse changed
+        // bonsai's SeamTests, "A refused publish's lines aren't listed again": the lines a refused parse changed
         // held the tokens published before, so no update named them, and the adapter published its whole window.
         let test = TestHighlightSession<Token>(text: "a 0\nb 1\nc 2\nd 3", visibleLines: 0..<4)
         let publish = { (update: TextEditorHighlightUpdate, lines: Range<Int>) in

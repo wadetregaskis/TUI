@@ -221,7 +221,7 @@ private struct _TimelineViewCore<Schedule: TimelineSchedule, Content: View>: Vie
         return (TimelineViewDefaultContext(date: entry ?? now, cadence: .live), next, contentContext)
     }
 
-    // Reported in tuiarcade's TUI-FEEDBACK.md, M2 item 4.
+    // Reported in fun's (née tuiarcade) TUI-FEEDBACK.md, M2 item 4.
     /// ``resolve(now:)``, held between an animation schedule's entries.
     ///
     /// An animation schedule's entries count from the date they are asked

@@ -5,7 +5,7 @@
 //  else that has not changed: not the bodies above it, not a view its
 //  `.background` or `.overlay` is drawn behind or over. And its content sees a
 //  new date only at its own schedule's entries, however often something else draws. SwiftUI's rule,
-//  which tuiarcade measured TUI breaking at sixty frames a second
+//  which fun (née tuiarcade) measured TUI breaking at sixty frames a second
 //  (TUI-FEEDBACK.md, M2 items 1, 2 and 4).
 //
 //  Counted, not compared: a buffer served stale and one drawn again look the

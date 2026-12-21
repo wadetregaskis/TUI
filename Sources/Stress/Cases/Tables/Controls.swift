@@ -13,7 +13,7 @@ extension CaseTables {
     //   middle row edited. A grid is eager (every row laid out), so `linear`; what an edit of one row rebuilds is the
     //   question. (Scrolled to its end at n and not at 2n, as `wheel:+5*10` over 100 rows was, it broke `linear`.)
     // grid-buttons-timeline: a `LazyVGrid` of buttons, each bound to a `@FocusState` value, beside a timeline at ten
-    //   entries a second, as a game launcher is (tuiarcade's feedback, "The launcher's grid"). At each entry only the
+    //   entries a second, as a game launcher is (fun's (née tuiarcade) feedback, "The launcher's grid"). At each entry only the
     //   timeline and the focused button should be drawn: a button claiming the id its `.focused` offers declined the
     //   memo, so every button on screen was. Not rerun (`-`): a count of a few views plus one per row is neither `flat`
     //   nor `linear`.

@@ -31,7 +31,7 @@
 # profiled as it is (build it in release; SwiftPM keeps its symbols). Walk it to
 # the screen to measure with the `keys` scenario, whose keys PROFILE_KEYS names
 # (key names, or characters to type), a step apart, before it sits still:
-#   PROFILE_BINARY=../tuiarcade/.build/release/tuiarcade PROFILE_KEYS="right enter" \
+#   PROFILE_BINARY=../fun/.build/release/fun PROFILE_KEYS="right enter" \
 #       Tools/Profiling/record.sh keys 12 52 160
 #
 # PROFILE_SWIFT names the `swift` to build with; by default it is Xcode's
