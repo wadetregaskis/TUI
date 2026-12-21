@@ -229,6 +229,12 @@ final class TextFieldHandler: PersistedFocusable {
     /// each side writes only a change.
     var exchangedSelection: Range<Int>?
 
+    /// Whether the app's binding holds a selection that is not the field's
+    /// after an edit of the app's: the old text's, which the field carried
+    /// elsewhere, or one past the new text's end. Written back once the
+    /// render is done (``exchangeSelectionWithApp(context:)``).
+    var owesAppSelection = false
+
     /// The text the caret and the selection are places in: the one the field
     /// last wrote, or carried them into. A bound text that is not this one is
     /// an edit of the app's, which they are carried through

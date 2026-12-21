@@ -97,6 +97,18 @@ public struct TextBufferSelection: Equatable, Sendable {
         lean
     }
 
+    /// Whether an index the selection was made with lies past the end of
+    /// `text`: one made in a longer buffer the app has since shortened, which
+    /// ``indices(in:)`` reads as a caret at the end and the editor writes
+    /// back so.
+    func reachesPastEnd(of text: TextBuffer) -> Bool {
+        switch storedIndices {
+        case .insertionPoint(let index): index > text.endIndex
+        case .ranges(let ranges): ranges.ranges.last.map { $0.upperBound > text.endIndex } ?? false
+        case nil: false
+        }
+    }
+
     /// The first range the selection holds in `text`, as UTF-8 offsets, each
     /// at a scalar's start: what an editor, which selects one range, takes.
     func utf8Range(in text: TextBuffer) -> Range<Int> {

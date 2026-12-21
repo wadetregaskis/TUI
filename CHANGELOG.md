@@ -15,6 +15,13 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `TextEditor`'s or `TextField`'s selection binding follows the app's edit of the text at once, and never holds an
+index past its end.** When the app wrote a shorter text into the binding, the `TextSelection` (or a `TextBuffer`
+editor's selection) kept its old indices until the next key, so `text[selection]` could trap on an index past the new
+end. The binding is now written the selection the control carried through the edit, once the frame is drawn: a caret
+or range the new text cuts into becomes a caret at the end of what changed, and a selection the app writes past the
+end with the text is trimmed to it. Lines put in above the selection move the binding's selection with it too.
+
 **A `LazyVGrid` in a `ScrollView` builds only the rows on screen, as a `LazyVStack` does.** A grid of more than 256
 views is drawn as a lazy stack of its rows, wherever it stands in the scroll view's content: at 10,000 views, the first
 frame builds 280 of them and a page down about 70, the same as at 2,000, where the grid laid out all of them on every

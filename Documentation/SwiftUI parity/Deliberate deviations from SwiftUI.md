@@ -1692,9 +1692,11 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   old and new texts' common start and end, compared as bytes
   (`AppTextEdit`; `AppTextEditSelectionTests`, a test for each measured row,
   `AppTextEditBindingTests`). A selection the app writes in the same update
-  wins; a text-only write with a selection binding carries the selection, so
-  the app sees it shifted where SwiftUI would have kept its numbers; nothing
-  traps. An editor's block is carried where the lines it spans are untouched,
+  wins, trimmed to the text where it runs past the end; a text-only write
+  with a selection binding carries the selection and writes it back to the
+  binding once the frame is drawn, so the app sees it shifted where SwiftUI
+  would have kept its numbers, and never past the end; nothing traps
+  (`ShorterTextSelectionTests`). An editor's block is carried where the lines it spans are untouched,
   and dropped otherwise (in an editor bound to an `AttributedString`, on any
   edit not wholly after it). Undo, redo and Replace All set the selection
   they always did.

@@ -51,14 +51,22 @@ struct _TextSelectionChannel {
     /// its indices found by `offsets`.
     let write: (Range<Int>, String, TextSelectionAffinity, _ offsets: any TextCharacterOffsets) -> Void
 
+    /// Whether the selection the app holds has an index past the end of
+    /// `text`: one made in a longer text the app has since shortened, which
+    /// ``read`` clamps and the control writes back clamped
+    /// (``TextEditorHandler/owesAppSelection``).
+    let reachesPastEnd: (_ text: String) -> Bool
+
     /// A channel of the given closures — the find bar's, which steers an
     /// editor's selection to a match without a `TextSelection` of its own.
     init(
         read: @escaping (any TextCharacterOffsets, String) -> Range<Int>?,
-        write: @escaping (Range<Int>, String, TextSelectionAffinity, any TextCharacterOffsets) -> Void
+        write: @escaping (Range<Int>, String, TextSelectionAffinity, any TextCharacterOffsets) -> Void,
+        reachesPastEnd: @escaping (String) -> Bool = { _ in false }
     ) {
         self.read = read
         self.write = write
+        self.reachesPastEnd = reachesPastEnd
     }
 
     init(_ binding: Binding<TextSelection?>, text: Binding<String>) {
@@ -73,6 +81,15 @@ struct _TextSelectionChannel {
             var selection = TextSelection(range: lower..<upper)
             selection.affinity = affinity
             if binding.wrappedValue != selection { binding.wrappedValue = selection }
+        }
+        self.reachesPastEnd = { string in
+            guard let indices = binding.wrappedValue?.indices else { return false }
+            let end: String.Index? =
+                switch indices {
+                case .selection(let range): range.upperBound
+                case .multiSelection(let ranges): ranges.ranges.last?.upperBound
+                }
+            return end.map { $0 > string.endIndex } ?? false
         }
     }
 }

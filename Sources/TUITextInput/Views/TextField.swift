@@ -1092,7 +1092,7 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
         // not go on offering undos that do nothing.
         if !context.isMeasuring { handler.followAppWriteInHistory(drawnInPass: stateStorage.currentPass, under: context.environment.transaction) }
         // The app's selection is taken by the render that draws it.
-        if !context.isMeasuring { handler.adoptSelectionFromApp() }
+        if !context.isMeasuring { handler.exchangeSelectionWithApp(context: context) }
         return handler
     }
 }

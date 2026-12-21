@@ -798,6 +798,10 @@ take four minutes a rep, and the run was stopped at 40 minutes.
 - **The app's `TextBufferSelection` can be left past the end** of a shorter
   document the app wrote, as a `String` editor leaves a `TextSelection`; both
   read it as a caret at the end and write it back only when the caret moves.
+  Fixed on `selpastend-1220`: both editors, and `TextField`, write the
+  selection they carried through the app's edit back to the binding once the
+  frame is drawn (`exchangeSelectionWithApp(context:)`), and one the app writes past the
+  end is written back clamped (`ShorterTextSelectionTests`).
 - **An app's write reads the lines it touches whole.** The caret is carried
   through it by rounding the change to characters in a copy of each line it
   reaches (`CharacterEdges(_ buffer:)`), so on a document of one 10 MB line

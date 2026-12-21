@@ -614,7 +614,7 @@ struct _TextEditorCore: View, Renderable, Layoutable {
         handler.selectionAffinity = context.environment.textSelectionAffinity
         // The app's selection is taken by the render that draws it: a measure
         // moves no caret.
-        if !context.isMeasuring { handler.adoptSelectionFromApp() }
+        if !context.isMeasuring { handler.exchangeSelectionWithApp(context: context) }
 
         FocusRegistration.register(
             context: context, handler: handler, focusID: persistedFocusID)

@@ -3,12 +3,23 @@
 //
 //  A text field's and a text editor's caret and selection exchanged with the
 //  app's `TextSelection` binding: the app's writes move the caret, and the
-//  caret's moves are written back.
+//  caret's moves are written back, those an edit of the app's text made too.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
 
 import TUIFoundation
+
+// SwiftUI leaves a selection binding's indices as they were when the app
+// writes the text alone, and traps where they then run past the new text's
+// end (`Documentation/SwiftUI parity/SELECTION-REPLACE/`, Part 4). TUI moves
+// the selection through the app's edit as `NSTextView` moves its own (T15 in
+// the deviations), and writes the moved selection back to the binding as
+// `NSTextView`'s delegate hears of it, so the binding never holds an index
+// past the end; one the app writes past the end is clamped as `NSTextField`
+// clamps its own (Part 2): a range trimmed to the text, a caret put at its
+// end. A `TextBufferSelection` past the end reads as a caret at the end
+// (`TextBufferSelection.indices(in:)`), and is written back so.
 
 extension TextFieldHandler {
     /// The caret and selection as character offsets: the selected range, or
@@ -32,6 +43,7 @@ extension TextFieldHandler {
         // As the macOS text system leans a selection set from outside it.
         caretLean = .upstream
         exchangedSelection = lower..<upper
+        owesAppSelection = channel.reachesPastEnd(text.wrappedValue)
     }
 
     /// Writes the caret and selection to the app, if they moved since the last
@@ -40,8 +52,8 @@ extension TextFieldHandler {
         followAppEdit()
         guard let channel = selectionChannel else { return }
         let current = selectionOffsets
-        guard current != exchangedSelection else { return }
-        exchangedSelection = current
+        guard current != exchangedSelection || owesAppSelection else { return }
+        (exchangedSelection, owesAppSelection) = (current, false)
         channel.write(current, text.wrappedValue, selectionAffinity, WalkedCharacterOffsets())
     }
 }
@@ -86,6 +98,14 @@ extension TextEditorHandler {
         // As the macOS text system leans a selection set from outside it.
         caretLean = .upstream
         exchangedSelection = wanted
+        owesAppSelection = appSelectionReachesPastEnd(in: layout)
+    }
+
+    /// Whether the app's selection has an index past the end of `layout`'s
+    /// text, which it is read clamped to and written back clamped.
+    func appSelectionReachesPastEnd(in layout: EditorLayout) -> Bool {
+        if case .buffer(let buffer) = layout.storage { return bufferSelection?.wrappedValue.reachesPastEnd(of: buffer) ?? false }
+        return selectionChannel?.reachesPastEnd(layout.text) ?? false
     }
 
     /// Writes the caret and selection to the app, if they moved since the last
@@ -94,8 +114,8 @@ extension TextEditorHandler {
         if !refusedWrite { followAppEdit() }
         guard hasSelectionChannel else { return }
         let current = selectionOffsets
-        guard current != exchangedSelection else { return }
-        exchangedSelection = current
+        guard current != exchangedSelection || owesAppSelection else { return }
+        (exchangedSelection, owesAppSelection) = (current, false)
         let layout = layout()
         if case .buffer(let buffer) = layout.storage {
             guard let bufferSelection else { return }
@@ -105,6 +125,36 @@ extension TextEditorHandler {
             if bufferSelection.wrappedValue != chosen { bufferSelection.wrappedValue = chosen }
         } else {
             selectionChannel?.write(current, layout.text, selectionAffinity, layout)
+        }
+    }
+}
+
+/// A control whose selection is exchanged with the app's binding, and which
+/// can owe it the selection after an edit of the app's.
+protocol OwesAppSelection: AnyObject {
+    var owesAppSelection: Bool { get }
+    func adoptSelectionFromApp()
+    func publishSelection()
+}
+
+extension TextFieldHandler: OwesAppSelection {}
+extension TextEditorHandler: OwesAppSelection {}
+
+extension OwesAppSelection {
+    /// The exchange a drawing render makes: the app's selection adopted, if
+    /// it wrote one, and then the control's written back where the binding
+    /// was left holding another by an edit of the app's (`owesAppSelection`).
+    ///
+    /// Written once the render's walk is done, as an `onChange` action runs,
+    /// so no binding is written while views draw from it, and the frame is
+    /// walked again for what it wrote; at once where nothing stages effects.
+    func exchangeSelectionWithApp(context: RenderContext) {
+        adoptSelectionFromApp()
+        guard owesAppSelection else { return }
+        if let storage = context.stateStorage {
+            storage.effectStage.perform(as: .change) { [weak self] in self?.publishSelection() }
+        } else {
+            publishSelection()
         }
     }
 }

@@ -62,9 +62,12 @@ extension TextFieldHandler {
         }
         (rowEdgeHead, verticalAnchor, block) = (nil, nil, nil)
         if untouched, let selectionChannel {
-            // What its binding reads as now, which the field's carried
-            // selection stands in for until the next key writes it back.
-            exchangedSelection = selectionChannel.read(WalkedCharacterOffsets(), current)
+            // What its binding reads as now: owed the carried selection where
+            // that differs, or where its indices run past the new end.
+            let reads = selectionChannel.read(WalkedCharacterOffsets(), current)
+            exchangedSelection = reads
+            owesAppSelection =
+                reads != nil && (reads != selectionOffsets || selectionChannel.reachesPastEnd(current))
         }
     }
 

@@ -152,6 +152,12 @@ final class TextEditorHandler: PersistedFocusable {
     /// only a change.
     var exchangedSelection: Range<Int>?
 
+    /// Whether the app's binding holds a selection that is not the editor's
+    /// after an edit of the app's: the old text's, which the editor carried
+    /// elsewhere, or one past the new text's end. Written back once the
+    /// render is done (``exchangeSelectionWithApp(context:)``).
+    var owesAppSelection = false
+
     /// The text the caret, the selection and a block are places in: the one
     /// the editor last wrote, or carried them into. A bound text that is not
     /// this one is an edit of the app's, which they are carried through

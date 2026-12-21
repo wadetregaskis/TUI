@@ -45,9 +45,11 @@ extension TextEditorHandler {
         let untouched = hasSelectionChannel && appSelection(in: before) == exchangedSelection
         carry(through: edit, from: before, to: after)
         if untouched {
-            // What its binding reads as now, which the editor's carried
-            // selection stands in for until the next key writes it back.
-            exchangedSelection = appSelection(in: after)
+            // What its binding reads as now: owed the carried selection where
+            // that differs, or where its indices run past the new end.
+            let reads = appSelection(in: after)
+            exchangedSelection = reads
+            owesAppSelection = reads != nil && (reads != selectionOffsets || appSelectionReachesPastEnd(in: after))
         }
     }
 
