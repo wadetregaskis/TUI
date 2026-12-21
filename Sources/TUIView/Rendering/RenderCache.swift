@@ -1109,6 +1109,10 @@ extension RenderCache {
     ///   per measure and again per render at a different size.
     /// - **An overlay** is a layer this buffer has not composited yet: what it
     ///   draws, and where, is settled by the frame rather than by this subtree.
+    ///   Overflow is the exception (``isStorablePicture(_:)``): what the
+    ///   subtree draws past its frame — an `.offset` view's cells — is a
+    ///   picture at a place in this buffer, which the views after it cut where
+    ///   they paint whether it was drawn or served.
     ///   Hit-test **regions** were refused here too, for a reason that no
     ///   longer holds — a region names its handler by an id, that id is the
     ///   control's own (`MouseHandlerIDTable`), and the closure behind it is
@@ -1136,11 +1140,24 @@ extension RenderCache {
         invalidatedDuringRender: Bool
     ) -> Bool {
         !context.isMeasuring
-            && buffer.overlays.isEmpty
+            && buffer.overlays.allSatisfy(Self.isStorablePicture)
             && !readVolatile
             && !invalidatedDuringRender
             && !context.environment.hasUncomparableEnvironmentValue
             && context.stateStorage?.isDrawingThrowaway != true
+    }
+
+    /// Whether a floating layer can be kept with the buffer that carries it:
+    /// overflow (``OverlayLayer/isOverflow``) — cells the subtree drew past its
+    /// frame, placed in this buffer's coordinates and composited where the
+    /// frame composites them, wherever the buffer came from — with no layers of
+    /// its own and no animated runs, which the lookup's check of the runs a
+    /// buffer shows (``CacheEntry/showsItsAnimations(asAt:)``) does not read.
+    ///
+    /// Refused, a launcher's cards, each a preview `.offset` into its border,
+    /// were drawn again at every walk of every frame, though no card changed.
+    static func isStorablePicture(_ layer: OverlayLayer) -> Bool {
+        layer.isOverflow && layer.content.overlays.isEmpty && layer.content.animatedCells.isEmpty
     }
 
     /// The memoized measurement for `key`, or `nil` when there is none or the

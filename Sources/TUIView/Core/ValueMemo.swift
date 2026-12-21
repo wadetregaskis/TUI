@@ -156,7 +156,9 @@ func renderValueMemoized<Key: Equatable, Row>(
     //     their hit-test regions while measuring — and it would clobber the
     //     render-pass entry at a different size every frame);
     //   • never a subtree carrying an overlay (a layer this buffer has not
-    //     composited yet, settled by the frame rather than by the subtree). A
+    //     composited yet, settled by the frame rather than by the subtree),
+    //     but for overflow, a picture drawn past the frame
+    //     (`RenderCache.isStorablePicture`). A
     //     hit-test REGION no longer stops it: its id is the control's own, and
     //     the handler behind it is registered again from the journal below;
     //   • never a time-varying subtree (a pulse-phase read or an animation

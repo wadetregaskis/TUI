@@ -205,4 +205,27 @@ struct MemoizedRowGateTests {
         _ = measureChild(view, proposal: proposal, context: context)
         #expect(measures == 2, "both measures fired the hook, got \(measures)")
     }
+
+    @Test("A row that draws past its frame by an offset is memoized, and served as drawn")
+    func offsetRowIsMemoized() {
+        let cache = RenderCache()
+        let context = makeContext(cache: cache)
+
+        // The offset moves the text a cell right and down, past the row's own
+        // frame: drawn as overflow, a floating layer the frame composites.
+        let row = _MemoizedRow(element: "row-O", content: Text("moved").offset(x: 1, y: 1))
+        let first = renderToBuffer(row, context: context)
+        let overflows = first.overlays.contains { $0.isOverflow }
+        #expect(overflows)
+        #expect(cache.count == 1, "a picture drawn past the frame is still only a picture")
+
+        let second = renderToBuffer(row, context: context)
+        #expect(cache.stats.hits >= 1)
+        // Each layer's cells and where they land, as drawn.
+        func placed(_ buffer: FrameBuffer) -> [String] {
+            buffer.overlays.map { "\($0.offsetX),\($0.offsetY): \($0.content.lines)" }
+        }
+        let served = placed(second)
+        #expect(served == placed(first))
+    }
 }
