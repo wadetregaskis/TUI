@@ -11,7 +11,9 @@ nothing below needs your attention.
 TUI is also built as separate modules, and each module an app may want on its own is a library product of its
 own. An app can list the products of the modules it uses instead of `TUI`, and SwiftPM then compiles and links
 only those modules and the ones they are built on. A stripped release build of a hello world that depends only on
-`TUIApp` came out about 40% smaller than one that depends on `TUI` when last measured, and it builds a little faster. Some of that was given back when `TUIApp` began linking `TUIPresentation` for its quit dialog: with Swift 6.2.4 its hello world went from 8,742,344 to 9,059,544 stripped bytes (+3.6%). It now links `TUIForms` and `TUIPickers` as well, for the settings panel, at a cost not yet measured.
+`TUIApp` is about a third smaller than one that depends on `TUI`: 13.0 MB against 19.1 MB, built with Swift 6.2.4 on
+macOS. It also builds a little faster. Which modules end up in a program follows the products a target lists in its
+`dependencies:`, not its `import` lines, so importing `TUIApp` while depending on `TUI` saves nothing.
 <doc:ShippingAnApp#Shipping-Size> has the other ways to make a program smaller.
 
 ### Depending on modules
