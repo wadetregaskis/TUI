@@ -20,12 +20,26 @@
 package struct ANSIRowCells: Sendable {
     /// The scalar drawn at each column — exactly one per column, and exactly
     /// one scalar per character, because a row carrying anything that combines
-    /// or claims more than one cell is declined outright.
+    /// or claims more than one cell is declined outright. A picture's cell is
+    /// the one exception: its placeholder is here, and its marks in ``marks``.
     ///
     /// Scalars rather than `Character`s so the per-column comparison is a
     /// `UInt32` compare with no reference counting, and so the walk that builds
     /// this never has to segment the row into grapheme clusters.
     private var cells: [Unicode.Scalar] = []
+
+    /// The three combining marks of each column's picture cell (a Kitty image
+    /// placeholder: the cell's row, its column and the id's high byte), 21
+    /// bits each, or 0 for a column that is no picture's; empty for a row with
+    /// no picture in it, which is nearly every row.
+    ///
+    /// A picture cell names its image and its place in it whole, so it is
+    /// drawn the same wherever a span writes it (`KittyGraphics.placeholderRows`,
+    /// "Every cell names itself"). Diffed rather than declined since pictures
+    /// were sent in tiles: a game board redrawn every frame changed a few of its
+    /// tiles, and every row of them was written whole, nine bytes of ten of
+    /// what a frame sent (fun's Flower Defence in Ghostty).
+    private var marks: [UInt64] = []
 
     /// Which entry of ``styles`` is in force at each column.
     private var styleRun: [Int] = []
@@ -63,9 +77,8 @@ package struct ANSIRowCells: Sendable {
                 // segmentation. Anything not exactly one cell bails too: zero
                 // belongs to no column, and more than one is a claim some
                 // terminal may not honour with no way for a span to recover.
-                guard Character.isStandaloneClusterScalar(scalar.value),
-                    scalar.loneTerminalWidth == 1
-                else { return nil }
+                index = scalars.index(after: index)
+                guard let mark = Self.cellMark(of: scalar, in: scalars, from: &index) else { return nil }
                 if stateChanged {
                     styles.append(state)
                     currentRun = styles.count - 1
@@ -73,7 +86,7 @@ package struct ANSIRowCells: Sendable {
                 }
                 cells.append(scalar)
                 styleRun.append(currentRun)
-                index = scalars.index(after: index)
+                appendMark(mark)
                 continue
             }
             let escapeStart = index
@@ -118,6 +131,73 @@ package struct ANSIRowCells: Sendable {
         guard cells.count == width else { return nil }
     }
 
+    /// What the cell `scalar` opens carries besides itself, for ``marks``,
+    /// with `index`, just past `scalar`, moved past it: 0 for a cell of one
+    /// scalar, or `nil` for a cell the diff declines.
+    private static func cellMark(
+        of scalar: Unicode.Scalar, in scalars: String.UnicodeScalarView, from index: inout String.Index
+    ) -> UInt64? {
+        // A picture's cell: the placeholder and exactly the three marks TUI writes. A bare one (a Sixel host's,
+        // moved past as it is written) is declined, as before.
+        if scalar == .terminalImagePlaceholder { return pictureMarks(of: scalars, from: &index) }
+        guard Character.isStandaloneClusterScalar(scalar.value), scalar.loneTerminalWidth == 1 else { return nil }
+        return 0
+    }
+
+    /// Records the marks of the cell just appended: ``marks`` stays empty
+    /// until a row's first picture cell, which fills in the cells before it.
+    private mutating func appendMark(_ mark: UInt64) {
+        guard mark != 0 || !marks.isEmpty else { return }
+        if marks.isEmpty { marks = [UInt64](repeating: 0, count: cells.count - 1) }
+        marks.append(mark)
+    }
+
+    /// The three marks of the picture cell whose placeholder is just before
+    /// `index`, packed for ``marks``, with `index` moved past them; `nil` for
+    /// any other count of marks, or a mark that is not one of the protocol's.
+    private static func pictureMarks(
+        of scalars: String.UnicodeScalarView, from index: inout String.UnicodeScalarView.Index
+    ) -> UInt64? {
+        var packed: UInt64 = 0
+        for shift in [0, 21, 42] as [UInt64] {
+            guard index < scalars.endIndex, KittyGraphics.isRowColumnDiacritic(scalars[index]) else { return nil }
+            packed |= UInt64(scalars[index].value) << shift
+            index = scalars.index(after: index)
+        }
+        // A fourth mark would be some other cluster: no cell TUI writes.
+        if index < scalars.endIndex, KittyGraphics.isRowColumnDiacritic(scalars[index]) { return nil }
+        return packed
+    }
+
+    /// The marks of `column`'s picture cell, or 0.
+    @inline(__always)
+    private func mark(at column: Int) -> UInt64 {
+        marks.isEmpty ? 0 : marks[column]
+    }
+
+    /// `column`'s cell as the terminal is sent it: its scalar, and its picture marks if it has any.
+    @inline(__always)
+    private func appendUTF8(of column: Int, to bytes: inout [UInt8]) {
+        UTF8.encode(cells[column]) { bytes.append($0) }
+        var packed = mark(at: column)
+        while packed != 0 {
+            if let scalar = Unicode.Scalar(UInt32(packed & 0x1F_FFFF)) { UTF8.encode(scalar) { bytes.append($0) } }
+            packed >>= 21
+        }
+    }
+
+    /// How many bytes `column`'s cell is, marks and all.
+    @inline(__always)
+    private func utf8Width(of column: Int) -> Int {
+        var bytes = UTF8.width(cells[column])
+        var packed = mark(at: column)
+        while packed != 0 {
+            bytes += Unicode.Scalar(UInt32(packed & 0x1F_FFFF)).map(UTF8.width) ?? 0
+            packed >>= 21
+        }
+        return bytes
+    }
+
     /// What has to be written to turn `previous` into this row, **given the
     /// styling the terminal is already in**. See
     /// ``String/ansiCellDiff(replacing:width:mergingGapsUpTo:)``, whose
@@ -160,7 +240,7 @@ package struct ANSIRowCells: Sendable {
         var lastPairEqual = true
         var lastPairBlankEqual = true
         for column in columns {
-            if cells[column] != previous.cells[column] {
+            if cells[column] != previous.cells[column] || mark(at: column) != previous.mark(at: column) {
                 body(column)
                 continue
             }
@@ -232,7 +312,7 @@ package struct ANSIRowCells: Sendable {
                     }
                     emitted = style
                 }
-                UTF8.encode(cells[column]) { content.append($0) }
+                appendUTF8(of: column, to: &content)
             }
             // swiftlint:disable:next optional_data_string_conversion - no `Data`; whole scalars of valid UTF-8
             spans.append(ANSICellSpan(column: lower, content: String(decoding: content, as: UTF8.self)))
@@ -260,6 +340,7 @@ extension ANSIRowCells {
         var hash: UInt64 = 0xcbf2_9ce4_8422_2325
         for column in columns where column < cells.count {
             hash = (hash ^ UInt64(cells[column].value)) &* 0x0000_0100_0000_01b3
+            if !marks.isEmpty { hash = (hash ^ marks[column]) &* 0x0000_0100_0000_01b3 }
         }
         return hash
     }
@@ -284,7 +365,7 @@ extension ANSIRowCells {
                 bytes += 8  // ESC [ row ; col H
             } else {
                 for bridged in (last + 1)..<column {
-                    bytes += UTF8.width(cells[bridged])
+                    bytes += utf8Width(of: bridged)
                 }
             }
             if styleRun[column] != run {
@@ -292,7 +373,7 @@ extension ANSIRowCells {
                 if let inForce, inForce != styles[run] { bytes += 12 }
                 inForce = styles[run]
             }
-            bytes += UTF8.width(cells[column])
+            bytes += utf8Width(of: column)
             last = column
         }
         return bytes
@@ -305,9 +386,14 @@ extension ANSIRowCells {
         let limit = min(columns.upperBound, spliced.cells.count)
         guard columns.lowerBound < limit else { return spliced }
         var remap = source.map { [Int](repeating: -1, count: $0.styles.count) } ?? []
+        if spliced.marks.isEmpty, source?.marks.isEmpty == false {
+            spliced.marks = [UInt64](repeating: 0, count: spliced.cells.count)
+        }
         for column in columns.lowerBound..<limit {
+            if !spliced.marks.isEmpty { spliced.marks[column] = 0 }
             if let source, column < source.cells.count {
                 spliced.cells[column] = source.cells[column]
+                if !spliced.marks.isEmpty { spliced.marks[column] = source.mark(at: column) }
                 let oldRun = source.styleRun[column]
                 var newRun = remap[oldRun]
                 if newRun < 0 {

@@ -192,11 +192,11 @@ extension Character {
         case 0x100000...0x10FFFD:  // Plane-16 PUA — SF Symbols
             // …but NOT the image placeholder, which is the one codepoint in
             // that plane that combines: it carries its row and column in
-            // combining diacritics. Answering `true` for it would let the
-            // cell-span differ (``String/ANSIRowCells``) accept an image row
-            // and rewrite part of it, and a placeholder written out of
-            // sequence is a cell that no longer knows which part of the
-            // picture it is.
+            // combining diacritics. The cell-span differ (`ANSIRowCells`)
+            // takes a placeholder only with all three of them, as one cell;
+            // answering `true` here would let it take a bare one, and a
+            // placeholder written apart from its marks is a cell that no
+            // longer knows which part of the picture it is.
             return sv != Unicode.Scalar.terminalImagePlaceholder.value
         default:
             return false

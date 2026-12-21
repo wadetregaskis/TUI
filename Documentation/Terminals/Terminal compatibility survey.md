@@ -1220,6 +1220,11 @@ U+10EEEE advances **one cell, on every host** measured (Apple Terminal 455.1, iT
 - **Name the placement:** a second `a=p,U=1` without a placement id keeps the first size on Ghostty 1.3.1, and draws
   nothing on iTerm2 3.7.6 after a delete; with `p=1` both replace (`replacement_probe.py`, 2026-10-26). Every virtual
   placement names placement 1 (`KittyGraphics.placement(id:columns:rows:)`).
+- **Written a few cells at a time.** Since 2026-12-21 the frame writer rewrites only a row's changed picture cells,
+  after a cursor move, rather than the whole row (`ANSIRowCells`). A cell carries its id, row and column, so the
+  protocol puts it right wherever it lands. Checked on Ghostty 1.4.0 by stream only: fun's games in Pixels mode,
+  replayed frame by frame, every 25th frame's cells name held images and agree with their neighbours on where each
+  image's corner is. Unchecked by eye, and on iTerm2.
 - Across a screen switch (`screen_switch_picture_probe.py`, 2026-11-23, iTerm2 3.7.7 and Ghostty 1.4.0): the image is
   still held after `?1049h` and after `?1049l`/`h`. TUI does not rely on it: suspend and hand-off delete every picture
   (`TerminalImageStore.handBack()`) and the next frame re-sends them.

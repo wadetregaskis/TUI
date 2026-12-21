@@ -103,24 +103,51 @@ struct TerminalImagePlaceholderWidthTests {
         #expect(String(Self.symbol).withTerminalAppCursorCompensation() != String(Self.symbol))
     }
 
-    /// Hazard 2 of `Documentation/Images and terminal graphics/Terminal graphics protocols.md`, pinned as a
-    /// decision rather than left as an accident: a row carrying an image
-    /// declines the cell-span diff and is rewritten whole.
-    ///
-    /// A span diff would be free to rewrite four cells out of the middle of an
-    /// image row, and a placeholder written out of sequence — after a cursor
-    /// jump, with the run-length elision in play — no longer names the part of
-    /// the picture it stands for.
-    @Test("An image row declines the cell-span diff")
-    func imageRowDeclinesSpanDiff() {
-        let row = String(repeating: "\u{10EEEE}\u{0305}\u{030D}", count: 4)
-        #expect(ANSIRowCells(decomposing: row, width: 4) == nil)
-        // Bare placeholders — the run-length form — decline for the same
-        // reason, and this is the arm that would silently pass if the
-        // exemption lived only in the width table.
+    /// Hazard 2 of `Documentation/Images and terminal graphics/Terminal graphics protocols.md`, now that every
+    /// cell names itself: a picture cell (the placeholder and its three marks)
+    /// is diffed as one cell, and a span writes it whole, wherever it lands.
+    /// Anything shorter, the run-length form above all, still declines: such a
+    /// cell means "the one after the last", which a span written after a
+    /// cursor jump cannot honour.
+    @Test("An image row's cells are diffed whole, and only the full cell")
+    func imageRowCellsAreDiffedWhole() {
+        #expect(ANSIRowCells(decomposing: KittyGraphics.placeholderRows(id: 7, columns: 4, rows: 1)[0], width: 4) != nil)
+        // Two marks (no high byte), one, or none: the run-length forms.
+        #expect(ANSIRowCells(decomposing: String(repeating: "\u{10EEEE}\u{0305}\u{030D}", count: 4), width: 4) == nil)
+        #expect(ANSIRowCells(decomposing: String(repeating: "\u{10EEEE}\u{0305}", count: 4), width: 4) == nil)
         #expect(ANSIRowCells(decomposing: String(repeating: "\u{10EEEE}", count: 4), width: 4) == nil)
-        // A plain row still decomposes, so the assertions above are measuring
-        // the placeholder rather than a differ that declines everything.
-        #expect(ANSIRowCells(decomposing: "abcd", width: 4) != nil)
+        // Another combining mark after the placeholder is no picture cell either.
+        #expect(ANSIRowCells(decomposing: String(repeating: "\u{10EEEE}\u{0305}\u{030D}\u{0301}", count: 4), width: 4) == nil)
+    }
+
+    /// A board in tiles: four images side by side on a row, 4 cells each. One
+    /// tile is sent again under a new id; only its cells are written, and each
+    /// with the marks that say which cell of its image it is.
+    @Test("A changed tile rewrites its own cells and no others")
+    func changedTileWritesItsCells() {
+        func row(_ ids: [KittyGraphics.ImageID]) -> String {
+            ids.map { KittyGraphics.placeholderRows(id: $0, columns: 4, rows: 2)[1] }.joined()
+        }
+        let before = row([11, 12, 13, 14])
+        let after = row([11, 12, 23, 14])
+        guard case .spans(let spans) = after.ansiCellDiff(replacing: before, width: 16, mergingGapsUpTo: 2) else {
+            Issue.record("a picture row should be diffed into spans")
+            return
+        }
+        #expect(spans.map(\.column) == [8])
+        // Its four cells whole: the new id, and each cell's placeholder and three marks, as the tile spells them.
+        let tile = KittyGraphics.placeholderRows(id: 23, columns: 4, rows: 2)[1]
+        #expect(spans[0].content.contains("38;2;0;0;23m"))
+        #expect(Array(spans[0].content.unicodeScalars.filter { $0.value > 0x7F })
+            == Array(tile.unicodeScalars.filter { $0.value > 0x7F }))
+
+        // The same images a row up: every cell names another place in its image, so every cell is written.
+        let upper = [11, 12, 13, 14].map { KittyGraphics.placeholderRows(id: $0, columns: 4, rows: 2)[0] }.joined()
+        guard case .spans(let all) = upper.ansiCellDiff(replacing: before, width: 16, mergingGapsUpTo: 2) else {
+            Issue.record("a row of the same images, a row up in each, should be written as spans")
+            return
+        }
+        #expect(all.map(\.column) == [0])
+        #expect(all[0].content.unicodeScalars.filter { $0 == .terminalImagePlaceholder }.count == 16)
     }
 }

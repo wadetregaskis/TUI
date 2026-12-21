@@ -40,9 +40,11 @@ extension KittyGraphics {
     /// last one was written a frame ago and somewhere else. Spelling row and
     /// column into every cell costs about half of a row's bytes — a row that is
     /// only rewritten when it changes — and buys the property that an image
-    /// cell is correct wherever it lands.
-    /// ``Unicode/Scalar/terminalImagePlaceholder`` records the other half of
-    /// that decision: such a row declines the cell-span diff outright.
+    /// cell is correct wherever it lands. So the cell-span diff takes a
+    /// picture cell as one cell, placeholder and marks together, and writes
+    /// only the cells that changed (`ANSIRowCells`): a picture sent in tiles
+    /// rewrites its changed tiles' cells, not their rows. A cell with fewer
+    /// marks, which only the run-length form writes, still declines the row.
     ///
     /// - Parameter placement: Which of the image's virtual placements the cells
     ///   draw, named in their underline colour (`58;5;n`) — the second, `2`,
@@ -231,6 +233,13 @@ extension KittyGraphics {
         let id = ImageID(high) << 24 | ImageID(foreground.red) << 16 | ImageID(foreground.green) << 8
             | ImageID(foreground.blue)
         return PlaceholderCell(id: id, row: row, column: column)
+    }
+
+    /// Whether `scalar` is one of the marks a placeholder cell names its row,
+    /// its column and its id's high byte with: what a picture cell is made of,
+    /// after its placeholder.
+    package static func isRowColumnDiacritic(_ scalar: Unicode.Scalar) -> Bool {
+        diacriticIndex[scalar.value] != nil
     }
 
     /// Each row/column diacritic's index, for reading a cell back. A table of

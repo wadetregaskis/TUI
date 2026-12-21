@@ -399,6 +399,12 @@ spec:
    image will be rewritten whole whenever they change. That is correct and
    affordable — an image's rows rarely change — but it should be a decision with
    the reasoning attached, exactly as the OSC 8 bail-out now is.
+   **Revisited 2026-12-21:** pictures sent in tiles (`Pictures sent as tiles.md`)
+   made a game board's rows change every frame, and rewriting them whole was
+   nine bytes in ten of what fun's Flower Defence sent Ghostty. A cell with all
+   three marks names its image, row and column, so it is right wherever a span
+   lands: the decomposer now takes the placeholder and exactly three marks as
+   one cell and diffs them; any other count of marks still declines the row.
 3. **The image id lives in the foreground colour**, so the SGR netting must not
    treat it as decoration. `paintsBlankCellsIdentically` deliberately ignores a
    foreground on a blank cell; a placeholder is not blank, so today's rule is
@@ -730,7 +736,7 @@ measurements that decided each piece are in `Terminal compatibility survey.md` u
 | §4.1 hazard | Verdict | What was done |
 |---|---|---|
 | Plane-16 PUA compensation catches U+10EEEE | **real, and worse than stated** — the width table claimed 2 cells AND five host advance models claimed an under-advance | Exempted by codepoint through one predicate every Plane-16 test in the module now goes through. Measured: the placeholder advances **one column on all three hosts that answered**, the two that do not implement the protocol included. |
-| A placeholder row declines the cell-span diff | **real, and now deliberate** | The placeholder answers `false` to `isStandaloneClusterScalar`, so the decline does not depend on the encoder emitting diacritics. That in turn is why the **run-length elision is not used** despite working and saving a third of a row's bytes: a diffing writer writes runs after a cursor jump, and a cell that means "the one after the last one" is meaningless there. |
+| A placeholder row declines the cell-span diff | **real, and now deliberate** (since 2026-12-21, only for a cell short of its three marks: a full cell is diffed whole, see §4.1) | The placeholder answers `false` to `isStandaloneClusterScalar`, so the decline does not depend on the encoder emitting diacritics. That in turn is why the **run-length elision is not used** despite working and saving a third of a row's bytes: a diffing writer writes runs after a cursor jump, and a cell that means "the one after the last one" is meaningless there. |
 | The id in the foreground colour could be netted away | **not real, and still safe** | SGR collapsing merges *adjacent* escapes and nets them by value, so the foreground survives; and the depth downgrade happens at `Color`→ANSI time, not as a pass over emitted strings, so a 256-colour terminal cannot quantise an id. Pinned by a test that reads the id back out of every row. |
 
 ### 8.2 One thing the feature found that had nothing to do with it

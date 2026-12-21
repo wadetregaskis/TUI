@@ -28,6 +28,10 @@ tracks (`TrackRenderer`: block progress bars, sliders). Those are the pictures t
   picture returns those rows without slicing or hashing. `release(token:)`, `signature(heldBy:)` and `handBack()` know
   about it. A picture drawn whole after being tiled (or the reverse) releases the other form.
 - The pixels closure runs at most once, whichever form is chosen.
+- The frame writer rewrites only the cells that changed. A placeholder cell names its image, row and column, so the
+  cell-span diff (`ANSIRowCells`) takes it as one cell and writes a changed tile's cells alone, not the rows it
+  crosses. Before, every row a changed tile crossed was rewritten whole: nine bytes in ten of what fun's Flower
+  Defence sent Ghostty.
 
 ## What goes whole
 
