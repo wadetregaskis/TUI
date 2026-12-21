@@ -34,6 +34,14 @@
 //  every entry of the loop and at every entry of the other tiles' loops, 7% of
 //  a frame of Stress's `timeline-tiles`, though only one picture had moved.
 //
+//  Two composites a place, the last two made there: a windowed stack's row the
+//  focus walk looks at (`StackFocusReach.swift`) is drawn twice in a walk, once
+//  for the walk and once on screen, and the walk's drawing has no geometry
+//  markers (it has no mouse to answer), so its layers are not the screen's.
+//  Kept one a place, each drawing put the other's out, and neither was ever
+//  served: a launcher's row of cards, the one under the focused card, was
+//  composited twice at every entry of its previews' clock.
+//
 //  Only while a timeline asked for a wake this pass or the last, and only while
 //  `FrameBodyKeep` is on: `TUI_KEEP_TIMELINE_ANCESTORS=0` turns this off with
 //  it. A page with no live timeline composites as it did, beyond one load.
@@ -137,12 +145,19 @@ package final class LayerCompositeKeep {
         var pass: Int
     }
 
-    private var table: [Int: Kept] = [:]
+    /// The composites kept at one place: the last made there, and the one
+    /// before it where its inputs were not the last's.
+    private struct Place {
+        var latest: Kept
+        var earlier: Kept?
+    }
+
+    private var table: [Int: Place] = [:]
 
     private var pass = 0
 
     /// How many composites are kept, for a census of the caches.
-    package var count: Int { table.count }
+    package var count: Int { table.values.reduce(0) { $0 + ($1.earlier == nil ? 1 : 2) } }
 
     package init() {}
 
@@ -152,12 +167,14 @@ package final class LayerCompositeKeep {
         pass &+= 1
         guard !table.isEmpty else { return }
         let cutoff = pass - 1
-        var expired: [Int] = []
-        for (slot, kept) in table where kept.pass < cutoff {
-            expired.append(slot)
+        var changed: [(slot: Int, place: Place?)] = []
+        for (slot, place) in table where place.latest.pass < cutoff || (place.earlier?.pass ?? cutoff) < cutoff {
+            // What is left of the place: the one of its two still drawn, as its latest.
+            let left = [place.latest, place.earlier].compactMap { $0 }.filter { $0.pass >= cutoff }
+            changed.append((slot, left.first.map { Place(latest: $0, earlier: left.dropFirst().first) }))
         }
-        for slot in expired {
-            table.removeValue(forKey: slot)
+        for (slot, place) in changed {
+            table[slot] = place
         }
     }
 
@@ -168,16 +185,27 @@ package final class LayerCompositeKeep {
 
     /// The composite kept at `slot` of exactly these inputs, or `nil`.
     package func served(at slot: Int, _ inputs: Inputs) -> FrameBuffer? {
-        guard let kept = table[slot], kept.inputs.makesTheSameComposite(as: inputs) else { return nil }
-        table[slot]?.pass = pass
+        guard var place = table[slot] else { return nil }
+        if place.latest.inputs.makesTheSameComposite(as: inputs) {
+            place.latest.pass = pass
+        } else if let earlier = place.earlier, earlier.inputs.makesTheSameComposite(as: inputs) {
+            place.earlier = place.latest
+            place.latest = earlier
+            place.latest.pass = pass
+        } else {
+            return nil
+        }
+        table[slot] = place
         counts.served &+= 1
-        return kept.result
+        return place.latest.result
     }
 
-    /// Keeps `result`, the composite of `inputs`, at `slot`.
+    /// Keeps `result`, the composite of `inputs`, at `slot`: the place's latest,
+    /// with the one it puts out kept beside it as the earlier.
     package func keep(_ result: FrameBuffer, at slot: Int, _ inputs: Inputs) {
         counts.kept &+= 1
-        table[slot] = Kept(inputs: inputs, result: result, pass: pass)
+        let kept = Kept(inputs: inputs, result: result, pass: pass)
+        table[slot] = Place(latest: kept, earlier: table[slot]?.latest)
     }
 
     /// Whether two buffers are one input to a composite: equal as buffers are

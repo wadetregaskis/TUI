@@ -89,6 +89,32 @@ private struct Blinking: View {
     }
 }
 
+/// A launcher's cards: a lazy stack of rows in a scroll view, each a button
+/// with a board over it and a clock beside it that moves at every entry, so
+/// the row is drawn again at every entry and the card in it composited, or
+/// served. The focus is on the first, so the windowed stack's focus walk looks
+/// at the second, which is on screen too, at every frame.
+private struct Cards: View {
+    var body: some View {
+        ScrollView {
+            LazyVStack(spacing: 0) {
+                ForEach(0..<8, id: \.self) { card in
+                    HStack(spacing: 1) {
+                        Button {} label: {
+                            Text(verbatim: "card \(card)").frame(width: 10, height: 2, alignment: .bottomLeading)
+                        }
+                        .overlay(alignment: .topLeading) { Board().equatable().frame(width: 10, height: 1) }
+                        TimelineView(.animation) { timeline in
+                            Text(verbatim: "\(Int(timeline.date.timeIntervalSinceReferenceDate * 60) % 10)")
+                        }
+                    }
+                }
+            }
+        }
+        .frame(height: 6)
+    }
+}
+
 @MainActor
 @Observable
 private final class Label {
@@ -187,6 +213,21 @@ struct TimelineLayerCompositeTests {
         #expect(after.served - counts.served >= 55)
         #expect(boardRenders == renders)
         #expect(app.headless.screen == screen)
+    }
+
+    @Test("A card the focus walk looks at as well as the screen shows is not composited again at each entry")
+    func cardTheFocusWalkDrawsServed() {
+        let app = TestApp(width: 24, height: 6) { Cards() }
+        _ = app.screen
+        app.advance(by: .milliseconds(100))
+        #expect(app.screen.text.contains("card 1"))
+        let counts = app.headless.renderCache.plainMemo.layerComposites.counts
+        app.advance(by: .seconds(1))
+        let after = app.headless.renderCache.plainMemo.layerComposites.counts
+        // The walk draws the card with no click region, which the screen's
+        // drawing has: two composites at one place, each kept.
+        #expect(after.composited == counts.composited, "60 entries; no card moved")
+        #expect(after.served - counts.served >= 55)
     }
 
     @Test("A ZStack layer that moves at every entry is composited at every entry")
