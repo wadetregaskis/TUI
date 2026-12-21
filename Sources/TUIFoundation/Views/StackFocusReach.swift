@@ -243,12 +243,17 @@ import TUIView
     /// twice per keypress. Built once per walk, not per probed row: what these
     /// collect is never read.
     ///
-    /// The rows' lifecycle too (``RenderContext/withThrowawayLifecycle()``):
+    /// The rows' lifecycle too (``RenderContext/withThrowawayLifecycle(answersPresence:)``):
     /// a row the walk looked at is not on screen, and its `onAppear` — a "load
     /// more" on a stack's last row — must not run because Tab looked for a
-    /// row to land on.
+    /// row to land on. It answers whether a row is still on screen from the
+    /// live lifecycle, though: the probe throws its drawings away, and keeps
+    /// only what registered, so a row the screen drew, with an `onAppear` in
+    /// it, is served from the entry the screen's drawing stored, as one
+    /// without is. Asked of the throwaway alone, every such row was drawn
+    /// again at every frame, its cells only to be thrown away.
     func probeContext(_ context: RenderContext) -> RenderContext {
-        var isolated = context.withThrowawayKeyChannels().withThrowawayLifecycle()
+        var isolated = context.withThrowawayKeyChannels().withThrowawayLifecycle(answersPresence: true)
         // No click region or hover for a row nobody sees, and none of what a
         // dispatcher brings with it (a drop target filed in the live drag
         // session). What registers a focus stop needs none: a text's links
@@ -353,7 +358,7 @@ struct RingEdges {
     ///
     /// - Returns: The rows marked here and by nothing before, which are drawn
     ///   only for the ring and which nobody sees
-    ///   (``RenderContext/withThrowawayLifecycle()``).
+    ///   (``RenderContext/withThrowawayLifecycle(answersPresence:)``).
     func markRingStops(
         _ rendersRow: inout [Bool], slots: [RowSlot], focusedID: String?, window: ScrollContentWindow, width: Int,
         context: RenderContext, childContext: RenderContext

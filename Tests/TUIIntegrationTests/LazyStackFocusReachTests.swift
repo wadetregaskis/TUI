@@ -367,6 +367,23 @@ struct LazyStackFocusReachTests {
         #expect(frames.allSatisfy { !$0.contains(0) && !$0.contains(2) }, "\(frames) rows built a frame")
     }
 
+    @Test("The focused row's neighbours with an onAppear are not built again on a frame nobody touched")
+    func appearingNeighboursServedOnIdleFrames() {
+        let log = ReachLog()
+        let model = NeighbourModel()
+        let app = TestApp(width: 40, height: 14) {
+            ReachPage(rows: ForEach(0..<200, id: \.self) { NeighbourRow(index: $0, model: model, log: log).onAppear {} })
+        }
+        app.advance(by: .milliseconds(30))
+        _ = app.press(.tab, times: 2)
+        #expect(app.focusedID == "b1", "\(app.focusedID ?? "nil")")
+        // The probe draws rows 0 and 2 with a lifecycle of its own, in which
+        // neither has appeared; the screen's, which serves them, says both
+        // are on screen.
+        let frames = Self.idleFrameRows(app, log)
+        #expect(frames.allSatisfy { !$0.contains(0) && !$0.contains(2) }, "\(frames) rows built a frame")
+    }
+
     @Test("The focused row's neighbours drawn while it is off screen are not built again when it comes back")
     func offScreenNeighboursServedOnReturn() {
         let log = ReachLog()

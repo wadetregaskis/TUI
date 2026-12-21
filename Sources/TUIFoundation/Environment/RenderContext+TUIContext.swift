@@ -187,9 +187,15 @@ extension RenderContext {
     /// the live lifecycle. Its presence is not recorded in the live one either,
     /// so a row on screen last frame that is drawn only this way now
     /// disappears, as it has from the screen.
-    func withThrowawayLifecycle() -> Self {
+    ///
+    /// Where `answersPresence` says so, the throwaway still answers whether a
+    /// view is on screen from the live lifecycle
+    /// (``LifecycleManager/isStillPresent(token:)``), so a memo serves a row
+    /// the screen drew, for a render whose cells are thrown away.
+    func withThrowawayLifecycle(answersPresence: Bool = false) -> Self {
         var copy = self
-        copy.environment.lifecycle = LifecycleManager(firesEffects: false)
+        copy.environment.lifecycle =
+            answersPresence ? LifecycleManager(standingInFor: environment.lifecycle) : LifecycleManager(firesEffects: false)
         return copy
     }
 

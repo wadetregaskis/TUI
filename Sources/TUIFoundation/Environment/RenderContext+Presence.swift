@@ -51,7 +51,7 @@ extension RenderContext {
         journal.append(
             EffectJournal.Entry(
                 kind: Self.presenceKind, channel: .lifecycle, channelToken: environment.lifecycleChannelToken,
-                canReplay: { $0.lifecycle?.hasAppeared(token: token) ?? true },
+                canReplay: { $0.lifecycle?.isStillPresent(token: token) ?? true },
                 apply: { replay in
                     // The lifecycle of the frame serving it, looked up there, as
                     // a journal entry looks up every service it registers into.

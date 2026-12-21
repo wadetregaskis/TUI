@@ -84,6 +84,11 @@ package final class LifecycleManager {
     /// ``effectStage``'s storage.
     private var _effectStage: EffectStage?
 
+    /// The live lifecycle this one stands in for while rows nobody sees are
+    /// drawn, which says whether a view is still on screen
+    /// (``isStillPresent(token:)``); `nil` for one that stands alone.
+    private weak var live: LifecycleManager?
+
     // MARK: - Init
 
     /// Creates a new lifecycle manager.
@@ -93,6 +98,13 @@ package final class LifecycleManager {
     ///   snapshot render.
     package init(firesEffects: Bool = true) {
         self.firesEffects = firesEffects
+    }
+
+    /// Creates a throwaway lifecycle, which runs no effects, standing in for
+    /// `live`, which answers ``isStillPresent(token:)``.
+    package convenience init(standingInFor live: LifecycleManager?) {
+        self.init(firesEffects: false)
+        self.live = live
     }
 }
 
@@ -203,6 +215,16 @@ extension LifecycleManager {
     /// Checks if a view has appeared before.
     package func hasAppeared(token: String) -> Bool {
         appearedTokens.contains(token)
+    }
+
+    /// Whether the view `token` names has appeared and not left since, in the
+    /// live lifecycle this one stands in for when it stands in for one: what
+    /// a memo asks before it serves cells that view drew
+    /// (`RenderContext.recordPresence`). A row the focus walk only looks at is
+    /// drawn with a throwaway lifecycle in which nothing has appeared, and its
+    /// cells are thrown away; what matters is whether the screen still has it.
+    package func isStillPresent(token: String) -> Bool {
+        (live ?? self).hasAppeared(token: token)
     }
 
     /// Removes the appeared state for a token so the next `recordAppear`

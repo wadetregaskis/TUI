@@ -1000,7 +1000,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         window.reply?.drawnLines = Self.drawnLines(of: slots, renders: rendersRow)
         reportTargetLayout(slots: slots, window: window, context: context)
         // The rows drawn only for the ring, which nobody sees
-        // (``RenderContext/withThrowawayLifecycle()``).
+        // (``RenderContext/withThrowawayLifecycle(answersPresence:)``).
         var ringOnly: Set<Int> = []
         if let focusManager = context.environment.focusManager {
             for target in [focusManager.currentFocusedID, focusManager.pendingFocusID] {
