@@ -62,9 +62,15 @@ extension FrameBuffer {
     /// painting already drew. A claim over a run's cells is kept: the run's other
     /// frames are not the lines.
     ///
-    /// - Parameter unpainted: The content's lines, squared off to the fill.
+    /// - Parameters:
+    ///   - unpainted: The content's lines, squared off to the fill.
+    ///   - leftToPainter: A row's cells that leave their field to the painter, from
+    ///     its index and its line in `unpainted`, for a caller that keeps them;
+    ///     `nil` works them out.
     /// - Returns: The buffer, its claims fewer by those.
-    package func droppingClaimsAnOpaqueFillAnswers(unpainted: [String]) -> Self {
+    package func droppingClaimsAnOpaqueFillAnswers(
+        unpainted: [String], leftToPainter columnsLeft: ((Int, String) -> [Bool])? = nil
+    ) -> Self {
         func handsBackItsField(_ claim: OpacityRegion) -> Bool {
             claim.fieldOpacity == 0 && claim.opacity == 1 && claim.inkOpacity == 1 && claim.blendMode == .normal
                 && claim.cycle == nil && claim.fieldUnderContent == nil && !claim.frosts && !claim.blendsInLinearLight
@@ -77,7 +83,8 @@ extension FrameBuffer {
             if let known = leftToPainter[row] {
                 columns = known
             } else {
-                columns = unpainted[row].columnsLeavingFieldToPainter(width: width)
+                columns =
+                    columnsLeft?(row, unpainted[row]) ?? unpainted[row].columnsLeavingFieldToPainter(width: width)
                 leftToPainter[row] = columns
             }
             return columns.indices.contains(column) && columns[column]
@@ -100,6 +107,42 @@ extension FrameBuffer {
             return true
         }
         return result
+    }
+
+    // Profiled (Stress app-shapes/pixel-timeline-scroll, 200 × 50, release):
+    // resolving a page-filling canvas's blank cells at the root, every row of it
+    // on a frame whose every row changed, was 37.5% of the frame.
+    /// This buffer — the whole screen, about to be written — with its opacity
+    /// resolved against `surface`, as
+    /// ``resolvingOpacity(surface:palette:images:reusing:)`` resolves it, less the
+    /// claims the writer answers by itself.
+    ///
+    /// The writer is the page's persistent fill: it puts `surface` under every
+    /// line, and back after every reset in it, as a painter's fill does. So a
+    /// claim handing a cell's field back to what is behind it, on a cell that
+    /// leaves its field to that fill, is answered as an opaque fill answers it
+    /// (``droppingClaimsAnOpaqueFillAnswers(unpainted:)``): resolved, the cell
+    /// states `surface`, and left, the writer paints it there.
+    ///
+    /// - Parameters:
+    ///   - surface: The page's colour, which the writer fills under the lines.
+    ///   - palette: Resolves `surface` and SGR 39.
+    ///   - images: The pictures the app has put in the terminal.
+    ///   - rows: What this screen's previous resolutions made of each row, and
+    ///     which of each row's cells leave their field to the page.
+    /// - Returns: A buffer with no opacity regions, ready to write.
+    package func resolvingOpacityUnderThePage(
+        surface: Color, palette: any Palette, images: TerminalImageStore?, reusing rows: OpacityRowReuse?
+    ) -> Self {
+        let answered =
+            !opacityRegions.isEmpty && surface.resolve(with: palette).isOpaque
+            ? droppingClaimsAnOpaqueFillAnswers(
+                unpainted: lines,
+                leftToPainter: rows.map { rows in
+                    { [width] row, line in rows.columnsLeavingFieldToPage(row: row, line: line, width: width) }
+                })
+            : self
+        return answered.resolvingOpacity(surface: surface, palette: palette, images: images, reusing: rows)
     }
 
     // "Opacity as composition" §95 (a stated 49), §22 (a translucent fill is no

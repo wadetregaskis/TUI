@@ -1448,7 +1448,9 @@ extension RenderLoop {
         // theirs against them as it stacked them, so none of their claims is
         // left for this one.
         let palette = environment.palette
-        let buffer = buffer.resolvingOpacity(
+        // The writer is the page's fill, so the claims it answers by itself are
+        // left to it (`resolvingOpacityUnderThePage`).
+        let buffer = buffer.resolvingOpacityUnderThePage(
             surface: palette.background, palette: palette, images: tuiContext.terminalImageStore,
             reusing: diffWriter.opacityRows)
 

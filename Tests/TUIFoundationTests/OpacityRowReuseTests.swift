@@ -176,6 +176,20 @@ struct OpacityRowReuseTests {
         #expect(rebuilds(of: pictureFrame(), reuse, images: store) == [0, 2])
         #expect(rebuilds(of: pictureFrame(), reuse, images: store).isEmpty)
     }
+
+    @Test("A row's cells left to the page are worked out afresh for a new line or width, and kept for the same")
+    func columnsLeftToPage() {
+        let reuse = OpacityRowReuse()
+        let painted = "\u{1B}[48;2;9;9;9mab\u{1B}[0m  "
+        let bare = "ab  "
+        #expect(reuse.columnsLeavingFieldToPage(row: 1, line: painted, width: 5) == [false, false, true, true, true])
+        #expect(reuse.columnsLeavingFieldToPage(row: 1, line: painted, width: 5) == [false, false, true, true, true])
+        #expect(reuse.columnsLeavingFieldToPage(row: 1, line: bare, width: 5) == [true, true, true, true, true])
+        #expect(reuse.columnsLeavingFieldToPage(row: 1, line: bare, width: 3) == [true, true, true])
+        #expect(reuse.columnsLeavingFieldToPage(row: 0, line: painted, width: 3) == [false, false, true])
+        reuse.removeAll()
+        #expect(reuse.columnsLeavingFieldToPage(row: 1, line: painted, width: 3) == [false, false, true])
+    }
 }
 
 /// A picture the tests put in a store, known by its name.

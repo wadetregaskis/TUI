@@ -8076,3 +8076,23 @@ white page failed (there the blue lands on the white and is resolved before the 
 `BlendInsideAPainterTests` walks every painter of `TestHelpers/FieldPainter.swift`: multiplied letters keep the
 field the unblended ones are on, and take its colour. Before, the four `.background` painters failed (the flat
 fill, around padding, nested and the ramp); the others passed already.
+
+## 123. The page answers the claims it can by itself (2026-12-20)
+
+A canvas states a claim on each of its cells that paints nothing (an empty quadrant cell, a braille
+cell with no dots: its `ShapeCells.claim`, full ink and no field), so that what is behind shows
+through. At the screen root, behind is the page, and every row holding one such cell was rebuilt
+(taken apart into cells, blended over the page, spelled and spliced back) to state the page's colour
+in cells that left their field to the terminal anyway. The writer puts the page's colour under every
+line and back after every reset (`FrameDiffWriter`'s `bgCode`), so the rebuild said again what the
+writer was about to say. For remora's Timeline, a page-filling canvas of spans with gaps between
+them, that was every row on every frame: `OpacityRowReuse.rebuild` was 36% of a scrolling frame.
+
+So the root first drops the claims the page answers by itself, as an opaque painter does for the
+content it paints over (`droppingClaimsAnOpaqueFillAnswers(unpainted:)`, built for remora's focus
+tint): a claim that faded nothing, over cells that leave their field to the page, where the page is
+opaque (`FrameBuffer.resolvingOpacityUnderThePage`, from `RenderLoop.writeFrame`). What the claims
+covered is drawn the same; only a row left with no claim goes to the writer as it is. A row's cells
+that leave their field to the page are kept with the reuse, for the line they were worked out for,
+as the rest of its rows are (§115). The veil under a modal resolves its page as before: its page is
+not the writer's fill.

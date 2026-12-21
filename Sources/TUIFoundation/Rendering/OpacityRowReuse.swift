@@ -102,6 +102,15 @@ package final class OpacityRowReuse {
 
     private var inputs: Inputs?
     private var rows: [Row?] = []
+    /// Each row's cells that leave their field to the page, for the line it was
+    /// last asked of (``columnsLeavingFieldToPage(row:line:width:)``).
+    private var leftToPage: [LeftToPage?] = []
+
+    /// A line's cells that leave their field to a fill, as last worked out.
+    private struct LeftToPage {
+        var line: String
+        var columns: [Bool]
+    }
 
     package init() {}
 
@@ -220,9 +229,29 @@ package final class OpacityRowReuse {
         }
     }
 
+    // Profiled (Stress app-shapes/pixel-timeline-hover, 200 × 50, release):
+    // asked afresh of every row of a canvas whose rows had not changed, this was
+    // a third of the frame.
+    /// For each of the first `width` columns of `line`, the screen's row `row`,
+    /// whether it leaves its field to the page the writer fills under it
+    /// (`String.columnsLeavingFieldToPainter(width:)`), or the answer for the
+    /// same line last time. It reads nothing but the line and `width`.
+    func columnsLeavingFieldToPage(row: Int, line: String, width: Int) -> [Bool] {
+        if leftToPage.indices.contains(row), let kept = leftToPage[row], kept.columns.count == width, kept.line == line {
+            return kept.columns
+        }
+        let columns = line.columnsLeavingFieldToPainter(width: width)
+        if leftToPage.count <= row {
+            leftToPage.append(contentsOf: repeatElement(nil, count: row + 1 - leftToPage.count))
+        }
+        leftToPage[row] = LeftToPage(line: line, columns: columns)
+        return columns
+    }
+
     /// Forgets every row.
     package func removeAll() {
         inputs = nil
         rows = []
+        leftToPage = []
     }
 }
