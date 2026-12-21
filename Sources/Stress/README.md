@@ -308,6 +308,17 @@ left is drawing the bitmap again. Both read the harness's clock, so under
 `timeline-tiles-tinted` is `timeline-tiles` with the focused tile's focus
 effect on, so the tile draws the focus tint a `.focusable()` view draws behind
 its cells: it prices that tint, breathing behind a tile whose preview changes.
+`card-grid` is fun's card launcher: 29 cards, three across, in a scroll view at
+120 × 40, each a `Button` whose label leaves room for a preview over its name,
+a score, a genre and a blurb, bordered by a `ButtonStyle` and kept by
+`.equatable()`, with the preview, a `Canvas`, in an `.overlay` over it. One
+`@Observable` clock, run by a `TimelineView` beside the page, moves the
+previews on, and a preview reads it only while it is drawn and scrolled into
+view, so the six cards on screen play, the focused one ten frames a second
+and the others five. The cards are a `LazyVGrid`; `card-rows` is the same
+cards in a `LazyVStack` of `HStack` rows, as fun wrote them once the grid drew
+every card at every frame of the previews. The perf cases of the same names
+count a second of each.
 
 `table-api` is the first: 43 variants over seven axes — how a column gets its
 value (key path, closure, sort-by-one-display-another, non-`Equatable` rows,

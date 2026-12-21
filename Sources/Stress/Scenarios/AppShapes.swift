@@ -433,6 +433,12 @@ enum AppShapeMatrix {
         variant("canvas-stroke", "a line chart: axis labels, then a 1,000-point polyline stroked over the page-filling Canvas, moved every frame") {
             AnyView(CanvasStrokeApp(points: $0.sized(1_000), seed: $0.seed))
         },
+        variant("card-grid", "a card launcher: 29 bordered Buttons in a LazyVGrid in a ScrollView, each under a Canvas preview one clock moves") {
+            AnyView(CardGridApp(arrangement: .grid, cards: $0.sized(29), seed: $0.seed))
+        },
+        variant("card-rows", "card-grid's cards in a LazyVStack of HStack rows, as fun's launcher works round the grid") {
+            AnyView(CardGridApp(arrangement: .rows, cards: $0.sized(29), seed: $0.seed))
+        },
         variant("timeline-tiles-tinted", "timeline-tiles with the focused tile's focus effect on: the focus tint a .focusable() draws behind its cells") {
             AnyView(TimelineTilesApp(seed: $0.seed, tinted: true))
         },
