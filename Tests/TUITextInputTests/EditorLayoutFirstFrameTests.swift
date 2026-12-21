@@ -13,7 +13,7 @@ import Testing
 @testable import TUITestSupport
 @testable import TUITextInput
 
-/// bonsai's (née tuitree) M5 feedback, item 1: in the frame a `TextEditor` first appears,
+/// bonsai's M5 feedback, item 1: in the frame a `TextEditor` first appears,
 /// before its render has made its handler, every measure of it laid the whole
 /// text out afresh, and the render once more — six layouts of a 3.2 MB file in
 /// its pane, 658 ms of a 786 ms open.

@@ -154,7 +154,7 @@ extension RenderCache {
         return (value as? any PartiallyComparable)?.isComparable ?? true
     }
 
-    // fun's (née tuiarcade) measurement: TUI-FEEDBACK.md, Milestone 3 item 3.
+    // fun's measurement: TUI-FEEDBACK.md, Milestone 3 item 3.
     /// What a slot compares a value that is not `Equatable` by: its token as an
     /// environment stamp makes it (`EnvironmentStamps.token(for:hasher:)`) — an
     /// object by identity, held weakly; an `Optional`'s `nil` as such; a value

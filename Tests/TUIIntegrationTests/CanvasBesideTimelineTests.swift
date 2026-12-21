@@ -5,7 +5,7 @@
 //  timeline: a game's board beside its 60 Hz loop. SwiftUI re-evaluates only the
 //  timeline's content on a tick; TUI redrew the whole of the timeline's
 //  ancestors, and the canvas, which had no memo of its own, ran its renderer at
-//  every frame (fun's (née tuiarcade) TUI-FEEDBACK.md, M1 item 1). And the canvas is still
+//  every frame (fun's TUI-FEEDBACK.md, M1 item 1). And the canvas is still
 //  drawn again when what its renderer reads changes.
 //
 //  Created by Wade Tregaskis

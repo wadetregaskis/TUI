@@ -3,7 +3,7 @@
 //
 //  A `TestApp` has an undo manager, as a running app's window does: a view
 //  reads it from `\.undoManager`, the undo keys reach it, and a test reads it
-//  as `undoManager` (bonsai's (née tuitree) feedback, Milestone 2 item 6).
+//  as `undoManager` (bonsai's feedback, Milestone 2 item 6).
 //
 //  Created by Wade Tregaskis
 //  License: MIT

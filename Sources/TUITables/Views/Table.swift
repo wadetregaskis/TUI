@@ -3602,7 +3602,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             rowKey: { rows.indices.contains($0) ? identityKey(rows[$0].id) : nil }, context: context)
     }
 
-    // quadrille's report: ~1.1 s a `scrollTo` at a million rows (debug).
+    // tablo's report: ~1.1 s a `scrollTo` at a million rows (debug).
     /// The first of `rows` a scroll request names. Where the request was made
     /// with an id of the rows' own id type, the ids are compared; otherwise each
     /// row's key, as `ForEach` keys its rows, is compared with the request's.

@@ -35,7 +35,7 @@ final class OpeningProbe {
     var pressed = 0
 }
 
-/// A document's editor as bonsai's (née tuitree) is: a source pane, a control standing in
+/// A document's editor as bonsai's is: a source pane, a control standing in
 /// for its table, a search field over both, and F5 to open a file.
 private struct SearchingEditor: View {
     enum Field: Hashable { case source, table }

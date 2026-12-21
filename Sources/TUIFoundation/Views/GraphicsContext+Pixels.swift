@@ -180,7 +180,7 @@ extension GraphicsContext {
 }
 
 extension GraphicsContext.Surface {
-    // Profiled (fun's (née tuiarcade) Lightfoot, release): each colour spelled as an
+    // Profiled (fun's Lightfoot, release): each colour spelled as an
     // escape sequence and parsed back, and the palette and depth read from the
     // environment, a cell at a time, were most of `setCell`.
     /// The style ``GraphicsContext/setCell(column:row:to:foreground:background:)``

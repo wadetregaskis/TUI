@@ -25,7 +25,7 @@ struct FirstEditorLayout {
 }
 
 extension _TextEditorCore {
-    // bonsai's (née tuitree) M5 feedback, item 1.
+    // bonsai's M5 feedback, item 1.
     /// The layout of `current`, hidden with `glyph` where it is, for a measure
     /// of an editor that has no handler yet: the one an earlier measure of
     /// this frame made, while the text is the same, else a new one, kept for

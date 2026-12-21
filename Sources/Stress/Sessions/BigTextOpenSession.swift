@@ -27,7 +27,7 @@ final class BigTextOpenings {
 
 // MARK: - The page
 
-// bonsai's (née tuitree) M5 feedback, item 1.
+// bonsai's M5 feedback, item 1.
 /// bonsai's pane, as its feedback drew it: a tree beside the
 /// source, under a heading, so the editor is measured by an `HStack` and a
 /// `VStack` before its first render. `.id` gives each opening an editor of its

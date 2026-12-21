@@ -539,7 +539,7 @@ private struct _StatusBarCore: View, Renderable {
         // system Return item (`SystemStatusBarItem.returnKey`, which the bar
         // carries while a control says what Return does); everything else
         // keeps its declared label. Not to an app's own Return item: the app
-        // is what says what Return does to its rows — bonsai's (née tuitree) "↩ edit" read
+        // is what says what Return does to its rows — bonsai's "↩ edit" read
         // "↩ open" over a table with a primary action (its feedback,
         // Milestone 2 item 4) — and a page that wants the focused control's
         // verb declares no Return item of its own, and gets the system one.

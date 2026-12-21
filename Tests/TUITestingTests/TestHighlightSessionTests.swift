@@ -107,7 +107,7 @@ struct TestHighlightSessionTests {
 
     @Test("A change that reaches the text's end ends mid-line, its end point found from the text as documented")
     func changeAtTheEnd() async throws {
-        // bonsai's (née tuitree) SeamTests, "A change that reaches the text's end ends mid-line": `TextEditorTextChange`'s
+        // bonsai's SeamTests, "A change that reaches the text's end ends mid-line": `TextEditorTextChange`'s
         // comment put tree-sitter's end points at column 0 of a line after the change, which there is not.
         let test = TestHighlightSession<Token>(text: "a\nb", visibleLines: 0..<2)
         let old = try #require(await test.session.nextUpdate()).text

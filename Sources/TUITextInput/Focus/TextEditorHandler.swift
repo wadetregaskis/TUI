@@ -1121,7 +1121,7 @@ extension TextEditorHandler: ScrollIndicatorPointerTracking {}
 
 extension TextEditorHandler: StateStorageDeparting {
     // Probe: `Tools/SwiftUIProbes/TextEditor undo after it leaves (FB4)/`;
-    // bonsai's (née tuitree) M4 feedback, item 2.
+    // bonsai's M4 feedback, item 2.
     /// The editor is no longer drawn, and its steps stay in the app's undo
     /// manager, keeping it, so an undo restores the text through the binding,
     /// which may well outlive the editor — a pane hidden in a split view — as

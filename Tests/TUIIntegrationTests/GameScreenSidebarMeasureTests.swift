@@ -4,7 +4,7 @@
 //  A game's screen: its board beside a sidebar in an `HStack`, the board given
 //  its room first, and the game's 60 Hz loop, a `TimelineView`, beside the
 //  board, whose ticks move the board and now and then the score. Shaped like
-//  fun's (née tuiarcade) `GameScreen`, whose row a profile of Lightfoot found laid out
+//  fun's `GameScreen`, whose row a profile of Lightfoot found laid out
 //  again on every frame, running or standing still: no buffer above a live
 //  timeline can be kept, so the row is drawn, and laid out, at every entry.
 //

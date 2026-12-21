@@ -188,7 +188,7 @@ struct ActivationLabelTests {
         #expect(rendered.contains("quit"))
     }
 
-    /// bonsai's (née tuitree) feedback, Milestone 2 item 4: a focused table's "open"
+    /// bonsai's feedback, Milestone 2 item 4: a focused table's "open"
     /// replaced the app's "edit", though the app is what says what Return
     /// does to its rows.
     @Test("An app's own Return item keeps its label over the focused control's verb")

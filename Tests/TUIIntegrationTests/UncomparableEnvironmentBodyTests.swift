@@ -2,7 +2,7 @@
 //  UncomparableEnvironmentBodyTests.swift
 //
 //  A value handed down with `.environment(\.key, value)` that is not
-//  `Equatable`, beside a running timeline: fun's (née tuiarcade) TUI-FEEDBACK.md,
+//  `Equatable`, beside a running timeline: fun's TUI-FEEDBACK.md,
 //  Milestone 3 item 3, where every body below a model object ran twice a frame.
 //
 //  Counted, not compared: a buffer served and one drawn again look the same.

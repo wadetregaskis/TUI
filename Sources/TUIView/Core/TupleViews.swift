@@ -133,7 +133,7 @@ extension TupleView: @MainActor Equatable where repeat each V: Equatable {
     /// views of an `if` met the first views of the tuple: `Button("A"); Button("B"); if c { Button("D");
     /// Button("E") }`, drawn whole, put D on A's identity and E on B's — one
     /// `@State` box each, and in a menu one row each, so choosing A ran D
-    /// (bonsai's (née tuitree) feedback, Milestone 2 item 1, a table's selection menu, whose
+    /// (bonsai's feedback, Milestone 2 item 1, a table's selection menu, whose
     /// items are drawn whole behind an `AnyView`). The cast below is what
     /// reaches an `if`'s views: Swift's `as?` looks through an `Optional`.
     @MainActor

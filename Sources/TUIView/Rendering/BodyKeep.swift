@@ -181,7 +181,7 @@ package final class BodyKeep {
         unservableSeen = true
     }
 
-    // The fun (née tuiarcade) count: TUI-FEEDBACK.md, Milestone 3 item 3.
+    // The fun count: TUI-FEEDBACK.md, Milestone 3 item 3.
     /// Whether a composite of `V` is one to keep: seen to be slow, measured where
     /// no memo can hold anything (`unservable`), or a test says so.
     ///

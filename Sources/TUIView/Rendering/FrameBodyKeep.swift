@@ -9,7 +9,7 @@
 //  of its next entry, a registration no memo makes again, so every memo that
 //  contains it draws again at every entry, and a composite drawn again ran its
 //  `body`. At sixty entries a second that was every body from the app's down to
-//  a game's loop, and whatever their initialisers made (fun's (née tuiarcade)
+//  a game's loop, and whatever their initialisers made (fun's
 //  TUI-FEEDBACK.md, M2 item 2: a maze built sixty times a second). SwiftUI runs
 //  the timeline's content alone. Here what the body built is kept beside the
 //  value it was built from and the environment it was built under, and a

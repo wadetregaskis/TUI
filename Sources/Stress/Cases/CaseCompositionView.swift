@@ -259,7 +259,7 @@ private struct CaseOutlineView: View {
     }
 }
 
-/// A tree's rows as bonsai (née tuitree) writes its own (`NodeRows`): a `DisclosureTableRow`
+/// A tree's rows as bonsai writes its own (`NodeRows`): a `DisclosureTableRow`
 /// for each branch, whose rows are this content again over its children, and a
 /// `TableRow` for each leaf. The table keeps the branches' expansion.
 private struct CaseNodeRows: TableRowContent {

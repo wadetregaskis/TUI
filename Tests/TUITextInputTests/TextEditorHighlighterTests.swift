@@ -249,7 +249,7 @@ struct TextEditorHighlighterTests {
 
     @Test("Scrolled away and back between two updates, the lines that lost their tokens are the next update's to style")
     func scrollAwayAndBackListsLinesToStyle() async throws {
-        // bonsai's (née tuitree) SeamTests, "Scrolling away and back drops a line's tokens": the update after had the screen
+        // bonsai's SeamTests, "Scrolling away and back drops a line's tokens": the update after had the screen
         // where it was and a change of one line, and said nothing of the lines the scroll had emptied.
         let inbox = SessionInbox()
         let rig = Rig((0..<200).map { "line \($0)" }.joined(separator: "\n")) {

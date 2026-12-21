@@ -1,7 +1,7 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  AppShapeTimelineTiles.swift
 //
-//  A tile launcher's shape, as fun's (née tuiarcade) launcher is written: a row of
+//  A tile launcher's shape, as fun's launcher is written: a row of
 //  focusable tiles, each a bordered column of a preview over its name, a
 //  score and a blurb, the preview a `Canvas` beside its own
 //  `TimelineView(.animation(minimumInterval:))` that steps a demo model,

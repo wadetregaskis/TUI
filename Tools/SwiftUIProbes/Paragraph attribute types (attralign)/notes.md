@@ -18,7 +18,7 @@ design](<../../../Documentation/Historical/Text, editing and the clipboard/An at
   (`Sources/TUIFoundation/Views/AttributeScopes+LineHeight.swift`, every multiple of 0.05 from 1.5 to 8.45).
 - `probe.sh`: the matrix; `probe.out` is what it printed.
 
-Run with `sh probe.sh` (Xcode's swiftc; the 15 SDK is the Command Line Tools' 15.5, bonsai's (née tuitree)).
+Run with `sh probe.sh` (Xcode's swiftc; the 15 SDK is the Command Line Tools' 15.5, bonsai's).
 
 ## What it showed (2026-11-19, Xcode 26.3's Swift 6.2.4, macOS 26.2 and 15.5 SDKs, on macOS 15.8)
 

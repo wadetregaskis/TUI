@@ -65,7 +65,7 @@ struct TextEditorHighlightMarksTests {
 
     @Test("A highlighter's marks are drawn over its tokens, carried by a key and an undo, and under the app's marks")
     func drawnThroughTheEditor() async throws {
-        // bonsai's (née tuitree) adapter sent its parse's errors round through the app's state to `.textEditorMarks`, and
+        // bonsai's adapter sent its parse's errors round through the app's state to `.textEditorMarks`, and
         // re-implemented the editor's rules for carrying them, to keep them drawn after a key or an undo.
         let inbox = SessionInbox()
         let text = "key 12\nnext"

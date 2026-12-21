@@ -3,7 +3,7 @@ import SwiftUI
 
 // Whether `ScrollViewProxy.scrollTo(_:anchor:)` on a row of a `List` or a
 // `Table` with a selection moves the selection or the keyboard's row (G6, from
-// building the bonsai (née tuitree) editor, 2026-11-16). Rows 0 to 99, 24 points tall, in a
+// building the bonsai editor, 2026-11-16). Rows 0 to 99, 24 points tall, in a
 // 300 x 320 window, the table view the first responder, the selection row 0
 // (or nil). The app calls `scrollTo(50)` with no anchor and with `.top`; after
 // it, the selection binding, the table view's selected row and the rows in

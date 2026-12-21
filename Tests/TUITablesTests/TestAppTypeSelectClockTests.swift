@@ -1,7 +1,7 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  TestAppTypeSelectClockTests.swift
 //
-//  Type select's pause runs on the clock a `TestApp` moves (bonsai's (née tuitree)
+//  Type select's pause runs on the clock a `TestApp` moves (bonsai's
 //  feedback, Milestone 2 item 7): two type selects with `advance(by:)`
 //  between them find a row each, where on the machine's clock they ran
 //  together into one prefix that matched nothing.

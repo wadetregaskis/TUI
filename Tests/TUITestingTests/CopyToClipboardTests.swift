@@ -3,7 +3,7 @@
 //
 //  `\.copyToClipboard`: an app's own command puts text on the clipboard the
 //  way `.copyable`'s ⌃C does, and a test reads what it put there from
-//  `TestApp.clipboard` (bonsai's (née tuitree) feedback, Milestone 2 item 5). Written as an
+//  `TestApp.clipboard` (bonsai's feedback, Milestone 2 item 5). Written as an
 //  app's tests are, with no `@testable`, so the API is shown to be public.
 //
 //  Created by Wade Tregaskis

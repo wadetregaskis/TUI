@@ -8,7 +8,7 @@
 //  five entries a second beside the 60 Hz one. Nothing it shows changes but the
 //  timelines' own content, so a frame should run their content and nothing
 //  else: no body above them, no canvas, and the slow timeline's content only
-//  at its own entries (fun's (née tuiarcade) TUI-FEEDBACK.md, M2 items 1 to 4).
+//  at its own entries (fun's TUI-FEEDBACK.md, M2 items 1 to 4).
 //
 //  Created by Wade Tregaskis
 //  License: MIT

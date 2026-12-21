@@ -11,7 +11,7 @@ extension CaseTables {
     // outline-list / outline-table / outline-rows / outline-section: a tree of n rows under one root
     //   (`CaseRows.tree`), opened all the way by Option-Right on the root, so n + 1 rows show; then scrolled, paged
     //   down, and a branch closed and opened again (Left walks from a leaf to its group, Left again closes it). Every
-    //   step must cost the rows on screen, not the rows open (finding G1, from building bonsai (née tuitree)). outline-rows is
+    //   step must cost the rows on screen, not the rows open (finding G1, from building bonsai). outline-rows is
     //   the table bonsai draws: its rows written as `Table(of:columns:rows:)` content, a `DisclosureTableRow` for
     //   each branch; outline-rows-stacked is that table under a title in a `VStack`, as bonsai's page holds it,
     //   where the stack measures the table before it is drawn; outline-section is the list's outline inside a

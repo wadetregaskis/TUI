@@ -44,7 +44,7 @@ struct BigTextPage: View {
 
 // MARK: - The session
 
-/// Someone editing a record in the middle of a 3 MB JSON file, as bonsai's (née tuitree)
+/// Someone editing a record in the middle of a 3 MB JSON file, as bonsai's
 /// source pane is (its M4 feedback, item 3): runs of typing, corrections, a
 /// new line now and then, the caret moved a line or a few, and the odd jump
 /// to another record, which the session makes by writing the selection, as a

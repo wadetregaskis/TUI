@@ -260,7 +260,7 @@ package final class PlainMemo {
     }
 }
 
-// fun's (née tuiarcade) feedback (2026-11-17), TUI-FEEDBACK.md.
+// fun's feedback (2026-11-17), TUI-FEEDBACK.md.
 /// A view of the framework's own that the plain memo takes as it takes an app's:
 /// ``FrameworkModules`` keeps the framework's composites out, and this lets one
 /// back in.

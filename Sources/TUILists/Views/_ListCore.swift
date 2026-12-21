@@ -296,7 +296,7 @@ final class RowSource<SelectionValue: Hashable>: ListRowSeparatorDeciding {
         return index(holdingTag: key)
     }
 
-    // quadrille's report, of a `Table`: ~1.1 s a `scrollTo` at a million rows
+    // tablo's report, of a `Table`: ~1.1 s a `scrollTo` at a million rows
     // (debug); a `List` spelled its rows' keys alike.
     /// The row a scroll request names: ``index(ofScrollTarget:)`` by its key,
     /// but where the request was made with an id of exactly the rows' own id

@@ -3,7 +3,7 @@
 //
 //  A debug build says so when a `List`'s selection can hold none of its rows'
 //  ids: the rows select nothing, as in SwiftUI, and the one line on stderr
-//  saves the hunt (fun's (née tuiarcade) feedback, 2026-11-17).
+//  saves the hunt (fun's feedback, 2026-11-17).
 //
 //  Created by Wade Tregaskis
 //  License: MIT

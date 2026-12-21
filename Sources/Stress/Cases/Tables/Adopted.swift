@@ -17,7 +17,7 @@ extension CaseTables {
     // is drawn, and the preview's content changes five times.
     // timeline-list: a second of a focused List of live previews, the first
     // row selected: every row is drawn at each tick, and each of them once.
-    // timeline-tiles: a second of a tile launcher's previews (fun's (née tuiarcade)): two
+    // timeline-tiles: a second of a tile launcher's previews (fun's): two
     // focusable bordered tiles, each a canvas beside its own 10 or 5 Hz timeline.
     // canvas-labels: a second of a treemap's 60 Hz redraw (tuidisk's): one
     // canvas of 40 fills and 40 labels drawn with `context.draw(Text, at:)`.

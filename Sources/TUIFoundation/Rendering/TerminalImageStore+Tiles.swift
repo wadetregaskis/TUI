@@ -10,7 +10,7 @@
 //  License: MIT
 
 // Owner's ruling, 2026-12-15: content-addressed tiles in the picture store,
-// for every picture source; a tile-map API stays in fun (née tuiarcade).
+// for every picture source; a tile-map API stays in fun.
 // See Documentation/Images and terminal graphics/Terminal graphics protocols.md.
 
 import Foundation

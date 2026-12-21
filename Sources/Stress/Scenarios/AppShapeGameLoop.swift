@@ -5,7 +5,7 @@
 //  it, and a `TimelineView(.animation)` behind them that steps the game's rules
 //  sixty times a second. The model publishes only when what is on screen
 //  changes (a piece falls once a second), so most frames should draw nothing
-//  but the timeline (fun's (née tuiarcade) feedback, 2026-11-17).
+//  but the timeline (fun's feedback, 2026-11-17).
 //
 //  Created by Wade Tregaskis
 //  License: MIT
