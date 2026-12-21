@@ -15,15 +15,15 @@ extension [UInt8] {
     package mutating func appendDecimal(_ value: some BinaryInteger) {
         if value < 0 { append(0x2D) }  // '-'
         var magnitude = UInt64(value.magnitude)
-        if magnitude < 10 {
-            append(0x30 + UInt8(magnitude))
-            return
+        // Digits from the most significant down, so each is appended in place:
+        // reversing them afterwards through `self[start...]` made the slice
+        // share the buffer, and the reversal copied the whole row each time.
+        var divisor: UInt64 = 1
+        while divisor <= magnitude / 10 { divisor *= 10 }
+        while divisor > 0 {
+            append(0x30 + UInt8(magnitude / divisor))
+            magnitude %= divisor
+            divisor /= 10
         }
-        let start = count
-        while magnitude > 0 {
-            append(0x30 + UInt8(magnitude % 10))
-            magnitude /= 10
-        }
-        self[start...].reverse()
     }
 }
