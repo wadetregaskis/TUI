@@ -82,7 +82,15 @@ nonisolated struct _FlowLine: View, Renderable, Layoutable {
     /// whole is drawn as in scroll content, its lines broken at `width`;
     /// `nil` for any other layout, a smaller flow, or one outside scroll
     /// content, which is laid out whole as before.
-    func windowedFlow(width: Int, context: RenderContext) -> _VStackCore<ForEach<[LayoutLineRun], Int, _FlowLine>>? {
+    ///
+    /// The stack is handed back as an existential, and this is never inlined,
+    /// so the caller measures and draws it through `_VStackCore`'s generic
+    /// code, the copy every `VStack` of an app's runs. Not for speed: handed
+    /// back as its own type, the compiler copied the whole of the stack's
+    /// windowing again for these rows, about a quarter of a megabyte in every
+    /// app, which the conformance records keep whether it has a flow or not.
+    @inline(never)
+    func windowedFlow(width: Int, context: RenderContext) -> (any Layoutable)? {
         guard let flow = layout as? FlowLayout, context.scrollContentOriginDepth != 0,
             !context.environment.drawsContainerRowsWhole,
             resolveChildViewCollection(from: content, context: context).count

@@ -263,9 +263,6 @@ nonisolated struct _LayoutLine: View, Renderable, Layoutable {
     }
 }
 
-/// The lazy stack a windowed layout's lines are drawn as.
-typealias LayoutLineStack = _VStackCore<LayoutLineRows>
-
 /// `StateStorage` property indices for a windowed layout (file-scope: a
 /// generic type cannot hold static storage).
 private enum LayoutLineStateIndex {
@@ -291,7 +288,12 @@ private enum LayoutLineStateIndex {
     /// stack draws whole is drawn as in scroll content, its lines laid out at
     /// what `proposal` offers; `nil` for any other layout, a smaller one, or
     /// one outside scroll content, which is laid out whole as before.
-    func windowedLines(proposal: ProposedViewSize, context: RenderContext) -> LayoutLineStack? {
+    ///
+    /// An existential, from a function never inlined, for the reason
+    /// ``windowedFlow(width:context:)``'s is: so the stack is drawn by
+    /// `_VStackCore`'s generic code, not a copy of it made for these rows.
+    @inline(never)
+    func windowedLines(proposal: ProposedViewSize, context: RenderContext) -> (any Layoutable)? {
         // The cast last: it is the one test here that costs anything, and
         // most layouts are not in scroll content.
         guard context.scrollContentOriginDepth != 0, !context.environment.drawsContainerRowsWhole,
