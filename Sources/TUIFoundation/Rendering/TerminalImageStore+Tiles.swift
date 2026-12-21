@@ -54,6 +54,9 @@ extension TerminalImageStore {
         /// hashed or looked up.
         let payload: TilePixels
         let tileCells: [[String]]
+        /// Each cell's pixels, hashed, and the image cell that draws it: where a changed tile finds the cells the
+        /// terminal already holds (TerminalImageStore+TileCells.swift).
+        let drawn: PictureCells
     }
 
     /// A tile, named by its pixels: two tiles with the same pixels are one
@@ -121,9 +124,20 @@ extension TerminalImageStore {
         // The tiles that changed lose their images as they are sent again. Pinned while the picture is sliced: a
         // sprite moving right or down puts those pixels in a LATER tile of this same picture, which should find and
         // share them rather than send them again. A tile that hasn't changed keeps its image, and needs no pin.
-        var pins: [String] = []
-        var pinned = false
-        defer { for pin in pins { release(token: pin) } }
+        var pin: String?
+        defer { if let pin { release(token: pin) } }
+        // Each cell's hash and image cell: the last frame's, where a tile hasn't changed.
+        let cellCount = columns * rows
+        var drawn =
+            before?.drawn
+            ?? PictureCells(
+                hashes: Array(repeating: 0, count: cellCount),
+                places: Array(repeating: KittyGraphics.PlaceholderCell(id: 0, row: 0, column: 0), count: cellCount))
+        var finder = before.map { picture in
+            CellFinder(
+                pixels: pixels, before: picture, columns: columns, across: across, down: down,
+                heldTiles: picture.tileTokens.map(isHeld))
+        }
 
         var lines = Array(repeating: "", count: rows)
         var tokens: [String] = []
@@ -138,19 +152,22 @@ extension TerminalImageStore {
                 let tileToken = before.map { $0.tileTokens[index] } ?? "\(token)#\(index)"
                 tokens.append(tileToken)
                 let box = TileBox(left: left, top: top, width: width, height: height, across: across, down: down)
-                if let before, Self.samePixels(in: box, of: pixels, and: before.payload), entries[tileToken] != nil {
+                if let before, Self.samePixels(in: box, of: pixels, and: before.payload), isHeld(tileToken) {
                     tileCells.append(before.tileCells[index])
                     for (offset, cellRow) in before.tileCells[index].enumerated() { lines[top + offset] += cellRow }
                     left += width
                     continue
                 }
-                if !pinned {
-                    // The first change: pin every tile the picture had, so none is deleted while a later tile may
-                    // still share it.
-                    pinned = true
-                    pins = pinTiles(of: token)
+                if pin == nil {
+                    // The first change: pin every image the picture's cells named, so none is deleted while a later
+                    // tile may still share it or name a cell of it.
+                    pin = pinTiles(of: token)
                 }
-                guard let cells = sendTile(tileToken, box, of: pixels, keepsOwnPixels: keepsOwnPixels) else {
+                guard
+                    let cells = changedTileRows(
+                        tileToken, box, of: pixels, columns: columns, finder: &finder, drawn: &drawn,
+                        keepsOwnPixels: keepsOwnPixels)
+                else {
                     for made in tokens { release(token: made) }
                     releaseTiles(of: token)
                     return nil
@@ -170,7 +187,7 @@ extension TerminalImageStore {
         }
         tiled[token] = TiledPicture(
             signature: wanted, columns: columns, rows: rows, tileTokens: tokens, cells: lines,
-            payload: pixels, tileCells: tileCells)
+            payload: pixels, tileCells: tileCells, drawn: drawn)
         return lines
     }
 
@@ -182,6 +199,18 @@ extension TerminalImageStore {
         let height: Int
         let across: Int
         let down: Int
+
+        /// The tile's cells, in reading order, as indices into a picture `columns` cells across.
+        func cellIndices(columns: Int) -> [Int] {
+            // Loops, not a `flatMap` over the rows: the compiler took too long to type-check that.
+            var indices: [Int] = []
+            indices.reserveCapacity(width * height)
+            for row in top..<(top + height) {
+                let start = row * columns + left
+                indices.append(contentsOf: start..<(start + width))
+            }
+            return indices
+        }
 
         /// The tile's rows of pixels, and the bytes each starts at in a picture of `pixels` and `stride` bytes a row.
         func rows(stride: Int, bytesPerPixel: Int) -> (lines: Range<Int>, start: (Int) -> Int, bytes: Int) {
@@ -206,7 +235,7 @@ extension TerminalImageStore {
 
     /// Sends `box` of `pixels` as the tile `tileToken`, unless the terminal holds those pixels already, and
     /// gives its cells, or `nil` where it can't be sent.
-    private func sendTile(_ tileToken: String, _ box: TileBox, of pixels: TilePixels, keepsOwnPixels: Bool) -> [String]? {
+    func sendTile(_ tileToken: String, _ box: TileBox, of pixels: TilePixels, keepsOwnPixels: Bool) -> [String]? {
         let bytesPerPixel = pixels.format.stride
         let rows = box.rows(stride: pixels.width * bytesPerPixel, bytesPerPixel: bytesPerPixel)
         var bytes: [UInt8] = []
@@ -224,10 +253,22 @@ extension TerminalImageStore {
             pixels: { (signature.bytes, signature.format, signature.width, signature.height) })
     }
 
-    /// Holds every tile of `token`'s picture a second time, under the tokens given back, so none goes while
-    /// they are held.
-    private func pinTiles(of token: String) -> [String] {
-        (tiled[token]?.tileTokens ?? []).compactMap { old in hold(imageOf: old, for: "\(old)#pin") ? "\(old)#pin" : nil }
+    /// Holds every image the cells of `token`'s picture name a second time, under the token given back, so none
+    /// goes while it is held.
+    private func pinTiles(of token: String) -> String {
+        let pin = "\(token)#pin"
+        var named = Set<KittyGraphics.ImageID>()
+        for tile in tiled[token]?.tileTokens ?? [] {
+            if let id = entries[tile] { named.insert(id) }
+            named.formUnion(holds[tile] ?? [])
+        }
+        holdImages(named, for: pin)
+        return pin
+    }
+
+    /// Whether `tileToken` still holds the images its cells name: not given back on its own.
+    private func isHeld(_ tileToken: String) -> Bool {
+        entries[tileToken] != nil || holds[tileToken] != nil
     }
 
     /// Gives back the tiles of `token`'s picture, if it was drawn in tiles.

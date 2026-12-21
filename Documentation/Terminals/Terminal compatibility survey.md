@@ -1225,6 +1225,14 @@ U+10EEEE advances **one cell, on every host** measured (Apple Terminal 455.1, iT
   protocol puts it right wherever it lands. Checked on Ghostty 1.4.0 by stream only: fun's games in Pixels mode,
   replayed frame by frame, every 25th frame's cells name held images and agree with their neighbours on where each
   image's corner is. Unchecked by eye, and on iTerm2.
+- **Cells of several images in one picture, out of order.** Since 2026-12-21 a picture's changed tile names, cell by
+  cell, a cell of whichever image already holds its pixels: a cell of the last frame's tile two along, or of a small
+  image of new cells packed side by side, a row tall, each cell naming its own column of it
+  (`TerminalImageStore+TileCells.swift`). The protocol says a cell's image is its foreground and its place the marks,
+  wherever the cell is. **Unverified on every host**: no terminal was driven; checked by stream only (Stress's
+  `picture-scroll` and `picture-sprites`, every frame's cells naming images held and sent first).
+  `mixed_cells_probe.py` draws a ramp scrolled a cell from the ramp's cells and a new column's, beside the same
+  picture sent whole, for a look.
 - Across a screen switch (`screen_switch_picture_probe.py`, 2026-11-23, iTerm2 3.7.7 and Ghostty 1.4.0): the image is
   still held after `?1049h` and after `?1049l`/`h`. TUI does not rely on it: suspend and hand-off delete every picture
   (`TerminalImageStore.handBack()`) and the next frame re-sends them.

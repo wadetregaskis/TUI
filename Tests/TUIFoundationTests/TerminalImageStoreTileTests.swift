@@ -33,6 +33,12 @@ private struct Picture: ImageStoreSignature {
     }
 }
 
+/// A picture `shift` columns along: ``TerminalImageStoreTileTests``'s scrolling picture.
+private struct Shifted: ImageStoreSignature {
+    let shift: Int
+    var storeBucket: Int { shift }
+}
+
 /// How many times `escape` occurs in `text`.
 private func count(_ escape: String, in text: String) -> Int {
     text.components(separatedBy: escape).count - 1
@@ -164,20 +170,21 @@ struct TerminalImageStoreTileTests {
         #expect(store.imageCount == 2, "the marked tile and the plain one, nothing more")
     }
 
-    @Test("A tile whose pixels didn't change keeps its image while the tile beside it is sent again")
+    @Test("A tile whose pixels didn't change keeps its image while the tile beside it changes")
     func unchangedTileKept() {
         let store = TerminalImageStore()
         // Two tiles across, both marked differently, so each is an image of its own.
         let rowsBefore = draw(Picture(columns: 16, rows: 4, marked: [3, 19 + 32]), in: store)
         _ = store.takePending()
         let rowsAfter = draw(Picture(columns: 16, rows: 4, marked: [3, 20 + 32]), in: store)
-        #expect(count("a=t,", in: store.takePending()) == 1, "the second tile alone")
-        #expect(count("a=d", in: store.takeDeletes()) == 1)
+        // The second tile's one new cell, alone: its other cells are where they were.
+        #expect(count("a=t,", in: store.takePending()) == 1, "the second tile's new cell alone")
+        #expect(store.takeDeletes().isEmpty, "the second tile's old image still draws its other cells")
         // Each row opens with the first tile's image, named in its foreground: the same image.
         let firstImage = { (rows: [String]?) in rows?.map { String($0.prefix { $0 != "m" }) } }
         #expect(firstImage(rowsAfter) == firstImage(rowsBefore))
         #expect(rowsAfter != rowsBefore)
-        #expect(store.imageCount == 2)
+        #expect(store.imageCount == 3)
     }
 
     @Test("A tile given back on its own is sent again, though its pixels are the same")
@@ -190,6 +197,103 @@ struct TerminalImageStoreTileTests {
         #expect(count("a=t,", in: store.takePending()) == 2)
         store.release(token: "a")
         #expect(store.imageCount == 0)
+    }
+
+    @Test("A picture scrolled a cell sends only the column it hasn't shown before, naming the rest where they are")
+    func scrollSendsNewColumn() throws {
+        let store = TerminalImageStore()
+        // 24 × 4 cells, three tiles across, every cell a grey of its own: scrolled a cell, each cell is the one to
+        // its right a frame ago, but the last column, which is new.
+        let first = try #require(drawShifted(0, in: store))
+        #expect(count("a=t,", in: store.takePending()) == 3)
+        let scrolled = try #require(drawShifted(1, in: store))
+        let pending = store.takePending()
+        #expect(count("a=t,", in: pending) == 1, "the new column, as one image")
+        #expect(pending.contains("s=8,v=2"), "its four cells packed side by side")
+        #expect(store.takeDeletes().isEmpty, "every old tile still draws some of the picture")
+        // Each row's cells name the cell to their right in the first frame, and draw the scrolled picture.
+        for (old, new) in zip(first, scrolled) {
+            let oldCells = cells(in: old)
+            let newCells = cells(in: new)
+            #expect(Array(newCells.dropLast()) == Array(oldCells.dropFirst()))
+        }
+        #expect(picture(drawnBy: scrolled, in: store) == shiftedBytes(1))
+        store.release(token: "a")
+        #expect(store.imageCount == 0)
+    }
+
+    @Test("A sprite moving over a still scene sends only the cell it lands in")
+    func spriteSendsItsCell() {
+        let store = TerminalImageStore()
+        // A mark moving a pixel right at a time across a grey picture of two tiles.
+        draw(Picture(columns: 16, rows: 4, marked: [2 * 32 + 4]), in: store)
+        _ = store.takePending()
+        let moved = Picture(columns: 16, rows: 4, marked: [2 * 32 + 5])
+        let rows = draw(moved, in: store)
+        let pending = store.takePending()
+        #expect(count("a=t,", in: pending) == 1)
+        #expect(pending.contains("s=2,v=2"), "one cell's pixels, not a tile's")
+        #expect(picture(drawnBy: rows ?? [], in: store) == moved.bytes)
+        // Where it was is grey again, which the terminal holds: nothing more.
+        let movedOn = Picture(columns: 16, rows: 4, marked: [2 * 32 + 6])
+        let rowsAfter = draw(movedOn, in: store)
+        #expect(count("a=t,", in: store.takePending()) == 1)
+        #expect(picture(drawnBy: rowsAfter ?? [], in: store) == movedOn.bytes)
+        store.release(token: "a")
+        #expect(store.imageCount == 0)
+    }
+
+    /// Draws a picture of 24 × 4 cells, 2 × 2 pixels a cell, each cell a grey of its own, `shift` columns along.
+    private func drawShifted(_ shift: Int, in store: TerminalImageStore) -> [String]? {
+        store.placeholderRows(
+            token: "a", signature: Shifted(shift: shift), columns: 24, rows: 4, tiles: true,
+            pixels: { (shiftedBytes(shift), .rgba, 48, 8) })
+    }
+
+    /// ``drawShifted(_:in:)``'s pixels, RGBA.
+    private func shiftedBytes(_ shift: Int) -> [UInt8] {
+        var bytes: [UInt8] = []
+        for y in 0..<8 {
+            for x in 0..<48 {
+                let grey = UInt8((x / 2 + shift) * 8 + y / 2)
+                bytes += [grey, grey, grey, 255]
+            }
+        }
+        return bytes
+    }
+
+    /// The pixels, RGBA, that the cells of `rows` draw, 2 × 2 a cell, read back from the images they name: what
+    /// the terminal shows.
+    private func picture(drawnBy rows: [String], in store: TerminalImageStore) -> [UInt8]? {
+        let named = rows.map(cells(in:))
+        let columns = named.first?.count ?? 0
+        let width = columns * 2
+        var bytes = [UInt8](repeating: 0, count: width * rows.count * 2 * 4)
+        for (row, cells) in named.enumerated() {
+            for (column, cell) in cells.enumerated() {
+                guard let image = store.pixels(ofWhole: cell.id), let box = store.placementBox(of: cell.id) else {
+                    return nil
+                }
+                let across = image.width / box.columns
+                let down = image.height / box.rows
+                for y in 0..<2 {
+                    for x in 0..<2 {
+                        let from = ((cell.row * down + y) * image.width + cell.column * across + x) * 4
+                        let to = ((row * 2 + y) * width + column * 2 + x) * 4
+                        bytes.replaceSubrange(to..<(to + 4), with: image.bytes[from..<(from + 4)])
+                    }
+                }
+            }
+        }
+        return bytes
+    }
+
+    /// The image cells a row of placeholders names.
+    private func cells(in row: String) -> [KittyGraphics.PlaceholderCell] {
+        let store = TerminalImageStore()
+        var cells: [KittyGraphics.PlaceholderCell] = []
+        store.forEachPictureCell(in: [row]) { cells.append($0) }
+        return cells
     }
 
     @Test("Fewer bytes than the picture says are drawn whole, not read past their end")

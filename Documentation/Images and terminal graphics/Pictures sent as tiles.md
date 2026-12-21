@@ -25,15 +25,47 @@ tracks (`TrackRenderer`: block progress bars, sliders). Those are the pictures t
     sliced, hashed or looked up.
   - A tile identical to one held under any other token is shared through the store's bucket lookup, sent once (T6,
     "instancing").
-  - A changed tile is sent under a fresh id. The old one is deleted after the frame's cells, as for whole pictures.
-- `tiled[token]` remembers the whole picture's signature, size, pixels, tile tokens, and each tile's and the
-  picture's rows. An unchanged whole picture returns those rows without slicing or hashing. `release(token:)`,
+  - A changed tile is first drawn from the cells the terminal already holds (`TerminalImageStore+TileCells.swift`,
+    since 2026-12-21). A placeholder cell can name any cell of any image, so each of the tile's cells names a cell
+    whose pixels are the same: where it was (nothing moved there), one on from where its left neighbour was found (a
+    run that moved together), or anywhere in the last frame's picture or among the cells this frame has placed. Only
+    the cells found nowhere are sent, each once, side by side in one image of n × 1 cells. A tile none of whose cells
+    is found is sent whole, under a fresh id, as before.
+  - The old images are deleted after the frame's cells, as for whole pictures, once no cell names them.
+- `tiled[token]` remembers the whole picture's signature, size, pixels, tile tokens, each tile's and the
+  picture's rows, and each cell's hash and the image cell that draws it (`PictureCells`). An unchanged whole picture returns those rows without slicing or hashing. `release(token:)`,
   `signature(heldBy:)` and `handBack()` know about it. A picture drawn whole after being tiled (or the reverse) releases the other form.
 - The pixels closure runs at most once, whichever form is chosen.
 - The frame writer rewrites only the cells that changed. A placeholder cell names its image, row and column, so the
   cell-span diff (`ANSIRowCells`) takes it as one cell and writes a changed tile's cells alone, not the rows it
   crosses. Before, every row a changed tile crossed was rewritten whole: nine bytes in ten of what fun's Flower
   Defence sent Ghostty.
+
+## Pictures that move
+
+A picture that scrolls, or a sprite that moves over a still scene, changes most of the tiles it touches into cells
+the terminal had a frame ago somewhere else. Sending each such tile whole cost fun's Lightfoot 215 KB a frame as its
+view scrolled, and Duskwing 154 KB as its moths flew (12-21, debug, 160 × 48 at Ghostty's cell size). Drawn from the
+cells the terminal holds, a scroll by whole cells sends only the column it reveals, and a sprite only the cells it
+lands in; what is left is the cells' own text, about 14 bytes a changed cell.
+
+Who holds what: a tile token holds its own image (`entries`), if it sent one, and every other image its cells name
+(`holds`, through `holdImages(_:for:)`, which never counts its own image twice). While a changed picture is sliced,
+one pin (`"<token>#pin"`) holds every image the last frame's cells named, so a tile that lets go of an image does
+not delete it under a later tile that names a cell of it. A tile given back on its own (`release(token:)`) names
+nothing any more: its old cells are not offered as sources.
+
+Not done, and why:
+- **Sprites as placements of their own** (a z-indexed Kitty placement per sprite, moved by re-placing it). It would
+  need an API for an app to say which pixels are a sprite, and the cells a sprite crosses cost little once the
+  scene's cells are found where they were.
+- **Re-placing tile images for a tile-aligned scroll.** A scroll by whole tiles is a special case of the above,
+  which finds every cell; the text is the same either way.
+- **Editing an image in place** (`a=f` on frame 1 with an offset, or `a=c` to compose one rectangle onto another).
+  It would send no cells at all, but Ghostty is the only host measured to take `a=f`/`a=c` (the compatibility
+  survey's animation table), and it once stalled after playing an animation.
+- **A pixel scroll** (a shift by part of a cell) changes every cell into one never seen, and still sends every
+  changed tile.
 
 ## What goes whole
 
