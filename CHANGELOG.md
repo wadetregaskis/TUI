@@ -27,7 +27,8 @@ written `Items().padding()`, `Items().environment(…)` or `AnyView(Items())` it
 column. Now each of its views is the container's, each with the modifier, as in SwiftUI. Most visibly, a menu bar
 menu whose items an app hands over that way (`CommandMenu("Speed") { AnyView(SpeedItems().environment(…)) }`) opened
 as wide as the window from its left edge, its items drawn as one; it now opens under its title at its own width. And
-an `.inline` picker in a menu leaves its title out under `.labelsHidden()`, as a macOS menu does.
+an `.inline` picker in a menu leaves its title out under `.labelsHidden()`, as a macOS menu does, and one that is the
+whole body of a view of your own draws no rule at the top or bottom of the menu.
 
 **A `Canvas` drawn in the terminal's own pixels rewrites only the cells that changed.** In a terminal that draws
 pictures by Kitty's placeholder cells, such as Ghostty, a frame that changed one part of a picture rewrote every row

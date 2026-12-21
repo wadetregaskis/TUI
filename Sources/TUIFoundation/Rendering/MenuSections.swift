@@ -199,28 +199,54 @@ package protocol MenuSectionDrawing {
 /// the wrappers with a cast at each was 4.2% of a cold `menus` frame. Only an
 /// item whose type may hold one is looked for through the wrappers, and only
 /// one that does pays for the walk that applies them.
+///
+/// So is one in an `AnyView`, or that is the one view a view of the app's own
+/// is (`struct SpeedItems: View { var body: some View { Picker(…)
+/// .pickerStyle(.inline) } }`): its body is evaluated, as drawing it
+/// evaluates it, so a menu of nothing else draws no rule above or below it.
 @MainActor
 private func menuSectionDrawing(of child: ChildView, in context: RenderContext) -> Bool {
-    guard typeMayDrawAsMenuSection(child.wrappedView),
-        throughWrappers(child.wrappedView, as: (any MenuSectionDrawing).self) != nil
-    else { return false }
+    guard typeMayDrawAsMenuSection(child.wrappedView) else { return false }
     var view: any View = child.wrappedView
     var scope = child.renderContext(under: context)
     while true {
         if let drawing = view as? any MenuSectionDrawing { return drawing.drawsAsMenuSection(in: scope) }
-        guard let wrapper = view as? any SingleContentWrapper, let inner = wrapper.wrappedContentContext(scope) else {
+        if let wrapper = view as? any SingleContentWrapper {
+            guard let inner = wrapper.wrappedContentContext(scope) else { return false }
+            view = wrapper.wrappedContent
+            scope = inner
+        } else if let erased = view as? AnyView {
+            view = erased.erasedView
+        } else if let body = MenuSectionBody(of: view, in: scope) {
+            view = body.view
+            scope = body.scope
+        } else {
             return false
         }
-        view = wrapper.wrappedContent
-        scope = inner
     }
 }
 
-/// Whether a view of `view`'s type may be one a menu sets off as a section:
-/// the type gate's answer, the existential opened.
+/// The body of a view of the app's own, evaluated in the context it is drawn
+/// in, and the context its body is drawn in: what a menu looks through to
+/// find a view it sets off as a section.
+@MainActor
+private struct MenuSectionBody {
+    let view: any View
+    let scope: RenderContext
+
+    init?<V: View>(of view: V, in scope: RenderContext) {
+        guard V.Body.self != Never.self, !(V.self is any Renderable.Type), !(V.self is any ChildViewProvider.Type)
+        else { return nil }
+        self.view = evaluateCompositeBody(of: view, context: scope)
+        self.scope = scope.withChildIdentity(type: V.Body.self)
+    }
+}
+
+/// Whether `view` may be one a menu sets off as a section: the type gate's
+/// answer, the existential opened (an `AnyView` by what it erases).
 @MainActor
 private func typeMayDrawAsMenuSection<V: View>(_ view: V) -> Bool {
-    mayHandOver(.menuSection, V.self)
+    mayHandOver(.menuSection, in: view)
 }
 
 private struct MenuPlacesSectionSeparatorsKey: EnvironmentKey {

@@ -54,9 +54,23 @@ private struct SpeedItems: View {
     }
 }
 
+/// A Speed menu of the picker alone, in a view of the app's own whose body is
+/// that one view.
+private struct PaceItems: View {
+    var body: some View {
+        Picker("Speed", selection: .constant(1)) {
+            ForEach(1...3, id: \.self) { speed in
+                Text("×\(speed)").tag(speed)
+            }
+        }
+        .pickerStyle(.inline)
+        .labelsHidden()
+    }
+}
+
 /// How the items are handed to the menu (internal: a test argument).
 enum MenuItemsWrapping: Sendable {
-    case bare, modified, erased, erasedModified
+    case bare, modified, erased, erasedModified, pickerAlone
 }
 
 private struct SpeedMenuApp: App {
@@ -78,6 +92,7 @@ private struct SpeedMenuApp: App {
         case .erased: AnyView(SpeedItems())
         case .erasedModified:
             AnyView(SpeedItems().environment(\.itemsNote, "set").environment(\.isEnabled, true))
+        case .pickerAlone: AnyView(PaceItems().environment(\.itemsNote, "set"))
         }
     }
 }
@@ -94,8 +109,10 @@ struct CommandMenuAppViewItemsTests {
         var items: [String]
     }
 
-    private func openSpeedMenu(_ wrapping: MenuItemsWrapping) throws -> OpenMenu {
-        let app = TestApp(SpeedMenuApp(wrapping: wrapping), width: 80, height: 20)
+    private func openSpeedMenu(
+        _ wrapping: MenuItemsWrapping, width: Int = 80, height: Int = 20
+    ) throws -> OpenMenu {
+        let app = TestApp(SpeedMenuApp(wrapping: wrapping), width: width, height: height)
         var now: Int64 = 16_666_667
         app.frame(atNanos: now)
         app.send(KeyEvent(key: .character("s"), alt: true))
@@ -142,5 +159,13 @@ struct CommandMenuAppViewItemsTests {
         let menu = try openSpeedMenu(wrapping)
         #expect(menu.width < 40, "not as wide as the window: \(menu.screen)")
         #expect(abs(menu.left - (try titleColumn(menu))) <= 2, "under its title: \(menu.screen)")
+    }
+
+    @Test("A view of the app's own whose body is an inline picker alone is its options, no rule above or below")
+    func pickerAlone() throws {
+        for (width, height) in [(80, 20), (120, 40)] {
+            let menu = try openSpeedMenu(.pickerAlone, width: width, height: height)
+            #expect(menu.items == ["✓ ×1", "×2", "×3"], "\(width)×\(height): \(menu.screen)")
+        }
     }
 }

@@ -107,6 +107,12 @@ func mayHandOver<V: View>(_ kind: ChildKind, _ type: V.Type, visited: inout Set<
         if !(type is any ChildViewProvider.Type), let wrapper = type as? any SingleContentWrapper.Type {
             return singleWrappedMayHandOver(kind, wrapper, visited: &visited)
         }
+        // And through the body of a view of the app's own that is one view,
+        // which the menu evaluates to find it (`menuSectionDrawing`).
+        if V.Body.self != Never.self, !(type is any ChildViewProvider.Type), !(type is any Renderable.Type) {
+            guard visited.insert(ObjectIdentifier(type)).inserted else { return false }
+            return mayHandOver(kind, V.Body.self, visited: &visited)
+        }
     }
     guard type is any ChildViewProvider.Type else {
         // Such a view under modifiers that hand it on is what it is.
