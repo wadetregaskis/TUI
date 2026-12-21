@@ -222,7 +222,9 @@ Options 1 and 4 stack: HelloApp with `-deduplicate` is 12,116,448, −36.5% agai
    `TUIApp` alone gets a plainer panel (c)?
 2. **SIZE-1220-2 (TUIFoundation).** Measure which of TUIFoundation's 859 files a hello world needs, as the basis for
    carving more of it out (option B)? It is the only lever of more than a megabyte left on TUI's side, and the most
-   expensive.
+   expensive. **Ruled (a), measured 2026-12-21:**
+   [What TUIFoundation's hello world needs](<What TUIFoundation's hello world needs (2026-12).md>) maps the 3.9 MB a
+   hello needs of it and prices the splits (the best four, about 0.8 MB together).
 3. **SIZE-1220-3 (`_LayoutCore`).** Try option C behind an A/B? 0.49 MB in every app for a local change.
 4. **Docs.** *Choosing Products* says a `TUIApp` hello is "about 40% smaller"; today it is 32%. fun could take
    option 1 for ArcadeKit and its games (its own repository, its own call).
