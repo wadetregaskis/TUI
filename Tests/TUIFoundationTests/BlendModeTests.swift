@@ -289,4 +289,21 @@ struct BlendModeTests {
         let half = Self.source.blending(.multiply, at: 0.5, over: Self.backdrop)
         #expect(field(line, at: 1) == expectedField(half), "\(line.debugDescription)")
     }
+
+    // The raster skips a clear source laid normally in sRGB (CanvasRaster's `composite`), on the strength of this.
+    @Test("A clear colour laid normally leaves what was there, at any share")
+    func clearOverAnythingIsTheBackdrop() {
+        let backdrops = [
+            CanvasRGBA.clear, CanvasRGBA(red: 255, green: 255, blue: 255, alpha: 255),
+            CanvasRGBA(red: 1, green: 128, blue: 254, alpha: 255), CanvasRGBA(red: 200, green: 17, blue: 90, alpha: 1),
+            CanvasRGBA(red: 33, green: 66, blue: 99, alpha: 127), CanvasRGBA(red: 254, green: 3, blue: 77, alpha: 200),
+        ]
+        for backdrop in backdrops {
+            for share in [0.25, 0.5, 1] {
+                #expect(
+                    GraphicsContext.BlendMode.normal.composite(.clear, share: share, over: backdrop, linear: false)
+                        == backdrop, "\(backdrop) at \(share)")
+            }
+        }
+    }
 }

@@ -312,6 +312,9 @@ final class CanvasRaster {
             store(colour, at: index)
             return
         }
+        // Profiled (fun's Toadie in pixels): a sprite's clear pixels, laid normally, were blended one by one, and
+        // blending was nearly a third of drawing the board. Clear over anything, in encoded sRGB, is what was there.
+        if mode == .normal, colour.alpha == 0, !isLinear { return }
         store(mode.composite(colour, share: kept, over: load(at: index), linear: isLinear), at: index)
     }
 
