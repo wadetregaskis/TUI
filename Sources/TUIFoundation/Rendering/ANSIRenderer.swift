@@ -603,14 +603,17 @@ extension ANSIRenderer {
         return (written, runStart > 0)
     }
 
+    // Profiled (Stress app-shapes/pixel-timeline-hover, 200 × 50, release): a
+    // canvas's cells spelled as Strings, each number made a String of its own
+    // (`swift_int64ToString`) and appended, were 27% of a frame.
     /// Appends the SGR colour introducer for `foreground` and `background` at
-    /// `depth` directly into `output` without intermediate string allocations.
+    /// `depth` to `output`, a row's UTF-8, as bytes.
     ///
     /// - Returns: `true` if an introducer was written (so the caller must emit
     ///   ``reset`` before changing styles or ending the line), `false` if no
     ///   colour codes apply at `depth`.
     package static func appendColorIntroducer(
-        foreground: Color?, background: Color?, depth: ColorDepth, to output: inout String
+        foreground: Color?, background: Color?, depth: ColorDepth, to output: inout [UInt8]
     ) -> Bool {
         guard depth != .noColor else { return false }
         let fgParams: SGRColourParameters
@@ -628,40 +631,46 @@ extension ANSIRenderer {
             bgParams = .none
         }
         var opened = false
-        appendColourParameters(fgParams, extended: SGRColourParameters.extendedForeground, opened: &opened, to: &output)
-        appendColourParameters(bgParams, extended: SGRColourParameters.extendedBackground, opened: &opened, to: &output)
-        if opened { output.append("m") }
+        appendColourParameters(fgParams, extendedTens: 0x33, opened: &opened, to: &output)  // '3'8
+        appendColourParameters(bgParams, extendedTens: 0x34, opened: &opened, to: &output)  // '4'8
+        if opened { output.append(0x6D) }  // 'm'
         return opened
     }
 
+    /// Appends one colour's parameters, `extendedTens` the first digit of its
+    /// channel's extended introducer (`3` for 38, `4` for 48).
     private static func appendColourParameters(
-        _ colour: SGRColourParameters, extended: String, opened: inout Bool, to output: inout String
+        _ colour: SGRColourParameters, extendedTens: UInt8, opened: inout Bool, to output: inout [UInt8]
     ) {
+        func open() {
+            if opened {
+                output.append(0x3B)  // ';'
+            } else {
+                output.append(0x1B)  // ESC
+                output.append(0x5B)  // '['
+            }
+            opened = true
+        }
         switch colour {
         case .none:
             return
         case .code(let code):
-            output.append(opened ? ";" : csi)
-            opened = true
-            output.append(String(code))
+            open()
+            output.appendDecimal(code)
         case .indexed(let index):
-            output.append(opened ? ";" : csi)
-            opened = true
-            output.append(extended)
-            output.append(";5;")
-            output.append(String(index))
+            open()
+            output.append(contentsOf: [extendedTens, 0x38, 0x3B, 0x35, 0x3B])  // x8;5;
+            output.appendDecimal(index)
         // A pattern over parameters already decided, not a colour drawn.
         // swiftlint:disable:next framework_colour_literal
         case .rgb(let red, let green, let blue):
-            output.append(opened ? ";" : csi)
-            opened = true
-            output.append(extended)
-            output.append(";2;")
-            output.append(String(red))
-            output.append(";")
-            output.append(String(green))
-            output.append(";")
-            output.append(String(blue))
+            open()
+            output.append(contentsOf: [extendedTens, 0x38, 0x3B, 0x32, 0x3B])  // x8;2;
+            output.appendDecimal(red)
+            output.append(0x3B)
+            output.appendDecimal(green)
+            output.append(0x3B)
+            output.appendDecimal(blue)
         }
     }
 

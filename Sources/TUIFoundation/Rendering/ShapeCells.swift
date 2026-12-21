@@ -75,8 +75,13 @@ struct ShapeCells {
         lines.reserveCapacity(height)
         var claims: [OpacityRegion] = []
         let depth = ColorDepth.current
+        // Each row written as UTF-8 and made a String once: appended a piece at a
+        // time to a String, a row of pixel cells, a colour change every cell or
+        // two, was most of drawing a canvas.
+        let reset = Array(ANSIRenderer.reset.utf8)
+        var line: [UInt8] = []
         for row in 0..<height {
-            var line = ""
+            line.removeAll(keepingCapacity: true)
             var runInk: Color?
             var runField: Color?
             var styledOpen = false
@@ -86,7 +91,7 @@ struct ShapeCells {
                 let field = cell.field?.opaqueSpelling
                 if ink != runInk || field != runField {
                     if styledOpen {
-                        line.append(ANSIRenderer.reset)
+                        line.append(contentsOf: reset)
                         styledOpen = false
                     }
                     runInk = ink
@@ -96,13 +101,14 @@ struct ShapeCells {
                             foreground: ink, background: field, depth: depth, to: &line)
                     }
                 }
-                line.append(cell.glyph)
+                line.append(contentsOf: cell.glyph.utf8)
                 claims.appendCoalescing(Self.claim(for: cell, column: column, row: row))
             }
             if styledOpen {
-                line.append(ANSIRenderer.reset)
+                line.append(contentsOf: reset)
             }
-            lines.append(line)
+            // swiftlint:disable:next optional_data_string_conversion - no `Data`; whole scalars of valid UTF-8
+            lines.append(String(decoding: line, as: UTF8.self))
         }
         // Every row is `width` cells, one glyph a cell: said, so a composite
         // over these cells can go in place (`FrameBuffer.composite(with:at:)`).
