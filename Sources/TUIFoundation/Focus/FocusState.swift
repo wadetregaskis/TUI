@@ -470,7 +470,18 @@ extension FocusBindingRegistrar {
         // drawn through `isolatedForBackground()` — a `.dimmed()` card, a page
         // behind a sheet — on every frame, where a live memo above one filters
         // the throwaway-channel entry out and stores as it always did.
-        if !manager.isBackdrop { store.focusManager = manager }
+        //
+        // Nor into a scratch manager (`suppressesAutoFocus`, focusing nothing
+        // by itself): the one a lazy stack draws rows it does not show
+        // against, to learn where the focus ring goes past its window or which
+        // row binds a waiting value (`StackFocusReach`, `StackBoundFocusSeek`,
+        // `StackWalkWindow`). Its registry is what such a probe reads, so the
+        // binding is still made there below. Wired to it, the `@FocusState`
+        // read the scratch's focus, none, until a live control wired it back:
+        // a body that read it in between, the next row's as the stack built
+        // it, saw nothing focused. The cache hid it, serving the row a frame
+        // read before the probe; a frame drawn with nothing cached showed it.
+        if !manager.isBackdrop, !manager.suppressesAutoFocus { store.focusManager = manager }
         register(store: store.storeID, value: AnyHashable(value), focusID: focusID, context: context)
         registerReplay(store: store, value: value, focusID: focusID, context: context)
     }

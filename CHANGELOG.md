@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `@FocusState` read in a lazy stack's rows reads the focus on every frame.** A `LazyVStack` or `LazyVGrid` looks
+at a row it doesn't show to learn where Tab goes next, and a `.focused(_:equals:)` in that row pointed its
+`@FocusState` at the look rather than the page until the page's own controls drew. A row built in between, often the
+first row on screen, read no focus at all: a card launcher's chosen card played its preview at the speed of the
+others whenever the frame drew it afresh.
+
 **A `Canvas` drawn in the terminal's own pixels rewrites only the cells that changed.** In a terminal that draws
 pictures by Kitty's placeholder cells, such as Ghostty, a frame that changed one part of a picture rewrote every row
 that part crossed, whole. The frame writer now compares a picture's cells as it compares text, so a sprite moving
