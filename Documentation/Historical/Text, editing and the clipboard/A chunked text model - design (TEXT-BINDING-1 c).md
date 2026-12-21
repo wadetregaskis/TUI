@@ -655,6 +655,154 @@ the binding's copy, which stage 4 removes for a buffer.
   `EditorLayout(buffer:)`'s carriage-return pass is `O(n)`; a CR count in
   `TextSummary` would make it `O(1)`.
 
+## Stage 4, as built (2026-12-20)
+
+Editing a buffer, on `textchunks-binding-1220`, in eight commits: three
+refactors that make room (`EditorLayout`'s line-break finders moved to a file
+of their own; `UndoableText` asked for byte edits rather than a `String`; the
+handler's binding read and written as `EditorStorage` through
+`EditorTextBinding`, its `String` case alone), the feature, and Stress's two
+sessions with the refactor of `bigtext-undo` they share keys through, then
+two doc comments corrected, and this record.
+
+**The API.** Both behind `@_spi(TextBuffer)`:
+`TextEditor.init(text: Binding<TextBuffer>, selection: Binding<TextBufferSelection>? = nil)`
+(`Views/TextEditor+TextBuffer.swift`), and `TextBufferSelection`
+(`TextBuffer/TextBufferSelection.swift`), the shape of `TextSelection`:
+`init()`, `init(insertionPoint:)`, `init(range:)`, `init(ranges:)`, an
+`Indices` enum of `.insertionPoint` and `.ranges(RangeSet)`, `indices(in:)`
+and `affinity(in:)`. An index past the buffer's end reads as a caret at its
+end, as a `String` editor reads a stale `TextSelection`. The Example imports
+no SPI, so its `TextEditor(text:)` calls never see the new initialiser and
+their type-check time cannot move; nothing was measured there.
+
+**How a key reaches the buffer.** `EditorTextBinding` gained `.buffer`;
+`write(_:)` hands the binding the buffer the editor spliced
+(`EditorStorage.splicing`, `replaceSubrange`), which shares every chunk the
+key did not reach with the version before. `TextBufferEditorTests` counts
+it at the root: of a 150 KB buffer's children, all but the one the key went
+into are the same nodes after the key.
+
+**What tells two buffers apart** is `TextBuffer.sharedEnds(_:_:)`
+(`TextBuffer/TextBuffer+Difference.swift`), B-CHUNK-6's walk: two walks
+down the trees side by side, from the start and then from the end, passing a
+node the two share at the same byte whole and going into nodes of two heights
+the taller first; only chunks that differ are compared, by `memcmp` and then
+a byte at a time. Two versions a key apart cost a path down each tree.
+`sharedScalarEnds` draws the ends in to scalars. Four users:
+
+- **The app's write** (`EditorLayout.edit(writing:)`): the layout's splice of
+  a buffer the app edited, as a `String`'s was spliced, so an app's append to
+  a 102 MB buffer costs the append.
+- **The caret through the app's write** (`AppTextEdit(from:to:)` over
+  buffers): the bytes changed, rounded out to characters by reading only the
+  lines the change touches (`CharacterEdges(_ buffer:)`), since a buffer
+  knows no characters.
+- **Undo** (`EditorUndoText.buffer`, `EditorUndoEdit.plain` between buffers):
+  a step is a `TextEdit` of bytes, as a `String`'s is; reverting or applying
+  it splices the buffer after checking the bytes it expects are there
+  (`Focus/TextEdit+TextBuffer.swift`). The newest step's text is a version
+  of the buffer, which shares its chunks, so it counts as no bytes kept.
+- **Carrying undo through the app's write** (`preservesTextUndo`), by the
+  `byteEdit(to:)` and `applying(_:)` the protocol now asks for.
+
+**The selection** is exchanged in UTF-8 offsets: `selectionOffsets` reads
+`utf8Offset(of:)` for a buffer and `characterOffset(of:)` for a `String`, and
+`exchangedSelection` holds whichever its binding counts in. A find match is
+selected by its bytes (`select(utf8:)`), before the editor has drawn too.
+
+**Mixed line breaks.** A text with two kinds of break is written back, as a
+`String` editor writes it, with the lines joined by the edit's own ending:
+`writeJoined` builds that one `String` and then a buffer of it, once; the
+text has one ending after, so later keys splice.
+
+**Off for a buffer until stage 6:** an app's marks (`noteMarks`) and the
+highlighter (`textEditorHighlighting`), both stated over a `String`. Find
+works, through the seam (stage 5 speeds it). A redacted buffer editor builds
+its hidden layout from the whole text, `O(n)`, only while redacted.
+
+**The tests.** `TextBufferEditorTests` plays the same keys, clicks and app
+writes into an editor of each kind, each in a harness of its own with its own
+clipboard, through real frames, and checks after every step that the texts
+are the same bytes, the screens the same rows and the selections the same
+bytes: typing, Return, Backspace and Delete over wide characters, a flag and
+a tab; Shift selections, a kill and yanks, a click; four undos and three
+redos; copy, cut and paste, a CRLF paste among them; the app's writes above,
+under and after the caret and a document replaced whole; a text of mixed
+breaks; the find bar stepping both ways. With a key's write rebuilding the
+buffer, the selection never published, or an undo step unapplied, all eight
+tests fail (108 issues). The suite's other 1,071 tests pass unchanged.
+There is no counted-allocation test: the root's shared children say the same
+more simply.
+
+**A key on a buffer costs the same at any size** (release `Stress` of the
+branch's tip, `--session … --steps 1500 --trace`, CPU of each action and its
+frame, p50 in µs; a key, Backspace and Return from `bigtext` and
+`bigtext-buffer`, an undo and a redo from `bigtext-undo` and
+`bigtext-buffer-undo`, the same keys in each pair):
+
+| Action | 3.2 MB `String` | 3.2 MB buffer | 16 MB `String` | 16 MB buffer | 102 MB `String` | 102 MB buffer |
+|---|---|---|---|---|---|---|
+| A key | 866 | 534 | 1,062 | 562 | 7,870 | 564 |
+| Backspace | 864 | 528 | 1,099 | 618 | 8,241 | 586 |
+| Return (4 of each) | 1,580 | 981 | 1,854 | 1,070 | 10,529 | 1,322 |
+| An undo | 887 | 719 | 1,613 | 609 | 8,694 | 603 |
+| A redo | 902 | 708 | 1,162 | 627 | 10,601 | 592 |
+| The session's mean frame | 845 | 596 | 1,163 | 643 | 7,696 | 640 |
+| Peak memory, MB | 72.5 | 37.1 | 98.8 | 105.1 | 465.8 | 462.0 |
+
+A key, Backspace, an undo and a redo are under the target's 1 ms at every
+size, and the buffer's key at 102 MB is 14 times faster than the `String`'s.
+**Return is not quite:** 1.07 ms at 16 MB and 1.32 ms at 102 MB, from four
+Returns a run (p95 1.43 ms). A Return costs the `String` editor 1.7 times a
+key as well, so most of it is the frame's (the rows below the caret move);
+the growth from 0.98 ms at 3.2 MB was not profiled, and the row counts stage
+5 puts in a tree are the first suspect. A 1 KB paste was not timed (below).
+
+**The `String` editor is unchanged** (release `Stress`, main bd16f99fb against
+the branch's tip, `Tools/Profiling/ab_bench.py`, paired and randomised, ten
+reps, CPU a frame):
+
+| Session | Size | Main, µs a frame | Branch, µs a frame | Change (95% CI) |
+|---|---|---|---|---|
+| `bigtext` (a key, its frame) | 3.2 MB | 812.8 | 815.0 | −2.0% (−3.3, +2.4) |
+| `bigtext-undo` | 3.2 MB | 891.8 | 883.2 | −0.9% (−2.6, +1.4) |
+| `bigtext-rich` (attributed) | 3.2 MB | 1,089.9 | 1,091.3 | +0.2% (−1.3, +2.3) |
+| `bigtext` | 16 MB | 1,196.7 | 1,192.2 | −0.3% (−1.0, +0.3) |
+| `bigtext-undo` | 16 MB | 1,351.2 | 1,340.6 | −0.6% (−1.4, −0.4), "faster" |
+| `bigtext-rich` | 16 MB | 2,353.4 | 2,361.4 | +0.8% (−1.9, +4.0) |
+| `bigtext` | 102 MB | 8,546.2 | 8,488.6 | +0.9% (−4.1, +4.2) |
+| `bigtext-undo` | 102 MB | 8,182.6 | 8,181.9 | −0.5% (−3.4, +1.0) |
+
+Every one is "indistinguishable" but the 16 MB undo's, a hair faster. The
+3.2 MB rows are a second run at a load of about 3; the first, at a load of
+34, agreed (−1.7%, +1.5%, −0.3%) with wider intervals (up to +11%).
+`bigtext-rich` at 102 MB was left out, as stage 3 left it out: its paired runs
+take four minutes a rep, and the run was stopped at 40 minutes.
+
+**What stage 5 must know.**
+
+- **Find over a buffer is correct and slow.** The bar searches through the
+  seam a slice at a time, copying each slice out as a `String`, and carries
+  its matches through each edit; `bigtext-buffer` with the bar up is not a
+  session yet. Stage 5's `bigtext-buffer-find` should be.
+- **Rows are still counted a line at a time** from each line's characters
+  over a buffer (the ASCII pass reads the `String`'s line starts), so a first
+  frame of a 102 MB buffer counts its rows over many frames, as before.
+- **`EditorLayout(buffer:)` still scans for carriage returns**, `O(n)`, when
+  a layout is made afresh: at a document replaced, not at a key, which
+  splices. A CR count in `TextSummary` would make it `O(1)`.
+- **The app's `TextBufferSelection` can be left past the end** of a shorter
+  document the app wrote, as a `String` editor leaves a `TextSelection`; both
+  read it as a caret at the end and write it back only when the caret moves.
+- **An app's write reads the lines it touches whole.** The caret is carried
+  through it by rounding the change to characters in a copy of each line it
+  reaches (`CharacterEdges(_ buffer:)`), so on a document of one 10 MB line
+  an app's write costs the line, twice; a key, which the editor makes, does
+  not. Rounding within a few scalars of the offset would make it `O(1)`.
+- **No 1 KB paste was timed.** A paste is a splice like a key, of 1 KB, so it
+  should cost about what Return does; stage 5's sessions could add one.
+
 ## For a future reader
 
 - **The prototype** was about 600 lines in a scratch package outside the repo
