@@ -520,12 +520,21 @@ nonisolated package struct _WindowChromeHost<Content: View>: View, Renderable {
         let verticalOffset = centredRow(extent: buffer.height, within: targetHeight, centringIn: centringHeight)
         let horizontalOffset = max(0, (targetWidth - buffer.width) / 2)
 
+        // Each row's width, known as it is built: measuring the rows again, as
+        // `FrameBuffer(lines:)` does, walked every cell of the page twice a
+        // frame. Profiled (a still pixel-art board beside a 10 Hz clock, as
+        // Kitty placeholders): that was 83% of the frame, a picture cell being
+        // a placeholder and three marks to segment as a grapheme.
+        var widths: [Int] = []
+        widths.reserveCapacity(targetHeight)
+
         // The full-width blank rows are identical, so build one and reuse it.
         let blankRow = String(asciiSpaces(targetWidth))
 
         // Add top padding (empty lines)
         for _ in 0..<verticalOffset {
             result.append(blankRow)
+            widths.append(targetWidth)
         }
 
         // Add content lines with horizontal centering. Each centred line is built
@@ -534,20 +543,25 @@ nonisolated package struct _WindowChromeHost<Content: View>: View, Renderable {
         // `leftPadding + line + String(repeating:)` without the temporaries.
         for row in 0..<min(buffer.height, targetHeight - verticalOffset) {
             let line = buffer.lines[row]
-            let rightPadding = max(0, targetWidth - horizontalOffset - line.strippedLength)
+            let lineWidth = buffer.knownWidth(ofRow: row, line: line)
+            let rightPadding = max(0, targetWidth - horizontalOffset - lineWidth)
             var centered = ""
             centered.reserveCapacity(line.utf8.count + horizontalOffset + rightPadding)
             if horizontalOffset > 0 { centered += asciiSpaces(horizontalOffset) }
             centered += line
             if rightPadding > 0 { centered += asciiSpaces(rightPadding) }
             result.append(centered)
+            widths.append(horizontalOffset + lineWidth + rightPadding)
         }
 
         // Add bottom padding (empty lines)
         let bottomPadding = max(0, targetHeight - verticalOffset - buffer.height)
         for _ in 0..<bottomPadding {
             result.append(blankRow)
+            widths.append(targetWidth)
         }
+        let width = widths.max() ?? 0
+        let uniform = widths.allSatisfy { $0 == width }
 
         // The content shifted right by `horizontalOffset` and down by
         // `verticalOffset`; carry overlay layers AND hit-test regions
@@ -560,6 +574,9 @@ nonisolated package struct _WindowChromeHost<Content: View>: View, Renderable {
         // doesn't exactly fill the terminal".
         return buffer.replacingLines(
             result,
+            width: width,
+            uniformWidth: uniform,
+            lineWidths: uniform ? nil : widths,
             overlayShiftX: horizontalOffset,
             overlayShiftY: verticalOffset
         )

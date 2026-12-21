@@ -30,6 +30,11 @@ as wide as the window from its left edge, its items drawn as one; it now opens u
 an `.inline` picker in a menu leaves its title out under `.labelsHidden()`, as a macOS menu does, and one that is the
 whole body of a view of your own draws no rule at the top or bottom of the menu.
 
+**A page narrower than its window, with a picture on it, costs no more to draw than the same page in text.** A
+page the window centres had each row measured twice a frame, and a row of a picture is placeholder cells, each a
+character and three marks to take apart: a still pixel-art board beside a clock that ticks ten times a second cost
+three times what the clock did. It now costs the clock.
+
 **A `Canvas` drawn in the terminal's own pixels rewrites only the cells that changed.** In a terminal that draws
 pictures by Kitty's placeholder cells, such as Ghostty, a frame that changed one part of a picture rewrote every row
 that part crossed, whole. The frame writer now compares a picture's cells as it compares text, so a sprite moving
