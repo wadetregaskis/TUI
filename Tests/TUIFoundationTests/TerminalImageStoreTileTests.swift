@@ -164,6 +164,34 @@ struct TerminalImageStoreTileTests {
         #expect(store.imageCount == 2, "the marked tile and the plain one, nothing more")
     }
 
+    @Test("A tile whose pixels didn't change keeps its image while the tile beside it is sent again")
+    func unchangedTileKept() {
+        let store = TerminalImageStore()
+        // Two tiles across, both marked differently, so each is an image of its own.
+        let rowsBefore = draw(Picture(columns: 16, rows: 4, marked: [3, 19 + 32]), in: store)
+        _ = store.takePending()
+        let rowsAfter = draw(Picture(columns: 16, rows: 4, marked: [3, 20 + 32]), in: store)
+        #expect(count("a=t,", in: store.takePending()) == 1, "the second tile alone")
+        #expect(count("a=d", in: store.takeDeletes()) == 1)
+        // Each row opens with the first tile's image, named in its foreground: the same image.
+        let firstImage = { (rows: [String]?) in rows?.map { String($0.prefix { $0 != "m" }) } }
+        #expect(firstImage(rowsAfter) == firstImage(rowsBefore))
+        #expect(rowsAfter != rowsBefore)
+        #expect(store.imageCount == 2)
+    }
+
+    @Test("A tile given back on its own is sent again, though its pixels are the same")
+    func releasedTileResent() {
+        let store = TerminalImageStore()
+        draw(Picture(columns: 16, rows: 4, marked: [3, 19 + 32]), in: store)
+        _ = store.takePending()
+        store.release(token: "a#0")
+        draw(Picture(columns: 16, rows: 4, marked: [3, 20 + 32]), in: store)
+        #expect(count("a=t,", in: store.takePending()) == 2)
+        store.release(token: "a")
+        #expect(store.imageCount == 0)
+    }
+
     @Test("Fewer bytes than the picture says are drawn whole, not read past their end")
     func shortBufferNotSliced() {
         let store = TerminalImageStore()

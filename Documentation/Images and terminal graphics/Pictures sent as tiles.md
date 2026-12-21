@@ -20,13 +20,15 @@ tracks (`TrackRenderer`: block progress bars, sliders). Those are the pictures t
   tiles of whole cells. Each tile goes through the ordinary path under its own token, `"<token>#<index>"`, with a
   `TileSignature`: its own bytes, hashed.
 - So, per tile:
-  - An unchanged tile costs no bytes. Its token's signature matches, and its placeholder cells are reused.
+  - An unchanged tile costs no bytes, and next to no time. `tiled[token]` keeps the last frame's pixels and each
+    tile's cells, so a tile whose pixels compare equal (`memcmp`, row by row, in place) is its cells again: not
+    sliced, hashed or looked up.
   - A tile identical to one held under any other token is shared through the store's bucket lookup, sent once (T6,
     "instancing").
   - A changed tile is sent under a fresh id. The old one is deleted after the frame's cells, as for whole pictures.
-- `tiled[token]` remembers the whole picture's signature, size, tile tokens and joined rows. An unchanged whole
-  picture returns those rows without slicing or hashing. `release(token:)`, `signature(heldBy:)` and `handBack()` know
-  about it. A picture drawn whole after being tiled (or the reverse) releases the other form.
+- `tiled[token]` remembers the whole picture's signature, size, pixels, tile tokens, and each tile's and the
+  picture's rows. An unchanged whole picture returns those rows without slicing or hashing. `release(token:)`,
+  `signature(heldBy:)` and `handBack()` know about it. A picture drawn whole after being tiled (or the reverse) releases the other form.
 - The pixels closure runs at most once, whichever form is chosen.
 - The frame writer rewrites only the cells that changed. A placeholder cell names its image, row and column, so the
   cell-span diff (`ANSIRowCells`) takes it as one cell and writes a changed tile's cells alone, not the rows it
@@ -56,5 +58,6 @@ tracks (`TrackRenderer`: block progress bars, sliders). Those are the pictures t
   Still unmeasured: a photograph (the reason for not going smaller), and art drawn to the tile grid.
 - **An unplaced-tile cache.** A tile hidden for a frame (under a falling piece) is let go and resent when it shows
   again. A small cache of recently unplaced tiles would keep it. This needs measurement too.
-- **CPU.** The whole picture is still rasterised and each tile hashed per changed frame (T4 makes rasterising
-  cheaper).
+- **CPU.** The whole picture is still rasterised each changed frame (T4 makes rasterising cheaper). Only the tiles
+  that changed are sliced and hashed. Keeping the last frame's pixels costs one picture's bytes more, as long as
+  the canvas that drew them holds no copy of its own.

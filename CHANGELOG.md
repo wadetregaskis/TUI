@@ -19,7 +19,7 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 pictures by Kitty's placeholder cells, such as Ghostty, a frame that changed one part of a picture rewrote every row
 that part crossed, whole. The frame writer now compares a picture's cells as it compares text, so a sprite moving
 across a game board writes its own cells and no others: from a half to a fifth of the bytes a frame, in the pixel
-modes of fun's games.
+modes of fun's games. The parts of a picture that didn't change are no longer cut out and hashed each frame either.
 
 **A `TextEditor`'s or `TextField`'s selection binding follows the app's edit of the text at once, and never holds an
 index past its end.** When the app wrote a shorter text into the binding, the `TextSelection` (or a `TextBuffer`
