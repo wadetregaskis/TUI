@@ -197,7 +197,7 @@ extension String {
     ) -> [Answer] {
         var result = [Answer](repeating: beyondTheEnd, count: max(0, width))
         guard width > 0, !isEmpty else { return result }
-        let walked = unsafe utf8.withContiguousStorageIfAvailable { bytes in
+        let walked = utf8.withContiguousStorageIfAvailable { bytes in
             unsafe Self.columns(ofSimpleCells: bytes, into: &result, answering: answer)
         }
         if walked == true { return result }
