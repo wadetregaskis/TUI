@@ -272,15 +272,18 @@ private struct _CanvasCore<Symbols: View>: View, Renderable, Layoutable {
         return (cellPixels.width / factor, cellPixels.height / factor)
     }
 
+    // Profiled (fun's Toadie in pixels): checked subscripts made this 3% of the app's time, for a copy.
     private static func opaqueBytes(_ rgba: [UInt8]) -> [UInt8] {
-        var rgb = [UInt8](repeating: 0, count: rgba.count / 4 * 3)
-        var out = 0
-        for index in stride(from: 0, to: rgba.count, by: 4) {
-            rgb[out] = rgba[index]
-            rgb[out + 1] = rgba[index + 1]
-            rgb[out + 2] = rgba[index + 2]
-            out += 3
+        let pixels = rgba.count / 4
+        return unsafe [UInt8](unsafeUninitializedCapacity: pixels * 3) { rgb, count in
+            rgba.withUnsafeBufferPointer { source in
+                for pixel in 0..<pixels {
+                    unsafe rgb[pixel * 3] = unsafe source[pixel * 4]
+                    unsafe rgb[pixel * 3 + 1] = unsafe source[pixel * 4 + 1]
+                    unsafe rgb[pixel * 3 + 2] = unsafe source[pixel * 4 + 2]
+                }
+            }
+            count = pixels * 3
         }
-        return rgb
     }
 }
