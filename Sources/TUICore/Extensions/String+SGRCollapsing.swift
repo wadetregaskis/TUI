@@ -243,8 +243,15 @@ extension String {
                         }
                         pending = true
                     } else if unsafe SGRState.isReset(utf8: escapeBytes) {
-                        // From here on the state is knowable.
-                        flushUnresetRun()
+                        // From here on the state is knowable. What this has
+                        // held of the line's unknown start is dead: a reset
+                        // undoes every code it holds, and nothing is drawn
+                        // between them, since a cell or any other escape would
+                        // have sent it already. The opacity resolution leaves
+                        // one where it splices a span, rebuilt from a reset,
+                        // after the escape that styled the cell it replaced.
+                        hasUnresetRun = false
+                        unresetRun.removeAll(keepingCapacity: true)
                         sawReset = true
                         desired = SGRState()
                         desiredStates49 = false

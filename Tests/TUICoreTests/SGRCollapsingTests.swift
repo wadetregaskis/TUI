@@ -194,6 +194,20 @@ struct SGRCollapsingTests {
         }
     }
 
+    @Test("Styling the line's unknown start that a reset undoes before any cell is dropped")
+    func stylingUndoneBeforeACellIsDropped() {
+        // The opacity resolution's splice: a span rebuilt from a reset, after
+        // the escape that styled the cell it replaced.
+        let spliced = "  \(esc)[38;2;50;215;75m\(esc)[1m\(esc)[0m\(esc)[38;2;11;36;14m▗\(esc)[0m"
+        check(spliced)
+        #expect(!spliced.collapsingAdjacentSGR().contains("50;215;75"))
+        #expect(!spliced.collapsingAdjacentSGR().contains("[1"))
+        // Styling a cell sees is kept, before the reset as after it.
+        let drawn = "\(esc)[1ma\(esc)[0mb"
+        check(drawn, expectSaving: false)
+        #expect(drawn.collapsingAdjacentSGR().hasPrefix("\(esc)[1ma"))
+    }
+
     @Test("An unknown code is carried through rather than dropped")
     func unknownCodeSurvives() {
         // 53 (overline) is not modelled; it must still reach the terminal.
