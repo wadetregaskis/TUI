@@ -176,6 +176,11 @@ final class LayoutLines {
         let size = Self.place(layout, subviews: subviews, proposal: proposal)
         let members = subviews.placements.entries.map { entry in
             let child = items[entry.index]
+            // Measured only for the side the placement left open: a size it
+            // states whole is the item's, and asking would build it again.
+            if let width = entry.proposal.width, let height = entry.proposal.height {
+                return (child: child, x: entry.x, y: entry.y, size: ViewSize.fixed(width, height))
+            }
             let measured = child.measure(proposal: entry.proposal, context: itemContext)
             return (
                 child: child, x: entry.x, y: entry.y,
