@@ -372,6 +372,11 @@ struct LazyStackFocusSeekTests {
         let log = RowLog()
         let target = Target()
         let app = Self.app(count: count, byDataID: true, target: target, log: log)
+        // A row looked at once is measured and then drawn, each running its
+        // body, so its label counts twice: unless the measure's body is kept
+        // for the draw, as `TUI_KEEP_BODIES=all` keeps every one, when it
+        // counts once. The count is the test's, so the policy is pinned.
+        app.headless.renderCache.bodyKeep.keepsEveryBody = false
         let before = app.focusedID
         let page = Set(Self.pageFrameNames(app, log))
         log.labelsDrawn = 0
