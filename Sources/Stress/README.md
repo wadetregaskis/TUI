@@ -305,6 +305,18 @@ a moving pointer lightened at 0.8: one span's cells change a tick, and what is
 left is drawing the bitmap again. Both read the harness's clock, so under
 `--autopilot` they draw 30 frames a second: profile them with `record.sh` at
 200 × 50, and A/B them with `emit_bench.py`, as `--bench` does not write.
+`picture-still`, `picture-scroll` and `picture-sprites` are a pixel-art game's
+board, as fun's Nightjar, Lightfoot and Duskwing draw theirs: one opaque
+96 × 36 `Canvas` of a night sky over textured ground, each square of it (two
+cells across, one down) a `drawPixels` sprite. `picture-still` stands still
+beside a sidebar whose clock ticks ten times a second, so a frame should cost
+what the clock costs and nothing for the board; `picture-scroll` moves the view
+a square along the world at every tick; `picture-sprites` keeps the scene still
+under six moths flying a quarter of a square a tick. Where the terminal shows
+pictures they price keeping a still picture and moving one: run them with
+`Tools/Profiling/idle_cpu.py --cell-pixels 16x34` and `TUI_GRAPHICS=1`
+(`TUI_STRESS_AUTOPILOT=0` for `picture-still`, whose clock moves by itself), for
+the bytes a frame and the frames a second.
 `timeline-tiles-tinted` is `timeline-tiles` with the focused tile's focus
 effect on, so the tile draws the focus tint a `.focusable()` view draws behind
 its cells: it prices that tint, breathing behind a tile whose preview changes.

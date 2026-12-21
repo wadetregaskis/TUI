@@ -430,6 +430,18 @@ enum AppShapeMatrix {
         variant("pixel-timeline-hover", "the same timeline standing still, the span under a moving pointer lightened at 0.8: one span's cells change a tick") {
             AnyView(PixelTimelineApp(motion: .hovers, seed: $0.seed))
         },
+        variant(
+            "picture-still",
+            "a pixel-art board standing still: an opaque 96 × 36 Canvas of drawPixels squares beside a sidebar whose clock ticks at 10 Hz"
+        ) { _ in
+            AnyView(PictureWorldApp(motion: .still))
+        },
+        scrolling("picture-scroll", "the same board scrolling: the view moves a square (two cells) along a textured world every tick") { _ in
+            AnyView(PictureWorldApp(motion: .scrolls))
+        },
+        variant("picture-sprites", "the same board standing still under six drawPixels moths, each flying a quarter of a square a tick") { _ in
+            AnyView(PictureWorldApp(motion: .sprites))
+        },
         variant("canvas-stroke", "a line chart: axis labels, then a 1,000-point polyline stroked over the page-filling Canvas, moved every frame") {
             AnyView(CanvasStrokeApp(points: $0.sized(1_000), seed: $0.seed))
         },
