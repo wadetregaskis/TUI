@@ -58,6 +58,11 @@ package func staticMemberCount<V: View>(_ type: V.Type) -> Int? {
         if isCompositeHandingOverChildren(type) {
             return CompositeBodyDescent.counting(type) { staticMemberCount(V.Body.self) }
         }
+        // And so is one under wrappers that hand each member a copy of
+        // themselves, each member in a copy.
+        if isWrapperOverComposite(type), let wrapper = type as? any SingleContentWrapper.Type {
+            return singleWrappedMemberCount(wrapper)
+        }
         return wrapsOnlyEmptyView(type) ? 0 : 1
     }
     // A wrapper that is a provider because its content is hands over its
@@ -88,6 +93,9 @@ package func staticRowMemberCount<V: View>(_ type: V.Type) -> Int? {
     }
     if isCompositeHandingOverChildren(type) {
         return CompositeBodyDescent.counting(type) { staticRowMemberCount(V.Body.self) }
+    }
+    if isWrapperOverComposite(type), let wrapper = type as? any SingleContentWrapper.Type {
+        return singleWrappedRowMemberCount(wrapper)
     }
     return staticMemberCount(type)
 }
@@ -130,6 +138,41 @@ package enum CompositeBodyDescent {
 package func isCompositeHandingOverChildren<V: View>(_ type: V.Type) -> Bool {
     V._handsOverChildren && V.Body.self != Never.self && !(type is any ChildViewProvider.Type)
         && !(type is any Renderable.Type)
+}
+
+/// Whether `type` is a view of the app's own whose body hands over children
+/// under wrappers that hand each member of their content a copy of themselves
+/// — a modifier (`ModifiedView`), a ``ContentRewrapping`` — at any depth of
+/// them: taken apart into its body's views as the view is, each member in a
+/// copy of the wrappers (`compositeMembers(of:context:)`) — an effect's
+/// (`.onAppear`) keyed so it fires once (``OnceAcrossMembers``).
+@MainActor
+package func isWrapperOverComposite<V: View>(_ type: V.Type) -> Bool {
+    V._handsOverChildren && !(type is any ChildViewProvider.Type)
+        && (type is any CompositeMembersModifying.Type || type is any ContentRewrapping.Type)
+}
+
+/// Whether a container resolving a view of type `type` takes it apart into
+/// its body's views: a view of the app's own whose body hands over children
+/// (``isCompositeHandingOverChildren(_:)``), bare or under wrappers that hand
+/// those on (``isWrapperOverComposite(_:)``).
+@MainActor
+package func isTakenApartAsComposite<V: View>(_ type: V.Type) -> Bool {
+    isCompositeHandingOverChildren(type) || isWrapperOverComposite(type)
+}
+
+/// ``staticMemberCount(_:)`` of a single-content wrapper's content, the
+/// existential opened.
+@MainActor
+private func singleWrappedMemberCount<W: SingleContentWrapper>(_: W.Type) -> Int? {
+    staticMemberCount(W.WrappedContent.self)
+}
+
+/// ``staticRowMemberCount(_:)`` of a single-content wrapper's content, the
+/// existential opened.
+@MainActor
+private func singleWrappedRowMemberCount<W: SingleContentWrapper>(_: W.Type) -> Int? {
+    staticRowMemberCount(W.WrappedContent.self)
 }
 
 /// ``staticRowMemberCount(_:)`` of a wrapper's content, the existential opened.

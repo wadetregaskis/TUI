@@ -53,7 +53,8 @@ protocol ChildKindsKnowing {
 ///
 /// A view that is no provider is one child, and none of these — unless it is
 /// a view of the app's own whose body is taken apart (`compositeMembers`),
-/// which hands over what its body does. A `Section` (or a section under
+/// bare or under modifiers that hand it on, which hands over what its body
+/// does. A `Section` (or a section under
 /// modifiers that reach its parts) is a section, and a `ForEach` makes keyed
 /// rows. The providers whose content is spelled in their type — a tuple, a
 /// `Group`, an `if`, a `ForEach`'s row, a modifier on several views, a
@@ -108,6 +109,10 @@ func mayHandOver<V: View>(_ kind: ChildKind, _ type: V.Type, visited: inout Set<
         }
     }
     guard type is any ChildViewProvider.Type else {
+        // Such a view under modifiers that hand it on is what it is.
+        if isWrapperOverComposite(type), let wrapper = type as? any SingleContentWrapper.Type {
+            return singleWrappedMayHandOver(kind, wrapper, visited: &visited)
+        }
         guard V._handsOverChildren, isCompositeHandingOverChildren(type),
             visited.insert(ObjectIdentifier(type)).inserted
         else { return false }

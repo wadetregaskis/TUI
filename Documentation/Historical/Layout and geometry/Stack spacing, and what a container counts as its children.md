@@ -434,7 +434,14 @@ Not shipped:
 
 - **A modifier on such a view** (`Rows().padding(3)`): SwiftUI pads each of
   the body's views (measured: `a` at 5, `b` at 30); here the padded view is
-  one child. Taking it apart evaluates `Rows`'s body where the walk meets the
+  one child. *Shipped 2026-12-21 (lane menu-width-1221), with an `AnyView`
+  around such a view, bare or modified: a menu bar's menu handed its items
+  as `AnyView(Items().environment(…))` drew them as one item as wide as the
+  window. Every wrapper that hands a `Group`'s members on hands such a view's
+  on, in the same context (`compositeMembers(of:context:)`), and the static
+  counts, `mayHandOver`, the keyed row runs and a `List`'s and a section's
+  rows read it the same. Still one child: as a `ForEach`'s whole row (the
+  loop's row shape is unchanged), and in a `Form`'s own walk.* Taking it apart evaluates `Rows`'s body where the walk meets the
   modifier, which must be in the context the modifier gives its content
   (`Rows().disabled(true)`), so that a body that reads `@Environment` to
   choose its views chooses them as drawn whole.

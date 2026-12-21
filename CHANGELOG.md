@@ -21,6 +21,13 @@ at a row it doesn't show to learn where Tab goes next, and a `.focused(_:equals:
 first row on screen, read no focus at all: a card launcher's chosen card played its preview at the speed of the
 others whenever the frame drew it afresh.
 
+**A view of your own whose body is several views is those views under modifiers and in an `AnyView` too.** A
+container already took apart `struct Items: View { var body: some View { a; b } }` into `a` and `b`, as SwiftUI does;
+written `Items().padding()`, `Items().environment(…)` or `AnyView(Items())` it was one view, its body stacked in a
+column. Now each of its views is the container's, each with the modifier, as in SwiftUI. Most visibly, a menu bar
+menu whose items an app hands over that way (`CommandMenu("Speed") { AnyView(SpeedItems().environment(…)) }`) opened
+as wide as the window from its left edge, its items drawn as one; it now opens under its title at its own width.
+
 **A `Canvas` drawn in the terminal's own pixels rewrites only the cells that changed.** In a terminal that draws
 pictures by Kitty's placeholder cells, such as Ghostty, a frame that changed one part of a picture rewrote every row
 that part crossed, whole. The frame writer now compares a picture's cells as it compares text, so a sprite moving

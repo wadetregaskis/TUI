@@ -33,12 +33,18 @@
 /// type that counts one: its type cannot say how many views it holds, and building
 /// every row to count them would cost a loop of erased rows its row memo and a
 /// lazy stack its window.
+///
+/// So is a view of the app's own whose body is several views, bare or under
+/// modifiers (`AnyView(Rows().padding())`), which a container takes apart where
+/// it meets one unerased (`compositeMembers(of:context:)`): an app that erases
+/// a view of its items to hand it on — a menu's items, chosen at run time —
+/// hands on its items, as SwiftUI's does.
 @MainActor extension AnyView: ChildViewProvider {
     package func childViews(context: RenderContext) -> [ChildView] {
         // Whole, for a caller that asks a provider for its children without
         // asking first whether it stays whole.
         guard let provider = erasedView as? ChildViewProvider, !provider.staysWhole(in: context) else {
-            return [ChildView(self)]
+            return erasedCompositeMembers(of: erasedView, context: context) ?? [ChildView(self)]
         }
         // Its views are drawn by the container, below this identity and out
         // of its sight, so the state storage is told: a change of type drops
@@ -56,8 +62,25 @@
         // overflowed a Windows thread's 1 MiB here (DepthLimitTests); an 8 MiB
         // stack held it, and would not have held a longer one.
         guard StackGuard.hasHeadroomUncounted() else { return true }
-        guard let provider = erasedView as? ChildViewProvider else { return true }
+        guard let provider = erasedView as? ChildViewProvider else { return !Self.erasesComposite(erasedView) }
         return provider.staysWhole(in: context)
+    }
+
+    /// The members of `erased`, a view of the app's own taken apart into its
+    /// body's views (``isTakenApartAsComposite(_:)``), resolved under the step
+    /// the walk gives this `AnyView`, as a provider's are; `nil` for any other
+    /// view, or where it is drawn whole after all (no state storage, or the
+    /// stack short).
+    private func erasedCompositeMembers<E: View>(of erased: E, context: RenderContext) -> [ChildView]? {
+        guard isTakenApartAsComposite(E.self) else { return nil }
+        return compositeMembers(
+            of: erased, context: contentContext(noting: context, comparing: true, handsOverMembers: true))
+    }
+
+    /// Whether `erased` is a view of the app's own taken apart into its body's
+    /// views, the existential opened.
+    fileprivate static func erasesComposite<E: View>(_: E) -> Bool {
+        isTakenApartAsComposite(E.self)
     }
 }
 
@@ -69,7 +92,7 @@
     @inline(__always)
     package static func erasesOneView<V: View>(_ view: V) -> Bool {
         guard V.self == AnyView.self, let erased = view as? AnyView else { return false }
-        return !(erased.erasedView is ChildViewProvider)
+        return !(erased.erasedView is ChildViewProvider) && !erasesComposite(erased.erasedView)
     }
 }
 

@@ -4861,7 +4861,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         // app's own whose body is several views, which the walk takes apart
         // into them (`compositeMembers(of:context:)`), each a row as SwiftUI's
         // are (decisions D1S, B-D1S-6).
-        if content is ChildViewProvider || isCompositeHandingOverChildren(V.self) {
+        if content is ChildViewProvider || isTakenApartAsComposite(V.self) {
             let extracted = extractFromChildren(of: content, context: context)
             return .eager(extracted.rows, editOwners: extracted.editOwners, outlines: extracted.outlines)
         }

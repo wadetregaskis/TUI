@@ -58,7 +58,8 @@ extension View where Self: ContentRewrapping {
 }
 
 // An `AnyView` answers `false` — what it erases is not in its type — so a view
-// whose body is one is the one child it was.
+// whose body is one is the one child it was. An `AnyView` itself is taken
+// apart where it erases such a view (`AnyView.childViews(context:)`).
 
 // Probe: `Tools/SwiftUIProbes/Sections and subview counting/composite.swift`
 // (macOS 15.8). Decisions D1S, B-D1S-6.
@@ -91,11 +92,21 @@ extension View where Self: ContentRewrapping {
 /// stack runs short (`StackGuard.hasHeadroomUncounted()`): the view is then
 /// the one child it was, drawn whole, and its own descent truncates under the
 /// render's guard, which counts.
+///
+/// Such a view under modifiers that hand each member a copy of themselves
+/// (``isWrapperOverComposite(_:)``) is its body's views too, each modified,
+/// as SwiftUI's is (measured, `composite-bodies.out`: `Rows().padding(.leading,
+/// 5)` pads each): resolved where a modifier on a `Group` of them resolves
+/// its members, so a body that reads what an environment wrapper publishes
+/// chooses its views by it, as drawn whole.
 @MainActor
 package func compositeMembers<V: View>(of view: V, context: RenderContext) -> [ChildView]? {
-    guard V._handsOverChildren, V.Body.self != Never.self, context.stateStorage != nil,
-        !(V.self is any ChildViewProvider.Type), !(V.self is any Renderable.Type)
-    else { return nil }
+    guard V._handsOverChildren, context.stateStorage != nil, !(V.self is any ChildViewProvider.Type) else {
+        return nil
+    }
+    guard V.Body.self != Never.self, !(V.self is any Renderable.Type) else {
+        return wrappedCompositeMembers(of: view, context: context)
+    }
     guard StackGuard.hasHeadroomUncounted() else {
         StackGuard.noteReadThroughStop()
         return nil
@@ -109,5 +120,68 @@ package func compositeMembers<V: View>(of view: V, context: RenderContext) -> [C
     let bodyContext = context.withChildIdentity(type: V.Body.self)
     return resolveChildViews(from: body, context: bodyContext).map {
         $0.pinningIdentity(to: bodyContext.identity)
+    }
+}
+
+// MARK: - Under Modifiers
+
+// Probe: `Tools/SwiftUIProbes/Sections and subview counting/composite-bodies.swift`
+// (macOS 15.8): `Rows().padding(.leading, 5)` lays `a` at 5 and `b` at 30.
+/// The members of a view of the app's own under `view`, a wrapper that hands
+/// each member of its content a copy of itself, each in that copy — or `nil`
+/// for any other wrapper.
+///
+/// Resolved as the wrapper resolves a `Group`'s members: a modifier's in the
+/// context it is given (`ModifiedView`'s `ChildViewProvider` conformance), a
+/// ``ContentRewrapping``'s in the one it lays its content out in, at its own
+/// identity (``SingleContentWrapper/membersContext(_:)``), and an effect's
+/// copies keyed to one place, so `.onAppear` written once fires once, as
+/// SwiftUI's does (``OnceAcrossMembers``).
+@MainActor
+private func wrappedCompositeMembers<V: View>(of view: V, context: RenderContext) -> [ChildView]? {
+    if let modified = view as? any CompositeMembersModifying {
+        return modified.modifiedCompositeMembers(context: context)
+    }
+    if let effect = view as? any OnceAcrossMembers {
+        return anchoredCompositeMembers(of: effect, context: context)
+    }
+    if let wrapper = view as? any ContentRewrapping {
+        return rewrappedCompositeMembers(of: wrapper, context: context)
+    }
+    return nil
+}
+
+/// ``wrappedCompositeMembers(of:context:)`` of a ``ContentRewrapping``, the
+/// existential opened.
+@MainActor
+private func rewrappedCompositeMembers<W: ContentRewrapping>(of wrapper: W, context: RenderContext) -> [ChildView]? {
+    compositeMembers(of: wrapper.wrappedContent, context: wrapper.membersContext(context))?.map {
+        $0.rewrapped(by: wrapper)
+    }
+}
+
+/// ``wrappedCompositeMembers(of:context:)`` of an effect's wrapper, the
+/// existential opened: each copy keyed to the place the effect written once
+/// keys (``OnceAcrossMembers/anchoredMembers(_:context:)``).
+@MainActor
+private func anchoredCompositeMembers<W: OnceAcrossMembers>(of effect: W, context: RenderContext) -> [ChildView]? {
+    guard let members = compositeMembers(of: effect.wrappedContent, context: effect.membersContext(context)) else {
+        return nil
+    }
+    return effect.anchoredMembers(members, context: context)
+}
+
+/// A `ModifiedView`, whose content type only a conformance can name: the
+/// members of the view of the app's own it modifies, each modified.
+@MainActor
+package protocol CompositeMembersModifying {
+    /// The content's members (`compositeMembers(of:context:)`), each in a
+    /// copy of this modifier, or `nil` where the content is one child.
+    func modifiedCompositeMembers(context: RenderContext) -> [ChildView]?
+}
+
+@MainActor extension ModifiedView: CompositeMembersModifying {
+    package func modifiedCompositeMembers(context: RenderContext) -> [ChildView]? {
+        compositeMembers(of: content, context: context)?.map { $0.modified(by: modifier) }
     }
 }

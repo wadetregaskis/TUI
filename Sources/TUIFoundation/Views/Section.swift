@@ -848,7 +848,7 @@ package struct SectionHeaderActions {
         // among them): one row per child, each carrying the badge of its
         // `.badge(_:)` wrapper, if any — matching the flat List's child
         // extraction.
-        if content is ChildViewProvider || isCompositeHandingOverChildren(V.self) {
+        if content is ChildViewProvider || isTakenApartAsComposite(V.self) {
             // A view of the app's own whose body is several views is taken
             // apart into them by the walk below (decisions D1S, B-D1S-6).
             //
