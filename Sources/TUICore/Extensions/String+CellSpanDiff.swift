@@ -373,24 +373,29 @@ package struct ANSIRowCells: Sendable {
         // from one to the next and each opens by saying only what changed. The
         // caller's `emitted` extends that across rows for the same reason; only
         // a state nobody has established has to be stated from a reset.
+        //
+        // Each span is spelled as UTF-8 and made a String once: spelled as
+        // Strings, a change of style at nearly every cell of a canvas's row was
+        // 10% of a frame (Stress app-shapes/pixel-timeline-scroll, 200 × 50).
+        var content: [UInt8] = []
         for (lower, upper) in bounds {
-            var content = ""
+            content.removeAll(keepingCapacity: true)
             var run = -1
             for column in lower...upper {
                 if styleRun[column] != run {
                     run = styleRun[column]
                     let style = styles[run]
                     if let emitted {
-                        content += style.rendered(changingFrom: emitted)
+                        style.appendRendered(changingFrom: emitted, to: &content)
                     } else {
-                        content += style.isDefault
-                            ? "\u{1B}[0m" : "\u{1B}[0;" + style.parameters + "m"
+                        style.appendFromAReset(to: &content)
                     }
                     emitted = style
                 }
-                content.unicodeScalars.append(cells[column])
+                UTF8.encode(cells[column]) { content.append($0) }
             }
-            spans.append(ANSICellSpan(column: lower, content: content))
+            // swiftlint:disable:next optional_data_string_conversion - no `Data`; whole scalars of valid UTF-8
+            spans.append(ANSICellSpan(column: lower, content: String(decoding: content, as: UTF8.self)))
         }
         return spans
     }

@@ -720,24 +720,15 @@ package struct SGRState: Sendable, Equatable {
     /// made on the way.
     package func appendRendered(changingFrom previous: Self, to bytes: inout [UInt8]) {
         guard self != previous else { return }
-        // Spelled only where it is the answer or a delta might be longer: it is
-        // the whole state's parameters built again, and a row whose colour
-        // changes at every cell asked for it at every cell (2026-10-26:
+        // The absolute is spelled only where it is the answer or a delta might be
+        // longer: it is the whole state's parameters built again, and a row whose
+        // colour changes at every cell asked for it at every cell (2026-10-26:
         // `SGRState.parameters` was 4.5% of a frame of `translucent --variant
         // material`, nearly all of it from here).
-        func appendAbsolute(to bytes: inout [UInt8]) {
-            if isDefault {
-                bytes.append(contentsOf: [0x1B, 0x5B, 0x30, 0x6D])  // ESC[0m
-            } else {
-                bytes.append(contentsOf: [0x1B, 0x5B, 0x30, 0x3B])  // ESC[0;
-                appendParameters(to: &bytes)
-                bytes.append(0x6D)
-            }
-        }
         guard previous.attributes & ~attributes == 0,
             previous.passthrough == passthrough
         else {
-            appendAbsolute(to: &bytes)
+            appendFromAReset(to: &bytes)
             return
         }
 
@@ -762,7 +753,7 @@ package struct SGRState: Sendable, Equatable {
         // trust the reasoning.
         guard bytes.count > codes else {
             bytes.removeSubrange(start...)
-            appendAbsolute(to: &bytes)
+            appendFromAReset(to: &bytes)
             return
         }
         bytes.append(0x6D)  // m
@@ -774,10 +765,22 @@ package struct SGRState: Sendable, Equatable {
         // default spells out `ESC[39;49m` where `ESC[0m` says the same in four
         // bytes. Both are correct, so take whichever is smaller.
         var absolute: [UInt8] = []
-        appendAbsolute(to: &absolute)
+        appendFromAReset(to: &absolute)
         if bytes.count - start > absolute.count {
             bytes.removeSubrange(start...)
             bytes.append(contentsOf: absolute)
+        }
+    }
+
+    /// Appends this state as spelled from a reset: `ESC[0m`, or `ESC[0;` and its
+    /// parameters, for a terminal in a state nobody has established.
+    package func appendFromAReset(to bytes: inout [UInt8]) {
+        if isDefault {
+            bytes.append(contentsOf: [0x1B, 0x5B, 0x30, 0x6D])  // ESC[0m
+        } else {
+            bytes.append(contentsOf: [0x1B, 0x5B, 0x30, 0x3B])  // ESC[0;
+            appendParameters(to: &bytes)
+            bytes.append(0x6D)
         }
     }
 
