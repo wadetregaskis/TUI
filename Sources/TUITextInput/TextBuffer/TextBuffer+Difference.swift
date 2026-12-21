@@ -101,22 +101,34 @@ extension TextBuffer {
         _ left: TextChunk, from leftTaken: Int, _ right: TextChunk, from rightTaken: Int, count: Int, fromEnd: Bool
     ) -> Int {
         guard count > 0 else { return 0 }
-        return unsafe left.withBytes { lefts in
-            unsafe right.withBytes { rights in
-                guard let leftBase = lefts.baseAddress, let rightBase = rights.baseAddress else { return 0 }
-                // Where the `count` bytes begin in each.
+        // The closures' types stated and the comparison a function of its
+        // own: inferred, the nested closures took the type checker past the
+        // solver-scope guard's threshold.
+        return unsafe left.withBytes { (lefts: UnsafeRawBufferPointer) -> Int in
+            unsafe right.withBytes { (rights: UnsafeRawBufferPointer) -> Int in
                 let a = fromEnd ? lefts.count - leftTaken - count : leftTaken
                 let b = fromEnd ? rights.count - rightTaken - count : rightTaken
-                if unsafe memcmp(leftBase + a, rightBase + b, count) == 0 { return count }
-                var matched = 0
-                if fromEnd {
-                    while unsafe lefts[a + count - 1 - matched] == rights[b + count - 1 - matched] { matched += 1 }
-                } else {
-                    while unsafe lefts[a + matched] == rights[b + matched] { matched += 1 }
-                }
-                return matched
+                return unsafe matchedBytes(lefts, at: a, rights, at: b, count: count, fromEnd: fromEnd)
             }
         }
+    }
+
+    /// How many of the `count` bytes of `lefts` from `a` and of `rights` from
+    /// `b` are the same, from the first on (or, `fromEnd`, from the last
+    /// back): all of them where `memcmp` finds them equal, else counted up
+    /// to the first that differs.
+    private static func matchedBytes(
+        _ lefts: UnsafeRawBufferPointer, at a: Int, _ rights: UnsafeRawBufferPointer, at b: Int, count: Int, fromEnd: Bool
+    ) -> Int {
+        guard let leftBase = lefts.baseAddress, let rightBase = rights.baseAddress else { return 0 }
+        if unsafe memcmp(leftBase + a, rightBase + b, count) == 0 { return count }
+        var matched = 0
+        if fromEnd {
+            while unsafe lefts[a + count - 1 - matched] == rights[b + count - 1 - matched] { matched += 1 }
+        } else {
+            while unsafe lefts[a + matched] == rights[b + matched] { matched += 1 }
+        }
+        return matched
     }
 }
 
