@@ -48,4 +48,11 @@ struct DerivedImagesResamplingTests {
         #expect(DerivedImages.downsampled(([], .rgba, 0, 0), to: (2, 1)) == [UInt8](repeating: 0, count: 8))
         #expect(DerivedImages.downsampled(([1, 2, 3, 4], .rgba, 1, 1), to: (0, 3)).isEmpty)
     }
+
+    @Test("RGB pixels kept whole come out opaque RGBA; a short buffer is cut at its last whole pixel")
+    func rgbKeptAsRGBA() {
+        #expect(DerivedImages.rgba(([1, 2, 3, 4, 5, 6], .rgb, 2, 1)) == [1, 2, 3, 255, 4, 5, 6, 255])
+        #expect(DerivedImages.rgba(([1, 2, 3, 4, 5], .rgb, 2, 1)) == [1, 2, 3, 255])
+        #expect(DerivedImages.rgba(([9, 8, 7, 6], .rgba, 1, 1)) == [9, 8, 7, 6])
+    }
 }

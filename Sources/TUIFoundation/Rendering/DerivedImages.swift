@@ -182,12 +182,20 @@ struct DerivedImages {
     /// `pixels` as RGBA: as they are, or opaque where they had no alpha.
     static func rgba(_ pixels: (bytes: [UInt8], format: KittyGraphics.PixelFormat, width: Int, height: Int)) -> [UInt8] {
         guard pixels.format.stride == 3 else { return pixels.bytes }
-        var out = [UInt8]()
-        out.reserveCapacity(pixels.width * pixels.height * 4)
-        for at in stride(from: 0, to: min(pixels.bytes.count, pixels.width * pixels.height * 3), by: 3) {
-            out += [pixels.bytes[at], pixels.bytes[at + 1], pixels.bytes[at + 2], 255]
+        // Profiled (fun's Toadie in pixels, every tile of a moving board sent each frame): an array literal a pixel
+        // here, 4,352 allocations a tile, was a fifth of the app's time.
+        let count = min(pixels.bytes.count / 3, max(0, pixels.width * pixels.height))
+        return unsafe [UInt8](unsafeUninitializedCapacity: count * 4) { out, written in
+            pixels.bytes.withUnsafeBufferPointer { rgb in
+                for pixel in 0..<count {
+                    unsafe out[pixel * 4] = unsafe rgb[pixel * 3]
+                    unsafe out[pixel * 4 + 1] = unsafe rgb[pixel * 3 + 1]
+                    unsafe out[pixel * 4 + 2] = unsafe rgb[pixel * 3 + 2]
+                    unsafe out[pixel * 4 + 3] = 255
+                }
+            }
+            written = count * 4
         }
-        return out
     }
 
     /// Forgets picture `id` and every copy derived from it, returning the
