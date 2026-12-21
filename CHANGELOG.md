@@ -30,13 +30,13 @@ or range the new text cuts into becomes a caret at the end of what changed, and 
 end with the text is trimmed to it. Lines put in above the selection move the binding's selection with it too.
 
 **A `LazyVGrid` in a `ScrollView` draws only the rows on screen, as a `LazyVStack` does, and past 256 views builds
-only those.** A grid of more than one row is drawn as a lazy stack of its rows, wherever it stands in the scroll view's
-content. A grid of 29 cards, six on screen, each under a preview that plays, drew all 29 at every frame of the
+only those.** A grid taller than its scroll view is drawn as a lazy stack of its rows, wherever it stands in the
+scroll view's content. A grid of 29 cards, six on screen, each under a preview that plays, drew all 29 at every frame of the
 previews; it now draws the six. At 10,000 views, the first frame builds 280 of them and a page down about 70, the same
 as at 2,000, where the grid laid out all of them on every frame. Up to 256 views it still measures every row, as a lazy
 stack of so few does. Tab, the arrow keys and `scrollTo` reach rows not yet drawn, and a view keeps its `@State` while
-its row is scrolled away. A grid of one row, one outside a scroll view, one with sections and a `LazyHGrid` draw every
-view, as before.
+its row is scrolled away. A grid the scroll view shows whole, one outside a scroll view, one with sections and a
+`LazyHGrid` draw every view, as before.
 
 **An `.equatable()` view keeps its picture while what is laid over it changes.** A launcher of cards, each an
 `.equatable()` button in a `ForEach` row with a preview playing in an `.overlay` on it, ran every card's `body` again

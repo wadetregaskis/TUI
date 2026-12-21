@@ -311,10 +311,10 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   `VStack`, beside views in an `HStack`, in a box, a `Grid` cell or a row of
   an outer lazy stack) it is windowed too: the container hands it the part
   the viewport shows (§2.8's pull). It is drawn whole only in a container that
-  does not pass the viewport on, as §2.8 lists. A `LazyVGrid` of more than one row in scroll content is drawn as
-  a lazy stack of its rows, and windowed as one (`LayoutLineWindowing.swift`): it draws only the rows on screen, and
-  past 256 views measures only those; one of one row, one outside a scroll view, and every `LazyHGrid` measure and
-  draw every subview. `List` is the container built to scale.
+  does not pass the viewport on, as §2.8 lists. A `LazyVGrid` in scroll content taller than its scroll view, or of
+  more than 256 views, is drawn as a lazy stack of its rows, and windowed as one (`LayoutLineWindowing.swift`): it
+  draws only the rows on screen, and past 256 views measures only those; one the scroll view shows whole, one outside
+  a scroll view, and every `LazyHGrid` measure and draw every subview. `List` is the container built to scale.
   SwiftUI's Tab reaches only the rows it has made, and wraps round them
   without scrolling, focus sections or none (measured,
   `Tools/SwiftUIProbes/Tab into rows off screen (1110F)` and

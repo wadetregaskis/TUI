@@ -9,7 +9,9 @@
 //  however few the lines: a grid of cards beside an animation draws the cards
 //  in sight. Past the lazy stack's threshold only those, and the few a lazy
 //  stack samples, are measured too: the cost of a frame follows the viewport,
-//  not the item count.
+//  not the item count. Below it, a grid whose lines the viewport would show
+//  whole is laid out whole, as there would be nothing to leave out
+//  (`LayoutLineFit`).
 //
 //  Unlike a flow's (`FlowLayoutWindowing.swift`), a grid's line breaks need no
 //  item measured: line `k` holds items `k × n` up to `(k + 1) × n`, so a line
@@ -84,6 +86,32 @@ final class LayoutLineSearchHint {
     var ordinal = 0
 }
 
+/// Whether a windowed layout's lines were last estimated to fit its scroll
+/// view's viewport (``LayoutLines/mayFit(in:context:)``), and for which lines
+/// and viewport.
+final class LayoutLineFit {
+    struct Lines: Equatable {
+        var count: Int
+        var perLine: Int
+        var width: Int
+    }
+
+    private var last: (lines: Lines, viewport: Int, fits: Bool)?
+
+    /// Whether `lines` fit `viewport`, estimated by `estimate` unless the last
+    /// estimate was for these lines and this viewport. With no viewport — a
+    /// measure the scroll view hands none, such as an ideal size — the last
+    /// estimate for these lines, so the layout is laid out the same way in
+    /// every pass of a frame; and none, `false`.
+    func fits(_ lines: Lines, viewport: Int?, estimate: (Int) -> Bool) -> Bool {
+        guard let viewport else { return last.map { $0.lines == lines && $0.fits } ?? false }
+        if let last, last.lines == lines, last.viewport == viewport { return last.fits }
+        let fits = estimate(viewport)
+        last = (lines, viewport, fits)
+        return fits
+    }
+}
+
 /// A layout's subviews as lines, for the rows of the lazy stack they are drawn
 /// as to lay out one at a time, at the identity the layout has (`parent`).
 @MainActor
@@ -94,7 +122,9 @@ final class LayoutLines {
     let parent: ViewIdentity
     let rowIDs: FlattenedRowIDs<AnyHashable>
     let mayStateSpacing: Bool
-    let hint: LayoutLineSearchHint
+    /// Where the last item asked about lies, kept at the layout's identity
+    /// once the layout is windowed.
+    var hint: LayoutLineSearchHint
 
     init(
         layout: any LineWindowedLayout, children: ChildViewCollection, shape: LayoutLineShape, parent: ViewIdentity,
@@ -166,6 +196,16 @@ final class LayoutLines {
         let items = ordinals(of: line).map { children[$0] }
         let subviews = subviews(items, context: itemContext(context, items: items))
         return Self.size(layout, subviews: subviews, proposal: proposal)
+    }
+
+    /// Whether the lines, each as tall as the first and stacked at the
+    /// shape's spacing, are no taller than `height`: an estimate from one
+    /// line's items, as a grid's lines are mostly of a height, and one that
+    /// is wrong only lays out whole a grid that might have been windowed, or
+    /// the other way round.
+    func mayFit(in height: Int, context: RenderContext) -> Bool {
+        let first = size(of: 0, context: context).height
+        return first * count + shape.spacing * (count - 1) <= height
     }
 
     /// `line` laid out: its items, where each lands, and its size.
@@ -277,6 +317,9 @@ private enum LayoutLineStateIndex {
     /// the layout's own identity, at which it draws its content's views.
     /// Range -300, claimed in ``StateStorage/StateKey``'s table.
     static let searchHint = -300
+    /// Whether the lines fit the viewport (``LayoutLineFit``). In the same
+    /// range.
+    static let fit = -301
 }
 
 @MainActor extension _VStackCore {
@@ -319,16 +362,40 @@ private enum LayoutLineStateIndex {
         // not draw — its samples, the lines above the band — and an entry
         // whose view no pass marked is pruned (`RenderCache.removeInactive`):
         // the layout keeps its subtree's, as a windowed flow does.
-        if !context.isMeasuring { context.renderCache?.retainSubtree(context.identity) }
         let lines = LayoutLines(
             layout: lined, children: children, shape: shape, parent: context.identity,
             rowIDs: FlattenedRowIDs<AnyHashable>(content: content, children: []),
-            mayStateSpacing: Content._statesSpacingPreference, hint: Self.searchHint(context: context))
+            mayStateSpacing: Content._statesSpacingPreference, hint: LayoutLineSearchHint())
+        // Few enough items for the stack to measure every line anyway, and
+        // lines the scroll view would show whole: laid out whole, as there is
+        // nothing to leave out. As a stack, each frame a clock beside it
+        // ticked laid out again the line its focus probe asks about (+14% a
+        // frame on `grid-buttons-timeline`, 16 button bodies a tick).
+        if children.count <= _VStackCore<EmptyView>.anchoredWindowThreshold,
+            Self.linesFit(lines, in: context.environment.scrollContentWindow?.viewportHeight, context: context)
+        { return nil }
+        if !context.isMeasuring { context.renderCache?.retainSubtree(context.identity) }
+        lines.hint = Self.searchHint(context: context)
         return _VStackCore(
             alignment: .leading, spacing: shape.spacing, overflow: .window,
             content: ForEach((0..<lines.count).lazy.map { LayoutLine(id: LayoutLineKey(line: $0), lines: lines) }) {
                 _LayoutLine(line: $0.id.line, lines: $0.lines)
             })
+    }
+
+    /// Whether `lines` may fit in `viewport` rows, by the estimate kept at
+    /// this layout's identity (``LayoutLineFit``): an estimate measures the
+    /// first line, and the layout asks in every pass of every frame.
+    private static func linesFit(_ lines: LayoutLines, in viewport: Int?, context: RenderContext) -> Bool {
+        let shape = LayoutLineFit.Lines(
+            count: lines.children.count, perLine: lines.shape.perLine, width: lines.shape.width)
+        guard let stateStorage = context.stateStorage else {
+            return viewport.map { lines.mayFit(in: $0, context: context) } ?? false
+        }
+        let key = StateStorage.StateKey(identity: context.identity, propertyIndex: LayoutLineStateIndex.fit)
+        let box: StateBox<LayoutLineFit> = stateStorage.storage(for: key, default: LayoutLineFit())
+        stateStorage.markActive(context.identity)
+        return box.value.fits(shape, viewport: viewport) { lines.mayFit(in: $0, context: context) }
     }
 
     /// The search hint kept at this layout's identity, or a fresh one where
