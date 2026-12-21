@@ -115,7 +115,7 @@ extension GraphicsContext {
         let det = device.a * device.d - device.b * device.c
         guard det.isFinite, abs(det) > 1e-12 else { return }
         let inverse = device.inverted()
-        let colours = pixels.map { surface.pixel(of: $0) }
+        let colours = Self.surfacePixels(of: pixels, width: width, on: surface)
         let polygons = Path(rect).applying(device).contours(tolerance: Self.flattening).map(\.points)
         let source = CanvasSource.sampled { x, y in
             let point = CGPoint(x: CGFloat(x) + 0.5, y: CGFloat(y) + 0.5).applying(inverse)
@@ -133,6 +133,32 @@ extension GraphicsContext {
             let centre = CGPoint(x: (CGFloat(column) + 0.5) * across, y: (CGFloat(row) + 0.5) * down)
             return rect.contains(centre.applying(inverse)) ? 1.0 : 0.0
         }
+    }
+
+    // Profiled (Stress app-shapes/pixel-timeline-hover, 200 × 50, release):
+    // converting each of a bitmap's 40,000 pixels was 17.7% of a frame, most of
+    // it handing the palette to `Color.resolve(with:)` once a pixel.
+    /// `pixels`' colours as `surface`'s pixels, each colour converted once per
+    /// run of it: a pixel the same colour as the one before it, or the one
+    /// above it, takes that one's pixel.
+    ///
+    /// The same pixels as converting every one: ``Surface/pixel(of:)`` gives
+    /// one colour one pixel every time it is asked. Its only other effect, the
+    /// stand-in a colour with no channels is given, is made at the first asking.
+    private static func surfacePixels(of pixels: [Color], width: Int, on surface: Surface) -> [CanvasRGBA] {
+        var converted: [CanvasRGBA] = []
+        converted.reserveCapacity(pixels.count)
+        for index in pixels.indices {
+            let colour = pixels[index]
+            if !index.isMultiple(of: width), pixels[index - 1] == colour {
+                converted.append(converted[index - 1])
+            } else if index >= width, pixels[index - width] == colour {
+                converted.append(converted[index - width])
+            } else {
+                converted.append(surface.pixel(of: colour))
+            }
+        }
+        return converted
     }
 
     /// Writes a character into a whole cell — a TUI addition, for what only a

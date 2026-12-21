@@ -235,6 +235,32 @@ struct CanvasGlyphAndPixelTests {
         #expect(canvasLetters(drawn) == ["RRBB", "RRBB"] as [String], "and a count that does not fit draws nothing")
     }
 
+    @Test("drawPixels draws a bitmap of runs as one drawn a pixel at a time, a palette's colours among them")
+    func drawPixelsRuns() {
+        // Runs across and down, colours met again after others, and two of the
+        // palette's, which a pixel cannot hold and the cells spell back.
+        let colours: [Color] = [red, blue, .clear, .accentColor, .secondary, red.opacity(0.5)]
+        let (width, height) = (8, 4)
+        let pixels: [Color] = (0..<(width * height)).map { (index: Int) -> Color in
+            let place: Int = index % width / 3 + index / width / 2
+            return colours[place % colours.count]
+        }
+        let whole = canvasDrawn(
+            Canvas { context, size in
+                context.drawPixels(pixels, width: width, height: height, in: CGRect(origin: .zero, size: size))
+            }.canvasGrain(.quadrants), columns: 4, rows: 2)
+        let single = canvasDrawn(
+            Canvas { context, size in
+                let pixel = CGSize(width: size.width / CGFloat(width), height: size.height / CGFloat(height))
+                for (index, colour) in pixels.enumerated() {
+                    let origin = CGPoint(x: CGFloat(index % width) * pixel.width, y: CGFloat(index / width) * pixel.height)
+                    context.drawPixels([colour], width: 1, height: 1, in: CGRect(origin: origin, size: pixel))
+                }
+            }.canvasGrain(.quadrants), columns: 4, rows: 2)
+        #expect(whole.lines == single.lines)
+        #expect(whole.opacityRegions == single.opacityRegions)
+    }
+
     @Test("setCell writes a whole cell, with its colours")
     func setCell() {
         let canvas = Canvas { context, _ in
