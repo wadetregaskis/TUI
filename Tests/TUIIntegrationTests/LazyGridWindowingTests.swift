@@ -1,9 +1,10 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  LazyGridWindowingTests.swift
 //
-//  A `LazyVGrid` of more items than a lazy stack draws whole, in scroll
-//  content, is drawn as a lazy stack of its rows (`LayoutLineWindowing.swift`):
-//  it builds only the rows on screen, whatever its item count, draws what the
+//  A `LazyVGrid` of more than one row, in scroll content, is drawn as a lazy
+//  stack of its rows (`LayoutLineWindowing.swift`): it draws only the rows on
+//  screen, a few dozen items or many thousands, and past the lazy stack's
+//  threshold builds only those, whatever its item count; it draws what the
 //  same grid laid out whole draws, and still reaches every item — by paging,
 //  by End, by Tab and the arrows, and by `scrollTo` — keeping each item's
 //  `@State` while its row is scrolled away.
@@ -11,6 +12,8 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
+import Observation
 import Testing
 
 @testable import TUIFoundation
@@ -107,12 +110,13 @@ struct LazyGridWindowingTests {
     }
 
     @Test("A windowed grid draws what the whole one draws, at the top, paged, wheeled and at the end",
-          arguments: Shape.allCases)
-    func drawsWhatTheWholeOneDraws(_ shape: Shape) {
-        let lazy = Self.app(shape, items: 600, builds: Builds())
-        let whole = Self.app(shape, items: 600, builds: Builds(), whole: true)
+          arguments: Shape.allCases, [40, 600])
+    func drawsWhatTheWholeOneDraws(_ shape: Shape, items: Int) {
+        let lazy = Self.app(shape, items: items, builds: Builds())
+        let whole = Self.app(shape, items: items, builds: Builds(), whole: true)
         func check(_ step: String) {
-            #expect(Self.content(lazy) == Self.content(whole), "\(shape) \(step):\n\(lazy.screen)\n---\n\(whole.screen)")
+            #expect(
+                Self.content(lazy) == Self.content(whole), "\(shape) \(items) \(step):\n\(lazy.screen)\n---\n\(whole.screen)")
         }
         check("top")
         for page in 1...3 {
@@ -197,13 +201,100 @@ struct LazyGridWindowingTests {
         #expect(missing.isEmpty, "\(shape): \(missing.count) items never drawn: \(missing.prefix(10))")
     }
 
-    /// At or below the lazy stack's threshold, a grid is laid out whole, every
-    /// item built, as it always was: the window starts past it.
+    /// At or below the lazy stack's threshold the stack measures every row,
+    /// as a `LazyVStack` of so few does, so every item is built: what it
+    /// leaves out is drawing them.
     @Test("Up to 256 items, every item is built")
     func smallGridBuildsEveryItem() {
         let builds = Builds()
         let app = Self.app(.adaptive, items: 256, builds: builds)
         _ = app.screen
         #expect(builds.count >= 256, "\(builds.count)")
+    }
+}
+
+/// A clock the items of a grid read, as a launcher's previews read the one
+/// that plays them.
+@MainActor @Observable private final class GridClock {
+    var tick = 0
+}
+
+/// A grid of a few dozen canvases, each drawn by a renderer that counts its
+/// runs: a canvas's renderer runs when it is drawn, never to be measured. Each
+/// reads `clock`, so a tick changes every one of them, on screen or not.
+private struct CanvasGrid: View {
+    let items: Int
+    let draws: Builds
+    let clock: GridClock
+
+    var body: some View {
+        ScrollView {
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(6)), count: 4), spacing: 0) {
+                ForEach(0..<items, id: \.self) { index in
+                    let tick = clock.tick
+                    Canvas { context, _ in
+                        draws.count += 1
+                        context.fill(Path(CGRect(x: (index + tick) % 6, y: 0, width: 1, height: 1)), with: .color(.red))
+                    }
+                    .frame(width: 6, height: 2)
+                }
+            }
+        }
+    }
+}
+
+@MainActor
+@Suite("A short LazyVGrid in scroll content draws only the rows on screen")
+struct ShortLazyGridWindowingTests {
+    /// 40 canvases in rows of four, two lines each: 20 lines of grid on a
+    /// screen of 8.
+    private static let items = 40
+
+    private static func app(draws: Builds, clock: GridClock, whole: Bool = false) -> TestApp {
+        TestApp(width: 30, height: 8) {
+            CanvasGrid(items: Self.items, draws: draws, clock: clock)
+                .environment(\.drawsContainerRowsWhole, whole)
+        }
+    }
+
+    @Test("The first frame draws the rows on screen, not every item")
+    func firstFrameDrawsTheRowsOnScreen() {
+        let draws = Builds()
+        let app = Self.app(draws: draws, clock: GridClock())
+        _ = app.screen
+        // Four rows of four on screen, five when one is cut; laid out whole,
+        // all 40, in each of the walks a first frame takes.
+        let whole = Builds()
+        _ = Self.app(draws: whole, clock: GridClock(), whole: true).screen
+        #expect(whole.count >= Self.items, "the whole grid drew \(whole.count): the twin no longer draws every item")
+        #expect(draws.count * 2 <= whole.count, "\(draws.count) canvases drawn, \(whole.count) laid out whole")
+    }
+
+    @Test("A change to every item redraws only the ones on screen")
+    func aChangeRedrawsOnlyTheRowsOnScreen() {
+        let draws = Builds()
+        let clock = GridClock()
+        let app = Self.app(draws: draws, clock: clock)
+        _ = app.screen
+        draws.count = 0
+        for _ in 0..<5 {
+            clock.tick += 1
+            _ = app.screen
+        }
+        #expect(draws.count <= 5 * 5 * 4, "\(draws.count) canvases drawn over 5 changes")
+        #expect(draws.count >= 5 * 4, "\(draws.count) canvases drawn over 5 changes: the change drew nothing")
+    }
+
+    @Test("Scrolled down, the grid draws the rows it brings on screen and still draws what the whole one does")
+    func scrolledDrawsTheRowsOnScreen() {
+        let draws = Builds()
+        let app = Self.app(draws: draws, clock: GridClock())
+        let whole = Self.app(draws: Builds(), clock: GridClock(), whole: true)
+        _ = app.screen
+        draws.count = 0
+        _ = app.press(.pageDown)
+        _ = whole.press(.pageDown)
+        #expect(draws.count <= 5 * 4, "\(draws.count) canvases drawn by a page down")
+        #expect(app.screen.lines == whole.screen.lines, "\(app.screen)\n---\n\(whole.screen)")
     }
 }

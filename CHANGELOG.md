@@ -29,12 +29,14 @@ end. The binding is now written the selection the control carried through the ed
 or range the new text cuts into becomes a caret at the end of what changed, and a selection the app writes past the
 end with the text is trimmed to it. Lines put in above the selection move the binding's selection with it too.
 
-**A `LazyVGrid` in a `ScrollView` builds only the rows on screen, as a `LazyVStack` does.** A grid of more than 256
-views is drawn as a lazy stack of its rows, wherever it stands in the scroll view's content: at 10,000 views, the first
-frame builds 280 of them and a page down about 70, the same as at 2,000, where the grid laid out all of them on every
-frame. Tab, the arrow keys and `scrollTo` reach rows not yet built, and a view keeps its `@State` while its row is
-scrolled away. A smaller grid, one outside a scroll view, one with sections and a `LazyHGrid` build every view, as
-before.
+**A `LazyVGrid` in a `ScrollView` draws only the rows on screen, as a `LazyVStack` does, and past 256 views builds
+only those.** A grid of more than one row is drawn as a lazy stack of its rows, wherever it stands in the scroll view's
+content. A grid of 29 cards, six on screen, each under a preview that plays, drew all 29 at every frame of the
+previews; it now draws the six. At 10,000 views, the first frame builds 280 of them and a page down about 70, the same
+as at 2,000, where the grid laid out all of them on every frame. Up to 256 views it still measures every row, as a lazy
+stack of so few does. Tab, the arrow keys and `scrollTo` reach rows not yet drawn, and a view keeps its `@State` while
+its row is scrolled away. A grid of one row, one outside a scroll view, one with sections and a `LazyHGrid` draw every
+view, as before.
 
 **An undo or a redo in a very large `TextEditor` or `TextField` copies the text once, as a key does.** It copied the
 whole text into an array, built the result in another and checked every byte of it, and the editor then made the same

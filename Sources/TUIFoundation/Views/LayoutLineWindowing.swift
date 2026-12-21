@@ -1,13 +1,15 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  LayoutLineWindowing.swift
 //
-//  A lazy grid in scroll content, windowed as a lazy stack is: past the lazy
-//  stack's threshold, a layout whose subviews fall into lines of a count it
-//  knows before measuring any (`LineWindowedLayout`: ``LazyVGrid``'s) is drawn
-//  as the rows of a lazy stack, one row a line. So the scroll view's request
-//  pulls it as it pulls a column, and only the lines on screen, and the few
-//  a lazy stack samples, are measured and drawn: the cost of a frame follows
-//  the viewport, not the item count.
+//  A lazy grid in scroll content, windowed as a lazy stack is: a layout whose
+//  subviews fall into lines of a count it knows before measuring any
+//  (`LineWindowedLayout`: ``LazyVGrid``'s), on more than one line, is drawn as
+//  the rows of a lazy stack, one row a line. So the scroll view's request
+//  pulls it as it pulls a column, and only the lines on screen are drawn,
+//  however few the lines: a grid of cards beside an animation draws the cards
+//  in sight. Past the lazy stack's threshold only those, and the few a lazy
+//  stack samples, are measured too: the cost of a frame follows the viewport,
+//  not the item count.
 //
 //  Unlike a flow's (`FlowLayoutWindowing.swift`), a grid's line breaks need no
 //  item measured: line `k` holds items `k × n` up to `(k + 1) × n`, so a line
@@ -44,8 +46,8 @@ package struct LayoutLineShape: Sendable {
 /// A layout whose subviews fall into lines down the page of a count it knows
 /// before measuring any, each line laid out by the layout alone as it lays
 /// that line out among the rest: a vertical lazy grid. In scroll content, one
-/// with more subviews than a lazy stack draws whole is drawn as a lazy stack of
-/// its lines (`LayoutLineWindowing.swift`).
+/// of more than one line is drawn as a lazy stack of its lines
+/// (`LayoutLineWindowing.swift`).
 package protocol LineWindowedLayout: Layout {
     /// How the layout's `subviewCount` subviews fall into lines when offered
     /// `proposal`, or `nil` to be laid out whole.
@@ -284,10 +286,10 @@ private enum LayoutLineStateIndex {
 }
 
 @MainActor extension _LayoutCore {
-    /// The lazy stack a ``LineWindowedLayout`` of more subviews than a lazy
-    /// stack draws whole is drawn as in scroll content, its lines laid out at
-    /// what `proposal` offers; `nil` for any other layout, a smaller one, or
-    /// one outside scroll content, which is laid out whole as before.
+    /// The lazy stack a ``LineWindowedLayout`` of more than one line is drawn
+    /// as in scroll content, its lines laid out at what `proposal` offers;
+    /// `nil` for any other layout, one of a single line, or one outside scroll
+    /// content, which is laid out whole as before.
     ///
     /// An existential, from a function never inlined, for the reason
     /// ``windowedFlow(width:context:)``'s is: so the stack is drawn by
@@ -299,9 +301,14 @@ private enum LayoutLineStateIndex {
         guard context.scrollContentOriginDepth != 0, !context.environment.drawsContainerRowsWhole,
             let lined = layout as? any LineWindowedLayout
         else { return nil }
+        // Every grid of more than one line, however few its items: the stack
+        // draws only the lines on screen whatever their count, measuring them
+        // all where they are few, as a `LazyVStack` of rows does, so a grid of
+        // cards beside an animation draws the cards in sight, not all of them.
+        // One line is laid out whole: there is nothing to leave out.
         let children = resolveChildViewCollection(from: content, context: context)
-        guard children.count > _VStackCore<EmptyView>.anchoredWindowThreshold,
-            let shape = lined.lineShape(proposal: proposal, subviewCount: children.count), shape.perLine > 0
+        guard let shape = lined.lineShape(proposal: proposal, subviewCount: children.count), shape.perLine > 0,
+            children.count > shape.perLine
         else { return nil }
         // The items' measures are kept for lines the stack measures and does
         // not draw — its samples, the lines above the band — and an entry

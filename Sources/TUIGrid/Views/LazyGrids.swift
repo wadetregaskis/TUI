@@ -231,10 +231,11 @@ private struct _LazyGridLayout: Layout, Sendable, Equatable {
 // MARK: - Windowed Lines
 
 /// A vertical grid's rows are lines of as many views as it has columns, so in
-/// scroll content a long one is drawn as a lazy stack of its rows, as a
-/// ``LazyVStack`` draws its own: only the rows on screen are built
-/// (`LayoutLineWindowing.swift`). Not a horizontal one: no scroll view windows
-/// a row of columns, so a ``LazyHStack``'s columns are all built too.
+/// scroll content one of more than a row is drawn as a lazy stack of its rows,
+/// as a ``LazyVStack`` draws its own: only the rows on screen are drawn, and
+/// past the stack's threshold only they are built (`LayoutLineWindowing.swift`).
+/// Not a horizontal one: no scroll view windows a row of columns, so a
+/// ``LazyHStack``'s columns are all built too.
 extension _LazyGridLayout: LineWindowedLayout {
     func lineShape(proposal: ProposedViewSize, subviewCount: Int) -> LayoutLineShape? {
         guard axis == .vertical else { return nil }
