@@ -81,6 +81,28 @@ struct KeptLayerComposite {
         self.context = context
     }
 
+    /// A view's drawing moved past its slot by `offset` (`FrameBuffer.drawnDisplaced`):
+    /// `nil` when no timeline is live, on a measure, or with no cache.
+    ///
+    /// - Parameters:
+    ///   - drawing: The view's drawing, in its slot.
+    ///   - offset: Where it lands, from the slot's origin.
+    ///   - context: The view's context.
+    ///   - viewType: The moving view's own type: with the identity, the place kept at.
+    init?(displacing drawing: FrameBuffer, by offset: (x: Int, y: Int), _ context: RenderContext, _ viewType: Any.Type) {
+        guard !context.isMeasuring, let cache = context.renderCache, cache.plainMemo.frameBodies.timelinesLive,
+            cache.plainMemo.frameBodies.isOn
+        else { return nil }
+        // Moving a picture spends no claims; these are only what every input carries.
+        let composite = CompositeEnvironment(context.environment)
+        store = cache.plainMemo.layerComposites
+        slot = context.identity.structuralHash ^ ObjectIdentifier(viewType).hashValue
+        inputs = LayerCompositeKeep.Inputs(
+            .displaced, placed: [LayerCompositeKeep.Placed(drawing, x: offset.x, y: offset.y)],
+            palette: composite.palette, linearLight: composite.linearLight, images: composite.images)
+        self.context = context
+    }
+
     /// Whether a composite of these inputs may ask for a wake: one does where
     /// a later layer shows a field of an earlier one's animated runs, which no
     /// layer without runs has. A cheap superset, for a composite that does not

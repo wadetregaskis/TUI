@@ -47,7 +47,12 @@ nonisolated package struct OffsetView<Content: View>: View {
         // whatever their order and z-index — for a displacement of no cells,
         // which an offset that animates back home always ends on.
         guard !context.isMeasuring, x != 0 || y != 0 else { return rendered }
-        return rendered.drawnDisplaced(by: (x: x, y: y))
+        // Served from the last frame while a timeline is live, when the drawing did not change.
+        var kept = KeptLayerComposite(displacing: rendered, by: (x: x, y: y), context, Self.self)
+        if let served = kept?.served() { return served }
+        let displaced = rendered.drawnDisplaced(by: (x: x, y: y))
+        kept?.keep(displaced, askedForAWake: false)
+        return displaced
     }
 }
 

@@ -34,6 +34,14 @@
 //  every entry of the loop and at every entry of the other tiles' loops, 7% of
 //  a frame of Stress's `timeline-tiles`, though only one picture had moved.
 //
+//  An `.offset` view's drawing moved past its slot is kept the same way: cut
+//  into the parts of each line it paints, which is a read of every line's
+//  bytes, it was cut again at every walk for the picture it had cut the walk
+//  before. A launcher's card, its preview `.offset` into its border, is drawn
+//  at every walk of every frame, by the screen's walk, the walk after the
+//  previews' clock moved and the focus walk, and its preview moves at most
+//  once among them.
+//
 //  Two composites a place, the last two made there: a windowed stack's row the
 //  focus walk looks at (`StackFocusReach.swift`) is drawn twice in a walk, once
 //  for the walk and once on screen, and the walk's drawing has no geometry
@@ -75,6 +83,9 @@ package final class LayerCompositeKeep {
         case over
         case under
         case stacked(width: Int, height: Int, splitsOverhang: Bool)
+        /// One picture, an `.offset` view's drawing, moved past its slot by
+        /// where it lands (`FrameBuffer.drawnDisplaced`).
+        case displaced
     }
 
     /// One picture a composite is made of, and where it lands.

@@ -115,6 +115,20 @@ private struct Cards: View {
     }
 }
 
+/// A timeline whose content is moved past its slot by an offset: drawn again
+/// at every entry, and the same picture at each unless `moves`.
+private struct Moved: View {
+    var moves = false
+
+    var body: some View {
+        TimelineView(.animation) { timeline in
+            let odd = moves && !Int(timeline.date.timeIntervalSinceReferenceDate * 60).isMultiple(of: 2)
+            Text(verbatim: odd ? "moved" : "still").offset(x: 2, y: 1)
+        }
+        .frame(width: 8, height: 1, alignment: .topLeading)
+    }
+}
+
 @MainActor
 @Observable
 private final class Label {
@@ -256,6 +270,34 @@ struct TimelineLayerCompositeTests {
         label.text = "one"
         app.advance(by: .milliseconds(50))
         #expect(app.headless.screen.joined().contains("one"), "the first composite is kept no longer than its layer")
+    }
+
+    @Test("An offset drawn again at each entry of a timeline is not moved past its slot again")
+    func unchangedOffsetServed() {
+        let app = TestApp(width: 12, height: 3) { Moved() }
+        _ = app.screen
+        app.advance(by: .milliseconds(100))
+        #expect(app.screen.text.contains("still"))
+        let counts = app.headless.renderCache.plainMemo.layerComposites.counts
+        app.advance(by: .seconds(1))
+        let after = app.headless.renderCache.plainMemo.layerComposites.counts
+        #expect(after.served - counts.served >= 55, "60 entries, the same picture at each")
+        #expect(after.composited == counts.composited)
+        #expect(app.screen.text.contains("still"))
+    }
+
+    @Test("An offset whose drawing changes at every entry is moved again at every entry")
+    func changedOffsetDrawn() {
+        let app = TestApp(width: 12, height: 3) { Moved(moves: true) }
+        _ = app.screen
+        app.advance(by: .milliseconds(100))
+        var seen: Set<String> = []
+        for _ in 0..<6 {
+            app.advance(by: .microseconds(16_667))
+            let rows = app.screen.text.split(separator: "\n", omittingEmptySubsequences: false)
+            seen.insert(rows.indices.contains(1) ? String(rows[1].prefix(7)) : "")
+        }
+        #expect(seen == ["  moved", "  still"], "\(seen)")
     }
 
     @Test("A layer that moves at every entry is composited at every entry")
