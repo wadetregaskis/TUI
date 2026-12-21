@@ -125,16 +125,20 @@ struct _PickerMenuRows<SelectionValue: Hashable>: View {
 /// items (``EnvironmentValues/menuPlacesSectionSeparators``): by a section's
 /// rule, none at the menu's top or bottom and never two in a row
 /// (``MenuSectionDrawing``). Where it could not, the picker draws its own.
+///
+/// Under `.labelsHidden()` the title is left out and the section is its
+/// options alone, as a macOS menu draws one.
 struct _PickerInlineMenuSection<Label: View, SelectionValue: Hashable>: View {
     let label: Label
     let rows: _PickerMenuRows<SelectionValue>
 
     @Environment(\.menuPlacesSectionSeparators) private var separatorsPlaced
+    @Environment(\.controlLabelsAreHidden) private var labelsHidden
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if !separatorsPlaced { Divider() }
-            _MenuSectionHeader(header: label)
+            if !labelsHidden { _MenuSectionHeader(header: label) }
             rows
             if !separatorsPlaced { Divider() }
         }
