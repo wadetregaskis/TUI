@@ -432,6 +432,18 @@ under the Time Profiler, then analyzes the trace.
 `right`, `enter`, `tab`, `esc`, `space`, or characters to type), 0.3 s apart,
 and then sits still as `still` does.
 
+A PTY reports no pixels, so an app driven through one knows no cell size and
+draws no `Canvas` in the terminal's own pixels. `PROFILE_CELL_PIXELS=16x34`
+gives the PTY Ghostty's cell (`drive.py` sets the window's pixels to the cells
+times that); with `TUI_GRAPHICS=1` and `TUI_GRAPHICS_COMPRESSION=1` the app then
+sends what it would send Ghostty:
+
+```bash
+PROFILE_CELL_PIXELS=16x34 TUI_GRAPHICS=1 TUI_GRAPHICS_COMPRESSION=1 TUI_TERM_PROGRAM=ghostty \
+    PROFILE_BINARY=../fun/.build/release/fun PROFILE_KEYS="t o a d i e enter" \
+    Tools/Profiling/record.sh keys 20 48 160
+```
+
 It builds with Xcode's toolchain, not whatever `swift` is first on PATH (often
 swiftly's, which may not build main, and a build with one compiler after
 another's flips the whole `.build` between them). The Xcode is the caller's

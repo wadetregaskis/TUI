@@ -34,6 +34,10 @@
 #   PROFILE_BINARY=../fun/.build/release/fun PROFILE_KEYS="right enter" \
 #       Tools/Profiling/record.sh keys 12 52 160
 #
+# PROFILE_CELL_PIXELS (`16x34`, Ghostty's) gives the PTY a cell size in pixels,
+# which a bare PTY lacks: with TUI_GRAPHICS=1 a Canvas is then sent as the
+# pictures that terminal would be sent (drive.py's `cell_pixels`).
+#
 # PROFILE_SWIFT names the `swift` to build with; by default it is Xcode's
 # (see below), not PATH's. DEVELOPER_DIR, if set, names the Xcode.
 #

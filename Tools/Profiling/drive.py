@@ -358,8 +358,26 @@ def write_steps(path, scenario, rows, cols, loops, markers, total):
         handle.write("\n")
 
 
+def cell_pixels():
+    """The cell's size in pixels that PROFILE_CELL_PIXELS names (`16x34`), or
+    `(0, 0)`: none, as a bare PTY reports.
+
+    A PTY reports no pixels, and with none a TUI app knows no cell size, so a
+    `Canvas` the terminal would draw in its own pixels (Kitty graphics, forced
+    by `TUI_GRAPHICS=1`) sends no picture and measures nothing of what that
+    terminal pays. Ghostty 1.3 reports 16 x 34 device pixels a cell (the
+    terminal compatibility survey's cell-size table).
+    """
+    named = os.environ.get("PROFILE_CELL_PIXELS", "")
+    match = re.fullmatch(r"(\d+)x(\d+)", named)
+    if named and not match:
+        raise SystemExit(f"[drive] PROFILE_CELL_PIXELS is not WIDTHxHEIGHT: {named!r}")
+    return (int(match.group(1)), int(match.group(2))) if match else (0, 0)
+
+
 def set_winsize(fd, rows, cols):
-    fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
+    width, height = cell_pixels()
+    fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, cols * width, rows * height))
 
 
 def login_tty_compat(fd):
