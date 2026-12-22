@@ -137,7 +137,9 @@ def visit(binary, index, alpha, config_root, pace=1.0):
             settle(0.28)
         settle(1.2)
     except OSError:
-        pass  # The app died; its stderr is read below.
+        # A key could not be written: the app's side of the PTY is closed, as
+        # a read would have found. The app died; its stderr is read below.
+        closed[0] = True
 
     # Asked before the hang-up, which may well end a healthy app: one that has
     # ended already did so by itself, and whatever its stderr says, the page

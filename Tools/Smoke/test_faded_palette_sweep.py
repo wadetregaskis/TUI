@@ -56,6 +56,12 @@ class TestVerdict(unittest.TestCase):
         self.assertIn("2 of 2 pages trapped or died", said)
         self.assertNotIn("survived", said)
 
+    def test_an_app_that_dies_at_a_key_fails(self):
+        # Alive through the menu, gone at the Return that opens the page.
+        code, said = self.swept("printf menu; read key; exit 3")
+        self.assertEqual(code, 1, said)
+        self.assertIn("DIED  page 0: the app exited with status 3 before the visit was over", said)
+
     def test_an_app_killed_by_a_signal_fails_and_names_the_signal(self):
         code, said = self.swept("printf menu; kill -SEGV $$")
         self.assertEqual(code, 1, said)
