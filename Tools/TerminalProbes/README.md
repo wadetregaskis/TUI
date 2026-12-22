@@ -350,7 +350,11 @@ when unset), the visual/aspect probes print to the terminal.
   draws the card alone on another window's terminal.
 - `animation_kitty_headless.py` — kitty's own graphics code with no window, for a
   machine where kitty cannot open one: replies, composed frames, gaps, state, of the
-  commands or of an app's output (`PROBE_STREAM`). Not whether it plays.
+  commands or of an app's output (`PROBE_STREAM`), and what a picture's first frame holds
+  after an edit. Not whether it plays.
+- `picture_edit_probe.py` — does this terminal SHOW a picture edited where it stands
+  (`a=f,r=1`): the replies, then a card of four pairs, each an edited picture beside one
+  sent as it should end up. Each pair must look the same.
 - `no_kitty_proxy.py` — runs a command with every APC dropped on the wire, so a
   terminal with Kitty looks like one without, its settings untouched, and logs each
   held frame's bytes (`$PROXY_LOG`) and types keys from a file (`$PROXY_KEYS`).

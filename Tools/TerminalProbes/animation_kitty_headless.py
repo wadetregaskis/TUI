@@ -82,6 +82,24 @@ def commands():
     describe(IMAGE_ID)
 
 
+def edits():
+    """A picture's first frame edited where it stands, as TUI spells it: what the frame is
+    after, as kitty holds it, with and without alpha."""
+    for channels in (4, 3):
+        image_id = IMAGE_ID + channels
+        child.replies.clear()
+        send(apc(f"a=t,q=2,f={channels * 8},t=d,s=3,v=2,i={image_id}", bytes((255, 0, 0, 255))[:channels] * 6))
+        box = bytes((0, 0, 0, 0))[:channels] + bytes((9, 9, 9, 255))[:channels]
+        send(apc(f"a=f,r=1,X=1,x=1,y=1,q=0,f={channels * 8},t=d,s=2,v=1,i={image_id}", box))
+        image = screen.grman.image_for_client_id(image_id)
+        data = bytes(image["data"])
+        stride = len(data) // 6
+        wanted = bytes((255, 0, 0, 255))[:stride] * 4 + bytes((0, 0, 0, 0 if channels == 4 else 255))[:stride]
+        wanted += bytes((9, 9, 9, 255))[:stride]
+        print(f"edit at {channels} bytes a pixel: reply {b''.join(child.replies)}, "
+              f"drawn over its box alone: {data == wanted}, {len(image['extra_frames']) + 1} frame")
+
+
 stream = os.environ.get("PROBE_STREAM")
 if stream:
     with open(stream, "rb") as source:
@@ -100,3 +118,4 @@ if stream:
             print(f"  frame {number}, first row: {row}")
 else:
     commands()
+    edits()
