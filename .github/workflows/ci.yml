@@ -237,6 +237,9 @@ jobs:
       - name: Smoke script tests
         run: python3 -m unittest discover -s Tools/Smoke -p 'test_*.py'
 
+      - name: Sharded Stress check script tests
+        run: python3 -m unittest discover -s Tools/Stress -p 'test_*.py'
+
       - name: Row fill table and rule goldens are generated from their sources
         run: python3 Tools/RowFillValues/generate.py --check
 

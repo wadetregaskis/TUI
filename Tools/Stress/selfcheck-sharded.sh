@@ -27,6 +27,9 @@
 # one session costs a fifth of the whole, so beyond six shards it sets the
 # wall time (Sources/Stress/Headless+Shard.swift); check-counts' shards take
 # every Nth case.
+#
+# Stopped (SIGTERM or SIGINT, to the script alone or to its group), it stops
+# its shards and exits 130.
 
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 2
@@ -75,6 +78,11 @@ fi
 logs=.build/stress-shards
 mkdir -p "$logs"
 
+# `jobs -p` gives the subshells below, one a shard, and each passes the signal
+# on to its `Stress`. A subshell killed outright does not: its child is not
+# signalled, and with the shard run in the subshell's foreground every `Stress`
+# ran on to the end of its work, minutes of busy cores, still writing its log
+# beside a new run's.
 trap 'kill $(jobs -p) 2>/dev/null; exit 130' INT TERM
 
 started=$SECONDS
@@ -82,7 +90,14 @@ for check in "${checks[@]}"; do
     for ((index = 1; index <= shards; index++)); do
         (
             begun=$SECONDS
-            "$bin" "--$check" --shard "$index/$shards" >"$logs/$check-$index.log" 2>&1
+            # In the background and waited for, not in the foreground: bash
+            # runs a trap only once the command in the foreground has ended,
+            # and `wait` is the one a signal interrupts.
+            shard=""
+            trap '[[ -n $shard ]] && kill "$shard" 2>/dev/null; exit 130' INT TERM
+            "$bin" "--$check" --shard "$index/$shards" >"$logs/$check-$index.log" 2>&1 &
+            shard=$!
+            wait "$shard"
             echo "$? $((SECONDS - begun))" >"$logs/$check-$index.status"
         ) &
     done
