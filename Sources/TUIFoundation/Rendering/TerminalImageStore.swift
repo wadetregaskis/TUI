@@ -165,7 +165,7 @@ package final class TerminalImageStore {
     /// ``ImageStoreSignature/storeBucket`` and its cell box. Two requests for
     /// one picture in one box always come to the same slot, and a slot almost
     /// always holds one image.
-    private struct Slot: Hashable {
+    struct Slot: Hashable {
         let bucket: AnyHashable
         let columns: Int
         let rows: Int
@@ -672,10 +672,10 @@ package final class TerminalImageStore {
 
     // MARK: - Owning
 
-    /// Makes `holder` a second holder of the image `token` draws, so it outlives `token` letting go of it until
-    /// `holder` is released too. Whether `token` draws one.
-    func hold(imageOf token: String, for holder: String) -> Bool {
-        guard let id = entries[token], images[id] != nil else { return false }
+    /// Makes `holder` a holder of the image of `wanted` in `slot`'s box, if the terminal has one, so it outlives
+    /// whoever draws it until `holder` is released too. Whether there is one.
+    func hold(imageOf wanted: AnyImageSignature, in slot: Slot, for holder: String) -> Bool {
+        guard let id = sharedImage(of: wanted, in: slot) else { return false }
         images[id]?.holders.insert(holder)
         entries[holder] = id
         return true

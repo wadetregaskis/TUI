@@ -121,40 +121,54 @@ extension TerminalImageStore {
                 ? picture : nil
         }
 
-        // The tiles that changed lose their images as they are sent again. Pinned while the picture is sliced: what
-        // moves down by a tile puts those pixels in a LATER tile of this same picture, which should find and share
-        // them rather than send them again. A tile that hasn't changed keeps its image, and needs no pin.
+        // What each tile that changed is now; `nil` for one that hasn't.
+        var changed: [TileSignature?] = []
+        for top in Swift.stride(from: 0, to: rows, by: Self.tileRows) {
+            let height = min(Self.tileRows, rows - top)
+            let slice = (top * down * stride)..<((top + height) * down * stride)
+            if let before, Self.samePixels(in: slice, of: pixels, and: before.payload),
+                entries[before.tileTokens[changed.count]] != nil
+            {
+                changed.append(nil)
+                continue
+            }
+            changed.append(
+                TileSignature(
+                    width: pixels.width, height: height * down, format: pixels.format,
+                    bytes: Array(pixels.bytes[slice])))
+        }
+
+        // The images those tiles want that the terminal already has, pinned while the picture is sent: what moves
+        // down by a tile puts those pixels in a LATER tile of this same picture, which should share the image they
+        // are in rather than find that the tile they left has let it go.
         var pins: [String] = []
-        var pinned = false
         defer { for pin in pins { release(token: pin) } }
+        for case (let index, let signature?) in changed.enumerated() {
+            let pin = "\(token)#\(index)#pin"
+            let slot = Slot(
+                bucket: AnyHashable(signature.storeBucket), columns: columns,
+                rows: min(Self.tileRows, rows - index * Self.tileRows))
+            if hold(imageOf: AnyImageSignature(signature), in: slot, for: pin) { pins.append(pin) }
+        }
 
         var lines: [String] = []
         lines.reserveCapacity(rows)
         var tokens: [String] = []
         var tileCells: [[String]] = []
-        for top in Swift.stride(from: 0, to: rows, by: Self.tileRows) {
-            let height = min(Self.tileRows, rows - top)
-            let index = tokens.count
+        for (index, signature) in changed.enumerated() {
             let tileToken = before.map { $0.tileTokens[index] } ?? "\(token)#\(index)"
             tokens.append(tileToken)
-            let slice = (top * down * stride)..<((top + height) * down * stride)
-            if let before, Self.samePixels(in: slice, of: pixels, and: before.payload), entries[tileToken] != nil {
-                tileCells.append(before.tileCells[index])
-                lines += before.tileCells[index]
+            guard let signature else {
+                let kept = before?.tileCells[index] ?? []
+                tileCells.append(kept)
+                lines += kept
                 continue
             }
-            if !pinned {
-                // The first change: pin every tile the picture had, so none is deleted while a later tile may
-                // still share it.
-                pinned = true
-                pins = pinTiles(of: token)
-            }
-            let signature = TileSignature(
-                width: pixels.width, height: height * down, format: pixels.format, bytes: Array(pixels.bytes[slice]))
             let sent = placeholderRows(
                 token: tileToken, signature: AnyImageSignature(signature),
                 bucket: { AnyHashable(signature.storeBucket) },
-                columns: columns, rows: height, keepsOwnPixels: keepsOwnPixels,
+                columns: columns, rows: min(Self.tileRows, rows - index * Self.tileRows),
+                keepsOwnPixels: keepsOwnPixels,
                 pixels: { (signature.bytes, signature.format, signature.width, signature.height) })
             guard let cells = sent else {
                 for made in tokens { release(token: made) }
@@ -185,12 +199,6 @@ extension TerminalImageStore {
                 return unsafe memcmp(newStart + slice.lowerBound, oldStart + slice.lowerBound, slice.count) == 0
             }
         }
-    }
-
-    /// Holds every tile of `token`'s picture a second time, under the tokens given back, so none goes while
-    /// they are held.
-    private func pinTiles(of token: String) -> [String] {
-        (tiled[token]?.tileTokens ?? []).compactMap { old in hold(imageOf: old, for: "\(old)#pin") ? "\(old)#pin" : nil }
     }
 
     /// Gives back the tiles of `token`'s picture, if it was drawn in tiles.
