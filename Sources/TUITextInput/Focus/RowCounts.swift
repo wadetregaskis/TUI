@@ -30,6 +30,10 @@ import TUIFoundation
 /// whole, 1.95 M lines of 100 MB of Markdown took 280 ms at a width, in a
 /// debug build, on the main actor, in its first frame.
 ///
+/// A `String`'s counts are an array of first rows, which an edit moves after
+/// it. A buffer's are a tree of runs of lines (``RowRun``), which an edit
+/// changes where it lies, so a key costs the same at any size.
+///
 /// A reference, so what one copy of a ``WrappedRows`` counts is counted for
 /// the others; an edit (``WrappedRows/replaceLines(_:with:of:tabWidth:)``)
 /// gives the value it changes counts of its own where they are shared.
@@ -47,8 +51,24 @@ final class RowCounts {
     let tabWidth: TabWidth
 
     /// The first row of each line counted, and one past the last counted
-    /// line's last row: `starts.count - 1` lines counted.
-    private(set) var starts: [Int]
+    /// line's last row: an array's own; a tree's made, as long as the lines
+    /// are many.
+    var starts: [Int] {
+        guard let tree else { return array }
+        var next = 0
+        return [0] + tree.allRows.map { rows in
+            next += Int(rows)
+            return next
+        }
+    }
+
+    /// The first row of each line counted, and one past the last counted
+    /// line's last row: `array.count - 1` lines counted. `[0]` where the
+    /// counts are ``tree``'s.
+    private var array: [Int]
+
+    /// The rows of each line counted, where the lines are a buffer's.
+    private var tree: SummedTree<RowRun>?
 
     /// How many lines there are.
     private(set) var lineCount: Int
@@ -84,27 +104,60 @@ final class RowCounts {
         self.tabWidth = tabWidth
         self.source = source
         lineCount = source.lines.count
-        starts = [0]
+        array = [0]
+        tree = source.lines.storage.isBuffer ? SummedTree() : nil
     }
 
     /// Lines counted already: `starts`, one more than the lines.
     init(starts: [Int], width: Int, tabWidth: TabWidth) {
         self.width = width
         self.tabWidth = tabWidth
-        self.starts = starts
+        array = starts
         lineCount = starts.count - 1
+    }
+
+    /// The counts a tree holds, of `lineCount` lines.
+    private init(tree: SummedTree<RowRun>?, array: [Int], lineCount: Int, width: Int, tabWidth: TabWidth) {
+        self.width = width
+        self.tabWidth = tabWidth
+        self.tree = tree
+        self.array = array
+        self.lineCount = lineCount
     }
 
     /// A copy of these counts, sharing the lines: an edit's own.
     func copy() -> RowCounts {
-        let copy = RowCounts(starts: starts, width: width, tabWidth: tabWidth)
-        copy.lineCount = lineCount
+        let copy = RowCounts(tree: tree, array: array, lineCount: lineCount, width: width, tabWidth: tabWidth)
         copy.source = source
         return copy
     }
 
+    /// These counts with each line's rows what `rows` makes of them, every
+    /// line counted: the rows of a line spaced out
+    /// (``WrappedRows/spaced(by:)``).
+    func mapped(_ rows: (_ line: Int, _ rows: Int) -> Int) -> RowCounts {
+        complete()
+        if let tree {
+            let mapped = tree.allRows.enumerated().map { UInt32(clamping: rows($0.offset, Int($0.element))) }
+            return RowCounts(
+                tree: SummedTree(leaves: RowRun.runs(of: mapped)), array: [0], lineCount: lineCount, width: width,
+                tabWidth: tabWidth)
+        }
+        var starts = array
+        var next = 0
+        for line in 0..<lineCount {
+            starts[line] = next
+            next += rows(line, array[line + 1] - array[line])
+        }
+        starts[lineCount] = next
+        return RowCounts(starts: starts, width: width, tabWidth: tabWidth)
+    }
+
     /// How many lines are counted.
-    var counted: Int { starts.count - 1 }
+    var counted: Int { tree?.summary.lines ?? array.count - 1 }
+
+    /// The rows of the lines counted.
+    private var countedRows: Int { tree?.summary.rows ?? array[array.count - 1] }
 
     /// Whether every line is counted.
     var isComplete: Bool { counted >= lineCount }
@@ -112,30 +165,49 @@ final class RowCounts {
     /// The rows of the lines counted, and a row for each line not yet: every
     /// row while the counts are complete, and never more than there are, a
     /// line taking a row at least.
-    var knownRowCount: Int { starts[counted] + (lineCount - counted) }
+    var knownRowCount: Int { countedRows + (lineCount - counted) }
 
     /// The rows there are, guessed while the counts are not complete: the
     /// lines not yet counted taken to wrap as the counted ones did, never
     /// fewer than ``knownRowCount``. What a scroll bar is drawn to.
     var estimatedRowCount: Int {
         guard !isComplete, counted > 0 else { return knownRowCount }
-        let perLine = Double(starts[counted]) / Double(counted)
-        return max(knownRowCount, starts[counted] + Int(cells: (perLine * Double(lineCount - counted)).rounded()))
+        let perLine = Double(countedRows) / Double(counted)
+        return max(knownRowCount, countedRows + Int(cells: (perLine * Double(lineCount - counted)).rounded()))
     }
 
     /// The first row of `line`, counting the lines before it that are not
     /// yet; `line` may be the line count, for one past the last row.
     func start(ofLine line: Int) -> Int {
         if line > counted { countLines(counted..<min(line, lineCount)) }
-        return starts[min(line, counted)]
+        if let tree { return tree.rows(beforeLine: min(line, counted)) }
+        return array[min(line, counted)]
+    }
+
+    /// The line `row` is in and that line's first row, counting the lines up
+    /// to it that are not counted yet: the last line, for a row past them all.
+    func line(ofRow row: Int) -> (line: Int, start: Int) {
+        count(coveringRow: row)
+        if let tree {
+            let (line, start) = tree.line(ofRow: row)
+            return (line, start)
+        }
+        // The last line starting at or before `row`, among those counted.
+        var low = 0
+        var high = min(lineCount, array.count) - 1
+        while low < high {
+            let middle = (low + high + 1) / 2
+            if array[middle] <= row { low = middle } else { high = middle - 1 }
+        }
+        return (low, array[low])
     }
 
     /// Counts lines until one starts after `row`, or every line is counted:
     /// so the line `row` belongs to is counted.
     func count(coveringRow row: Int) {
-        while !isComplete, starts[counted] <= row {
+        while !isComplete, countedRows <= row {
             // A line takes a row at least: so many more lines reach `row`.
-            countLines(counted..<min(lineCount, counted + max(64, row - starts[counted] + 1)))
+            countLines(counted..<min(lineCount, counted + max(64, row - countedRows + 1)))
         }
     }
 
@@ -191,47 +263,50 @@ final class RowCounts {
         let lineShift = rows.count - replaced.count
         lineCount += lineShift
         self.source = source
+        if tree != nil {
+            if replaced.upperBound <= counted {
+                tree?.replaceRows(ofLines: replaced, with: rows.map { UInt32(clamping: $0) })
+            } else if replaced.lowerBound < counted {
+                tree?.replace(replaced.lowerBound..<counted, with: SummedTree())
+            }
+            return
+        }
         guard replaced.upperBound <= counted else {
-            starts.removeSubrange(min(starts.count, replaced.lowerBound + 1)...)
+            array.removeSubrange(min(array.count, replaced.lowerBound + 1)...)
             return
         }
         var ends: [Int] = []
         ends.reserveCapacity(rows.count)
-        var next = starts[replaced.lowerBound]
+        var next = array[replaced.lowerBound]
         for count in rows {
             next += count
             ends.append(next)
         }
-        let shift = next - starts[replaced.upperBound]
+        let shift = next - array[replaced.upperBound]
         // A line's row ends are the next line's starts: those of the lines
         // replaced give way to the new lines', and the rest move.
-        starts.replaceSubrange((replaced.lowerBound + 1)..<(replaced.upperBound + 1), with: ends)
-        EditorLayout.shift(&starts, from: replaced.lowerBound + 1 + ends.count, by: shift)
+        array.replaceSubrange((replaced.lowerBound + 1)..<(replaced.upperBound + 1), with: ends)
+        EditorLayout.shift(&array, from: replaced.lowerBound + 1 + ends.count, by: shift)
     }
 
     /// Counts the lines `range`, the next after those counted.
     private func countLines(_ range: Range<Int>) {
         guard !range.isEmpty else { return }
         assert(range.lowerBound == counted, "lines are counted in order")
-        let first = starts.count
+        if tree != nil {
+            tree?.append(rows: rows(ofBufferLines: range))
+            return
+        }
+        let first = array.count
         // An array's, not `repeatElement`'s: a debug build appended that an
         // element at a time through its iterator, 60% of a slice.
-        starts.append(contentsOf: [Int](repeating: 0, count: range.count))
+        array.append(contentsOf: [Int](repeating: 0, count: range.count))
         guard let source else {
             // No lines to read, while an edit is made: a row each.
-            for (offset, line) in range.enumerated() { starts[first + offset] = starts[line] + 1 }
+            for (offset, line) in range.enumerated() { array[first + offset] = array[line] + 1 }
             return
         }
         let lines = source.lines
-        if case .buffer(let buffer) = lines.storage, lines.isReadFromText, lines.count == lineCount {
-            var rows = starts[range.lowerBound]
-            let counter = BufferRowCounter(width: width, tabWidth: tabWidth)
-            for (offset, count) in counter.rows(ofLines: range, in: buffer).enumerated() {
-                rows += Int(count)
-                starts[first + offset] = rows
-            }
-            return
-        }
         let fromBytes: Bool? =
             lines.isReadFromText && source.characterStarts.count == lineCount && lines.count == lineCount
             ? unsafe lines.storage.withContiguousBytes { bytes in
@@ -240,11 +315,20 @@ final class RowCounts {
             } : nil
         guard fromBytes == nil else { return }
         let budget = max(1, width)
-        var rows = starts[range.lowerBound]
+        var rows = array[range.lowerBound]
         for line in range {
             rows += SoftWrapLayout.rowCount(of: lines.uncached(line), width: budget, tabWidth: tabWidth)
-            starts[line + 1] = rows
+            array[line + 1] = rows
         }
+    }
+
+    /// The rows of each of a buffer's lines `range`, counted from its chunks'
+    /// bytes; a row each, with no lines to read, while an edit is made.
+    private func rows(ofBufferLines range: Range<Int>) -> [UInt32] {
+        guard let lines = source?.lines, case .buffer(let buffer) = lines.storage, lines.count == lineCount else {
+            return [UInt32](repeating: 1, count: range.count)
+        }
+        return BufferRowCounter(width: width, tabWidth: tabWidth).rows(ofLines: range, in: buffer)
     }
 
     /// ``countLines(_:)`` from the text's bytes, `bytes`.
@@ -266,12 +350,12 @@ final class RowCounts {
         // The next tab, vertical tab and form feed: never before the line
         // being counted.
         var (tab, verticalTab, formFeed) = (next(0x09, from: firstByte), next(0x0B, from: firstByte), next(0x0C, from: firstByte))
-        var rows = starts[range.lowerBound]
+        var rows = array[range.lowerBound]
         // Through the arrays' buffers: subscripted, each read a call and a
         // check in a debug build.
         lines.starts.withUnsafeBufferPointer { lineStarts in
             source.characterStarts.withUnsafeBufferPointer { characterStarts in
-                starts.withUnsafeMutableBufferPointer { out in
+                array.withUnsafeMutableBufferPointer { out in
                     var line = range.lowerBound
                     while line < range.upperBound {
                         let start = unsafe lineStarts[line]

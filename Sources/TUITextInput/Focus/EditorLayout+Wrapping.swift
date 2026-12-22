@@ -170,15 +170,7 @@ struct WrappedRows {
         guard gaps != nil || self.gaps != nil else { return self }
         var spaced = self
         spaced.gaps = gaps
-        let old = rowStarts
-        var starts = old
-        var next = 0
-        for line in lines.indices {
-            starts[line] = next
-            next += (old[line + 1] - old[line]) / (1 + gap(ofLine: line)) * (1 + spaced.gap(ofLine: line))
-        }
-        starts[lines.count] = next
-        spaced.counts = RowCounts(starts: starts, width: width, tabWidth: counts.tabWidth)
+        spaced.counts = counts.mapped { line, rows in rows / (1 + gap(ofLine: line)) * (1 + spaced.gap(ofLine: line)) }
         return spaced
     }
 
@@ -234,16 +226,9 @@ struct WrappedRows {
         var row = max(0, row)
         counts.count(coveringRow: row)
         if counts.isComplete { row = min(row, max(0, rowCount - 1)) }
-        // The last line starting at or before `row`, among those counted.
-        let starts = counts.starts
-        var low = 0
-        var high = min(lines.count, starts.count) - 1
-        while low < high {
-            let middle = (low + high + 1) / 2
-            if starts[middle] <= row { low = middle } else { high = middle - 1 }
-        }
-        let (rowInLine, blank) = (row - starts[low]).quotientAndRemainder(dividingBy: 1 + gap(ofLine: low))
-        return RowPlacement(line: low, rowInLine: rowInLine, blank: blank)
+        let (line, start) = counts.line(ofRow: row)
+        let (rowInLine, blank) = (row - start).quotientAndRemainder(dividingBy: 1 + gap(ofLine: line))
+        return RowPlacement(line: line, rowInLine: rowInLine, blank: blank)
     }
 
     /// The row after `place`: its next blank row, its line's next row, or the
