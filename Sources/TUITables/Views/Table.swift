@@ -6272,6 +6272,15 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             }
         }
 
+        // A table's only column is cut to the table. Columns too wide
+        // together throw to the window of columns, which cuts the one it
+        // draws (``plainColumnWidths(availableWidth:spacing:gutter:context:)``);
+        // one column has nothing to scroll to, and laid out at a fixed or
+        // fitted width wider than the table it ran off the edge: its text was
+        // clipped with no ellipsis, trailing text was out of sight, and the
+        // scrollbar's cell was drawn past the edge after it.
+        if widths.count == 1 { widths[0] = min(widths[0], contentWidth) }
+
         return widths.map { max(1, $0) }
     }
 

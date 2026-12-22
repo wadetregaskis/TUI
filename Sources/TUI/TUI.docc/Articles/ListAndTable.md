@@ -419,7 +419,9 @@ and otherwise over the rows' last line while the pointer is over it.
 | Dragging a title to the table's edge | A column each time the pointer moves there, the title moving on past it (a table bound to a ``TableColumnCustomization``) |
 
 A column wider than the table is drawn alone, cut to the table's width, with
-the next column a step away. A table whose columns fit draws as it always has.
+the next column a step away. A table's only column is cut to the table too,
+its long values ending in `…`. A table whose columns fit draws as it always
+has.
 
 ### How Tall a Table Is
 

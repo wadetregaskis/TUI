@@ -2778,7 +2778,9 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   starts at its first cell, and the one the width runs out in is cut short,
   ending in `…`. A column that states no minimum is never narrower than its
   header (`TableHorizontalWindow`, `TableHorizontalScrollTests`). A column
-  wider than the table is cut to it and scrolled past, not within.
+  wider than the table is cut to it and scrolled past, not within; a table's
+  only column, which has nothing to scroll to, is cut to it as well
+  (`TableSingleWideColumnTests`).
 - **Why:** a value cut through at the leading edge reads as another value
   (`12,345` as `345`), and a cell is too coarse to show part of a glyph; one
   cell for a column would show `…` alone, and a column narrower than its

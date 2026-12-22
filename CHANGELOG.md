@@ -66,6 +66,13 @@ screen it named leaves the path.
 Escape twice and a click on a crumb, all read before the next frame was drawn, popped the stack past the crumb's
 screen and then asked it to pop a negative number of screens, which is a crash. A crumb now pops to its screen's
 depth, and does nothing when the stack is already there or nearer the root.
+**A table's only column is cut to the table.** `Table(messages) { TableColumn("Message", value: \.text).width(.fit) }`
+with a value wider than the table, or the one column at `.width(60)` in 40 cells, laid the column out at its own
+width: the long row stopped at the edge with no `…`, a `.trailing` column's header and short values were pushed out of
+sight, and the scrollbar was drawn past the edge, so a table with more rows than lines showed none. Two columns too
+wide already scrolled sideways, each cut to the table; one column is now cut the same way, and a column that fits
+keeps its width.
+
 **A table scrolled sideways stays on its column when a column to the left changes width.** A table too wide for the
 terminal kept where it was scrolled to in cells. When a column left of the window grew by a cell (a `.fit` column
 whose new value is longer, a `.ratio` column when the terminal is resized), the place fell in the column before, and
