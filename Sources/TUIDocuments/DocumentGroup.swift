@@ -85,6 +85,9 @@ import TUIFoundation
 /// while a save is written are not in it: the document stays edited, and the
 /// question comes again before New, Open or quitting loses them.
 ///
+/// A save over a file that another program has changed since the document
+/// was read or last saved asks first, Save Anyway or Cancel.
+///
 /// There is no autosave: macOS can undo an autosave through a document's
 /// versions, and a terminal app has none. File has no Close, which would leave
 /// a window with nothing in it, nor Duplicate, Rename, Move To or Revert To,

@@ -58,6 +58,10 @@ final class DocumentSession {
     /// Whether the question about unsaved changes is up.
     var isAskingToSave = false
 
+    /// Whether the question about a file another program has changed since
+    /// the document was read or written is up.
+    var isAskingAboutChangedFile = false
+
     /// What went wrong, while an alert says so.
     var failure: DocumentFailure?
 
@@ -73,6 +77,13 @@ final class DocumentSession {
 
     /// Whether a save is being written.
     @ObservationIgnored var isWriting = false
+
+    /// The save that waits on the question about a changed file.
+    @ObservationIgnored var waitingOnChangedFile: SaveRequest?
+
+    /// What the document's file was when the document was read from it or
+    /// last written to it: what tells that another program has changed it.
+    @ObservationIgnored private(set) var fileState: DocumentFileState?
 
     /// Counts the edits, so a save knows whether any came during it.
     @ObservationIgnored var editCount = 0
@@ -223,6 +234,8 @@ final class DocumentSession {
         let edits = try await pastChanges()
         openGeneration &+= 1
         let thisOpen = openGeneration
+        // Before the read: a change made during it is one made since.
+        let state = DocumentFileState(of: url)
         let replace = try await store.read(from: url, as: type)
         guard openGeneration == thisOpen else { throw CancellationError() }
         if editCount != edits {
@@ -230,7 +243,7 @@ final class DocumentSession {
             guard openGeneration == thisOpen else { throw CancellationError() }
         }
         replace()
-        show(fileURL: url, contentType: type)
+        show(fileURL: url, contentType: type, state: state)
     }
 
     /// Returns once the unsaved changes are dealt with, with the edit count
@@ -255,6 +268,7 @@ final class DocumentSession {
         contentType = type
         isFileWritable = true
         isEdited = editCount != edits
+        fileState = DocumentFileState(of: url)
     }
 
     /// A file was written at `url`, of this document or of the one before it:
@@ -263,12 +277,19 @@ final class DocumentSession {
         lastFolder = url.deletingLastPathComponent()
     }
 
-    /// Shows the document the store now holds, as `fileURL`'s, unedited.
-    private func show(fileURL url: URL?, contentType type: UTType) {
+    /// Shows the document the store now holds, as `fileURL`'s, unedited:
+    /// `state` is what its file was when it was read.
+    private func show(fileURL url: URL?, contentType type: UTType, state: DocumentFileState? = nil) {
         openGeneration &+= 1
         waitingOnAnswer?.abandoned()
         waitingOnAnswer = nil
         isAskingToSave = false
+        // The question about the last document's file goes with it.
+        let asked = waitingOnChangedFile
+        waitingOnChangedFile = nil
+        isAskingAboutChangedFile = false
+        asked?.next?.abandoned()
+        fileState = state
         fileURL = url
         if let url { lastFolder = url.deletingLastPathComponent() }
         contentType = type

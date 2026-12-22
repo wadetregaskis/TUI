@@ -94,6 +94,21 @@ struct DocumentWindow<Content: View>: View {
             } message: {
                 Text(session.failure?.message ?? "")
             }
+            // An alert, which starts on Cancel: Return then leaves the other
+            // program's changes where they are.
+            .alert(
+                LocalizationService.shared.string(for: LocalizationKey.Document.fileChanged),
+                isPresented: Self.binding(session, \.isAskingAboutChangedFile)
+            ) {
+                Button(localized: LocalizationKey.Document.saveAnyway, role: .destructive) {
+                    session.answerSaveAnyway()
+                }
+                Button(localized: LocalizationKey.Button.cancel, role: .cancel) {
+                    session.answerKeepFile()
+                }
+            } message: {
+                Text(Self.changedFileMessage(session))
+            }
             .askingBeforeDismissal(when: session.isEdited) { proceed in
                 session.pastChanges(DocumentSession.PendingWork(run: proceed))
             }
@@ -178,6 +193,12 @@ struct DocumentWindow<Content: View>: View {
         let question = LocalizedStringKey.substituting(
             [session.name], into: service.string(for: LocalizationKey.Document.saveChanges))
         return "\(question)\n\(service.string(for: LocalizationKey.Document.changesLost))"
+    }
+
+    /// What the question about a file changed by another program says.
+    private static func changedFileMessage(_ session: DocumentSession) -> String {
+        LocalizedStringKey.substituting(
+            [session.name], into: LocalizationService.shared.string(for: LocalizationKey.Document.fileChangedMessage))
     }
 
     /// The question's answers, Save first and so on Return, as on macOS.

@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `DocumentGroup` asks before it saves over a file another program has changed.** A file edited elsewhere while
+it was open here was replaced by the next Save without a word. Save now asks first, Save Anyway or Cancel, where the
+file is not as it was when the document was read or last saved; Save As to another file asks nothing.
+
 **A document's saves are written one at a time, in the order you asked for them.** In a `DocumentGroup`, each save
 ran at once with any other, so the older of two could be the one the file kept, under a title that said saved. A Save
 pressed while a Save As was written went to the old file, and the window stayed on it. And Save, chosen at "Do you want

@@ -15,6 +15,22 @@ import TUIFoundation
     import UniformTypeIdentifiers
 #endif
 
+/// What tells a file from what it was: when it was last changed, how long it
+/// is, and which file it is.
+struct DocumentFileState: Equatable {
+    let modified: Date?
+    let size: UInt64?
+    let number: UInt64?
+
+    /// The state of the file at `url`; `nil` where there is none.
+    init?(of url: URL) {
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path) else { return nil }
+        modified = attributes[.modificationDate] as? Date
+        size = (attributes[.size] as? NSNumber)?.uint64Value
+        number = (attributes[.systemFileNumber] as? NSNumber)?.uint64Value
+    }
+}
+
 extension DocumentSession {
     /// A save asked for, until its turn comes.
     struct SaveRequest {
@@ -27,6 +43,9 @@ extension DocumentSession {
         var next: PendingWork?
         /// The document it is of (``DocumentSession/documentNumber``).
         let document: Int
+        /// Whether the person has said to write over a file another program
+        /// changed.
+        var overwrites = false
     }
 
     // MARK: The commands
@@ -72,6 +91,11 @@ extension DocumentSession {
 
     // MARK: One save at a time
 
+    /// Whether a save has the turn: one is being written, or asked about.
+    private var isSaving: Bool {
+        isWriting || (waitingOnChangedFile != nil && isAskingAboutChangedFile)
+    }
+
     /// Puts `request` in the line, and begins it if nothing is before it.
     ///
     /// Saves of the document's own file that wait together are one: each
@@ -89,16 +113,22 @@ extension DocumentSession {
         startNextSave()
     }
 
-    /// Begins the next save in the line, unless one is being written.
+    /// Begins the next save in the line, unless one has the turn.
     ///
     /// One at a time: each save is written off the main actor, to a temporary
     /// file moved into place, so two at once could finish in either order,
     /// and the older of two to one file be the one it keeps. A save of a
-    /// document since replaced is given up, as what waited on it is, and one
-    /// with no file to go to goes by the panel.
+    /// document since replaced is given up, as what waited on it is; one with
+    /// no file to go to goes by the panel; and one over a file another program
+    /// has changed since the document was read or written asks first.
     func startNextSave() {
-        while !isWriting, !savesWaiting.isEmpty {
-            let request = savesWaiting.removeFirst()
+        if let asked = waitingOnChangedFile, !isAskingAboutChangedFile {
+            // The question went without an answer: the file is kept.
+            waitingOnChangedFile = nil
+            asked.next?.abandoned()
+        }
+        while !isSaving, !savesWaiting.isEmpty {
+            var request = savesWaiting.removeFirst()
             guard request.document == documentNumber else {
                 request.next?.abandoned()
                 continue
@@ -109,6 +139,14 @@ extension DocumentSession {
                 waitingOnSavePanel = request.next
                 isSavePanelShown = true
                 continue
+            }
+            if url == fileURL, !request.overwrites, let known = fileState, let found = DocumentFileState(of: url),
+                found != known
+            {
+                request.url = url
+                waitingOnChangedFile = request
+                isAskingAboutChangedFile = true
+                return
             }
             write(to: url, then: request.next)
         }
@@ -187,5 +225,32 @@ extension DocumentSession {
         } else {
             pastChanges(next)
         }
+    }
+
+    // MARK: A file changed by another program
+
+    /// The changed file's question's Save Anyway: the save has its turn again,
+    /// and writes.
+    func answerSaveAnyway() {
+        guard var request = waitingOnChangedFile else { return }
+        waitingOnChangedFile = nil
+        isAskingAboutChangedFile = false
+        request.overwrites = true
+        savesWaiting.insert(request, at: 0)
+        startNextSave()
+    }
+
+    /// The changed file's question's Cancel: the file is left, the document
+    /// stays edited, and what waited on the save is abandoned; so are the
+    /// saves of the same file that waited behind it, which would ask again.
+    func answerKeepFile() {
+        guard let request = waitingOnChangedFile else { return }
+        waitingOnChangedFile = nil
+        isAskingAboutChangedFile = false
+        request.next?.abandoned()
+        let given = savesWaiting.filter { $0.url == nil && $0.document == request.document }
+        savesWaiting.removeAll { $0.url == nil && $0.document == request.document }
+        for save in given { save.next?.abandoned() }
+        startNextSave()
     }
 }

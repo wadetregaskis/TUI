@@ -487,6 +487,13 @@ public enum LocalizationKey {
         case saveChanges = "document.saveChanges"
         /// What the question adds.
         case changesLost = "document.changesLost"
+        /// The title of the question before a save writes over a file that
+        /// another program has changed: short, as ``unsavedChanges`` is.
+        case fileChanged = "document.fileChanged"
+        /// That question, the document's name as `%@`.
+        case fileChangedMessage = "document.fileChangedMessage"
+        /// The answer to it that writes over the file.
+        case saveAnyway = "document.saveAnyway"
     }
 
     /// Dialog titles and messages
