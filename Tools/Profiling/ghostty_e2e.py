@@ -68,7 +68,7 @@ FRAME_END = b"\x1b[?2026l"
 STATUS_REQUEST = b"\x1b[5n"
 STATUS_REPLY = b"\x1b[0n"
 NAMED = {"enter": "\r", "esc": "\x1b", "tab": "\t", "up": "\x1b[A", "down": "\x1b[B",
-         "right": "\x1b[C", "left": "\x1b[D", "space": " "}
+         "right": "\x1b[C", "left": "\x1b[D", "space": " ", "f10": "\x1b[21~"}
 # The same keys as a terminal that reports presses and releases spells them (Kitty's keyboard protocol): `{+right}`
 # goes down and stays down, as a held key does for a game, and `{-right}` lets it go.
 HELD = {"up": "1;1:%dA", "down": "1;1:%dB", "right": "1;1:%dC", "left": "1;1:%dD", "space": "32;1:%du",
