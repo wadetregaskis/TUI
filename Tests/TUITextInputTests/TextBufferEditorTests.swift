@@ -306,6 +306,25 @@ struct TextBufferEditorTests {
         pair.check("back a match")
     }
 
+    @Test("Replace and Replace All change the same matches, and an undo puts them back")
+    func replace() {
+        let pair = EditorPair(longText(), findsShown: true, width: 60, height: 10)
+        for character in "café" { pair.play([KeyEvent(character: character)]) }
+        // Past the two arrows, Done, the case toggle and the placement button.
+        pair.play(Array(repeating: KeyEvent(key: .tab), count: 6))
+        for character in "thé" { pair.play([KeyEvent(character: character)]) }
+        pair.play([KeyEvent(key: .enter)])
+        pair.check("one replaced")
+        #expect(pair.buffer.string.contains("thé") && pair.buffer.string.contains("café"))
+        pair.play([KeyEvent(key: .tab), KeyEvent(key: .tab), KeyEvent(key: .enter)])
+        pair.check("all replaced")
+        #expect(!pair.buffer.string.contains("café"))
+        pair.click(column: 3, row: 7)
+        pair.play([control("z")])
+        pair.check("undone")
+        #expect(pair.buffer.string.contains("café"))
+    }
+
     @Test("A key's write shares every chunk with the buffer before it but those on the edit's path")
     func keySharesTheBuffer() {
         var text = TextBuffer(longText(lines: 3_000))

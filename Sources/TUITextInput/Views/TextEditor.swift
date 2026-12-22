@@ -351,7 +351,7 @@ extension TextEditor: View {}
         // A buffer's matches are selected by their bytes: its layout counts
         // no characters, and its selection binding counts bytes.
         if case .buffer(let buffer) = text.storage {
-            let match = matches.utf8[index]
+            let match = matches.matches[index]
             if let handler {
                 handler.select(utf8: match)
             } else {
@@ -435,8 +435,8 @@ extension TextEditor: View {}
         let layout = handler.layout()
         guard layout.storage.hasSameBytes(as: matches.text) else { return nil }
         let bytes = layout.utf8Offset(of: span.start)..<layout.utf8Offset(of: span.end)
-        let index = FindMatchSet.firstIndex(in: matches.utf8, startingAtOrAfter: bytes.lowerBound)
-        return index < matches.count && matches.utf8[index] == bytes ? index : nil
+        let index = matches.matches.firstIndex(startingAtOrAfter: bytes.lowerBound)
+        return index < matches.count && matches.matches[index] == bytes ? index : nil
     }
 }
 

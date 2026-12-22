@@ -349,14 +349,13 @@ struct _FindBar: View {
     private func replaceCurrent() {
         let matches = found(query, options: options)
         guard !matches.isEmpty else { return }
-        let match = matches.utf8[min(currentIndex(in: matches), matches.count - 1)]
+        let match = matches.matches[min(currentIndex(in: matches), matches.count - 1)]
         guard replace([match]) else { return }
         let remaining = found(query, options: options)
         guard !remaining.isEmpty else { return }
         // The next match after the replacement, which now sits at this index
         // unless the replacement itself matched.
-        let after = FindMatchSet.firstIndex(
-            in: remaining.utf8, startingAtOrAfter: match.lowerBound + replacement.utf8.count)
+        let after = remaining.matches.firstIndex(startingAtOrAfter: match.lowerBound + replacement.utf8.count)
         current = after < remaining.count ? after : 0
         select(remaining, current)
     }

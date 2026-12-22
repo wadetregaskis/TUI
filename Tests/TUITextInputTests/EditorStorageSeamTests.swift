@@ -68,10 +68,20 @@ final class SeamEditor {
     }
 
     /// Searches for `query`, a slice of `bytes` at a time, as the find bar
-    /// does over frames.
-    func find(_ query: String, bytes: Int) {
-        var set = FindMatchSet.unsearched(query, options: FindOptions(), in: layout.storage)
-        while !set.isComplete { set = set.searchingOn(bytes: bytes) }
+    /// does over frames: `slices` of them, or to the end.
+    func find(_ query: String, options: FindOptions = FindOptions(), bytes: Int, slices: Int = .max) {
+        found = .unsearched(query, options: options, in: layout.storage)
+        searchOn(bytes: bytes, slices: slices)
+    }
+
+    /// Searches on for the query, `slices` slices of `bytes`, or to the end.
+    func searchOn(bytes: Int, slices: Int = .max) {
+        guard var set = found else { return }
+        var left = slices
+        while !set.isComplete, left > 0 {
+            set = set.searchingOn(bytes: bytes)
+            left -= 1
+        }
         found = set
     }
 
