@@ -52,6 +52,8 @@ struct DocumentSessionSaveTargetTests {
         }
     }
 
+    private static let markdown = UTType(filenameExtension: "md") ?? .plainText
+
     // MARK: - The type saved in place
 
     /// The type was looked for by the file's name among the types written,
@@ -96,6 +98,26 @@ struct DocumentSessionSaveTargetTests {
         await settle(until: { listSession.isSavePanelShown || !lists.saved.isEmpty }, timeout: .seconds(20))
         #expect(lists.saved == [plist] as [URL])
         #expect(lists.savedTypes == [.xmlPropertyList])
+    }
+
+    // MARK: - A new document's type
+
+    @Test("A new document of a type other than the first is offered a name of that type, and saves as it")
+    func newDocumentKeepsItsType() async throws {
+        let folder = try DocumentFolder()
+        let store = Store(reads: [.plainText], writes: [.plainText, Self.markdown])
+        let session = DocumentSession(store: store, isViewer: false)
+        // The first type's needs no extension: the panel gives a bare name it.
+        #expect(session.nameToSaveAs == session.name)
+
+        session.new(contentType: Self.markdown)
+        #expect(session.nameToSaveAs == session.name + ".md")
+        session.noteEdit()
+        session.save()
+        #expect(session.isSavePanelShown)
+        session.savePanelChose(folder.url(session.nameToSaveAs))
+        await settle(until: { !store.saved.isEmpty }, timeout: .seconds(20))
+        #expect(store.savedTypes == [Self.markdown])
     }
 
     // MARK: - A file changed by another program

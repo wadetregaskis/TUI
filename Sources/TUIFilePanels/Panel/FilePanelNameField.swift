@@ -72,7 +72,7 @@ package enum SaveName {
     /// name stays empty. `notes.txt` saved as Markdown is `notes.md`. The
     /// ends' blanks go first, as ``resolve(_:contentTypes:)`` trims them:
     /// kept, `report ` became `report .md`, and was saved so.
-    static func renamed(_ typed: String, as type: UTType, among types: [UTType]) -> String {
+    package static func renamed(_ typed: String, as type: UTType, among types: [UTType]) -> String {
         let name = typed.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let preferred = type.preferredFilenameExtension, !name.isEmpty else { return typed }
         let ext = (name as NSString).pathExtension

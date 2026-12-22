@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A new document made as a type keeps it at its first save.** After `newDocument(contentType:)` with a type other
+than the first the app writes, the save panel offered the bare name, gave it the first type's extension, and the
+document was written as that. The panel now offers the name with the document's own extension: "Untitled.md".
+
 **Save goes by the save panel for a file of a type the app only reads.** A document read from `data.csv`, by an
 app that reads CSV and writes only JSON, was saved as JSON over `data.csv`. Save now opens the save panel for it, as it
 does for a new document. A file read as a type looser than the app writes, such as a property list by an app that

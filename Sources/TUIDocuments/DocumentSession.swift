@@ -145,10 +145,15 @@ final class DocumentSession {
         store.hasDocument ? DocumentConfiguration(isEditable: isEditable, fileURL: fileURL) : nil
     }
 
-    /// The name the save panel offers.
+    /// The name the save panel offers: the file's, or the word for a
+    /// document with none, with its type's extension where that is not the
+    /// first type the app writes. The panel gives a bare name the first's, so
+    /// a new document of another type was saved as the first.
     var nameToSaveAs: String {
-        guard let fileURL else { return name }
-        return fileURL.lastPathComponent
+        if let fileURL { return fileURL.lastPathComponent }
+        let writable = store.writableContentTypes
+        guard contentType != writable.first, writable.contains(contentType) else { return name }
+        return SaveName.renamed(name, as: contentType, among: writable)
     }
 
     // MARK: Edits
