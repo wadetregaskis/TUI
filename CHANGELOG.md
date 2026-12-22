@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A button that a `ForEach` row chooses with an `if` is shown in an alert.** `ForEach(moves) { move in if move.isLegal
+{ Button(move.name) { … } } }` in the actions of an `.alert` or a `.confirmationDialog` gave the dialog no buttons at
+all, and the same with an `if`/`else`, a `switch` or an `AnyView` in the row. Each row now gives the dialog the buttons
+it holds, in order, as in SwiftUI. So does a view of your own whose whole body is one `Button`, alone or in a loop.
+A `Picker`'s options, `.textInputSuggestions` and the symbols of a `Canvas` are found in such rows too.
+
 **An app can see and set the size of a view someone resizes.** `.userResizable(width:height:size:onEditingChanged:)`
 keeps the size in a `Binding` of yours, so you can save it or put it back, and says when resizing begins and ends, by the
 pointer or by the keys. In a drag of one edge, the other axis stays `nil`, the layout's own. Escape puts back the size

@@ -86,6 +86,26 @@ struct TextSuggestionsResolutionTests {
         #expect(described(erased) == ["paris, fr", "Rome"])
     }
 
+    @Test("A row of a ForEach that chooses its suggestion gives the field the one it chose")
+    func chosenInARow() {
+        let chosen = entries(
+            ForEach(["Paris", "Rome", "Oslo"], id: \.self) { city in
+                if city == "Paris" {
+                    Text(city).textInputCompletion("paris, fr")
+                } else if city == "Oslo" {
+                    Divider()
+                } else {
+                    Text(city)
+                }
+            })
+        #expect(described(chosen) == ["paris, fr", "Rome"], "a rule at the edge is dropped")
+        let some = entries(
+            ForEach(["Paris", "Rome", "Oslo"], id: \.self) { city in
+                if city != "Rome" { Text(city) }
+            })
+        #expect(described(some) == ["Paris", "Oslo"])
+    }
+
     @Test("A modifier written after the completion keeps it")
     func modifierAfterCompletion() {
         let found = entries(

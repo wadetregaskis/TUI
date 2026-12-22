@@ -13,7 +13,7 @@
 import Testing
 
 @testable import TUIFoundation
-import TUIPresentation
+@testable import TUIPresentation
 @testable import TUITestSupport
 
 @MainActor
@@ -96,5 +96,110 @@ struct AlertActionResolutionTests {
         #expect(
             !reports.messages.isEmpty && reports.messages.allSatisfy { $0.contains("leaves out a Toggle") },
             "\(reports.messages)")
+    }
+
+    /// A button of the app's own, the one view of its view's body.
+    private struct Choice: View {
+        let title: String
+        var body: some View { Button(title) {} }
+    }
+
+    /// The titles a dialog over `actions` finds, in order, `*` before one that
+    /// is the default.
+    private func titles(@ViewBuilder _ actions: () -> some View) -> [String] {
+        let context = RenderContext(
+            availableWidth: 80, availableHeight: 24, tuiContext: TUIContext()
+        ).isolatingRenderCache()
+        return alertActions(from: actions(), in: context).map {
+            ($0.shortcut == .defaultAction ? "*" : "") + $0.button.label
+        }
+    }
+
+    @Test("A row of a ForEach that chooses its button gives the dialog the one it chose")
+    func chosenInARow() {
+        let ways = [1, 2, 3]
+        #expect(
+            titles {
+                ForEach(ways, id: \.self) { way in
+                    if way == 2 {
+                        Button("Way \(way)") {}.keyboardShortcut(.defaultAction)
+                    } else {
+                        Button("Way \(way)") {}
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            } == ["Way 1", "*Way 2", "Way 3", "Cancel"], "if/else")
+        #expect(
+            titles {
+                ForEach(ways, id: \.self) { way in
+                    if way != 2 { Button("Way \(way)") {} }
+                }
+            } == ["Way 1", "Way 3"], "if alone")
+        #expect(
+            titles {
+                ForEach(ways, id: \.self) { way in
+                    switch way {
+                    case 1: Button("One") {}
+                    case 2: Button("Two") {}.disabled(true)
+                    default: Button("Many") {}
+                    }
+                }
+            } == ["One", "Two", "Many"], "switch")
+        #expect(
+            titles {
+                ForEach(ways, id: \.self) { way in
+                    AnyView(Button("Way \(way)") {})
+                }
+            } == ["Way 1", "Way 2", "Way 3"], "AnyView")
+        #expect(
+            titles {
+                ForEach(ways, id: \.self) { way in
+                    AnyView(
+                        Group {
+                            Button("Way \(way)") {}
+                            Button("Back from \(way)") {}
+                        })
+                }
+            } == ["Way 1", "Back from 1", "Way 2", "Back from 2", "Way 3", "Back from 3"], "AnyView of two")
+    }
+
+    @Test("Nested choices, groups and loops in a row give their buttons in order")
+    func nestedInARow() {
+        #expect(
+            titles {
+                ForEach([1, 2], id: \.self) { outer in
+                    Group {
+                        if outer == 1 {
+                            ForEach(["a", "b"], id: \.self) { inner in
+                                if inner == "a" { Button("1a") {} } else { Choice(title: "1b") }
+                            }
+                        } else {
+                            Group { if outer == 2 { Button("2") {} } }
+                        }
+                    }
+                }
+            } == ["1a", "1b", "2"])
+    }
+
+    @Test("A modifier round the choice reaches the button chosen")
+    func modifierRoundTheChoice() {
+        let context = RenderContext(
+            availableWidth: 80, availableHeight: 24, tuiContext: TUIContext()
+        ).isolatingRenderCache()
+        let actions = alertActions(
+            from: ForEach([true, false], id: \.self) { flag in
+                Group { if flag { Button("Yes") {} } else { Button("No") {} } }.disabled(flag)
+            }, in: context)
+        #expect(actions.map(\.isDisabled) == [true, false])
+    }
+
+    @Test("A view of the app's own whose body is one button is that button")
+    func ownViewOfOneButton() {
+        #expect(titles { Choice(title: "Go") } == ["Go"], "alone")
+        #expect(
+            titles {
+                Choice(title: "Go").keyboardShortcut(.defaultAction)
+                ForEach(["x", "y"], id: \.self) { Choice(title: $0) }
+            } == ["*Go", "x", "y"], "among others")
     }
 }

@@ -39,7 +39,7 @@ package struct SubviewGroup {
 @MainActor
 package func subviewGroups(of base: some View, in scope: RenderContext) -> [SubviewGroup] {
     var top: [SubviewMembers.Member] = []
-    appendMembers(of: base, in: scope, flatteningSections: false, into: &top)
+    appendMembers(of: base, in: scope, flatteningSections: false, takingRowsApart: true, into: &top)
 
     var groups: [SubviewGroup] = []
     var run: [SubviewMembers.Member] = []
@@ -56,9 +56,9 @@ package func subviewGroups(of base: some View, in scope: RenderContext) -> [Subv
         endRun()
         let parts = section.scopedParts(in: pinnedScope(of: member.child, in: scope))
         var header: [SubviewMembers.Member] = []
-        appendMembers(of: parts[0].view, in: parts[0].scope, flatteningSections: true, into: &header)
+        appendMembers(of: parts[0].view, in: parts[0].scope, flatteningSections: true, takingRowsApart: true, into: &header)
         var content: [SubviewMembers.Member] = []
-        appendMembers(of: parts[1].view, in: parts[1].scope, flatteningSections: true, into: &content)
+        appendMembers(of: parts[1].view, in: parts[1].scope, flatteningSections: true, takingRowsApart: true, into: &content)
         groups.append(SubviewGroup(header: proxies(header), members: proxies(content), isSection: true))
     }
     endRun()

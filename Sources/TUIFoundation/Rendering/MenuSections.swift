@@ -217,28 +217,12 @@ private func menuSectionDrawing(of child: ChildView, in context: RenderContext) 
             scope = inner
         } else if let erased = view as? AnyView {
             view = erased.erasedView
-        } else if let body = MenuSectionBody(of: view, in: scope) {
+        } else if let body = CompositeBody(of: view, in: scope) {
             view = body.view
             scope = body.scope
         } else {
             return false
         }
-    }
-}
-
-/// The body of a view of the app's own, evaluated in the context it is drawn
-/// in, and the context its body is drawn in: what a menu looks through to
-/// find a view it sets off as a section.
-@MainActor
-private struct MenuSectionBody {
-    let view: any View
-    let scope: RenderContext
-
-    init?<V: View>(of view: V, in scope: RenderContext) {
-        guard V.Body.self != Never.self, !(V.self is any Renderable.Type), !(V.self is any ChildViewProvider.Type)
-        else { return nil }
-        self.view = evaluateCompositeBody(of: view, context: scope)
-        self.scope = scope.withChildIdentity(type: V.Body.self)
     }
 }
 

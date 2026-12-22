@@ -422,6 +422,10 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   [B-LAYOUT-8](<../Historical/Layout and geometry/Stack spacing, and what a container counts as its children.md#b-layout-8-a-body-that-is-an-ifelse-or-a-modifier-on-several-views-is-those-views-a-modifier-on-such-a-view-is-still-one-child>)). A stack neither draws
   nor spaces an empty child, so only an app's own `Layout`, which counts
   subviews, sees the first difference.
+  A container that reads its content rather than drawing it — a dialog's
+  buttons, a `Picker`'s options, a field's suggestions, a `Canvas`'s symbols —
+  builds every row anyway, so it takes such a row apart and has what the row
+  holds, as in SwiftUI (since 2026-12-21; before, it found nothing there).
 - **Why:** counting these exactly means building every row on every walk,
   which costs a lazy stack its window and a loop its row memo.
 - **Decided:** [B-D1S-3](<../Historical/Layout and geometry/Stack spacing, and what a container counts as its children.md#b-d1s-3-an-anyview-that-is-a-loops-row-is-one-child>), [B-D1S-5](<../Historical/Layout and geometry/Stack spacing, and what a container counts as its children.md#b-d1s-5-a-loop-whose-rows-vary-is-built-to-be-counted>),

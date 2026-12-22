@@ -42,6 +42,62 @@ struct ControlGroupInMenuTests {
         }
     }
 
+    /// A menu whose rows each choose what they are: a button, a rule, a
+    /// group of two, or nothing.
+    private func chosenMenu(_ log: MenuActionLog) -> TestApp {
+        TestApp(width: 40, height: 16) {
+            Menu("Edit") {
+                ForEach(0..<5) { row in
+                    if row == 0 {
+                        Button("Zero") { log.items.append("zero") }
+                    } else if row == 1 {
+                        Divider()
+                    } else if row == 2 {
+                        Group {
+                            Button("Two") { log.items.append("two") }
+                            Button("Too") { log.items.append("too") }
+                        }
+                    } else if row == 4 {
+                        Button("Four") { log.items.append("four") }
+                    }
+                }
+                ForEach(["a", "b"], id: \.self) { row in
+                    if row == "b" { Button("Bee") { log.items.append("bee") } }
+                }
+            }
+        }
+    }
+
+    @Test("A menu's rows chosen in a ForEach are each a row of the menu, in order")
+    func chosenRows() throws {
+        let log = MenuActionLog()
+        let app = chosenMenu(log)
+        for downs in 1...5 {
+            try app.click("Edit")
+            for _ in 0..<downs { app.press(.down) }
+            app.press(.enter)
+        }
+        #expect(log.items == ["zero", "two", "too", "four", "bee"])
+        try app.click("Edit")
+        let rows = try ["Zero", "Two", "Too", "Four", "Bee"].map { try #require(app.screen.location(of: $0)).y }
+        #expect(rows.map { $0 - rows[0] } == [0, 2, 3, 4, 5], "a rule under Zero, no blank row:\n\(app.screen.text)")
+    }
+
+    @Test("A control group's submenu is titled by the buttons its rows chose")
+    func titledByChosenButtons() throws {
+        let app = TestApp(width: 40, height: 16) {
+            Menu("Edit") {
+                ControlGroup {
+                    ForEach(["Cut", "Copy"], id: \.self) { title in
+                        if title == "Cut" { Button("Cut Out") {} } else { Button(title) {} }
+                    }
+                }
+            }
+        }
+        try app.click("Edit")
+        #expect(app.screen.contains("Cut Out / Copy"), "\(app.screen.text)")
+    }
+
     @Test("A palette group in a menu is one row of its buttons, with no title and no caps")
     func paletteIsOneRow() throws {
         let log = MenuActionLog()

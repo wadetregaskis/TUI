@@ -75,6 +75,42 @@ struct PickerOptionsResolutionTests {
         #expect(erased.marked?.contains("Vanilla") == true)
     }
 
+    @Test("A row of a ForEach that chooses its option gives the picker the one it chose")
+    func chosenInARow() {
+        let chosen = drawn(selecting: .vanilla) {
+            ForEach(Flavor.allCases) { flavor in
+                if flavor == .vanilla {
+                    Text("Vanilla, usually").tag(flavor)
+                } else {
+                    Text(flavor.rawValue.capitalized).tag(flavor)
+                }
+            }
+        }
+        #expect(chosen.all.count == 3, "\(chosen.all)")
+        #expect(chosen.marked?.contains("Vanilla, usually") == true)
+        let reports = DroppedMemberReports()
+        let some = DroppedMember.$reporter.withValue(reports.record) {
+            drawn(selecting: .strawberry) {
+                ForEach(["chocolate", "vanilla", "strawberry"], id: \.self) { name in
+                    if name != "vanilla", let flavor = Flavor(rawValue: name) { Text(name).tag(flavor) }
+                }
+            }
+        }
+        #expect(some.all.count == 2, "\(some.all)")
+        #expect(some.marked?.contains("strawberry") == true)
+        #expect(reports.messages.isEmpty, "a row with no option leaves none out: \(reports.messages)")
+        let erased = drawn(selecting: .vanilla) {
+            ForEach(["Dark", "Light"], id: \.self) { shade in
+                AnyView(
+                    Group {
+                        Text(shade + " chocolate").tag(shade == "Dark" ? Flavor.chocolate : .vanilla)
+                    })
+            }
+        }
+        #expect(erased.all.count == 2, "\(erased.all)")
+        #expect(erased.marked?.contains("Light chocolate") == true)
+    }
+
     @Test("A modifier written after the tag keeps the option")
     func modifierAfterTag() {
         let result = drawn(selecting: .strawberry) {

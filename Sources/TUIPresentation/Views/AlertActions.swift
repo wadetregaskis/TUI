@@ -127,6 +127,13 @@ protocol ButtonProvider {
     func extractActions(in context: RenderContext) -> [AlertAction]
 }
 
+/// What the modifiers passed on the way in to an action's button said.
+private struct ActionModifiers {
+    var disabled = false
+    var shortcut: KeyboardShortcut?
+    var fallback: KeyboardShortcut?
+}
+
 /// Identity tag for resolving a dialog's actions, a step in from the dialog,
 /// so a view of the app's own among them keeps its `@State` apart.
 private enum AlertActionsID {}
@@ -136,14 +143,14 @@ private enum AlertActionsID {}
 ///
 /// Resolved as ``Group/init(subviews:transform:)`` resolves members
 /// (`subviewGroups(of:in:)`), so a button is found wherever it is written —
-/// in an `if`/`else`, a `Group`, a `ForEach`, a view of the app's own — and
-/// behind the modifiers written on it, as SwiftUI keeps "a Button … wherever in
-/// the builder it was written". Of those modifiers the dialog keeps what a
-/// macOS alert keeps, `.disabled` and `.keyboardShortcut` (``AlertAction``):
-/// it draws the button itself, so the others are looked through and left. A
-/// member that is no button is left out, as SwiftUI leaves out what an alert
-/// cannot show — reported where SwiftUI's shows it, a text field or a toggle
-/// (``DroppedMember``).
+/// in an `if`/`else`, a `Group`, a `ForEach` whose rows each choose theirs, a
+/// view of the app's own — and behind the modifiers written on it, as SwiftUI
+/// keeps "a Button … wherever in the builder it was written". Of those
+/// modifiers the dialog keeps what a macOS alert keeps, `.disabled` and
+/// `.keyboardShortcut` (``AlertAction``): it draws the button itself, so the
+/// others are looked through and left. A member that is no button is left out,
+/// as SwiftUI leaves out what an alert cannot show — reported where SwiftUI's
+/// shows it, a text field or a toggle (``DroppedMember``).
 ///
 /// Shared by ``_AlertPanelCore``, which lays them out, and
 /// ``AlertPresentationModifier``, which needs the one that answers Escape.
@@ -155,61 +162,34 @@ func alertActions(from view: some View, in context: RenderContext) -> [AlertActi
             ? extracted
             : extracted.map { $0.modified(disabled: true, shortcut: nil, fallback: nil) }
     }
-    let scope = context.withChildIdentity(type: AlertActionsID.self)
     var actions: [AlertAction] = []
-    for group in subviewGroups(of: view, in: scope) {
-        for member in group.members {
-            // The context each modifier passed on the way in hands its
-            // content, for what it publishes (`\.isEnabled`). A throwaway walk,
-            // with no render cache: an environment modifier notes the value it
-            // sets for the caches below, compared once a pass, so a note made
-            // here would answer for the drawn walk's; and nothing it passes is
-            // memoised.
-            var walk = scope
-            walk.renderCache = nil
-            walk.environment.renderCache = nil
-            var current = member.memberView
-            // What the modifiers passed on the way in said, outermost first.
-            var disabled = !walk.environment.isEnabled
-            var shortcut: KeyboardShortcut?
-            var fallback: KeyboardShortcut?
-            while true {
-                if let provider = current as? ButtonProvider {
-                    actions += provider.extractActions(in: walk).map {
-                        $0.modified(disabled: disabled, shortcut: shortcut, fallback: fallback)
-                    }
-                    break
-                }
-                if let disabling = current as? any ContentDisabling, disabling.disablesContent {
-                    disabled = true
-                }
-                // Walking in, so a later one is nearer the button — the one it
-                // would claim. A `nil` leaves the one further out in force.
-                if let binding = current as? any KeyboardShortcutBinding {
-                    if let bound = binding.boundShortcut { shortcut = bound }
-                    if let bound = binding.boundFallback { fallback = bound }
-                }
-                if let wrapper = current as? any SingleContentWrapper {
-                    walk = wrapper.wrappedContentContext(walk) ?? walk
-                    if !walk.environment.isEnabled { disabled = true }
-                    current = wrapper.wrappedContent
-                } else if let row = current as? any _ValueMemoWrapping {
-                    // A `ForEach` row of an equatable element, memoized.
-                    current = row.memoizedContent
-                } else {
-                    // No button. Left out quietly where SwiftUI leaves it out
-                    // too; a control SwiftUI's alert shows is a gap, and said
-                    // so (owner ruling RC5).
-                    if current is any AlertActionControl {
-                        DroppedMember.report(
-                            current, leftOutBy: "alert(_:isPresented:actions:)",
-                            because:
-                                "a TUI alert or confirmation dialog shows only buttons. Ask for the value in a sheet instead.")
-                    }
-                    break
-                }
+    forEachViewWithinMembers(
+        of: view, in: context.withChildIdentity(type: AlertActionsID.self), carrying: ActionModifiers()
+    ) { view, scope, said in
+        if !scope.environment.isEnabled { said.disabled = true }
+        if let provider = view as? ButtonProvider {
+            actions += provider.extractActions(in: scope).map {
+                $0.modified(disabled: said.disabled, shortcut: said.shortcut, fallback: said.fallback)
             }
+            return .stop
         }
+        // No button. Left out quietly where SwiftUI leaves it out too; a
+        // control SwiftUI's alert shows is a gap, and said so (owner ruling
+        // RC5).
+        if view is any AlertActionControl {
+            DroppedMember.report(
+                view, leftOutBy: "alert(_:isPresented:actions:)",
+                because: "a TUI alert or confirmation dialog shows only buttons. Ask for the value in a sheet instead.")
+            return .stop
+        }
+        if let disabling = view as? any ContentDisabling, disabling.disablesContent { said.disabled = true }
+        // Walking in, so a later one is nearer the button — the one it would
+        // claim. A `nil` leaves the one further out in force.
+        if let binding = view as? any KeyboardShortcutBinding {
+            if let bound = binding.boundShortcut { said.shortcut = bound }
+            if let bound = binding.boundFallback { said.fallback = bound }
+        }
+        return .goIn
     }
     return actions
 }

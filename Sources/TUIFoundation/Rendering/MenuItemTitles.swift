@@ -86,31 +86,13 @@ package func menuItemWords(ofLabel label: any View, in context: RenderContext) -
 /// Members that are no such control, and controls with no words, add nothing.
 @MainActor
 package func menuItemTitles(of content: some View, in context: RenderContext) -> [String] {
-    // A throwaway walk, with no render cache, as a dialog reads its buttons
-    // (`alertActions(from:in:)`): nothing it passes is memoised.
-    var scope = context.withChildIdentity(type: MenuItemTitlesID.self)
-    scope.renderCache = nil
-    scope.environment.renderCache = nil
     var titles: [String] = []
-    for group in subviewGroups(of: content, in: scope) {
-        for member in group.members {
-            var current = member.memberView
-            var walk = scope
-            while true {
-                if let titled = current as? any MenuItemTitled {
-                    if let title = titled.menuItemTitle(in: walk) { titles.append(title) }
-                    break
-                }
-                if let wrapper = current as? any SingleContentWrapper {
-                    walk = wrapper.wrappedContentContext(walk) ?? walk
-                    current = wrapper.wrappedContent
-                } else if let row = current as? any _ValueMemoWrapping {
-                    current = row.memoizedContent
-                } else {
-                    break
-                }
-            }
-        }
+    forEachViewWithinMembers(
+        of: content, in: context.withChildIdentity(type: MenuItemTitlesID.self), carrying: ()
+    ) { view, scope, _ in
+        guard let titled = view as? any MenuItemTitled else { return .goIn }
+        if let title = titled.menuItemTitle(in: scope) { titles.append(title) }
+        return .stop
     }
     return titles
 }
