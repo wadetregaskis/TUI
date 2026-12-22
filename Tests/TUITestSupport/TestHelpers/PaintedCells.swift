@@ -16,7 +16,7 @@
 @testable import TUICore
 
 /// One terminal column of a styled line.
-struct PaintedCell {
+struct PaintedCell: Equatable {
     /// The character drawn there. A wide character covers two columns, and
     /// its second column repeats it.
     let glyph: Character

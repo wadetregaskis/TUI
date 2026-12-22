@@ -194,7 +194,8 @@ struct OverlayClearCellsTests {
     }
 
     /// Every cell the layer leaves clear looks as the base's does, and every
-    /// other as it does with the whole layer composited, blanks and all. Laid a
+    /// other as it does with the whole layer composited, blanks and all — but
+    /// for the ink a plain blank is spelled in, which nobody can see. Laid a
     /// row in one walk, and — with a claim on the layer, over cells it leaves
     /// clear — a block at a time.
     @Test("Each cell is the layer's where it draws, and the base's where it doesn't")
@@ -221,12 +222,13 @@ struct OverlayClearCellsTests {
                     func isDrawn(_ column: Int) -> Bool {
                         clear.indices.contains(column - at.x) && !clear[column - at.x]
                     }
-                    let under = base.lines[row].columnsLook(width: 16)
-                    let over = whole.lines[row].columnsLook(width: 16)
-                    let looks = result.lines[row].columnsLook(width: 16)
+                    func looks(of buffer: FrameBuffer) -> [PaintedCell] {
+                        paintedCells(buffer.lines[row]).map { PaintedCell(glyph: $0.glyph, state: $0.visibleState) }
+                    }
+                    let (under, over, looks) = (looks(of: base), looks(of: whole), looks(of: result))
                     // A wide glyph of the base the layer covers half of is
                     // blanked, its other cell with it.
-                    let isWide = under.map { $0?.glyph == "\u{6F22}" }
+                    let isWide = under.map { $0.glyph == "\u{6F22}" }
                     for column in 0..<16 where isDrawn(column) || !isWide[column] {
                         let expected = isDrawn(column) ? over[column] : under[column]
                         #expect(

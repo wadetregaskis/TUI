@@ -144,4 +144,35 @@ struct StackClearCellsTests {
         #expect(canvas.width == 6 && canvas.height == 2)
         #expect(canvas.lines.map(\.stripped) == ["abXd  ", "      "])
     }
+
+    /// A row with nothing under its clear cells is laid whole, which must look
+    /// as it does laid in pieces.
+    @Test("Over colours alone, a label keeps each one behind it, its spaces too")
+    func overColoursAlone() {
+        let colours = HStack(spacing: 0) {
+            Color.rgb(1, 2, 3).frame(width: 2, height: 1)
+            Color.rgb(4, 5, 6).frame(width: 2, height: 1)
+        }
+        let buffer = render(ZStack(alignment: .topLeading) { colours; Text(verbatim: "X  Y") })
+        let cells = paintedCells(buffer.lines[0])
+        #expect(cells.map(\.glyph) == ["X", " ", " ", "Y"])
+        let (left, right) = (renderedBackground(of: .rgb(1, 2, 3)), renderedBackground(of: .rgb(4, 5, 6)))
+        #expect(cells.map(\.background) == [left, left, right, right])
+    }
+
+    /// What shows through one row and not the next, and what only looks blank.
+    @Test("What is under a label's spaces shows, whatever is beside it")
+    func besideAndBeneath() {
+        func over(_ beneath: some View) -> [String] {
+            let label = Text(verbatim: "X  Y\nX  Y")
+            return render(ZStack(alignment: .topLeading) { beneath; label }).lines
+        }
+        #expect(over(Text(verbatim: "    ab\n .. cd")).map(\.stripped) == ["X  Yab", "X..Ycd"])
+        #expect(over(Text(verbatim: "é   ab\né日 cd")).map(\.stripped) == ["X  Yab", "X日Ycd"])
+        #expect(over(Text(verbatim: "ab").padding(.leading, 4)).map(\.stripped) == ["X  Yab", "X  Y  "])
+        // A ruled or reversed blank is a drawing.
+        let ruled = over(Text(verbatim: "    \n    ").strikethrough())
+        let ruledCells = paintedCells(ruled[0]).map(\.state.paintsInkOnBlankCell)
+        #expect(ruledCells[1...2] == [true, true], "\(ruled)")
+    }
 }

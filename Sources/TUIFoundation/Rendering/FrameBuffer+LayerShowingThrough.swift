@@ -49,22 +49,25 @@ extension FrameBuffer {
     /// Lays `layer` over this buffer at `position` where it draws, a part of it
     /// at a time: `laying` composites one part, handed this buffer, the part and
     /// where it goes, by the caller's own rule for the claims on it. All of the
-    /// layer at once where every cell of it is drawn. Cells with no claim to
-    /// settle are laid here.
+    /// layer at once where every cell of it is drawn, or where nothing beneath
+    /// could show through one that isn't. Cells with no claim to settle are laid here.
     package mutating func lay(
         drawnCellsOf layer: Self, at position: (x: Int, y: Int),
         laying: (inout Self, Self, (x: Int, y: Int)) -> Void
     ) {
-        guard let runs = layer.drawnRuns() else {
+        var cells = layer
+        cells.overlays = []
+        cells.hitTestRegions = []
+        // Nothing to resolve: no cell of either holds a claim, which a clear cell
+        // laid over one would settle or carry.
+        let resolvesNothing = settlesNoClaims && cells.settlesNoClaims && cells.animatedCells.isEmpty
+        guard let runs = layer.drawnRuns(over: resolvesNothing ? self : nil, at: position) else {
             laying(&self, layer, position)
             return
         }
         grow(toHold: layer, at: position)
-        var cells = layer
-        cells.overlays = []
-        cells.hitTestRegions = []
-        if settlesNoClaims, cells.settlesNoClaims, cells.animatedCells.isEmpty {
-            // Nothing to resolve: a row's runs are laid in one walk of it.
+        if resolvesNothing {
+            // A row's runs are laid in one walk of it.
             self.composite(
                 rowOverlays: cells.rowOverlays(of: runs, at: position),
                 terminalForeground: { Self.reportedTerminalForegroundField })
@@ -81,6 +84,19 @@ extension FrameBuffer {
         }
         appendOverlays(of: layer, shiftedByX: position.x, y: position.y)
         appendHitTestRegions(of: layer, shiftedByX: position.x, y: position.y)
+    }
+
+    /// Whether anything on this line but a field would show in `columns` of what
+    /// is laid over it, or in those of them `clear` marks, counted from the first:
+    /// a composite keeps the field under a cell that names none, so without
+    /// anything else beneath, a clear cell looks the same laid or left out.
+    private func showsMoreThanFields(onRow row: Int, in columns: Range<Int>, where clear: [Bool]? = nil) -> Bool {
+        guard lines.indices.contains(row) else { return false }
+        if animatedCells.contains(where: { $0.offsetY == row }) { return true }
+        if let told = lines[row].drawsMoreThanFields(in: columns, where: clear) { return told }
+        guard let clear else { return true }
+        let blank = lines[row].columnsDrawingNoGlyph(width: columns.upperBound)
+        return columns.clamped(to: blank.indices).contains { clear[$0 - columns.lowerBound] && !blank[$0] }
     }
 
     /// Makes room for all of `layer` at `position`, blank where it is new.
@@ -100,7 +116,12 @@ extension FrameBuffer {
     /// are its own or its base's, too): a glyph, a blank on a field — the
     /// terminal's own, stated, among them — or one with a line through it. So
     /// is a cell an animated run repaints, whatever the line holds under it.
-    func drawnRuns() -> [[Range<Int>]]? {
+    ///
+    /// - Parameters:
+    ///   - base: What this is to be laid over. A line that nothing would show
+    ///     through there is taken as drawn in every cell.
+    ///   - position: Where on `base`.
+    func drawnRuns(over base: Self? = nil, at position: (x: Int, y: Int) = (0, 0)) -> [[Range<Int>]]? {
         var drawsEveryCell = true
         let runs = lines.indices.map { row -> [Range<Int>] in
             let line = lines[row]
@@ -108,8 +129,15 @@ extension FrameBuffer {
             guard width > 0 else { return [] }
             // No space in it, and so no blank.
             guard line.utf8.contains(0x20) else { return [0..<width] }
+            let columns = position.x..<(position.x + width)
+            func isBare(where clear: [Bool]? = nil) -> Bool {
+                guard let base else { return false }
+                return !base.showsMoreThanFields(onRow: position.y + row, in: columns, where: clear)
+            }
+            // The first is cheaper to ask than which cells are clear.
+            guard !isBare() else { return [0..<width] }
             let clear = columnsLeftClear(onRow: row, width: width)
-            guard clear.contains(true) else { return [0..<width] }
+            guard clear.contains(true), !isBare(where: clear) else { return [0..<width] }
             drawsEveryCell = false
             var drawn: [Range<Int>] = []
             var start = 0
@@ -148,6 +176,13 @@ extension FrameBuffer {
     private func rowOverlays(of runs: [[Range<Int>]], at position: (x: Int, y: Int)) -> [RowOverlay] {
         var overlays: [RowOverlay] = []
         for (row, drawn) in runs.enumerated() where !drawn.isEmpty {
+            let line = lines[row]
+            if let run = drawn.first, drawn.count == 1, run == 0..<knownWidth(ofRow: row, line: line) {
+                overlays.append(
+                    RowOverlay(
+                        row: position.y + row, column: position.x, line: line, width: run.count, opacityRegions: []))
+                continue
+            }
             // The clear cells before each run, and the run.
             var widths: [Int] = []
             var end = 0
@@ -155,7 +190,7 @@ extension FrameBuffer {
                 widths += [run.lowerBound - end, run.count]
                 end = run.upperBound
             }
-            let pieces = lines[row].ansiAwareSlices(runWidths: widths)
+            let pieces = line.ansiAwareSlices(runWidths: widths)
             for (index, run) in drawn.enumerated() {
                 overlays.append(
                     RowOverlay(
@@ -164,6 +199,73 @@ extension FrameBuffer {
             }
         }
         return overlays
+    }
+}
+
+extension String {
+    /// Whether this line draws more than fields in `columns`, or in those of them
+    /// `clear` marks, counted from the first: a glyph, or something that inks a
+    /// blank cell. `nil` for a line it can't tell of at a glance, one with anything
+    /// but ASCII and colours before it has an answer.
+    fileprivate func drawsMoreThanFields(in columns: Range<Int>, where clear: [Bool]?) -> Bool? {
+        var bytes = utf8.makeIterator()
+        var column = 0
+        var inksBlanks = false
+        while column < columns.upperBound, let byte = bytes.next() {
+            switch byte {
+            case 0x20...0x7E:
+                if byte != UInt8(ascii: " ") || inksBlanks, column >= columns.lowerBound,
+                    clear?[column - columns.lowerBound] ?? true
+                {
+                    return true
+                }
+                column += 1
+            case 0x1B:
+                guard let inks = Self.inksBlanks(after: &bytes, inking: inksBlanks) else { return nil }
+                inksBlanks = inks
+            default: return nil
+            }
+        }
+        return false
+    }
+
+    /// Whether a blank cell is inked after the sequence whose `ESC` was just
+    /// read, given whether one was before it; `nil` for a sequence that isn't a
+    /// plain `ESC[…m`.
+    private static func inksBlanks(after bytes: inout Self.UTF8View.Iterator, inking: Bool) -> Bool? {
+        guard bytes.next() == UInt8(ascii: "[") else { return nil }
+        var inking = inking
+        var value = 0
+        // What a 38, a 48 or a 58 takes: a `2` and three numbers, or a `5` and one.
+        var ofColour = 0
+        var opensColour = false
+        while let byte = bytes.next() {
+            switch byte {
+            case UInt8(ascii: "0")...UInt8(ascii: "9"):
+                value = Swift.min(value * 10 + Int(byte - UInt8(ascii: "0")), 1_000)
+                continue
+            case UInt8(ascii: ";"), UInt8(ascii: "m"): break
+            default: return nil
+            }
+            if opensColour {
+                guard value == 2 || value == 5 else { return nil }
+                (opensColour, ofColour) = (false, value == 2 ? 3 : 1)
+            } else if ofColour > 0 {
+                ofColour -= 1
+            } else {
+                switch value {
+                case 0: inking = false
+                case 38, 48, 58: opensColour = true
+                // Weight and slant, which a blank does not show, and colours.
+                case 1...3, 22, 23, 30...37, 39...47, 49, 59, 90...97, 100...107: break
+                // An underline, a strike, reverse video: until the next reset.
+                default: inking = true
+                }
+            }
+            if byte == UInt8(ascii: "m") { return inking }
+            value = 0
+        }
+        return nil
     }
 }
 
