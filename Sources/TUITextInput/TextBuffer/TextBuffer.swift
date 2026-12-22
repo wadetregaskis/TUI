@@ -83,6 +83,10 @@ public struct TextBuffer: Equatable, Sendable, CustomStringConvertible, CustomDe
     /// every character is one byte.
     var nonASCIICount: Int { tree.summary.nonASCII }
 
+    /// How many of the text's line breaks are each of a line feed, a carriage
+    /// return and the two together.
+    var breakKinds: (lf: Int, cr: Int, crlf: Int) { tree.summary.breakKinds }
+
     /// The position of the first scalar, or ``endIndex`` in an empty buffer.
     public var startIndex: Index { Index(0) }
 

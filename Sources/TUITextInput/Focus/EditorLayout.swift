@@ -134,9 +134,8 @@ final class EditorLayout {
         return starts
     }
 
-    /// The layout of `buffer`: its lines read from the tree, which counts
-    /// them, and its kinds of line break from a search of its chunks for
-    /// carriage returns, which most texts have none of.
+    /// The layout of `buffer`: its lines, and its kinds of line break, from the
+    /// tree, which counts them.
     ///
     /// - Parameter lineEnding: The ending of the editor's own edit, written
     ///   as its lines joined by it; `nil` for the one the text uses.

@@ -128,7 +128,7 @@ struct TextChunk: SummedTreeLeaf {
         let cr = TextBytes.carriageReturn
         let lf = TextBytes.lineFeed
         guard unsafe !bytes.isEmpty else {
-            return TextSummary(bytes: 0, lineBreaks: before == cr && after == lf ? -1 : 0, nonASCII: 0)
+            return TextSummary(lineBreaks: before == cr && after == lf ? -1 : 0)
         }
         var summary = unsafe TextBytes.summary(of: bytes)
         if before == cr, unsafe bytes[0] == lf { summary.lineBreaks -= 1 }

@@ -14,6 +14,10 @@ struct TextSummary: SummedTreeSummary {
     var bytes = 0
     /// Line breaks: each LF, each CRLF and each lone CR, counted once.
     var lineBreaks = 0
+    /// Line feeds, a CRLF's among them.
+    var lineFeeds = 0
+    /// Carriage returns, a CRLF's among them.
+    var carriageReturns = 0
     /// Bytes that aren't ASCII: none means one byte a character.
     var nonASCII = 0
 
@@ -21,17 +25,30 @@ struct TextSummary: SummedTreeSummary {
 
     var length: Int { bytes }
 
+    /// The breaks of each kind: every break is an LF of its own, a CR of its
+    /// own, or both.
+    var breakKinds: (lf: Int, cr: Int, crlf: Int) {
+        (lineBreaks - carriageReturns, lineBreaks - lineFeeds, lineFeeds + carriageReturns - lineBreaks)
+    }
+
     static func + (lhs: Self, rhs: Self) -> Self {
-        Self(bytes: lhs.bytes + rhs.bytes, lineBreaks: lhs.lineBreaks + rhs.lineBreaks, nonASCII: lhs.nonASCII + rhs.nonASCII)
+        var sum = lhs
+        sum += rhs
+        return sum
     }
 
     static func - (lhs: Self, rhs: Self) -> Self {
-        Self(bytes: lhs.bytes - rhs.bytes, lineBreaks: lhs.lineBreaks - rhs.lineBreaks, nonASCII: lhs.nonASCII - rhs.nonASCII)
+        Self(
+            bytes: lhs.bytes - rhs.bytes, lineBreaks: lhs.lineBreaks - rhs.lineBreaks,
+            lineFeeds: lhs.lineFeeds - rhs.lineFeeds, carriageReturns: lhs.carriageReturns - rhs.carriageReturns,
+            nonASCII: lhs.nonASCII - rhs.nonASCII)
     }
 
     static func += (lhs: inout Self, rhs: Self) {
         lhs.bytes += rhs.bytes
         lhs.lineBreaks += rhs.lineBreaks
+        lhs.lineFeeds += rhs.lineFeeds
+        lhs.carriageReturns += rhs.carriageReturns
         lhs.nonASCII += rhs.nonASCII
     }
 }
@@ -96,7 +113,9 @@ enum TextBytes {
             previousIsCR = byte == carriageReturn
             offset += 1
         }
-        return TextSummary(bytes: count, lineBreaks: lineFeeds + carriageReturns - pairs, nonASCII: nonASCII)
+        return TextSummary(
+            bytes: count, lineBreaks: lineFeeds + carriageReturns - pairs, lineFeeds: lineFeeds,
+            carriageReturns: carriageReturns, nonASCII: nonASCII)
     }
 
     /// The offset just after the `nth` line break of `bytes` (from 1), where

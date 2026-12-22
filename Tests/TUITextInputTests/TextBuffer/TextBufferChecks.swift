@@ -90,6 +90,11 @@ enum TextBufferChecks {
         #expect(buffer.lineCount == starts.count, "\(label)", sourceLocation: sourceLocation)
         #expect(Array(buffer.string.utf8) == bytes, "\(label)", sourceLocation: sourceLocation)
         #expect(buffer.nonASCIICount == bytes.count { $0 >= 0x80 }, "\(label)", sourceLocation: sourceLocation)
+        let (feeds, returns) = (bytes.count { $0 == 0x0A }, bytes.count { $0 == 0x0D })
+        let pairs = zip(bytes, bytes.dropFirst()).count { $0 == 0x0D && $1 == 0x0A }
+        #expect(
+            buffer.breakKinds == (lf: feeds - pairs, cr: returns - pairs, crlf: pairs), "\(label)",
+            sourceLocation: sourceLocation)
         for line in lines where line >= 0 && line < starts.count {
             let range = buffer.lineRange(line)
             let end = line + 1 < starts.count ? breakStart(before: starts[line + 1], in: bytes) : bytes.count
