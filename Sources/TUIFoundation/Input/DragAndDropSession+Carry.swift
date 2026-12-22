@@ -422,14 +422,14 @@ package struct RowDrag {
 /// A list row's drag reported to its list, shared by the live render and by a
 /// memo replaying it.
 @MainActor
-enum RowDragReporter {
+package enum RowDragReporter {
     /// The journal kind of the report.
     static let kind = EffectJournal.Kind("draggable.listRow")
 
     /// Reports `drag` to the list row `context` is drawing, if it draws one.
     /// Replayable, as a row menu's report is, so a row served from a memo
     /// reports again.
-    static func reportToListRow(_ drag: RowDrag, context: RenderContext) {
+    package static func reportToListRow(_ drag: RowDrag, context: RenderContext) {
         guard let restrictions = context.environment.listRowEditRestrictions, restrictions.currentRowIndex != nil
         else { return }
         report(drag, context: context)

@@ -39,14 +39,14 @@ package enum TransferKeys {
     /// render, and not a list row's (the list is the row's stop). Enabled or
     /// not: a disabled view's stop is registered, unfocusable
     /// (``stops(of:ownID:context:)``), and answers nothing.
-    static func applies(in context: RenderContext) -> Bool {
+    package static func applies(in context: RenderContext) -> Bool {
         !context.isMeasuring && context.environment.focusManager != nil
             && context.environment.listRowEditRestrictions?.currentRowIndex == nil
     }
 
     /// The modifier's own stop's id, persisted at `propertyIndex`, and whether
     /// it holds the focus — asked before the content draws, so it can be told.
-    static func ownStop(prefix: String, propertyIndex: Int, context: RenderContext) -> (id: String, isFocused: Bool) {
+    package static func ownStop(prefix: String, propertyIndex: Int, context: RenderContext) -> (id: String, isFocused: Bool) {
         let id = FocusRegistration.persistFocusID(
             context: context, explicitFocusID: nil, defaultPrefix: prefix, propertyIndex: propertyIndex)
         return (id, FocusRegistration.isFocused(context: context, focusID: id))
@@ -63,7 +63,7 @@ package enum TransferKeys {
     /// drawn, so its environment slots and an `AnyView`'s erased type were
     /// noted at two depths, and with `AnyView`s nested at the modifier's
     /// identity the measure's outer note was the drawing's inner one.
-    static func contentContext(
+    package static func contentContext(
         _ context: RenderContext, own: (id: String, isFocused: Bool)?
     ) -> RenderContext {
         var contentContext = context
@@ -78,7 +78,7 @@ package enum TransferKeys {
     /// The context the modifier's content is measured in: as deep as it is
     /// drawn (``contentContext(_:own:)``), bumped by hand, since a measure
     /// publishes nothing.
-    static func measureContext(_ context: RenderContext) -> RenderContext {
+    package static func measureContext(_ context: RenderContext) -> RenderContext {
         var contentContext = context
         contentContext.environmentApplicationDepth += 1
         return contentContext
@@ -88,7 +88,7 @@ package enum TransferKeys {
     /// regions, or else `ownID`, registered now. Empty while disabled, when
     /// `ownID` is registered all the same, but cannot be focused (CLAUDE.md:
     /// a disabled control registers with `canBeFocused == false`).
-    static func stops(of buffer: FrameBuffer, ownID: String, context: RenderContext) -> [String] {
+    package static func stops(of buffer: FrameBuffer, ownID: String, context: RenderContext) -> [String] {
         var ids: [String] = []
         for case let id? in buffer.hitTestRegions.map(\.focusID) where !ids.contains(id) { ids.append(id) }
         let enabled = context.environment.isEnabled
@@ -104,7 +104,7 @@ package enum TransferKeys {
     /// gave none: its own, `own`, which takes no focus (the pointer drops
     /// there, as on SwiftUI's, so the keyboard must reach it too). `nil` where `stops` are the destination's stops, or
     /// where it has no own stop (a list row's, which its list answers for).
-    static func unfocusableStop(own: String?, stops: [String], context: RenderContext) -> String? {
+    package static func unfocusableStop(own: String?, stops: [String], context: RenderContext) -> String? {
         stops.isEmpty && !context.environment.isEnabled ? own : nil
     }
 
@@ -134,7 +134,7 @@ package enum TransferKeys {
     ///
     /// Not where the app has a keyboard shortcut of its own on the chord: the
     /// key goes on to it.
-    static func registerChord(
+    package static func registerChord(
         _ chord: KeyboardShortcut, focusIDs: [String], context: RenderContext,
         perform: @escaping (_ focused: String) -> Bool
     ) {

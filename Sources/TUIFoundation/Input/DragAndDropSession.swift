@@ -603,7 +603,7 @@ package final class DragAndDropSession {
     /// does not follow, because keeping a row out of the list for the flight is
     /// a change of length, and a list that changes length after the gesture is
     /// over moves the rows the user is looking at.
-    func isDragSource(_ identity: ViewIdentity) -> Bool {
+    package func isDragSource(_ identity: ViewIdentity) -> Bool {
         if active != nil, source == identity || selectionSources.contains(identity) { return true }
         return returnFlight?.source == identity
     }

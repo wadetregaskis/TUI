@@ -202,24 +202,6 @@ extension View {
     /// - Parameter configuration: The operations the drags allow.
     /// - Returns: A view whose drags carry the configuration.
     nonisolated public func dragConfiguration(_ configuration: DragConfiguration) -> some View {
-        environment(\.dragConfiguration, configuration)
-    }
-}
-
-private struct DragConfigurationKey: EnvironmentKey {
-    static let defaultValue: DragConfiguration? = nil
-}
-
-extension EnvironmentValues {
-    /// The configuration ``View/dragConfiguration(_:)`` set for the drags
-    /// beginning below it, or `nil`: a copy.
-    package var dragConfiguration: DragConfiguration? {
-        get { self[DragConfigurationKey.self] }
-        set { self[DragConfigurationKey.self] = newValue }
-    }
-
-    /// The operations a drag beginning here allows within the app.
-    package var allowedDragOperations: DropOperation.Set {
-        dragConfiguration?.operationsWithinApp.operations ?? [.copy]
+        environment(\.allowedDragOperations, configuration.operationsWithinApp.operations)
     }
 }

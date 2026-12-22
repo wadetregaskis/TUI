@@ -13,44 +13,17 @@
     import Foundation
     import UniformTypeIdentifiers
 
-    // MARK: - Item providers of a payload
-
-    /// The item providers a drag's payload amounts to: an `onDrag` provider as
-    /// it is, and the values TUI's own `draggable(_:)` carries that have a
-    /// standard representation — a string, a URL — wrapped as SwiftUI wraps
-    /// a `Transferable`, so an `onDrop` hears them too.
-    package enum ItemProviders {
-        static func of(_ payload: Any?) -> [NSItemProvider] {
-            // A selection's values: each one's providers, in order.
-            if let selection = payload as? DragItems { return selection.items.flatMap { of($0) } }
-            switch payload {
-            case let provider as NSItemProvider: return [provider]
-            case let providers as [NSItemProvider]: return providers
-            case let string as String: return [NSItemProvider(object: string as NSString)]
-            case let url as URL: return [NSItemProvider(object: url as NSURL)]
-            default: return []
-            }
-        }
-
-        /// The providers of `payload` with an item conforming to one of `types`.
-        package static func of(_ payload: Any?, conformingTo types: [UTType]) -> [NSItemProvider] {
-            of(payload).filter { provider in
-                types.contains { provider.hasItemConformingToTypeIdentifier($0.identifier) }
-            }
-        }
-    }
-
     extension DropInfo {
         /// Whether at least one item the drag carries conforms to one of
         /// `contentTypes` — SwiftUI's `hasItemsConforming(to:)`.
         public func hasItemsConforming(to contentTypes: [UTType]) -> Bool {
-            !ItemProviders.of(payload?.value, conformingTo: contentTypes).isEmpty
+            !ItemProviders.of(carriedValue, conformingTo: contentTypes).isEmpty
         }
 
         /// The item providers the drag carries that conform to one of
         /// `contentTypes` — SwiftUI's `itemProviders(for:)`.
         public func itemProviders(for contentTypes: [UTType]) -> [NSItemProvider] {
-            ItemProviders.of(payload?.value, conformingTo: contentTypes)
+            ItemProviders.of(carriedValue, conformingTo: contentTypes)
         }
     }
 
@@ -403,12 +376,8 @@
                 // selection): one value as it is, several together.
                 let payload: Any = values.count == 1 ? values[0] : DragItems(items: values)
                 guard accepts(payload) else { return false }
-                // Dropped from the keyboard, so at the view's first cell, with
-                // no modifiers held and no preview.
-                let info = DropInfo(
-                    x: 0, y: 0, shift: false, ctrl: false, meta: false, previewX: 0, previewY: 0,
-                    previewWidth: 0, previewHeight: 0, payload: DropPayload(payload))
-                return perform(payload, info)
+                // Dropped from the keyboard.
+                return perform(payload, .pasted(payload))
             }
         }
     }
