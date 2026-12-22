@@ -77,8 +77,15 @@ page_count() {
     esac
 }
 
+# The count is an upper bound to the walk, which ends where a Down moves
+# nothing: the bottom of the menu, or arrows that have stopped working, and
+# then it has visited one page and calls all of them alive. So each walk is
+# also told the fewest items it may visit (`--min-items`), and fails short of
+# them: the literal for `quick`, and for `full` every row of the menu. That is
+# Stress's count, and one fewer than the Example's, whose `--pages` counts the
+# cases of `DemoPage` and the menu is one of those, not a row of itself.
 walk() {
-    local binary="$1" count="$2"
+    local binary="$1" count="$2" floor="$2"
     if [ ! -x "$BUILD_DIR/$binary" ]; then
         echo "error: $BUILD_DIR/$binary not built" >&2
         return 1
@@ -90,9 +97,11 @@ walk() {
         case "$count" in
             ''|*[!0-9]*|0) echo "error: could not read $binary's page count" >&2; return 1 ;;
         esac
+        floor="$count"
+        if [ "$binary" = Example ]; then floor=$((count - 1)); fi
     fi
-    echo "── PTY walk ($DEPTH): $binary, $count items ──"
-    "$PY" "$HERE/tui_walk.py" "$BUILD_DIR/$binary" "$count" --settle 0.5
+    echo "── PTY walk ($DEPTH): $binary, up to $count items, at least $floor ──"
+    "$PY" "$HERE/tui_walk.py" "$BUILD_DIR/$binary" "$count" --settle 0.5 --min-items "$floor"
 }
 
 cd "$REPO"
@@ -112,7 +121,8 @@ echo "── without its resource bundle: runs, in English ──"
 # (`ESC O B`): a killed vim or less leaves DECCKM on, and the parser read only
 # F1–F4 in that spelling, so the app's arrows were dead. A walk with dead arrows
 # stops at its first item and calls it the end of the menu, which
-# `--min-items` turns into a failure. Three items, about five seconds.
+# `--min-items` turns into a failure, as it does for the walks above. Three
+# items, about five seconds.
 echo "── application-mode arrows (SS3) move the menu ──"
 "$PY" "$HERE/tui_walk.py" "$BUILD_DIR/Example" 3 \
     --application-keys --min-items 3 --settle 0.5 --per-item ""

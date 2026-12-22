@@ -12,7 +12,9 @@ each optionally repeated as `down*5`. The child runs with an isolated
 TUI_CONFIG_DIR (never the user's real preferences) and TERM=xterm-256color.
 `--application-keys` sends the arrows as `ESC O B` and so on, as a terminal
 left in application cursor-key mode does; `--min-items N` fails a walk that
-stopped short of N items.
+stopped short of N items, and the last line then names both counts. The count
+alone is an upper bound: a walk ends where a Down moves nothing, so without a
+floor one whose arrows are dead visits a single page and passes.
 
 Exit code: 0 if the app survived every visit, 1 otherwise (the failing item
 index and final screen are printed). This is the standing regression net for
@@ -402,7 +404,8 @@ def main() -> int:
         print(f"FAIL: walked {walked} items, fewer than the {args.min_items} expected — "
               "a Down that moves nothing ends the walk")
         return 1
-    print(f"walked {walked} items: all alive")
+    floor = f", of at least {args.min_items} expected" if args.min_items else ""
+    print(f"walked {walked} items{floor}: all alive")
     return 0
 
 
