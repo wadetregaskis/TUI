@@ -240,11 +240,10 @@ extension TerminalClient {
     /// Whether the handshake's answer is taken for editing a picture where it stands, or
     /// only an explicit `TUI_GRAPHICS_EDITS=1` turns it on.
     ///
-    /// `false` until someone has seen an edited picture on a screen, for
-    /// ``playbackTrustsHandshake``'s reason: an edit the terminal acknowledges and doesn't
-    /// draw is a picture that is wrong and stays so. Seeing the two halves of
-    /// `picture_edit_probe.py`'s card alike on Ghostty is what would change this line.
-    static let pictureEditsTrustHandshake = false
+    /// `true` since `picture_edit_probe.py`'s card has been seen right on Ghostty's screen:
+    /// an edit the terminal acknowledges and doesn't draw would be a picture that is wrong
+    /// and stays so.
+    static let pictureEditsTrustHandshake = true
 
     /// Whether part of a picture the terminal holds is changed where it stands rather than
     /// sent again as a new one: pictures at all, then `TUI_GRAPHICS_EDITS` (`1` or `0`),

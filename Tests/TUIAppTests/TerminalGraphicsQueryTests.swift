@@ -133,9 +133,9 @@ struct TerminalGraphicsQueryTests {
         #expect(!answered(), "iTerm2 3.7.6 says nothing")
     }
 
-    @Test("The handshake does not turn picture edits on until someone has seen one drawn")
-    func editsOffByDefault() {
-        #expect(!TerminalClient.pictureEditsTrustHandshake)
+    @Test("The handshake turns picture edits on")
+    func editsTrustTheHandshake() {
+        #expect(TerminalClient.pictureEditsTrustHandshake)
     }
 
     @Test("Editing pictures: pictures, then the environment, then the handshake")

@@ -1329,8 +1329,8 @@ standing still; only a line of text beside it changes:
 - Bytes are cheap beside that. The same picture sent again whole every frame (176 KB), as one image or as strips four rows
   tall, was shown 37 times a second, 16 ms late, for 47% of a core; as 56 strips one row tall, 31 times.
 - Editing an image in place (`a=f,r=1,X=1` with `x`, `y`, `s`, `v`, deflated) costs less than a new image: the cells need
-  not be written again. The glass counted the frames by the marks in the window's first row, which are text: that the
-  EDITED PIXELS reach the screen is read from the source, not seen ([below](#editing-a-picture-where-it-stands)).
+  not be written again. The glass counted the frames by the marks in the window's first row, which are text; that the
+  edited pixels reach the screen was seen apart ([below](#editing-a-picture-where-it-stands)).
 - **On a Mac's own GPU it costs CPU and a little lateness, not frames** (the owner's Mac, 2026-12-22, the same 40 frames a
   second sent to 193 x 66 cells): 1,120 runs, all 40 shown, 18 to 20 ms late, 35% of a core; one image in 4,480 runs, 40 shown,
   33 to 36 ms late, 121 to 124%; 4,480 different images, 39 or 40 shown, 41 ms late, 154%. The lost frames in the table are
@@ -1380,17 +1380,17 @@ Probe: `picture_edit_probe.py`, whose card has each edited picture beside one se
 
 | | Ghostty 1.4.0 | kitty 0.49.1 | iTerm2 3.7.6 | Warp v0.2026.10.21 |
 |---|---|---|---|---|
-| Says | `r=1;OK` (source) | `r=1;OK` (headless) | nothing to any `a=f` | `UnsupportedAction` to any `a=f` |
+| Says | `r=1;OK` | `r=1;OK` (headless) | nothing to any `a=f` | `UnsupportedAction` to any `a=f` |
 | Holds the edited pixels | yes (its own test, "edit root frame bumps generation") | yes, with and without alpha (headless) | no | no |
-| Draws them again | by its source: the image's `generation` changes and the renderer uploads it. The step that shows a frame `a=a,c=` selects, which has been seen, is the same one. **Not yet seen on a screen** | unknown | | |
+| Draws them again | **yes, seen** (macOS 15.8.4, 2026-12-22): all four pairs of the card alike, clear pixels, a whole picture in chunks and 24 edits 40 ms apart among them. The cursor stays | unknown | | |
 | Inside a synchronized update | drawn only when it ends (source: the renderer returns while mode 2026 is set) | unknown | | |
 
 - The first edit turns a picture sent as RGB into RGBA in Ghostty's store: a third more memory for that image.
 - An edit adds no frame, so Ghostty's animation clock stays off (source: an image with no second frame is skipped). What
   stops it reading, below, was only ever seen with pictures it was playing.
 - The handshake asks: a frame added (`r=2`), then the first one edited. The answer counts only if both replies are right,
-  since the second question names its own answer. It isn't acted on yet (`TerminalClient.pictureEditsTrustHandshake`);
-  `TUI_GRAPHICS_EDITS=1` turns edits on.
+  since the second question names its own answer. It is acted on (`TerminalClient.pictureEditsTrustHandshake`), in kitty
+  too, where the pixels are right and no screen has been looked at; `TUI_GRAPHICS_EDITS=0` turns edits off.
 
 ### Ghostty stops reading an app's output after playing an animation itself — measured 2026-11-11, Ghostty 1.4.0
 

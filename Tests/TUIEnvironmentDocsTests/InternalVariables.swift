@@ -14,7 +14,7 @@ enum InternalVariables {
     /// documented for the people who use TUI.
     static let framework: [String: String] = [
         "TUI_DEBUG_FOCUS": "Its log is of the focus system's own workings, which only TUI's developers read.",
-        "TUI_GRAPHICS_EDITS": "It turns on, or off, a way of sending pictures that is still being checked.",
+        "TUI_GRAPHICS_EDITS": "It turns an optimisation off to compare with it, or on without asking the terminal.",
         "TUI_HEADLESS_STREAM": "It feeds TUI's own output tools.",
         "TUI_KEEP_BODIES": "It turns an optimisation off to compare with it, and `all` is for a run of TUI's tests.",
         "TUI_KEEP_TIMELINE_ANCESTORS": "It turns an optimisation off to compare with it.",

@@ -74,7 +74,7 @@ scales a picture linearly, over the image. See the
 
 ## Edited in place
 
-*2026-12-22. Off until an edit has been seen on a terminal's screen; `TUI_GRAPHICS_EDITS=1` turns it on.*
+*2026-12-22. `TUI_GRAPHICS_EDITS=0` turns it off.*
 
 A changed strip under a new id costs its four rows of cells too, about 8 bytes a cell, which is most of what a game
 sends. So where the terminal can draw over a picture it holds (`a=f,r=1,X=1`, with a box), the strip keeps its image and
@@ -106,10 +106,11 @@ same. A terminal with no synchronized updates shows the strips change one by one
 the edits not yet written. The next frame sends each strip whole, from the pixels its view draws then.
 
 **Asking.** The handshake adds a frame to a one-pixel picture and then edits the first, and believes only a terminal that
-names both. That alone doesn't turn edits on (`TerminalClient.pictureEditsTrustHandshake`), for the reason playback isn't:
-a terminal may acknowledge what it doesn't draw, and here the picture would then be wrong and stay so. What is known of
-each: [the terminal survey](../Terminals/Terminal%20compatibility%20survey.md#editing-a-picture-where-it-stands). To
-settle it, run `Tools/TerminalProbes/picture_edit_probe.py` in the terminal and look: each pair must be the same.
+names both. A terminal may acknowledge what it doesn't draw, and here the picture would then be wrong and stay so, so
+the answer was not acted on until an edited picture had been seen on Ghostty's screen
+(`TerminalClient.pictureEditsTrustHandshake`). What is known of each terminal:
+[the terminal survey](../Terminals/Terminal%20compatibility%20survey.md#editing-a-picture-where-it-stands). To check
+another, run `Tools/TerminalProbes/picture_edit_probe.py` in it and look: each pair must be the same.
 
 **Measured** (release build, a `Canvas` of 160 × 56 cells redrawn 30 times a second, 16 × 34 pixels a cell stated, a
 pseudo-terminal that answers nothing; the median of three 10-second runs each, alternated. What the app writes and the
@@ -121,6 +122,15 @@ time it takes, not what a terminal does with it):
 | CPU a frame | 7.4 ms | 5.8 ms |
 | All of it changes: KB a frame | 119 | 27.6 |
 | CPU a frame | 27.6 ms | 20.7 ms |
+
+In Ghostty 1.4.0 (2026-12-22, macOS 15.8.4 in a VM), games of 193 × 66 cells that draw one `Canvas`, a key held, read off the
+screen; two alternated runs each, their mean:
+
+| | New images: KB a frame, frames shown a second, Ghostty's CPU | Edited |
+|---|---|---|
+| A runner in pixel art, 156 × 54 cells | 42, 36, 22% | 4.2, 42, 15% |
+| The same with large emoji | 22, 40, 15% | 7.0, 36, 12% |
+| A board of 64 large emoji, a cursor moved over it | 453, 18, 50% | 76, 35, 24% |
 
 The pixels are the same bytes when all of it changes: what goes is the cells. The box is worth finding: deflated, an
 edit of the moving block was 118 bytes, and the whole rows holding it 1,281. With all of it changing they were level.
