@@ -44,20 +44,6 @@ extension GestureMask: BitwiseCopyable {}
 
 // MARK: - Attaching
 
-/// How an attached gesture ranks against the gestures of the view it is
-/// attached to.
-enum GesturePriority: Equatable {
-    /// Below them: they go first, and it gets the pointer if they fail.
-    case normal
-
-    /// Above them: it goes first, and they get the pointer if it fails.
-    case high
-
-    /// Beside them: it sees every event whatever they do, and they whatever
-    /// it does.
-    case simultaneous
-}
-
 extension View {
     /// Adds a gesture to this view that yields to the view's own gestures.
     ///
@@ -395,7 +381,7 @@ nonisolated struct GestureAttachment<Content: View, G: Gesture>: View {
 /// press is what every gesture whose shape holds still does anyway — it keeps
 /// its recognizers for as long as its view is on screen.
 @MainActor
-final class GestureParticipant {
+final class GestureParticipant: GestureParticipating {
     private let cache = GestureNodeCache()
 
     /// Where the attachment's view is in the named spaces its gesture reports
@@ -423,7 +409,7 @@ final class GestureParticipant {
 
     /// The recognizer for the gesture as of the last frame that rendered it,
     /// built from that frame's value if it has not been yet.
-    var root: GestureNodeBase? {
+    var root: (any GestureRecognizing)? {
         if let gesture = pending.take() {
             built = Self.build(gesture, into: cache)
             cache.commit()
@@ -436,7 +422,4 @@ final class GestureParticipant {
     private static func build<G: Gesture>(_ gesture: G, into cache: GestureNodeCache) -> GestureNodeBase {
         G._makeGesture(gesture: gesture, inputs: _GestureInputs(cache: cache)).node
     }
-
-    /// When the gesture next has to hear the clock.
-    var deadline: Int64? { root?.deadline }
 }

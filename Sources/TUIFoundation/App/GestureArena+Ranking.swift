@@ -15,10 +15,10 @@ import TUICore
 
 /// What an attached gesture filed with the dispatcher for its region: who it
 /// is, how it ranks, and which regions it covers.
-struct GestureRole {
+package struct GestureRole {
     /// The gesture, or `nil` when its mask leaves it off and only its effect
     /// on its subviews remains.
-    let participant: GestureParticipant?
+    let participant: (any GestureParticipating)?
 
     /// How it ranks against the gestures of the view it is attached to.
     let priority: GesturePriority
@@ -29,6 +29,16 @@ struct GestureRole {
     /// The handler ids of the regions its view's content filed — its
     /// subviews. Recorded only when its priority or mask needs them.
     let subtree: Set<HitTestRegion.HandlerID>
+
+    package init(
+        participant: (any GestureParticipating)?, priority: GesturePriority, disablesSubviews: Bool,
+        subtree: Set<HitTestRegion.HandlerID>
+    ) {
+        self.participant = participant
+        self.priority = priority
+        self.disablesSubviews = disablesSubviews
+        self.subtree = subtree
+    }
 }
 
 // MARK: - Entries
@@ -38,7 +48,7 @@ extension GestureArena {
     /// that came while an earlier arena still waited is that arena's
     /// contender, carried on.
     final class Contender {
-        let participant: GestureParticipant
+        let participant: any GestureParticipating
 
         /// Its region, as of the latest press it is contending for.
         var region: HitTestRegion
@@ -83,7 +93,7 @@ extension GestureArena {
         /// contenders, not the other way round.
         weak var feeder: GestureArena?
 
-        init(participant: GestureParticipant, region: HitTestRegion) {
+        init(participant: any GestureParticipating, region: HitTestRegion) {
             self.participant = participant
             self.region = region
         }

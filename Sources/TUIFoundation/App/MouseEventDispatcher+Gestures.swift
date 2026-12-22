@@ -29,7 +29,7 @@ extension MouseEventDispatcher {
     /// looking the dispatcher up again. The filing is one thing, recorded and
     /// replayed as one ``fileGesture(_:id:)``.
     @MainActor
-    func registerGesture(in context: RenderContext, _ role: GestureRole) -> HitTestRegion.HandlerID {
+    package func registerGesture(in context: RenderContext, _ role: GestureRole) -> HitTestRegion.HandlerID {
         let id = handlerIDs.id(registeredIn: context)
         fileGesture(role, id: id)
         // As every registration: a measure pass makes nothing a frame can be
@@ -69,7 +69,7 @@ extension MouseEventDispatcher {
     /// than at the next press. A disabled view takes no
     /// gesture, so it files no role and no region: only this.
     @MainActor
-    func fileDisabledGesture(_ participant: GestureParticipant, in context: RenderContext) {
+    package func fileDisabledGesture(_ participant: any GestureParticipating, in context: RenderContext) {
         disabledGestureParticipants.insert(ObjectIdentifier(participant))
         context.environment.volatileReadTracker?.recordReplayableEffect()
         if let journal = context.recordingEffectJournal {
@@ -136,7 +136,7 @@ extension MouseEventDispatcher {
     private func markDepartedGestures() {
         guard gestureFilingsUnread, !gestureArenas.isEmpty else { return }
         gestureFilingsUnread = false
-        let filed = Set(gestureRoles.values.lazy.compactMap { $0.participant.map(ObjectIdentifier.init) })
+        let filed = Set(gestureRoles.values.lazy.compactMap { $0.participant.map { ObjectIdentifier($0) } })
         var released = false
         for arena in gestureArenas {
             arena.markDeparted(filed: filed)

@@ -515,7 +515,7 @@ final class GestureArena {
 
     /// The earliest instant a contender needs to hear the clock.
     var deadline: Int64? {
-        contenders.lazy.filter { !$0.isOut && !$0.isDeparted }.compactMap { $0.participant.deadline }.min()
+        contenders.lazy.filter { !$0.isOut && !$0.isDeparted }.compactMap { $0.participant.root?.deadline }.min()
     }
 
     // MARK: Helpers
@@ -550,7 +550,7 @@ final class GestureArena {
         StateRegistration.dispatching(from: contender.owner) { feedNow(root, contender, input, deliver: deliver) }
     }
 
-    private func feedNow(_ root: GestureNodeBase, _ contender: Contender, _ input: Input, deliver: Bool) {
+    private func feedNow(_ root: any GestureRecognizing, _ contender: Contender, _ input: Input, deliver: Bool) {
         switch input {
         case .tick(let now):
             root.receive(.tick(now), deliver: deliver)

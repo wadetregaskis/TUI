@@ -150,7 +150,7 @@ struct ScrollbarModifierWiringTests {
         // implicit member in an Optional position can bind to `View.hidden()`
         // — reachable because `Optional` conforms to `View` — instead of to
         // the enum case. It compiles clean and the expectation then fails on a
-        // render that is perfectly correct. See HitTestingModifier.swift.
+        // render that is perfectly correct. See HiddenModifier.swift.
         #expect(
             !innerHasBar(outer: .automatic, inner: ScrollIndicatorVisibility.hidden),
             "its own .hidden overrides the ancestor")
