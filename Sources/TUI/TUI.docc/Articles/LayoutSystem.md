@@ -181,6 +181,27 @@ content — that is what makes the reported size meaningful — so bound it with
 other views: measuring would mean building it, which needs a proxy, which needs the
 size the measure is working out.
 
+## Letting People Choose the Size
+
+``View/userResizable(_:)`` gives a view edges to drag, and to move with the arrow
+keys once it has the focus. TUI remembers the size. To save it, or to set it,
+keep it yourself:
+
+```swift
+@State private var size = ProposedViewSize.unspecified
+
+var body: some View {
+    LogView()
+        .border()
+        .userResizable(width: 20..., height: 5...30, size: $size) { isResizing in
+            if !isResizing { save(size) }
+        }
+}
+```
+
+An axis is `nil`, and sized by the layout, until someone changes it. The closure
+hears when they begin and when they've finished, by the pointer or by the keys.
+
 ## Alignment Guides
 
 A stack lines its children up on one *guide*: `.leading` sits at a view's

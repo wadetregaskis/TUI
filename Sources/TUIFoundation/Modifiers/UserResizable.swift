@@ -124,7 +124,8 @@ extension View {
     /// yet: this modifier takes no `focusID`, and the id it registers for
     /// keyboard focus is derived from the same identity path (or claimed from a
     /// surrounding ``View/focused(_:equals:)``), so it cannot outlive it
-    /// either.
+    /// either. To keep the size yourself, use
+    /// ``View/userResizable(width:height:size:onEditingChanged:)``.
     ///
     /// ## Reaching it
     ///
@@ -198,5 +199,57 @@ extension View {
             content: self, axes: .all,
             widthBounds: ResizeBounds(width), heightBounds: ResizeBounds(height),
             initialWidth: initialWidth, initialHeight: initialHeight)
+    }
+
+    /// Lets the person using the app resize this view, keeping the size they
+    /// choose in `size`, where your app can read it and set it.
+    ///
+    /// ```swift
+    /// @State private var size = ProposedViewSize.unspecified
+    ///
+    /// Board()
+    ///     .border()
+    ///     .userResizable(width: 20..., height: 10..., size: $size) { editing in
+    ///         if editing { game.pause() } else { game.resume() }
+    ///     }
+    /// ```
+    ///
+    /// `size` holds what was chosen for the width and for the height, in cells.
+    /// Either is `nil` until someone changes it, and the layout sizes that axis
+    /// as if this modifier weren't there, within its range. Set `size` to
+    /// ``ProposedViewSize/unspecified`` to put the view back to the layout's own
+    /// size, or to a size to make it that. Unlike the size the other
+    /// ``View/userResizable(_:)`` modifiers keep, this one is your app's: it
+    /// lasts as long as you keep it.
+    ///
+    /// It's the room the view is offered, and never more than the window. Where
+    /// there's less, the view is as large as there's room for. A view that takes
+    /// less, such as a board that grows by whole squares, is drawn at the size it
+    /// takes, and its edge moves when there's room for the next.
+    ///
+    /// `onEditingChanged` hears `true` as someone begins to resize the view, and
+    /// `false` once they've finished, whether they use the pointer or the keys:
+    ///
+    /// - The pointer begins as it presses an edge, and finishes as it lets go.
+    /// - The keys begin with the first that resizes. They finish with
+    ///   Return, or as the focus moves on.
+    /// - Escape finishes either, and puts back the size it began from. With no
+    ///   change under way it does nothing here, and goes to whatever is around
+    ///   the view.
+    ///
+    /// - Parameters:
+    ///   - width: The allowed width range. One that allows a single width,
+    ///     such as `30...30`, leaves only the height to change.
+    ///   - height: The allowed height range, likewise.
+    ///   - size: The size chosen, or `nil` for an axis nobody has changed.
+    ///   - onEditingChanged: Called with `true` as resizing begins, and `false`
+    ///     as it ends.
+    nonisolated public func userResizable<W: RangeExpression, H: RangeExpression>(
+        width: W, height: H, size: Binding<ProposedViewSize>, onEditingChanged: @escaping (Bool) -> Void = { _ in }
+    ) -> some View where W.Bound == Int, H.Bound == Int {
+        _UserResizableCore(
+            content: self, axes: .all,
+            widthBounds: ResizeBounds(width), heightBounds: ResizeBounds(height),
+            size: size, onEditingChanged: onEditingChanged)
     }
 }

@@ -32,7 +32,7 @@ does the resizing, which is exactly what distinguishes it.
 
 ### Axes and bounds
 
-Four overloads, and one rule covering all of them: **naming an axis is what
+Four overloads (and a fifth that binds the size, [below](#a-size-the-app-keeps)), and one rule covering all of them: **naming an axis is what
 makes it resizable.**
 
 ```swift
@@ -186,6 +186,28 @@ This note originally said the handler "sits in its own focus section". That was
 not what shipped, and deliberately stays unshipped: a section per resizable
 would turn Tab into section hops, with per-section focus memory, for every
 resizable view on a page.
+
+## A size the app keeps
+
+`.userResizable(width:height:size:onEditingChanged:)` (2026-12-21) binds the size, for an app that saves it, sets it, or
+does something as a resize begins and ends. fun's arcade asked: a board is resized by whole magnifications, the game
+pauses meanwhile, and the size is a setting.
+
+- **The binding is a `ProposedViewSize`, not a `ViewSize?`** (which fun's design had). An axis nobody has changed is
+  `nil`. With one optional for both, a drag of the right edge must say something of the height too. The height on screen
+  is wrong for content that hugs a shape: a 42 × 20 board offered 84 × 20 stays at 1×, where one offered 84 and any
+  height goes to 2×. `presentationPersistedSize` is by the axis for the same reason.
+- **The binding is the size.** The handler's `requestedWidth` and `requestedHeight` are a copy, taken as each frame is
+  drawn and each gesture begins. End gives it the window's size, where a view that keeps its own size remembers
+  `Int.max`, which an app would sooner or later add one to. The room the view has isn't known here: a stack renders it
+  with the size it measured, however much more there was.
+- **What an edit is.** The pointer's runs from its press to its release. The keyboard's begins at the first key that
+  resizes and ends with Return or as the focus moves on, as `SliderHandler`'s does, plus Return, since "done" ought to
+  have a key of its own. A pause between keys doesn't end one: a timer would settle a size (and ask about a new game)
+  while someone was still thinking.
+- **Escape puts back the size the edit began from,** in a drag too. With no edit under way it passes on, to leave a sheet
+  or a game. It doesn't go to the layout's own size as it does without a binding: the app owns the size, and an app that
+  wants a way back sets `.unspecified`.
 
 ## Sheets
 

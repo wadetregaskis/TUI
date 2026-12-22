@@ -5112,6 +5112,7 @@ View.unredacted() | nonisolated func unredacted() -> some View
 View.userResizable(_:) | nonisolated func userResizable(_ axes: ResizableAxes = .all) -> some View
 View.userResizable(height:initial:) | nonisolated func userResizable<H>(height: H, initial: Int? = nil) -> some View where H : RangeExpression, H.Bound == Int
 View.userResizable(width:height:initialWidth:initialHeight:) | nonisolated func userResizable<W, H>(width: W, height: H, initialWidth: Int? = nil, initialHeight: Int? = nil) -> some View where W : RangeExpression, H : RangeExpression, W.Bound == Int, H.Bound == Int
+View.userResizable(width:height:size:onEditingChanged:) | nonisolated func userResizable<W, H>(width: W, height: H, size: Binding<ProposedViewSize>, onEditingChanged: @escaping (Bool) -> Void = { _ in }) -> some View where W : RangeExpression, H : RangeExpression, W.Bound == Int, H.Bound == Int
 View.userResizable(width:initial:) | nonisolated func userResizable<W>(width: W, initial: Int? = nil) -> some View where W : RangeExpression, W.Bound == Int
 View.windowDismissBehavior(_:) | nonisolated func windowDismissBehavior(_ behavior: WindowInteractionBehavior) -> some View
 View.zIndex(_:) | nonisolated func zIndex(_ value: Double) -> some View

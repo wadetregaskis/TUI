@@ -30,6 +30,23 @@ final class _UserResizeHandler: PersistedFocusable {
     var currentWidth = 0
     var currentHeight = 0
 
+    /// Where the app keeps the size, if it does: `nil` for a view that keeps
+    /// its own, in ``requestedWidth`` and ``requestedHeight``. Those are then a
+    /// copy of the app's, taken as each frame is drawn and each gesture begins
+    /// (``takeSize()``), and given back as they change (``storeSize()``).
+    var size: Binding<ProposedViewSize>?
+
+    /// Told `true` as the user begins to resize the view, and `false` as they
+    /// finish.
+    var onEditingChanged: ((Bool) -> Void)?
+
+    /// What was asked for when the edit under way began, for Escape to put
+    /// back; `nil` with none under way.
+    private var sizeBeforeEditing: ProposedViewSize?
+
+    /// What has been asked for of each axis.
+    var request: ProposedViewSize { ProposedViewSize(width: requestedWidth, height: requestedHeight) }
+
     /// The size when the current drag began, or `nil` when none is in progress.
     var dragStartWidth: Int?
     var dragStartHeight: Int?
@@ -49,9 +66,15 @@ final class _UserResizeHandler: PersistedFocusable {
 
     init(focusID: String) { self.focusID = focusID }
 
-    /// As much as there is, on an axis with no maximum: what End asks for.
-    var wholeWidth: Int { Int.max }
-    var wholeHeight: Int { Int.max }
+    /// The window's size, less any bars across it.
+    var windowWidth = 80
+    var windowHeight = 24
+
+    /// As much as there is, on an axis with no maximum: what End asks for, and
+    /// the most an arrow or a drag does. An app that keeps the size is given a
+    /// number it can use: the window's.
+    var wholeWidth: Int { size == nil ? Int.max : max(windowWidth, widthBounds.minimum) }
+    var wholeHeight: Int { size == nil ? Int.max : max(windowHeight, heightBounds.minimum) }
 
     /// The width a step or a drag moves from: what was asked for, else what is
     /// on screen, which is also what "as much as there is" came to.
@@ -64,16 +87,46 @@ final class _UserResizeHandler: PersistedFocusable {
     func resizeWidth(by delta: Int) {
         guard axes.contains(.horizontal) else { return }
         if delta > 0, let requestedWidth, requestedWidth >= wholeWidth { return }
-        requestedWidth = widthBounds.clamping(baseWidth + delta)
+        requestedWidth = allowed(width: baseWidth + delta)
     }
 
     func resizeHeight(by delta: Int) {
         guard axes.contains(.vertical) else { return }
         if delta > 0, let requestedHeight, requestedHeight >= wholeHeight { return }
-        requestedHeight = heightBounds.clamping(baseHeight + delta)
+        requestedHeight = allowed(height: baseHeight + delta)
     }
 
+    /// `width` within the bounds, and no more than there is.
+    func allowed(width: Int) -> Int { widthBounds.clamping(min(width, wholeWidth)) }
+    func allowed(height: Int) -> Int { heightBounds.clamping(min(height, wholeHeight)) }
+
     func handleKeyEvent(_ event: KeyEvent) -> Bool {
+        guard size != nil else { return resize(by: event) }
+        switch event.key {
+        case .enter:
+            // The edit is finished, and the size stays.
+            guard sizeBeforeEditing != nil else { return false }
+            endEditingIfNeeded()
+            return true
+        case .escape:
+            return cancelEditing()
+        default:
+            // Before the edit begins, so that it begins from the app's size.
+            takeSize()
+            let (before, shown) = (request, (width: baseWidth, height: baseHeight))
+            guard resize(by: event) else { return false }
+            beginEditingIfNeeded(from: before)
+            // An axis at the layout's own size, asked for the size it already
+            // has, keeps the layout's: it isn't made into a number.
+            if before.width == nil, baseWidth == shown.width { requestedWidth = nil }
+            if before.height == nil, baseHeight == shown.height { requestedHeight = nil }
+            storeSize()
+            return true
+        }
+    }
+
+    /// The keys that change the size, whoever keeps it.
+    private func resize(by event: KeyEvent) -> Bool {
         // Shift is the "further" modifier everywhere else that steps a value
         // (the split divider, Stepper, Slider), so it is five here too.
         let step = event.shift ? 5 : 1
@@ -108,4 +161,54 @@ final class _UserResizeHandler: PersistedFocusable {
         }
         return true
     }
+}
+
+// MARK: - A size the app keeps
+
+extension _UserResizeHandler {
+    /// Takes the size the app keeps, which it may have changed.
+    func takeSize() {
+        guard let kept = size?.wrappedValue else { return }
+        requestedWidth = kept.width
+        requestedHeight = kept.height
+    }
+
+    /// Gives the app the size as it now is, if that is news.
+    func storeSize() {
+        guard let size else { return }
+        if size.wrappedValue != request { size.wrappedValue = request }
+    }
+
+    /// Says an edit has begun, unless one is under way, from `before` or the
+    /// size as it is.
+    func beginEditingIfNeeded(from before: ProposedViewSize? = nil) {
+        guard sizeBeforeEditing == nil else { return }
+        sizeBeforeEditing = before ?? request
+        onEditingChanged?(true)
+    }
+
+    /// Says the edit under way is over, if there is one.
+    func endEditingIfNeeded() {
+        guard sizeBeforeEditing != nil else { return }
+        sizeBeforeEditing = nil
+        onEditingChanged?(false)
+    }
+
+    /// Puts back the size the edit under way began from, and ends it: a drag's
+    /// too, whose later events then move nothing. `false` with none under way.
+    private func cancelEditing() -> Bool {
+        guard let before = sizeBeforeEditing else { return false }
+        requestedWidth = before.width
+        requestedHeight = before.height
+        storeSize()
+        dragStartWidth = nil
+        dragStartHeight = nil
+        dragOrigin = nil
+        endEditingIfNeeded()
+        return true
+    }
+
+    /// Focus moving on is how the keyboard lets go, as a release is the
+    /// pointer's.
+    func onFocusLost() { endEditingIfNeeded() }
 }

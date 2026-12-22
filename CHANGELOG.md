@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An app can see and set the size of a view someone resizes.** `.userResizable(width:height:size:onEditingChanged:)`
+keeps the size in a `Binding` of yours, so you can save it or put it back, and says when resizing begins and ends, by the
+pointer or by the keys. In a drag of one edge, the other axis stays `nil`, the layout's own. Escape puts back the size
+the resize began from.
+
 **An arrow after End no longer stops the app in a `.userResizable()` view with no largest size.** End asked for the
 largest number there is, and Right or Down asked for one more. An arrow the other way, or a drag, now starts from the
 size on screen, so it moves the edge at once.

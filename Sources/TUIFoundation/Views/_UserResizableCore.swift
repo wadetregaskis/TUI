@@ -27,6 +27,9 @@ nonisolated struct _UserResizableCore<Content: View>: View, Renderable {
     let heightBounds: ResizeBounds
     var initialWidth: Int?
     var initialHeight: Int?
+    /// Where the app keeps the size, if it does.
+    var size: Binding<ProposedViewSize>?
+    var onEditingChanged: ((Bool) -> Void)?
 
     @MainActor var body: Never { fatalError("_UserResizableCore renders via Renderable") }
 
@@ -76,6 +79,11 @@ nonisolated struct _UserResizableCore<Content: View>: View, Renderable {
         handler.axes = liveAxes
         handler.widthBounds = widthBounds
         handler.heightBounds = heightBounds
+        handler.size = size
+        handler.onEditingChanged = onEditingChanged
+        handler.windowWidth = context.environment.terminalWidth
+        handler.windowHeight = context.environment.overlayContentHeight
+        handler.takeSize()
         handler.canBeFocused = context.environment.isEnabled && !liveAxes.isEmpty
 
         let childContext = offering(context, handler: handler)
@@ -163,15 +171,18 @@ nonisolated struct _UserResizableCore<Content: View>: View, Renderable {
         _ context: RenderContext, handler: _UserResizeHandler?
     ) -> RenderContext {
         var childContext = context
+        // The app's own where it keeps the size: a measure may come before the
+        // handler has taken it, or before there is one.
+        let requested = size?.wrappedValue ?? handler?.request ?? .unspecified
         if axes.contains(.horizontal) {
             let target =
-                (handler?.requestedWidth ?? initialWidth).map { widthBounds.clamping($0) }
+                (requested.width ?? initialWidth).map { widthBounds.clamping($0) }
                 ?? widthBounds.maximum ?? context.availableWidth
             childContext.availableWidth = min(context.availableWidth, target)
         }
         if axes.contains(.vertical) {
-            let requested = (handler?.requestedHeight ?? initialHeight).map { heightBounds.clamping($0) }
-            let ceiling = requested ?? heightBounds.maximum
+            let chosen = (requested.height ?? initialHeight).map { heightBounds.clamping($0) }
+            let ceiling = chosen ?? heightBounds.maximum
             let target = ceiling ?? context.availableHeight
             childContext.availableHeight = min(context.availableHeight, target)
             // A bounded or user-chosen height gives an inner vertical ScrollView
@@ -302,13 +313,16 @@ nonisolated struct _UserResizableCore<Content: View>: View, Renderable {
         guard event.button == .left else { return false }
         switch event.phase {
         case .pressed:
+            handler.takeSize()
             handler.dragStartWidth = handler.baseWidth
             handler.dragStartHeight = handler.baseHeight
             handler.dragOrigin = (x: event.x, y: event.y)
             context.environment.focusManager?.focus(id: focusID)
+            handler.beginEditingIfNeeded()
             return true
         case .dragged, .released:
             guard let origin = handler.dragOrigin else { return true }
+            let request = handler.request
             // The size on SCREEN, not the request: the first event of a
             // gesture turns "no request" into one, and a press and release that
             // moved nothing is a click, which should not move anybody's
@@ -317,11 +331,10 @@ nonisolated struct _UserResizableCore<Content: View>: View, Renderable {
                 handler.requestedWidth ?? handler.dragStartWidth,
                 handler.requestedHeight ?? handler.dragStartHeight)
             if dragAxes.contains(.horizontal), let start = handler.dragStartWidth {
-                handler.requestedWidth = handler.widthBounds.clamping(start + event.x - origin.x)
+                handler.requestedWidth = handler.allowed(width: start + event.x - origin.x)
             }
             if dragAxes.contains(.vertical), let start = handler.dragStartHeight {
-                handler.requestedHeight = handler.heightBounds.clamping(
-                    start + event.y - origin.y)
+                handler.requestedHeight = handler.allowed(height: start + event.y - origin.y)
             }
             let after = (
                 handler.requestedWidth ?? handler.dragStartWidth,
@@ -332,11 +345,14 @@ nonisolated struct _UserResizableCore<Content: View>: View, Renderable {
                 // near the bottom of a viewport, the view would otherwise take
                 // the edge under the cursor off the screen with it.
                 context.environment.focusManager?.noteFocusedInteraction()
+                handler.beginEditingIfNeeded(from: request)
+                handler.storeSize()
             }
             if event.phase == .released {
                 handler.dragStartWidth = nil
                 handler.dragStartHeight = nil
                 handler.dragOrigin = nil
+                handler.endEditingIfNeeded()
             }
             return true
         default:
@@ -359,7 +375,7 @@ nonisolated struct _UserResizableCore<Content: View>: View, Renderable {
     func rewrapping<V: View>(_ view: V) -> any View {
         _UserResizableCore<V>(
             content: view, axes: axes, widthBounds: widthBounds, heightBounds: heightBounds,
-            initialWidth: initialWidth, initialHeight: initialHeight)
+            initialWidth: initialWidth, initialHeight: initialHeight, size: size, onEditingChanged: onEditingChanged)
     }
 }
 
