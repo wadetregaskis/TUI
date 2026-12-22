@@ -231,6 +231,7 @@ def fast_gates(base, full=False):
         ([py, "-m", "unittest", "discover", "-q", "-s", "Tools", "-p", "test_check_compiler_warnings.py"], "Tools/check-compiler-warnings tests"),
         ([py, "-m", "unittest", "discover", "-q", "-s", "Tools/Release", "-p", "test_*.py"], "Tools/Release tests"),
         ([py, "-m", "unittest", "discover", "-q", "-s", "Tools/Dev", "-p", "test_*.py"], "Tools/Dev tests"),
+        ([py, "-m", "unittest", "discover", "-q", "-s", "Tools/Smoke", "-p", "test_*.py"], "Tools/Smoke tests"),
     ]
 
     def run_tool_tests():

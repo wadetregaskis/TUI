@@ -32,18 +32,37 @@ touching a paint site rather than waiting for CI.
 The system `python3` is enough: this reads raw bytes and reconstructs no screen,
 so unlike `tui_walk.py` it needs no `pyte` and no virtualenv.
 
+A page fails when the app trapped (the message is in its stderr), when it
+ended by itself before the visit was over, however it ended, when a crash
+signal ended it, or when it drew nothing at all. Only the first was looked for
+once, so an app that segfaulted, overflowed its stack, called `exit(1)` or
+never started (a missing library) was "ok" on every page, and the run ended
+"all N pages survived". What it still cannot say is that the page OPENED: it
+reads no screen, so arrows or a Return that stopped working pass here, and it
+is the walk (`tui_walk.py`, which reads each page's title) that fails on those.
+
 Usage: Tools/Smoke/faded_palette_sweep.py [build-dir] [alpha]
 """
 import os
 import pty
 import re
 import select
+import signal
 import subprocess
 import sys
+import termios
 import time
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-TRAP = re.compile(r"(Assertion failed: [^\n]+|Fatal error: [^\n]+|Precondition failed: [^\n]+)")
+# The last is the backtracer's heading for a crash that is no Swift trap (a bad
+# pointer, a stack overflow), which can outlast the wait for the app to end.
+TRAP = re.compile(
+    r"(Assertion failed: [^\n]+|Fatal error: [^\n]+|Precondition failed: [^\n]+|Program crashed: [^\n*]+)")
+# The signals a crash ends an app by. Not SIGHUP, which the hang-up at the end
+# of a visit sends a healthy app, nor SIGKILL, which this script sends one that
+# outlives it.
+CRASH_SIGNALS = frozenset(
+    getattr(signal, name) for name in ("SIGSEGV", "SIGBUS", "SIGILL", "SIGTRAP", "SIGABRT", "SIGFPE"))
 FRAME = re.compile(r"(\S+)\s+\+ \d+ in Example at " + re.escape(REPO) + r"/(\S+\.swift:\d+)")
 # Neither the emitter that trapped nor the layout that got there: the paint site.
 NOT_THE_SITE = (
@@ -55,9 +74,27 @@ NOT_THE_SITE = (
 POKES = (b"\t", b"\t", b" ", b"\x1b[B", b" ", b"\x1b[C", b"\t", b" ", b"\x1b[A")
 
 
-def visit(binary, index, alpha, config_root):
-    """Open page `index`, poke it, and return (trap message, paint-site frames)."""
+def describe_end(code):
+    """How a process ended, from `Popen`'s return code: "exited with status 1", "was killed by SIGSEGV"."""
+    if code >= 0:
+        return f"exited with status {code}"
+    try:
+        return f"was killed by {signal.Signals(-code).name}"
+    except ValueError:
+        return f"was killed by signal {-code}"
+
+
+def visit(binary, index, alpha, config_root, pace=1.0):
+    """Open page `index`, poke it, and return (kind, what went wrong, paint-site frames): the kind is "TRAP" for
+    a trap's message, "DIED" for an app that ended some other way or drew nothing, and None for a page that
+    survived. `pace` scales every wait, for the tests' stand-ins."""
     master, slave = pty.openpty()
+    # No echo, which a new PTY has on until the app goes raw: what comes back
+    # is then the app's own output, not the keys sent below, and an app that
+    # drew nothing has written nothing.
+    attributes = termios.tcgetattr(slave)
+    attributes[3] &= ~termios.ECHO
+    termios.tcsetattr(slave, termios.TCSANOW, attributes)
     error_read, error_write = os.pipe()
     process = subprocess.Popen(
         [binary], stdin=slave, stdout=slave, stderr=error_write,
@@ -73,16 +110,20 @@ def visit(binary, index, alpha, config_root):
     os.close(slave)
     os.close(error_write)
 
+    drawn = [0]
+    closed = [False]  # the app's side of the PTY: closed once the app has ended
+
     def settle(seconds):
-        deadline = time.time() + seconds
-        while time.time() < deadline:
+        deadline = time.time() + seconds * pace
+        while time.time() < deadline and not closed[0]:
             ready, _, _ = select.select([master], [], [], 0.05)
             if master in ready:
                 try:
-                    if not os.read(master, 65536):
-                        return
+                    block = os.read(master, 65536)
                 except OSError:
-                    return
+                    block = b""
+                closed[0] = not block
+                drawn[0] += len(block)
 
     try:
         settle(1.6)
@@ -98,6 +139,16 @@ def visit(binary, index, alpha, config_root):
     except OSError:
         pass  # The app died; its stderr is read below.
 
+    # Asked before the hang-up, which may well end a healthy app: one that has
+    # ended already did so by itself, and whatever its stderr says, the page
+    # did not survive.
+    ended_early = process.poll()
+    if ended_early is None and closed[0]:
+        # It has closed its terminal, so it is ending: its status is a moment away.
+        try:
+            ended_early = process.wait(timeout=4)
+        except subprocess.TimeoutExpired:
+            pass
     try:
         os.close(master)
     except OSError:
@@ -125,12 +176,22 @@ def visit(binary, index, alpha, config_root):
         f"{location}  {function}" for function, location in FRAME.findall(errors)
         if not any(skip in location for skip in NOT_THE_SITE)
     ]
-    return (trap.group(1) if trap else None), frames[:2]
+    if trap:
+        return "TRAP", trap.group(1), frames[:2]
+    said = next((line.strip()[:200] for line in errors.splitlines() if line.strip()), "")
+    said = f": {said}" if said else ""
+    if ended_early is not None:
+        return "DIED", f"the app {describe_end(ended_early)} before the visit was over{said}", frames[:2]
+    if process.returncode < 0 and -process.returncode in CRASH_SIGNALS:
+        return "DIED", f"the app {describe_end(process.returncode)}{said}", frames[:2]
+    if not drawn[0]:
+        return "DIED", f"the app drew nothing{said}", frames[:2]
+    return None, None, frames[:2]
 
 
-def main():
-    build_dir = sys.argv[1] if len(sys.argv) > 1 else ".build/debug"
-    alpha = sys.argv[2] if len(sys.argv) > 2 else "0.5"
+def main(argv, pace=1.0):
+    build_dir = argv[0] if argv else ".build/debug"
+    alpha = argv[1] if len(argv) > 1 else "0.5"
     binary = os.path.join(REPO, build_dir, "Example")
     if not os.access(binary, os.X_OK):
         print(f"error: {build_dir}/Example not built", file=sys.stderr)
@@ -148,20 +209,20 @@ def main():
     print(f"── faded palette sweep: {pages} pages at alpha {alpha} ──")
     failures = 0
     for index in range(pages):
-        trap, frames = visit(binary, index, alpha, config_root)
-        if trap:
+        kind, problem, frames = visit(binary, index, alpha, config_root, pace)
+        if kind:
             failures += 1
-            print(f"TRAP  page {index}: {trap}")
+            print(f"{kind}  page {index}: {problem}")
             for frame in frames:
                 print(f"          {frame}")
         else:
             print(f"ok    page {index}")
         sys.stdout.flush()
     print(
-        f"faded palette sweep: {failures} of {pages} pages trapped."
+        f"faded palette sweep: {failures} of {pages} pages trapped or died."
         if failures else f"faded palette sweep: all {pages} pages survived.")
     return 1 if failures else 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))
