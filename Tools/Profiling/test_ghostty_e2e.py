@@ -20,6 +20,29 @@ class FakeProxy(e2e.Proxy):
         self.sent += len(data)
 
 
+class StartedGhosttyTests(unittest.TestCase):
+    ROOM = "/tmp/T/ghostty-e2e-abc123"
+    LISTING = "\n".join([
+        "  1128 /Applications/Ghostty.app/Contents/MacOS/ghostty",
+        "  4001 /Applications/Ghostty.app/Contents/MacOS/ghostty --initial-command=direct:/tmp/T/ghostty-e2e-abc123/run.sh "
+        "--config-default-files=false",
+        "  4002 /Users/me/build/Ghostty.app/Contents/MacOS/ghostty --initial-command=direct:/tmp/T/ghostty-e2e-zzz999/run.sh",
+        "  4003 /bin/sh /tmp/T/ghostty-e2e-abc123/run.sh",
+        "  4004 grep --initial-command=direct:/tmp/T/ghostty-e2e-abc123/run.sh",
+        "  4005 /Applications/Ghostty.app/Contents/MacOS/ghostty --initial-command=direct:/tmp/T/ghostty-e2e-abc123/run.sh2",
+    ])
+
+    def test_only_the_ghostty_started_for_the_room(self):
+        self.assertEqual(e2e.started_ghostties(self.ROOM, self.LISTING), [4001])
+
+    def test_never_a_ghostty_with_no_command_of_this_tools(self):
+        self.assertNotIn(1128, e2e.started_ghostties(self.ROOM, self.LISTING))
+        self.assertEqual(e2e.started_ghostties("/tmp/T/ghostty-e2e-none", self.LISTING), [])
+
+    def test_closing_with_none_running_does_nothing(self):
+        e2e.close_ghostty("/tmp/T/ghostty-e2e-no-such-room-" + str(os.getpid()))
+
+
 class ForwardTests(unittest.TestCase):
     def pass_through(self, *reads, **job):
         proxy, tail = FakeProxy(**job), b""

@@ -438,6 +438,9 @@ what matters to a person: the frames SHOWN a second, how `late` each was after i
 show. The proxy numbers each frame in black and white cells and a watcher reads them off that window with
 ScreenCaptureKit, so it needs Screen Recording, and the window has to stay on the screen.
 
+It quits that Ghostty itself, however the measurement ends: a failure, a time limit, Ctrl-C or a `kill`. Should the
+tool be killed outright (`kill -9`), the proxy inside sees it gone within a second and ends, which closes the window.
+
 `picture_streams.py` writes streams to replay with no app at all: a picture cut into images of a given size, standing
 still, sent again, or edited in place. It is how a terminal's price for a run of picture cells is measured apart from its
 price for bytes and for images. What Ghostty charges is in the

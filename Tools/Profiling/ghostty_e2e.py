@@ -130,6 +130,52 @@ def ghostty_above(pid):
     return None
 
 
+def started_ghostties(room, listing=None):
+    """The pids of the Ghostty this tool started for `room`: a process named ghostty whose first argument is the
+    room's command. No other Ghostty has that, so the user's own is never among them."""
+    if listing is None:
+        listing = subprocess.run(["ps", "-axo", "pid=,command="], capture_output=True, text=True).stdout
+    mark = f" --initial-command=direct:{room}/run.sh"
+    pids = []
+    for line in listing.splitlines():
+        pid, _, command = line.strip().partition(" ")
+        program, found, rest = command.partition(mark)
+        if found and rest[:1] in ("", " ") and pid.isdigit() and program.rstrip().endswith("/ghostty"):
+            pids.append(int(pid))
+    return pids
+
+
+def alive(pid):
+    """Whether the process `pid` still runs."""
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except OSError:
+        pass  # not ours to signal, but there
+    return True
+
+
+def close_ghostty(room):
+    """Quits the Ghostty started for `room`, if it is still running: asked first, then made to.
+
+    It quits by itself once its window closes, which a measurement that ends well sees to. One that doesn't (the
+    command failed at once, so Ghostty holds the window open to say so; the proxy hung; this tool was stopped) left
+    it running, a window and a process for each failure, until someone quit them by hand."""
+    for sign, patience in ((signal.SIGTERM, 3.0), (signal.SIGKILL, 1.0)):
+        pids = started_ghostties(room)
+        if not pids:
+            return
+        for pid in pids:
+            try:
+                os.kill(pid, sign)
+            except OSError:
+                pass
+        until = CLOCK() + patience
+        while CLOCK() < until and started_ghostties(room):
+            time.sleep(0.1)
+
+
 # MARK: - Inside Ghostty
 
 class Proxy:
@@ -245,8 +291,25 @@ class Proxy:
     def cpu(self):
         return [cpu_seconds(pid) if pid else 0.0 for pid in (self.ghostty, self.child)]
 
+    def give_up_with_the_tool(self):
+        """Ends this proxy, and so the window and the Ghostty around it, once the tool outside is gone or its time
+        is up. The tool closes its Ghostty itself, however it ends, unless it is killed outright: this is for then."""
+        tool, until = self.job.get("tool"), self.job.get("until")
+        while alive(tool) and not (until and time.time() > until):
+            time.sleep(1.0)
+        if self.child:
+            try:
+                os.killpg(self.child, signal.SIGKILL)
+            except OSError:
+                pass
+        if not self.job.get("keep"):
+            shutil.rmtree(self.job["room"], ignore_errors=True)  # the tool would have; it holds a copy of the app
+        os._exit(1)
+
     def run(self):
         job = self.job
+        if job.get("tool"):
+            threading.Thread(target=self.give_up_with_the_tool, daemon=True).start()
         self.ghostty = ghostty_above(os.getpid())
         self.note("ghostty")
         saved = termios.tcgetattr(0)
@@ -269,7 +332,8 @@ class Proxy:
 
     def run_app(self, size):
         job = self.job
-        config = tempfile.mkdtemp(prefix="ghostty-e2e-config-")
+        # In the room, so it goes with the room however the run ends.
+        config = tempfile.mkdtemp(prefix="config-", dir=job["room"])
         self.master, slave = pty.openpty()
         fcntl.ioctl(slave, termios.TIOCSWINSZ, size)
         env = dict(os.environ, TUI_CONFIG_DIR=config, FUN_SCORES_DIR=config + "/scores", **job["env"])
@@ -485,13 +549,13 @@ def measure(args):
     room = tempfile.mkdtemp(prefix="ghostty-e2e-", dir=args.room)
     job = {"setup": args.setup, "key": args.key, "every": args.every, "secs": args.secs, "args": args.args,
            "env": dict(pair.split("=", 1) for pair in args.env), "result": room + "/result.json",
-           "room": room, "fps": args.fps, "shot": bool(args.shot), "glass": args.glass}
+           "room": room, "fps": args.fps, "shot": bool(args.shot), "glass": args.glass,
+           "tool": os.getpid(), "until": time.time() + time_allowed(args) + 20, "keep": args.keep}
     watcher = tool("watcher", WATCHER) if args.glass else None
     if watcher and subprocess.run([watcher], stdout=subprocess.DEVNULL).returncode == 3:
         raise SystemExit("--glass needs Screen Recording: allow it for the program you run this from (System Settings, "
                          "Privacy & Security, Screen & System Audio Recording), quit that program, and run this again.")
     finder = tool("window-of", WINDOW_OF) if args.shot else None
-    watching = None
     if args.replay:
         shutil.copy(args.replay, room + "/replay.bin")
         job["replay"] = room + "/replay.bin"
@@ -514,9 +578,44 @@ def measure(args):
                 "--quit-after-last-window-closed=true", "--window-save-state=never", f"--window-width={columns}",
                 f"--window-height={rows}", "--window-position-x=0", "--window-position-y=0",
                 "--confirm-close-surface=false", *args.ghostty_arg]
-    subprocess.run(command, check=True)
-    waits = sum(step for step in script(args.setup) if isinstance(step, float))
-    deadline = CLOCK() + waits + args.secs * 3 + 40
+    # Stopped (a time limit's SIGTERM, a closed terminal), this tool still ends by its `finally`.
+    stops = {sign: signal.signal(sign, stopped) for sign in (signal.SIGTERM, signal.SIGHUP)}
+    try:
+        subprocess.run(command, check=True)
+        return measured(args, job, room, watcher, finder)
+    finally:
+        for sign, was in stops.items():
+            signal.signal(sign, was)
+        # However it ended: no Ghostty of this tool's is left running, and no room unless asked for.
+        close_ghostty(room)
+        if not args.keep:
+            shutil.rmtree(room, ignore_errors=True)
+
+
+def time_allowed(args):
+    """The seconds a measurement may take before it is given up."""
+    return sum(step for step in script(args.setup) if isinstance(step, float)) + args.secs * 3 + 40
+
+
+def stopped(sign, _frame):
+    raise SystemExit(f"stopped by signal {sign}")
+
+
+def measured(args, job, room, watcher, finder):
+    """Waits for the proxy's result, watching the glass and sampling as asked, and returns it."""
+    helpers = []  # the watcher and the samplers: none outlives this, however it ends
+    try:
+        return measured_with(helpers, args, job, room, watcher, finder)
+    finally:
+        for helper in helpers:
+            if helper.poll() is None:
+                helper.kill()
+                helper.wait()
+
+
+def measured_with(helpers, args, job, room, watcher, finder):
+    watching = None
+    deadline = CLOCK() + time_allowed(args)
     shot, samplers = False, []
 
     def noted(name):
@@ -526,20 +625,20 @@ def measure(args):
         if watcher and not watching and noted("ghostty"):
             watching = subprocess.Popen([watcher, noted("ghostty")[0], str(MARK_BITS), str(args.cell_points)],
                                         stdout=open(room + "/glass", "w"), stderr=open(room + "/glass.err", "w"))
+            helpers.append(watching)
         if not samplers and noted("measuring"):
             for pid, path in zip(noted("measuring"), (args.sample, args.app_sample)):
                 if path:
                     samplers.append(subprocess.Popen(
                         ["sample", pid, str(max(1, int(args.secs - 1))), "1", "-mayDie", "-file", path],
                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+                    helpers.append(samplers[-1])
         if args.shot and not shot and noted("ready"):
             shot = True
             window = subprocess.run([finder, noted("ready")[0]], capture_output=True, text=True).stdout.strip()
             if window:
                 subprocess.run(["screencapture", "-x", "-o", "-l", window, args.shot])
         if CLOCK() > deadline:
-            if watching:
-                watching.kill()
             err = open(room + "/proxy.err").read() if os.path.exists(room + "/proxy.err") else ""
             raise SystemExit(f"no result from the proxy in {room}: {err[-800:]}")
         time.sleep(0.05)
@@ -554,10 +653,9 @@ def measure(args):
             result["glass"]["why"] = f"{len(lines)} marks read, {lines[:4]}; " + open(room + "/glass.err").read()[-300:].strip()
     for sampler in samplers:
         sampler.wait()  # it writes its report after its last sample
+    helpers.clear()
     if args.dump and os.path.exists(job["dump"]):
         shutil.copy(job["dump"], args.dump)
-    if not args.keep:
-        shutil.rmtree(room, ignore_errors=True)
     return result
 
 
