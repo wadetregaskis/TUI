@@ -95,12 +95,13 @@ struct FindMatchSet {
     }
 
     /// The first line's start at or after `offset` in `text`: just after the
-    /// next line feed, or the text's end where none follows (a text of lone
-    /// carriage returns is searched whole).
+    /// next line feed, or the text's end where none follows (a `String` of
+    /// lone carriage returns is searched whole; a buffer's tree knows every
+    /// line's start).
     static func lineStart(atOrAfter offset: Int, in text: EditorStorage) -> Int {
         let total = text.utf8Count
         guard offset > 0, offset < total else { return min(max(0, offset), total) }
-        if case .buffer(let buffer) = text { return lineStart(atOrAfter: offset, in: buffer) }
+        if case .buffer(let buffer) = text { return buffer.lineStart(atOrAfter: offset) }
         return unsafe text.withContiguousBytes { bytes -> Int in
             guard let base = bytes.baseAddress else { return total }
             // At a line's start already where the byte before is a line feed.
@@ -108,22 +109,6 @@ struct FindMatchSet {
             guard let found = unsafe memchr(base + offset, 0x0A, total - offset) else { return total }
             return unsafe UnsafeRawPointer(base).distance(to: UnsafeRawPointer(found)) + 1
         } ?? total
-    }
-
-    /// ``lineStart(atOrAfter:in:)`` of a buffer, whose
-    /// chunks are searched for the line feed in turn.
-    private static func lineStart(atOrAfter offset: Int, in buffer: TextBuffer) -> Int {
-        if buffer.byte(at: offset - 1) == 0x0A { return offset }
-        // The chunks are read from the start of the scalar `offset` is in: a
-        // line feed is a scalar of its own, so none is passed over.
-        var start = buffer.scalarStart(atOrBefore: offset)
-        for chunk in buffer.chunks(in: TextBuffer.Index(start)...) {
-            if let found = chunk.utf8.firstIndex(of: 0x0A) {
-                return start + chunk.utf8.distance(from: chunk.utf8.startIndex, to: found) + 1
-            }
-            start += chunk.utf8.count
-        }
-        return buffer.utf8Count
     }
 
     /// Whether these are the matches of `query` under `options` in `text`.
@@ -139,13 +124,7 @@ struct FindMatchSet {
         case .string(let text):
             return search(query, options: options, in: text, bytes: bytes)
         case .buffer(let buffer):
-            // Whole lines copied out and searched as a string of their own:
-            // a match's edges as a word read a line break, or nothing, beside
-            // them either way. Stage 5 searches a chunk's lines in place.
-            let lines = buffer[TextBuffer.Index(bytes.lowerBound)..<TextBuffer.Index(bytes.upperBound)]
-            return search(query, options: options, in: lines, bytes: 0..<bytes.count).map {
-                ($0.lowerBound + bytes.lowerBound)..<($0.upperBound + bytes.lowerBound)
-            }
+            return BufferFind(query, options: options, in: buffer).matches(from: bytes.lowerBound, to: bytes.upperBound).found
         }
     }
 

@@ -39,10 +39,7 @@ extension FindMatchSet {
     static func asciiSearch(
         _ query: String, options: FindOptions, in text: String, bytes: Range<Int>
     ) -> [Range<Int>]? {
-        guard !query.isEmpty, query.utf8.allSatisfy({ $0 < 0x80 }), !query.contains(where: \.isNewline) else {
-            return nil
-        }
-        let wanted = ASCIIQuery(query, folding: options.ignoresCase)
+        guard let wanted = ASCIIQuery(searchingFor: query, options: options) else { return nil }
         var text = text
         text.makeContiguousUTF8()
         // A text all of ASCII, as a native string knows from its flags (its
@@ -50,7 +47,16 @@ extension FindMatchSet {
         // lines asked for whole (``searchingOn(bytes:)``): no match
         // takes in a line feed, so its lines need no telling apart.
         let isASCII = text.utf16.count == text.utf8.count
-        return text.utf8.withContiguousStorageIfAvailable { buffer -> [Range<Int>] in
+        return asciiSearch(for: wanted, query, options: options, in: text, bytes: bytes, isASCII: isASCII)
+    }
+
+    /// ``asciiSearch(_:options:in:bytes:)`` for `wanted`, `query`'s bytes, in
+    /// `text`, native UTF-8, known to be all of ASCII where `isASCII`: also
+    /// what a ``TextBuffer``'s chunks are searched by (``BufferFind``).
+    static func asciiSearch(
+        for wanted: ASCIIQuery, _ query: String, options: FindOptions, in text: String, bytes: Range<Int>, isASCII: Bool
+    ) -> [Range<Int>]? {
+        text.utf8.withContiguousStorageIfAvailable { buffer -> [Range<Int>] in
             var matches: [Range<Int>] = []
             if isASCII {
                 unsafe Self.appendASCIIMatches(
@@ -84,6 +90,16 @@ extension FindMatchSet {
         init(_ query: String, folding: Bool) {
             caseBits = query.utf8.map { folding && ($0 | 0x20) >= 0x61 && ($0 | 0x20) <= 0x7A ? 0x20 : 0 }
             bytes = zip(query.utf8, caseBits).map { $0 | $1 }
+        }
+
+        /// `query`'s bytes under `options`, or `nil` where a line's bytes
+        /// can't be searched for it: it is empty, not ASCII, or has a line
+        /// break in it.
+        init?(searchingFor query: String, options: FindOptions) {
+            guard !query.isEmpty, query.utf8.allSatisfy({ $0 < 0x80 }), !query.contains(where: \.isNewline) else {
+                return nil
+            }
+            self.init(query, folding: options.ignoresCase)
         }
 
         /// Whether `byte` is the query's `index`-th.
@@ -143,15 +159,16 @@ extension FindMatchSet {
     }
 
     /// The matches of `wanted` in `buffer`'s bytes `line`, all ASCII, each
-    /// starting where the last standing match ends, appended to `matches`.
+    /// starting where the last standing match ends, appended to `matches`,
+    /// `offset` bytes on: where `buffer` starts in the text they are of.
     ///
     /// A match can start only at the query's first byte, in either case
     /// where case is ignored, and `memchr` finds the next of each: at the C
     /// library's speed in a debug build too, where a loop over every byte
     /// took 0.7 s of 100 MB of Markdown for each key typed into the bar.
-    private static func appendASCIIMatches(
+    static func appendASCIIMatches(
         of wanted: ASCIIQuery, placement: FindOptions.Placement, in buffer: UnsafeBufferPointer<UInt8>,
-        line: Range<Int>, to matches: inout [Range<Int>]
+        line: Range<Int>, offset: Int = 0, to matches: inout [Range<Int>]
     ) {
         let length = wanted.bytes.count
         guard line.count >= length, let base = buffer.baseAddress else { return }
@@ -178,7 +195,7 @@ extension FindMatchSet {
             if matched == length,
                 unsafe Self.standsASCII(start: start, end: start + length, in: buffer, as: placement)
             {
-                matches.append(start..<(start + length))
+                matches.append((start + offset)..<(start + length + offset))
                 resume = start + length
             }
             if nextFirst < resume { nextFirst = next(first, from: resume) }
