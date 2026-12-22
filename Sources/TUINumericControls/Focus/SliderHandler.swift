@@ -208,8 +208,14 @@ extension SliderHandler {
     /// 0.6000000000000001, and a `Float`'s step, read as a `Double`, is
     /// further off again. Any other step is multiplied.
     private static func offset(ofStep index: V, stride: V) -> V {
-        let parts = (1 / stride).rounded()
-        guard parts >= 1, abs(1 / stride - parts) <= parts * V(Float.ulpOfOne) * 4 else { return index * stride }
+        // Each step typed and on its own line: as one expression, generic over `V`, the compiler gave up on it
+        // under the type-check guard's limit.
+        let one: V = 1
+        let perWhole: V = one / stride
+        let parts: V = perWhole.rounded()
+        let offBy: V = (perWhole - parts).magnitude
+        let allowed: V = parts * V(Float.ulpOfOne) * V(4)
+        guard parts >= one, offBy <= allowed else { return index * stride }
         return index / parts
     }
 
@@ -224,8 +230,13 @@ extension SliderHandler {
     /// keys, the wheel and the arrows stopped moving the knob. Never as much
     /// as half a step, which would take every value for a grid value.
     private static func gridTolerance(of value: V, stride: V, origin: V) -> V {
-        let lost = max(value.magnitude, origin.magnitude) / stride * V(Float.ulpOfOne)
-        return min(max(V(1) / V(1000), lost), V(1) / V(4))
+        // Typed and apart, for the same reason as `offset(ofStep:stride:)`.
+        let furthest: V = max(value.magnitude, origin.magnitude)
+        let lost: V = furthest / stride * V(Float.ulpOfOne)
+        let thousandth: V = V(1) / V(1000)
+        let quarter: V = V(1) / V(4)
+        let atLeast: V = max(thousandth, lost)
+        return min(atLeast, quarter)
     }
 
     /// Jumps to the minimum value.
