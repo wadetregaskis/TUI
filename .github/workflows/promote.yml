@@ -14,6 +14,12 @@ name: Promote
 # failing run's commit never moves `main`, though a later passing push that
 # contains it does.
 #
+# A commit that `staging` no longer contains is not promoted: it was taken
+# back (staging force-pushed to a corrected commit, or back to `main`) while
+# its run was going, and the run, never cancelled, passed all the same. An
+# earlier push that a later one built on is still in `staging`'s history, and
+# is promoted as before.
+#
 # GitHub runs this file as it is on `main` (the default branch), whatever the
 # branch of the run that triggered it.
 #
@@ -48,6 +54,9 @@ jobs:
       # Two passing runs can finish together. A push that loses the race is
       # refused as not a fast-forward; the loop then looks again, and stops
       # if `main` now contains this commit.
+      #
+      # Tools/Release/test_promote.py runs this script against a repository
+      # of its own: what it must and must not move is written there.
       - name: Push the tested commit to main
         id: push
         env:
@@ -56,9 +65,17 @@ jobs:
           moved=false
           settled=false
           for _ in 1 2 3; do
-            git fetch --quiet origin main "$SHA"
+            if ! git fetch --quiet origin "+refs/heads/main:refs/remotes/origin/main" "+refs/heads/staging:refs/remotes/origin/staging" "$SHA"; then
+              echo "::error::main, staging and $SHA could not all be fetched (above): if staging is gone, push it again. main was not moved."
+              exit 1
+            fi
             if git merge-base --is-ancestor "$SHA" origin/main; then
               echo "main already contains $SHA"
+              settled=true
+              break
+            fi
+            if ! git merge-base --is-ancestor "$SHA" origin/staging; then
+              echo "::notice::$SHA is no longer on staging ($(git rev-parse origin/staging)): it was taken back while its run was going, so main stays at $(git rev-parse origin/main)."
               settled=true
               break
             fi

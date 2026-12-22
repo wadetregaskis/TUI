@@ -149,6 +149,11 @@ push costs a CI run rather than a red `main` (owner, 2026-11-09).
 - **Staging must descend from `main`.** If `staging` is rewritten, or `main`
   moved some other way, the promotion fails and says so: rebase onto `main`
   and push again.
+- **Rewriting `staging` takes a commit back.** A commit that `staging` no
+  longer contains when its run passes is not promoted, and the run says so in
+  a notice: force-push `staging` to the corrected commit, or back to `main`,
+  and `main` never sees the one withdrawn. This only holds until its run
+  passes: once `main` has a commit, rewriting `staging` fails as above.
 - **CI does not run on `main`**: a push that a workflow makes starts no
   workflow, and the commit has already passed. The weekly schedule still runs
   on `main`, as the default branch.
