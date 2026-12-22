@@ -18,7 +18,7 @@ package enum FrameworkModules {
     package static let names: Set<Substring> = [
         "TUI", "TUIApp", "TUIAppKit", "TUIBitmaps", "TUIChrome", "TUIColorPicker", "TUICommands",
         "TUICore", "TUICurveEditors", "TUIDocuments", "TUIEffects", "TUIFilePanelImages", "TUIFilePanels", "TUIFilePanelsAppKit", "TUIForms",
-        "TUIFoundation", "TUIGestures", "TUIGrid", "TUIImage", "TUILists", "TUIMenus", "TUINavigation", "TUINumericControls",
+        "TUIFoundation", "TUIDragAndDrop", "TUIGestures", "TUIGrid", "TUIImage", "TUILists", "TUIMenus", "TUINavigation", "TUINumericControls",
         "TUIPickers", "TUIPresentation", "TUIScenes", "TUISearch", "TUIStrings", "TUIStyling", "TUITabImages",
         "TUITables", "TUITabs", "TUITerminalHost", "TUITesting", "TUITextInput", "TUIView", "Swift",
     ]

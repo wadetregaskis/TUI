@@ -1878,7 +1878,7 @@ messages cite that path), and what cites it.
   outside, and none disabled inside, which is `onHover`'s scoping.
 - **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-11-23.
 - **Was:** written here.
-- **Cited by:** `Sources/TUIFoundation/Modifiers/DragAndDrop.swift`; `Tests/TUIAppTests/DisabledDragAndDropTests.swift`.
+- **Cited by:** `Sources/TUIDragAndDrop/DragAndDrop.swift`; `Tests/TUIDragAndDropTests/DisabledDragAndDropTests.swift`.
 
 ### ViewThatFits widths and spacers across the axis (H-62, H-64)
 

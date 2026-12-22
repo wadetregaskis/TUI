@@ -4,6 +4,9 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import TUIFoundation
+import TUIView
+
 extension View {
     /// Sets how the floating preview of drags started in this view's
     /// subtree anchors to the cursor (default: ``DragPreviewAnchor/grabPoint``).

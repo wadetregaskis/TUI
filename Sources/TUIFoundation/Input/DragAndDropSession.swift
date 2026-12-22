@@ -1287,4 +1287,8 @@ package final class DragAndDropSession {
 /// them all at once, in the selection's order, as an AppKit table's drop is.
 package struct DragItems {
     package let items: [Any]
+
+    package init(items: [Any]) {
+        self.items = items
+    }
 }

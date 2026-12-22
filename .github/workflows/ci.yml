@@ -1191,7 +1191,8 @@ jobs:
   # and TUICurveEditors, which C9b peeled out of TUIColorPicker, and
   # TUIFilePanels, lane O10's leaf, a module of its own from the start, and
   # TUITabImages, Tab's image: initialisers (decisions C11), likewise, and
-  # TUIGestures, which the owner's SIZE-1221-1 (a) took out of TUIFoundation.
+  # TUIGestures and TUIDragAndDrop, which the owner's SIZE-1221-1 (a) took
+  # out of TUIFoundation.
   windows:
     name: "${{ matrix.name }} · Swift 6.4"
     needs: lint
@@ -1348,6 +1349,12 @@ jobs:
       # TUICurveEditors are built on them. No POSIX API and no `#if`.
       - name: "Build TUIGestures"
         run: swift build --target TUIGestures
+
+      # Drag and drop, out of TUIFoundation the same day and built on it
+      # alone. Its `#if`s are `canImport(UniformTypeIdentifiers)`, round the
+      # item-provider modifiers, absent off Apple's platforms.
+      - name: "Build TUIDragAndDrop"
+        run: swift build --target TUIDragAndDrop
 
       - name: "Build TUIEffects"
         run: swift build --target TUIEffects

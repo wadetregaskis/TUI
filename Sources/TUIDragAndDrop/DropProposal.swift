@@ -4,6 +4,8 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import TUIFoundation
+
 /// The operation a drop delegate proposes for a drop — SwiftUI's
 /// `DropProposal`.
 public struct DropProposal: Sendable, CustomDebugStringConvertible {

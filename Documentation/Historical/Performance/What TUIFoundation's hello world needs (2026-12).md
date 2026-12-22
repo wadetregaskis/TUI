@@ -196,6 +196,7 @@ Swift 6.2.4, on one base (c5e419fc7) at each step:
 |---|---|--:|--:|
 | Base | | 12,516,696 | |
 | Gestures | `TUIGestures` | 12,416,200 | 100,496 (0.8%) |
+| Drag and drop | `TUIDragAndDrop` | 12,316,040 | 100,160 (0.8%) |
 
 **Gestures.** Less than the graph's 141 KB, as the real link's figures ran below it above. What differs from the table's row 1:
 
@@ -205,6 +206,16 @@ Swift 6.2.4, on one base (c5e419fc7) at each step:
 - The toolbar customisation panel's grip drags with `onMouseEvent`, so nothing `TUIApp` links has a gesture in it.
 - `TUILists` (an outline's rows), `TUINavigation` (a split view's divider in its header) and `TUICurveEditors` use
   gestures themselves, so they depend on `TUIGestures` and re-export it.
+
+**Drag and drop.** Close to the table's 115 KB. What differs from row 3:
+
+- Spring loading stays in TUIFoundation: a `Button`, a `Toggle` and a segmented picker read it.
+- So do the functions that lists, tables, tabs, text fields and the gradient editor build their drags and drops from
+  (`_DragHandle`, `DropZone`, `TransferKeys`, the item providers of a payload). A function an app never calls is
+  dropped by the linker; only a conformance record keeps code alive. So none of those modules depends on
+  `TUIDragAndDrop`, and an app with a `List` leaves it out too.
+- `DropInfo` stays, since the session makes it, and its item-provider queries stay beside it. So does `ForEach`'s
+  `dropDestination(for:action:)`, which is part of `ForEach`.
 
 ## Reproducing
 

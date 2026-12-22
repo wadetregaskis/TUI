@@ -32,4 +32,18 @@
             }
         }
     }
+
+    extension DropInfo {
+        /// Whether at least one item the drag carries conforms to one of
+        /// `contentTypes` — SwiftUI's `hasItemsConforming(to:)`.
+        public func hasItemsConforming(to contentTypes: [UTType]) -> Bool {
+            !ItemProviders.of(payload?.value, conformingTo: contentTypes).isEmpty
+        }
+
+        /// The item providers the drag carries that conform to one of
+        /// `contentTypes` — SwiftUI's `itemProviders(for:)`.
+        public func itemProviders(for contentTypes: [UTType]) -> [NSItemProvider] {
+            ItemProviders.of(payload?.value, conformingTo: contentTypes)
+        }
+    }
 #endif

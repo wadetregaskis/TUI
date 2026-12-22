@@ -75,7 +75,7 @@ extension CellSize {
 extension CGPoint {
     /// The location at the top-left corner of `cell`, which is where a terminal
     /// that reports whole cells says the pointer is.
-    init(_ cell: CellPoint) {
+    package init(_ cell: CellPoint) {
         self.init(x: Double(cell.x), y: Double(cell.y))
     }
 }

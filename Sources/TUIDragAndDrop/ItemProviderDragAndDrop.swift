@@ -11,21 +11,10 @@
 
 #if canImport(UniformTypeIdentifiers)
     import Foundation
+    import TUICore
+    import TUIFoundation
+    import TUIView
     import UniformTypeIdentifiers
-
-    extension DropInfo {
-        /// Whether at least one item the drag carries conforms to one of
-        /// `contentTypes` — SwiftUI's `hasItemsConforming(to:)`.
-        public func hasItemsConforming(to contentTypes: [UTType]) -> Bool {
-            !ItemProviders.of(carriedValue, conformingTo: contentTypes).isEmpty
-        }
-
-        /// The item providers the drag carries that conform to one of
-        /// `contentTypes` — SwiftUI's `itemProviders(for:)`.
-        public func itemProviders(for contentTypes: [UTType]) -> [NSItemProvider] {
-            ItemProviders.of(carriedValue, conformingTo: contentTypes)
-        }
-    }
 
     // MARK: - Drop delegate
 

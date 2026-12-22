@@ -266,7 +266,8 @@ echo "==> $ARCHIVE ($PAGES pages)"
 # TUIChrome's, `anytransition` TUIEffects' and `menu` TUIMenus' (step
 # B5b), `asyncimage` TUIBitmaps' (step B5c), `textfield` TUITextInput's
 # (step B7), `form` TUIForms', `searchfieldplacement` TUISearch's,
-# `picker` TUIPickers', `draggesture` TUIGestures' (since 2026-12-21)
+# `picker` TUIPickers', `draggesture` TUIGestures' and
+# `dropproposal` TUIDragAndDrop's (both since 2026-12-21)
 # and `slider` TUINumericControls'
 # (TUITextInput's from step B7 until steps C5 to C8 peeled them out), the
 # rest the lower modules'.
@@ -275,7 +276,7 @@ for symbol in view color binding state environmentvalues framebuffer palette tex
     localizationservice terminalclient windowgroup colorpicker gradienteditorpanel tonecurveeditorpanel \
     navigationstack alertpanel \
     list table tabview grid statusbar anytransition menu asyncimage \
-    textfield picker form searchfieldplacement slider draggesture; do
+    textfield picker form searchfieldplacement slider draggesture dropproposal; do
     [ -e "$ARCHIVE/data/documentation/tui/$symbol.json" ] || MISSING+=("$symbol")
 done
 if [ ${#MISSING[@]} -gt 0 ]; then

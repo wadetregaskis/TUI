@@ -49,6 +49,7 @@ the quit keys ask with, and `TUIForms` and `TUIPickers`, for the settings panel 
 | `TUITables` | `Table`, its columns and rows, the table styles | `TUILists` |
 | `TUITabs` | `TabView`, `Tab`, `TabSection`, the tab styles | `TUILists`, `TUIPresentation` |
 | `TUIGrid` | `Grid`, `GridRow`, `LazyVGrid`, `LazyHGrid` | |
+| `TUIDragAndDrop` | `.draggable`, `.dropDestination`, `.onDrag`, `.onDrop` and `DropDelegate`, `.dragConfiguration`, the drag preview modifiers. Reordering a list with `.onMove`, dropping into one with `ForEach`'s `.dropDestination`, and dragging a `TableRow` or a `Tab` need only the product those are in | |
 | `TUIGestures` | `.onTapGesture`, `.onLongPressGesture`, `.gesture`, `TapGesture`, `DragGesture` and the other gestures, `@GestureState`, `.allowsHitTesting`. A click on a button, `.onHover` and `.onMouseEvent` need only `TUIFoundation` | |
 | `TUINavigation` | `NavigationStack`, `NavigationPath`, `NavigationLink`, the zoom transition and `.matchedTransitionSource`, the split views, the inspector | `TUIGestures` |
 | `TUIPresentation` | `alert`, `confirmationDialog`, `Dialog`, `sheet`, `fullScreenCover`, `modal` | `TUIChrome` |

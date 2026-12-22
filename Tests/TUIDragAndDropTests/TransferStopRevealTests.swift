@@ -15,6 +15,7 @@ import Testing
 
 import TUIApp
 import TUICore
+import TUIDragAndDrop
 import TUIFoundation
 import TUITesting
 

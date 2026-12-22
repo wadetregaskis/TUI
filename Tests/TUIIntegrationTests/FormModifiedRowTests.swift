@@ -7,6 +7,7 @@
 import Foundation
 import Testing
 
+import TUIDragAndDrop
 import TUIEffects
 import TUIForms
 import TUIGestures

@@ -19,6 +19,7 @@ import TUIApp
 @testable import TUIAppTestSupport
 @testable import TUIChrome
 @testable import TUICore
+@testable import TUIDragAndDrop
 @testable import TUIFoundation
 @testable import TUITestSupport
 

@@ -27,7 +27,8 @@
 // since step C2), TUITabs (tab views, since step C3) and TUIGrid (grids,
 // since step C4), all three of which TUILists compiled until then,
 // TUIGestures (gestures and the modifiers that attach them, since the owner's
-// SIZE-1221-1 (a), 2026-12-21; TUIFoundation's until then),
+// SIZE-1221-1 (a), 2026-12-21; TUIFoundation's until then), TUIDragAndDrop
+// (dragging and dropping, since the same day and ruling),
 // TUITabImages (`Tab`'s `image:` initialisers, built on TUIBitmaps and
 // TUITabs, since the owner's TAB-IMAGE-NAME option 2), TUIFilePanelImages
 // (`fileDialogPicturePreviews()`, built on TUIBitmaps and TUIFilePanels,
@@ -79,6 +80,7 @@
 @_exported import TUICore
 @_exported import TUICurveEditors
 @_exported import TUIDocuments
+@_exported import TUIDragAndDrop
 @_exported import TUIEffects
 @_exported import TUIFilePanelImages
 @_exported import TUIFilePanels

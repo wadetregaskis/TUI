@@ -792,7 +792,10 @@ When you change what is saved:
 
   A module that depends on another counts as the higher alone: a test of a
   `Table` that also uses a `List` goes in `TUITablesTests`, as
-  `TUITables` depends on `TUILists`. Import the modules at the top of
+  `TUITables` depends on `TUILists`. And a test that only puts a tap or a
+  drag on a view it is about something else of (`TUIGestures`,
+  `TUIDragAndDrop`) doesn't count them: it stays with its subject, whose
+  target lists them. Import the modules at the top of
   what the file needs (`import TUILists`, plus `import TUIApp` where it
   drives the App), not the umbrella `TUI`, which of the framework's
   tests only `TUIUmbrellaTests` and `TUIMacrosTests` depend on; each
@@ -1042,7 +1045,7 @@ For example:
 
 ## Architecture
 
-- **Modular package**: 40 Swift library modules (two of them, `TUIWidthCorpus` and `TUIJSONStyler`, fixtures for the tests and the demo apps with no product), a macro plugin and 2 in-tree C targets, offered as 36 library products: the `TUI` umbrella, which is everything, a product for each module an app or a library may want on its own, and the opt-in `TUIAppKit`, `TUIFilePanelsAppKit` and `TUIMacros` ([Choosing products](https://github.com/wadetregaskis/TUI/blob/main/Sources/TUI/TUI.docc/Articles/ChoosingProducts.md); Project Structure below)
+- **Modular package**: 41 Swift library modules (two of them, `TUIWidthCorpus` and `TUIJSONStyler`, fixtures for the tests and the demo apps with no product), a macro plugin and 2 in-tree C targets, offered as 37 library products: the `TUI` umbrella, which is everything, a product for each module an app or a library may want on its own, and the opt-in `TUIAppKit`, `TUIFilePanelsAppKit` and `TUIMacros` ([Choosing products](https://github.com/wadetregaskis/TUI/blob/main/Sources/TUI/TUI.docc/Articles/ChoosingProducts.md); Project Structure below)
 - **Per-app state**: every app owns its render state — whether a frame is owed, and the transaction the change behind it was made under — and its views' `@State` and `@Observable` changes reach it through the render cache the app draws with, so two apps in one process never take each other's frames; application state flows through the Environment system. Still process-wide: the localization service (`LocalizationService.shared`), the notification queue (`NotificationService.current`) and the default `@AppStorage` store (`StorageDefaults.backend`)
 - **Pure ANSI rendering**: no ncurses runtime dependency; the only C is the bundled `stb_image` decoder, and only as the fallback where ImageIO is unavailable (selected via `canImport(ImageIO)`, not a hard-coded platform list), and `CWASIStack`'s stack bounds, built for WebAssembly alone
 - **Cross-platform**: works on macOS, Linux (XDG paths supported) and Windows (`%APPDATA%`, the console's own calls behind `#if os(Windows)`)
@@ -1120,7 +1123,8 @@ Sources/
 │   TUIGestures came out of TUIFoundation later (December 2026), so
 │   that an app without a gesture doesn't link them; TUILists,
 │   TUINavigation and TUICurveEditors are built on it, and nothing
-│   TUIApp links may be.
+│   TUIApp links may be. So did TUIDragAndDrop, on which only the
+│   umbrella depends.
 │   Inside each: App/, Views/, Modifiers/, Focus/, ...
 ├── TUIEnvironmentDocs/  The table of every environment variable TUI reads, and the
 │                         text for a man page. On nothing, and the umbrella doesn't
@@ -1146,6 +1150,7 @@ Sources/
 ├── TUIPickers/        Picker, DatePicker, RadioButtonGroup
 ├── TUILists/          List, OutlineGroup, list styles, row editing
 ├── TUIGrid/           Grid, LazyVGrid, LazyHGrid
+├── TUIDragAndDrop/    draggable, dropDestination, onDrag, onDrop, the drag configuration
 ├── TUIGestures/       Gesture and the gestures, .gesture, .onTapGesture, GestureState
 ├── TUINavigation/     NavigationStack, NavigationSplitView, Inspector
 ├── TUIPresentation/   alert, confirmationDialog, sheet, presentation modifiers

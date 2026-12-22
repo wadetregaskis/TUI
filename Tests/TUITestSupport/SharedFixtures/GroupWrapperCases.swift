@@ -15,6 +15,7 @@
 
 import Testing
 
+import TUIDragAndDrop
 import TUIFoundation
 
 /// A modifier written on a group, by the name a failing test prints.

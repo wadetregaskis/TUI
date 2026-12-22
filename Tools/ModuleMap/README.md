@@ -11,7 +11,7 @@ TUINavigation (step B5), TUILists (step B6), TUIChrome, TUIEffects and TUIMenus 
 TUIBitmaps (step B5c), TUITextInput (step B7), TUIPresentation (step C1), TUITables and TUITabs
 (steps C2 and C3, which also depend on TUILists), TUIGrid (step C4), TUIForms (step C6), TUISearch
 (step C5, which also depends on TUITextInput and TUIPickers), TUIPickers (step C8) and TUINumericControls
-(step C7), and TUIGestures (2026-12-21, for the size of an app without it), targets of their own that depend on TUIFoundation and that the umbrella re-exports. Every planned module
+(step C7), and TUIGestures and TUIDragAndDrop (2026-12-21, for the size of an app without them), targets of their own that depend on TUIFoundation and that the umbrella re-exports. Every planned module
 is a target of its own since step C7, at its default path. Three were **coarse groups** until then, one target
 compiling several planned modules' directories: TUINavigation over `Sources/TUINavigation` and
 `Sources/TUIPresentation` until step C1 peeled the second into a target of its own, TUILists over
@@ -214,7 +214,7 @@ TUIColorPicker, TUINavigation since step B5, TUILists since step B6, TUIChrome, 
 TUIMenus since step B5b, TUIBitmaps since step B5c, TUITextInput since step B7, TUIPresentation since
 step C1, TUITables since step C2, TUITabs since step C3, TUIGrid since step C4, TUIForms since step
 C6, TUISearch since step C5, TUIPickers since step C8, TUINumericControls since step C7,
-TUIGestures since 2026-12-21). TUIFoundation
+TUIGestures and TUIDragAndDrop since 2026-12-21). TUIFoundation
 cannot re-export a module built on it, so `import TUI` has it
 only through the umbrella.
 Reaching it through a sibling instead compiles the same: TUIApp and TUIPresentation re-export TUIChrome,
@@ -228,7 +228,7 @@ line still gives an app `TUI.TabView`, and without TUILists' line `TUI.List`; TU
 TUILists too since step C2, TUISearch re-exports TUITextInput since step C5, TUISearch and
 TUIColorPicker re-export TUIPickers since step C8, and TUIColorPicker re-exports TUINumericControls since
 step C7. TUILists, TUINavigation and TUICurveEditors re-export TUIGestures, so the umbrella without
-its line still gives an app `TUI.TapGesture`. Nothing but the umbrella re-exports TUITables, TUIGrid, TUIForms or TUISearch. No build notices
+its line still gives an app `TUI.TapGesture`. Nothing but the umbrella re-exports TUITables, TUIGrid, TUIForms, TUISearch or TUIDragAndDrop. No build notices
 a missing line; this check does.
 A coarse group's other members had no Exports.swift until their peels (the last at step C7), so they re-exported
 nothing and were not asked for,

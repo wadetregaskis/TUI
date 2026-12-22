@@ -911,87 +911,11 @@ Divider.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal:
 Double | conforms to _FormatSpecifiable
 Double._arg | var _arg: Double { get }
 Double._specifier | var _specifier: String { get }
-DragConfiguration | conforms to Swift.CustomDebugStringConvertible
-DragConfiguration | conforms to Swift.Sendable
-DragConfiguration | struct DragConfiguration
-DragConfiguration.OperationsOutsideApp | conforms to Swift.Sendable
-DragConfiguration.OperationsOutsideApp | struct OperationsOutsideApp
-DragConfiguration.OperationsOutsideApp.allowAlias | var allowAlias: Bool
-DragConfiguration.OperationsOutsideApp.init(allowCopy:allowMove:allowDelete:) | init(allowCopy: Bool = true, allowMove: Bool = false, allowDelete: Bool = false)
-DragConfiguration.OperationsWithinApp | conforms to Swift.Sendable
-DragConfiguration.OperationsWithinApp | struct OperationsWithinApp
-DragConfiguration.OperationsWithinApp.allowAlias | var allowAlias: Bool
-DragConfiguration.OperationsWithinApp.init(allowCopy:allowMove:allowDelete:) | init(allowCopy: Bool = true, allowMove: Bool = false, allowDelete: Bool = false)
-DragConfiguration.debugDescription | var debugDescription: String { get }
-DragConfiguration.init(allowMove:) | init(allowMove: Bool)
-DragConfiguration.init(allowMove:allowDelete:) | init(allowMove: Bool, allowDelete: Bool)
-DragConfiguration.init(operationsWithinApp:operationsOutsideApp:) | init(operationsWithinApp: DragConfiguration.OperationsWithinApp = .init(), operationsOutsideApp: DragConfiguration.OperationsOutsideApp = .init())
-DragConfiguration.operationsOutsideApp | var operationsOutsideApp: DragConfiguration.OperationsOutsideApp
-DragConfiguration.operationsWithinApp | var operationsWithinApp: DragConfiguration.OperationsWithinApp
-DragDropPreviewsFormation | conforms to Swift.CustomStringConvertible
-DragDropPreviewsFormation | conforms to Swift.Equatable
-DragDropPreviewsFormation | conforms to Swift.Hashable
-DragDropPreviewsFormation | conforms to Swift.Sendable
-DragDropPreviewsFormation | struct DragDropPreviewsFormation
-DragDropPreviewsFormation.default | static let `default`: DragDropPreviewsFormation
-DragDropPreviewsFormation.description | var description: String { get }
-DragDropPreviewsFormation.list | static let list: DragDropPreviewsFormation
-DragDropPreviewsFormation.none | static let none: DragDropPreviewsFormation
-DragDropPreviewsFormation.pile | static let pile: DragDropPreviewsFormation
-DragDropPreviewsFormation.stack | static let stack: DragDropPreviewsFormation
 DragPreviewAnchor | conforms to Swift.Equatable
 DragPreviewAnchor | conforms to Swift.Sendable
 DragPreviewAnchor | enum DragPreviewAnchor
 DragPreviewAnchor.grabPoint | case grabPoint
 DragPreviewAnchor.offset(x:y:) | case offset(x: Int, y: Int)
-DragSession | conforms to Swift.Identifiable
-DragSession | struct DragSession
-DragSession.ID | conforms to Swift.CustomDebugStringConvertible
-DragSession.ID | conforms to Swift.Equatable
-DragSession.ID | conforms to Swift.Hashable
-DragSession.ID | conforms to Swift.Sendable
-DragSession.ID | struct ID
-DragSession.ID.debugDescription | var debugDescription: String { get }
-DragSession.Phase | conforms to Swift.CustomStringConvertible
-DragSession.Phase | conforms to Swift.Equatable
-DragSession.Phase | conforms to Swift.Hashable
-DragSession.Phase | conforms to Swift.Sendable
-DragSession.Phase | enum Phase
-DragSession.Phase.active | case active
-DragSession.Phase.dataTransferCompleted | case dataTransferCompleted
-DragSession.Phase.description | var description: String { get }
-DragSession.Phase.ended(_:) | case ended(DropOperation)
-DragSession.Phase.initial | case initial
-DragSession.draggedItemIDs(for:) | func draggedItemIDs<ItemID>(for type: ItemID.Type) -> [ItemID] where ItemID : Hashable
-DragSession.draggedItemIndex | let draggedItemIndex: Int
-DragSession.id | let id: DragSession.ID
-DragSession.location | var location: CGPoint
-DragSession.phase | let phase: DragSession.Phase
-DraggableModifier._keepsContentGeometry | @MainActor static var _keepsContentGeometry: Bool { get } [extension where Content : View]
-DraggableModifier.body | @MainActor var body: Never { get }
-DraggableModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View]
-DraggableModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View]
-DraggableModifier.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View]
-DraggableModifier.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext? [extension where Content : View]
-DropConfiguration | struct DropConfiguration
-DropConfiguration.acceptedItemCount | var acceptedItemCount: Int?
-DropConfiguration.init(operation:) | init(operation: DropOperation)
-DropConfiguration.operation | let operation: DropOperation
-DropDelegate | @MainActor @preconcurrency protocol DropDelegate
-DropDelegate.dropEntered(info:) | @MainActor func dropEntered(info: DropInfo)
-DropDelegate.dropEntered(info:) | @MainActor func dropEntered(info: DropInfo)
-DropDelegate.dropExited(info:) | @MainActor func dropExited(info: DropInfo)
-DropDelegate.dropExited(info:) | @MainActor func dropExited(info: DropInfo)
-DropDelegate.dropUpdated(info:) | @MainActor func dropUpdated(info: DropInfo) -> DropProposal?
-DropDelegate.dropUpdated(info:) | @MainActor func dropUpdated(info: DropInfo) -> DropProposal?
-DropDelegate.performDrop(info:) | @MainActor func performDrop(info: DropInfo) -> Bool
-DropDelegate.validateDrop(info:) | @MainActor func validateDrop(info: DropInfo) -> Bool
-DropDelegate.validateDrop(info:) | @MainActor func validateDrop(info: DropInfo) -> Bool
-DropDestinationModifier.body | @MainActor var body: Never { get }
-DropDestinationModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View]
-DropDestinationModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View]
-DropDestinationModifier.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View]
-DropDestinationModifier.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext? [extension where Content : View]
 DropInfo | conforms to Swift.Equatable
 DropInfo | struct DropInfo
 DropInfo.ctrl | let ctrl: Bool
@@ -1034,44 +958,6 @@ DropOperation.copy | case copy
 DropOperation.delete | case delete
 DropOperation.forbidden | case forbidden
 DropOperation.move | case move
-DropProposal | conforms to Swift.CustomDebugStringConvertible
-DropProposal | conforms to Swift.Sendable
-DropProposal | struct DropProposal
-DropProposal.debugDescription | var debugDescription: String { get }
-DropProposal.init(operation:) | init(operation: DropOperation)
-DropProposal.init(withinApplication:outsideApplication:) | init(withinApplication: DropOperation, outsideApplication: DropOperation)
-DropProposal.operation | let operation: DropOperation
-DropProposal.operationOutsideApplication | let operationOutsideApplication: DropOperation?
-DropSession | conforms to Swift.CustomDebugStringConvertible
-DropSession | conforms to Swift.Identifiable
-DropSession | struct DropSession
-DropSession.ID | conforms to Swift.CustomStringConvertible
-DropSession.ID | conforms to Swift.Equatable
-DropSession.ID | conforms to Swift.Hashable
-DropSession.ID | conforms to Swift.Sendable
-DropSession.ID | struct ID
-DropSession.ID.description | var description: String { get }
-DropSession.LocalSession | struct LocalSession
-DropSession.LocalSession.draggedItemIDs(for:) | func draggedItemIDs<ItemID>(for type: ItemID.Type) -> [ItemID] where ItemID : Hashable
-DropSession.Phase | conforms to Swift.CustomStringConvertible
-DropSession.Phase | conforms to Swift.Equatable
-DropSession.Phase | conforms to Swift.Hashable
-DropSession.Phase | conforms to Swift.Sendable
-DropSession.Phase | enum Phase
-DropSession.Phase.active | case active
-DropSession.Phase.dataTransferCompleted | case dataTransferCompleted
-DropSession.Phase.description | var description: String { get }
-DropSession.Phase.ended(_:) | case ended(DropOperation)
-DropSession.Phase.entering | case entering
-DropSession.Phase.exiting | case exiting
-DropSession.debugDescription | var debugDescription: String { get }
-DropSession.id | let id: DropSession.ID
-DropSession.itemsCount | var itemsCount: Int
-DropSession.localSession | var localSession: DropSession.LocalSession?
-DropSession.location | var location: CGPoint
-DropSession.phase | let phase: DropSession.Phase
-DropSession.size | var size: CellSize
-DropSession.suggestedOperations | var suggestedOperations: DropOperation.Set
 DynamicTypeSize | conforms to Swift.CaseIterable
 DynamicTypeSize | conforms to Swift.Comparable
 DynamicTypeSize | conforms to Swift.Equatable
@@ -4977,14 +4863,7 @@ View.dimmed() | nonisolated func dimmed() -> some View
 View.disabled(_:) | nonisolated func disabled(_ disabled: Bool = true) -> some View
 View.disclosureGroupStyle(_:) | nonisolated func disclosureGroupStyle<S>(_ style: S) -> some View where S : DisclosureGroupStyle
 View.dragAutoScrollDelay(_:) | nonisolated func dragAutoScrollDelay(_ delay: Duration) -> some View
-View.dragConfiguration(_:) | nonisolated func dragConfiguration(_ configuration: DragConfiguration) -> some View
-View.dragPreviewAnchor(_:) | nonisolated func dragPreviewAnchor(_ anchor: DragPreviewAnchor) -> some View
-View.dragPreviewRowLimit(_:) | nonisolated func dragPreviewRowLimit(_ limit: Int?) -> some View
-View.draggable(_:) | nonisolated func draggable<Payload>(_ payload: @autoclosure @escaping () -> Payload) -> some View
-View.draggable(_:preview:) | nonisolated func draggable<Payload, Preview>(_ payload: @autoclosure @escaping () -> Payload, @ViewBuilder preview: () -> Preview) -> some View where Preview : View
 View.drawingGroup(opaque:colorMode:) | nonisolated func drawingGroup(opaque: Bool = false, colorMode: ColorRenderingMode = .nonLinear) -> some View
-View.dropDestination(for:action:isTargeted:) | nonisolated func dropDestination<Payload>(for payloadType: Payload.Type = Payload.self, action: @escaping ([Payload], DropInfo) -> Bool, isTargeted: @escaping (Bool) -> Void = { _ in }) -> some View
-View.dropDestination(for:isEnabled:action:) | nonisolated func dropDestination<Payload>(for payloadType: Payload.Type = Payload.self, isEnabled: Bool = true, action: @escaping ([Payload], DropInfo) -> Void) -> some View
 View.dynamicTypeSize(_:) | nonisolated func dynamicTypeSize(_ size: DynamicTypeSize) -> some View
 View.dynamicTypeSize(_:) | nonisolated func dynamicTypeSize<T>(_ range: T) -> some View where T : RangeExpression, T.Bound == DynamicTypeSize
 View.environment(_:) | nonisolated func environment<T>(_ object: T?) -> some View where T : Observable
@@ -5028,7 +4907,6 @@ View.imageCellAspect(_:) | nonisolated func imageCellAspect(_ ratio: Double) -> 
 View.indicatorAnimationSpeed(_:for:) | nonisolated func indicatorAnimationSpeed(_ speed: IndicatorAnimationSpeed, for indicators: IndicatorAnimations = .all) -> some View
 View.interactiveResizeTimeout(_:) | nonisolated func interactiveResizeTimeout(_ timeout: Duration) -> some View
 View.italic(_:) | nonisolated func italic(_ enabled: Bool = true) -> some View
-View.itemProvider(_:) | nonisolated func itemProvider(_ action: (() -> NSItemProvider?)?) -> some View
 View.keepsStateWhileHidden(_:) | nonisolated func keepsStateWhileHidden(_ keeps: Bool = true) -> some View
 View.keyLetterCase(_:) | nonisolated func keyLetterCase(_ letterCase: KeyLetterCase) -> some View
 View.keyboardShortcut(_:) | nonisolated func keyboardShortcut(_ shortcut: KeyboardShortcut) -> some View
@@ -5086,11 +4964,6 @@ View.onCopyCommand(perform:) | nonisolated func onCopyCommand(perform payloadAct
 View.onCutCommand(perform:) | nonisolated func onCutCommand(perform payloadAction: (() -> [NSItemProvider])?) -> some View
 View.onDeleteCommand(perform:) | nonisolated func onDeleteCommand(perform action: (() -> Void)?) -> some View
 View.onDisappear(perform:) | nonisolated func onDisappear(perform action: (() -> Void)? = nil) -> some View
-View.onDrag(_:) | nonisolated func onDrag(_ data: @escaping () -> NSItemProvider) -> some View
-View.onDrag(_:preview:) | nonisolated func onDrag<V>(_ data: @escaping () -> NSItemProvider, @ViewBuilder preview: () -> V) -> some View where V : View
-View.onDrop(of:delegate:) | nonisolated func onDrop(of supportedContentTypes: [UTType], delegate: any DropDelegate) -> some View
-View.onDrop(of:isTargeted:perform:) | nonisolated func onDrop(of supportedContentTypes: [UTType], isTargeted: Binding<Bool>?, perform action: @escaping ([NSItemProvider]) -> Bool) -> some View
-View.onDrop(of:isTargeted:perform:) | nonisolated func onDrop(of supportedContentTypes: [UTType], isTargeted: Binding<Bool>?, perform action: @escaping ([NSItemProvider], CGPoint) -> Bool) -> some View
 View.onExitCommand(perform:) | nonisolated func onExitCommand(perform action: (() -> Void)?) -> some View
 View.onGeometryChange(for:of:action:) | nonisolated func onGeometryChange<T>(for type: T.Type, of transform: @escaping (GeometryProxy) -> T, action: @escaping (T) -> Void) -> some View where T : Equatable
 View.onGeometryChange(for:of:action:) | nonisolated func onGeometryChange<T>(for type: T.Type, of transform: @escaping (GeometryProxy) -> T, action: @escaping (T, T) -> Void) -> some View where T : Equatable

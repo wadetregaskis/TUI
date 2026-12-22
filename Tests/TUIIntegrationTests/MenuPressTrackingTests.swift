@@ -19,6 +19,7 @@ import Testing
 import TUICore
 
 @testable import TUIApp
+@testable import TUIDragAndDrop
 @testable import TUIFoundation
 import TUIMenus
 import TUIPickers

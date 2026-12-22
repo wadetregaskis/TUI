@@ -15,6 +15,13 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Drag and drop is a product of its own, `TUIDragAndDrop`, which an app can leave out.** `.draggable`,
+`.dropDestination` on a view, `.onDrag`, `.onDrop`, `DropDelegate` and the drag configuration and preview modifiers
+were in `TUIFoundation`, so every app carried them; an app that uses none is about 0.1 MB smaller. **An app on the
+`TUI` product has nothing to change.** One that lists `TUIApp` and the products it uses adds `TUIDragAndDrop`, and
+`import TUIDragAndDrop` in the files that use these. Reordering a list, dropping into one with `ForEach`'s
+`.dropDestination`, dragging a `TableRow` or a `Tab`, and dropping text in a field need only the product they were in.
+
 **Gestures are a product of their own, `TUIGestures`, which an app can leave out.** `.onTapGesture`,
 `.onLongPressGesture`, `.gesture`, the gestures themselves, `@GestureState` and `.allowsHitTesting` were in
 `TUIFoundation`, so every app carried them; an app that uses none is about 0.1 MB smaller. **An app on the `TUI`

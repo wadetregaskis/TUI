@@ -15,6 +15,7 @@ import Testing
 
 import TUIApp
 @testable import TUIAppTestSupport
+@testable import TUIDragAndDrop
 @testable import TUIFoundation
 import TUITables
 @testable import TUITestSupport

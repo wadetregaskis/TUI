@@ -82,7 +82,7 @@ extension ClipboardAccess {
 
     /// What a paste of `text` gives as `T`, or `nil` if it cannot be had as
     /// one — see ``ClipboardText/pasted(_:as:from:)``.
-    func paste<T>(_ text: String, as type: T.Type) -> [T]? {
+    package func paste<T>(_ text: String, as type: T.Type) -> [T]? {
         ClipboardText.pasted(text, as: T.self, from: typed)
     }
 }

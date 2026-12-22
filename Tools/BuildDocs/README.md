@@ -69,8 +69,8 @@ too until step C1 peeled them into `TUIPresentation`; `TUILists`, step B6, which
 `TUIChrome`, `TUIEffects` and `TUIMenus`, step B5b; `TUIBitmaps`, step B5c; `TUITextInput`, step
 B7, which compiled the forms, search, the pickers and the numeric controls too until steps C5 to C8 peeled them into
 `TUIForms`, `TUISearch`, `TUIPickers` and `TUINumericControls`; and
-`TUICurveEditors`, peeled out of `TUIColorPicker` at C9b; and `TUIGestures`, split off in December 2026 so
-that an app can leave it out), and
+`TUICurveEditors`, peeled out of `TUIColorPicker` at C9b; and `TUIGestures` and
+`TUIDragAndDrop`, split off in December 2026 so that an app can leave them out), and
 the `TUI` umbrella that `@_exported import`s the rest and declares nothing.
 That split buys layering, per-module test isolation and build time, and it is
 *ours*: a reader writing `import TUI` sees one API and should never have to

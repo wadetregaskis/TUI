@@ -13,6 +13,8 @@
 //  License: MIT
 
 import TUICore
+import TUIFoundation
+import TUIView
 
 // MARK: - Draggable
 

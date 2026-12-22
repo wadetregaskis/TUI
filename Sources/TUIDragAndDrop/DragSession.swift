@@ -9,6 +9,8 @@
 //  License: MIT
 
 import Foundation
+import TUICore
+import TUIFoundation
 
 // MARK: - Drag Session
 

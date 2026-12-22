@@ -13,6 +13,7 @@
 
 import Testing
 
+@testable import TUIDragAndDrop
 @testable import TUIFoundation
 import TUILists
 import TUITesting

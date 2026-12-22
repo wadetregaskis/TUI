@@ -135,7 +135,4 @@ extension DropInfo {
             x: 0, y: 0, shift: false, ctrl: false, meta: false, previewX: 0, previewY: 0,
             previewWidth: 0, previewHeight: 0, payload: DropPayload(payload))
     }
-
-    /// What the drag carries, as its source gave it.
-    package var carriedValue: Any? { payload?.value }
 }
