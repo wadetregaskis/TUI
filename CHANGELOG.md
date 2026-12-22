@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A value followed by a joining mark is filled in.** `Text("\(count)\u{200C}ها")`, a Persian plural, drew `%@`
+where the number belongs, and so did a value followed by a variation selector or a combining accent; in a translation
+with a second value, that one took the first's. A key's text is now read as a format is, and no longer a character at
+a time, so the mark stays with the value before it.
+
 **A settings file that cannot be read is set aside, not written over.** A `settings.json` cut short, or mistyped
 in an edit by hand, read as no settings at all, and the first setting saved after it replaced the file, losing every
 other one for good. The file is now moved aside whole, to `settings.json.damaged` beside it, before a new one is

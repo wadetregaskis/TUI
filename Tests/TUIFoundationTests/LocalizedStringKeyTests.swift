@@ -250,6 +250,35 @@ struct LocalizedStringKeyTests {
         #expect(LocalizedStringKey.substituting(["ab"], into: "[%1$-4@]") == "[ab  ]")
     }
 
+    /// The template was read a `Character` at a time, and a mark that joins
+    /// the character before it made `@` and the mark one character that was
+    /// no conversion: the screen read `%@`, and the next placeholder took
+    /// this one's value.
+    @Test("A value followed by a joiner, a variation selector or a combining mark is still a value")
+    func markAfterAPlaceholder() {
+        let service = isolatedService()
+        // Persian joins a suffix to its word with a zero-width non-joiner.
+        let joined: LocalizedStringKey = "\(3)\u{200C}x"
+        #expect(joined.resolved(with: service) == "3\u{200C}x")
+        // A keycap, made from a digit.
+        let keycap: LocalizedStringKey = "\(7)\u{FE0F}\u{20E3}"
+        #expect(keycap.resolved(with: service) == "7\u{FE0F}\u{20E3}")
+        let accented: LocalizedStringKey = "\("e")\u{0301}"
+        #expect(accented.resolved(with: service) == "e\u{0301}")
+
+        // A translator's, with every kind of conversion, and the values in order.
+        #expect(LocalizedStringKey.substituting(["a", "b"], into: "%@\u{200C}ها %@") == "a\u{200C}ها b")
+        #expect(LocalizedStringKey.substituting(["a", "b"], into: "%2$@\u{200C} %1$@\u{0301}") == "b\u{200C} a\u{0301}")
+        #expect(LocalizedStringKey.substituting(["7"], into: "%lld\u{FE0F}\u{20E3}") == "7\u{FE0F}\u{20E3}")
+        #expect(LocalizedStringKey.substituting(["7"], into: "100%%\u{0301} %d") == "100%\u{0301} 7")
+    }
+
+    @Test("Markdown's reading of a key keeps a value that a joiner follows")
+    func markAfterAPlaceholderInMarkdown() {
+        let count = 3
+        #expect(Text("**\(count)\u{200C}x**").content == "3\u{200C}x")
+    }
+
     // MARK: - Value semantics
 
     @Test("Keys compare by key and arguments")

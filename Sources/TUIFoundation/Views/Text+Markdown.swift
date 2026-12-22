@@ -190,14 +190,11 @@ nonisolated struct MarkdownTemplate: Sendable {
             atoms = template.unicodeScalars.map(InlineMarkdown.Atom.scalar)
         } else {
             // A UTF-8 byte count bounds the scalar count, so this is the one
-            // allocation; and each character's scalars go straight in, where a
-            // `map` per character allocated an array for every one.
+            // allocation.
             atoms.reserveCapacity(template.utf8.count)
             LocalizedStringKey.walk(
                 template,
-                text: { character in
-                    for scalar in character.unicodeScalars { atoms.append(.scalar(scalar)) }
-                },
+                text: { atoms.append(.scalar($0)) },
                 placeholder: { placeholder in
                     atoms.append(.argument(placeholders.count))
                     placeholders.append(placeholder)

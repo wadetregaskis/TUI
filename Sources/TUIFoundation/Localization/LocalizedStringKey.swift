@@ -195,48 +195,67 @@ public struct LocalizedStringKey: Equatable, Hashable, Sendable {
         resolved(with: LocalizationService.shared)
     }
 
-    /// Whether `character` is a C length modifier (`%ld`, `%zu`, …), which a
+    /// Whether `scalar` is a C length modifier (`%ld`, `%zu`, …), which a
     /// translation may carry over and which carries no meaning here.
     ///
-    /// - Note: A `switch` rather than `"hlLqzjt".contains(character)`. That
+    /// - Note: A `switch` rather than `"hlLqzjt".contains(scalar)`. That
     ///   spelling **scans a `String`** — a fresh one per call, compared
     ///   grapheme by grapheme — and this runs per conversion of every
     ///   interpolated `Text`, on every frame.
-    private static func isLengthModifier(_ character: Character) -> Bool {
-        switch character {
+    private static func isLengthModifier(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar {
         case "h", "l", "L", "q", "z", "j", "t": return true
         default: return false
         }
     }
 
-    /// Whether `character` terminates a conversion — `%@` and the numeric
+    /// Whether `scalar` terminates a conversion — `%@` and the numeric
     /// forms a translator might reasonably write. A `switch` for the same
     /// reason as ``isLengthModifier(_:)``.
-    private static func isConversion(_ character: Character) -> Bool {
-        switch character {
+    private static func isConversion(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar {
         case "@", "d", "i", "u", "f", "g", "G", "e", "E", "x", "X", "o", "s": return true
         default: return false
         }
     }
 
-    /// printf's `-` flag and the digits after it, read from `cursor` and
-    /// leaving it past them. The digits are a position if a `$` follows and a
-    /// width otherwise; that is the caller's call, which is why they come
-    /// back as text.
-    private static func scanFlagAndDigits(
-        _ template: String, from cursor: inout String.Index
-    ) -> (leftAligned: Bool, digits: String) {
+    /// Whether `scalar` is one of ASCII's digits, which are the only ones a
+    /// width, a position or a precision is written in.
+    private static func isDigit(_ scalar: Unicode.Scalar) -> Bool {
+        scalar.value >= 0x30 && scalar.value <= 0x39
+    }
+
+    /// What ``scanFlagsAndDigits(_:from:)`` read.
+    private struct FlagsAndDigits {
+        /// Whether a `-` came before the digits.
         var leftAligned = false
+        /// The digits, as a number; `nil` with none.
+        var number: Int?
+    }
+
+    /// printf's `-` flag and the digits after it, read from `cursor` and
+    /// leaving it past them. The digits are a position if a `$` follows and
+    /// a width otherwise; that is the caller's call.
+    private static func scanFlagsAndDigits(
+        _ template: String.UnicodeScalarView, from cursor: inout String.UnicodeScalarView.Index
+    ) -> FlagsAndDigits {
+        var scanned = FlagsAndDigits()
         if cursor < template.endIndex, template[cursor] == "-" {
-            leftAligned = true
+            scanned.leftAligned = true
             cursor = template.index(after: cursor)
         }
-        var digits = ""
-        while cursor < template.endIndex, template[cursor].isNumber {
-            digits.append(template[cursor])
+        var isTooLong = false
+        while cursor < template.endIndex, isDigit(template[cursor]) {
+            let digit = Int(template[cursor].value) - 0x30
+            let (tens, tensOverflowed) = (scanned.number ?? 0).multipliedReportingOverflow(by: 10)
+            let (sum, sumOverflowed) = tens.addingReportingOverflow(digit)
+            isTooLong = isTooLong || tensOverflowed || sumOverflowed
+            scanned.number = sum
             cursor = template.index(after: cursor)
         }
-        return (leftAligned, digits)
+        // Digits too many to be a number are read past, and mean nothing.
+        if isTooLong { scanned.number = nil }
+        return scanned
     }
 
     /// One conversion in a template — `%@`, `%2$@`, `%3d` — and how to fill
@@ -280,7 +299,7 @@ public struct LocalizedStringKey: Equatable, Hashable, Sendable {
     static func substitutingByWalk(_ arguments: [String], into template: String) -> String {
         var result = ""
         walk(
-            template, text: { result.append($0) },
+            template, text: { result.unicodeScalars.append($0) },
             placeholder: { placeholder in
                 if arguments.indices.contains(placeholder.argument) {
                     result += placeholder.filled(with: arguments[placeholder.argument])
@@ -297,14 +316,12 @@ public struct LocalizedStringKey: Equatable, Hashable, Sendable {
     /// as they are, with `arguments[n]` for the n-th `%@` (nothing when there
     /// is no such argument), since a bare `%@` has no width to pad to. This
     /// answers that from the bytes in one pass, where the walk compares and
-    /// appends Character by Character — a grapheme break per character, ~40
-    /// µs/frame on a dashboard of interpolated labels. It is NOT a second
+    /// appends scalar by scalar. It is NOT a second
     /// reading of the template: on the first byte that is not ASCII, or a
     /// `%` not followed by `@` (`%%`, `%2$@`, `%d`, a trailing `%`), it
     /// gives up and the walk reads the whole template, as it always did.
-    /// In ASCII every byte is a Character boundary either side of a `%@`
-    /// (only CR LF joins two bytes into one), so the segments cut here are
-    /// the walk's Characters, byte for byte.
+    /// In ASCII every byte is a scalar, so the segments cut here are the
+    /// walk's, byte for byte.
     static func substitutingBarePlaceholders(_ arguments: [String], into template: String) -> String? {
         let utf8 = template.utf8
         var result = ""
@@ -330,16 +347,23 @@ public struct LocalizedStringKey: Equatable, Hashable, Sendable {
         return result
     }
 
-    /// Walks `template`, handing each character of text to `text` and each
+    /// Walks `template`, handing each scalar of text to `text` and each
     /// conversion to `placeholder`, in order.
     ///
     /// The one reading of a template's conversions, so the plain substitution
     /// and a `Text`'s Markdown parse cannot disagree about which argument goes
     /// where. `%%` is text (one `%`); anything that is not a conversion is text
-    /// too, character by character.
+    /// too, scalar by scalar.
+    ///
+    /// By scalars, as printf reads a format, and not by characters: a mark
+    /// that joins what is before it (a zero-width non-joiner, a variation
+    /// selector, a combining accent) makes one character of a conversion's
+    /// last letter and itself, which is no conversion. Read so, `%@` before
+    /// a Persian suffix was drawn as written and its value went to the next.
     static func walk(
-        _ template: String, text: (Character) -> Void, placeholder: (Placeholder) -> Void
+        _ template: String, text: (Unicode.Scalar) -> Void, placeholder: (Placeholder) -> Void
     ) {
+        let template = template.unicodeScalars
         var next = 0
         var index = template.startIndex
 
@@ -363,40 +387,37 @@ public struct LocalizedStringKey: Equatable, Hashable, Sendable {
             // An explicit position: `%2$@` takes the second argument, which is
             // how a translation reorders them.
             var position: Int?
-            // A `-` before the digits is printf's left-align flag; with a
-            // width it changes which side the padding lands on.
-            let scanned = Self.scanFlagAndDigits(template, from: &cursor)
+            // A `-` before the digits is printf's left-align
+            // flag; with a width it changes which side the padding lands on.
+            let scanned = Self.scanFlagsAndDigits(template, from: &cursor)
             var leftAligned = scanned.leftAligned
-            let digits = scanned.digits
             var width: Int?
-            if !digits.isEmpty, cursor < template.endIndex, template[cursor] == "$",
-                !leftAligned
-            {
-                position = Int(digits)
+            if let number = scanned.number, cursor < template.endIndex, template[cursor] == "$", !scanned.leftAligned {
+                position = number
                 cursor = template.index(after: cursor)
                 // printf permits the flags and width AFTER a position too —
-                // `%2$3d`, `%1$-6@` — and a scan that stopped at the `$`
-                // rejected the `3` as the conversion, emitted the `%` verbatim
-                // and dropped the argument. The same scan, once more; the
-                // digits here can only be a width.
-                let after = Self.scanFlagAndDigits(template, from: &cursor)
+                // `%2$3d`, `%1$-6@` — and a scan that stopped at the
+                // `$` rejected the `3` as the conversion, emitted the `%`
+                // verbatim and dropped the argument. The same scan, once
+                // more; the digits here can only be a width.
+                let after = Self.scanFlagsAndDigits(template, from: &cursor)
                 leftAligned = after.leftAligned
-                width = Int(after.digits)
-            } else if !digits.isEmpty {
+                width = after.number
+            } else {
                 // Digits that were not a position are a WIDTH — `%3d`. The
                 // cursor already sits past them; remember the width rather
                 // than rewinding onto digits the conversion scan cannot cross
                 // — which emitted `%3d` verbatim AND left the implicit
                 // argument cursor unadvanced, shifting every later argument
                 // into the wrong placeholder.
-                width = Int(digits)
+                width = scanned.number
             }
             // A precision (`%.2f`): parsed past so the conversion is still
             // recognised; the argument arrives pre-formatted, so it is not
             // applied.
             if cursor < template.endIndex, template[cursor] == "." {
                 cursor = template.index(after: cursor)
-                while cursor < template.endIndex, template[cursor].isNumber {
+                while cursor < template.endIndex, Self.isDigit(template[cursor]) {
                     cursor = template.index(after: cursor)
                 }
             }
@@ -406,7 +427,7 @@ public struct LocalizedStringKey: Equatable, Hashable, Sendable {
             }
             guard cursor < template.endIndex, Self.isConversion(template[cursor]) else {
                 // Not a conversion at all: emit the `%` and carry on from the
-                // character after it, so nothing is swallowed.
+                // scalar after it, so nothing is swallowed.
                 text("%")
                 index = template.index(after: index)
                 continue
