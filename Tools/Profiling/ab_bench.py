@@ -341,6 +341,9 @@ def main():
                              "of a page, and the honest check on any change that "
                              "makes a cache MISS cost more than it used to.")
     args = parser.parse_args()
+    # A row as each scenario finishes, into a file too: a full sweep takes an
+    # hour, and a slowdown in its first scenario is worth stopping for.
+    sys.stdout.reconfigure(line_buffering=True)
     if args.cases is not None or args.tags:
         tags = [tag for tag in (args.tags or "").split(",") if tag]
         cases = case_scenarios(args.old, args.cases or [], tags)
