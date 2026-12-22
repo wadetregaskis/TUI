@@ -1,11 +1,13 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  FrameBuffer+LayerShowingThrough.swift
 //
-//  An `.overlay` laid over its base only where it draws. In SwiftUI the space
-//  round an overlay's content — its padding, the room a frame gives it, a
-//  `Spacer`, the gap between two words — is clear, and what is beneath shows
-//  there (measured: `Tools/SwiftUIProbes/*/overlaypad.out`). A composite
-//  is opaque per cell, blanks included, so those cells used to be blanked.
+//  A layer laid over what is beneath it only where it draws: an `.overlay`, a
+//  `ZStack`'s later child, the content in front of a `.background { }`. In
+//  SwiftUI the space round a view's content — its padding, the room a frame
+//  gives it, a `Spacer`, the gap between two words — is clear, and what is
+//  beneath shows there (measured: `Tools/SwiftUIProbes/*/overlaypad.out` and
+//  `zstackclear.out`). A composite is opaque per cell, blanks included, so those
+//  cells used to be blanked.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -27,17 +29,29 @@ extension FrameBuffer {
     func composited(
         withDrawnCellsOf layer: Self, at position: (x: Int, y: Int), in composite: CompositeEnvironment
     ) -> Self {
+        var result = self
+        result.composite(drawnCellsOf: layer, at: position, in: composite)
+        return result
+    }
+
+    /// ``composited(withDrawnCellsOf:at:in:)`` in place, for a canvas many
+    /// layers are folded into. The canvas grows to hold the whole layer, the
+    /// cells it leaves clear included, as ``composite(with:at:)`` grows it.
+    package mutating func composite(
+        drawnCellsOf layer: Self, at position: (x: Int, y: Int), in composite: CompositeEnvironment
+    ) {
         guard let runs = layer.drawnRuns() else {
-            return compositedCarryingClaimsOverNothing(with: layer, at: position, in: composite)
+            compositeCarryingClaimsOverNothing(with: layer, at: position, in: composite)
+            return
         }
+        grow(toHold: layer, at: position)
         let shielding = clickShielding(under: layer, at: position)
         var cells = layer
         cells.overlays = []
         cells.hitTestRegions = []
-        var result = self
         if settlesNoClaims, cells.settlesNoClaims, cells.animatedCells.isEmpty {
             // Nothing to resolve: a row's runs are laid in one walk of it.
-            result.composite(
+            self.composite(
                 rowOverlays: cells.rowOverlays(of: runs, at: position),
                 terminalForeground: { Self.reportedTerminalForegroundField })
         } else {
@@ -48,14 +62,22 @@ extension FrameBuffer {
                         x: block.columns.lowerBound, y: block.rows.lowerBound,
                         width: block.columns.count, height: block.rows.count)
                 else { continue }
-                result.layResolvingClaims(
+                layResolvingClaims(
                     with: part.content, at: (x: position.x + part.offsetX, y: position.y + part.offsetY), in: composite)
             }
         }
-        result.appendOverlays(of: layer, shiftedByX: position.x, y: position.y)
-        result.appendHitTestRegions(of: layer, shiftedByX: position.x, y: position.y)
-        result.fileClickShielding(shielding)
-        return result
+        appendOverlays(of: layer, shiftedByX: position.x, y: position.y)
+        appendHitTestRegions(of: layer, shiftedByX: position.x, y: position.y)
+        fileClickShielding(shielding)
+    }
+
+    /// Makes room for all of `layer` at `position`, blank where it is new.
+    private mutating func grow(toHold layer: Self, at position: (x: Int, y: Int)) {
+        let held = (width: max(width, position.x + layer.width), height: max(height, position.y + layer.height))
+        guard held.width > width || held.height > height else { return }
+        var canvas = FrameBuffer(emptyWithWidth: held.width, height: held.height)
+        canvas.composite(with: self, at: (x: 0, y: 0))
+        self = canvas
     }
 
     /// The runs of cells each line draws, left to right, or `nil` where every
@@ -130,5 +152,30 @@ extension FrameBuffer {
             }
         }
         return overlays
+    }
+}
+
+/// The box round the layers laid on a canvas so far. A layer clear of it has
+/// nothing under it but the blank canvas, so its clear cells show the same
+/// whether they are laid or not, and need not be looked for: most of a custom
+/// layout's children, and a stack's first layer.
+struct LaidLayers {
+    private var columns = 0..<0
+    private var rows = 0..<0
+
+    /// Whether `layer`, at `position`, may land on one laid before it. It counts
+    /// among them from here on.
+    mutating func add(_ layer: FrameBuffer, at position: (x: Int, y: Int)) -> Bool {
+        let itsColumns = position.x..<(position.x + max(0, layer.width))
+        let itsRows = position.y..<(position.y + max(0, layer.height))
+        guard !itsColumns.isEmpty, !itsRows.isEmpty else { return false }
+        guard !columns.isEmpty, !rows.isEmpty else {
+            (columns, rows) = (itsColumns, itsRows)
+            return false
+        }
+        let lands = itsColumns.overlaps(columns) && itsRows.overlaps(rows)
+        columns = min(columns.lowerBound, itsColumns.lowerBound)..<max(columns.upperBound, itsColumns.upperBound)
+        rows = min(rows.lowerBound, itsRows.lowerBound)..<max(rows.upperBound, itsRows.upperBound)
+        return lands
     }
 }

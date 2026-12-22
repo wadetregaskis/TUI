@@ -336,8 +336,9 @@ func compositeDrawnLayer(
 /// a base cell that names no field of its own keeps the layer's field under
 /// it, so `.background { Color.red }` colours every cell the base does not
 /// colour itself, translucent fields included. What a cell cannot hold is two
-/// glyphs, so a background GLYPH under any cell the base draws — a space
-/// included — is covered: `ZStack`'s rule, for the same reason.
+/// glyphs, so a background GLYPH under any cell the base draws is covered. One
+/// under a cell the base leaves clear — its padding, a spacer, the gap between
+/// words — shows, as under a `ZStack`'s later child.
 ///
 /// - Parameters:
 ///   - layer: The view to lay under the base.
@@ -394,14 +395,13 @@ func compositeDrawnLayer(
     // layers, lifted before the base's: under whatever the base floats past
     // it, and cut under the base's cells as the base lands.
     result.compositeCarryingClaimsOverNothing(with: layerBuffer, at: offset, in: composite)
-    let showingThrough = result.runsShowingThrough(baseBuffer, at: (x: 0, y: 0))
+    let showingThrough = result.runsShowingThrough(baseBuffer, at: (x: 0, y: 0), whereItDraws: true)
     if !showingThrough.isEmpty {
         context.requestWake(
             token: layerWakeToken("background-layer-run", context: context, modifierType: modifierType),
             forNextStepOf: showingThrough.map { ($0.clock, $0.frameTicks) })
     }
-    result.compositeCarryingClaimsOverNothing(
-        with: baseBuffer, at: (x: 0, y: 0), in: composite)
+    result.composite(drawnCellsOf: baseBuffer, at: (x: 0, y: 0), in: composite)
     let clamped = clampedToBase(result, baseBuffer)
     kept?.keep(clamped, askedForAWake: !showingThrough.isEmpty)
     return clamped

@@ -63,9 +63,10 @@ extension View {
     /// This view dominates layout: the background is offered this view's size,
     /// placed in it by `alignment`, and cut to it. Every cell this view leaves
     /// without a background colour of its own shows the background's — a
-    /// translucent one included, composited. A background *glyph* shows only
-    /// where this view draws no cell at all, since a cell holds one glyph and
-    /// this view's, a space included, is in front. SwiftUI lets a background
+    /// translucent one included, composited. A cell holds one glyph, so this
+    /// view's letters hide the background's, and the background's show
+    /// everywhere this view draws nothing: its padding, the room a frame gives
+    /// it, a `Spacer` and the gaps between words. SwiftUI lets a background
     /// larger than the view draw outside it; a terminal buffer has no outside,
     /// so it is cut, as `.overlay`'s is.
     ///

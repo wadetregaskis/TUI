@@ -51,8 +51,8 @@ struct OffsetAlignmentTests {
         let placed = drawnX(
             ZStack(alignment: .center) {
                 Text(verbatim: Self.band)
-                Text(verbatim: " on top ").offset(x: 0)
-            }, label: " on top ")
+                Text(verbatim: "[on-top]").offset(x: 0)
+            }, label: "[on-top]")
         #expect(placed == 10)
     }
 
@@ -73,8 +73,8 @@ struct OffsetAlignmentTests {
         let placed = drawnX(
             ZStack(alignment: .trailing) {
                 Text(verbatim: Self.band)
-                Text(verbatim: " on top ").offset(x: 0)
-            }, label: " on top ")
+                Text(verbatim: "[on-top]").offset(x: 0)
+            }, label: "[on-top]")
         #expect(placed == 20)
     }
 

@@ -13,9 +13,12 @@
 /// override the tree order — higher z-index values draw on top.
 ///
 /// The stack is as wide and tall as its largest child. Each child is placed
-/// within that frame according to `alignment`, and compositing is
-/// character-level: a smaller child only paints its own cells, so the larger
-/// layer beneath shows through around it (and a coloured fill is preserved).
+/// within that frame according to `alignment`, and covers what is beneath only
+/// where it draws something. The layers beneath show round it, and through its
+/// padding, the room a frame gives it, a `Spacer` and the gaps between words.
+/// A letter on no background of its own keeps the colour it lands on. To hide
+/// what's beneath, give the child a background, after its padding:
+/// `.padding(.horizontal, 1).background(.background)`.
 ///
 /// # Example
 ///
@@ -170,14 +173,8 @@ struct _ZStackCore<Content: View>: View, Renderable {
         }
 
         // Composite each child onto a blank frame at its alignment offset, in
-        // ascending z-order. Character-level compositing (vs. the old whole-line
-        // overlay) means a narrower child no longer truncates a wider one beneath
-        // it — the uncovered sides of the lower layer show through — and a child's
-        // own offset is honoured so `alignment` actually positions it. A child
-        // still paints its full bounding box (including blank-but-coloured fills),
-        // so backgrounds are preserved; to centre a label over a fill, size the
-        // label to its content and let `alignment` place it rather than padding
-        // the string by hand.
+        // ascending z-order, only where it draws: a glyph, or a blank on a field
+        // of its own (`FrameBuffer.layered`).
         //
         // A guided run larger than the space the stack was given keeps every
         // guide on one line, and what hangs past that space is drawn past it,

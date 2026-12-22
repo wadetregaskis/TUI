@@ -13,10 +13,10 @@ extension FrameBuffer {
     /// `height` canvas: a later layer over an earlier one, as a `ZStack` draws
     /// its children in ascending z-index.
     ///
-    /// Character-level compositing, so a narrower layer does not truncate a
-    /// wider one beneath it — the uncovered sides of the lower layer show
-    /// through — and each layer keeps its fills, blank-but-coloured cells
-    /// included (``compositedCarryingClaimsOverNothing(with:at:palette:linearLight:)``).
+    /// Each layer is laid only where it draws, as SwiftUI lays it: what is
+    /// beneath shows round it, and through its padding, a frame's room, a
+    /// spacer and the gaps between words. A layer keeps its fills,
+    /// blank-but-coloured cells included (``composite(drawnCellsOf:at:in:)``).
     ///
     /// A layer that does not fit the canvas is, where `splitsOverhang`, drawn
     /// past it at its place in the stacking order
@@ -46,10 +46,13 @@ extension FrameBuffer {
         // it: punched under the later layer, they ask for a render at their steps.
         var showingThrough: [AnimatedCellRun] = []
         let composite = CompositeEnvironment(context.environment)
+        var laid = LaidLayers()
         var next = 0
         while next < layers.count {
             // Translucent layers the composite would only parse back, drawn in cells.
-            next += result.foldingBlendedLayers(layers[next...], width: width, height: height, in: composite)
+            let folded = result.foldingBlendedLayers(layers[next...], width: width, height: height, in: composite)
+            for layer in layers[next..<(next + folded)] { _ = laid.add(layer.buffer, at: (x: layer.x, y: layer.y)) }
+            next += folded
             // The fold never takes the last layer of a run, so one is always left.
             var (buffer, dx, dy) = layers[next]
             next += 1
@@ -60,9 +63,13 @@ extension FrameBuffer {
                 if !context.isMeasuring { result.overlays.append(contentsOf: placement.overflow) }
                 (buffer, dx, dy) = (placement.inside, placement.insideOrigin.x, placement.insideOrigin.y)
             }
-            showingThrough += result.runsShowingThrough(buffer, at: (x: dx, y: dy))
-            result = result.compositedCarryingClaimsOverNothing(
-                with: buffer, at: (x: dx, y: dy), in: composite)
+            if laid.add(buffer, at: (x: dx, y: dy)) {
+                showingThrough += result.runsShowingThrough(buffer, at: (x: dx, y: dy), whereItDraws: true)
+                result.composite(drawnCellsOf: buffer, at: (x: dx, y: dy), in: composite)
+            } else {
+                result = result.compositedCarryingClaimsOverNothing(
+                    with: buffer, at: (x: dx, y: dy), in: composite)
+            }
         }
         if !showingThrough.isEmpty {
             context.requestWake(

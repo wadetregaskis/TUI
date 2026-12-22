@@ -41,13 +41,13 @@ func windowContent(
         x: max(0, (width - content.width) / 2),
         y: centredRow(extent: content.height, within: height, centringIn: centringHeight)
     )
-    let showingThrough = result.runsShowingThrough(content, at: origin)
+    let showingThrough = result.runsShowingThrough(content, at: origin, whereItDraws: true)
     if !showingThrough.isEmpty {
         context.requestWake(
             token: "container-background-run-\(context.identity.path)",
             forNextStepOf: showingThrough.map { ($0.clock, $0.frameTicks) })
     }
-    result.compositeCarryingClaimsOverNothing(with: content, at: origin, in: composite)
+    result.composite(drawnCellsOf: content, at: origin, in: composite)
     return result.clamped(toWidth: width, height: height)
 }
 

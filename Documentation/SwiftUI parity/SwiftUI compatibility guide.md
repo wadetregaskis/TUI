@@ -1724,14 +1724,18 @@ the field it lands on, so it keeps the one that is there; a cell that names its
 own background keeps that instead. "The one that is there" is the one under
 that cell: a label laid over two colours is drawn on each, as SwiftUI draws it
 (since 2026-09-25; before, a whole overlay row took the colour under its first
-cell — `Opacity as composition.md` §99). An `.overlay` (and an
-`overlayPreferenceValue`) covers its base only where it draws, as SwiftUI's
-does (since 2026-12-21, measured: `Tools/SwiftUIProbes/Padding in an overlay
-(LAUNCHER-5)/overlaypad.out`): the base shows through its padding, the room a
-frame gives it, a `Spacer` and the gaps between words, while a blank on a field
-of its own, reversed or with a line through it covers. Compositing is otherwise
-opaque per cell — a blank cell of a `ZStack`'s later child, a dialog or a menu
-paints, which is what dialog interiors and the modal dim depend on.
+cell — `Opacity as composition.md` §99). One view laid over another covers it
+only where it draws, as in SwiftUI: what is beneath shows through its padding,
+the room a frame gives it, a `Spacer` and the gaps between words, while a blank
+on a field of its own, reversed or with a line through it covers. So it is for
+an `.overlay` and an `overlayPreferenceValue` (since 2026-12-21, measured:
+`Tools/SwiftUIProbes/Padding in an overlay (LAUNCHER-5)/overlaypad.out`), and
+for a `ZStack`'s later child, the view in front of a `.background { }`, a
+custom `Layout`'s later subview and a window's content over its
+`containerBackground` (since 2026-12-22, measured for the first two:
+`Tools/SwiftUIProbes/Room in a ZStack and over a background
+(ZSTACK-CLEAR)/zstackclear.out`). A dialog and a menu are surfaces, opaque in
+every cell, which is what their interiors and the modal dim depend on.
 
 Two deviations, both stated in the API docs. `RadialGradient`'s radii are `Int`
 cells like every other dimension here (§2.1), and — because a cell is about

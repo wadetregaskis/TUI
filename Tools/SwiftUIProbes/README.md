@@ -2477,3 +2477,14 @@ messages cite that path), and what cites it.
 - **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc`, 2026-12-14.
 - **Cited by:** `Sources/TUIGestures/HitTestingModifier.swift`,
   `Tests/TUIAppTests/HiddenViewHelpTests.swift`.
+
+### Room in a ZStack and over a background (ZSTACK-CLEAR)
+
+- **Asks:** whether what is beneath shows through the cells a view leaves clear — its padding, the room a frame gives
+  it, a `Spacer`, the gap between two views, a `Color.clear` — when it is a `ZStack`'s later child, and when it stands
+  in front of a `.background { }` (`zstackclear.swift`, `zstackclear.out`; read from the pixels). `Padding in an overlay
+  (LAUNCHER-5)/` asks the same of an `.overlay`.
+- **Answers:** it shows through all of them, in both.
+- **Ran:** macOS 15.8.4, Xcode 26's SDK, 2026-12-22.
+- **Cited by:** `Sources/TUIFoundation/Rendering/FrameBuffer+LayerShowingThrough.swift`,
+  `Tests/TUIFoundationTests/StackClearCellsTests.swift`, `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.

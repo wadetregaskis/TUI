@@ -516,9 +516,9 @@ struct MousePage: View {
     }
 
     /// One poof, drawn centred on its drop point in the section's
-    /// coordinate space. `.offset` floats the glyphs there WITHOUT painting
-    /// anything else — padding would blank the whole rectangle above-left of
-    /// the drop point (ZStack children paint their full bounding box).
+    /// coordinate space. `.offset` floats the glyphs there without taking the
+    /// room padding would, which would make the section as large as the drop
+    /// point is far from its corner.
     @ViewBuilder private func poofView(_ poof: PoofPuff) -> some View {
         let frames = poofStyle.frames
         let index = min(poof.frame, frames.count - 1)

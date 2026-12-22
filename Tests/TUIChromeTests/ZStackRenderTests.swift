@@ -145,13 +145,13 @@ struct ZStackRenderTests {
         #expect(top { Text("BBB").onAppear {} } == "AAA")
     }
 
-    // MARK: - A child paints its full bounding box
+    // MARK: - A child paints where it draws
 
-    @Test("A full-width foreground (including its spaces) owns its row")
-    func fullWidthForegroundOwnsRow() {
-        // A child paints its whole box, so a full-width foreground — spaces and
-        // all — covers the background beneath it. (This is what preserves
-        // coloured fills: a fill is "blank" cells that must stay opaque.)
+    @Test("A full-width foreground covers its row but for its bare spaces, and all of it on a colour")
+    func fullWidthForegroundCoversWhereItDraws() {
+        // A bare space draws nothing, so what's beneath shows
+        // (`StackClearCellsTests`); one on a colour is drawn, which is what
+        // keeps a coloured fill whole.
         let buffer = renderToBuffer(
             ZStack {
                 Text("######")
@@ -160,7 +160,15 @@ struct ZStackRenderTests {
             context: ctx()
         )
         #expect(buffer.width == 6)
-        #expect(buffer.lines[0].stripped == "XX    ", "Full-width foreground wins the whole row")
+        #expect(buffer.lines[0].stripped == "XX####")
+        let filled = renderToBuffer(
+            ZStack {
+                Text("######")
+                Text("XX    ").background(.blue)
+            },
+            context: ctx()
+        )
+        #expect(filled.lines[0].stripped == "XX    ", "the fill wins the whole row")
     }
 
     // MARK: - A narrower child leaves the background showing (was a bug)
@@ -347,11 +355,11 @@ struct ZStackForEachTests {
     func zStackMixedTuple() {
         let stack = ZStack(alignment: .topLeading) {
             Text("Underneath and wide")
-            ForEach(0..<1) { Text("Top \($0)") }
+            ForEach(0..<1) { Text("Top\($0)") }
         }
         let context = makeBareRenderContext(width: 40, height: 5)
         let line = renderToBuffer(stack, context: context).lines.first?.stripped ?? ""
-        #expect(line.hasPrefix("Top 0"), "the ForEach layer draws on top: '\(line)'")
+        #expect(line.hasPrefix("Top0"), "the ForEach layer draws on top: '\(line)'")
         #expect(line.contains("wide"), "the base layer shows where the top one ends")
     }
 

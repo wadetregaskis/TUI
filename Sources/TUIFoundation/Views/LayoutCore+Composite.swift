@@ -35,16 +35,22 @@ import TUIView
         if children.contains(where: { $0.zIndex != 0 }) {
             drawingOrder.sort { (children[$0].zIndex, $0) < (children[$1].zIndex, $1) }
         }
+        let composite = CompositeEnvironment(context.environment)
         var showingThrough: [AnimatedCellRun] = []
+        var laid = LaidLayers()
         for index in drawingOrder {
             guard let rendered = pictures[index] else { continue }
             let at = (x: places[index].x, y: places[index].y)
             // In place: `composited` rebuilds every line of the canvas per
             // call, so folding n children through it is n × canvas even though
-            // each child covers a couple of rows.
-            showingThrough += result.runsShowingThrough(rendered, at: at)
-            result.compositeCarryingClaimsOverNothing(
-                with: rendered, at: at, in: CompositeEnvironment(context.environment))
+            // each child covers a couple of rows. One that lands on another is
+            // laid only where it draws, as a `ZStack`'s layers are.
+            if laid.add(rendered, at: at) {
+                showingThrough += result.runsShowingThrough(rendered, at: at, whereItDraws: true)
+                result.composite(drawnCellsOf: rendered, at: at, in: composite)
+            } else {
+                result.compositeCarryingClaimsOverNothing(with: rendered, at: at, in: composite)
+            }
         }
         // An earlier subview's runs a later one shows the field of, whose frames turn
         // it: punched under the later one, they ask for a render at their steps.

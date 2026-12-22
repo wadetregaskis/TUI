@@ -20,7 +20,13 @@ gives it, a `Spacer`, the gaps between words — blanked whatever was beneath, s
 `.padding(.top, 1)` wiped out the row above it. What's beneath now shows there, as in SwiftUI, and the same goes for
 `.overlayPreferenceValue`. **An overlay that relied on it needs a background**, written after its padding:
 `Text("Saved").padding(.horizontal, 1).background(.background)`. One with a background, a material or a border round a
-background looks as it did, and so does a sheet, an alert, a menu or a `ZStack`.
+background looks as it did, and so does a sheet, an alert or a menu.
+
+**So does a view in a `ZStack` or in front of a `.background { }`.** A later child of a `ZStack` blanked the letters
+beneath its padding, a frame's room, a `Spacer` and the gaps between words, and so did a view with views drawn behind
+it by `.background { }`, a subview of your own `Layout` over another, and a window's content over its
+`.containerBackground`. What's beneath now shows there, as in SwiftUI. **A view that relied on it needs a background**,
+written after its padding: `.padding(.horizontal, 1).background(.background)`. Colours behind text look as they did.
 
 **A view that leaves by `.transition(.identity)` goes at once.** Removed inside `withAnimation`, it stayed on screen,
 unchanged, until the animation ended. It's now gone as the change begins, while the views around it glide into its
