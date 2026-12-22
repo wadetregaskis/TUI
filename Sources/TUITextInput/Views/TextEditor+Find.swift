@@ -9,7 +9,6 @@
 
 import Foundation
 import TUIFoundation
-import TUIPickers
 
 // MARK: - Matching
 
@@ -183,7 +182,10 @@ struct _FindBar: View {
                 Button("›") { step(by: 1) }
                 Button(localized: LocalizationKey.Button.done) { close() }
             }
-            optionsRow
+            _FindOptionsRow(
+                options: options, ignoreCase: string(LocalizationKey.Label.ignoreCase), read: { options },
+                write: { options = $0 }
+            ).equatable()
             if supportsReplace {
                 HStack(spacing: 1) {
                     TextField(string(LocalizationKey.Label.replaceWith), text: $replacement)
@@ -251,49 +253,6 @@ struct _FindBar: View {
         current = 0
         selectsFirstFound = matches.isEmpty && !matches.isComplete
         if !matches.isEmpty { select(matches, 0) }
-    }
-
-    // Decisions B81: the options as a row of their own.
-    /// The options macOS's find bar has in the menu under its magnifier:
-    /// whether case matters, and where in a word a match may stand — here a
-    /// row of their own: a toggle, and the four placements side by side as a
-    /// segmented picker where the row has room for them, else a button that
-    /// steps through them. Not a `Menu`, which lives in a module a text editor
-    /// does not depend on.
-    private var optionsRow: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 1) {
-                ignoreCaseToggle
-                // No label: the segments say what the control is.
-                Picker("", selection: $options.placement) {
-                    ForEach(FindOptions.Placement.allCases, id: \.self) { placement in
-                        Text(localized: Self.placementKey(placement)).tag(placement)
-                    }
-                }
-                .pickerStyle(.segmented)
-            }
-            HStack(spacing: 1) {
-                ignoreCaseToggle
-                Button(localized: Self.placementKey(options.placement)) {
-                    let all = FindOptions.Placement.allCases
-                    options.placement = all[((all.firstIndex(of: options.placement) ?? 0) + 1) % all.count]
-                }
-            }
-        }
-    }
-
-    private var ignoreCaseToggle: some View {
-        Toggle(string(LocalizationKey.Label.ignoreCase), isOn: $options.ignoresCase)
-    }
-
-    /// The words a placement is named by.
-    private static func placementKey(_ placement: FindOptions.Placement) -> LocalizationKey.Label {
-        switch placement {
-        case .contains: .findContains
-        case .startsWith: .findStartsWith
-        case .fullWord: .findFullWord
-        case .endsWith: .findEndsWith
-        }
     }
 
     /// The current match of `matches`: the one selected in the editor, where
