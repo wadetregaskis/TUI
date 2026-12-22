@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An arrow after End no longer stops the app in a `.userResizable()` view with no largest size.** End asked for the
+largest number there is, and Right or Down asked for one more. An arrow the other way, or a drag, now starts from the
+size on screen, so it moves the edge at once.
+
 **A `Canvas` can be drawn in every pixel the terminal has.** A canvas shown as a picture keeps about eight pixels
 across a cell: 8 × 17 where the terminal's is 16 × 34, a quarter of what's there. `.canvasGrain(.pixels())` keeps all of
 them, for a photograph, small print or an emoji's picture, and `.pixels(downsampledBy: 2)` one for each square of 2 × 2.

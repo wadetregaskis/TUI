@@ -49,17 +49,27 @@ final class _UserResizeHandler: PersistedFocusable {
 
     init(focusID: String) { self.focusID = focusID }
 
-    /// The width a step moves from: what was asked for, else what is on screen.
-    var baseWidth: Int { requestedWidth ?? currentWidth }
-    var baseHeight: Int { requestedHeight ?? currentHeight }
+    /// As much as there is, on an axis with no maximum: what End asks for.
+    var wholeWidth: Int { Int.max }
+    var wholeHeight: Int { Int.max }
+
+    /// The width a step or a drag moves from: what was asked for, else what is
+    /// on screen, which is also what "as much as there is" came to.
+    var baseWidth: Int { requestedWidth.flatMap { $0 < wholeWidth ? $0 : nil } ?? currentWidth }
+    var baseHeight: Int { requestedHeight.flatMap { $0 < wholeHeight ? $0 : nil } ?? currentHeight }
+
+    // A step up from as much as there is leaves it at that, so that the view
+    // still fills a terminal made larger later.
 
     func resizeWidth(by delta: Int) {
         guard axes.contains(.horizontal) else { return }
+        if delta > 0, let requestedWidth, requestedWidth >= wholeWidth { return }
         requestedWidth = widthBounds.clamping(baseWidth + delta)
     }
 
     func resizeHeight(by delta: Int) {
         guard axes.contains(.vertical) else { return }
+        if delta > 0, let requestedHeight, requestedHeight >= wholeHeight { return }
         requestedHeight = heightBounds.clamping(baseHeight + delta)
     }
 
@@ -84,8 +94,8 @@ final class _UserResizeHandler: PersistedFocusable {
             // No maximum means "as much as the layout will give", which the
             // clamp downstream resolves — asking for `Int.max` is how you say
             // that without inventing a number here.
-            if axes.contains(.horizontal) { requestedWidth = widthBounds.maximum ?? Int.max }
-            if axes.contains(.vertical) { requestedHeight = heightBounds.maximum ?? Int.max }
+            if axes.contains(.horizontal) { requestedWidth = widthBounds.maximum ?? wholeWidth }
+            if axes.contains(.vertical) { requestedHeight = heightBounds.maximum ?? wholeHeight }
         case .escape:
             // Back to the size the layout wanted. Nothing else clears these:
             // a resize is meant to persist, so there has to be one gesture that
