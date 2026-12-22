@@ -38,12 +38,12 @@ incremental build says nothing of a file it does not compile, so the same comman
 It runs suites through `Tools/ParallelTest/parallel_test.py`, never bare `swift test`, which doesn't set up the
 environment CI tests in, so colour tests fail spuriously. Its pass is parallel_test's: every group ran exactly the
 tests the filter selects, and at least one test ran; "tests ok (0)" is never printed. Each suite named must select a
-test: `test ButtonTests TogleStyleTests` fails naming the second, where it once ran the first alone and passed. (Until H-56 it read a
-parallel_test "FAILED" whose groups all passed as a pass, to excuse a filter narrower than a suite running the whole
-suite; that also passed a group that ran fewer tests than planned, or none. parallel_test now runs exactly the filtered
-tests, so nothing is excused.) And it gives SwiftLint Xcode's toolchain, without which SwiftLint crashes loading
-SourceKit. `TUI_RUN_WRAPPER` prefixes the heavy steps with a
-command of yours, such as a machine-wide build slot.
+test: `test ButtonTests TogleStyleTests` fails naming the second, where it once ran the first alone and passed.
+(Until H-56 it read a parallel_test "FAILED" whose groups all passed as a pass, to excuse a filter narrower than a
+suite running the whole suite; that also passed a group that ran fewer tests than planned, or none. parallel_test now
+runs exactly the filtered tests, so nothing is excused.) And it gives SwiftLint Xcode's toolchain, without which
+SwiftLint crashes loading SourceKit. `TUI_RUN_WRAPPER` prefixes the heavy steps with a command of yours, such as a
+machine-wide build slot.
 
 The build is by the `swift` whose test binaries parallel_test.py will run: `$SWIFT` when it is set
 (`SWIFT="xcrun --toolchain <id> swift"`, as CI's macOS lanes set it), plain `swift` otherwise. With `$SWIFT` set it
