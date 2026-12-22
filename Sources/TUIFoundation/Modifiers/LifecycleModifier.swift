@@ -188,6 +188,7 @@ nonisolated struct TaskModifier<Content: View>: View {
 
 @MainActor extension TaskModifier: Renderable {
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
+        var keptAnchor: ViewIdentity?
         if !context.isMeasuring {
             // See OnAppearModifier: a cached row skipping this bookkeeping
             // "disappears" its token, CANCELLING the task while the row is
@@ -198,6 +199,9 @@ nonisolated struct TaskModifier<Content: View>: View {
             var token = lifecycleToken("task", identity)
             if let id {
                 token += "-gen\(generation(for: id, identity: identity, context: context))"
+                // A copy round a member has its anchor above the member, out
+                // of reach of what the member drops.
+                if anchor == nil { keptAnchor = identity }
             }
 
             // Start the task only on the first appearance for this identity.
@@ -213,7 +217,14 @@ nonisolated struct TaskModifier<Content: View>: View {
                 lifecycle.cancelTask(token: token)
             }
         }
-        return TUIView.renderToBuffer(content, context: context)
+        guard let keptAnchor, let storage = context.stateStorage else {
+            return TUIView.renderToBuffer(content, context: context)
+        }
+        // The id's generation is kept a step below the identity the content
+        // is drawn at, and an `if` that is that content, emptying, drops
+        // everything there as the view's it held: the task then started
+        // again on the frame after, its id unchanged.
+        return storage.keepingEffectAnchor(keptAnchor) { TUIView.renderToBuffer(content, context: context) }
     }
 
     /// A counter that advances every time `id` stops being `==` to the value
@@ -337,6 +348,8 @@ private enum TaskStateIndex {
         anchored.anchor = lifecycleAnchor(anchor, Self.self, context)
         return anchored
     }
+
+    var effectAnchor: ViewIdentity? { anchor }
 }
 
 @MainActor extension OnDisappearModifier: OnceAcrossMembers {
@@ -349,6 +362,8 @@ private enum TaskStateIndex {
         anchored.anchor = lifecycleAnchor(anchor, Self.self, context)
         return anchored
     }
+
+    var effectAnchor: ViewIdentity? { anchor }
 }
 
 @MainActor extension TaskModifier: OnceAcrossMembers {
@@ -361,6 +376,8 @@ private enum TaskStateIndex {
         anchored.anchor = lifecycleAnchor(anchor, Self.self, context)
         return anchored
     }
+
+    var effectAnchor: ViewIdentity? { anchor }
 }
 
 /// Body deliberately empty: ``OnceAcrossMembers`` has the whole implementation.

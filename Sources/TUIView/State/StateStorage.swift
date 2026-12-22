@@ -232,6 +232,11 @@ import TUICore
     /// returns `false` even when an enclosing `List`/`Table` retains the subtree.
     var droppedSubtrees: [(root: ViewIdentity, includingItself: Bool)] = []
 
+    /// Where the effect wrappers whose content is being resolved or drawn
+    /// keep what they track, outermost first
+    /// (``keepingEffectAnchor(_:_:)``). Empty outside every such wrapper.
+    private(set) var enclosingEffectAnchors: [ViewIdentity] = []
+
     private var activeIdentities: Set<ViewIdentity> = []
 
     // Probe: Tools/SwiftUIProbes/Row state lifetime. "Row state lifetime" is in
@@ -998,7 +1003,7 @@ extension StateStorage {
             dropValue(forKey: key)
         }
         let staleTrackedKeys = unchanged ? [] : trackedValues.keys.filter {
-            !activeIdentities.contains($0.identity) && !retained.retains($0.identity)
+            !activeIdentities.contains($0.identity) && !retained.retains($0.identity) && !isClaimedOnChangeSlot($0)
         }
         for key in staleTrackedKeys {
             trackedValues.removeValue(forKey: key)
@@ -1101,25 +1106,65 @@ extension StateStorage {
     /// `0`, indices `0...`). Not the negative indices there: those are the
     /// infrastructure of wrappers that draw their content at their own
     /// identity, which may be around the `if` rather than inside it.
+    ///
+    /// Nor what the wrappers round the `if` track, which share its identity
+    /// without being its content: the `onChange` slots claimed there so far
+    /// in this walk (``nextOnChangeIndex(for:)``), which are claimed before
+    /// their content draws and so are never the view's the `if` held; and,
+    /// below it, the places of the effects whose content this is
+    /// (``keepingEffectAnchor(_:_:)``). Dropped, an `onChange(of:)` round the
+    /// `if` took the change that emptied it, or the one after, for a first
+    /// sight, and a `task(id:)` there forgot the id it had last seen.
     package func dropOptionalContent(at scope: ViewIdentity, heldAt: ViewIdentity?) {
         let ownProperties = heldAt == scope
         droppedSubtrees.append((scope, ownProperties))
+        let anchors = enclosingEffectAnchors
+        let isBelow = { (identity: ViewIdentity) in scope.isAncestor(of: identity) && !anchors.contains(identity) }
         if !activeIdentities.isEmpty {
-            activeIdentities = activeIdentities.filter { !(scope.isAncestor(of: $0) || (ownProperties && $0 == scope)) }
+            activeIdentities = activeIdentities.filter { !(isBelow($0) || (ownProperties && $0 == scope)) }
         }
-        let isStale = { (key: StateKey) in
-            scope.isAncestor(of: key.identity)
-                || (ownProperties && key.identity == scope && key.scope == 0 && key.propertyIndex >= 0)
+        let isOwnProperty = { (key: StateKey, first: Int) in
+            ownProperties && key.identity == scope && key.scope == 0 && key.propertyIndex >= first
         }
-        let staleKeys = values.keys.filter(isStale)
+        let staleKeys = values.keys.filter { isBelow($0.identity) || isOwnProperty($0, 0) }
         for key in staleKeys {
             dropValue(forKey: key)
         }
-        let staleTrackedKeys = trackedValues.keys.filter(isStale)
+        let claimed = onChangeCounters[scope] ?? 0
+        let staleTrackedKeys = trackedValues.keys.filter { isBelow($0.identity) || isOwnProperty($0, claimed) }
         for key in staleTrackedKeys {
             trackedValues.removeValue(forKey: key)
         }
         animations.removeDescendants(of: scope, includingItself: false)
+    }
+
+    /// Runs `body`, which resolves or draws the content of an effect wrapper
+    /// — a `task(id:)`, an `onChange(of:)` handed on to its content's members
+    /// — that keeps what it tracks at `anchor`, a step below the identity it
+    /// shares with that content.
+    ///
+    /// An `if` in that content that empties, and an `AnyView` there whose
+    /// content changes type, drop everything below that identity as the
+    /// content's (``dropOptionalContent(at:heldAt:)``). The anchor is the
+    /// wrapper's, round them, and is left. Only while `body` runs: the same
+    /// kind of wrapper inside the content is not round it, and still goes.
+    package func keepingEffectAnchor<R>(_ anchor: ViewIdentity, _ body: () -> R) -> R {
+        enclosingEffectAnchors.append(anchor)
+        // Never traps: a ``reset()`` in the middle of a draw has emptied the
+        // list already.
+        defer { if !enclosingEffectAnchors.isEmpty { enclosingEffectAnchors.removeLast() } }
+        return body()
+    }
+
+    /// Whether `key` is an `onChange` slot claimed in the walk just made
+    /// (``nextOnChangeIndex(for:)``). Its claimant drew, so what it tracks
+    /// is live, though an `if` drawn at the same identity has since emptied
+    /// and unmarked it (``dropOptionalContent(at:heldAt:)``).
+    private func isClaimedOnChangeSlot(_ key: StateKey) -> Bool {
+        guard key.scope == 0, key.propertyIndex >= 0, let claimed = onChangeCounters[key.identity] else {
+            return false
+        }
+        return key.propertyIndex < claimed
     }
 
     /// Removes all stored state. Used during app cleanup.
@@ -1143,6 +1188,7 @@ extension StateStorage {
         animations.isDrawingThrowaway = false
         activeIdentities.removeAll()
         droppedSubtrees.removeAll()
+        enclosingEffectAnchors.removeAll()
         pruneWitness.reset()
         windowedRows.removeAll()
         lastConditionalCase.removeAll()

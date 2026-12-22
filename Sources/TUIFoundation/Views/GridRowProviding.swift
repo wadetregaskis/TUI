@@ -66,7 +66,7 @@ extension GridRowProviding where Self: ContentRewrapping, WrappedContent: GridRo
 /// `GridRow { … }.onAppear { … }` is still a row and its action runs once.
 extension GridRowProviding where Self: OnceAcrossMembers, WrappedContent: GridRowProviding {
     package func gridCells(context: RenderContext) -> [ChildView] {
-        anchoredMembers(wrappedContent.gridCells(context: context), context: context)
+        anchoredMembers(context: context) { wrappedContent.gridCells(context: context) }
     }
 }
 

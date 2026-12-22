@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`.onChange` and `.task(id:)` round an `if` see the change that empties it.** On a `Group` whose only content
+is an `if` without an `else`, `.onChange(of:)` never ran for the change that emptied the `if`, or missed the one
+after, and `.task(id:)` kept the old task for a new id or started again for the same one. Both now keep what they
+track when the `if` empties, and when an `AnyView` there changes type.
+
 **A view an `if` shows inside `withAnimation` fades all the way in.** Where nothing beside it moved (in an overlay,
 a `ZStack`, or under Reduce Motion) it was drawn once, invisible, and stayed so until a key or the pointer drew
 another frame. Its fade now asks for its own frames, and for none once it has arrived.

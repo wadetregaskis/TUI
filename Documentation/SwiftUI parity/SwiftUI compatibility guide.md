@@ -1556,6 +1556,13 @@ as it did. `HStack { Group { a; b }.onAppear {} }` lays `a` beside `b`, a
 `GridRow` carrying `.onAppear` stays a row, and each fires once, as measured;
 pinned by `EffectOnMultiMemberContentTests`.
 
+The shared place is a step below the identity the members are resolved at,
+and an `if` that is the whole of the content shares that identity. Emptying,
+it drops what is below it as the state of the view it held, and the place is
+kept out of that while the content is resolved or drawn: `.onChange` round
+such an `if` runs for the change that empties it, and `.task(id:)` there
+keeps the id it last saw; pinned by `EffectAroundEmptiedIfTests`.
+
 Content with NO members gets nothing, which is the rule's other edge and the
 one that bites: an `Optional` that is `nil` — an `if` whose condition is
 false — has no members, so a `.frame(height: 5)` written on it keeps no rows,

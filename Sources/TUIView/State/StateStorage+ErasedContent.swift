@@ -168,7 +168,8 @@ extension StateStorage {
     /// `AnyView`, or a wrapper's negative indices, which were made outside
     /// it. When it hands its container its views (`handsOverMembers`), what
     /// those make is made out of its sight, below its identity, and
-    /// everything there goes.
+    /// everything there goes, but for what the effects round it track there
+    /// (``keepingEffectAnchor(_:_:)``).
     ///
     /// **When.** Only a render or a render's walk of its views asks: a
     /// measure must not drop state (one measures many candidates at one
@@ -227,9 +228,14 @@ extension StateStorage {
             animations.removeDescendants(of: key.identity, includingItself: true)
         }
         if record.handsOverMembers {
-            let below = values.keys.filter { identity.isAncestor(of: $0.identity) }
-            removeValues(forKeys: below)
-            removeTrackedValues(forKeys: trackedValues.keys.filter { identity.isAncestor(of: $0.identity) })
+            // But for where the effects round the `AnyView` keep what they
+            // track, a step below the identity they share with it.
+            let anchors = enclosingEffectAnchors
+            let isBelow = { (key: StateKey) in
+                identity.isAncestor(of: key.identity) && !anchors.contains(key.identity)
+            }
+            removeValues(forKeys: values.keys.filter(isBelow))
+            removeTrackedValues(forKeys: trackedValues.keys.filter(isBelow))
             animations.removeDescendants(of: identity, includingItself: false)
             dropped = true
         }

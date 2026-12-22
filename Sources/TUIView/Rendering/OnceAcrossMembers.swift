@@ -44,15 +44,44 @@ package protocol OnceAcrossMembers: ContentRewrapping {
     /// around a member that is itself taken apart further is still the
     /// effect written once.
     func anchoringEffect(at context: RenderContext) -> Self
+
+    /// The place ``anchoringEffect(at:)`` keyed this wrapper's effect to, or
+    /// `nil` for the wrapper as written.
+    var effectAnchor: ViewIdentity? { get }
 }
 
 extension OnceAcrossMembers {
     /// The content's members, each inside a copy of this wrapper anchored at
     /// `context`; where there are none, one anchored copy that draws nothing.
     package func anchoredMembers(_ members: [ChildView], context: RenderContext) -> [ChildView] {
+        anchoringEffect(at: context).standingAround(members)
+    }
+
+    /// ``anchoredMembers(_:context:)`` of the members `resolve` finds in the
+    /// content, found with the anchor kept
+    /// (``StateStorage/keepingEffectAnchor(_:_:)``).
+    ///
+    /// The anchor is a step below the identity the content's members are
+    /// resolved at, and an `if` that is the whole of that content shares the
+    /// identity: emptying, it drops what is below it as the view's it held,
+    /// and that took what the effect tracks with it. `Group { if shown { … }
+    /// }.onChange(of: shown) { … }` in a stack never ran its action for the
+    /// change that emptied the `if`, and a `task(id:)` there forgot its id.
+    ///
+    /// Nothing is dropped on a measure, which keeps nothing either.
+    package func anchoredMembers(context: RenderContext, resolving resolve: () -> [ChildView]) -> [ChildView] {
         let anchored = anchoringEffect(at: context)
-        guard !members.isEmpty else { return [ChildView(anchored.rewrapping(_MemberlessEffectCarrier()))] }
-        return members.map { $0.rewrapped(by: anchored) }
+        guard !context.isMeasuring, let storage = context.stateStorage, let anchor = anchored.effectAnchor else {
+            return anchored.standingAround(resolve())
+        }
+        return anchored.standingAround(storage.keepingEffectAnchor(anchor, resolve))
+    }
+
+    /// `members`, each inside a copy of this wrapper, which is anchored
+    /// already; where there are none, one copy that draws nothing.
+    private func standingAround(_ members: [ChildView]) -> [ChildView] {
+        guard !members.isEmpty else { return [ChildView(rewrapping(_MemberlessEffectCarrier()))] }
+        return members.map { $0.rewrapped(by: self) }
     }
 }
 
@@ -63,7 +92,7 @@ extension ChildViewProvider where Self: OnceAcrossMembers, WrappedContent: Child
     /// The content's members, each one back inside a copy of this wrapper
     /// whose effect is keyed to one place for all of them.
     package func childViews(context: RenderContext) -> [ChildView] {
-        anchoredMembers(wrappedContent.childViews(context: membersContext(context)), context: context)
+        anchoredMembers(context: context) { wrappedContent.childViews(context: membersContext(context)) }
     }
 }
 

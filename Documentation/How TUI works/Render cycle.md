@@ -1169,6 +1169,22 @@ SwiftUI, and TUI everywhere else, gives it fresh state. A conditional that is no
 memoized subtree served from the cache, notices the change on the next pass that renders
 it, not on the frame the condition changed.
 
+An `if` without an `else` drops its view's state the same way, on the render that finds it
+empty (`StateStorage.dropOptionalContent(at:heldAt:)`). It has no branch step of its own:
+it shares its identity with the wrappers written round it, so what it drops is everything
+below that identity and, where it drew its view there itself, the view's own properties.
+What those wrappers track is not the view's, and is left:
+- the `onChange` slots claimed at that identity so far in the walk. They are claimed before
+  their content draws, so none is the view's the `if` held, and one claimed in the walk
+  survives the prune though the `if` unmarked the identity.
+- the place a step below it where a `task(id:)` keeps its id, and an `onChange(of:)` handed
+  on to its content's members its value, for as long as that content is being resolved or
+  drawn (`StateStorage.keepingEffectAnchor(_:_:)`). The same wrapper inside the `if` is not
+  round it, and goes.
+
+An `AnyView` that hands its views to its container and then changes type drops everything
+below its identity, and leaves the second of these alike.
+
 There is no virtual DOM to diff: each rendered frame walks the view tree again and draws it
 into a buffer, with state kept in `StateStorage` and memoized subtrees served from the
 render cache. Terminal output is then diffed at the line level: only changed lines are written. See ["Output Optimization"](#output-optimization) for details on the output optimization pipeline.

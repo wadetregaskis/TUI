@@ -201,6 +201,8 @@ extension StateStorage {
         anchored.anchor = anchor ?? context.identity.child(type: Self.self)
         return anchored
     }
+
+    package var effectAnchor: ViewIdentity? { anchor }
 }
 
 /// Body deliberately empty: ``OnceAcrossMembers`` has the whole implementation.
