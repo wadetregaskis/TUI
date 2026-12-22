@@ -6701,11 +6701,17 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // column has to be told from the next. Its place, not its index among
         // the columns built: a condition before it that drops a column moved
         // the next one onto the dropped one's width (``_TableColumnSpec/place``).
+        // And with it the property and the format the column names, where it
+        // names them: a column switched to another of the rows' properties by
+        // a change no swept write announces was served the old one's width.
         let disclosesOutline = outline != nil && column.declarationIndex == allColumns.first?.declarationIndex
+        var entry = Hasher()
+        entry.combine(column.place)
+        entry.combine(_TableFitSource(valueKeyPath: column.valueKeyPath, cellFormat: column.cellFormat))
         let key = RenderCache.SizeKey(
             identityHash: context.identity.structuralHash,
             proposalWidth: cap, proposalHeight: nil,
-            availableWidth: cap ?? context.availableWidth, availableHeight: column.place.hashValue,
+            availableWidth: cap ?? context.availableWidth, availableHeight: entry.finalize(),
             hasExplicitWidth: disclosesOutline, hasExplicitHeight: false,
             measureGeneration: context.measureGeneration)
         let memo: (cache: RenderCache, signature: AnyEquatableBox)? =
@@ -6867,6 +6873,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         let disclosesOutline = outline != nil && column.declarationIndex == allColumns.first?.declarationIndex
         if var record = records.columns[place], record.isCurrent(in: context),
             record.isLaidOutAlike(at: probeWidth, wraps: wraps, disclosesOutline: disclosesOutline),
+            record.source == _TableFitSource(valueKeyPath: column.valueKeyPath, cellFormat: column.cellFormat),
             record.answers(header: header, cap: cap)
         {
             let whole = record.covered == count && record.rows == signature
@@ -6902,6 +6909,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             records.columns[place] = _TableFitRecord(
                 rows: signature, covered: walk.walked, probeWidth: probeWidth, wraps: wraps,
                 disclosesOutline: disclosesOutline,
+                source: _TableFitSource(valueKeyPath: column.valueKeyPath, cellFormat: column.cellFormat),
                 widest: walk.widest, widestOrdinal: walk.widestOrdinal, runnerUp: walk.runnerUp,
                 widthGeneration: TerminalWidthTraits.generation,
                 measureGeneration: context.generationIgnoringIdealWidth,

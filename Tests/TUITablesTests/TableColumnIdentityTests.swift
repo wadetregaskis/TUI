@@ -9,6 +9,8 @@
 //  column handed its cells' `@State` and its `.fit` record to its neighbour.
 //  A sortable string column named no key path at all, so a table with a
 //  `sortOrder` kept its rows through both.
+//  And a `.fit` record did not say which property it had measured, so a column
+//  switched to a longer one kept the shorter one's width.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -46,6 +48,8 @@ private struct Person: Identifiable, Equatable {
     var lead: String { "k" }
     /// Short, but one row's is long: off screen in a table nine lines high.
     var name: String { id == 150 ? "nnnnnnnnnnnnnnnnnnnnnnnnnn" : "n\(id)" }
+    /// Longer than any name, in another row off screen.
+    var path: String { id == 200 ? String(repeating: "p", count: 40) : "p\(id)" }
     var tail: String { "t" }
 }
 
@@ -75,6 +79,7 @@ private struct Stamp: View {
 
 private enum Page {
     case reorder, swappedKeyPath, sortedReorder, sortedSwappedKeyPath, fit, viewCells
+    case fitSwappedKeyPath
 }
 
 private struct PeopleApp: App {
@@ -138,6 +143,12 @@ private struct PeoplePage: View {
             Table(few, sortOrder: Bindable(model).sortOrder) {
                 TableColumn("Name", value: firstKey)
                 TableColumn("Other", value: secondKey)
+            }
+            .frame(height: 9)
+        case .fitSwappedKeyPath:
+            Table(many) {
+                TableColumn("Name", value: model.givenFirst ? \.name : \.path).width(.fit)
+                TableColumn("Tail", value: \.tail)
             }
             .frame(height: 9)
         case .fit:
@@ -265,6 +276,17 @@ struct TableColumnIdentityTests {
         let after = try #require(harness.column(of: "Tail", onLineWith: "Tail"), "\(harness.screen)")
         let movedName = try #require(harness.column(of: "Name", onLineWith: "Tail"), "\(harness.screen)")
         #expect(after - movedName > wide, "Name was fitted to the rows on screen:\n\(harness.screen)")
+    }
+
+    @Test("A .fit column switched to another property is as wide as that property's widest value")
+    func fitRecordIsForItsProperty() throws {
+        let harness = Harness(.fitSwappedKeyPath)
+        harness.model.givenFirst = false
+        harness.frame()
+        harness.frame()
+        let tail = try #require(harness.column(of: "Tail", onLineWith: "Tail"), "\(harness.screen)")
+        let name = try #require(harness.column(of: "Name", onLineWith: "Tail"), "\(harness.screen)")
+        #expect(tail - name > 40, "Name kept the width of the names:\n\(harness.screen)")
     }
 
     @Test("A view cell's @State stays with its column when a condition drops the column before it")

@@ -45,6 +45,21 @@ final class _TableFitRecords {
     init() {}
 }
 
+// Listed for the dedup check: Tools/DedupCheck/manifest.json, `_TableFitSource`.
+/// What a fit column's cells are read from, where the column names it: the
+/// property of the rows (``_TableColumnSpec/valueKeyPath``) and the format it
+/// is drawn in (``_TableColumnSpec/cellFormat``). Both `nil` for a column of
+/// a closure, which names neither.
+///
+/// A type of its own so that the one comparison and the one hash of an app's
+/// key path here are its conformances'. Two key paths whose getters were
+/// folded together read the same values, so a width kept for the one is the
+/// other's too.
+struct _TableFitSource: Hashable {
+    let valueKeyPath: AnyKeyPath?
+    let cellFormat: AnyHashable?
+}
+
 /// The widest of one `.fit` column's CELLS over every row of `rows` — the
 /// header is measured fresh each time, since a sort indicator or a live title
 /// moves it with no row changing — and what made it mean that.
@@ -84,6 +99,15 @@ struct _TableFitRecord {
     let wraps: Bool
     /// Whether this column was column 0 of an outline table (carrying disclosure prefixes).
     let disclosesOutline: Bool
+    /// What the cells read were read from, where the column says: the rows
+    /// alone do not say which of their properties was measured.
+    ///
+    /// The challenge cannot tell either: it reads the old widest row and the
+    /// rows on screen, and a column switched from a short property to a long
+    /// one passes it on those, with a row out of sight wider than any of
+    /// them. A closure's captured data cannot be compared, and is the
+    /// challenge's residue; a key path and a format can.
+    let source: _TableFitSource
     /// The widest cell, and the row it is in — the one a challenge reads again.
     var widest: Int
     var widestOrdinal: Int?

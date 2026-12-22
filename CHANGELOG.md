@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `.width(.fit)` column chosen by a condition is as wide as the property it now shows.** With
+`TableColumn("Name", value: showsPath ? \.path : \.name).width(.fit)`, switching to the longer property kept the
+width measured for the shorter, and long cells were cut off until something else cleared it. The width is measured
+again when the column names another property or format.
+
 **A sortable text column moved or switched redraws its rows.** In a table with a sort order, a
 `TableColumn("Name", value: \.name)` reordered by the person, or given another key path by a condition, kept drawing
 the cells of the column that was there before, under the new heading. Its rows now follow the column, as a table
