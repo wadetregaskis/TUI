@@ -15,6 +15,13 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A document's saves are written one at a time, in the order you asked for them.** In a `DocumentGroup`, each save
+ran at once with any other, so the older of two could be the one the file kept, under a title that said saved. A Save
+pressed while a Save As was written went to the old file, and the window stayed on it. And Save, chosen at "Do you want
+to save the changes", went on to New, Open or quitting with whatever was typed while the file was written, unsaved and
+unasked. A save now waits for the one before it, a Save follows a Save As to its new file, and changes made while a
+save is written bring the question again before they are lost.
+
 **An `.overlay` covers only what it draws over.** The space round an overlay's content — its padding, the room a frame
 gives it, a `Spacer`, the gaps between words — blanked whatever was beneath, so a badge set in from a corner by
 `.padding(.top, 1)` wiped out the row above it. What's beneath now shows there, as in SwiftUI, and the same goes for

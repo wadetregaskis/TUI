@@ -198,6 +198,50 @@ struct DocumentSessionRaceTests {
         #expect(session.fileURL == file)
     }
 
+    /// The question was answered Save, the editor had the keys again while
+    /// the save was written, and what was typed then was in no file: New and
+    /// Open replaced it, and quitting quit, without a word.
+    @Test(
+        "Edits made while the question's Save is written are asked about before New, Open or quitting goes on",
+        arguments: ["new", "open", "quit"])
+    func editsDuringAnAnsweredSave(before work: String) async throws {
+        let folder = try DocumentFolder()
+        let old = try folder.write("old", "old.txt")
+        let other = try folder.write("other", "other.txt")
+        let store = Store()
+        let session = DocumentSession(store: store, isViewer: false)
+        try await session.open(old)
+        session.noteEdit()
+        let shown = session.documentNumber
+        var quit = false
+        switch work {
+        case "new": session.new()
+        case "open": session.open(chosen: other)
+        default: session.pastChanges(.init(run: { quit = true }))
+        }
+        // Open asks from a task of its own.
+        await settle(until: { session.isAskingToSave })
+        // As the question's alert does as it goes.
+        session.isAskingToSave = false
+        session.answerSave()
+        await settle(until: { store.saving != nil })
+        session.noteEdit()
+        await store.finishSaving()
+        await settle(until: { session.isAskingToSave || session.documentNumber != shown || quit }, timeout: .seconds(20))
+
+        // The document typed in is still there, and asked about.
+        #expect(session.isAskingToSave)
+        #expect(session.documentNumber == shown)
+        #expect(session.fileURL == old)
+        #expect(session.isEdited)
+        #expect(!quit)
+        // Answered, the work goes on.
+        session.isAskingToSave = false
+        session.answerDontSave()
+        await settle(until: { session.documentNumber != shown || quit }, timeout: .seconds(20))
+        #expect(work == "quit" ? quit : session.documentNumber != shown)
+    }
+
     @Test("Sequence counters wrap cleanly at Int.max without trapping")
     func sequenceCountersWrapCleanly() async {
         let store = Store()

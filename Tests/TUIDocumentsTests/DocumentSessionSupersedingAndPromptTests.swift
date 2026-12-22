@@ -75,10 +75,17 @@ struct DocumentSessionSupersedingAndPromptTests {
         var completedSaves: [URL] = []
         var saveResults: [URL: Result<URL, any Error>] = [:]
 
+        /// The saves begun and not yet answered, and the most there have been.
+        var savesInFlight = 0
+        var mostSavesAtOnce = 0
+
         func save(to url: URL, as type: UTType, existing: URL?) async -> Result<URL, any Error> {
+            savesInFlight += 1
+            mostSavesAtOnce = max(mostSavesAtOnce, savesInFlight)
             await withCheckedContinuation { continuation in
                 pendingSaves.append(PendingSave(url: url, continuation: continuation))
             }
+            savesInFlight -= 1
             completedSaves.append(url)
             return saveResults[url] ?? .success(url)
         }
@@ -156,8 +163,8 @@ struct DocumentSessionSupersedingAndPromptTests {
         #expect(store.appliedReads == [fileB] as [URL])
     }
 
-    @Test("A slower overlapping save finishes without reverting fileURL, contentType, or isEdited")
-    func slowSaveCannotOverwriteNewerSave() async throws {
+    @Test("A Save As chosen while a save is written waits for it, and its file is the document's after")
+    func saveAsDuringSave() async throws {
         let folder = try DocumentFolder()
         let fileA = try folder.write("a", "a.txt")
         let fileB = try folder.write("b", "b.json")
@@ -165,30 +172,30 @@ struct DocumentSessionSupersedingAndPromptTests {
         let session = DocumentSession(store: store, isViewer: false)
         try await session.open(fileA)
 
-        // Start slow Save 1 to fileA.
+        // A slow save to fileA.
         session.save()
         await settle(until: { store.pendingSaves.count == 1 })
 
-        // While Save 1 is in flight, Save-As to fileB finishes first.
+        // While it is written, a Save As to fileB: it waits.
         session.saveAs()
         session.savePanelChose(fileB)
-        await settle(until: { store.pendingSaves.count == 2 })
-        await store.finishSave(for: fileB)
-        #expect(session.fileURL == fileB)
-        #expect(session.contentType == .json)
-        #expect(!session.isEdited)
+        for _ in 0..<200 { await Task.yield() }
+        #expect(store.pendingSaves.map(\.url) == [fileA] as [URL])
 
-        // Slow Save 1 to fileA resolves late; it must not revert to fileA/.plainText.
         await store.finishSave(for: fileA)
+        await settle(until: { store.pendingSaves.count == 1 })
+        #expect(store.pendingSaves.map(\.url) == [fileB] as [URL])
+        await store.finishSave(for: fileB)
+        #expect(store.mostSavesAtOnce == 1)
         #expect(session.fileURL == fileB)
         #expect(session.contentType == .json)
         #expect(!session.isEdited)
     }
 
-    /// The newer save's success is kept; the older one's failure is still
-    /// told, since its file was not written.
-    @Test("A late failure from a superseded save is still reported, and keeps the newer save's file")
-    func staleSaveFailureIsReported() async throws {
+    /// The save's failure is told, since its file was not written, and the
+    /// Save As behind it is written all the same.
+    @Test("A save that fails is reported, and the Save As waiting behind it is still written")
+    func failedSaveBeforeSaveAs() async throws {
         let folder = try DocumentFolder()
         let fileA = try folder.write("a", "a.txt")
         let fileB = try folder.write("b", "b.json")
@@ -203,11 +210,11 @@ struct DocumentSessionSupersedingAndPromptTests {
 
         session.saveAs()
         session.savePanelChose(fileB)
-        await settle(until: { store.pendingSaves.count == 2 })
-        await store.finishSave(for: fileB)
-        #expect(session.failure == nil)
-
         await store.finishSave(for: fileA)
+        #expect(session.failure?.title.contains("a.txt") == true)
+
+        await settle(until: { store.pendingSaves.count == 1 })
+        await store.finishSave(for: fileB)
         #expect(session.failure?.title.contains("a.txt") == true)
         #expect(session.fileURL == fileB)
     }
@@ -235,6 +242,116 @@ struct DocumentSessionSupersedingAndPromptTests {
 
         await store.finishSave(for: fileA)
         #expect(session.failure?.title.contains("a.txt") == true)
+    }
+
+    /// Each save ran at once, in a task of its own, off the main actor: the
+    /// older of two to one file could be the last to replace it, and the
+    /// title then said saved over a file without the later changes.
+    @Test("A save begun while another is written waits its turn, and those waiting for the same file are one")
+    func savesTakeTurns() async throws {
+        let folder = try DocumentFolder()
+        let fileA = try folder.write("a", "a.txt")
+        let store = Store()
+        let session = DocumentSession(store: store, isViewer: false)
+        try await session.open(fileA)
+        session.noteEdit()
+
+        session.save()
+        await settle(until: { store.pendingSaves.count == 1 })
+        session.noteEdit()
+        session.save()
+        session.save()
+        // Turns in which a save that did not wait would begin.
+        for _ in 0..<200 { await Task.yield() }
+        #expect(store.mostSavesAtOnce == 1, "a second save was written beside the first")
+
+        await store.finishSave(for: fileA)
+        #expect(session.isEdited, "the first save had not the edit made since")
+        await settle(until: { store.pendingSaves.count == 1 }, timeout: .seconds(20))
+        await store.finishSave(for: fileA)
+        for _ in 0..<200 { await Task.yield() }
+        #expect(store.completedSaves == [fileA, fileA] as [URL])
+        #expect(store.pendingSaves.isEmpty)
+        #expect(!session.isEdited)
+    }
+
+    /// The document's file changed only when the Save As had been written,
+    /// so a Save meanwhile went to the old file, which the Save As was to
+    /// leave alone, and the window stayed on it.
+    @Test("A Save pressed while a Save As is written follows it to the new file")
+    func saveDuringSaveAs() async throws {
+        let folder = try DocumentFolder()
+        let fileA = try folder.write("a", "a.txt")
+        let fileB = folder.url("b.txt")
+        let store = Store()
+        let session = DocumentSession(store: store, isViewer: false)
+        try await session.open(fileA)
+
+        session.saveAs()
+        session.savePanelChose(fileB)
+        await settle(until: { store.pendingSaves.count == 1 })
+        session.noteEdit()
+        session.save()
+        for _ in 0..<200 { await Task.yield() }
+        await store.finishSave(for: fileB)
+        await settle(until: { store.pendingSaves.count == 1 }, timeout: .seconds(20))
+        #expect(store.pendingSaves.map(\.url) == [fileB] as [URL])
+        await store.finishSave(for: fileB)
+        for _ in 0..<200 { await Task.yield() }
+        #expect(store.completedSaves == [fileB, fileB] as [URL])
+        #expect(session.fileURL == fileB)
+        #expect(!session.isEdited)
+    }
+
+    @Test("A Save pressed while a Save As that fails is written falls back to the file the document had")
+    func saveDuringFailedSaveAs() async throws {
+        let folder = try DocumentFolder()
+        let fileA = try folder.write("a", "a.txt")
+        let fileB = folder.url("b.txt")
+        let store = Store()
+        struct Boom: Error {}
+        store.saveResults[fileB] = .failure(Boom())
+        let session = DocumentSession(store: store, isViewer: false)
+        try await session.open(fileA)
+
+        session.saveAs()
+        session.savePanelChose(fileB)
+        await settle(until: { store.pendingSaves.count == 1 })
+        session.noteEdit()
+        session.save()
+        // Not to the old file while the Save As may yet replace it.
+        for _ in 0..<200 { await Task.yield() }
+        #expect(store.pendingSaves.map(\.url) == [fileB] as [URL])
+        await store.finishSave(for: fileB)
+        await settle(until: { store.pendingSaves.count == 1 }, timeout: .seconds(20))
+        #expect(session.failure?.title.contains("b.txt") == true)
+        #expect(store.pendingSaves.map(\.url) == [fileA] as [URL])
+        await store.finishSave(for: fileA)
+        #expect(session.fileURL == fileA)
+    }
+
+    @Test("A Save pressed while an untitled document's first save is written waits for it, and opens no second panel")
+    func saveDuringFirstSave() async throws {
+        let folder = try DocumentFolder()
+        let fileB = folder.url("b.txt")
+        let store = Store()
+        let session = DocumentSession(store: store, isViewer: false)
+        session.noteEdit()
+
+        session.save()
+        #expect(session.isSavePanelShown)
+        // As the panel does as it goes.
+        session.isSavePanelShown = false
+        session.savePanelChose(fileB)
+        await settle(until: { store.pendingSaves.count == 1 })
+        session.noteEdit()
+        session.save()
+        #expect(!session.isSavePanelShown)
+        await store.finishSave(for: fileB)
+        await settle(until: { store.pendingSaves.count == 1 }, timeout: .seconds(20))
+        #expect(store.pendingSaves.map(\.url) == [fileB] as [URL])
+        await store.finishSave(for: fileB)
+        #expect(session.fileURL == fileB)
     }
 
     @Test("Save-As watches subsequent edits using the newly saved contentType")

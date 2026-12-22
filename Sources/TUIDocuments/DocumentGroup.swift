@@ -80,6 +80,11 @@ import TUIFoundation
 /// meanwhile, and quitting, or the content's own `dismiss()`, asks the same
 /// question as replacing it does.
 ///
+/// Saves are written one at a time, in the order they were asked for, so a
+/// Save pressed while a Save As is written goes to the new file. Changes made
+/// while a save is written are not in it: the document stays edited, and the
+/// question comes again before New, Open or quitting loses them.
+///
 /// There is no autosave: macOS can undo an autosave through a document's
 /// versions, and a terminal app has none. File has no Close, which would leave
 /// a window with nothing in it, nor Duplicate, Rename, Move To or Revert To,

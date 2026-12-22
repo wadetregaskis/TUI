@@ -43,7 +43,7 @@ final class DocumentSession {
     private(set) var isEdited = false
 
     /// Whether its file can be written; so `true` with no file.
-    private var isFileWritable = true
+    private(set) var isFileWritable = true
 
     /// Counts the documents the window has shown, so that what the app drew of
     /// one, its `@State` above all, is not kept for the next.
@@ -65,7 +65,14 @@ final class DocumentSession {
     @ObservationIgnored private var waitingOnAnswer: PendingWork?
 
     /// What waits on the save panel, and then on its save.
-    @ObservationIgnored private var waitingOnSavePanel: PendingWork?
+    @ObservationIgnored var waitingOnSavePanel: PendingWork?
+
+    /// The saves asked for whose turn has not come, in order: one is written
+    /// at a time (``startNextSave()``).
+    @ObservationIgnored var savesWaiting: [SaveRequest] = []
+
+    /// Whether a save is being written.
+    @ObservationIgnored var isWriting = false
 
     /// Counts the edits, so a save knows whether any came during it.
     @ObservationIgnored var editCount = 0
@@ -74,10 +81,6 @@ final class DocumentSession {
     /// supersedes an earlier slow read instead of letting it overwrite the
     /// newer document.
     @ObservationIgnored private var openGeneration = 0
-
-    /// Counts the saves started, so an older slow save cannot revert
-    /// `fileURL`, `contentType`, or `isEdited` after a newer save completes.
-    @ObservationIgnored private var saveGeneration = 0
 
     /// Counts the watches begun, so a change told of late, by a watch since
     /// replaced, is known for one a snapshot since has already seen.
@@ -147,7 +150,7 @@ final class DocumentSession {
     }
 
     /// Watches the document for changes that do not come through a binding.
-    private func watch(contentType type: UTType? = nil) {
+    func watch(contentType type: UTType? = nil) {
         guard !isViewer else { return }
         watchNumber &+= 1
         let number = watchNumber
@@ -241,98 +244,23 @@ final class DocumentSession {
         }
     }
 
-    /// File ▸ Save: over its file if it has one that can be written, and by way
-    /// of the panel if not.
-    func save() {
-        save(then: nil)
+    // Save, Save As… and the save panel's answers are in
+    // DocumentSession+Saving.swift, with the order the saves are written in.
+
+    /// The document, as it was `edits` edits in, is in the file at `url` as
+    /// `type`: that is its file now, and it is edited only by what came since.
+    func noteSaved(to url: URL, as type: UTType, with edits: Int) {
+        noteSavedFolder(of: url)
+        fileURL = url
+        contentType = type
+        isFileWritable = true
+        isEdited = editCount != edits
     }
 
-    /// File ▸ Save As…: by way of the panel.
-    func saveAs() {
-        guard store.hasDocument else { return }
-        // What waited on the panel no longer will: tell it, as every other
-        // replacement does, or an `openDocument(at:)` behind it never returns.
-        waitingOnSavePanel?.abandoned()
-        waitingOnSavePanel = nil
-        isSavePanelShown = true
-    }
-
-    private func save(then next: PendingWork?) {
-        guard store.hasDocument, !isViewer else {
-            next?.abandoned()
-            return
-        }
-        if let fileURL, isFileWritable {
-            write(to: fileURL, then: next)
-        } else {
-            // As in `saveAs()`: what waited on the panel before is given up.
-            waitingOnSavePanel?.abandoned()
-            waitingOnSavePanel = next
-            isSavePanelShown = true
-        }
-    }
-
-    /// The save panel chose `url`.
-    func savePanelChose(_ url: URL) {
-        let next = waitingOnSavePanel
-        waitingOnSavePanel = nil
-        write(to: url, then: next)
-    }
-
-    /// The save panel went without a choice.
-    func savePanelCancelled() {
-        let next = waitingOnSavePanel
-        waitingOnSavePanel = nil
-        next?.abandoned()
-    }
-
-    /// Writes the document, keeping it edited if it changed meanwhile, and goes
-    /// on to `next` if that worked.
-    ///
-    /// A document that New or Open put in its place before the write answered
-    /// keeps its own file, or none: given this one's, its next Save would
-    /// write over that file with no panel and no question. And `next` is then
-    /// abandoned, as it waited to replace a document already replaced. A
-    /// write that fails says so whatever came since.
-    private func write(to url: URL, then next: PendingWork?) {
-        let writable = store.writableContentTypes
-        let existing = url == fileURL ? url : nil
-        let type =
-            existing != nil && writable.contains(contentType)
-            ? contentType : FileDocumentRead.contentType(of: url, among: writable)
-        // Before the snapshot the save takes: a change after it is not in the
-        // file, so the watch must tell of it — using `type`, the type being
-        // written, rather than a stale pre-Save-As `contentType`.
-        watch(contentType: type)
-        let editsSaved = editCount
-        let saved = documentNumber
-        saveGeneration &+= 1
-        let thisSave = saveGeneration
-        let performSave = store.prepareSave(to: url, as: type, existing: existing)
-        Task {
-            switch await performSave() {
-            case .success:
-                lastFolder = url.deletingLastPathComponent()
-                guard documentNumber == saved, saveGeneration == thisSave else {
-                    next?.abandoned()
-                    return
-                }
-                fileURL = url
-                contentType = type
-                isFileWritable = true
-                isEdited = editCount != editsSaved
-                next?.run()
-            case .failure(let error):
-                // Told even when another document or save has come since: the
-                // file named was not written, and nothing else says so. Kept
-                // quiet, a Save followed by New and Don't Save lost the edits
-                // without a word.
-                failure = DocumentFailure(
-                    title: Self.failureTitle(LocalizationKey.Document.saveFailed, url.lastPathComponent),
-                    message: error.localizedDescription)
-                next?.abandoned()
-            }
-        }
+    /// A file was written at `url`, of this document or of the one before it:
+    /// the next panel opens on its folder.
+    func noteSavedFolder(of url: URL) {
+        lastFolder = url.deletingLastPathComponent()
     }
 
     /// Shows the document the store now holds, as `fileURL`'s, unedited.
@@ -353,9 +281,12 @@ final class DocumentSession {
         // the last document's binding, undone, wrote into this one.
         undoManager?.removeAllActions()
         watch()
+        // The last document's saves still waiting are given up, as what
+        // waited on them is; one being written goes on, and says if it fails.
+        startNextSave()
     }
 
-    private static func failureTitle(_ key: LocalizationKey.Document, _ name: String) -> String {
+    static func failureTitle(_ key: LocalizationKey.Document, _ name: String) -> String {
         LocalizedStringKey.substituting([name], into: LocalizationService.shared.string(for: key))
     }
 
