@@ -67,10 +67,16 @@ protocol ScrollFillColumn: AnyObject {
     /// of few rows, whose walk is short and whose average pitch may describe
     /// none of them. `false` unless a column says otherwise.
     var walksJumps: Bool { get }
+
+    /// How many lines row `ordinal` draws past its pitch, over the rows after
+    /// it: what a negative gap overlaps. `0` unless a column says otherwise.
+    func overlap(of ordinal: Int) -> Int
 }
 
 extension ScrollFillColumn {
     var walksJumps: Bool { false }
+
+    func overlap(of ordinal: Int) -> Int { 0 }
 
     func estimatedLines(ofRows rows: Int) -> Int {
         Int.lines(ofRows: rows, pitch: estimatedPitch)
@@ -348,7 +354,13 @@ extension ScrollFillColumn {
             if aboveY < 0 { break }  // absolute-space floor (full-height buffer)
             placed.append((above, aboveY))
             upperY = aboveY
-            if reachedTop { break }  // just placed the one margin row above the top
+            // Just placed the one margin row above the top, unless a negative gap
+            // has it reaching down past the top, over the rows after it: then it
+            // shows, and so may the one above.
+            if reachedTop {
+                let (pitch, overlap) = (pitch(of: above), overlap(of: above))
+                if overlap == 0 || pitch <= 0 || aboveY + pitch + overlap <= window.offset { break }
+            }
             if aboveY <= window.offset { reachedTop = true }  // this row IS the top-visible one
             above -= 1
         }

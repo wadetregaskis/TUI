@@ -61,26 +61,33 @@ struct OverlapClearCellsTests {
         #expect(rows(column).prefix(3) == ["abcdef", "abcdef", "aXcdYf"])
     }
 
-    /// Whatever is off screen, the rows on it are the unscrolled column's.
-    @Test("In a column scrolled to its end")
-    func scrolledToTheEnd() {
-        let cards = ForEach(0..<6, id: \.self) { card in
-            Text(verbatim: "\(card)abcde\n\(card)    \(card)\n  \(card)").frame(width: 6, height: 3 + card % 2)
+    /// Whatever is off screen, the rows on it are the unscrolled column's —
+    /// measured one by one, placed by a common height, or, past 256 rows of
+    /// different heights, outward from the one on screen.
+    @Test(
+        "In a column scrolled to its end",
+        arguments: [(count: 6, uneven: true), (count: 40, uneven: false), (count: 300, uneven: true)])
+    func scrolledToTheEnd(count: Int, uneven: Bool) {
+        let cards = ForEach(0..<count, id: \.self) { card in
+            Text(verbatim: "\(card)abcde\n\(card % 10)    \(card % 10)\n  \(card % 7)")
+                .frame(width: 9, height: 3 + (uneven ? card % 2 : 0))
         }
         let whole = renderToBuffer(
-            VStack(spacing: -2) { cards }.frame(width: 6),
-            context: RenderContext(availableWidth: 12, availableHeight: 40, tuiContext: TUIContext())
+            VStack(spacing: -2) { cards }.frame(width: 9),
+            context: RenderContext(availableWidth: 12, availableHeight: 1_000, tuiContext: TUIContext())
                 .isolatingRenderCache()
         ).lines.map(\.stripped)
-        #expect(whole.count == 11, "six cards, each two lines over the one before")
-        let lazy = ScrollView { LazyVStack(spacing: -2) { cards } }
-        let eager = ScrollView { VStack(spacing: -2) { cards } }
+        #expect(whole.count == 2 + count + (uneven ? count / 2 : 0), "each two lines over the one before")
         let trimmed = { (line: String) in line.trimmingCharacters(in: [" "]) }
-        for shown in [
-            rows(lazy.defaultScrollAnchor(.bottom).scrollIndicators(.hidden)),
-            rows(eager.defaultScrollAnchor(.bottom).scrollIndicators(.hidden)),
-        ] {
-            #expect(shown.map(trimmed) == whole.suffix(5).map(trimmed))
+        for lazy in [false, true] {
+            let content = lazy ? AnyView(LazyVStack(spacing: -2) { cards }) : AnyView(VStack(spacing: -2) { cards })
+            let page = ScrollView { content }.defaultScrollAnchor(.bottom).scrollIndicators(.hidden)
+            let context = RenderContext(availableWidth: 12, availableHeight: 5, tuiContext: TUIContext())
+                .isolatingRenderCache()
+            // A lazy column learns its rows' heights as it draws them.
+            var shown: [String] = []
+            for _ in 0..<4 { shown = renderToBuffer(page, context: context).lines.map(\.stripped) }
+            #expect(shown.map(trimmed) == whole.suffix(5).map(trimmed), "\(lazy ? "lazy" : "eager")")
         }
     }
 

@@ -892,7 +892,8 @@ final class StackWindowState {
                 slot, WindowedRow(child, under: context.identity, ordinal: ordinal),
                 x: Self.gradientX(childWidth: rowWidth, extent: geometry.width, alignment: alignment), y: rowY,
                 laidAtX: 0)
-            zOrder.append(slot, of: child, to: &result, spacing: 0)
+            // Up over the row before it, where a negative gap overlaps them.
+            zOrder.append(slot, of: child, to: &result, spacing: min(0, rowY - cursor))
             cursor = rowY + geometry.extent
             if let key = children.key(at: ordinal) { memo[key] = ordinal }
         }
@@ -1057,7 +1058,9 @@ final class StackWindowState {
     ) -> (band: [Int], offBand: [Int]) {
         let count = children.count
         var band: [Int] = []
-        let firstVisible = max(0, window.offset / pitch)
+        // A negative gap leaves a row reaching that much further down, over
+        // the rows after it.
+        let firstVisible = max(0, (window.offset + min(0, spacing)) / pitch)
         let lastVisible = min(
             count - 1, max(firstVisible, (window.offset + window.viewportHeight - 1) / pitch))
         if firstVisible < count {

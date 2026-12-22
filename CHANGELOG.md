@@ -31,7 +31,7 @@ written after its padding: `.padding(.horizontal, 1).background(.background)`. C
 **And so does a child a negative `spacing` pulls over another.** In a stack or a lazy stack, a section, a `Grid` or a
 `safeAreaInset`, a later child covered the one before it with everything it left clear, and in a row a shorter child cut
 off the lines below it too. What's beneath now shows there, as in SwiftUI. In a scroll view, a lazy column drew only the
-first line of each such child; it draws them whole.
+first line of each such child, and a longer one drew them one below another; it draws them as an unscrolled column does.
 
 **And so does what a view draws past its frame.** Moved over another view by an `.offset`, a `.position`, a negative
 padding or an animation carrying it from place to place, a view blanked the letters beneath its spaces and its padding.

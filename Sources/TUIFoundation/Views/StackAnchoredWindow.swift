@@ -122,6 +122,8 @@ private final class AnchoredWindowFrame {
         return heightCache[ordinal] ?? 0
     }
 
+    func overlap(of row: Int) -> Int { row < children.count - 1 ? min(height(of: row), max(0, -spacing)) : 0 }
+
     /// The height an off-band row is drawn at, by a graft or by the focus
     /// ring's probe: its own, where the pitch walk has measured it, so both
     /// share the entry the band stores for it; otherwise the viewport's.
@@ -906,7 +908,8 @@ extension AnchoredWindowFrame: ScrollFillColumn {
         var zOrder = WindowedZOrder()
         for (ordinal, y) in sorted {
             let rowHeight = frame.height(of: ordinal)
-            let slotY = max(y, cursor)
+            // Below the rows before it, but for what a negative gap overlaps.
+            let slotY = max(y, cursor + min(0, spacing))
             placedSpans?.append(.init(origin: slotY, length: rowHeight, ordinal: ordinal))
             if slotY > cursor {
                 result.appendVertically(FrameBuffer(emptyWithHeight: slotY - cursor), spacing: 0)
@@ -929,7 +932,7 @@ extension AnchoredWindowFrame: ScrollFillColumn {
                 rendered, WindowedRow(child, under: context.identity, ordinal: ordinal),
                 x: Self.gradientX(childWidth: rendered.width, extent: width, alignment: alignment), y: slotY
             ).horizontallyAligned(toWidth: width, alignment: alignment)
-            zOrder.append(Self.slot(of: rendered, extent: rowHeight, width: width), of: child, to: &result, spacing: 0)
+            zOrder.append(Self.slot(of: rendered, extent: rowHeight, width: width), of: child, to: &result, spacing: min(0, slotY - cursor))
             // Rows are variable-height here, so unlike the uniform path this
             // cannot be a division — but the spans are being walked anyway. A
             // line in the gap between two rows belongs to the row below it;
