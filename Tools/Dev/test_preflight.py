@@ -48,6 +48,34 @@ class TestParseArgs(unittest.TestCase):
         self.assertIsInstance(preflight.parse_args(["a", "b"]), str)
 
 
+class TestBase(unittest.TestCase):
+    """A BASE that names no commit is refused, not read as "nothing changed"."""
+
+    def refused(self, *argv):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), mock.patch.object(preflight, "run_gates") as gates, \
+                mock.patch.object(preflight.quick, "wrong_checkout", return_value=None):
+            code = preflight.main(list(argv))
+        self.assertEqual(gates.call_count, 0)
+        return code, out.getvalue()
+
+    def test_a_forgotten_dash_is_not_a_base(self):
+        code, said = self.refused("fast")
+        self.assertEqual(code, 2)
+        self.assertIn("'fast' is not a commit", said)
+
+    def test_a_mistyped_branch_is_not_a_base(self):
+        code, said = self.refused("origin/mian", "--full")
+        self.assertEqual(code, 2)
+        self.assertIn("'origin/mian' is not a commit", said)
+
+    def test_a_failing_git_diff_is_an_error_not_an_empty_list(self):
+        with tempfile.TemporaryDirectory() as empty:
+            with self.assertRaises(SystemExit):
+                preflight.changed_files("HEAD", repo=empty)
+        self.assertIsInstance(preflight.changed_files("HEAD"), list)
+
+
 class TestClassifyChanges(unittest.TestCase):
     def test_docs_only_change_skips_swift_flags(self):
         changes = preflight.classify_changes(["README.md", "Documentation/README.md"])

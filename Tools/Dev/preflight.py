@@ -60,8 +60,13 @@ def parse_args(argv):
 
 
 def changed_files(base, repo=REPO):
-    """Sorted list of tracked-changed and untracked files relative to `repo` since `base`."""
-    diff = subprocess.run(["git", "diff", "--name-only", base], cwd=repo, capture_output=True, text=True).stdout
+    """Sorted list of tracked-changed and untracked files relative to `repo` since `base`.
+
+    git failing is an error, never an empty list: that would read as "nothing changed" and skip every Swift gate."""
+    listed = subprocess.run(["git", "diff", "--name-only", base], cwd=repo, capture_output=True, text=True)
+    if listed.returncode != 0:
+        raise SystemExit(f"preflight.py: git diff against {base!r} failed: {listed.stderr.strip()[:300]}")
+    diff = listed.stdout
     untracked = subprocess.run(
         ["git", "ls-files", "--others", "--exclude-standard"], cwd=repo, capture_output=True, text=True
     ).stdout
@@ -473,6 +478,9 @@ def main(argv):
         print("preflight.py: " + parsed)
         return 2
     opts, base = parsed
+    if quick.not_a_commit(base):
+        print("preflight.py: " + quick.not_a_commit(base))
+        return 2
     if base is None:
         base, described = quick.default_base()
     else:

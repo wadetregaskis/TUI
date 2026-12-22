@@ -26,7 +26,9 @@ not have the local build/toolchain setup.
 BASE defaults to where the branch left `main`, and on `main` itself to where it left `origin/main`, so the unpushed
 commits are linted (before H-56 the default there was `HEAD`, which linted only uncommitted files). A lint that found
 nothing to check says "nothing checked" and since what. With `all`, a first argument that names a commit is BASE, with
-or without `--` (`all origin/main` once read it as a suite to test). A warning fails the build, as zero is the rule:
+or without `--` (`all origin/main` once read it as a suite to test). A BASE given to `lint` or `preflight` that names
+no commit (`preflight fast` for `--fast`, `origin/mian`) is refused, with exit 2 from `preflight`: git's failure once
+read as "nothing changed", and both passed having checked no Swift. A warning fails the build, as zero is the rule:
 "build FAILED (N warnings)", then "tests not run: the build failed" rather than nothing.
 
 It runs suites through `Tools/ParallelTest/parallel_test.py`, never bare `swift test`, which doesn't set up the

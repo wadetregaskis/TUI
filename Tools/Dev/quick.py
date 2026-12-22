@@ -240,10 +240,21 @@ def names_commit(argument, repo=REPO):
     return bool(git("rev-parse", "--verify", "-q", argument + "^{commit}", repo=repo))
 
 
+def not_a_commit(base, repo=REPO):
+    """What to say of a BASE that names no commit, or None. A mistyped one (`fast` for `--fast`, `origin/mian`)
+    made git fail, and its failure read as "nothing changed": lint and preflight passed having checked no Swift."""
+    if base is None or names_commit(base, repo):
+        return None
+    return f"{base!r} is not a commit: name the BASE to compare with (a branch, a tag, a hash), or none"
+
+
 def lint(base=None):
     described = base
     if base is None:
         base, described = default_base()
+    elif not_a_commit(base):
+        print("lint FAILED: " + not_a_commit(base) + where())
+        return False
     changed = subprocess.run(["git", "diff", "--name-only", base], cwd=REPO, capture_output=True, text=True).stdout
     untracked = subprocess.run(["git", "ls-files", "--others", "--exclude-standard"], cwd=REPO,
                                capture_output=True, text=True).stdout

@@ -218,6 +218,26 @@ class TestSaysWhatItSkipped(unittest.TestCase):
         subprocess.run(["git", "-C", repo, "checkout", "-q", "-b", "lane"], check=True)
         self.assertEqual(quick.default_base(repo), (pushed, "origin/main (%s)" % pushed[:9]))
 
+    def test_lint_on_a_detached_head_at_mains_tip_covers_the_unpushed_commits(self):
+        # The usual way to check the exact commit about to be pushed: `git worktree add --detach DIR main`.
+        repo, _ = make_checkouts(self)
+        subprocess.run(["git", "-C", repo, "checkout", "-q", "-b", "main"], check=True)
+        pushed = commit(repo, "pushed")
+        subprocess.run(["git", "-C", repo, "update-ref", "refs/remotes/origin/main", pushed], check=True)
+        commit(repo, "unpushed")
+        subprocess.run(["git", "-C", repo, "checkout", "-q", "--detach"], check=True)
+        self.assertEqual(quick.default_base(repo), (pushed, "origin/main (%s)" % pushed[:9]))
+
+    def test_lint_refuses_a_base_that_is_not_a_commit(self):
+        with mock.patch.object(quick, "run") as run:
+            ok, lines = self.quietly(lambda: quick.lint("no-such-commit"))
+        self.assertFalse(ok)
+        self.assertEqual(run.call_count, 0)
+        self.assertIn("'no-such-commit' is not a commit", lines[-1])
+        self.assertTrue(lines[-1].startswith("lint FAILED"))
+        self.assertIsNone(quick.not_a_commit(None))
+        self.assertIsNone(quick.not_a_commit("HEAD"))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
