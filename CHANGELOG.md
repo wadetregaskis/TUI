@@ -22,6 +22,11 @@ gives it, a `Spacer`, the gaps between words — blanked whatever was beneath, s
 `Text("Saved").padding(.horizontal, 1).background(.background)`. One with a background, a material or a border round a
 background looks as it did, and so does a sheet, an alert, a menu or a `ZStack`.
 
+**A view that leaves by `.transition(.identity)` goes at once.** Removed inside `withAnimation`, it stayed on screen,
+unchanged, until the animation ended. It's now gone as the change begins, while the views around it glide into its
+place, as in SwiftUI. So does a view whose transition is asymmetric with `removal: .identity`, and any other whose
+removal changes nothing.
+
 **A button that a `ForEach` row chooses with an `if` is shown in an alert.** `ForEach(moves) { move in if move.isLegal
 { Button(move.name) { … } } }` in the actions of an `.alert` or a `.confirmationDialog` gave the dialog no buttons at
 all, and the same with an `if`/`else`, a `switch` or an `AnyView` in the row. Each row now gives the dialog the buttons

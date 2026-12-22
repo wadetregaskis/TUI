@@ -755,7 +755,9 @@ messages cite that path), and what cites it.
   `.downUp` and `.upUp`, sampled every 0.25 s under a 2 s animation. `tr5.swift`: a change that reverses a
   transition part-way, 30% into a 2 s linear animation, under another — `.move`, an `asymmetric` pair of moves
   and `.push` removed mid-insertion, and those and `.opacity` inserted again mid-removal — sampled every 0.2 s.
-  Each is a program alone (`@main`, built with `-parse-as-library`); `tr2` to `tr5` copy `tr1`'s harness.
+  `tr6.swift`: how long a view is drawn after it leaves by a removal that changes nothing (`.identity`, an
+  `asymmetric` pair with it, a zero offset, a body that returns its content), at rest and part-way through its arrival.
+  Each is a program alone (`@main`, built with `-parse-as-library`); `tr2` to `tr6` copy `tr1`'s harness.
   Found: with no transition the leaving view fades out where it was, drawn beneath its siblings, while the new
   one fades in and the views below glide — a branch flip, a `switch` case and a `ForEach` row alike, and a
   whole body's two branches overlap at its origin; each half of an `asymmetric` transition keeps its own
@@ -769,9 +771,10 @@ messages cite that path), and what cites it.
   end by the new animation's fraction (`old(t)` interpolated towards the new end) — a value the reversed half
   sets that the other does not (an `asymmetric` move's other edge, `.push`'s) starts from rest, so a view
   re-inserted mid-removal comes back from the side it was leaving by, and one removed mid-insertion carries on
-  from the side it was arriving from.
+  from the side it was arriving from; a view whose removal changes nothing is gone by the first sample, whatever
+  the animation and even part-way through its arrival, while what is below it glides.
 - **Ran:** macOS 15.8, Xcode 26's SDK and Swift 6.2.4, 2026-10-19 (`tr4`: 2026-10-24; `tr5`: 2026-11-11, on macOS
-  15.8.3). Samples move by a point or two, and an opacity by a hundredth, with the frame's timing.
+  15.8.3; `tr6`: 2026-12-22, on 15.8.4). Samples move by a point or two, and an opacity by a hundredth, with the frame's timing.
 - **Was:** `TRANSITIONS2/probe/`.
 - **Cited by:** `Sources/TUIEffects/Animation/AnyTransition.swift`,
   `Sources/TUIEffects/Animation/TransitionModifier.swift`, `Sources/TUIEffects/Animation/TransitionEffects.swift`,

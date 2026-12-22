@@ -290,7 +290,7 @@ private enum StateIndex {
         storage.departures.present(
             DepartureStore.Departure(
                 viewType: Self.self, width: buffer.width, height: buffer.lines.count,
-                explicitAnimation: transition.removalAnimation, arrivalKey: key,
+                explicitAnimation: transition.departureAnimation, arrivalKey: key,
                 render: { departurePhase, now in
                     let arrived = TransitionClock.presence(
                         arriving: arrival?.fraction(at: now) ?? 1, returningFrom: returning, at: now)
@@ -320,7 +320,7 @@ private enum StateIndex {
     /// its insertion — `nil`, for none, included — or else the change's, where
     /// the frame can animate. How it leaves is decided on the frame it goes,
     /// from the one the transition names for its removal
-    /// (``AnyTransition/removalAnimation``) or that frame's change.
+    /// (``AnyTransition/departureAnimation``) or that frame's change.
     static func insertionAnimation(of transition: AnyTransition, context: RenderContext) -> Animation? {
         if case .some(let named) = transition.insertionAnimation { return named }
         return context.environment.canAnimate ? context.environment.transaction.effectiveAnimation : nil
@@ -397,7 +397,7 @@ private enum StateIndex {
         storage.departures.present(
             DepartureStore.Departure(
                 viewType: Self.self, width: width, height: height,
-                explicitAnimation: transition.removalAnimation,
+                explicitAnimation: transition.departureAnimation,
                 render: { departurePhase, now in
                     let arrived = min(
                         1,

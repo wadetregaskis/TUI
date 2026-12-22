@@ -99,6 +99,17 @@ public struct AnyTransition: Sendable, Equatable {
             }
         }
 
+        /// Whether the effect draws the view alike however present it is.
+        var changesNothing: Bool {
+            switch self {
+            case .identity: true
+            case .opacity, .move: false
+            case .offset(let x, let y): x == 0 && y == 0
+            case .scale(let factor, _): factor == 1
+            case .combined(let first, let second): first.changesNothing && second.changesNothing
+            }
+        }
+
         /// Appears and disappears with no effect at all.
         case identity
         /// Fades toward the background.
@@ -175,6 +186,20 @@ public struct AnyTransition: Sendable, Equatable {
         if let custom { return custom.hasMotion }
         return insertion.hasMotion || removal.hasMotion
     }
+
+    // Probe: Tools/SwiftUIProbes/Transitions/tr6.out (T25 to T32, and T35 and
+    // T36, removed while still arriving).
+    /// The animation a view leaves with: the one this transition names for its
+    /// removal (``removalAnimation``), or none where the removal changes
+    /// nothing. There is then nothing to play, and the view is gone at once
+    /// under any animation, as in SwiftUI, rather than drawn as it was until
+    /// the animation ends.
+    var departureAnimation: Animation?? {
+        removalChangesNothing ? .some(nil) : removalAnimation
+    }
+
+    /// Whether a view leaving by this transition looks the same throughout.
+    var removalChangesNothing: Bool { custom?.removalChangesNothing ?? removal.changesNothing }
 
     /// What this transition plays as here: itself, or — where the environment
     /// reduces motion and it has some — a fade, with its own animation.

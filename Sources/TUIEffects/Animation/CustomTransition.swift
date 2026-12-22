@@ -35,12 +35,18 @@ final class _AnyTransitionBox: Equatable, Sendable {
     /// replaced by a fade where motion is reduced.
     let hasMotion: Bool
 
+    /// Whether a view leaving by it looks the same throughout: its body is the
+    /// content alone, or it's a pair whose leaving half, or both of whose
+    /// halves combined, change nothing.
+    let removalChangesNothing: Bool
+
     /// `transition`'s body.
     @MainActor
     init<T: Transition>(_ transition: T) {
         draw = { renderTransitionBody(transition, phase: $0, content: $1, context: $2) }
         size = { measureTransitionBody(transition, phase: $0, content: $1, proposal: $2, context: $3) }
         hasMotion = T.properties.hasMotion
+        removalChangesNothing = T.Body.self == T.Content.self
     }
 
     /// How two erased transitions are put together, where one of them has a
@@ -60,6 +66,7 @@ final class _AnyTransitionBox: Equatable, Sendable {
         hasMotion = first.hasMotion || second.hasMotion
         switch composition {
         case .combined:
+            removalChangesNothing = first.removalChangesNothing && second.removalChangesNothing
             draw = { phase, content, context in
                 renderTransitionBody(
                     _CombinedTransition(first: _ErasedTransition(first), second: _ErasedTransition(second)),
@@ -71,6 +78,7 @@ final class _AnyTransitionBox: Equatable, Sendable {
                     phase: phase, content: content, proposal: proposal, context: context)
             }
         case .asymmetric:
+            removalChangesNothing = second.removalChangesNothing
             draw = { phase, content, context in
                 renderTransitionBody(
                     AsymmetricTransition(

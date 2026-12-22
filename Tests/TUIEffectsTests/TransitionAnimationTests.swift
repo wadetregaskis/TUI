@@ -80,6 +80,59 @@ struct TransitionAnimationTests {
         #expect(halves.draw(false, atMillis: 1100) == ["----"], "out at once")
     }
 
+    private struct Plain: Transition {
+        func body(content: Content, phase: TransitionPhase) -> some View { content }
+    }
+
+    private struct Indented: Transition {
+        func body(content: Content, phase: TransitionPhase) -> some View {
+            content.offset(x: phase.isIdentity ? 0 : 4)
+        }
+    }
+
+    /// SwiftUI drops a view whose removal changes nothing at once, under any
+    /// animation and part-way through its arrival, while what is below glides
+    /// up into its place (measured,
+    /// `Tools/SwiftUIProbes/Transitions/tr6.out`). It was drawn as it had been
+    /// until the animation ended.
+    @Test("A view whose removal changes nothing is gone at once under an animated change")
+    func removalWithoutEffectIsInstant() {
+        let leaving: [(String, AnyTransition)] = [
+            ("identity", .identity),
+            ("asymmetric", .asymmetric(insertion: .opacity, removal: .identity)),
+            ("combined", .identity.combined(with: .identity)),
+            ("with an animation", .identity.animation(.linear(duration: 2))),
+            ("no offset", .offset(x: 0, y: 0)),
+            ("a type", AnyTransition(IdentityTransition())),
+            ("a pair of types", AnyTransition(AsymmetricTransition(insertion: .opacity, removal: .identity))),
+            ("a body of the content alone", AnyTransition(Plain())),
+            ("a body, leaving by none", .asymmetric(insertion: AnyTransition(Indented()), removal: .identity)),
+            ("a body with none", AnyTransition(Plain()).combined(with: .identity)),
+        ]
+        for (name, transition) in leaving {
+            #expect(transition.removalChangesNothing, "\(name)")
+            for arrived in [2000, 500] {
+                let screen = RemovalScreen(animation: .linear(duration: 1)) { showing in
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("----")
+                        if showing { Text("XXXX").transition(transition) }
+                    }
+                }
+                _ = screen.draw(false, atMillis: 0)
+                _ = screen.draw(true, atMillis: 0)
+                _ = screen.draw(true, atMillis: arrived)
+                #expect(screen.draw(false, atMillis: arrived) == ["----"], "\(name), at \(arrived) ms")
+            }
+        }
+        for transition in [
+            .opacity, .offset(x: 1, y: 0), .asymmetric(insertion: .identity, removal: .opacity),
+            .identity.combined(with: .opacity), AnyTransition(Indented()),
+            AnyTransition(Indented()).combined(with: .identity),
+        ] as [AnyTransition] {
+            #expect(!transition.removalChangesNothing, "\(transition)")
+        }
+    }
+
     @Test("Nil is kept as an animation nearer the view than one written outside it")
     func nilIsNearest() {
         let nilThen = AnyTransition.opacity.animation(nil).animation(.linear(duration: 8))
