@@ -203,30 +203,21 @@ private struct CharacterEdges {
         }
     }
 
-    // B-CHUNK-5: a line break is a character's edge of its own, so a line's
-    // characters are its bytes' alone.
-    /// A buffer's, each found in the line the offset is in, break and all,
-    /// copied out: a buffer knows no characters.
+    /// A buffer's, each found in the few characters about the offset, copied
+    /// out: a buffer knows no characters.
     init(_ buffer: TextBuffer) {
         let total = buffer.utf8Count
-        /// The line the byte at `offset` is in, with its break, and where it starts.
-        func line(around offset: Int) -> (start: Int, edges: Self) {
-            let line = buffer.line(containing: TextBuffer.Index(offset))
-            let start = buffer.lineStart(line)
-            let end = line + 1 < buffer.lineCount ? buffer.lineStart(line + 1) : total
-            return (start, Self(buffer[TextBuffer.Index(start)..<TextBuffer.Index(end)]))
-        }
         roundDown = { offset in
             guard offset > 0 else { return 0 }
             guard offset < total else { return total }
-            let (start, edges) = line(around: offset)
-            return start + edges.roundDown(offset - start)
+            let around = buffer.characters(around: offset)
+            return around.start + Self(around.text).roundDown(offset - around.start)
         }
         roundUp = { offset in
             guard offset > 0 else { return 0 }
             guard offset < total else { return total }
-            let (start, edges) = line(around: offset)
-            return start + edges.roundUp(offset - start)
+            let around = buffer.characters(around: offset)
+            return around.start + Self(around.text).roundUp(offset - around.start)
         }
     }
 }
