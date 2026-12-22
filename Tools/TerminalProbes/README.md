@@ -325,13 +325,6 @@ when unset), the visual/aspect probes print to the terminal.
   the same ramp four ways — `{f=24, f=32}` × `{single escape, chunked}` — and
   places each, so which letters appear names the cause. No reply to read: the
   question is what a human can see, so it prints a card and asks.
-- `mixed_cells_probe.py` — can one picture's cells name cells of several
-  images, out of order? A picture that scrolls or under a moving sprite is
-  drawn from the cells the terminal already holds, wherever they are, and only
-  the new cells are sent, side by side in one image a row tall. Three panels:
-  a ramp, the ramp scrolled a cell drawn from the ramp's cells and a new
-  column's, and the scrolled ramp sent whole; the second should match the
-  third. Not yet run on any host (2026-12-21).
 - `placeholder_spelling_probe.py` — how must a placeholder CELL be spelled
   for a terminal to draw it? `pixel_format_probe.py` had established that
   iTerm2 acknowledges everything, draws a direct placement, and drew nothing

@@ -269,11 +269,11 @@ struct GradientPictureTests {
         #expect(cells.store.imageCount == 0)
         let (buffer, store) = KittyGraphics.withSupport(true) { rendered(ramp) }
         #expect(placeholders(buffer) == 20 * 3, "every cell of the box")
-        // 20 columns go as tiles of 8, 8 and 4 (TerminalImageStore.tileCells), each sent once.
-        #expect(store.imageCount == 3)
+        // Three rows are one tile, as wide as the picture (TerminalImageStore.tileRows).
+        #expect(store.imageCount == 1)
         let pending = store.takePending()
-        #expect(pending.components(separatedBy: "a=t,").count - 1 == 3, "one transmission a tile")
-        #expect(pending.contains("s=64,v=51") || pending.contains("s=128,v=102"), "a tile's proportions: \(pending.prefix(80))")
+        #expect(pending.components(separatedBy: "a=t,").count - 1 == 1, "one transmission")
+        #expect(pending.contains("s=160,v=51") || pending.contains("s=320,v=102"), "the box's proportions: \(pending.prefix(80))")
     }
 
     /// **A translucent ramp is never a picture, whatever the terminal can draw.**
@@ -346,7 +346,7 @@ struct GradientPictureTests {
             rendered(ProgressView(value: 0.5).trackStyle(.block), height: 1)
         }
         #expect(placeholders(block.buffer) == 20)
-        #expect(block.store.imageCount == 3, "tiles of 8, 8 and 4 columns")
+        #expect(block.store.imageCount == 1)
         let shade = KittyGraphics.withSupport(true) {
             rendered(ProgressView(value: 0.5).trackStyle(.shade), height: 1)
         }
@@ -436,7 +436,7 @@ struct GradientPictureTests {
         }
         let (buffer, store) = KittyGraphics.withSupport(true) { rendered(two, height: 2) }
         #expect(placeholders(buffer) == 40)
-        #expect(store.imageCount == 3, "one bar's three tiles, shared by both")
+        #expect(store.imageCount == 1, "one bar's picture, shared by both")
         #expect(buffer.lines[0] == buffer.lines[1], "the same cells naming the same ids")
     }
 

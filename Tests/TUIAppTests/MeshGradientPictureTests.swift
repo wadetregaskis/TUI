@@ -60,7 +60,7 @@ struct MeshGradientPictureTests {
         #expect(cellStore.imageCount == 0)
         let (buffer, store) = KittyGraphics.withSupport(true) { rendered(Self.mesh) }
         #expect(placeholders(buffer) == 20 * 3, "every cell of the box")
-        #expect(store.imageCount == 3, "as tiles of 8, 8 and 4 columns (TerminalImageStore.tileCells)")
+        #expect(store.imageCount == 1, "three rows are one tile, however wide (TerminalImageStore.tileRows)")
     }
 
     /// Each pixel of the picture is the mesh at that pixel's centre — the same

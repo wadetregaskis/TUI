@@ -47,6 +47,7 @@ holds it.
 | summary | decision | working notes |
 |---|---|---|
 | Binary size: [Full LTO, conditional runtime records and the reflection descriptor request](<Full LTO, conditional runtime records and the reflection descriptor request.md>) (2026-10-10, 2026-10-11) | deferred; a feature request is drafted for the owner to file | `SIZE3/q/lto`, `CONDREQ` |
+| Terminal graphics: [Ghostty draws each run of a picture on its own](<Ghostty draws each run of a picture on its own.md>) (2026-12-21) | TUI's own half landed (full-width tiles); a report and a patch are drafted for the owner to post or not | none |
 
 ### Decided (in the `Historical/` stories)
 

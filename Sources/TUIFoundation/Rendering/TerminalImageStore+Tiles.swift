@@ -34,9 +34,14 @@ extension TerminalImageStore {
         }
     }
 
-    /// How big a tile is, in cells. The last column and row of tiles take
-    /// what is left.
-    static let tileCells = (columns: 8, rows: 4)
+    // Tiles were 8 x 4 cells until 2026-12-21. Ghostty 1.4.0 draws each run of cells (consecutive cells of a row, from
+    // one row of one image) with a buffer and a draw call of its own, every frame, changed or not: fun's Lightfoot,
+    // in 7,608 runs, left TUI at 44 frames a second and was shown at 7, half a second late. Bytes are
+    // cheap beside that. See "What a picture costs Ghostty to draw" in the terminal compatibility survey, and
+    // "Pictures sent as tiles.md".
+    /// How many rows of cells a tile has; the last has what is left. A tile is as wide as its picture, so a row of
+    /// the picture is one run of cells: a terminal may charge for each run, every frame it draws.
+    static let tileRows = 4
 
     /// A picture's pixels: RGBA or RGB bytes, a row at a time.
     typealias TilePixels = (bytes: [UInt8], format: KittyGraphics.PixelFormat, width: Int, height: Int)
@@ -54,9 +59,6 @@ extension TerminalImageStore {
         /// hashed or looked up.
         let payload: TilePixels
         let tileCells: [[String]]
-        /// Each cell's pixels, hashed, and the image cell that draws it: where a changed tile finds the cells the
-        /// terminal already holds (TerminalImageStore+TileCells.swift).
-        let drawn: PictureCells
     }
 
     /// A tile, named by its pixels: two tiles with the same pixels are one
@@ -100,17 +102,15 @@ extension TerminalImageStore {
         if let picture = tiled[token], picture.signature == wanted, picture.columns == columns, picture.rows == rows {
             return picture.cells
         }
-        let tile = Self.tileCells
-        guard columns > tile.columns || rows > tile.rows else { return nil }
+        guard rows > Self.tileRows else { return nil }
         let pixels = payload()
-        let bytesPerPixel = pixels.format.stride
+        let stride = pixels.width * pixels.format.stride
         // Pixels that don't divide into the cells, or fewer bytes than they say: drawn whole, where the
         // transmission's own check turns a short buffer into glyphs rather than a read past its end.
         guard pixels.width > 0, pixels.height > 0,
             pixels.width.isMultiple(of: columns), pixels.height.isMultiple(of: rows),
-            pixels.bytes.count >= pixels.width * pixels.height * bytesPerPixel
+            pixels.bytes.count >= stride * pixels.height
         else { return nil }
-        let across = pixels.width / columns
         let down = pixels.height / rows
         // The last frame's picture, if it was this one's size: a tile whose pixels it shares is that tile again,
         // neither sliced, hashed nor looked up. Profiled (fun's Toadie in pixels, 160 x 48 at 16 x 34-pixel cells):
@@ -121,62 +121,48 @@ extension TerminalImageStore {
                 ? picture : nil
         }
 
-        // The tiles that changed lose their images as they are sent again. Pinned while the picture is sliced: a
-        // sprite moving right or down puts those pixels in a LATER tile of this same picture, which should find and
-        // share them rather than send them again. A tile that hasn't changed keeps its image, and needs no pin.
-        var pin: String?
-        defer { if let pin { release(token: pin) } }
-        // Each cell's hash and image cell: the last frame's, where a tile hasn't changed.
-        let cellCount = columns * rows
-        var drawn =
-            before?.drawn
-            ?? PictureCells(
-                hashes: Array(repeating: 0, count: cellCount),
-                places: Array(repeating: KittyGraphics.PlaceholderCell(id: 0, row: 0, column: 0), count: cellCount))
-        var finder = before.map { picture in
-            CellFinder(
-                pixels: pixels, before: picture, columns: columns, across: across, down: down,
-                heldTiles: picture.tileTokens.map(isHeld))
-        }
+        // The tiles that changed lose their images as they are sent again. Pinned while the picture is sliced: what
+        // moves down by a tile puts those pixels in a LATER tile of this same picture, which should find and share
+        // them rather than send them again. A tile that hasn't changed keeps its image, and needs no pin.
+        var pins: [String] = []
+        var pinned = false
+        defer { for pin in pins { release(token: pin) } }
 
-        var lines = Array(repeating: "", count: rows)
+        var lines: [String] = []
+        lines.reserveCapacity(rows)
         var tokens: [String] = []
         var tileCells: [[String]] = []
-        var top = 0
-        while top < rows {
-            let height = min(tile.rows, rows - top)
-            var left = 0
-            while left < columns {
-                let width = min(tile.columns, columns - left)
-                let index = tokens.count
-                let tileToken = before.map { $0.tileTokens[index] } ?? "\(token)#\(index)"
-                tokens.append(tileToken)
-                let box = TileBox(left: left, top: top, width: width, height: height, across: across, down: down)
-                if let before, Self.samePixels(in: box, of: pixels, and: before.payload), isHeld(tileToken) {
-                    tileCells.append(before.tileCells[index])
-                    for (offset, cellRow) in before.tileCells[index].enumerated() { lines[top + offset] += cellRow }
-                    left += width
-                    continue
-                }
-                if pin == nil {
-                    // The first change: pin every image the picture's cells named, so none is deleted while a later
-                    // tile may still share it or name a cell of it.
-                    pin = pinTiles(of: token)
-                }
-                guard
-                    let cells = changedTileRows(
-                        tileToken, box, of: pixels, columns: columns, finder: &finder, drawn: &drawn,
-                        keepsOwnPixels: keepsOwnPixels)
-                else {
-                    for made in tokens { release(token: made) }
-                    releaseTiles(of: token)
-                    return nil
-                }
-                tileCells.append(cells)
-                for (offset, cellRow) in cells.enumerated() { lines[top + offset] += cellRow }
-                left += width
+        for top in Swift.stride(from: 0, to: rows, by: Self.tileRows) {
+            let height = min(Self.tileRows, rows - top)
+            let index = tokens.count
+            let tileToken = before.map { $0.tileTokens[index] } ?? "\(token)#\(index)"
+            tokens.append(tileToken)
+            let slice = (top * down * stride)..<((top + height) * down * stride)
+            if let before, Self.samePixels(in: slice, of: pixels, and: before.payload), entries[tileToken] != nil {
+                tileCells.append(before.tileCells[index])
+                lines += before.tileCells[index]
+                continue
             }
-            top += height
+            if !pinned {
+                // The first change: pin every tile the picture had, so none is deleted while a later tile may
+                // still share it.
+                pinned = true
+                pins = pinTiles(of: token)
+            }
+            let signature = TileSignature(
+                width: pixels.width, height: height * down, format: pixels.format, bytes: Array(pixels.bytes[slice]))
+            let sent = placeholderRows(
+                token: tileToken, signature: AnyImageSignature(signature),
+                bucket: { AnyHashable(signature.storeBucket) },
+                columns: columns, rows: height, keepsOwnPixels: keepsOwnPixels,
+                pixels: { (signature.bytes, signature.format, signature.width, signature.height) })
+            guard let cells = sent else {
+                for made in tokens { release(token: made) }
+                releaseTiles(of: token)
+                return nil
+            }
+            tileCells.append(cells)
+            lines += cells
         }
         // A picture drawn whole before is drawn in tiles now: let go of the whole image only now that every
         // tile is held, so a tile that failed above left it in place for the whole path to find.
@@ -187,88 +173,24 @@ extension TerminalImageStore {
         }
         tiled[token] = TiledPicture(
             signature: wanted, columns: columns, rows: rows, tileTokens: tokens, cells: lines,
-            payload: pixels, tileCells: tileCells, drawn: drawn)
+            payload: pixels, tileCells: tileCells)
         return lines
     }
 
-    /// One tile's cells, and its pixels' place in the picture's: `across` x `down` pixels a cell.
-    struct TileBox {
-        let left: Int
-        let top: Int
-        let width: Int
-        let height: Int
-        let across: Int
-        let down: Int
-
-        /// The tile's cells, in reading order, as indices into a picture `columns` cells across.
-        func cellIndices(columns: Int) -> [Int] {
-            // Loops, not a `flatMap` over the rows: the compiler took too long to type-check that.
-            var indices: [Int] = []
-            indices.reserveCapacity(width * height)
-            for row in top..<(top + height) {
-                let start = row * columns + left
-                indices.append(contentsOf: start..<(start + width))
-            }
-            return indices
-        }
-
-        /// The tile's rows of pixels, and the bytes each starts at in a picture of `pixels` and `stride` bytes a row.
-        func rows(stride: Int, bytesPerPixel: Int) -> (lines: Range<Int>, start: (Int) -> Int, bytes: Int) {
-            let offset = left * across * bytesPerPixel
-            return ((top * down)..<((top + height) * down), { $0 * stride + offset }, width * across * bytesPerPixel)
-        }
-    }
-
-    /// Whether `box`'s pixels are the same in `new` as in `old`, two pictures of the same size and format.
-    static func samePixels(in box: TileBox, of new: TilePixels, and old: TilePixels) -> Bool {
-        let bytesPerPixel = new.format.stride
-        let rows = box.rows(stride: new.width * bytesPerPixel, bytesPerPixel: bytesPerPixel)
-        return new.bytes.withUnsafeBytes { newBytes in
+    /// Whether the bytes of `slice` are the same in `new` as in `old`, two pictures of the same size and format.
+    private static func samePixels(in slice: Range<Int>, of new: TilePixels, and old: TilePixels) -> Bool {
+        new.bytes.withUnsafeBytes { newBytes in
             old.bytes.withUnsafeBytes { oldBytes in
                 guard let newStart = newBytes.baseAddress, let oldStart = oldBytes.baseAddress else { return false }
-                return rows.lines.allSatisfy { line in
-                    unsafe memcmp(newStart + rows.start(line), oldStart + rows.start(line), rows.bytes) == 0
-                }
+                return unsafe memcmp(newStart + slice.lowerBound, oldStart + slice.lowerBound, slice.count) == 0
             }
         }
     }
 
-    /// Sends `box` of `pixels` as the tile `tileToken`, unless the terminal holds those pixels already, and
-    /// gives its cells, or `nil` where it can't be sent.
-    func sendTile(_ tileToken: String, _ box: TileBox, of pixels: TilePixels, keepsOwnPixels: Bool) -> [String]? {
-        let bytesPerPixel = pixels.format.stride
-        let rows = box.rows(stride: pixels.width * bytesPerPixel, bytesPerPixel: bytesPerPixel)
-        var bytes: [UInt8] = []
-        bytes.reserveCapacity(rows.lines.count * rows.bytes)
-        for line in rows.lines {
-            let start = rows.start(line)
-            bytes += pixels.bytes[start..<(start + rows.bytes)]
-        }
-        let signature = TileSignature(
-            width: box.width * box.across, height: box.height * box.down, format: pixels.format, bytes: bytes)
-        return placeholderRows(
-            token: tileToken, signature: AnyImageSignature(signature),
-            bucket: { AnyHashable(signature.storeBucket) },
-            columns: box.width, rows: box.height, keepsOwnPixels: keepsOwnPixels,
-            pixels: { (signature.bytes, signature.format, signature.width, signature.height) })
-    }
-
-    /// Holds every image the cells of `token`'s picture name a second time, under the token given back, so none
-    /// goes while it is held.
-    private func pinTiles(of token: String) -> String {
-        let pin = "\(token)#pin"
-        var named = Set<KittyGraphics.ImageID>()
-        for tile in tiled[token]?.tileTokens ?? [] {
-            if let id = entries[tile] { named.insert(id) }
-            named.formUnion(holds[tile] ?? [])
-        }
-        holdImages(named, for: pin)
-        return pin
-    }
-
-    /// Whether `tileToken` still holds the images its cells name: not given back on its own.
-    private func isHeld(_ tileToken: String) -> Bool {
-        entries[tileToken] != nil || holds[tileToken] != nil
+    /// Holds every tile of `token`'s picture a second time, under the tokens given back, so none goes while
+    /// they are held.
+    private func pinTiles(of token: String) -> [String] {
+        (tiled[token]?.tileTokens ?? []).compactMap { old in hold(imageOf: old, for: "\(old)#pin") ? "\(old)#pin" : nil }
     }
 
     /// Gives back the tiles of `token`'s picture, if it was drawn in tiles.

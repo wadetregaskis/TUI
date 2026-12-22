@@ -112,30 +112,6 @@ extension KittyGraphics {
         }
     }
 
-    /// One row of placeholder cells, each naming its own image and its own
-    /// cell of it: the foreground that names the image is written where the
-    /// image changes, and reset at the end, as ``placeholderRows(id:columns:rows:placement:)``
-    /// writes a row of one image's cells. What a picture sent in tiles writes
-    /// for a tile drawn from cells the terminal already holds, wherever it
-    /// holds them.
-    package static func placeholderRow(_ cells: some Collection<PlaceholderCell>) -> String {
-        var line = ""
-        line.reserveCapacity(cells.count * 14 + 25)
-        var named: ImageID?
-        for cell in cells {
-            if cell.id != named {
-                line += "\u{1B}[38;2;\((cell.id >> 16) & 0xFF);\((cell.id >> 8) & 0xFF);\(cell.id & 0xFF)m"
-                named = cell.id
-            }
-            line.unicodeScalars.append(.terminalImagePlaceholder)
-            line.unicodeScalars.append(diacritic(cell.row))
-            line.unicodeScalars.append(diacritic(cell.column))
-            line.unicodeScalars.append(diacritic(0))
-        }
-        if named != nil { line += "\u{1B}[39m" }
-        return line
-    }
-
     /// The combining mark that means `index`.
     ///
     /// Falls back to the first entry rather than trapping: the callers already

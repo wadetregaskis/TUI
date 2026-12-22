@@ -279,7 +279,7 @@ struct SynchronizedOutputTests {
         #expect(transmission.upperBound <= hold.lowerBound, "the bytes travel before the hold")
         #expect(hold.upperBound <= firstMove.lowerBound)
         #expect(firstMove.upperBound <= delete.lowerBound, "the delete comes after the cells, inside the hold")
-        // The ramp is drawn as a picture's tiles (TerminalImageStore.tileCells): each tile it changed is sent
+        // The ramp is drawn as a picture's tiles (TerminalImageStore.tileRows): each tile it changed is sent
         // afresh, and its old one deleted.
         #expect(
             bytes.components(separatedBy: "a=d").count == bytes.components(separatedBy: "a=t,").count,

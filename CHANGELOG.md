@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `Canvas` that moves is shown as fast as it is drawn in Ghostty.** A picture redrawn every frame went to the terminal
+in tiles 8 cells wide, and Ghostty draws each stretch of a tile's cells on its own, every frame: a full-window game in
+the terminal's pixels left the app at 40 frames a second and reached the screen at 8 to 20, up to half a second late,
+with Ghostty holding a whole core. Tiles are now as wide as their picture. The same game is shown at 37 frames a second,
+19 ms late, and Ghostty uses a third of a core. More is sent for each frame that changes: about 47 KB where it was 6 to 22.
+
 **Drag and drop is a product of its own, `TUIDragAndDrop`, which an app can leave out.** `.draggable`,
 `.dropDestination` on a view, `.onDrag`, `.onDrop`, `DropDelegate` and the drag configuration and preview modifiers
 were in `TUIFoundation`, so every app carried them; an app that uses none is about 0.1 MB smaller. **An app on the
@@ -44,12 +50,6 @@ menu whose items an app hands over that way (`CommandMenu("Speed") { AnyView(Spe
 as wide as the window from its left edge, its items drawn as one; it now opens under its title at its own width. And
 an `.inline` picker in a menu leaves its title out under `.labelsHidden()`, as a macOS menu does, and one that is the
 whole body of a view of your own draws no rule at the top or bottom of the menu.
-
-**A picture that scrolls, or one with sprites moving over it, sends only the cells the terminal hasn't seen.** In a
-terminal that draws pictures by Kitty's placeholder cells, such as Ghostty, a `Canvas` that changed sent every tile of
-8 × 4 cells it touched again, whole. A changed tile is now drawn from the cells the terminal already holds, wherever
-they are, and only the new cells are sent. A pixel-art board scrolling a square a frame went from 55 KB a frame to
-12 KB, and one with six sprites flying over it from 6 KB to 2 KB, in a 160 × 48 window at Ghostty's cell size.
 
 **A page narrower than its window, with a picture on it, costs no more to draw than the same page in text.** A
 page the window centres had each row measured twice a frame, and a row of a picture is placeholder cells, each a

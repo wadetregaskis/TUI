@@ -181,7 +181,7 @@ package final class TerminalImageStore {
     var tiled: [String: TiledPicture] = [:]
     /// The images each holding token keeps (``hold(picturesIn:for:)``): a
     /// token that draws none of them itself.
-    var holds: [String: Set<KittyGraphics.ImageID>] = [:]
+    private var holds: [String: Set<KittyGraphics.ImageID>] = [:]
 
     /// What a frost made of everything behind it where a picture was there
     /// (``backdrop(pixels:columns:rows:pixelsPerCell:)``), newest last: pictures of no view,
@@ -672,6 +672,15 @@ package final class TerminalImageStore {
 
     // MARK: - Owning
 
+    /// Makes `holder` a second holder of the image `token` draws, so it outlives `token` letting go of it until
+    /// `holder` is released too. Whether `token` draws one.
+    func hold(imageOf token: String, for holder: String) -> Bool {
+        guard let id = entries[token], images[id] != nil else { return false }
+        images[id]?.holders.insert(holder)
+        entries[holder] = id
+        return true
+    }
+
     /// Gives back `token`'s image — to the terminal, if nobody else is
     /// drawing it.
     ///
@@ -710,26 +719,17 @@ package final class TerminalImageStore {
     /// pop. That screen's pictures are released as it disappears, and deleted
     /// unheld, so the zoom drew empty cells where its photo had been.
     package func hold(picturesIn lines: [String], for token: String) {
-        var named = Set<KittyGraphics.ImageID>()
-        forEachPictureCell(in: lines) { cell in named.insert(derivedImages.origin(of: cell.id)?.source ?? cell.id) }
-        holdImages(named, for: token)
-    }
-
-    /// Makes `token` a holder of the images `ids` names and of no others it
-    /// held this way, until ``release(token:)``: not of the image it draws
-    /// itself (its entry), which it holds as that.
-    func holdImages(_ ids: Set<KittyGraphics.ImageID>, for token: String) {
         let before = holds.removeValue(forKey: token) ?? []
-        let own = entries[token]
         var held = Set<KittyGraphics.ImageID>()
-        for id in ids where id != own && images[id] != nil {
-            held.insert(id)
+        forEachPictureCell(in: lines) { cell in
+            let id = derivedImages.origin(of: cell.id)?.source ?? cell.id
+            guard images[id] != nil, held.insert(id).inserted else { return }
             images[id]?.holders.insert(token)
         }
         if !held.isEmpty { holds[token] = held }
         // After the new holds, so a picture in both is kept, not deleted and
         // sent again.
-        for id in before.subtracting(held) where id != own { letGo(of: id, by: token) }
+        for id in before.subtracting(held) { letGo(of: id, by: token) }
     }
 
     /// Calls `body` with every picture cell in `lines`, as their ink names it.

@@ -1225,14 +1225,6 @@ U+10EEEE advances **one cell, on every host** measured (Apple Terminal 455.1, iT
   protocol puts it right wherever it lands. Checked on Ghostty 1.4.0 by stream only: fun's games in Pixels mode,
   replayed frame by frame, every 25th frame's cells name held images and agree with their neighbours on where each
   image's corner is. Unchecked by eye, and on iTerm2.
-- **Cells of several images in one picture, out of order.** Since 2026-12-21 a picture's changed tile names, cell by
-  cell, a cell of whichever image already holds its pixels: a cell of the last frame's tile two along, or of a small
-  image of new cells packed side by side, a row tall, each cell naming its own column of it
-  (`TerminalImageStore+TileCells.swift`). The protocol says a cell's image is its foreground and its place the marks,
-  wherever the cell is. **Unverified on every host**: no terminal was driven; checked by stream only (Stress's
-  `picture-scroll` and `picture-sprites`, every frame's cells naming images held and sent first).
-  `mixed_cells_probe.py` draws a ramp scrolled a cell from the ramp's cells and a new column's, beside the same
-  picture sent whole, for a look.
 - Across a screen switch (`screen_switch_picture_probe.py`, 2026-11-23, iTerm2 3.7.7 and Ghostty 1.4.0): the image is
   still held after `?1049h` and after `?1049l`/`h`. TUI does not rely on it: suspend and hand-off delete every picture
   (`TerminalImageStore.handBack()`) and the next frame re-sends them.
@@ -1325,6 +1317,15 @@ standing still; only a line of text beside it changes:
   cells need not be written again.
 - Unmeasured: a Mac's own GPU, where a buffer is made without leaving the VM and a run should cost far less; and what
   a run costs iTerm2 and kitty.
+
+### A scaled picture's cells blend with their neighbours in the image
+
+Ghostty (1.4.0's `shaders.metal`) samples a picture linearly, over the whole image. So where a picture is sent at fewer
+pixels than its cells have, the outermost pixels of a run take a share of whatever the IMAGE holds past the run, not
+of what is drawn beside it. A run cut from the middle of an image, or cells packed side by side in one, show thin
+bars of their old neighbours along their edges; the edge of an image itself is clean. Seen 2026-12-21 (fun's Strata and
+Lightfoot at 8 x 17 pixels a 16 x 34-pixel cell). TUI therefore draws a picture's cells only from an image of that very
+place in the picture, never from a cell that happens to hold the same pixels.
 
 ### Sixel
 
