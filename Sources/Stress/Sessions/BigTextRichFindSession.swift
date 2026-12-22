@@ -34,7 +34,7 @@ final class BigTextRichFindSession: StressSession {
     private let records: Int
 
     /// The query: every record has an `"ok"` key, so every line matches.
-    static let query = BigTextFindSession.query
+    static let query = BigTextFindScript.query
     /// The steps before the script's: the query's characters, then a click.
     private static var prelude: Int { query.count + 1 }
 

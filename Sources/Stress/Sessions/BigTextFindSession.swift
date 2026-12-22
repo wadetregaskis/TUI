@@ -79,36 +79,17 @@ func checkFindCounter(on screen: [String], query: String, steps: Int, bytes: Int
 @MainActor
 final class BigTextFindSession: StressSession {
     private let document: BigTextDocument
-    private var script: BigTextScript
-    private let records: Int
-
-    /// The query: every record has an `"ok"` key, so every line matches.
-    static let query = "ok"
-    /// The steps before the script's: the query's characters, then a click.
-    private static var prelude: Int { query.count + 1 }
+    private var script: BigTextFindScript
 
     init(config: StressConfig) {
         document = BigTextDocument(text: BigTextSession.documentText(config))
-        script = BigTextScript(seed: config.seed, bytes: document.text.utf8.count)
-        records = BigTextSession.records(config)
+        script = BigTextFindScript(config: config, bytes: document.text.utf8.count)
     }
 
     var page: BigTextFindPage { BigTextFindPage(document: document) }
 
     func step(_ index: Int) -> SessionStep {
-        let query = Array(Self.query)
-        if index < query.count { return SessionStep(action: "query", keys: [KeyEvent(key: .character(query[index]))]) }
-        if index == query.count {
-            // Into the text, below the bar's three rows and the status line.
-            let (x, y) = (10, 12)
-            return SessionStep(
-                action: "focus",
-                mouse: [
-                    MouseEvent(button: .left, phase: .pressed, x: x, y: y),
-                    MouseEvent(button: .left, phase: .released, x: x, y: y),
-                ])
-        }
-        return script.step(index - Self.prelude, bytes: document.text.utf8.count) { offset in
+        script.step(index, bytes: document.text.utf8.count) { offset in
             let text = document.text
             document.selection = TextSelection(insertionPoint: text.utf8.index(text.startIndex, offsetBy: offset))
         }
@@ -117,14 +98,7 @@ final class BigTextFindSession: StressSession {
     /// `bigtext`'s check, and the bar counts a match for every record once
     /// the query is typed and searched for (``checkFindCounter(on:query:steps:bytes:atLeast:)``).
     func check(_ screen: [String], after index: Int) -> String? {
-        let typed = Self.query.count - 1
-        if index >= typed,
-            let problem = checkFindCounter(
-                on: screen, query: Self.query, steps: index - typed, bytes: document.text.utf8.count, atLeast: records)
-        {
-            return problem
-        }
-        return script.check(screen, bytes: document.text.utf8.count)
+        script.check(screen, after: index, bytes: document.text.utf8.count)
     }
 
     static let descriptor = SessionDescriptor(
@@ -137,6 +111,55 @@ final class BigTextFindSession: StressSession {
         },
         // Keys as a person types them, ten a second.
         stepNanos: 100_000_000)
+}
+
+/// The keys `bigtext-find` and `bigtext-buffer-find` play: the query typed
+/// into the bar, a click into the text, and `bigtext`'s from there.
+struct BigTextFindScript {
+    private var script: BigTextScript
+    private let records: Int
+
+    /// The query: every record has an `"ok"` key, so every line matches.
+    static let query = "ok"
+    /// The steps before the script's: the query's characters, then a click.
+    private static var prelude: Int { query.count + 1 }
+
+    @MainActor
+    init(config: StressConfig, bytes: Int) {
+        script = BigTextScript(seed: config.seed, bytes: bytes)
+        records = BigTextSession.records(config)
+    }
+
+    /// Step `index`'s keys, for a text `bytes` long
+    /// (``BigTextScript/step(_:bytes:placeCaret:)``).
+    mutating func step(_ index: Int, bytes: Int, placeCaret: (Int) -> Void) -> SessionStep {
+        let query = Array(Self.query)
+        if index < query.count { return SessionStep(action: "query", keys: [KeyEvent(key: .character(query[index]))]) }
+        if index == query.count {
+            // Into the text, below the bar's three rows and the status line.
+            let (x, y) = (10, 12)
+            return SessionStep(
+                action: "focus",
+                mouse: [
+                    MouseEvent(button: .left, phase: .pressed, x: x, y: y),
+                    MouseEvent(button: .left, phase: .released, x: x, y: y),
+                ])
+        }
+        return script.step(index - Self.prelude, bytes: bytes, placeCaret: placeCaret)
+    }
+
+    /// `bigtext`'s check of a text `bytes` long, and the bar's count.
+    @MainActor
+    func check(_ screen: [String], after index: Int, bytes: Int) -> String? {
+        let typed = Self.query.count - 1
+        if index >= typed,
+            let problem = checkFindCounter(
+                on: screen, query: Self.query, steps: index - typed, bytes: bytes, atLeast: records)
+        {
+            return problem
+        }
+        return script.check(screen, bytes: bytes)
+    }
 }
 
 // MARK: - Typing the query
