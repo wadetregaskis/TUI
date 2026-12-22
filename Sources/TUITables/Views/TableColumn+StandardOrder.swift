@@ -84,7 +84,7 @@ extension TableColumn where Label == Text {
     public init<S: StringProtocol>(_ title: S, value: KeyPath<RowValue, String>) where Content == Text {
         self.init(
             title: String(title), cell: .string { $0[keyPath: value] }, namesAProperty: true,
-            sortComparator: Self.standardOrder(value) as? Sort)
+            valueKeyPath: value, sortComparator: Self.standardOrder(value) as? Sort)
     }
 
     /// Creates a column that displays a string property, with a text label,

@@ -7,6 +7,8 @@
 //  closure. Keyed by position, a reorder or a swapped key path left every kept
 //  row drawing the old cells under the new headers, and a condition before a
 //  column handed its cells' `@State` and its `.fit` record to its neighbour.
+//  A sortable string column named no key path at all, so a table with a
+//  `sortOrder` kept its rows through both.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -32,6 +34,9 @@ private final class Model {
     var givenFirst = true
     /// Whether the conditional column before the others is built.
     var showLead = true
+    /// The order of the sortable pages' tables, which nothing here changes:
+    /// its being bound is what makes their string columns sortable ones.
+    var sortOrder = [KeyPathComparator(\Person.id)]
 }
 
 private struct Person: Identifiable, Equatable {
@@ -69,7 +74,7 @@ private struct Stamp: View {
 }
 
 private enum Page {
-    case reorder, swappedKeyPath, fit, viewCells
+    case reorder, swappedKeyPath, sortedReorder, sortedSwappedKeyPath, fit, viewCells
 }
 
 private struct PeopleApp: App {
@@ -119,6 +124,18 @@ private struct PeoplePage: View {
             .frame(height: 9)
         case .swappedKeyPath:
             Table(few) {
+                TableColumn("Name", value: firstKey)
+                TableColumn("Other", value: secondKey)
+            }
+            .frame(height: 9)
+        case .sortedReorder:
+            Table(few, sortOrder: Bindable(model).sortOrder, columnCustomization: Bindable(model).customization) {
+                TableColumn("Given", value: \.given).customizationID("given")
+                TableColumn("Family", value: \.family).customizationID("family")
+            }
+            .frame(height: 9)
+        case .sortedSwappedKeyPath:
+            Table(few, sortOrder: Bindable(model).sortOrder) {
                 TableColumn("Name", value: firstKey)
                 TableColumn("Other", value: secondKey)
             }
@@ -186,7 +203,16 @@ private final class Harness {
 struct TableColumnIdentityTests {
     @Test("Columns moved in the customization move every kept row's cells with their headers")
     func reorderedColumnsRedrawEveryRow() throws {
-        let harness = Harness(.reorder)
+        try expectReorderedColumnsRedrawEveryRow(on: .reorder)
+    }
+
+    @Test("A sortable table's string columns, moved, move every kept row's cells with their headers")
+    func reorderedSortableColumnsRedrawEveryRow() throws {
+        try expectReorderedColumnsRedrawEveryRow(on: .sortedReorder)
+    }
+
+    private func expectReorderedColumnsRedrawEveryRow(on page: Page) throws {
+        let harness = Harness(page)
         for id in 1...5 {
             let given = try #require(harness.column(of: "g\(id)", onLineWith: "g\(id)"), "\(harness.screen)")
             let family = try #require(harness.column(of: "f\(id)", onLineWith: "g\(id)"), "\(harness.screen)")
@@ -206,7 +232,16 @@ struct TableColumnIdentityTests {
 
     @Test("A key path chosen by a condition redraws every kept row when the condition flips")
     func swappedKeyPathRedrawsEveryRow() throws {
-        let harness = Harness(.swappedKeyPath)
+        try expectSwappedKeyPathRedrawsEveryRow(on: .swappedKeyPath)
+    }
+
+    @Test("A sortable table redraws every kept row when a condition flips its columns' key paths")
+    func swappedKeyPathRedrawsEverySortableRow() throws {
+        try expectSwappedKeyPathRedrawsEveryRow(on: .sortedSwappedKeyPath)
+    }
+
+    private func expectSwappedKeyPathRedrawsEveryRow(on page: Page) throws {
+        let harness = Harness(page)
         harness.model.givenFirst = false
         harness.frame()
         harness.frame()

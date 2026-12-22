@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A sortable text column moved or switched redraws its rows.** In a table with a sort order, a
+`TableColumn("Name", value: \.name)` reordered by the person, or given another key path by a condition, kept drawing
+the cells of the column that was there before, under the new heading. Its rows now follow the column, as a table
+without a sort order's did.
+
 **Delete with a row in hand deletes nothing.** After ⌃R picked a row up and an arrow moved its slot, Delete
 removed the row beside the slot, not the one in hand, and Return then moved yet another row; Space selected the
 neighbour, and a typed letter walked the cursor away. While a row is in hand those keys, and the row's menu key, are
