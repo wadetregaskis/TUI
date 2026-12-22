@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `Canvas` can be drawn in every pixel the terminal has.** A canvas shown as a picture keeps about eight pixels
+across a cell: 8 × 17 where the terminal's is 16 × 34, a quarter of what's there. `.canvasGrain(.pixels())` keeps all of
+them, for a photograph, small print or an emoji's picture, and `.pixels(downsampledBy: 2)` one for each square of 2 × 2.
+A canvas too big for that many takes the next factor up. `.automatic` is as it was.
+
 **A `Canvas` can draw an emoji at any size, on a Mac.** `EmojiPicture("🐌", width: 96, height: 96)` is an emoji drawn by
 the system's own font at the size in pixels you ask for, and `GraphicsContext.draw(_:in:)` puts it on a canvas, where a
 terminal draws an emoji two cells wide and no larger. It's `nil` on Linux and Windows for now, and for a character that

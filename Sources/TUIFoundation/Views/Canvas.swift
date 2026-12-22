@@ -170,7 +170,7 @@ private struct _CanvasCore<Symbols: View>: View, Renderable, Layoutable {
     /// The canvas drawn, as a picture or in cells.
     private func drawn(columns: Int, rows: Int, context: RenderContext) -> FrameBuffer {
         let asked = context.environment.canvasGrain
-        if asked == .automatic, let picture = picture(columns: columns, rows: rows, context: context) { return picture }
+        if asked.kind == nil, let picture = picture(columns: columns, rows: rows, grain: asked, context: context) { return picture }
         let grain = asked.inCells(of: context.environment)
         let surface = run(columns: columns, rows: rows, grid: grain.cellPixels, grain: grain, context: context)
         let monochrome = ColorDepth.current == .noColor
@@ -210,16 +210,15 @@ private struct _CanvasCore<Symbols: View>: View, Renderable, Layoutable {
     /// the terminal does not place pictures, the canvas is too big for them, or
     /// the drawing used a colour a pixel cannot hold (the terminal's own, before
     /// it has reported it).
-    private func picture(columns: Int, rows: Int, context: RenderContext) -> FrameBuffer? {
+    private func picture(columns: Int, rows: Int, grain: CanvasGrain, context: RenderContext) -> FrameBuffer? {
         guard columns <= KittyGraphics.maximumCellExtent, rows <= KittyGraphics.maximumCellExtent,
             let graphics = context.gradientGraphics(token: "canvas-\(context.identity.path)")
         else { return nil }
-        let grid = Self.pictureGrid(cellPixels: graphics.cellPixels)
-        guard columns * grid.across * rows * grid.down <= Self.largestPicture else {
+        guard let grid = grain.pictureGrid(cellPixels: graphics.cellPixels, columns: columns, rows: rows) else {
             graphics.store.release(token: graphics.token)
             return nil
         }
-        let surface = run(columns: columns, rows: rows, grid: grid, grain: .automatic, context: context)
+        let surface = run(columns: columns, rows: rows, grid: grid, grain: grain, context: context)
         guard surface.hasPaint || isOpaque else {
             // Glyphs alone: cells say them just as well, with nothing to send.
             graphics.store.release(token: graphics.token)
@@ -249,27 +248,6 @@ private struct _CanvasCore<Symbols: View>: View, Renderable, Layoutable {
             : FrameBuffer(
                 picture: lines, punchingClear: raster.clearCells(grid: grid, columns: columns, rows: rows), columns: columns)
         return surface.glyphs(over: buffer, samplingPictureBackground: true)
-    }
-
-    /// The most pixels a canvas sends as a picture a frame. Past 4 megapixels,
-    /// a 16 MB array for one canvas, it draws in cells.
-    private static var largestPicture: Int { 1 << 22 }
-
-    /// A cell's pixels in a picture: the cell's size over the largest common
-    /// factor that leaves ``GradientRaster/minimumPixelsPerCell`` each way, as a
-    /// ramp's picture is, so the terminal's fit is exact.
-    private static func pictureGrid(cellPixels: TerminalCellPixels) -> (across: Int, down: Int) {
-        var factor = min(cellPixels.width, cellPixels.height)
-        while factor > 1 {
-            if cellPixels.width.isMultiple(of: factor), cellPixels.height.isMultiple(of: factor),
-                cellPixels.width / factor >= GradientRaster.minimumPixelsPerCell,
-                cellPixels.height / factor >= GradientRaster.minimumPixelsPerCell
-            {
-                break
-            }
-            factor -= 1
-        }
-        return (cellPixels.width / factor, cellPixels.height / factor)
     }
 
     // Profiled (fun's Toadie in pixels): checked subscripts made this 3% of the app's time, for a copy.

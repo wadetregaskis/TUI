@@ -56,14 +56,26 @@ What stays in cells: `.global` and named coordinate spaces, which belong to othe
 
 Paths and images land on pixels, and what a pixel is depends on the terminal:
 
-- Where the terminal places pictures in its cell grid, a canvas is a picture, in the terminal's own pixels. ``View/terminalGraphics(_:)`` and ``View/gradientGraphics(_:)`` turn this off for a subtree.
+- Where the terminal places pictures in its cell grid, a canvas is a picture, in the terminal's own pixels, or in one for each few of them where a cell has plenty. ``View/terminalGraphics(_:)`` and ``View/gradientGraphics(_:)`` turn this off for a subtree.
 - Anywhere else, each cell draws a glyph in two colours: by default a quadrant, two pixels by two, which nearly every font has. The Windows console's default font, Consolas, has none, and there a canvas draws half blocks, two pixels a cell, one above the other.
 
-``View/canvasGrain(_:)`` chooses a vocabulary of glyphs instead, for a look or to reach further on a terminal you know has them. It's a TUI addition.
+``View/canvasGrain(_:)`` changes that. It's a TUI addition. ``CanvasGrain/pixels(downsampledBy:)`` asks for every pixel the terminal has, for a photograph, small print or an emoji's picture:
+
+```swift
+Canvas { context, size in
+    context.draw(photograph, in: CGRect(origin: .zero, size: size))
+}
+.canvasGrain(.pixels())
+```
+
+That's four times the pixels to draw and send on a Retina display, so for something that moves every frame, see whether you can tell the difference first. `.pixels(downsampledBy: 2)` takes one for each square of 2 × 2.
+
+The other grains are vocabularies of glyphs, for a look or to reach further on a terminal you know has them.
 
 | ``CanvasGrain`` | Pixels a cell | Glyphs |
 |---|---|---|
 | ``CanvasGrain/automatic`` | the terminal's, 2 × 2, or 1 × 2 | a picture, or quadrants (half blocks where the font has none, or where the terminal draws them short of the line, as Apple's Terminal does) |
+| ``CanvasGrain/pixels(downsampledBy:)`` | the terminal's, or one for each few of them | a picture, or as `automatic` |
 | ``CanvasGrain/cells`` | 1 × 1 | a colour |
 | ``CanvasGrain/halfBlocks`` | 1 × 2 | `▀ ▄`, as a ``Shape`` is rasterised |
 | ``CanvasGrain/quadrants`` | 2 × 2 | `▘ ▝ ▖ ▗ ▚ ▞` and so on |
@@ -106,6 +118,7 @@ Canvas { context, size in
         context.draw(Text("🐌"), at: CGPoint(x: place.midX, y: place.midY))
     }
 }
+.canvasGrain(.pixels())
 ```
 
 Made with as many pixels as the rectangle it's drawn in, it's copied as it is, and stays sharp wherever it moves. TUI remembers the pictures it made lately, so ask for them every frame and don't keep them yourself.

@@ -477,6 +477,7 @@ CanvasGrain.braille | static let braille: CanvasGrain
 CanvasGrain.cells | static let cells: CanvasGrain
 CanvasGrain.halfBlocks | static let halfBlocks: CanvasGrain
 CanvasGrain.octants | static let octants: CanvasGrain
+CanvasGrain.pixels(downsampledBy:) | static func pixels(downsampledBy factor: Int = 1) -> CanvasGrain
 CanvasGrain.quadrants | static let quadrants: CanvasGrain
 CanvasGrain.sextants | static let sextants: CanvasGrain
 Capsule | conforms to Animatable

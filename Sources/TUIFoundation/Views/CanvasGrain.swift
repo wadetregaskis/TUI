@@ -10,15 +10,21 @@
 /// How finely a ``Canvas`` draws — a TUI addition; see
 /// ``View/canvasGrain(_:)``.
 ///
-/// Every grain but ``automatic`` is a vocabulary of glyphs: a cell draws one of
+/// ``automatic`` and ``pixels(downsampledBy:)`` draw a picture where the terminal
+/// shows them. Every other grain is a vocabulary of glyphs: a cell draws one of
 /// them in two colours, so a finer grain gives sharper edges, not more colours.
 public struct CanvasGrain: Equatable, Sendable {
     enum Kind: Equatable, Sendable {
         case cells, halfBlocks, quadrants, sextants, octants, braille
     }
 
-    /// `nil` for ``automatic``.
+    /// The glyphs it draws in; `nil` for ``automatic`` and
+    /// ``pixels(downsampledBy:)``, which draw a picture where they can.
     let kind: Kind?
+
+    /// How many of the terminal's pixels, each way, make one of the picture's;
+    /// `nil` where that wasn't said.
+    var downsampling: Int?
 
     /// The finest the terminal offers: the terminal's own pixels where it
     /// places pictures in its cell grid (``View/terminalGraphics(_:)`` and
@@ -28,7 +34,41 @@ public struct CanvasGrain: Equatable, Sendable {
     /// default font, Consolas), or where the terminal draws block glyphs short
     /// of the line (Apple's Terminal), so a quadrant's top would stand lower
     /// than the colour of the cell beside it.
+    ///
+    /// A picture keeps at least eight pixels each way in a cell, if the terminal
+    /// has them, and few more: 8 × 17 where its cell is 16 × 34. For all of
+    /// them, ask for ``pixels(downsampledBy:)``.
     public static let automatic = Self(kind: nil)
+
+    /// The terminal's own pixels, or one for each square of `factor` × `factor`
+    /// of them: `1` is every pixel the terminal has, `2` a quarter of them.
+    ///
+    /// For what has more detail than ``automatic`` keeps, such as a photograph,
+    /// small print or an ``EmojiPicture``:
+    ///
+    /// ```swift
+    /// Canvas { context, size in
+    ///     context.draw(photograph, in: CGRect(origin: .zero, size: size))
+    /// }
+    /// .canvasGrain(.pixels())
+    /// ```
+    ///
+    /// It costs more: on a Retina display, a canvas at `1` has four times the
+    /// pixels of an ``automatic`` one to draw, and to send whenever they change.
+    ///
+    /// A factor that doesn't divide the terminal's cell into whole pixels, or
+    /// that leaves the canvas more than four million of them, is taken as the
+    /// next one up that does neither. ``GraphicsContext/pixelGrid`` says how
+    /// many there are.
+    ///
+    /// Where the terminal shows no pictures, this is ``automatic``.
+    ///
+    /// - Parameter factor: How many of the terminal's pixels, each way, make one
+    ///   of the canvas's; from 1.
+    /// - Returns: The grain.
+    public static func pixels(downsampledBy factor: Int = 1) -> Self {
+        Self(kind: nil, downsampling: max(1, factor))
+    }
 
     /// One colour a cell.
     public static let cells = Self(kind: .cells)
@@ -53,6 +93,45 @@ public struct CanvasGrain: Equatable, Sendable {
     /// nearly every font, with gaps between the dots, so it suits lines and
     /// plots better than filled areas.
     public static let braille = Self(kind: .braille)
+
+    /// The most pixels a canvas sends as a picture a frame. Past 4 megapixels,
+    /// a 16 MB array for one canvas, it draws in cells.
+    static var largestPicture: Int { 1 << 22 }
+
+    /// The pixels a cell has in the picture of a canvas of `columns` × `rows`
+    /// cells, each `cell` of the terminal's pixels. `nil` where the canvas draws
+    /// in cells: at a grain of glyphs, or too big for a picture.
+    ///
+    /// Always the cell's size over a factor that divides it both ways, as a
+    /// ramp's picture is, so the terminal's fit is exact.
+    func pictureGrid(cellPixels cell: TerminalCellPixels, columns: Int, rows: Int) -> (across: Int, down: Int)? {
+        guard kind == nil else { return nil }
+        /// The cell at `factor`, where it's whole pixels, `least` each way at
+        /// the fewest.
+        func grid(_ factor: Int, least: Int) -> (across: Int, down: Int)? {
+            guard cell.width.isMultiple(of: factor), cell.height.isMultiple(of: factor),
+                cell.width / factor >= least, cell.height / factor >= least
+            else { return nil }
+            return (cell.width / factor, cell.height / factor)
+        }
+        func fits(_ grid: (across: Int, down: Int)) -> Bool {
+            columns * grid.across * rows * grid.down <= Self.largestPicture
+        }
+        let coarsest = max(1, min(cell.width, cell.height))
+        guard let downsampling else {
+            // The coarsest that keeps what a ramp's cell does.
+            let least = GradientRaster.minimumPixelsPerCell
+            let chosen = (1...coarsest).reversed().lazy.compactMap { grid($0, least: least) }.first ?? (cell.width, cell.height)
+            return fits(chosen) ? chosen : nil
+        }
+        // As fine as asked, or the nearest coarser that fits; with none, the
+        // nearest finer. Two pixels a cell each way is what quadrants have.
+        let asked = min(downsampling, coarsest)
+        for factor in Array(asked...coarsest) + (1..<asked).reversed() {
+            if let chosen = grid(factor, least: 2), fits(chosen) { return chosen }
+        }
+        return nil
+    }
 
     /// The glyphs this grain draws in, ``automatic``'s being ``quadrants``.
     var resolvedKind: Kind { kind ?? .quadrants }
@@ -96,7 +175,9 @@ extension View {
     /// Sets how finely the ``Canvas`` views within this view draw — a TUI
     /// addition, as SwiftUI's canvas draws in the display's pixels.
     ///
-    /// The default is the finest the terminal offers. Name a grain for a look,
+    /// The default is fine enough for most drawing (``CanvasGrain/automatic``).
+    /// Ask for ``CanvasGrain/pixels(downsampledBy:)`` for every pixel the
+    /// terminal has, or name a grain of glyphs for a look,
     /// or to reach further on a terminal you know draws it:
     ///
     /// ```swift

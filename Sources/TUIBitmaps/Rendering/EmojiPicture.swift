@@ -32,7 +32,11 @@ import TUIImage
 ///         context.draw(snail, in: CGRect(x: 0, y: 0, width: 8, height: 8))
 ///     }
 /// }
+/// .canvasGrain(.pixels())
 /// ```
+///
+/// ``CanvasGrain/pixels(downsampledBy:)`` gives the canvas every pixel the
+/// terminal has, so the emoji is as sharp as it can be.
 ///
 /// The emoji is drawn by the system's own emoji font, on the Mac your program
 /// runs on. That may not be the font your terminal uses, nor, over `ssh`, the
