@@ -113,6 +113,13 @@ It shows the last release and offers the next major, minor and patch, then:
 Nothing leaves the machine before the question. Up to it,
 `git reset --hard origin/main && git tag -d vX.Y.Z` undoes everything.
 
+The commit and the tag are pushed together or not at all. `staging` takes the
+release commit only as a fast-forward, so the script stops at its first checks
+if `origin/staging` holds a commit `main` lacks (a push still in CI, or one
+that failed it), and if `staging` moves between those checks and the push, the
+push is refused whole: the tag is not published without its branch, and the
+same undo applies.
+
 ## After
 
 Publishing the release runs the Pages workflow, which serves the clips at

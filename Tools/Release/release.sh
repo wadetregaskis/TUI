@@ -21,9 +21,11 @@
 # What it does, in order (RELEASING.md has the why):
 #
 #   1. Checks: `gh` signed in; on `main`, clean, and level with `origin/main`;
+#      nothing on `origin/staging` that `main` lacks (a push still in CI, or
+#      one that failed it: `staging` would refuse the release commit);
 #      the version a semantic version above every tag; `## Unreleased` in
 #      CHANGELOG.md not empty, and short enough to be a GitHub release's notes.
-#      A dry run warns about the first three and the last instead of stopping.
+#      A dry run warns about the first four and the last instead of stopping.
 #   2. Films the clips (Tools/ScreenClips/regenerate.sh) into a scratch folder,
 #      unless told otherwise. That opens terminal windows: the screen must be
 #      unlocked, and the machine left alone until it is done.
@@ -36,7 +38,7 @@
 #      here if not. A few minutes, and it needs the network or SwiftPM's cache.
 #   4. Asks, then pushes the release commit to `staging` (`main` follows
 #      once CI passes it, by .github/workflows/promote.yml) and the tag,
-#      creates the release as a draft
+#      both or neither (`git push --atomic`), creates the release as a draft
 #      with that section of the changelog as its notes, uploads the clips, and
 #      publishes it. Publishing runs the Pages workflow, which serves the clips
 #      at media/X.Y.Z/ and media/latest/ (Tools/Site/README.md).
@@ -64,7 +66,7 @@ while [ $# -gt 0 ]; do
         --clips) CLIPS="$2"; shift 2 ;;
         --skip-clips) SKIP_CLIPS=1; shift ;;
         --dry-run) DRY_RUN=1; shift ;;
-        -h|--help) sed -n '2,45p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,47p' "$0"; exit 0 ;;
         *) echo "unknown option: $1" >&2; exit 2 ;;
     esac
 done
@@ -89,6 +91,16 @@ fi
 git fetch --quiet origin main --tags
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] \
     || check "HEAD is not level with origin/main (pull or push first)"
+# `staging` is where the release commit goes, and it takes one only as a
+# fast-forward. A commit there that `main` lacks is a push whose CI run is
+# still going, or failed: the release commit would not contain it, and the
+# push in step 4 would be refused. Asked here, before the clips are filmed.
+# No `staging` on origin yet (the first push makes it) is nothing waiting.
+if [ -n "$(git ls-remote --heads origin staging)" ]; then
+    git fetch --quiet origin "+refs/heads/staging:refs/remotes/origin/staging"
+    git merge-base --is-ancestor origin/staging HEAD \
+        || check "origin/staging holds commits that main does not: a push is waiting for CI, or failed it. Release once main has them (or staging is back at main)"
+fi
 
 CURRENT="$(tr -d '[:space:]' < "$VERSION_FILE")"
 LAST_TAG="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' | sort -V | tail -1)"
@@ -203,7 +215,15 @@ esac
 # passed, and promote.yml moves it there when this one has. The commit is cut
 # from a `main` that passed (the check above), and adds the version and the
 # changelog's heading, so the release does not wait the hour CI takes.
-git push origin "main:staging" "v$VERSION"
+#
+# Both refs or neither (`--atomic`). Without it git moves each ref it can: a
+# `staging` that gained a commit since the check above refuses the branch as
+# not a fast-forward, while the tag, being new, is accepted, and that left
+# `vX.Y.Z` public, resolvable by SwiftPM, on a commit that is on no branch and
+# that no CI run tested, with no release; a second run then stopped at "is
+# already a tag".
+git push --atomic origin "main:staging" "v$VERSION" \
+    || fail "the push was refused (above), so neither staging nor v$VERSION moved. Nothing was published. Undo with: git reset --hard origin/main && git tag -d v$VERSION$REUSE_CLIPS"
 # A draft first, so the release is published — and the site rebuilt — only
 # once its clips are attached.
 gh release create "v$VERSION" --repo "$REPOSITORY" --draft --title "$VERSION" --notes-file "$BODY" --verify-tag
