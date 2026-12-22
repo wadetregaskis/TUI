@@ -8096,3 +8096,36 @@ covered is drawn the same; only a row left with no claim goes to the writer as i
 that leave their field to the page are kept with the reuse, for the line they were worked out for,
 as the rest of its rows are (§115). The veil under a modal resolves its page as before: its page is
 not the writer's fill.
+
+## 124. A glyph over a picture is as present as its layer (2026-12-22)
+
+`Text("Caption").opacity(isHovered ? 1 : 0)` over an `Image` the terminal draws showed the caption always, at
+full strength, and so did `.opacity(0.3)`, a fade in or out, and a translucent foreground. A covered cell is
+blended, and then, where a picture is behind it, the answer is replaced by what the cell makes of the picture
+(graphics notes §14.2, `FrameBuffer.overPicture`): the blend read the image's id as a colour, so its answer is
+no use there. The replacement was made from the cell as the layer stated it, and for a glyph it was that cell
+with the field changed: the glyph on the average colour of the picture's copy, or over the copy where the
+terminal lays a picture under text (§14.5). Neither read the layer's alpha or the ink's. At 0 the cell lost the
+picture as well, to a flat block of its average colour (hunt 12-22, `tui-found-render-2`).
+
+**The rule**, which is the blend's own (§10) with the picture standing where the layer behind would:
+
+- **The layer's alpha decides whether the glyph draws**, never the ink's. At 0 it does not, and the cell is the
+  picture's own, or its copy tinted by a field the layer paints, though a field at 0 tints nothing.
+- **On the average-colour block the glyph hides the picture**, so it is a contest between two layers' glyphs,
+  the picture's cell being the other: a layer under one half yields, and the picture shows. A caption fading in
+  appears at one half, as it does over other text.
+- **Laid under the text, the picture is hidden by nothing**, so the glyph draws at any alpha above none.
+- **Where it draws, its ink is mixed toward the copy's average colour** by the layer's alpha times the ink's
+  own, in the space the claim names. One mix where the blend makes two, since over a picture both are over the
+  one colour: the average is the field the glyph stands on and all that is behind it.
+- **A transparent ink keeps its glyph**, in the average colour: the cell's character is the selectable text
+  (§12). So `.foregroundStyle(.clear)` over a picture is still a block there, where the
+  picture cannot be laid under it.
+
+A glyph that names no ink is mixed from the page's foreground, which `blendedSpan` hands down.
+
+`FadedGlyphOverPictureTests`: a caption at 0 leaves every cell the picture's own, both ways; at a quarter it
+yields on the block and draws, mixed, where the picture is laid under it; at three quarters it draws on the
+block, mixed; and a translucent ink is mixed at full layer strength. Before, each drew the caption in its own
+colour.

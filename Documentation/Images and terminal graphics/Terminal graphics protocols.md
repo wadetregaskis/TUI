@@ -1585,6 +1585,13 @@ cropped to the run's pixels, scaled to its cells, `z=-1` — and deletes it
 when it goes, sending only what changed. Everywhere else the glyph stands on
 the copy's average colour, as before
 
+**As present as its layer (2026-12-22).** Either way the glyph was drawn as
+its layer stated it, whatever the layer's opacity: a caption faded to nothing
+over a photo stayed, at full strength. Now its ink is mixed toward the copy's
+average colour by the layer's alpha and its own; at no opacity the cell is the
+picture's; and on the average-colour block, which hides the picture, a glyph
+in a layer under one half yields to it (`Opacity as composition.md` §124).
+
 ### 14.6 One backdrop under the glass (2026-10-26)
 
 Frosted one picture at a time (§14.2), each photo blurred inside its own box,

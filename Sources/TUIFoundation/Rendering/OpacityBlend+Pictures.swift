@@ -13,17 +13,20 @@ import TUICore
 extension FrameBuffer {
     /// What a covered cell draws where a picture is involved — `cell` a picture's
     /// cell inside a fade (``fadedPicture(_:over:alpha:surface:images:)``), or the
-    /// cell behind it one (``overPicture(_:under:alpha:images:)``) — or `nil` where
-    /// neither is, for the blend's own answer. The one call `blendedSpan` makes per
-    /// covered cell; the cell behind is read as it was, not as a frost's stand-in.
+    /// cell behind it one (``overPicture(_:under:alpha:defaultForeground:images:)``)
+    /// — or `nil` where neither is, for the blend's own answer. The one call
+    /// `blendedSpan` makes per covered cell; the cell behind is read as it was,
+    /// not as a frost's stand-in. `defaultForeground` is the ink of a glyph that
+    /// names none.
     static func picture(
         _ cell: RowCell, over behindCells: ArraySlice<RowCell?>, at column: Int, alpha: CellAlpha?, surface: Color,
-        images: TerminalImageStore?
+        ink defaultForeground: Color, images: TerminalImageStore?
     ) -> RowCell? {
         guard images != nil, alpha != nil else { return nil }
         let behind = behindCells.indices.contains(column) ? behindCells[column] : nil
         return fadedPicture(cell, over: behind, alpha: alpha, surface: surface, images: images)
-            ?? overPicture(behindCells, at: column, under: cell, alpha: alpha, images: images)
+            ?? overPicture(
+                behindCells, at: column, under: cell, alpha: alpha, defaultForeground: defaultForeground, images: images)
     }
 
     // Hunt 11-20, H-15.
@@ -50,16 +53,16 @@ extension FrameBuffer {
         return (min(1, max(0, fraction)) * steps).rounded() / steps
     }
 
-    /// ``overPicture(_:under:alpha:images:)`` for the cell at `column` of
-    /// `cells` — `nil` where there is no such cell, no alpha over it, or no
-    /// store to draw a copy from. The one call `blendedSpan` makes per covered
-    /// cell.
+    /// ``overPicture(_:under:alpha:defaultForeground:images:)`` for the cell at
+    /// `column` of `cells` — `nil` where there is no such cell, no alpha over
+    /// it, or no store to draw a copy from. The one call `blendedSpan` makes per
+    /// covered cell.
     static func overPicture(
         _ cells: ArraySlice<RowCell?>, at column: Int, under cell: RowCell, alpha: CellAlpha?,
-        images: TerminalImageStore?
+        defaultForeground: Color?, images: TerminalImageStore?
     ) -> RowCell? {
         guard let images, let alpha, cells.indices.contains(column), let behind = cells[column] else { return nil }
-        return overPicture(behind, under: cell, alpha: alpha, images: images)
+        return overPicture(behind, under: cell, alpha: alpha, defaultForeground: defaultForeground, images: images)
     }
 
     /// `cell`, a picture's cell in a layer faded by `alpha`, drawn as a copy of
@@ -114,8 +117,25 @@ extension FrameBuffer {
     /// - There, every cell over a frost's backdrop carries the mark, glyph or
     ///   none: the backdrop is laid under the whole glass as one picture, with
     ///   no seam where a placeholder cell would meet a laid one.
+    ///
+    /// The glyph is as present as its layer, as it is over any other cell
+    /// (`blendLayer`). In a layer at no opacity it is not drawn, and the cell
+    /// is the picture's. On an average-colour block it is in the contest
+    /// between two layers' glyphs, the picture standing for the other: in a
+    /// layer under one half it yields, and the picture shows, or its copy
+    /// where the layer paints a field. Laid over the picture it hides
+    /// nothing, so it draws at any opacity above none. Where it draws, its
+    /// ink is mixed toward the copy's average colour by the layer's alpha and
+    /// its own, so a caption fades over a photograph as it does over a
+    /// colour. Before, the glyph was drawn as the layer stated it, whatever
+    /// the alphas: a caption faded to nothing stayed, at full strength, on a
+    /// flat block where the picture should have been.
+    ///
+    /// - Parameter defaultForeground: The ink of a glyph that names none, or
+    ///   `nil` where it is not known, which leaves such a glyph's ink as it is.
     static func overPicture(
-        _ behind: RowCell, under cell: RowCell, alpha: CellAlpha, images: TerminalImageStore
+        _ behind: RowCell, under cell: RowCell, alpha: CellAlpha, defaultForeground: Color? = nil,
+        images: TerminalImageStore
     ) -> RowCell? {
         guard let ink = behind.foreground?.rgbComponents,
             let picture = KittyGraphics.placeholderCell(behind.character, foreground: ink)
@@ -128,16 +148,26 @@ extension FrameBuffer {
         let field = (painter?.colour ?? cell.background)?.rgbComponents
         let fraction = pictureFraction(
             field == nil ? 0 : painter.map { $0.layer * $0.field } ?? alpha.layer * alpha.field, in: alpha)
-        let paintsGlyph = cell.character != " " || cell.style.paintsInkOnBlankCell
+        let underText = KittyGraphics.isPictureUnderTextSupported
+        // The layer's alpha alone decides whether the glyph draws, never the ink's:
+        // a transparent ink is a colour, and its glyph is still the cell's text.
+        let inks = cell.character != " " || cell.style.paintsInkOnBlankCell
+        let paintsGlyph = inks && alpha.layer > 0 && (underText || alpha.layer >= 0.5)
         let isBackdrop = images.isBackdrop(picture.id)
-        let laysUnder = KittyGraphics.isPictureUnderTextSupported && (paintsGlyph || isBackdrop)
+        let laysUnder = underText && (paintsGlyph || isBackdrop)
         // A frost's backdrop is blurred already (`FrameBuffer.frostBackdrop`).
         let transform = ImageTransform(
             blurs: alpha.frosts && !isBackdrop, toward: field ?? (0, 0, 0), fraction: fraction)
         guard !transform.isIdentity || paintsGlyph || laysUnder else { return behind }
         guard let copy = images.derived(picture, by: transform) else { return nil }
         if laysUnder, let rect = images.pixelRect(ofCopy: copy.id, column: picture.column, row: picture.row) {
-            var drawn = cell
+            // A glyph that does not draw leaves a blank to carry the mark.
+            var drawn = inks && !paintsGlyph ? RowCell(character: " ", style: SGRState()) : cell
+            if paintsGlyph, let average = images.average(of: picture, by: transform) {
+                // swiftlint:disable:next framework_colour_literal
+                let ground = Color.rgb(average.red, average.green, average.blue)
+                Self.fadeInk(of: &drawn, toward: ground, alpha: alpha, defaultForeground: defaultForeground)
+            }
             // The terminal's own field, stated: a cell with any field of its own
             // hides a picture laid under its text (graphics notes §14.5).
             drawn.background = .terminalBackground
@@ -156,6 +186,7 @@ extension FrameBuffer {
             let ground = Color.rgb(average.red, average.green, average.blue)
             drawn.background = ground
             drawn.style = drawn.style.settingBackground(ground)
+            Self.fadeInk(of: &drawn, toward: ground, alpha: alpha, defaultForeground: defaultForeground)
             return drawn
         }
         var drawn = behind
@@ -166,5 +197,24 @@ extension FrameBuffer {
         drawn.foreground = id
         drawn.style = drawn.style.settingForeground(id, depth: .truecolor)
         return drawn
+    }
+
+    /// Mixes the ink of `cell`, a glyph drawn over a picture, toward `ground`,
+    /// the average colour of the picture's copy there, by as much as `alpha`
+    /// takes from it: the layer's alpha and the ink's own, as one coverage.
+    ///
+    /// The two multiply because both are over the one colour: the average is
+    /// the field the glyph is drawn on and all that is behind it, where over
+    /// another layer's glyph (`blendLayer`) they are two colours. Unchanged at
+    /// full strength, and for a glyph naming no ink where `defaultForeground`
+    /// is not known.
+    private static func fadeInk(
+        of cell: inout RowCell, toward ground: Color, alpha: CellAlpha, defaultForeground: Color?
+    ) {
+        let strength = alpha.layer * alpha.ink
+        guard strength < 1, let ink = cell.foreground ?? defaultForeground else { return }
+        let faded = mixing(ink, strength, over: ground, in: alpha)
+        cell.foreground = faded
+        cell.style = cell.style.settingForeground(faded)
     }
 }

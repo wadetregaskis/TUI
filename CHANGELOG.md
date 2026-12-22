@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Text over a picture fades with its opacity.** `Text("Caption").opacity(0)` over an `Image` the terminal draws
+showed the caption at full strength, on a flat block of colour, and so did a fade or a translucent foreground. The
+caption's ink is now mixed toward the picture by its opacity, and at none the picture shows; where the terminal cannot
+draw a picture under text, a caption below half opacity gives way to the picture.
+
 **Seven or more frosted panels over pictures all keep what is behind them.** In a photo grid with a caption on a
 material over each tile, the first captions' glass was blank round its words, and each frame made and sent every one
 again. Every panel a frame draws now keeps its backdrop.
