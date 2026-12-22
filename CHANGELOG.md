@@ -42,6 +42,10 @@ unchanged, until the animation ended. It's now gone as the change begins, while 
 place, as in SwiftUI. So does a view whose transition is asymmetric with `removal: .identity`, and any other whose
 removal changes nothing.
 
+**Letters a content transition leaves behind fade away.** Under `.contentTransition(.opacity)` and the like, a letter of
+the old text where the new text has a space, or past the new text's end, stayed until the transition was over and then
+vanished. It fades out with the rest.
+
 **A button that a `ForEach` row chooses with an `if` is shown in an alert.** `ForEach(moves) { move in if move.isLegal
 { Button(move.name) { … } } }` in the actions of an `.alert` or a `.confirmationDialog` gave the dialog no buttons at
 all, and the same with an `if`/`else`, a `switch` or an `AnyView` in the row. Each row now gives the dialog the buttons

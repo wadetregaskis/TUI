@@ -120,7 +120,9 @@ struct ContentDissolve {
         let presence = min(1, max(0, animation.fraction(at: elapsed)))
         // The new drawing over the old at `presence`: the compositor blends
         // each cell's colours and hands over its glyph half way, so the old
-        // shows through at 1 − presence. Drawn at a second identity of its
+        // shows through at 1 − presence. Where the new draws nothing there is
+        // no glyph to hand over, and the old one fades away by itself.
+        // Drawn at a second identity of its
         // own, apart from the record's, with animations off, and with the
         // dissolve off, so nothing in it dissolves again.
         var quiet = context.withChildIdentity(erasedType: Self.self, index: 1)
@@ -128,10 +130,31 @@ struct ContentDissolve {
         quiet.environment.contentDissolves = false
         let dissolved = TUIView.renderToBuffer(
             ZStack(alignment: .topLeading) {
-                BufferView(buffer: outgoing)
+                BufferView(buffer: outgoing.fading(to: 1 - presence, whereClear: buffer))
                 BufferView(buffer: buffer).opacity(presence)
             },
             context: quiet)
         return dissolved.clamped(toWidth: buffer.width, height: buffer.height)
+    }
+}
+
+extension FrameBuffer {
+    /// This drawing at `opacity` in every cell `other`, laid over it, leaves
+    /// clear.
+    fileprivate func fading(to opacity: Double, whereClear other: Self) -> Self {
+        var faded = self
+        for row in lines.indices {
+            let clear =
+                other.lines.indices.contains(row)
+                ? other.columnsLeftClear(onRow: row, width: width) : Array(repeating: true, count: width)
+            var start = 0
+            while let first = clear[start...].firstIndex(of: true) {
+                let end = clear[first...].firstIndex(of: false) ?? clear.endIndex
+                faded.opacityRegions.append(
+                    OpacityRegion(offsetX: first, offsetY: row, width: end - first, height: 1, opacity: opacity))
+                start = end
+            }
+        }
+        return faded
     }
 }

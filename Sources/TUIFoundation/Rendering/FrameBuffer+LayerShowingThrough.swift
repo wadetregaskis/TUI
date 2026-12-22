@@ -3,12 +3,12 @@
 //
 //  A layer laid over what is beneath it only where it draws: an `.overlay`, a
 //  `ZStack`'s later child, the content in front of a `.background { }`, what a
-//  view draws past its frame. In
-//  SwiftUI the space round a view's content — its padding, the room a frame
-//  gives it, a `Spacer`, the gap between two words — is clear, and what is
-//  beneath shows there (measured: `Tools/SwiftUIProbes/*/overlaypad.out` and
-//  `zstackclear.out`). A composite is opaque per cell, blanks included, so those
-//  cells used to be blanked.
+//  view draws past its frame. In SwiftUI the space round a view's content — its
+//  padding, the room a frame gives it, a `Spacer`, the gap between two words —
+//  is clear, and what is beneath shows there (measured:
+//  `Tools/SwiftUIProbes/*/overlaypad.out`, `zstackclear.out` and
+//  `overlapclear.out`). A composite is opaque per cell, blanks included, so
+//  those cells used to be blanked.
 //
 //  Created by Wade Tregaskis
 //  License: MIT

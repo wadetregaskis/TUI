@@ -56,6 +56,28 @@ struct ContentTransitionTests {
         #expect(settled.lines == Frames(nil).draw(label("BBBB"), atMillis: 0).lines, "done, it is the new drawing")
     }
 
+    /// Under the new text's spaces and past its end, where no glyph takes over.
+    @Test("What the new text no longer draws fades away")
+    func fadesAway() {
+        let frames = Frames(.linear(duration: 1))
+        /// How red each cell's letter is on black, or `nil` where there is none.
+        func ink(_ text: String, atMillis millis: Int) -> [Int?] {
+            let drawn = frames.draw(label(text, .rgb(200, 0, 0)).contentTransition(.opacity), atMillis: millis)
+            let line = drawn.resolvingOpacity(surface: .rgb(0, 0, 0), palette: SystemPalette.green).lines[0]
+            return zip(line.stripped, truecolorInks(line)).map { letter, ink in
+                letter == " " ? nil : ink?.split(separator: ";").first.flatMap { Int($0) }
+            }
+        }
+        #expect(ink("ABCD", atMillis: 0) == [200, 200, 200, 200])
+        #expect(ink("A  D", atMillis: 0) == [200, 200, 200, 200])
+        let early = ink("A  D", atMillis: 250)
+        let late = ink("A  D", atMillis: 750)
+        #expect((early[1] ?? 0) < 200, "fading: \(early)")
+        #expect((late[1] ?? 0) < (early[1] ?? 0), "and fainter still: \(late)")
+        #expect(late[0] == 200, "what both draw stays")
+        #expect(ink("A  D", atMillis: 1100) == [200, nil, nil, 200])
+    }
+
     @Test("A burst of changes faster than half the dissolve is followed, one change behind")
     func burstFollows() {
         // A held key's auto-repeat on a counter: a change every 100 ms under a
