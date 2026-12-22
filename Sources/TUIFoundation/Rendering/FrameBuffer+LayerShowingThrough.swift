@@ -2,7 +2,8 @@
 //  FrameBuffer+LayerShowingThrough.swift
 //
 //  A layer laid over what is beneath it only where it draws: an `.overlay`, a
-//  `ZStack`'s later child, the content in front of a `.background { }`. In
+//  `ZStack`'s later child, the content in front of a `.background { }`, what a
+//  view draws past its frame. In
 //  SwiftUI the space round a view's content — its padding, the room a frame
 //  gives it, a `Spacer`, the gap between two words — is clear, and what is
 //  beneath shows there (measured: `Tools/SwiftUIProbes/*/overlaypad.out` and
@@ -40,12 +41,25 @@ extension FrameBuffer {
     package mutating func composite(
         drawnCellsOf layer: Self, at position: (x: Int, y: Int), in composite: CompositeEnvironment
     ) {
+        let shielding = clickShielding(under: layer, at: position)
+        lay(drawnCellsOf: layer, at: position) { $0.layResolvingClaims(with: $1, at: $2, in: composite) }
+        fileClickShielding(shielding)
+    }
+
+    /// Lays `layer` over this buffer at `position` where it draws, a part of it
+    /// at a time: `laying` composites one part, handed this buffer, the part and
+    /// where it goes, by the caller's own rule for the claims on it. All of the
+    /// layer at once where every cell of it is drawn. Cells with no claim to
+    /// settle are laid here.
+    package mutating func lay(
+        drawnCellsOf layer: Self, at position: (x: Int, y: Int),
+        laying: (inout Self, Self, (x: Int, y: Int)) -> Void
+    ) {
         guard let runs = layer.drawnRuns() else {
-            compositeCarryingClaimsOverNothing(with: layer, at: position, in: composite)
+            laying(&self, layer, position)
             return
         }
         grow(toHold: layer, at: position)
-        let shielding = clickShielding(under: layer, at: position)
         var cells = layer
         cells.overlays = []
         cells.hitTestRegions = []
@@ -62,13 +76,11 @@ extension FrameBuffer {
                         x: block.columns.lowerBound, y: block.rows.lowerBound,
                         width: block.columns.count, height: block.rows.count)
                 else { continue }
-                layResolvingClaims(
-                    with: part.content, at: (x: position.x + part.offsetX, y: position.y + part.offsetY), in: composite)
+                laying(&self, part.content, (x: position.x + part.offsetX, y: position.y + part.offsetY))
             }
         }
         appendOverlays(of: layer, shiftedByX: position.x, y: position.y)
         appendHitTestRegions(of: layer, shiftedByX: position.x, y: position.y)
-        fileClickShielding(shielding)
     }
 
     /// Makes room for all of `layer` at `position`, blank where it is new.

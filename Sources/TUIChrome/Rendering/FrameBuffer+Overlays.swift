@@ -135,7 +135,7 @@ extension FrameBuffer {
             // leading side, which its own such layers then try first
             // (`OverlayLayer.opensLeading`).
             var wentLeading = false
-            do {
+            composing: do {
                 // A modal/alert layer dims everything beneath it first.
                 if layer.dimsBackground {
                     // Expand to the full area first, so the backdrop dims the whole
@@ -212,7 +212,17 @@ extension FrameBuffer {
                 // A run of what is below that the layer shows differently from step
                 // to step is punched here as a `ZStack` punches one, and is owed a
                 // render at its steps (§109).
-                punched += result.runsShowingThrough(content, at: (x: placed.x, y: placed.y))
+                punched += result.runsShowingThrough(
+                    content, at: (x: placed.x, y: placed.y), whereItDraws: !layer.isOpaque)
+                // What is not a surface is a view's own drawing, displaced: past its
+                // frame, or in flight. It covers only where it draws, as it would in
+                // its place, and as SwiftUI's does.
+                guard layer.isOpaque else {
+                    result.lay(drawnCellsOf: content, at: (x: placed.x, y: placed.y)) {
+                        $0 = $0.compositedResolvingOpacity(with: $1, at: $2, palette: palette, images: images)
+                    }
+                    break composing
+                }
                 //
                 // A surface's splice keeps the pieces it cut each row of what is below
                 // into, while the row and the width of the layer's line on it are what

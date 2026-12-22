@@ -2492,10 +2492,11 @@ messages cite that path), and what cites it.
 ### Overlapping children in a stack (OVERLAP-CLEAR)
 
 - **Asks:** whether a later child a negative spacing pulls over an earlier one covers it with the room it leaves clear,
-  in a `VStack`, an `HStack`, their lazy twins, a `Grid` and a `safeAreaInset`, and by a negative padding
-  (`overlapclear.swift`, `overlapclear.out`; read from the pixels).
+  in a `VStack`, an `HStack`, their lazy twins, a `Grid` and a `safeAreaInset`, and by a negative padding or
+  an `.offset` (`overlapclear.swift`, `overlapclear.out`; read from the pixels).
 - **Answers:** the earlier child shows through it in all of them. (A `Grid`'s negative `horizontalSpacing` overlaps its
   columns; TUI holds that spacing at zero.)
 - **Ran:** macOS 15.8.4, Xcode 26's SDK, 2026-12-22.
 - **Cited by:** `Sources/TUIFoundation/Views/StackGlide.swift`,
-  `Tests/TUIFoundationTests/OverlapClearCellsTests.swift`, `Tests/TUIGridTests/GridNegativeSpacingTests.swift`.
+  `Tests/TUIFoundationTests/OverlapClearCellsTests.swift`, `Tests/TUIGridTests/GridNegativeSpacingTests.swift`,
+  `Tests/TUIChromeTests/NegativePaddingTests.swift`.

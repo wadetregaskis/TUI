@@ -106,8 +106,9 @@ struct ScrollClipDisabledTests {
         frames.scrollView?.scrollToOffset(3)
         frames.render(view)
         // Rows 0…2 are above the viewport: row 2 lands on "above"'s line, drawn
-        // before the scroll view, and covers it.
-        #expect(Array(frames.lines.prefix(6)) == ["row 2", "row 3", "row 4", "row 5", "row 6", "below"] as [String],
+        // before the scroll view, and covers it where it draws: its "v" shows
+        // between the words.
+        #expect(Array(frames.lines.prefix(6)) == ["rowv2", "row 3", "row 4", "row 5", "row 6", "below"] as [String],
             "\(frames.lines)")
     }
 

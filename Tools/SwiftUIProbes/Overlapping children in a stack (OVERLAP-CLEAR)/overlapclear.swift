@@ -58,5 +58,6 @@ func show(_ label: String, _ view: some View, width: Int, height: Int) {
     show("Grid(horizontalSpacing: -9)", Grid(horizontalSpacing: -9, verticalSpacing: 0) { GridRow { red; block } },
         width: 15, height: 4)
     show("VStack, .padding(.top, -3)", VStack(spacing: 0) { red; block.padding(.top, -3) }, width: 12, height: 5)
+    show("VStack, .offset(y: -3)", VStack(spacing: 0) { red; block.offset(y: -3) }, width: 12, height: 5)
     show("safeAreaInset(.bottom, spacing: -3)", red.safeAreaInset(edge: .bottom, spacing: -3) { block }, width: 12, height: 4)
 } }

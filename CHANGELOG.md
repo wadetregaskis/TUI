@@ -33,6 +33,10 @@ written after its padding: `.padding(.horizontal, 1).background(.background)`. C
 off the lines below it too. What's beneath now shows there, as in SwiftUI. In a scroll view, a lazy column drew only the
 first line of each such child; it draws them whole.
 
+**And so does what a view draws past its frame.** Moved over another view by an `.offset`, a `.position`, a negative
+padding or an animation carrying it from place to place, a view blanked the letters beneath its spaces and its padding.
+What's beneath now shows there, as in SwiftUI.
+
 **A view that leaves by `.transition(.identity)` goes at once.** Removed inside `withAnimation`, it stayed on screen,
 unchanged, until the animation ended. It's now gone as the change begins, while the views around it glide into its
 place, as in SwiftUI. So does a view whose transition is asymmetric with `removal: .identity`, and any other whose

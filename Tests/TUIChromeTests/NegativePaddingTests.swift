@@ -67,6 +67,25 @@ struct NegativePaddingTests {
         #expect(out.first?.hasPrefix(" Hello") == true, "\(out)")
     }
 
+    /// As SwiftUI's does, and what an `.offset` moves (`Tools/SwiftUIProbes/Overlapping
+    /// children in a stack (OVERLAP-CLEAR)/overlapclear.out`).
+    @Test("What the content leaves clear shows the view it is drawn over")
+    func showsThroughItsClearCells() {
+        func over(_ mark: some View) -> [String] {
+            composited(
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("abcdef\nabcdef")
+                    mark
+                }
+            ).prefix(2).map { String($0.prefix(6)) }
+        }
+        #expect(over(Text("X  Y").padding(.top, -1)) == ["abcdef", "XbcYef"])
+        #expect(over(Text("X  Y").offset(x: 1, y: -1)) == ["abcdef", "aXcdYf"])
+        #expect(over(Text("X  Y").opacity(0.5).offset(x: 1, y: -1)) == ["abcdef", "aXcdYf"], "translucent, too")
+        #expect(
+            over(Text("X  Y").background(.background).offset(x: 1, y: -1)) == ["abcdef", "aX  Yf"], "its field covers")
+    }
+
     @Test("In an HStack the neighbours sit closer by the overhang, the earlier one drawn over")
     func overlapsInHStack() {
         let row = HStack(spacing: 0) {
