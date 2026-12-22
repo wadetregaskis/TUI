@@ -45,6 +45,10 @@ tests, so nothing is excused.) And it gives SwiftLint Xcode's toolchain, without
 SourceKit. `TUI_RUN_WRAPPER` prefixes the heavy steps with a
 command of yours, such as a machine-wide build slot.
 
+The build is by the `swift` whose test binaries parallel_test.py will run: `$SWIFT` when it is set
+(`SWIFT="xcrun --toolchain <id> swift"`, as CI's macOS lanes set it), plain `swift` otherwise. With `$SWIFT` set it
+once built with plain `swift` all the same, and then tested whatever the named toolchain had last built.
+
 The build runs in a fixed environment, parallel_test.py's `build_environment` (the variables that pick the toolchain,
 SDK and package graph, and a `PATH` of the swift's directory and the system's), and the tests in yours. In yours, a
 build after a run with another `TUI_*` value re-planned, and on Swift 6.2 and 6.3 a fresh plan writes the default

@@ -31,6 +31,8 @@ has a trap that cost a whole build-and-run to find:
 - A build in the caller's environment re-planned whenever that differed from the last build's (another TUI_* value
   for the tests), and half of those re-plans recompiled every module. The build runs in a fixed environment
   (parallel_test.py's `build_environment`); the tests still get the caller's.
+- parallel_test.py runs the tests of the toolchain `$SWIFT` names, when it is set. The build is by that same command
+  (its `swift_command`), so the binaries tested are the ones just built.
 
 Set TUI_RUN_WRAPPER to a command to prefix the heavy steps with, e.g. a machine-wide build-slot script. The wrapper
 gets the caller's environment, for its own settings, so one that runs the build should give it the fixed one.
@@ -44,6 +46,7 @@ import subprocess
 import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 XCODE = "/Applications/Xcode.app/Contents/Developer"
 # The files that warned in the last `build`, one a line, relative to REPO (`remember_warned`).
 WARNED = os.path.join(REPO, ".build", ".warned-files")
@@ -68,7 +71,7 @@ def wrapped(command):
 
 def parallel_test():
     """Tools/ParallelTest/parallel_test.py, as a module: its `build_environment` is the build's."""
-    path = os.path.join(REPO, "Tools", "ParallelTest", "parallel_test.py")
+    path = os.path.join(TOOLS, "ParallelTest", "parallel_test.py")
     spec = importlib.util.spec_from_file_location("parallel_test", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -77,15 +80,16 @@ def parallel_test():
 
 def compiler_warnings():
     """Tools/check-compiler-warnings.py, as a module: its `parse` reads a build's warnings, and their files."""
-    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "check-compiler-warnings.py")
+    path = os.path.join(TOOLS, "check-compiler-warnings.py")
     spec = importlib.util.spec_from_file_location("check_compiler_warnings", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-def build_env(environment=None, wrapper=None):
-    """The environment the build runs in: parallel_test.py's fixed one, not the caller's.
+def build_env(environment=None, wrapper=None, swift=("swift",)):
+    """The environment the build runs in: parallel_test.py's fixed one, not the caller's, for the `swift` command
+    that builds (its directory leads the PATH).
 
     With the caller's, a build after a run with other TUI_* variables (or from another shell) re-planned, and half of
     all re-plans recompiled every module (parallel_test.py's `build_environment` says why; measured 2026-11-29). The
@@ -94,7 +98,7 @@ def build_env(environment=None, wrapper=None):
     """
     environment = env() if environment is None else environment
     wrapper = os.environ.get("TUI_RUN_WRAPPER") if wrapper is None else wrapper
-    return environment if wrapper else parallel_test().build_environment(["swift"], environment)
+    return environment if wrapper else parallel_test().build_environment(list(swift), environment)
 
 
 def run(command, environment=None):
@@ -215,7 +219,12 @@ def remember_warned(marker, files, built, before=()):
 
 def build():
     remembered = touch_warned(WARNED, REPO)
-    code, out = run(["swift", "build", "--build-tests", "-j", str(max(1, (os.cpu_count() or 4) // 3))], build_env())
+    # The swift parallel_test.py will ask where the test binaries are: `$SWIFT` when that is set, as CI's macOS lanes
+    # set it. Built with plain `swift` instead, the tests ran from the other toolchain's build directory, where the
+    # two differ: an older build without the change just made, and "tests ok".
+    swift = parallel_test().swift_command()
+    code, out = run(swift + ["build", "--build-tests", "-j", str(max(1, (os.cpu_count() or 4) // 3))],
+                    build_env(swift=swift))
     remember_warned(WARNED, warned_files(out, REPO), code == 0, remembered)
     problems = sorted({relative(l.strip()) for l in out.splitlines()
                        if re.search(r"(error|warning): ", l) and "ld: warning" not in l})

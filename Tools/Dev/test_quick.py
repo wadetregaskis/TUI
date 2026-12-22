@@ -168,7 +168,7 @@ class TestSaysWhatItSkipped(unittest.TestCase):
         caller = {"HOME": "/h", "PATH": os.environ.get("PATH", ""), "TUI_REDUCE_MOTION": "1", "TUI_CONFIG_DIR": "/c"}
         passed = (0, "parallel-test: 3 tests in 1 suite passed in 0.10s across 1 process\n")
         with mock.patch.object(quick, "env", return_value=caller), \
-                mock.patch.dict(os.environ, {"TUI_RUN_WRAPPER": ""}), \
+                mock.patch.dict(os.environ, {"TUI_RUN_WRAPPER": "", "SWIFT": ""}), \
                 mock.patch.object(quick, "run", side_effect=[(0, "Build complete!\n"), passed]) as run:
             ok, _ = self.quietly(lambda: quick.test(["SuiteA"]))
         self.assertTrue(ok)
@@ -177,6 +177,18 @@ class TestSaysWhatItSkipped(unittest.TestCase):
         self.assertEqual(build_environment, quick.parallel_test().build_environment(["swift"], caller))
         self.assertNotIn("TUI_REDUCE_MOTION", build_environment)
         self.assertEqual(run.call_args_list[1][0][1:], ())  # the test step: env() as it was, the caller's
+
+    def test_the_build_is_by_the_swift_the_tests_will_ask_for_their_binaries(self):
+        # parallel_test.py asks `$SWIFT` where the test binaries are. Built with plain `swift` while `$SWIFT`
+        # named another toolchain, the suite ran from that one's build directory: an older build, or none.
+        named = ["xcrun", "--toolchain", "org.swift.64", "swift"]
+        with mock.patch.dict(os.environ, {"TUI_RUN_WRAPPER": "", "SWIFT": " ".join(named)}), \
+                mock.patch.object(quick, "run", return_value=(0, "Build complete!\n")) as run:
+            ok, _ = self.quietly(quick.build)
+        self.assertTrue(ok)
+        command, environment = run.call_args[0]
+        self.assertEqual(command[:6], named + ["build", "--build-tests"])
+        self.assertEqual(environment, quick.parallel_test().build_environment(named, quick.env()))
 
     def test_each_suite_named_is_a_filter_of_its_own(self):
         # Joined into one `A|B`, a suite that selects nothing (a typo, a suite since renamed) hid behind one that
