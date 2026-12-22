@@ -15,6 +15,13 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An `.overlay` covers only what it draws over.** The space round an overlay's content — its padding, the room a frame
+gives it, a `Spacer`, the gaps between words — blanked whatever was beneath, so a badge set in from a corner by
+`.padding(.top, 1)` wiped out the row above it. What's beneath now shows there, as in SwiftUI, and the same goes for
+`.overlayPreferenceValue`. **An overlay that relied on it needs a background**, written after its padding:
+`Text("Saved").padding(.horizontal, 1).background(.background)`. One with a background, a material or a border round a
+background looks as it did, and so does a sheet, an alert, a menu or a `ZStack`.
+
 **A button that a `ForEach` row chooses with an `if` is shown in an alert.** `ForEach(moves) { move in if move.isLegal
 { Button(move.name) { … } } }` in the actions of an `.alert` or a `.confirmationDialog` gave the dialog no buttons at
 all, and the same with an `if`/`else`, a `switch` or an `AnyView` in the row. Each row now gives the dialog the buttons

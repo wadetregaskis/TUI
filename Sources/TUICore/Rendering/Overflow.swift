@@ -362,10 +362,16 @@ extension FrameBuffer {
     /// paint the same run — one rect for a block of text the same width, one
     /// a line for ragged text — of the lines in `rows`, or all of them.
     func paintedBlocks(inRows rows: Range<Int>? = nil) -> [(rows: Range<Int>, columns: Range<Int>)] {
+        Self.blocks(ofRuns: paintedRunsByLine(inRows: rows))
+    }
+
+    /// `runs`, each line's runs of cells, as blocks: a run joined down the
+    /// lines below it that hold the same run.
+    package static func blocks(ofRuns runs: [[Range<Int>]]) -> [(rows: Range<Int>, columns: Range<Int>)] {
         var blocks: [(rows: Range<Int>, columns: Range<Int>)] = []
         // The blocks the line before ended, by their columns.
         var open: [Range<Int>: Int] = [:]
-        for (row, runs) in paintedRunsByLine(inRows: rows).enumerated() {
+        for (row, runs) in runs.enumerated() {
             var next: [Range<Int>: Int] = [:]
             for columns in runs {
                 if let index = open[columns] {

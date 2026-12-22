@@ -43,8 +43,13 @@ extension FrameBuffer {
     /// - Parameters:
     ///   - layer: What is about to land.
     ///   - position: Where it lands, in this buffer's cells.
+    ///   - whereItDraws: Whether the layer is laid only where it draws
+    ///     (``composited(withDrawnCellsOf:at:in:)``), so that a run plays on
+    ///     under a cell it leaves clear and nothing need be asked for that cell.
     /// - Returns: The runs to ask a render at each step of.
-    package func runsShowingThrough(_ layer: Self, at position: (x: Int, y: Int)) -> [AnimatedCellRun] {
+    package func runsShowingThrough(_ layer: Self, at position: (x: Int, y: Int), whereItDraws: Bool = false)
+        -> [AnimatedCellRun]
+    {
         guard !animatedCells.isEmpty, !layer.lines.isEmpty else { return [] }
         let rows = position.y..<(position.y + layer.lines.count)
         let columns = position.x..<(position.x + layer.width)
@@ -59,11 +64,17 @@ extension FrameBuffer {
             let span = run.offsetX..<(run.offsetX + run.width)
             guard span.overlaps(columns), run.isAnimating else { continue }
             let layerRow = run.offsetY - position.y
-            let mask: (taking: [Bool], fading: [Bool])
+            var mask: (taking: [Bool], fading: [Bool])
             if let known = masks[layerRow] {
                 mask = known
             } else {
                 mask = (layer.columnsTakingBaseField(onRow: layerRow), layer.columnsFading(onRow: layerRow))
+                if whereItDraws {
+                    for (column, clear) in layer.columnsLeftClear(onRow: layerRow).enumerated() where clear {
+                        mask.taking[column] = false
+                        mask.fading[column] = false
+                    }
+                }
                 masks[layerRow] = mask
             }
             let under = span.clamped(to: columns)

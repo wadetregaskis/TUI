@@ -405,6 +405,10 @@ struct RenderMemoComparatorTests {
                     "alignment",
                     OverlayModifier(base: Text("a"), overlay: Text("o"), alignment: .topLeading)
                 ),
+                (
+                    "blanksCover",
+                    OverlayModifier(base: Text("a"), overlay: Text("o"), alignment: .center, blanksCover: true)
+                ),
             ])
 
         expectDistinguishes(

@@ -163,12 +163,20 @@ extension FrameBuffer {
         with overlay: Self, at position: (x: Int, y: Int), in composite: CompositeEnvironment
     ) {
         let shielding = clickShielding(under: overlay, at: position)
+        layResolvingClaims(with: overlay, at: position, in: composite)
+        fileClickShielding(shielding)
+    }
+
+    /// ``compositeCarryingClaimsOverNothing(with:at:in:)`` without the click
+    /// shields, for a part of a layer whose clicks are filed for the whole of it.
+    mutating func layResolvingClaims(
+        with overlay: Self, at position: (x: Int, y: Int), in composite: CompositeEnvironment
+    ) {
         let (base, layer, kept) = prepared(overlay, at: position, in: composite)
         self = base
         // `self.`: the parameter `composite` shadows this method.
         self.composite(with: layer, at: position, terminalForeground: { Self.reportedTerminalForegroundField })
         if !kept.isEmpty { opacityRegions = kept + opacityRegions }
-        fileClickShielding(shielding)
     }
 
     /// What compositing `overlay` onto this buffer composites: this buffer with its

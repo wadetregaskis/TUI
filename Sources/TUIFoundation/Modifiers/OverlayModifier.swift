@@ -29,6 +29,11 @@ nonisolated package struct OverlayModifier<Base: View, Overlay: View>: View {
     /// The alignment of the overlay within the base bounds.
     let alignment: Alignment
 
+    /// Whether the cells the overlay leaves clear — its padding, a spacer —
+    /// blank the base's, for a mark of the framework's own that has to stand
+    /// off what it covers. `false` for an app's, as in SwiftUI: the base shows.
+    var blanksCover = false
+
     @MainActor public var body: Never {
         fatalError("OverlayModifier renders via Renderable")
     }
@@ -43,7 +48,7 @@ nonisolated package struct OverlayModifier<Base: View, Overlay: View>: View {
     package var formRowContent: Base { base }
 
     package func rewrappingFormRow<V: View>(_ row: V) -> any View {
-        OverlayModifier<V, Overlay>(base: row, overlay: overlay, alignment: alignment)
+        OverlayModifier<V, Overlay>(base: row, overlay: overlay, alignment: alignment, blanksCover: blanksCover)
     }
 }
 
@@ -85,7 +90,7 @@ extension OverlayModifier: Equatable where Base: Equatable, Overlay: Equatable {
         guard Base.self != EmptyView.self else { return FrameBuffer() }
         return compositeLayer(
             overlay, over: TUIView.renderToBuffer(base, context: context), alignment: alignment,
-            context: context, modifierType: Self.self)
+            context: context, modifierType: Self.self, blanksCover: blanksCover)
     }
 }
 

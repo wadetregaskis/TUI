@@ -337,13 +337,13 @@ nonisolated package struct RefreshableModifier<Content: View>: View {
         //
         // A blank cell either side, so the indicator reads as a badge sitting
         // ON the content rather than as a glyph that has crashed into the word
-        // beside it — an overlay paints over what it covers, and a lone spinner
+        // beside it — its blanks cover (`blanksCover`), and a lone spinner
         // butted up against text is hard to tell from part of the text.
         return TUIView.renderToBuffer(
-            BufferView(buffer: buffer).overlay(alignment: .top) {
-                Spinner(style: indicator.style, color: indicator.color)
-                    .padding(.horizontal, 1)
-            },
+            OverlayModifier(
+                base: BufferView(buffer: buffer),
+                overlay: Spinner(style: indicator.style, color: indicator.color).padding(.horizontal, 1),
+                alignment: .top, blanksCover: true),
             context: childContext)
     }
 }

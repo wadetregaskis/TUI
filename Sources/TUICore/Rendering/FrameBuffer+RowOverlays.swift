@@ -64,11 +64,19 @@ extension FrameBuffer {
     /// which the composite's split of the whole line keeps. A canvas's runs
     /// always have one: a run ends where no glyph is.
     ///
-    /// - Parameter overlays: The overlays, in row order and, on a row, left to right.
-    package mutating func composite(rowOverlays overlays: [RowOverlay]) {
+    /// - Parameters:
+    ///   - overlays: The overlays, in row order and, on a row, left to right.
+    ///   - terminalForeground: The RGB the terminal reported for its own
+    ///     foreground, where the caller knows one (``composited(with:at:overlayIsPainted:terminalForeground:composingRows:)``).
+    package mutating func composite(
+        rowOverlays overlays: [RowOverlay], terminalForeground: () -> SGRState.Colour? = { nil }
+    ) {
         guard !overlays.isEmpty else { return }
         guard laysInOneWalk(overlays) else {
-            for overlay in overlays { composite(with: overlay.buffer, at: (x: overlay.column, y: overlay.row)) }
+            for overlay in overlays {
+                composite(
+                    with: overlay.buffer, at: (x: overlay.column, y: overlay.row), terminalForeground: terminalForeground)
+            }
             return
         }
         var rows: [(row: Int, line: String)] = []
@@ -77,7 +85,8 @@ extension FrameBuffer {
             var end = first + 1
             while end < overlays.count, overlays[end].row == overlays[first].row { end += 1 }
             let row = overlays[first].row
-            rows.append((row, Self.laying(overlays[first..<end], over: lines[row], width: width)))
+            rows.append((row, Self.laying(
+                overlays[first..<end], over: lines[row], width: width, terminalForeground: terminalForeground)))
             first = end
         }
         replaceRowsKeepingWidth(rows)
@@ -127,14 +136,17 @@ extension FrameBuffer {
     /// `base`, a row `width` cells wide, with `overlays` laid over it left to
     /// right, as one ``insertOverlay(base:overlay:atColumn:overlayIsPainted:knownBaseWidth:terminalForeground:)``
     /// after another lays them.
-    private static func laying(_ overlays: ArraySlice<RowOverlay>, over base: String, width: Int) -> String {
+    private static func laying(
+        _ overlays: ArraySlice<RowOverlay>, over base: String, width: Int, terminalForeground: () -> SGRState.Colour?
+    ) -> String {
         var laid = ""
         var rest = base
         var restColumn = 0
         for overlay in overlays {
             let column = overlay.column - restColumn
             let split = rest.ansiOverlaySplit(
-                prefixColumns: column, suffixDropColumns: column + overlay.width, knownTotalWidth: width - restColumn)
+                prefixColumns: column, suffixDropColumns: column + overlay.width, knownTotalWidth: width - restColumn,
+                terminalForeground: terminalForeground)
             let seams = seams(of: split, atColumn: column)
             laid += seams.head
             laid += overlayPainted(overlay.line, over: split, overlayIsPainted: false)

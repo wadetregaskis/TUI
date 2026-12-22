@@ -258,11 +258,15 @@ private func layerWakeToken(_ prefix: String, context: RenderContext, modifierTy
 ///   - alignment: Where the layer goes in the base's frame.
 ///   - context: The modifier's context.
 ///   - modifierType: The modifier's own type — see ``layerContext(_:modifierType:)``.
+///   - blanksCover: Whether the cells the layer leaves clear blank the base's.
+///     `false`, SwiftUI's rule, unless the caller says otherwise: the base shows
+///     through the layer's padding, a frame's room, a spacer and the gaps
+///     between words.
 /// - Returns: The composite, the base's size.
 @MainActor
 func compositeLayer<Layer: View>(
     _ layer: Layer, over baseBuffer: FrameBuffer, alignment: Alignment,
-    context: RenderContext, modifierType: Any.Type
+    context: RenderContext, modifierType: Any.Type, blanksCover: Bool = false
 ) -> FrameBuffer {
     let (overlayBuffer, offset): (FrameBuffer, (x: Int, y: Int))
     // Its texts filing their frames over a control (`filingTextFrames(over:)`).
@@ -272,7 +276,8 @@ func compositeLayer<Layer: View>(
     case .baseOnly: return baseBuffer
     case .placed(let buffer, let at): (overlayBuffer, offset) = (buffer, at)
     }
-    return compositeDrawnLayer(overlayBuffer, at: offset, over: baseBuffer, context: context, modifierType: modifierType)
+    return compositeDrawnLayer(
+        overlayBuffer, at: offset, over: baseBuffer, context: context, modifierType: modifierType, blanksCover: blanksCover)
 }
 
 /// `overlayBuffer`, already drawn and placed at `offset` in `baseBuffer`'s
@@ -286,11 +291,14 @@ func compositeLayer<Layer: View>(
 ///   - baseBuffer: The base, already rendered at `context`'s identity.
 ///   - context: The modifier's context.
 ///   - modifierType: The modifier's own type — see ``layerContext(_:modifierType:)``.
+///   - blanksCover: Whether the cells the layer leaves clear blank the base's.
+///     One answer for one `modifierType` at one place, since what is kept of the
+///     composite is not told it.
 /// - Returns: The composite, the base's size.
 @MainActor
 func compositeDrawnLayer(
     _ overlayBuffer: FrameBuffer, at offset: (x: Int, y: Int), over baseBuffer: FrameBuffer,
-    context: RenderContext, modifierType: Any.Type
+    context: RenderContext, modifierType: Any.Type, blanksCover: Bool = true
 ) -> FrameBuffer {
     let composite = CompositeEnvironment(context.environment)
     // Served from the last frame while a timeline is live, when nothing it is made of moved.
@@ -299,7 +307,12 @@ func compositeDrawnLayer(
     // Composite the overlay onto the base, asking for a render at each step of a
     // run of the base whose field the overlay shows and whose frames turn it: the
     // composite punches the run there.
-    let showingThrough = baseBuffer.runsShowingThrough(overlayBuffer, at: offset)
+    //
+    // Only where the layer draws, on a base with a frame on both axes. On one
+    // without, there is nothing beneath on that axis, and the layer's own size,
+    // blanks and all, is the composite's.
+    let showsBase = !blanksCover && baseBuffer.width > 0 && baseBuffer.height > 0
+    let showingThrough = baseBuffer.runsShowingThrough(overlayBuffer, at: offset, whereItDraws: showsBase)
     if !showingThrough.isEmpty {
         context.requestWake(
             token: layerWakeToken("overlay-base-run", context: context, modifierType: modifierType),
@@ -308,7 +321,10 @@ func compositeDrawnLayer(
     // What the layer draws past the base's frame rides among its floating
     // layers, lifted after the base's: over whatever the base floats past it.
     let result = clampedToBase(
-        baseBuffer.compositedCarryingClaimsOverNothing(with: overlayBuffer, at: offset, in: composite), baseBuffer)
+        showsBase
+            ? baseBuffer.composited(withDrawnCellsOf: overlayBuffer, at: offset, in: composite)
+            : baseBuffer.compositedCarryingClaimsOverNothing(with: overlayBuffer, at: offset, in: composite),
+        baseBuffer)
     kept?.keep(result, askedForAWake: !showingThrough.isEmpty)
     return result
 }

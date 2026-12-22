@@ -472,6 +472,11 @@ extension View {
     /// The overlay is positioned according to the specified alignment
     /// within the bounds of the base view.
     ///
+    /// It covers this view only where it draws something: this view shows
+    /// through its padding, the room a frame gives it, a `Spacer` and the gaps
+    /// between words. To hide what's beneath, give the overlay a background,
+    /// after its padding: `.padding(.horizontal, 1).background(.background)`.
+    ///
     /// # Example
     ///
     /// ```swift
