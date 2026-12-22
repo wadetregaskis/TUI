@@ -141,10 +141,22 @@ extension ItemListHandler {
     /// view taking the item, the drag's own source removing it. The documented
     /// use of this index is `insert(contentsOf:at:)`, which traps rather than
     /// clamping, so the read side has to be sure on its own.
+    ///
+    /// And settled between two elements again (``externalDropSettles``), for
+    /// the same reason: the rows of the frame the drop is made in are the ones
+    /// the index is turned into an element by.
     package func takeExternalDropSlot() -> Int {
         let slot = externalDropSlot ?? itemCount
         externalDropSlot = nil
-        return min(max(0, slot), itemCount)
+        return settledExternalDropSlot(slot)
+    }
+
+    /// `slot` within the list's bounds, and between two elements where an
+    /// element draws several rows (``externalDropSettles``).
+    private func settledExternalDropSlot(_ slot: Int) -> Int {
+        let slot = min(max(0, slot), itemCount)
+        guard let settles = externalDropSettles else { return slot }
+        return min(max(0, settles(slot)), itemCount)
     }
 
     /// The slot, clamped to the list's own bounds — a list that shrank under
@@ -156,7 +168,7 @@ extension ItemListHandler {
     /// for a slot taken: rows scrolling under a still pointer may bring one
     /// the destination takes, which the auto-scroll retarget then finds.
     private func setExternalDropSlot(_ slot: Int) {
-        let slot = min(max(0, slot), itemCount)
+        let slot = settledExternalDropSlot(slot)
         guard let takes = externalDropTakes, !takes(slot) else {
             externalDropSlot = slot
             return

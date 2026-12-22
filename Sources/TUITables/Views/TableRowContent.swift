@@ -94,6 +94,27 @@ public struct _TableRowList<Value: Identifiable> {
     /// each with the rows it drew.
     private(set) var insertions: [_TableRowInsertion] = []
 
+    /// How many of these rows the elements of the loop that made them had
+    /// made by the end of each, where they are one loop's rows and some
+    /// element made other than one row; `nil` for any other list, the usual
+    /// loop of a row an element among them. What a loop's insertion turns a
+    /// row into an element by (``_TableRowInsertion/elementEnds``).
+    ///
+    /// Good only while its last count is the number of rows here: rows
+    /// appended after the loop's are no element's.
+    private var loopElementEnds: [Int]?
+
+    /// The number of rows.
+    var count: Int { values.count }
+
+    /// Notes what the loop that made these rows, into a list that held none,
+    /// found of its elements' rows (``loopElementEnds``): `nil` where each
+    /// made one. Always noted, so that a loop inside the first element, which
+    /// notes its own, never answers for the loop around it.
+    mutating func noteLoopElements(ends: [Int]?) {
+        loopElementEnds = ends
+    }
+
     /// The section headers among these rows, each at the row it is drawn
     /// above — the count of rows before it, so one after the last row is
     /// drawn below them all.
@@ -172,7 +193,10 @@ public struct _TableRowList<Value: Identifiable> {
 
     /// Makes every row here one loop that takes payloads in between its rows.
     mutating func addInsertion(accepts: @escaping (Any) -> Bool, perform: @escaping (Int, [Any]) -> Void) {
-        insertions.append(_TableRowInsertion(rows: 0..<values.count, accepts: accepts, perform: perform))
+        insertions.append(
+            _TableRowInsertion(
+                rows: 0..<values.count, accepts: accepts, perform: perform,
+                elementEnds: loopElementEnds?.last == values.count ? loopElementEnds : nil))
     }
 
     /// Applies a row modifier to every row here, and to every row beneath
@@ -591,18 +615,52 @@ extension ForEach where Content: TableRowContent {
     /// asks its index type's metadata at every step (`index(after:)`, a range
     /// check), which a tree of rows paid for every row of every open branch
     /// on every pass. A buffer's elements are reached by an `Int`.
+    ///
+    /// And counted, an element at a time: a loop's `dropDestination(for:action:)`
+    /// is told an offset into its collection, which is a row's number only
+    /// where every element makes one row (``_TableLoopElementCount``).
     @MainActor
     public static func _appendRows(_ content: Self, to rows: inout _TableRowList<Content.TableRowValue>) {
         let makeRows = content.content
+        let base = rows.count
+        var made = _TableLoopElementCount()
         let appended: Void? = content.data.withContiguousStorageIfAvailable { elements in
             for index in elements.indices {
                 appendTableRows(makeRows(unsafe elements[index]), to: &rows)
+                made.element(endedAt: rows.count - base)
             }
         }
-        guard appended == nil else { return }
-        for element in content.data {
-            appendTableRows(makeRows(element), to: &rows)
+        if appended == nil {
+            for element in content.data {
+                appendTableRows(makeRows(element), to: &rows)
+                made.element(endedAt: rows.count - base)
+            }
         }
+        // Only for a loop that is the list's rows from the first: an
+        // insertion on it covers the list (``_TableRowList/addInsertion(accepts:perform:)``).
+        if base == 0 { rows.noteLoopElements(ends: made.ends) }
+    }
+}
+
+/// How many rows a loop's elements had made by the end of each, kept only
+/// once some element has made other than one row: until then an element's
+/// offset is its row's, and the usual loop pays a comparison an element.
+struct _TableLoopElementCount {
+    /// The elements counted.
+    private var elements = 0
+
+    /// The loop's rows by the end of each element, or `nil` while every
+    /// element has made one.
+    private(set) var ends: [Int]?
+
+    /// Notes that the next element's rows end at `rows` of the loop's.
+    mutating func element(endedAt rows: Int) {
+        elements += 1
+        if ends == nil {
+            guard rows != elements else { return }
+            ends = Array(1..<elements)
+        }
+        ends?.append(rows)
     }
 }
 

@@ -29,6 +29,31 @@ struct _TableRowInsertion {
     let accepts: (Any) -> Bool
     /// Inserts payloads at an offset into the loop's own collection.
     let perform: (Int, [Any]) -> Void
+    /// How many of the loop's rows its elements had made by the end of each,
+    /// where some element makes other than one row
+    /// (``_TableLoopElementCount``); `nil` where a row's place among the
+    /// loop's rows is its element's offset.
+    var elementEnds: [Int]?
+
+    /// The offset into the loop's collection a drop before the loop's row
+    /// `row` is made at: the element that row is one of, or the number of
+    /// elements for a drop after the last row. An element that makes no row
+    /// has none to drop before, so a drop lands after it.
+    ///
+    /// The row itself was handed on: two elements of two rows each gave 4 for
+    /// a drop after the last row, where an `insert(contentsOf:at:)` traps.
+    func elementOffset(beforeRow row: Int) -> Int {
+        guard let elementEnds else { return row }
+        return elementEnds.firstIndex { $0 > row } ?? elementEnds.count
+    }
+
+    /// The first of the loop's rows of the element its row `row` is one of,
+    /// or `row` where it is no element's: where a drop aimed inside an
+    /// element settles, since it lands before the element.
+    func elementStart(ofRow row: Int) -> Int {
+        guard let elementEnds, let element = elementEnds.firstIndex(where: { $0 > row }) else { return row }
+        return element == 0 ? 0 : elementEnds[element - 1]
+    }
 }
 
 /// What a table does with payloads dropped between its rows: its loops'
@@ -47,6 +72,12 @@ struct _TableDropInsertion {
 
     /// Inserts payloads at a slot.
     let perform: (Int, [Any]) -> Void
+
+    /// The slot a drop of this payload aimed at a slot settles at, where a
+    /// loop's elements make several rows each: before the element the slot
+    /// falls among, never inside it. `nil` where every row is an element
+    /// (`ItemListHandler.externalDropSettles`).
+    var settles: ((Int, Any) -> Int)?
 }
 
 extension _TableRowList {
@@ -66,13 +97,21 @@ extension _TableRowList {
                     && payloads.contains(where: insertion.accepts)
             }
         }
-        return _TableDropInsertion(
+        var insertion = _TableDropInsertion(
             accepts: { payload in insertions.contains { $0.accepts(payload) } },
             takes: { slot, payload in owner(at: slot, of: [payload]) != nil },
             perform: { slot, payloads in
                 guard let owner = owner(at: slot, of: payloads) else { return }
-                owner.perform(slot - owner.rows.lowerBound, payloads.filter(owner.accepts))
+                owner.perform(
+                    owner.elementOffset(beforeRow: slot - owner.rows.lowerBound), payloads.filter(owner.accepts))
             })
+        if insertions.contains(where: { $0.elementEnds != nil }) {
+            insertion.settles = { slot, payload in
+                guard let owner = owner(at: slot, of: [payload]) else { return slot }
+                return owner.rows.lowerBound + owner.elementStart(ofRow: slot - owner.rows.lowerBound)
+            }
+        }
+        return insertion
     }
 }
 

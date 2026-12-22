@@ -593,21 +593,30 @@ struct _TableOutlineInsertions {
         /// The loop `slot` goes to for `payloads`, and its offset there: the
         /// deepest loop at the slot that takes one of them; among loops of one
         /// depth, the first, as a flat table's.
-        func owner(at slot: Int, of payloads: [Any]) -> (offset: Int, loop: _TableRowInsertion)? {
+        func owner(at slot: Int, of payloads: [Any]) -> (offset: Int, slots: [Int], loop: _TableRowInsertion)? {
             guard
                 let owner = targets.filter({ $0.slots.contains(slot) && payloads.contains(where: $0.loop.accepts) })
                     .max(by: { $0.depth < $1.depth }),
                 let offset = owner.slots.firstIndex(of: slot)
             else { return nil }
-            return (offset, owner.loop)
+            return (offset, owner.slots, owner.loop)
         }
-        return _TableDropInsertion(
+        var insertion = _TableDropInsertion(
             accepts: { payload in targets.contains { $0.loop.accepts(payload) } },
             takes: { slot, payload in owner(at: slot, of: [payload]) != nil },
             perform: { slot, payloads in
-                guard let (offset, loop) = owner(at: slot, of: payloads) else { return }
-                loop.perform(offset, payloads.filter(loop.accepts))
+                // The offset is the place among the loop's rows; the loop is
+                // told the element (``_TableRowInsertion/elementOffset(beforeRow:)``).
+                guard let (offset, _, loop) = owner(at: slot, of: payloads) else { return }
+                loop.perform(loop.elementOffset(beforeRow: offset), payloads.filter(loop.accepts))
             })
+        if targets.contains(where: { $0.loop.elementEnds != nil }) {
+            insertion.settles = { slot, payload in
+                guard let (offset, slots, loop) = owner(at: slot, of: [payload]) else { return slot }
+                return slots[loop.elementStart(ofRow: offset)]
+            }
+        }
+        return insertion
     }
 
     /// For each shown row from `first` on, the shown row after its subtree:

@@ -1488,6 +1488,21 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _externalDropTakes: ((Int) -> Bool)?
 
+    /// The slot a drop from outside settles at for the one the pointer names,
+    /// for a destination whose elements draw several rows each: the first row
+    /// of the element the slot falls among, since a drop lands between two
+    /// elements and never inside one. `nil` where every row is an element.
+    /// Set by the destination each frame; it is handed a slot within the rows
+    /// or one past them.
+    package var externalDropSettles: ((Int) -> Int)? {
+        get { _externalDropSettles }
+        set { _externalDropSettles = newValue }
+    }
+
+    /// ``externalDropSettles``' storage: private, under the `package` accessor
+    /// (CONTRIBUTING.md, "Crossing a module boundary").
+    private var _externalDropSettles: ((Int) -> Int)?
+
     /// The content-space line the incoming drag last hovered, so an auto-scroll
     /// tick can re-resolve the slot with no mouse event to go on. See
     /// ``hoverExternalDrop(atContentY:)``, which is the only thing that should

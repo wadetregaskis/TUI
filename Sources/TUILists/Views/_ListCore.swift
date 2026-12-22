@@ -2672,13 +2672,36 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
     /// `allContent` of a mixed container's rows first would ask every row its
     /// type, a build per tagged looped row, for an answer the cast then throws
     /// away.
+    ///
+    /// The index it performs with is an offset into the loop's collection, as
+    /// `.onDelete`'s and `.onMove`'s are, and the slot the list hands it is a
+    /// row. They are one number where every element draws one row. Where an
+    /// element draws several (``dropOwner(of:)``) the row was handed on as it
+    /// was: two elements of two rows each gave 4 for a drop past the last row,
+    /// and the `insert(contentsOf:at:)` the modifier is documented with
+    /// trapped.
     private static func dropInsertionAction(
         of source: RowSource<SelectionValue>
     ) -> (accepts: (Any) -> Bool, perform: (Int, [Any]) -> Void)? {
         guard let actions = source.rowsContent as? any DynamicViewContentActions,
-            source.allContent
+            source.allContent,
+            let insertion = actions.dropInsertionAction
         else { return nil }
-        return actions.dropInsertionAction
+        guard let owner = dropOwner(of: source) else { return insertion }
+        return (
+            accepts: insertion.accepts,
+            perform: { slot, items in insertion.perform(owner.elementInsertionOffset(beforeRow: slot), items) }
+        )
+    }
+
+    /// The record of the loop that is `source`'s whole content and takes drops
+    /// between its rows, where its elements do not each draw one row: what
+    /// turns the row a drop lands before into the element it lands before.
+    /// `nil` where a row's number is its element's offset already.
+    private static func dropOwner(of source: RowSource<SelectionValue>) -> ListRowEditOwner? {
+        source.editOwners.first {
+            !$0.isOneRowPerElement && $0.rows == 0..<source.count && $0.actions.dropInsertionAction != nil
+        }
     }
 
     /// Hands `handler` this frame's row ids and the rows its cursor can land
@@ -2803,6 +2826,12 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
                 }
                 return owner.rowsOfElement(drawnAt: row)
             } : nil
+        // A drop from another view lands between two elements too, before the
+        // one the pointer is on: the gap opens there, and the index the app is
+        // given is that element's (``dropInsertionAction(of:)``).
+        handler.externalDropSettles = Self.dropOwner(of: source).map { owner in
+            { slot in owner.rows.contains(slot) ? owner.rowsOfElement(drawnAt: slot).lowerBound : slot }
+        }
         handler.onMove =
             editOwners.contains(where: { $0.actions.moveAction != nil })
             ? { [weak handler] rows, destination in
@@ -5044,8 +5073,13 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
     private static func editOwner<V: View>(
         of content: V, rows: Range<Int>, rowsPerElement: Int
     ) -> ListRowEditOwner? {
+        // A loop that only takes drops needs its record where an element
+        // draws several rows, to turn the row a drop lands before into an
+        // element (``dropOwner(of:)``); with one row each the two are one
+        // number, and the common droppable list carries no record.
         guard let actions = content as? any DynamicViewContentActions,
             actions.deleteAction != nil || actions.moveAction != nil
+                || (rowsPerElement != 1 && actions.dropInsertionAction != nil)
         else { return nil }
         return ListRowEditOwner(
             actions: actions, rows: rows,
@@ -5059,7 +5093,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
     /// spliced in), which refuses the gestures rather than guess.
     private static func varyingLoopEditOwner<V: View>(of content: V, rowKeys: [String?]) -> ListRowEditOwner? {
         guard let actions = content as? any DynamicViewContentActions,
-            actions.deleteAction != nil || actions.moveAction != nil,
+            actions.deleteAction != nil || actions.moveAction != nil || actions.dropInsertionAction != nil,
             let loop = content as? any KeyedLoop,
             let elements = ListRowElements.listed(rowKeys: rowKeys, of: loop)
         else { return nil }

@@ -4001,6 +4001,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         else {
             handler.externalDropSlot = nil
             handler.externalDropTakes = nil
+            handler.externalDropSettles = nil
             return
         }
         // Where not every slot takes what the rows accept — a hierarchical
@@ -4008,6 +4009,12 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // take the drag in hand opens no gap, and a drop there is refused.
         handler.externalDropTakes = insertion.takes.map { takes in
             { [weak session] slot in session?.active.map { takes(slot, $0.payload) } ?? true }
+        }
+        // Where a loop's elements make several rows each, a slot inside one
+        // settles before it: the gap opens between two elements, at the place
+        // the loop is then told.
+        handler.externalDropSettles = insertion.settles.map { settles in
+            { [weak session] slot in session?.active.map { settles(slot, $0.payload) } ?? slot }
         }
         // Every move of the slot is reported, as `_ListCore`'s are: the gap is
         // drawn from it, and the drag moves it from outside this render.

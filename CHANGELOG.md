@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A drop among rows of several views each lands at an element's index.** With a `ForEach` whose elements draw two
+rows each and `.dropDestination(for:action:)`, in a `List` or a `Table`, the action was given a row's number: 4 for a
+drop after two elements, where `insert(contentsOf:at:)` traps, and 2 for a drop between them. It is now the offset
+into the loop's collection, counting an element that draws no row, and the gap opens between two elements, never
+inside one.
+
 **Find shows the match it selects after the wheel has scrolled the editor.** With the text scrolled by the wheel,
 Return in the find bar selected the next match off screen and left the view where it was, as did Undo, Paste or Select
 All from a menu, and a selection the app set. Each now brings the view to the caret, as a key typed in the text does.
