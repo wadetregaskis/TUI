@@ -1459,7 +1459,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
             x: border, y: contentTop, width: max(0, buffer.width - 2 * border), height: targetContentHeight)
         if let state = renderState {
             let registered = attachMouseHandlers(
-                to: &buffer, context: context, state: state, topInset: contentTop)
+                to: &buffer, context: context, state: state, topInset: contentTop, rowsHeight: targetContentHeight)
             // One walk for all three row payloads. Compositing is not click
             // handling, so the overlays and the opacity regions go up even when
             // the list is disabled or has no mouse dispatcher — which is what
@@ -3687,7 +3687,8 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         to buffer: inout FrameBuffer,
         context: RenderContext,
         state: PopulatedRenderState,
-        topInset: Int
+        topInset: Int,
+        rowsHeight: Int
     ) -> Bool {
         guard !isDisabled(in: context), !context.isMeasuring,
             let mouseDispatcher = context.environment.mouseEventDispatcher
@@ -3788,7 +3789,8 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         // the geometry — clicks still go to the container's own closure.
         registerRowTargets(
             zoneID: mouseHandlerID, state: state, context: context,
-            topInset: topInset, contentColumns: contentColumns, insertion: state.dropInsertion)
+            topInset: topInset, linesBelowRows: buffer.height - topInset - rowsHeight,
+            contentColumns: contentColumns, insertion: state.dropInsertion)
         // Insert at index 0 so any interactive child inside a
         // row (Button, TextField, Stepper) still wins the
         // dispatcher's reverse-iteration match. This region is
@@ -4340,6 +4342,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         state: PopulatedRenderState,
         context: RenderContext,
         topInset: Int,
+        linesBelowRows: Int,
         contentColumns: Range<Int>,
         insertion: (accepts: (Any) -> Bool, perform: (Int, [Any]) -> Void)?
     ) {
@@ -4357,8 +4360,16 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
                     // in, they eat the hot margin at that edge: a footered list
                     // only scrolled downward once the cursor was over the footer,
                     // the same defect a Table's header caused at the top.
+                    //
+                    // The footer's lines as the box holds them, not a rule and
+                    // one line: a footer that wraps, or a column of two views,
+                    // is taller, and counted as two lines it put the last row
+                    // outside the margin again. All that is under the rows but
+                    // the border, which a list with no footer keeps in its
+                    // margin too.
                     topInset: title != nil ? 1 : 0,
-                    bottomInset: footer != nil ? 2 : 0,
+                    bottomInset: footer != nil
+                        ? max(0, linesBelowRows - (context.environment.listStyle.showsBorder ? 1 : 0)) : 0,
                     shiftStep: context.environment.shiftStepMultiplier),
                 in: context)
         }

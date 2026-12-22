@@ -66,6 +66,12 @@ screen it named leaves the path.
 Escape twice and a click on a crumb, all read before the next frame was drawn, popped the stack past the crumb's
 screen and then asked it to pop a negative number of screens, which is a crash. A crumb now pops to its screen's
 depth, and does nothing when the stack is already there or nearer the root.
+**A drag held on the last row of a list scrolls it above a footer of any height.** A list with more rows than fit and
+a footer of two lines or more (a sentence that wraps, two views in a column) did not scroll when a dragged row, or a
+payload its rows take, was held on its last visible row: the list counted every footer as a rule and one line, so the
+last row was outside the lines that scroll, and scrolling began only with the pointer over the footer. The footer is
+now measured as it is drawn.
+
 **An unclipped list scrolled into a section draws the right row above its frame.** With `scrollClipDisabled()`, a list
 with sections, scrolled so that a section's header is pinned over its rows, drew the row before that header above the
 frame (the last row of the section before, or its footer), however far into the section it had scrolled. It draws the
