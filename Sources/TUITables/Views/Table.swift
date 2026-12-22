@@ -4830,12 +4830,39 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         let widths = Dictionary(drawn.map { ($0.declaration, $0.x.count) }, uniquingKeysWith: { first, _ in first })
         var laidOut: [(id: String?, x: Range<Int>)] = []
         var x = first.x.lowerBound + shift
-        for column in binding.wrappedValue.shownColumns(declaredColumns) {
+        // Less the columns a compact table dropped, which the customization
+        // still shows: laid out here at a cell each, one stood between two
+        // drawn titles and moved every title after it, so a press that slipped
+        // a cell changed places with a column no one could see.
+        let shown = Self.shownColumns(of: binding.wrappedValue, declared: declaredColumns, kept: compactlyKeptColumnKeys)
+        for column in shown {
             let width = column.resizedWidth ?? widths[column.declarationIndex] ?? 1
             laidOut.append((column.customizationID, x..<(x + width)))
             x += width + columnSpacing
         }
         return laidOut
+    }
+
+    /// The keys of the columns a compact table kept (``compactlyFitted(_:)``),
+    /// or `nil` for a table that is not compact, which draws every column its
+    /// customization shows.
+    private var compactlyKeptColumnKeys: Set<String>? {
+        fitsCompactly ? Set(allColumns.map(\.columnKey)) : nil
+    }
+
+    /// The columns `customization` shows now, in its order, less those a
+    /// compact table dropped (`kept`, ``compactlyKeptColumnKeys``): what the
+    /// column keys pick among and what a header drag is measured against.
+    ///
+    /// Asked of the customization as it stands at the event, not of the
+    /// frame's columns, so that a second key or drag report in one batch
+    /// sees what the first did.
+    private static func shownColumns(
+        of customization: TableColumnCustomization<Value>, declared: [_TableColumnSpec<Value>], kept: Set<String>?
+    ) -> [_TableColumnSpec<Value>] {
+        let shown = customization.shownColumns(declared)
+        guard let kept else { return shown }
+        return shown.filter { kept.contains($0.columnKey) }
     }
 
     // Decisions B-D4T-7.
@@ -4975,11 +5002,9 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // (``compactlyFitted(_:)``): the customization still shows those that
         // gave way, and a key that picked one moved or widened a column no one
         // could see.
-        let kept = fitsCompactly ? Set(allColumns.map(\.columnKey)) : nil
+        let kept = compactlyKeptColumnKeys
         func shown() -> [_TableColumnSpec<Value>] {
-            let shown = binding.wrappedValue.shownColumns(declaredColumns)
-            guard let kept else { return shown }
-            return shown.filter { kept.contains($0.columnKey) }
+            Self.shownColumns(of: binding.wrappedValue, declared: declaredColumns, kept: kept)
         }
         return TableColumnEditing(
             // What the keys pick: the identified columns, those without an

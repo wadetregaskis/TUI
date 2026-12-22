@@ -66,6 +66,13 @@ screen it named leaves the path.
 Escape twice and a click on a crumb, all read before the next frame was drawn, popped the stack past the crumb's
 screen and then asked it to pop a negative number of screens, which is a crash. A crumb now pops to its screen's
 depth, and does nothing when the stack is already there or nearer the root.
+**A header drag in a compact table goes by the columns it draws.** Under 80 columns a table with
+`columnCustomization:` keeps the columns that fit, and the customization still shows the ones that gave way. A header
+drag laid those out too, a cell each, between the titles on screen: a press on a title that slipped one cell changed
+its column's place with a column no one could see, saved the new order and sorted nothing, and a title dragged onto
+another's first cells swapped with the hidden column first. The drag now measures against the columns drawn, as the
+column keys already did.
+
 **A click under a tree table's triangle selects the row.** In a `Table(_:children:)` whose rows are several lines tall
 (a column with a `lineLimit` above 1), a click on the second or third line of a row, at the triangle's column, opened
 or closed the branch: the table asked which row and which column the click was on, never which line, and the cell is

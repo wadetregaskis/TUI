@@ -152,6 +152,53 @@ struct TableCompactTests {
         #expect(headers(app.screen.lines).prefix(2) == ["Type", "Name"] as ArraySlice<String>, "\(app.screen.text)")
     }
 
+    @MainActor
+    private final class Customized {
+        var columns = TableColumnCustomization<Planet>()
+        var order: [KeyPathComparator<Planet>] = []
+    }
+
+    /// A compact table 40 cells wide that keeps Name and Moons, and drops
+    /// Type, which is declared between them.
+    private func nameAndMoons(_ model: Customized) -> TestApp {
+        TestApp(width: 40, height: 8) {
+            Table(
+                Self.planets, sortOrder: Binding(get: { model.order }, set: { model.order = $0 }),
+                columnCustomization: Binding(get: { model.columns }, set: { model.columns = $0 })
+            ) {
+                TableColumn("Name", value: \Planet.name).customizationID("name")
+                TableColumn("Type", value: \Planet.type).width(8).customizationID("type")
+                TableColumn("Moons", value: \Planet.moons).width(8).compactPriority(1).customizationID("moons")
+                TableColumn("Orbit", value: \Planet.orbit).width(10).customizationID("orbit")
+            }
+            .environment(\.horizontalSizeClass, .compact)
+        }
+    }
+
+    @Test("A press on a kept column's title that slips a cell sorts, and moves no column that gave way")
+    func slipOnAKeptTitleSorts() throws {
+        let model = Customized()
+        let app = nameAndMoons(model)
+        #expect(headers(app.screen.lines) == ["Name", "Moons"] as [String], "\(app.screen.text)")
+        let moons = try #require(app.screen.location(of: "Moons"))
+        app.drag(from: CellPoint(x: moons.x + 1, y: moons.y), to: CellPoint(x: moons.x, y: moons.y))
+        #expect(model.columns == TableColumnCustomization<Planet>(), "no column was moved")
+        #expect(model.order.first?.keyPath == \Planet.moons, "the click sorted: \(model.order.map(\.keyPath))")
+    }
+
+    @Test("A kept column's title dragged onto another's changes places with it, not with one that gave way")
+    func dragBetweenKeptColumns() throws {
+        let model = Customized()
+        let app = nameAndMoons(model)
+        let moons = try #require(app.screen.location(of: "Moons"))
+        // Three cells onto Moons from its right edge: still its own title.
+        app.drag(from: CellPoint(x: moons.x + 4, y: moons.y), to: CellPoint(x: moons.x + 1, y: moons.y))
+        #expect(model.columns == TableColumnCustomization<Planet>(), "\(app.screen.text)")
+        let name = try #require(app.screen.location(of: "Name"))
+        app.drag(from: CellPoint(x: moons.x + 1, y: moons.y), to: CellPoint(x: name.x + 1, y: name.y))
+        #expect(headers(app.screen.lines).prefix(2) == ["Moons", "Name"] as ArraySlice<String>, "\(app.screen.text)")
+    }
+
     @Test("Copy copies every column the table shows, not only the ones kept; Ctrl-S sorts among the kept ones")
     func copyEveryColumn() {
         @MainActor final class Sorted {
