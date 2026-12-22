@@ -420,6 +420,32 @@ its own, one of which can be taken for an input's: use the still scenarios.
 Wall time, so as noisy as the machine: compare medians over several reps, and
 read a difference inside the per-rep spread as none. Not a CI gate.
 
+## What it is like in real Ghostty — `ghostty_e2e.py`
+
+Every tool above reads the app through a PTY that swallows its bytes at once, so none sees what the terminal then does
+with them. On 2026-12-21 that hid the worst of a slowness for a day: fun's Lightfoot, 44 frames a second out of the app,
+was **7 frames a second on the glass, half a second late**, with Ghostty holding a whole core.
+
+```bash
+Tools/Profiling/ghostty_e2e.py BIN --setup '{wait 3}{enter}{wait 1}' --key '{+space}{-space}' --secs 8 --cells 193x66 --glass
+Tools/Profiling/ghostty_e2e.py BIN … --sample ghostty.txt --app-sample app.txt --shot window.png --dump stream.bin
+Tools/Profiling/ghostty_e2e.py --replay stream.bin --cells 193x66 --glass          # the same bytes, no app
+```
+
+It opens a Ghostty of its own (never the user's), runs the app in it through a proxy, types the keys, and asks the
+terminal for its status after every frame. `behind` is how long the terminal took to READ a frame. `GLASS` (`--glass`) is
+what matters to a person: the frames SHOWN a second, how `late` each was after its last byte, and how long a key took to
+show. The proxy numbers each frame in black and white cells and a watcher reads them off that window with
+ScreenCaptureKit, so it needs Screen Recording, and the window has to stay on the screen.
+
+`picture_streams.py` writes streams to replay with no app at all: a picture cut into images of a given size, standing
+still, sent again, or edited in place. It is how a terminal's price for a run of picture cells is measured apart from its
+price for bytes and for images. What Ghostty charges is in the
+[terminal survey](../../Documentation/Terminals/Terminal%20compatibility%20survey.md#what-a-picture-costs-ghostty-to-draw).
+
+Read `behind` near 0 with a high `late` as the terminal's renderer being the bottleneck, not its parser or the bytes.
+Compare builds back to back and take two runs of each: the numbers include a real window server.
+
 ## The pieces
 
 ### `record.sh` — orchestrator

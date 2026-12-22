@@ -1293,6 +1293,39 @@ each visible rectangle as its own image (exact, 2026-11-02). Source-read: Konsol
 below glyphs, above a default field (cells must state `ESC[49m`); iTerm2 3.7.6 refuses ("invalid payload"); kitty
 unmeasured. `TerminalClient.picturesUnderTextSupported` is Ghostty only; `TUI_PICTURES_UNDER_TEXT=1` forces it.
 
+### What a picture costs Ghostty to draw
+
+Measured 2026-12-21 on Ghostty 1.4.0, macOS 15 in a VM (a paravirtual GPU), a 193 x 66 window, one frame drawn 40 times a
+second, with `Tools/Profiling/ghostty_e2e.py --glass` on `picture_streams.py`'s made-up streams. A picture of 160 x 56 cells,
+standing still; only a line of text beside it changes:
+
+| The picture's images are | Runs of cells | Shown a second | Late (median) | Ghostty's CPU |
+|---|---|---|---|---|
+| 160 cells wide | 56 | 38 | 16 ms | 10% |
+| 80 | 112 | 40 | 16 ms | 17% |
+| 40 | 224 | 35 | 18 ms | 26% |
+| 20 | 448 | 39 | 30 ms | 61% |
+| 8 | 1120 | **20** | **195 ms** | 98% |
+| 4 | 2240 | 10 | 336 ms | 96% |
+| 2 | 4480 | 6 | 597 ms | 98% |
+| one image, its cells out of order in runs of 8 | 1120 | 20 | 188 ms | 98% |
+| one image, in runs of 2 | 4480 | 6 | 588 ms | 98% |
+
+- **The price is per run**: consecutive cells of a row that name consecutive cells of one row of one image. About 40 µs
+  each here, every frame Ghostty draws, whatever changed. How many images there are makes no difference, and nor does
+  their height: a row is a run of its own.
+- Why (`sample`, and 1.4.0's source, `src/renderer/image.zig`): Ghostty makes a placement of each run and draws each with a
+  Metal buffer made for it alone (`newBufferWithBytes`, over half the renderer thread's time) and a draw call of its own;
+  most of the rest is waiting for the GPU. It queues up to three frames, so a slow frame is also three frames late.
+- It goes on READING at full speed: a status request after each frame was answered in 0.2 ms, with the glass half a second
+  behind. Nothing an app can ask tells it.
+- Bytes are cheap beside that. The same picture sent again whole every frame (176 KB), as one image or as strips four rows
+  tall, was shown 37 times a second, 16 ms late, for 47% of a core; as 56 strips one row tall, 31 times.
+- Editing an image in place (`a=f,r=1,X=1` with `x`, `y`, `s`, `v`, deflated) draws, and costs less than a new image: the
+  cells need not be written again.
+- Unmeasured: a Mac's own GPU, where a buffer is made without leaving the VM and a run should cost far less; and what
+  a run costs iTerm2 and kitty.
+
 ### Sixel
 
 - iTerm2 3.7.6 (2026-11-02, `sixel_probe.py`, `data/iterm2-3.7.6-sixel.json`): text, space, ECH, EL, ED erase pixels per
