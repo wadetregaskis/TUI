@@ -214,7 +214,10 @@ echo "==> Converting the catalog"
 mkdir -p "$OUTPUT"
 ARCHIVE="$OUTPUT/TUI.doccarchive"
 rm -rf "$ARCHIVE"
-DIAGNOSTICS="$(mktemp -t docc-diagnostics)"
+# A template, which BSD's and GNU's `mktemp` both take. `-t docc-diagnostics`
+# was a prefix to BSD's and, to GNU's, a template with too few X's: the script
+# stopped here on Linux, with the symbol graphs built.
+DIAGNOSTICS="$(mktemp "${TMPDIR:-/tmp}/docc-diagnostics.XXXXXX")"
 # Every temporary so far, not just this one: a `trap … EXIT` REPLACES the
 # previous one, so a trap naming only $DIAGNOSTICS left each run's unified
 # symbol graphs ($STAGED, about 400 MB) behind in $TMPDIR (53 of them, 7.3 GB,
