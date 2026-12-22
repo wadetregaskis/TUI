@@ -87,7 +87,20 @@ final class NavigationCoordinator {
     /// pushed the destination straight back on. SwiftUI sets the binding back
     /// to false whatever route the pop took, so the stack does it here, at the
     /// start of its next pass (``beginRegistrationPass()``).
-    private var presentedBindings: [String: () -> Void] = [:]
+    ///
+    /// And the other way about, for the same reason: a screen between the
+    /// root and the top is not rendered, so the modifier written on it cannot
+    /// see the app clear its binding while the screen it pushed is up. The
+    /// stack reads the binding instead (``popClearedPresentations()``).
+    private var presentedBindings: [String: PresentedBinding] = [:]
+
+    /// The binding that put a screen on the path, as the stack needs it.
+    private struct PresentedBinding {
+        /// Whether the binding still asks for the screen.
+        let isPresented: () -> Bool
+        /// Clears the binding.
+        let dismiss: () -> Void
+    }
 
     /// The screen each view destination's token was pushed over, by token id
     /// (``push(_:over:)``): what tells a destination written beside another on
@@ -343,19 +356,42 @@ extension NavigationCoordinator {
     /// under this pass.
     func beginRegistrationPass() {
         registrationPass &+= 1
-        if !presentedBindings.isEmpty { dismissPoppedPresentations() }
+        guard !presentedBindings.isEmpty else { return }
+        popClearedPresentations()
+        dismissPoppedPresentations()
     }
 
-    /// Remembers how to clear the binding that put token `id` on the path.
-    /// See ``presentedBindings``.
-    func trackPresentation(token id: String, dismiss: @escaping () -> Void) {
-        presentedBindings[id] = dismiss
+    /// Remembers how to read and to clear the binding that put token `id` on
+    /// the path. See ``presentedBindings``.
+    func trackPresentation(token id: String, isPresented: @escaping () -> Bool, dismiss: @escaping () -> Void) {
+        presentedBindings[id] = PresentedBinding(isPresented: isPresented, dismiss: dismiss)
     }
 
     /// Forgets token `id`'s binding: its modifier saw the screen go itself.
     func untrackPresentation(token id: String) {
         presentedBindings[id] = nil
         presentedDepths[id] = nil
+    }
+
+    /// Takes off the path the lowest tracked screen whose binding the app has
+    /// cleared, and with it the screens above, as the modifier does when it
+    /// renders: a screen reached through one that is gone goes too.
+    ///
+    /// The modifier is the only other thing that turns a cleared binding into
+    /// a pop, and on a pushed screen it stops rendering the moment the screen
+    /// it pushed covers it. A "Done" button there that set the flag to false
+    /// did nothing, and nor did the app clearing it after a save.
+    ///
+    /// The binding is read in the frame's walk, so one kept in an observable
+    /// model asks for a frame when it changes, as any binding read there does.
+    private func popClearedPresentations() {
+        let path = read()
+        let cleared = path.firstIndex { value in
+            guard let token = value.base as? NavigationViewToken, let binding = presentedBindings[token.id]
+            else { return false }
+            return !binding.isPresented()
+        }
+        if let cleared { pop(path.count - cleared) }
     }
 
     /// Clears the binding of every tracked screen that is no longer on the
@@ -366,9 +402,9 @@ extension NavigationCoordinator {
             if let token = value.base as? NavigationViewToken { onPath.insert(token.id) }
         }
         let popped = presentedBindings.filter { !onPath.contains($0.key) }
-        for (id, dismiss) in popped {
+        for (id, binding) in popped {
             presentedBindings[id] = nil
-            dismiss()
+            binding.dismiss()
         }
     }
 

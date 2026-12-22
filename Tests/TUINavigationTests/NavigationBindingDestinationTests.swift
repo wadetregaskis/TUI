@@ -349,4 +349,81 @@ struct NavigationBindingDestinationTests {
         lines = fixture.frame(stack)
         #expect(lines.contains { $0.contains("second") }, "a stale screen would still say first: \(lines)")
     }
+
+    // MARK: - Clearing the binding from a pushed screen
+
+    /// A stack whose pushed screen "S" declares a destination of its own, by
+    /// flag or by item.
+    private func nestedStack(_ fixture: Fixture, byItem: Bool) -> some View {
+        NavigationStack(path: Binding(get: { fixture.path }, set: { fixture.path = $0 })) {
+            Text("root")
+                .navigationDestination(for: Item.self) { item in
+                    if byItem {
+                        Text("screen \(item.name)")
+                            .navigationDestination(
+                                item: Binding(get: { fixture.item }, set: { fixture.item = $0 })
+                            ) { Text("detail \($0.name)") }
+                    } else {
+                        Text("screen \(item.name)")
+                            .navigationDestination(
+                                isPresented: Binding(get: { fixture.showing }, set: { fixture.showing = $0 })
+                            ) { Text("detail") }
+                    }
+                }
+        }
+    }
+
+    /// A destination written on a PUSHED screen, closed by the app: a "Done"
+    /// button in the detail that sets the flag to false, or the app clearing
+    /// it once a save has finished. The screen the modifier is on is covered by
+    /// the detail and is not rendered, so the modifier could not see the flag
+    /// go: the detail stayed up, and only Back left it.
+    @Test("Clearing a flag set on a pushed screen pops the screen it pushed")
+    func clearingAPushedScreensFlagPops() {
+        let fixture = Fixture()
+        func stack() -> some View { nestedStack(fixture, byItem: false) }
+
+        fixture.frame(stack)
+        fixture.path.append(Item(name: "S"))
+        fixture.frame(stack)
+        fixture.showing = true
+        fixture.frame(stack)
+        var lines = fixture.frame(stack)
+        #expect(lines.contains { $0.contains("detail") }, "\(lines)")
+
+        fixture.showing = false
+        fixture.frame(stack)
+        lines = fixture.frame(stack)
+        #expect(!lines.contains { $0.contains("detail") }, "the detail stayed up: \(lines)")
+        #expect(lines.contains { $0.contains("screen S") }, "\(lines)")
+        #expect(fixture.path.count == 1, "the screen it was pushed from stays")
+        #expect(!fixture.showing)
+
+        // And the flag pushes it again, as it did the first time.
+        fixture.showing = true
+        fixture.frame(stack)
+        lines = fixture.frame(stack)
+        #expect(lines.contains { $0.contains("detail") }, "\(lines)")
+    }
+
+    @Test("Setting an item on a pushed screen to nil pops the screen it pushed")
+    func clearingAPushedScreensItemPops() {
+        let fixture = Fixture()
+        func stack() -> some View { nestedStack(fixture, byItem: true) }
+
+        fixture.frame(stack)
+        fixture.path.append(Item(name: "S"))
+        fixture.frame(stack)
+        fixture.item = Item(name: "A")
+        fixture.frame(stack)
+        var lines = fixture.frame(stack)
+        #expect(lines.contains { $0.contains("detail A") }, "\(lines)")
+
+        fixture.item = nil
+        fixture.frame(stack)
+        lines = fixture.frame(stack)
+        #expect(!lines.contains { $0.contains("detail") }, "the detail stayed up: \(lines)")
+        #expect(lines.contains { $0.contains("screen S") }, "\(lines)")
+        #expect(fixture.path.count == 1, "the screen it was pushed from stays")
+    }
 }

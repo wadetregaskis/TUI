@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Clearing the binding of a `navigationDestination(isPresented:)` on a pushed screen pops its screen.** A "Done"
+button in the screen it showed, setting the flag to false, left the screen up, and so did setting an `item:` to
+`nil`: only Back left. The same modifier on the stack's root worked. The stack now pops the screen, and any pushed
+from it, whichever screen the modifier is written on.
+
 **A `.width(.fit)` column chosen by a condition is as wide as the property it now shows.** With
 `TableColumn("Name", value: showsPath ? \.path : \.name).width(.fit)`, switching to the longer property kept the
 width measured for the shorter, and long cells were cut off until something else cleared it. The width is measured

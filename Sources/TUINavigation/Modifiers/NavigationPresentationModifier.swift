@@ -202,11 +202,12 @@ nonisolated struct NavigationPresentationModifier<Content: View, Destination: Vi
                 didPush.value = true
                 // The stack clears the flag if the screen leaves while this
                 // modifier is not rendering to see it go (a pop to the root
-                // from a destination written on a pushed screen).
+                // from a destination written on a pushed screen), and takes
+                // the screen off if the flag is cleared meanwhile.
                 let isPresented = isPresented
-                coordinator.trackPresentation(token: identity.path) {
-                    if isPresented.wrappedValue { isPresented.wrappedValue = false }
-                }
+                coordinator.trackPresentation(
+                    token: identity.path, isPresented: { isPresented.wrappedValue },
+                    dismiss: { if isPresented.wrappedValue { isPresented.wrappedValue = false } })
             }
             return
         }
