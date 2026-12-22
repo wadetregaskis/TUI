@@ -20,6 +20,7 @@ Several sources cause `RenderLoop` to produce a new frame. Most converge on two 
 | State mutation | `@State` property change | `AppState.setNeedsRender()` sets `needsRender`; the observer wakes the loop |
 | Animation clock | `CursorTimer`, at whatever interval the last frame asked for | `AppState.setNeedsAnimationTick(_:)` records WHICH clock ticked — see below |
 | Focus change | `FocusManager.onFocusChange` | Resets the pulse phase and calls `appState.setNeedsRender()` |
+| A view still moving | An animated value, a view leaving, a view an `if` is fading in | After each pass `RenderLoop.keepAnimating` asks the animation scheduler for the next frame while any is in flight. The first two are asked of their stores; the fade-in says so as it draws, so one that was not drawn asks for nothing |
 
 A clock tick is deliberately not a render request. It names the clock
 (`AnimationClock.cursor`, and so on) and the loop then asks whether the frame

@@ -239,11 +239,30 @@ extension StateStorage {
         at scope: ViewIdentity, identity: ViewIdentity, picture: FrameBuffer, animation: Animation?,
         nowNanos: Int64
     ) -> Double {
-        Self.present(
+        let (phase, isArriving) = Self.present(
             &optionalPresence[scope, default: OptionalPresence()], identity: identity, picture: picture,
             animation: animation, nowNanos: nowNanos, pass: currentPass,
             wasOnScreen: { self.wasOnScreenLastPass(writtenOn: $0, at: scope) },
             endingRemoval: { self.departures.endRemoval(at: identity, nowNanos: nowNanos) })
+        if isArriving { optionalArrivalWalk = currentWalk }
+        return phase
+    }
+
+    /// Whether an `if` drew its view part of the way through its arrival in
+    /// the walk just made, and so needs another frame: the run loop's
+    /// question, asked once a frame.
+    ///
+    /// The arrival's clock is in the `if`'s own record, not the animation
+    /// store's, so nothing else asks for its frames: a view that faded in
+    /// alone, nothing beside it moving, was drawn once, at nothing, and
+    /// stayed so until something else drew a frame.
+    ///
+    /// A note the `if` leaves as it draws, not a count of the records with a
+    /// clock: an `if` that has left the tree, is windowed out or is served
+    /// from a memo draws nothing and asks for nothing, and a still screen
+    /// walks no table to say so.
+    package var hasArrivingOptionals: Bool {
+        optionalArrivalWalk == currentWalk
     }
 
     /// ``presentOptional(at:identity:picture:animation:nowNanos:)`` on the
@@ -251,10 +270,12 @@ extension StateStorage {
     /// last written on, and is asked only of an `if` that held nothing;
     /// `endingRemoval` ends the removal of the view it held, if one is
     /// playing, and is asked only of an `if` its view has come back to.
+    /// Returns how far the view has arrived, and whether it is still
+    /// arriving.
     private static func present(
         _ record: inout OptionalPresence, identity: ViewIdentity, picture: FrameBuffer, animation: Animation?,
         nowNanos: Int64, pass: UInt32, wasOnScreen: (UInt32) -> Bool, endingRemoval: () -> TransitionClock?
-    ) -> Double {
+    ) -> (phase: Double, isArriving: Bool) {
         // Seen before and empty: the view has come back, and whatever removal
         // of it was playing ends. Put there by an animated change: arriving,
         // from wherever that removal had it (`TransitionClock`) — removed and
@@ -271,14 +292,15 @@ extension StateStorage {
         record.pass = pass
         record.seen = true
         record.holds = true
-        guard let arrival = record.arrival else { return 1 }
+        guard let arrival = record.arrival else { return (1, false) }
         guard !arrival.animation.isFinished(at: Double(nowNanos - arrival.startNanos) / 1_000_000_000) else {
             record.arrival = nil
             record.returningFrom = nil
-            return 1
+            return (1, false)
         }
-        return TransitionClock.presence(
+        let phase = TransitionClock.presence(
             arriving: arrival.fraction(at: nowNanos), returningFrom: record.returningFrom, at: nowNanos)
+        return (phase, true)
     }
 
     /// Records that the `if` at `scope` is empty. If it held a view that drew

@@ -313,6 +313,10 @@ import TUICore
     /// stamped on each record rather than the active set.
     var optionalPresence: [ViewIdentity: OptionalPresence] = [:]
 
+    /// The walk in which an `if` last drew its view part of the way through
+    /// its arrival (``hasArrivingOptionals``), or `nil` when none has.
+    var optionalArrivalWalk: UInt32?
+
     /// How many presence records the last sweep of ``optionalPresence`` kept.
     private var optionalRecordsAfterSweep = 0
 
@@ -1145,6 +1149,7 @@ extension StateStorage {
         conditionalRecordsAfterSweep = 0
         optionalPresence.removeAll()
         optionalRecordsAfterSweep = 0
+        optionalArrivalWalk = nil
         animations.removeAll()
         departures.removeAll()
         placements.removeAll()

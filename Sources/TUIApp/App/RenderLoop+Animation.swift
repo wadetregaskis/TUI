@@ -94,10 +94,15 @@ extension RenderLoop {
     /// the tree does not hold the loop open for something nobody can see. A
     /// view that is *leaving* is the deliberate exception — it is exactly the
     /// thing nobody can see coming, and it needs frames until it has gone.
+    ///
+    /// And for a view an `if` is fading in, whose clock is the `if`'s own: it
+    /// says so as it draws (`StateStorage.hasArrivingOptionals`), so one that
+    /// was not drawn asks for nothing.
     func keepAnimating(scheduler: AnimationScheduler?, frameNowNanos: Int64) {
         let store = tuiContext.stateStorage
         guard store.animations.hasLiveAnimations(at: frameNowNanos)
             || store.departures.hasDepartures(at: frameNowNanos)
+            || store.hasArrivingOptionals
         else { return }
         scheduler?.request(Self.viewAnimationToken, .viewAnimations)
     }

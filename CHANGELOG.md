@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A view an `if` shows inside `withAnimation` fades all the way in.** Where nothing beside it moved (in an overlay,
+a `ZStack`, or under Reduce Motion) it was drawn once, invisible, and stayed so until a key or the pointer drew
+another frame. Its fade now asks for its own frames, and for none once it has arrived.
+
 **Clearing the binding of a `navigationDestination(isPresented:)` on a pushed screen pops its screen.** A "Done"
 button in the screen it showed, setting the flag to false, left the screen up, and so did setting an `item:` to
 `nil`: only Back left. The same modifier on the stack's root worked. The stack now pops the screen, and any pushed
