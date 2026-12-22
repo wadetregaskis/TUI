@@ -166,6 +166,11 @@ final class _TableOutlineCache<Value: Identifiable> {
         }
         let reading = expansion.read()
         if let outline, let seen = expansionSeen {
+            // Kept or not, it writes the binding this frame was handed: the
+            // app may have given the table another whose set holds the same
+            // ids, and a key or click that wrote the one before opened
+            // nothing here.
+            outline.expansion = expansion
             if seen == reading { return outline }
             if let changed = outline.changedIDs(from: seen, to: reading) {
                 switch outline.splicing(changed, to: reading, expansion: expansion) {

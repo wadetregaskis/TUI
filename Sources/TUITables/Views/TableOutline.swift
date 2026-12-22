@@ -123,7 +123,12 @@ final class _TableOutline<Value: Identifiable>: OutlineRowActivating {
     var writes: [Write]? = []
 
     /// The expansion of every branch that keeps no binding of its own.
-    private let expansion: OutlineExpansion<Value.ID>
+    ///
+    /// The one the table was last drawn with: a kept outline is handed it
+    /// again each frame (``_TableOutlineCache/outline(of:expansion:)``), as
+    /// the app may give the table another binding while the rows and the open
+    /// branches are the same, and a key or click writes the one it has now.
+    var expansion: OutlineExpansion<Value.ID>
 
     /// Called when any branch in the outline is expanded or collapsed.
     var onExpansionChange: ((Value.ID, Bool) -> Void)?

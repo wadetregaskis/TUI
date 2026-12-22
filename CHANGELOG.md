@@ -66,6 +66,11 @@ screen it named leaves the path.
 Escape twice and a click on a crumb, all read before the next frame was drawn, popped the stack past the crumb's
 screen and then asked it to pop a negative number of screens, which is a crash. A crumb now pops to its screen's
 depth, and does nothing when the stack is already there or nearer the root.
+**A tree table handed another expansion binding writes that one.** `Table(_:children:expansion:)` kept the outline it
+had made while its rows and its open branches were the same, and the outline kept the binding it was made with. An app
+that gave the table another binding whose set held the same ids (a second pane's, an archive's) had its keys and
+clicks write the first: the branch opened in the set the table no longer showed, and nothing opened on screen. The
+table now writes whichever binding it was last drawn with.
 
 **Save never changes a file's format without asking.** In a `DocumentGroup`, a document read from `data.csv` by an
 app that reads CSV and writes only JSON was saved as JSON over `data.csv`, and a file read as a looser type than the

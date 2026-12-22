@@ -178,6 +178,53 @@ struct TableOutlineExpansionBindingTests {
         #expect(!screen.contains("sub-41"), "only the match's ancestors opened")
     }
 
+    @Test("The app hands the table another set: keys write that one, and the rows follow it")
+    func swappedBinding() {
+        // Two sets that hold the same ids when the table changes hands: the
+        // rows are the same, so the outline is kept, and it kept the binding
+        // it was made with too.
+        @MainActor
+        final class Sets {
+            var main: Set<String> = []
+            var archive: Set<String> = []
+            var showsArchive = false
+            var binding: Binding<Set<String>> {
+                showsArchive
+                    ? Binding(get: { self.archive }, set: { self.archive = $0 })
+                    : Binding(get: { self.main }, set: { self.main = $0 })
+            }
+        }
+        let sets = Sets()
+        let app = TestApp(width: 40, height: 14) {
+            Table(tree, children: \.children, expansion: sets.binding, selection: .constant(String?.none)) {
+                TableColumn("Name", value: \Node.id)
+            }
+        }
+        app.press(.tab)
+        sets.showsArchive = true
+        app.advance(by: .milliseconds(20))
+        app.press(.right)
+        #expect(sets.archive == ["root"], "the key wrote the set the table has now")
+        #expect(sets.main.isEmpty, "and not the one it had")
+        #expect(app.screen.contains("alpha"), "the branch opened: \(app.screen)")
+    }
+
+    @Test("A kept outline writes the binding it was last asked with")
+    func keptOutlineTakesTheNewBinding() {
+        let first = Model()
+        let second = Model()
+        let cache = _TableOutlineCache<Node>()
+        let roots = _TableOutlineRoots(tree, children: \.children, expansion: first.openBinding)
+        let kept = cache.outline(of: roots, expansion: OutlineExpansion<Node.ID>(first.openBinding))
+        let again = cache.outline(
+            of: _TableOutlineRoots(tree, children: \.children, expansion: second.openBinding),
+            expansion: OutlineExpansion<Node.ID>(second.openBinding))
+        #expect(again === kept, "the sets hold the same ids, so the outline is kept")
+        #expect(again.setExpanded(AnyHashable("root"), to: nil, includingDescendants: false))
+        #expect(second.open == ["root"])
+        #expect(first.open.isEmpty)
+    }
+
     @Test("Ids the set names that are leaves, or not in the tree, open nothing")
     func strayIDs() {
         let model = Model(open: ["last", "nowhere"])
