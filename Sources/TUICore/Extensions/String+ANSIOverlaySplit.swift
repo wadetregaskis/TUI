@@ -313,6 +313,13 @@ private struct OverlaySplitScan {
         while cursor < bytes.count, unsafe bytes[cursor] != 0x1B, !isSettled {
             let scalar = unsafe Self.scalar(at: cursor, in: bytes)
             let next = cursor + scalar.length
+            if scalar.value == Unicode.Scalar.terminalImagePlaceholder.value,
+                let end = unsafe Self.pictureCellEnd(marksFrom: next, in: bytes)
+            {
+                cell(width: 1, endingAt: end)
+                cursor = end
+                continue
+            }
             guard Self.standsAlone(scalar.value), unsafe Self.breaks(after: scalar.value, at: next, in: bytes) else {
                 cursor = unsafe clusters(bytes, from: cursor)
                 continue
@@ -341,14 +348,29 @@ private struct OverlaySplitScan {
         return cursor
     }
 
+    /// The end of a picture's cell whose placeholder ends at `start`, past the
+    /// row and column marks on it; or `nil` where what follows them might join
+    /// its cluster. `String.pictureCellEnd(from:)`, in bytes.
+    private static func pictureCellEnd(marksFrom start: Int, in bytes: UnsafeBufferPointer<UInt8>) -> Int? {
+        var cursor = start
+        while cursor < bytes.count, unsafe bytes[cursor] >= 0x80 {
+            let scalar = unsafe scalar(at: cursor, in: bytes)
+            if scalar.value == Unicode.Scalar.terminalImagePlaceholder.value { return cursor }
+            guard let mark = Unicode.Scalar(scalar.value), KittyGraphics.isRowColumnDiacritic(mark) else { return nil }
+            cursor += scalar.length
+        }
+        return cursor
+    }
+
     /// The first offset after `start` with a cluster break provably before it — two
-    /// scalars that stand alone, not CR LF — or the run's end.
+    /// scalars that stand alone, not CR LF, or one and a picture's cell — or the run's
+    /// end.
     private static func nextProvenBreak(after start: Int, in bytes: UnsafeBufferPointer<UInt8>) -> Int {
         var previous = unsafe scalar(at: start, in: bytes)
         var cursor = start + previous.length
         while cursor < bytes.count, unsafe bytes[cursor] != 0x1B {
             let scalar = unsafe scalar(at: cursor, in: bytes)
-            if standsAlone(previous.value), standsAlone(scalar.value), !(previous.value == 0x0D && scalar.value == 0x0A) {
+            if standsAlone(previous.value), breaksFromStandalone(scalar.value), !(previous.value == 0x0D && scalar.value == 0x0A) {
                 return cursor
             }
             previous = scalar
@@ -364,7 +386,13 @@ private struct OverlaySplitScan {
         let byte = unsafe bytes[next]
         if byte == 0x1B { return true }
         if byte < 0x80 { return !(value == 0x0D && byte == 0x0A) }
-        return standsAlone(unsafe scalar(at: next, in: bytes).value)
+        return breaksFromStandalone(unsafe scalar(at: next, in: bytes).value)
+    }
+
+    /// Whether `value` begins a cluster after a scalar that stands alone: another
+    /// such, or the placeholder a picture's cell opens with.
+    private static func breaksFromStandalone(_ value: UInt32) -> Bool {
+        standsAlone(value) || value == Unicode.Scalar.terminalImagePlaceholder.value
     }
 
     /// A scalar that is a cluster of its own beside another such: any ASCII — two

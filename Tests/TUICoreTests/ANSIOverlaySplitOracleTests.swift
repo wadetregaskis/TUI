@@ -34,7 +34,15 @@ struct ANSIOverlaySplitOracleTests {
         "\u{1B}]8;;\u{1B}\\", "\u{1B}]8;;\u{07}",
     ]
 
-    private static func randomLines(count: Int, seed: UInt64) -> [String] {
+    /// A picture's cells beside what might join one's cluster: the placeholder
+    /// with no mark, one, three and four, and a mark that isn't the protocol's.
+    private static let picturePieces = [
+        "\u{10EEEE}\u{305}\u{30D}\u{305}", "\u{10EEEE}\u{30E}\u{305}\u{305}", "\u{10EEEE}", "\u{10EEEE}\u{305}",
+        "\u{10EEEE}\u{305}\u{305}\u{305}\u{305}", "\u{10EEEE}\u{301}", "\u{10EEEE}\u{305}\u{200D}", "\u{305}", "\u{301}",
+        "a", " ", "é", "日", "─", "😀", "🏽", "\r\n", "\u{1B}[38;2;0;0;7m", "\u{1B}[0m", "\u{1B}[48;5;196m",
+    ]
+
+    private static func randomLines(count: Int, seed: UInt64, of pieces: [String] = Self.pieces) -> [String] {
         var state = seed
         func next(_ bound: Int) -> Int {
             state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
@@ -123,9 +131,10 @@ struct ANSIOverlaySplitOracleTests {
         }
     }
 
-    @Test("Random lines split as the whole-line walk splits them, at every cut")
-    func randomLinesMatchTheWalk() {
-        for line in Self.randomLines(count: 200, seed: 0x0483_2025) {
+    @Test("Random lines split as the whole-line walk splits them, at every cut", arguments: [false, true])
+    func randomLinesMatchTheWalk(ofPictures: Bool) {
+        let pieces = ofPictures ? Self.picturePieces : Self.pieces
+        for line in Self.randomLines(count: 200, seed: 0x0483_2025, of: pieces) {
             let width = line.strippedLength
             for prefixColumns in -1...(width + 2) {
                 for dropColumns in [prefixColumns - 1, prefixColumns, prefixColumns + 1, prefixColumns + 3, width + 1] {
