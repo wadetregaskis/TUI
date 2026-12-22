@@ -2,7 +2,8 @@
 //  WindowedZOrder.swift
 //
 //  The rows a lazy stack draws, drawn in ascending z-index where one of them
-//  has a z-index of its own, as the eager stacks draw their children
+//  has a z-index of its own or overlaps another, as the eager stacks draw
+//  their children
 //  (`RenderContext.zOrderedStackBuffer`).
 //
 //  Created by Wade Tregaskis
@@ -27,16 +28,20 @@ import TUIView
 /// Only the drawn rows are ordered: a row the window leaves out draws nothing
 /// over anything.
 ///
-/// Free where no drawn row has a z-index: one load and test per row, and
-/// nothing kept. The rows appended before the first raised one are all at the
-/// default z-index and already in declaration order, so they are kept as one
-/// layer, the picture so far, and only the rows from there on one each.
+/// So are rows a negative gap pulls over the ones before them, each covering
+/// what is beneath it only where it draws, as an eager stack's do.
+///
+/// Free where no drawn row has a z-index and none overlaps another: two tests
+/// per row, and nothing kept. The rows appended before the first such one are
+/// all at the default z-index and already in declaration order, so they are
+/// kept as one layer, the picture so far, and only the rows from there on one
+/// each.
 @MainActor
 struct WindowedZOrder {
     /// Whether the rows run across (an `HStack`'s) rather than down.
     private let isRow: Bool
-    /// Each layer and where it goes, in drawing order, once a raised row has
-    /// been appended; `nil` until then.
+    /// Each layer and where it goes, in drawing order, once a raised or an
+    /// overlapping row has been appended; `nil` until then.
     private var layers: [(buffer: FrameBuffer, x: Int, y: Int, zIndex: Double)]?
 
     /// A record for a stack laying its rows out across (`horizontally`) or down.
@@ -46,9 +51,9 @@ struct WindowedZOrder {
 
     /// Appends `slot`, what `child` drew, to `result` with `spacing` before
     /// it, as `appendVertically` (or `appendHorizontally`) does, keeping it as
-    /// a layer once any row has a z-index of its own.
+    /// a layer once any row has a z-index of its own or overlaps another.
     mutating func append(_ slot: FrameBuffer, of child: ChildView, to result: inout FrameBuffer, spacing: Int) {
-        if layers == nil, child.zIndex != 0 {
+        if layers == nil, child.zIndex != 0 || spacing < 0 {
             layers = [(result, 0, 0, 0)]
         }
         if layers != nil {

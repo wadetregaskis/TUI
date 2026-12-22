@@ -37,7 +37,21 @@ struct GridNegativeSpacingTests {
         #expect(rows.count == 2, "\(rows)")
         #expect(rows.first?.hasPrefix("a") == true, "\(rows)")
         #expect(rows.last?.contains("c") == true, "the last row on top: \(rows)")
-        #expect(buffer.hitTestRegions.map(\.offsetY).sorted() == [1, 1], "each region on the row its button is drawn on")
+        // The buttons', and the shield the later one puts over the earlier.
+        #expect(buffer.hitTestRegions.count == 3)
+        #expect(
+            buffer.hitTestRegions.allSatisfy { $0.offsetY == 1 }, "each region on the row its button is drawn on")
+    }
+
+    /// As SwiftUI's (`Tools/SwiftUIProbes/Overlapping children in a stack
+    /// (OVERLAP-CLEAR)/overlapclear.out`).
+    @Test("A row pulled up covers the row above only where it draws")
+    func pulledRowsShowThrough() {
+        let grid = Grid(alignment: .leading, verticalSpacing: -1) {
+            GridRow { Text("abcdef") }
+            GridRow { Text("X  Y") }
+        }
+        #expect(renderToBuffer(grid, context: context()).lines.map(\.stripped) == ["XbcYef"])
     }
 
     @Test("A negative column spacing is held at zero: the columns never go below nothing")

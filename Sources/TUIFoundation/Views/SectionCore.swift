@@ -332,36 +332,46 @@ extension _SectionCore {
         }
         let occupied = drawn.joined().filter { vertical ? !$0.lines.isEmpty : $0.width > 0 }
         let breadth = occupied.map { vertical ? $0.width : $0.height }.max() ?? 0
-        func append(_ buffer: FrameBuffer, to block: inout FrameBuffer) {
-            if vertical {
-                block.appendVertically(buffer, spacing: layout.spacing)
-            } else {
-                block.appendHorizontally(buffer, spacing: layout.spacing)
+        func extent(_ buffer: FrameBuffer) -> Int { vertical ? buffer.height : buffer.width }
+        // `buffers` one after another, and where each starts.
+        func joined(_ buffers: [FrameBuffer]) -> (whole: FrameBuffer, starts: [Int]) {
+            var end = 0
+            let starts = buffers.map { buffer in
+                let start = end + FrameBuffer.appliedGap(layout.spacing, after: end, before: extent(buffer))
+                end = start + extent(buffer)
+                return start
             }
+            // Overlapping, each covers the ones before it only where it draws,
+            // as a stack's children do.
+            if layout.spacing < 0 {
+                let whole = FrameBuffer.layered(
+                    zip(buffers, starts).map { (buffer: $0, x: vertical ? 0 : $1, y: vertical ? $1 : 0) },
+                    width: vertical ? breadth : end, height: vertical ? end : breadth, splitsOverhang: true,
+                    wakeToken: "section-base-run-\(context.identity.path)", context: context)
+                return (whole, starts)
+            }
+            var whole = FrameBuffer()
+            for buffer in buffers {
+                if vertical {
+                    whole.appendVertically(buffer, spacing: layout.spacing)
+                } else {
+                    whole.appendHorizontally(buffer, spacing: layout.spacing)
+                }
+            }
+            return (whole, starts)
         }
         let blocks = drawn.map { buffers in
-            var block = FrameBuffer()
-            for buffer in buffers {
-                append(
+            joined(
+                buffers.map {
                     vertical
-                        ? buffer.horizontallyAligned(toWidth: breadth, alignment: layout.alignment.horizontal)
-                        : buffer.verticallyAligned(toHeight: breadth, alignment: layout.alignment.vertical),
-                    to: &block)
-            }
-            return block
+                        ? $0.horizontallyAligned(toWidth: breadth, alignment: layout.alignment.horizontal)
+                        : $0.verticallyAligned(toHeight: breadth, alignment: layout.alignment.vertical)
+                }
+            ).whole
         }
         let (header, content, footer) = (blocks[0], blocks[1], blocks[2])
-        func extent(_ buffer: FrameBuffer) -> Int { vertical ? buffer.height : buffer.width }
-
-        var section = FrameBuffer()
-        append(header, to: &section)
-        func start(of block: FrameBuffer) -> Int {
-            extent(section) + (extent(section) > 0 && extent(block) > 0 ? layout.spacing : 0)
-        }
-        let contentStart = start(of: content)
-        append(content, to: &section)
-        let footerStart = start(of: footer)
-        append(footer, to: &section)
+        var (section, starts) = joined(blocks)
+        let (contentStart, footerStart) = (starts[1], starts[2])
 
         if !context.isMeasuring, extent(content) > 0 {
             let contentEnd = contentStart + extent(content)

@@ -104,7 +104,9 @@ extension _HStackCore: ScrollPlacing {}
         if let layered = context.glidingStackBuffer(
             children, buffers: drawn, at: targets, departing: split.departing, width: row.width,
             height: row.height)
-            ?? context.zOrderedStackBuffer(children, buffers: drawn, at: targets, width: row.width, height: row.height)
+            ?? context.zOrderedStackBuffer(
+                children, buffers: drawn, at: targets, width: row.width, height: row.height,
+                overlapping: gaps.uniform < 0)
         {
             return layered.clamped(toWidth: context.availableWidth, height: clampHeight)
         }

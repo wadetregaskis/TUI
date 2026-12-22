@@ -31,9 +31,11 @@
             return gliding.clamped(toWidth: context.availableWidth, height: context.availableHeight)
         }
         // A child with a z-index of its own is drawn in its place in that
-        // order, over the siblings below it wherever they overlap.
+        // order, over the siblings below it wherever they overlap; and so is
+        // every child of a column whose negative spacing overlaps them.
         if let ordered = context.zOrderedStackBuffer(
-            children, buffers: buffers, at: column.targets, width: column.width, height: column.height)
+            children, buffers: buffers, at: column.targets, width: column.width, height: column.height,
+            overlapping: spacing < 0)
         {
             return ordered.clamped(toWidth: context.availableWidth, height: context.availableHeight)
         }

@@ -142,7 +142,12 @@ nonisolated struct SafeAreaInsetModifier<Base: View, Inset: View>: View {
         let composite = CompositeEnvironment(context.environment)
         var result = FrameBuffer(emptyWithWidth: width, height: height)
         result.compositeCarryingClaimsOverNothing(with: baseBuffer, at: basePosition, in: composite)
-        result.compositeCarryingClaimsOverNothing(with: insetBuffer, at: insetPosition, in: composite)
+        if gap < 0 {
+            // Over the view's edge, which shows through what the bar leaves clear.
+            result.composite(drawnCellsOf: insetBuffer, at: insetPosition, in: composite)
+        } else {
+            result.compositeCarryingClaimsOverNothing(with: insetBuffer, at: insetPosition, in: composite)
+        }
         return result
     }
 }

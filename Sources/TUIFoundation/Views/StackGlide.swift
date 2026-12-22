@@ -117,9 +117,11 @@ extension RenderContext {
             wakeToken: "stack-base-run-\(identity.path)", context: self)
     }
 
-    /// A settled stack's children drawn in ascending z-index, as they are
-    /// while they glide, or `nil` where every one of them has the default z-index
-    /// and the stack draws them in declaration order as it always does.
+    // The overlap measured: `Tools/SwiftUIProbes/Overlapping children in a stack (OVERLAP-CLEAR)/overlapclear.out`.
+    /// A settled stack's children drawn in ascending z-index, each only over
+    /// the cells it draws, as they are while they glide; or `nil` where every one
+    /// of them has the default z-index and none overlaps another, and the stack
+    /// joins them in declaration order as it always does.
     ///
     /// SwiftUI's `.zIndex` orders the children of any container, not only a
     /// `ZStack`'s, and a row's or a column's children overlap wherever an
@@ -127,17 +129,23 @@ extension RenderContext {
     /// them in declaration order once settled, so a raised view went back
     /// under its later sibling the frame its animation ended.
     ///
+    /// A negative gap overlaps them too, and an earlier child shows through the
+    /// cells a later one leaves clear, as in SwiftUI. Joined, a later child's
+    /// blanks covered it.
+    ///
     /// - Parameters:
     ///   - children: The children laid out.
     ///   - buffers: What each drew, `nil` for a spacer.
     ///   - targets: Where the layout put each of them.
     ///   - width: The stack's in-flow width.
     ///   - height: The stack's in-flow height.
+    ///   - overlapping: Whether a negative gap pulls one child over another.
     @MainActor
     package func zOrderedStackBuffer(
-        _ children: [ChildView], buffers: [FrameBuffer?], at targets: [ChildPlacement], width: Int, height: Int
+        _ children: [ChildView], buffers: [FrameBuffer?], at targets: [ChildPlacement], width: Int, height: Int,
+        overlapping: Bool
     ) -> FrameBuffer? {
-        guard children.contains(where: { $0.zIndex != 0 }) else { return nil }
+        guard overlapping || children.contains(where: { $0.zIndex != 0 }) else { return nil }
         // Ascending z-index, declaration order within one: a stable sort.
         let order = children.indices.sorted { (children[$0].zIndex, $0) < (children[$1].zIndex, $1) }
         let layers = order.compactMap { index in

@@ -458,10 +458,13 @@ struct _GridCore<Content: View>: View, Renderable, Layoutable {
         // While a cell is on its way to where the lattice now puts it under an
         // animation, each is drawn where it is, over the grid's whole canvas;
         // and a cell with a z-index of its own is drawn in that order, over
-        // the cells below it wherever they overlap.
+        // the cells below it wherever they overlap. So are they all where a
+        // negative spacing overlaps the rows.
         if let gliding = context.glidingStackBuffer(
             cells, buffers: pictures, at: targets, departing: [], width: width, height: result.height)
-            ?? context.zOrderedStackBuffer(cells, buffers: pictures, at: targets, width: width, height: result.height)
+            ?? context.zOrderedStackBuffer(
+                cells, buffers: pictures, at: targets, width: width, height: result.height,
+                overlapping: verticalSpacing < 0)
         {
             return gliding.clamped(toWidth: context.availableWidth, height: context.availableHeight)
         }

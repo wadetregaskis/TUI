@@ -94,7 +94,8 @@ extension GridRow: ScrollPlacing {}
         if let layered = context.glidingStackBuffer(
             placed.map(\.child), buffers: pictures, at: targets, departing: [], width: width, height: band.height)
             ?? context.zOrderedStackBuffer(
-                placed.map(\.child), buffers: pictures, at: targets, width: width, height: band.height)
+                placed.map(\.child), buffers: pictures, at: targets, width: width, height: band.height,
+                overlapping: verticalSpacing < 0)
         {
             return layered.clamped(toWidth: context.availableWidth, height: clampHeight)
         }

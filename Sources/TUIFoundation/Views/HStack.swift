@@ -765,12 +765,14 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
         let row = rowPlacements(
             buffers: buffers, widths: finalWidths, gaps: gaps, rowHeight: rowHeight, guideRun: guideRun)
         // A child with a z-index of its own is drawn in its place in that
-        // order, over the siblings below it wherever they overlap.
+        // order, over the siblings below it wherever they overlap; and so is
+        // every child of a row where a negative gap overlaps two.
         if let gliding = context.glidingStackBuffer(
             children, buffers: buffers, at: row.targets, departing: split.departing,
             width: row.width, height: row.height)
             ?? context.zOrderedStackBuffer(
-                children, buffers: buffers, at: row.targets, width: row.width, height: row.height)
+                children, buffers: buffers, at: row.targets, width: row.width, height: row.height,
+                overlapping: gaps.uniform < 0)
         {
             reportTargetLayout(buffers: buffers, spacerWidths: finalWidths, gaps: gaps, context: context)
             resolveColumnSeek(

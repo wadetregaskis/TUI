@@ -28,6 +28,10 @@ it by `.background { }`, a subview of your own `Layout` over another, and a wind
 `.containerBackground`. What's beneath now shows there, as in SwiftUI. **A view that relied on it needs a background**,
 written after its padding: `.padding(.horizontal, 1).background(.background)`. Colours behind text look as they did.
 
+**And so does a child a negative `spacing` pulls over another.** In a stack or a lazy stack, a section, a `Grid` or a
+`safeAreaInset`, a later child covered the one before it with everything it left clear, and in a row a shorter child cut
+off the lines below it too. What's beneath now shows there, as in SwiftUI.
+
 **A view that leaves by `.transition(.identity)` goes at once.** Removed inside `withAnimation`, it stayed on screen,
 unchanged, until the animation ended. It's now gone as the change begins, while the views around it glide into its
 place, as in SwiftUI. So does a view whose transition is asymmetric with `removal: .identity`, and any other whose
