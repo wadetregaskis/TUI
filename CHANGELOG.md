@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Delete with a row in hand deletes nothing.** After ⌃R picked a row up and an arrow moved its slot, Delete
+removed the row beside the slot, not the one in hand, and Return then moved yet another row; Space selected the
+neighbour, and a typed letter walked the cursor away. While a row is in hand those keys, and the row's menu key, are
+now taken and do nothing; Return, Escape, the arrows and Tab work as before.
+
 **A drop among rows of several views each lands at an element's index.** With a `ForEach` whose elements draw two
 rows each and `.dropDestination(for:action:)`, in a `List` or a `Table`, the action was given a row's number: 4 for a
 drop after two elements, where `insert(contentsOf:at:)` traps, and 2 for a drop between them. It is now the offset

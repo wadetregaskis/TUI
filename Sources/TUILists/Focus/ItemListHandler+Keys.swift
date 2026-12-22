@@ -83,9 +83,10 @@ extension ItemListHandler {
         // The row menu, on the cursor row — Shift+F10 or the Menu key, the
         // binding `.contextMenu` uses for a focused view, and the keyboard's
         // only way to a menu a right-click opens. None from no row
-        // (``cursorIsUnplaced``): taken, and nothing opens.
+        // (``cursorIsUnplaced``), nor with a row in hand, when the cursor row
+        // is its neighbour: taken, and nothing opens.
         if event.opensContextMenu, !event.ctrl, !event.alt, let openContextMenu {
-            return cursorIsUnplaced || openContextMenu()
+            return cursorIsUnplaced || isReordering || openContextMenu()
         }
 
         // Everything reordering claims — picking a row up, the keys a held row
@@ -118,10 +119,9 @@ extension ItemListHandler {
             return handled
         }
 
-        // A row shortcut the keys above could not carry out (⌃↓ on a row that
-        // cannot move) goes no further: a chord is never the plain key, so it
-        // does not move the cursor instead (MODKEY-1).
-        if event.holdsCommandModifier, !isTreeChord(event) { return false }
+        // A chord the keys above could not carry out, and any key while a row
+        // is in hand, go no further: the keys below are the cursor row's.
+        if let answer = answerAheadOfCursorRowKeys(event) { return answer }
 
         // The plain cursor keys, in their own function: not a tidying split but
         // the one this file can afford, since the six of them are half this
@@ -169,6 +169,45 @@ extension ItemListHandler {
             }
             // A typed character finds a row by its text (type select).
             return typeSelect(event)
+        }
+    }
+
+    /// The answer to a key that stops short of the cursor row's keys, or `nil`
+    /// for one they are to have.
+    private func answerAheadOfCursorRowKeys(_ event: KeyEvent) -> Bool? {
+        // A row shortcut the keys above could not carry out (⌃↓ on a row that
+        // cannot move) goes no further: a chord is never the plain key, so it
+        // does not move the cursor instead (MODKEY-1).
+        if event.holdsCommandModifier, !isTreeChord(event) { return false }
+        // A row in hand, or in a drag: the cursor row is then not the row held.
+        if isReordering { return handleCursorRowKeyWhileReordering(event) }
+        return nil
+    }
+
+    /// What a key that acts on the cursor row does while a row is in hand
+    /// (⌃R, or a drag): it is taken, and does nothing.
+    ///
+    /// The cursor is then not on the row held. A move from the keyboard parks
+    /// it beside the slot, so that an enclosing scroller follows the slot
+    /// (``moveHeldRow(to:toward:)``), and that is a neighbour of the faint copy
+    /// the list shows as in hand. Delete deleted that neighbour, and left the
+    /// rows in hand numbered as before the delete, so Return then moved
+    /// another row again; Space selected the neighbour, and a typed letter
+    /// walked the cursor away from the slot with the row still held.
+    ///
+    /// Taken rather than passed on, as type select takes a letter that finds
+    /// no row: a bare key must not reach a binding beyond the list while the
+    /// list is in a mode of its own. Tab, Escape and every chord are not the
+    /// cursor row's, and go on as they did; a table's sideways scroll, which
+    /// is no row's either, still answers the arrows it shares with a tree.
+    private func handleCursorRowKeyWhileReordering(_ event: KeyEvent) -> Bool {
+        switch event.key {
+        case .enter, .space, .delete, .backspace:
+            return true
+        case .left, .right:
+            return stepColumnsSideways(event)
+        default:
+            return outlineArrowKey(for: event) != nil || (typeSelected.isEnabled && TypeSelectBuffer.takes(event))
         }
     }
 

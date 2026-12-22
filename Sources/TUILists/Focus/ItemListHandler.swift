@@ -872,6 +872,9 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// - Returns: Whether a row was deleted. `false` leaves Delete / Backspace
     ///   to fall through, so a plain list never swallows either.
     func deleteFocusedRow() -> Bool {
+        // Not with a row in hand: the cursor is beside the slot then, not on
+        // the row held, and the rows in hand are numbered as they stand.
+        guard !isReordering else { return false }
         guard let onDelete, !cursorIsUnplaced, focusedIndex >= 0, focusedIndex < itemCount,
             // Which rows this one can be deleted among — `nil` for a row no
             // deletable `ForEach` produced (a header, a hand-written row, a row
