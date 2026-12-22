@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**The arrow keys move a `Float` slider at every value.** With `Slider(value: $volume, in: 0...1, step: 0.01)` over a
+`Float`, Right stopped at 0.14 and Left at 0.13, and the value could not be brought back to either end; without a
+step it stuck at about half the cells of any track. A key now steps from the nearest step when the value is within a
+float's rounding of it, and the ends are reached exactly.
+
 **Text over a picture fades with its opacity.** `Text("Caption").opacity(0)` over an `Image` the terminal draws
 showed the caption at full strength, on a flat block of colour, and so did a fade or a translucent foreground. The
 caption's ink is now mixed toward the picture by its opacity, and at none the picture shows; where the terminal cannot

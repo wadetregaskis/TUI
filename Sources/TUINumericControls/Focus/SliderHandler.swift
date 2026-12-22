@@ -178,15 +178,54 @@ extension SliderHandler {
     /// wheel and the pointer land on the same values. A value off the grid,
     /// one the app wrote, moves to the grid's next value that way rather than
     /// a whole step past it. Unclamped.
+    ///
+    /// A value on the grid is counted from the grid's own number for it, not
+    /// from the value: the origin and `index + steps` steps
+    /// (``offset(ofStep:stride:)``).
+    /// Adding the step to the value gathered its error step by step, so ten
+    /// steps of 0.1 from 0 made 0.9999999999999999, which reads 100% and is
+    /// not the upper bound.
     static func stepped(_ value: V, by steps: Int, step: V.Stride, origin: V) -> V {
         let stride = V(step)
+        guard stride > 0 else { return value + stride * V(steps) }
         let position = (value - origin) / stride
-        // On the grid — within a millionth of a step of a grid value, the
-        // grid's own values carrying the float error of `origin + k * step` —
-        // a value moves by whole steps from where it is, as it always has.
-        guard stride > 0, abs(position - position.rounded()) > 1e-6 else { return value + stride * V(steps) }
-        let from = steps > 0 ? position.rounded(.down) : position.rounded(.up)
-        return origin + (from + V(steps)) * stride
+        let nearest = position.rounded()
+        let from: V
+        if abs(position - nearest) <= gridTolerance(of: value, stride: stride, origin: origin) {
+            from = nearest
+        } else {
+            from = steps > 0 ? position.rounded(.down) : position.rounded(.up)
+        }
+        return origin + offset(ofStep: from + V(steps), stride: stride)
+    }
+
+    /// How far the grid's value `index` steps along lies from its origin.
+    ///
+    /// For a step that is one part of a whole number of them, a tenth or a
+    /// hundredth, the index divided by that number: the nearest value there
+    /// is to the fraction itself, so six tenths are 0.6. Multiplied by the
+    /// step, which is only the nearest value to a tenth, they are
+    /// 0.6000000000000001, and a `Float`'s step, read as a `Double`, is
+    /// further off again. Any other step is multiplied.
+    private static func offset(ofStep index: V, stride: V) -> V {
+        let parts = (1 / stride).rounded()
+        guard parts >= 1, abs(1 / stride - parts) <= parts * V(Float.ulpOfOne) * 4 else { return index * stride }
+        return index / parts
+    }
+
+    /// How far from a grid value, in steps, a value still counts as on it.
+    ///
+    /// A thousandth of a step, or what a `Float` loses of the value where that
+    /// is more: a slider over a `Float` binding works in `Double`, so every
+    /// value read back carries `Float`'s rounding, which in steps grows with
+    /// the count of steps from zero. Held to a millionth of a step, 0.27 on a
+    /// grid of hundredths read as just under its grid value, so stepping up
+    /// from it answered 0.27 again, and stepping down from 1 answered 1: the
+    /// keys, the wheel and the arrows stopped moving the knob. Never as much
+    /// as half a step, which would take every value for a grid value.
+    private static func gridTolerance(of value: V, stride: V, origin: V) -> V {
+        let lost = max(value.magnitude, origin.magnitude) / stride * V(Float.ulpOfOne)
+        return min(max(V(1) / V(1000), lost), V(1) / V(4))
     }
 
     /// Jumps to the minimum value.
