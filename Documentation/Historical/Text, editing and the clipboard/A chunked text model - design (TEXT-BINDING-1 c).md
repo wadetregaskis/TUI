@@ -810,6 +810,188 @@ take four minutes a rep, and the run was stopped at 40 minutes.
 - **No 1 KB paste was timed.** A paste is a splice like a key, of 1 KB, so it
   should cost about what Return does; stage 5's sessions could add one.
 
+## Stage 5, as built (2026-12-22)
+
+Rows and find over a buffer, on `textchunks-rows-1222`, in eleven commits.
+
+**The line-break kinds** come from the tree: `TextSummary` counts line feeds
+and carriage returns beside the breaks (a CRLF is one break and one of each),
+so `lineBreakKinds(of:)` subtracts and `EditorLayout(buffer:)` reads no text.
+
+**Rows are counted from bytes** (`Focus/BufferRowCounter.swift`), a chunk at a
+time: `memchr` finds each line's break, a line of ASCII with no tab or feed is
+one cell a byte and is told in the chunk, and only one that is not, or that
+lies across chunks, is made a string. A chunk whose summary has no non-ASCII
+and whose bytes hold no tab or feed says so for all its lines at once.
+
+**The rows' starts are a tree of runs** (`Focus/RowRun.swift`): each run the
+row counts, not the starts, of 128 to 512 lines (filled 384), as `UInt32`s;
+the summary is lines and rows. A key changes one run and the path to it
+(`replaceRows(ofLines:with:)`), and the tree is a value, so an undo's or a
+memo's copy shares the rest. `RowCounts` holds the array for a `String` or the
+tree for a buffer and answers `start(ofLine:)`, `line(ofRow:)` and
+`mapped(_:)` (what `spaced(by:)` makes) over either.
+
+**Find** (`Focus/BufferFind.swift`) searches a query of one line in the chunk
+its lines lie in: all of a chunk of ASCII at once, by its bytes, where its
+summary says it is one. Only a line that lies across two is copied out. A query
+with a line break is searched for in runs of 64 KB of whole lines copied out,
+each with as many lines after it as a match has breaks and one more, and a
+match past the run left for the next. Both search with what a `String`'s
+slices are searched with (`asciiSearch`, `foundationSearch`).
+
+**Matches are a tree of runs** (`Focus/FindMatchList.swift`): 64 to 256
+matches a run (filled 192), each match placed from its run's start; the summary
+is the bytes the run covers and how many matches it holds, so match `n` and the
+first match after an offset are each one walk down. `FindMatchSet.matches` is
+a `FindMatchList`, `.array` for a `String` and `.tree` for a buffer, and its
+bytes are how far the search has reached.
+
+**A match with a line break is carried too** (`Focus/FindMatchSet+Buffer.swift`),
+where a `String` searches its whole text again after each key. The search starts
+as many lines above the edit as a match has breaks, and goes on past it, twice
+as far each time, until it stands where the search of the text before stood: from
+there the texts are the same and so are the matches. In a run of line breaks,
+"\n\n" a key shifts every pair to the run's end, and the search reads that far.
+
+**An app's write is rounded in a few scalars**
+(`TextBuffer.characters(around:)`): 32 bytes each way, further only where no
+certain edge is found. An edge is certain between two scalars that are two
+characters on their own, the first neither a joiner nor a mark, after which
+what came before it would count. A long run of flags has none, and is read
+whole.
+
+**The find bar's options are kept through a key** (`Views/FindOptionsRow.swift`),
+for either backing. With the bar up a key cost about three times one without it,
+at any size: the options row was measured in both its shapes and drawn for each.
+It is `Equatable` by the options it shows, and holds their value and functions
+for the live ones. A `Binding` in it would have it measured again after the app's
+write of the text, as the memo cannot tell one unchanged; that was tried, and
+gained nothing.
+
+### Where it differs from the design
+
+- The leaves hold counts, not starts; the design said "row counts" in one
+  place and "first rows" in another. A count never moves.
+- A query with a line break is not scanned "with the last `count − 1` bytes of
+  each leaf carried": Foundation folds case and marks, so a match's length is
+  not the query's. Its line breaks are, so the overlap is counted in lines.
+- A frame's slice of a buffer for such a query is a slice, where a `String`'s is
+  the whole text.
+- Replace All reads every match out of the tree as an array, once, and makes
+  each replacement in the tree from the last back.
+
+### The tests
+
+Each compares a buffer with a `String` of the same text, over random texts and
+edits, and was seen to fail with the fault it is there for planted:
+
+- `BufferRowCountTests`: every line's rows against its layout's at five widths
+  and in every kind of line break, in texts with wide glyphs, tabs, feeds,
+  flags and marks, and all-ASCII ones; lines cut at a chunk's edge. (A carried
+  line cut short; a chunk's tab ignored.)
+- `BufferRowTreeTests`: every question the editor asks of its rows, through
+  random edits, part counted and whole; runs never too short or too long; a key
+  shares the other runs. (A line's rows within its run dropped; a run left too
+  short.)
+- `BufferFindTests`: the matches of 15 queries in every option, one line and
+  several. (The overlap dropped; a line across chunks dropped.)
+- `BufferFindCarryTests`: matches carried through random edits, with the search
+  part done and done. (The search not gone on after an edit; begun too late; a
+  match reaching past where it begins ignored; a run left too short.) Its first
+  form passed with the search not gone on: a line break typed into a run of them
+  is told as one put in at the run's end, which moves no pair, so what parts two
+  runs has to go, or come, to shift the pairs after it.
+- `TextBufferCharactersTests`: the characters about every byte of a text of
+  marks, joiners, flags, conjuncts and Hangul, and an app's edit rounded as a
+  `String`'s. (A mark taken for a certain edge.)
+- `TextBufferEditorTests` plays Replace and Replace All, and an undo, into both
+  editors. `FindBarWorkTests` counts the bodies of a key's frame with the bar up.
+
+### The numbers
+
+Release `Stress`, 120 by 40, a frame included. The machine ran about 1.45 times
+slower in the afternoon than in the morning (the same binary's key: 493 µs, then
+733), so only numbers in one table were measured together, and the base is this
+stage's: `dffbb0db7`.
+
+**A key and a Return** (p50; 6,000 steps, 1,500 at 3.2 MB):
+
+| Size | Key, base | Key, now | Return, base | Return, now |
+|---|---|---|---|---|
+| 3.2 MB | 717 µs | 722 µs | 1,299 µs (4 of them) | 1,205 µs (4) |
+| 102 MB, four paired rounds | 713 to 723 | 718 to 730 | 1,116 to 1,532 (13 a round) | 1,122 to 1,311 (13) |
+| 512 MB | 731 | 748 | 2,082 (25) | 1,312 (25) |
+
+- **A key is under 1 ms at 512 MB, as it was before this stage**: the arrays of
+  rows were moved by a Return, not by a key that keeps its line's rows, and the
+  tree costs a key 1 to 2%.
+- **A Return no longer grows with the text.** In a session of little else (993
+  Returns, the key 614 µs) it is 917 µs at 102 MB and 925 at 3.2 MB: under the
+  1 ms asked. Among keys, at the afternoon's speed, it is over it. A sample at 102
+  MB puts 79% in the frame (22% in drawing the rows below the caret, 18% in the
+  scroll bar, drawn again as the count of rows has changed) and 3% in the
+  editor's handling of the key.
+
+**A key with the find bar up over 800,000 matches** (63 MB, three paired rounds):
+2,744 to 2,752 µs before the options row was kept, 1,518 to 1,525 after. **That
+misses the 1 ms asked**, by the frame: 28% of a sample is the editor's, most of it
+tinted rows drawn, and 21% measuring. It is the same at 3.2 MB (1,029 to 1,045 µs
+in the morning).
+
+**A find slice** (1 MiB of 100 MB, p50, one run at a load of 24):
+
+| Query | `String` | `TextBuffer` | Matches |
+|---|---|---|---|
+| "ok" | 0.83 ms | 0.62 ms | 1,280,000 |
+| "size" | 0.84 | 0.71 | 1,280,000 |
+| "e" | 9.86 | 1.60 | 6,880,454 |
+| "the" | 0.55 | 0.61 | 0 |
+| "Zq" | 0.25 | 0.31 | 0 |
+| "é" | 285 | 185 | 0 |
+| "the\nthe" | the whole text at once | 108 | 0 |
+
+A buffer's slice is the slower by 0.06 ms where nothing is found: what the walk
+over some 340 chunks costs.
+
+**A paste of 1 KB** at 102 MB: 1.54 ms, its undo 1.32, its redo 1.26; a key's
+undo 0.76 and redo 0.75. **Peak memory** at 102 MB is 468 MB, at 512 MB 2.3 GB.
+
+**The `String` editor** (`Tools/Profiling/ab_bench.py`, base against now, `--scale
+1`, twelve reps, CPU a frame):
+
+| Session | Base | Now | Change (95% CI) |
+|---|---|---|---|
+| `bigtext` | 863.2 µs | 863.5 µs | +0.1% (−1.4, +0.6) |
+| `bigtext-undo` | 922.9 | 927.5 | +0.3% (+0.2, +1.3) |
+| `bigtext-rich` | 1,171.8 | 1,170.5 | −0.6% (−0.9, +0.2) |
+| `bigtext-find` | 2,937.6 | 1,668.8 | −42.9% (−43.4, −42.6) |
+
+### What stage 6 must know
+
+- **Marks and the highlighter are still off for a buffer** (`noteMarks`,
+  `textEditorHighlighting`), as stage 4 left them. The find bar's tints are
+  not marks: they read `FindMatchSet.matches(touching:)`, one walk down the tree
+  a line on screen, and marks held in runs placed from their run's start, as
+  `FindMatchRun` is, would cost a key no more than the matches do.
+- **`SummedTree` has all a run of anything needs:** `leaf(where:)`,
+  `modifyLeaf(where:_:)`, `replace(_:with:)` and a cursor. A leaf must be of
+  length 1 or more: the builder drops an empty one.
+- **A version is cheap to hold and to compare**, and `TextBuffer.sharedEnds`
+  tells what changed between two in the paths they do not share, so a session can
+  be handed buffers and find each edit itself.
+- **A line is read in place where it lies in one chunk.** A highlighter's
+  reader should take chunks, and copy a line only across an edge, as
+  `BufferFind.searchLines` does.
+- **Left slow.** Replace All of 1,280,000 matches in 100 MB makes each
+  replacement in the tree: 0.69 s against a `String`'s 0.06 (one run, under load;
+  the replacement alone, not the editor's). Building the new tree in one pass,
+  from the pieces between the matches, would mend it. Counting a slice of rows
+  takes 1.4 times a `String`'s at 40 columns and 2.3 times at 99 (2.7 ms).
+- **A query Foundation has to search for** ("é", or one with a line break) holds a
+  frame for 100 to 300 ms a slice, over either backing. A slice bounded by time
+  rather than bytes would not.
+
 ## For a future reader
 
 - **The prototype** was about 600 lines in a scratch package outside the repo
