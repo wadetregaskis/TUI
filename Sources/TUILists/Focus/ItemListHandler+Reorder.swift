@@ -375,10 +375,21 @@ extension ItemListHandler {
             clampedSlot(slot, in: reorderSpan, holding: reorder.held.count), held: reorder.held,
             toward: direction)
         if effectiveReorderFeedback == .live {
-            let landed = move(from: reorder.currentOffset, to: target)
-            reorder.currentOffset = landed
+            // Every row in hand, as a live drag moves them
+            // (`resolveReorderTarget`): the slot is numbered with all of them
+            // taken out, and moving the cursor's row alone to it sent that
+            // row UP on the first Down, left the others where they were, and
+            // could not reach the last places. The block is contiguous from
+            // here on, and the cursor stays on the row it picked up.
+            // A block already standing at the slot (a step against the end
+            // it is at) is left alone: the app is not told of a move to where
+            // the rows are.
+            let standing = IndexSet(integersIn: target..<(target + reorder.held.count))
+            let landed = reorder.held == standing ? target : move(reorder.held, to: target)
+            reorder.held = IndexSet(integersIn: landed..<(landed + reorder.held.count))
+            reorder.currentOffset = landed + reorder.primaryRank
             reorder.targetOffset = landed
-            focusedIndex = clampedRowIndex(landed)
+            focusedIndex = clampedRowIndex(reorder.currentOffset)
         } else {
             reorder.targetOffset = target
             // Keep the cursor beside the slot so an enclosing scroller follows
@@ -411,7 +422,10 @@ extension ItemListHandler {
         defer { endKeyboardMove() }
         guard let reorder, reorder.active else { return }
         if effectiveReorderFeedback == .live, reorder.currentOffset != reorder.grabbedOffset {
-            move(from: reorder.currentOffset, to: reorder.grabbedOffset)
+            // The whole block, to the slot that puts the row picked up back
+            // on its line (``RowReorder/homeSlot``); a selection that was
+            // disjoint stays gathered there, as a cancelled live drag's does.
+            move(reorder.held, to: reorder.homeSlot)
         }
         focusedIndex = clampedRowIndex(reorder.grabbedOffset)
         ensureFocusedItemVisible()
@@ -1487,12 +1501,15 @@ extension ItemListHandler {
         // last left it. Put it back where it was picked up. (The slot modes
         // move nothing until the drop, so for them there is nothing to undo.)
         if let reorder, reorder.currentOffset != reorder.grabbedOffset {
-            // The whole block goes back, to the slot the grabbed row came from.
+            // The whole block goes back, to the slot the grabbed row came from
+            // (``RowReorder/homeSlot``: its own offset is that slot only for
+            // the block's first row, and a block grabbed by a later row went
+            // back that many places too far down).
             // For a selection that was DISJOINT when it was picked up that is a
             // consolidation rather than an undo — the first live step already
             // gathered it, and one `onMove` cannot scatter it again.
             RowEditUndo.withCancellingLiveDrag {
-                _ = move(reorder.held, to: reorder.grabbedOffset)
+                _ = move(reorder.held, to: reorder.homeSlot)
             }
             focusedIndex = reorder.grabbedOffset
         }

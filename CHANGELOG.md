@@ -66,6 +66,12 @@ screen it named leaves the path.
 Escape twice and a click on a crumb, all read before the next frame was drawn, popped the stack past the crumb's
 screen and then asked it to pop a negative number of screens, which is a crash. A crumb now pops to its screen's
 depth, and does nothing when the stack is already there or nearer the root.
+**⌃R in a multi-line table moves every selected row.** In a `Table` with a column of more than one line, `.onMove` and
+several rows selected, ⌃R then ↓ moved the cursor's row alone, and up a place; the other rows stayed, and the last
+places could not be reached with ↓ or End. The selection now moves as one block, as it does in a one-line table and a
+`List`, and Esc puts the block back. A live drag of several rows grabbed by any row but the first is put back where it
+came from when it is cancelled, too: it went back that many rows too far down.
+
 **A drag held on the last row of a list scrolls it above a footer of any height.** A list with more rows than fit and
 a footer of two lines or more (a sentence that wraps, two views in a column) did not scroll when a dragged row, or a
 payload its rows take, was held on its last visible row: the list counted every footer as a rule and one line, so the

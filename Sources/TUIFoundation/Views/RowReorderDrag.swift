@@ -53,6 +53,13 @@ package struct RowReorder: Equatable {
     /// names a different row would drift.
     package let primaryRank: Int
 
+    /// The slot, numbered with the rows in hand taken out, that puts the row
+    /// picked up back at ``grabbedOffset``: where a cancelled live move
+    /// returns the block. The rows in hand that were above the grabbed one
+    /// come before it in the block, so it is that many places above the
+    /// grabbed row's own.
+    package var homeSlot: Int { grabbedOffset - primaryRank }
+
     package init(grabbedOffset: Int, held: IndexSet, active: Bool) {
         let held = held.isEmpty ? IndexSet(integer: grabbedOffset) : held
         self.grabbedOffset = grabbedOffset
