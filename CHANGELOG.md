@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Find shows the match it selects after the wheel has scrolled the editor.** With the text scrolled by the wheel,
+Return in the find bar selected the next match off screen and left the view where it was, as did Undo, Paste or Select
+All from a menu, and a selection the app set. Each now brings the view to the caret, as a key typed in the text does.
+
 **A text field scrolled to its end stays put under the pointer.** A field whose text is longer than it shows drew
 its caret on its last cell, always, so a click, which moves the caret, moved the text: a double-click's second press
 met another word, and a drag began somewhere else. The text now stays where it is while the caret shows, scrolls only

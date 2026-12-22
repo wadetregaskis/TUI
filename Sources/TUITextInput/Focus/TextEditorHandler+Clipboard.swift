@@ -250,6 +250,9 @@ extension TextEditorHandler {
             write(.string(AttributedTextSource.characters(of: value)))
         }
         guard !isOffScreen else { return }
+        // An undo from the status bar or a button of the app's is no key of
+        // the editor's: the view follows the caret to what it restored.
+        isWheelScrolled = false
         selectionAnchor = nil
         cursor = layout().positions(ofUTF8: [state.caret])[0]
         clampCursor()
@@ -343,6 +346,8 @@ extension TextEditorHandler: TextEditingMenuHandler {
         defer { restoreCaretIfRefused(saved) }
         normalizeStaleState()
         followAppWriteInHistory()
+        // A command that moves the caret shows where it went, as its key does.
+        if command != .copy { isWheelScrolled = false }
         _ = recordingUndoStep {
             switch command {
             case .cut: return perform(StandInEditingCommand.cut) && !refusedWrite

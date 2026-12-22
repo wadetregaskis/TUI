@@ -120,4 +120,35 @@ struct FindCurrentMatchTests {
         try rig.clickReplace()
         #expect(rig.model.text == "one, one  one", "the third match, the one shown, replaced")
     }
+
+    /// A wheel tick stops the view following the caret until a key or a click
+    /// in the text, and the bar's step is neither: the count went up, and the
+    /// match selected stayed off the screen.
+    @Test("Return in the bar shows the match it selects, after the wheel has scrolled the text")
+    func nextMatchIsShownAfterTheWheel() throws {
+        let model = Model()
+        model.text = (0..<100).map { $0.isMultiple(of: 10) ? "x \($0)" : "line \($0)" }.joined(separator: "\n")
+        let harness = InputChainHarness(width: 50, height: 10)
+        func frame() -> [String] {
+            harness.frame(
+                TextEditor(
+                    text: Binding(get: { model.text }, set: { model.text = $0 }),
+                    selection: Binding(get: { model.selection }, set: { model.selection = $0 })
+                ).findNavigator(isPresented: .constant(true))
+            ).lines.map(\.stripped)
+        }
+        _ = frame()
+        _ = frame()
+        harness.press(KeyEvent(character: "x"))
+        let found = frame()
+        #expect(found.contains { $0.contains("x 0") })
+        let row = try #require(found.firstIndex { $0.contains("line 2") })
+        harness.mouse(MouseEvent(button: .scrollDown, phase: .scrolled, x: 2, y: row))
+        let wheeled = frame()
+        #expect(!wheeled.contains { $0.contains("x 0") }, "the wheel did not scroll the text")
+        #expect(!wheeled.contains { $0.contains("x 10") })
+
+        harness.press(KeyEvent(key: .enter))
+        #expect(frame().contains { $0.contains("x 10") }, "the match selected is off the screen")
+    }
 }

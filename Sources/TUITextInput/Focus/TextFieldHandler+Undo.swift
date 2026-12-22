@@ -133,6 +133,8 @@ extension TextFieldHandler {
     /// Restores `state`, as an undo or a redo does.
     private func restore(_ state: (text: String, caret: Int)) {
         resetSuggestionNavigation()
+        // As the editor's: the view follows the caret to what was restored.
+        isWheelScrolled = false
         write(state.text)
         cursorPosition = Self.characterOffset(ofUTF8: state.caret, in: state.text)
         clearSelection()

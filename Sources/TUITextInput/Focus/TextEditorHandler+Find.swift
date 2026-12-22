@@ -40,6 +40,9 @@ extension TextEditorHandler {
         selectionAnchor = span.isEmpty ? nil : span.lowerBound
         (cursorLine, cursorColumn) = (caret.line, caret.column)
         block = nil
+        // The match is shown, wherever the wheel left the text: the bar has
+        // the focus, so no key or click of the editor's brings the view back.
+        isWheelScrolled = false
         syncDesiredColumn(EditedLines(layout.lines))
         // As the macOS text system leans a selection set from outside it.
         caretLean = .upstream

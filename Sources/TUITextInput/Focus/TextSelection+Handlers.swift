@@ -38,6 +38,8 @@ extension TextFieldHandler {
         let lower = min(max(0, wanted.lowerBound), count)
         let upper = min(max(lower, wanted.upperBound), count)
         block = nil
+        // A selection the app chose is shown, wherever the wheel left the text.
+        isWheelScrolled = false
         selectionAnchor = lower == upper ? nil : lower
         cursorPosition = upper
         // As the macOS text system leans a selection set from outside it.
@@ -94,6 +96,10 @@ extension TextEditorHandler {
         selectionAnchor = wanted.isEmpty ? nil : lower
         cursorLine = caret.line
         cursorColumn = caret.column
+        // A selection the app chose is shown, wherever the wheel left the
+        // text: an outline's "go to line" is no key or click of the editor's.
+        // Not an edit of the app's, which carries the caret and is not this.
+        isWheelScrolled = false
         syncDesiredColumn(EditedLines(layout.lines))
         // As the macOS text system leans a selection set from outside it.
         caretLean = .upstream

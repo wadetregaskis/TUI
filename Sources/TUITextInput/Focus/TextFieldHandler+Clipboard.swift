@@ -215,6 +215,8 @@ extension TextFieldHandler: TextEditingMenuHandler {
         defer { publishSelection() }
         defer { forgetMovedRowEdgeHead() }
         normalizeStaleState()
+        // A command that moves the caret shows where it went, as its key does.
+        if command != .copy { isWheelScrolled = false }
         switch command {
         case .cut: cutSelection()
         case .copy: copySelection()
