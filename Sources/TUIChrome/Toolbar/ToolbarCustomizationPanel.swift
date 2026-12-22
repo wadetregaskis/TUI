@@ -184,8 +184,13 @@ private struct _ToolbarCustomizationItemPreview: View, Renderable, Layoutable {
 /// arrows move it. Not a focus
 /// stop: the arrows are the keyboard's way.
 ///
-/// Measured in the window's cells, not the grip's own: the grip moves with
-/// its row, and in its own space each move would take a row off the drag.
+/// Measured from where the grip was pressed: a held button's events are
+/// measured from the grip's place at the press, so its row moving under the
+/// pointer takes nothing off the drag.
+///
+/// An `onMouseEvent` rather than a `DragGesture`: gestures are a module of
+/// their own (TUIGestures), which an app that only customizes a toolbar does
+/// not link.
 private struct _ToolbarCustomizationGrip: View {
     let item: CustomizableToolbarDeclaration.Item
     let toolbar: CustomizableToolbarDeclaration
@@ -194,38 +199,52 @@ private struct _ToolbarCustomizationGrip: View {
     /// that changed the order, not rows the pointer crossed.
     @State private var moved = 0
 
+    /// The row the grip was pressed on, in the grip's cells, with the fraction
+    /// of it the terminal said.
+    @State private var pressedRow = 0.0
+
     /// The grip: six dots, a braille cell, one cell wide in every terminal.
     static let glyph = "\u{283F}"
 
     var body: some View {
         let movable = item.canMoveEarlier || item.canMoveLater
-        let toolbar = toolbar
-        let id = item.id
         Text(verbatim: Self.glyph)
             .foregroundStyle(movable ? .palette.foregroundSecondary : .palette.foregroundTertiary)
-            .gesture(
-                DragGesture(minimumDistance: 0, coordinateSpace: .global)
-                    .onChanged { value in
-                        // A place at a time, so each move is worked out from
-                        // the order the last one left, until the item has
-                        // moved as many places as the pointer has rows: a
-                        // report that jumps three rows moves it three. Only
-                        // a move that changes the order counts — past the end
-                        // of its place there is no neighbour to pass, and a
-                        // move counted there took the item back a place the
-                        // moment the pointer turned.
-                        let rows = CellSize(value.translation).height
-                        var done = moved
-                        while done != rows {
-                            let step = done < rows ? 1 : -1
-                            guard toolbar.neighbour(id, step) != nil else { break }
-                            toolbar.move(id, step)
-                            done += step
-                        }
-                        moved = done
-                    }
-                    .onEnded { _ in moved = 0 },
-                isEnabled: movable)
+            .onMouseEvent(subCellLocations: true) { event in
+                guard event.button == .left else { return false }
+                let row = Double(event.y) + event.subcellY
+                switch event.phase {
+                case .pressed:
+                    guard movable else { return false }
+                    moved = 0
+                    pressedRow = row
+                case .dragged:
+                    drag(to: row)
+                case .released:
+                    moved = 0
+                default:
+                    return false
+                }
+                return true
+            }
             .pointerStyle(movable ? .grabIdle : nil)
+    }
+
+    /// Moves the item a place at a time, so each move is worked out from the
+    /// order the last one left, until the item has moved as many places as the
+    /// pointer, now at `row`, has rows: a report that jumps three rows moves it
+    /// three. Only a move that changes the order counts — past the end of its
+    /// place there is no neighbour to pass, and a move counted there took the
+    /// item back a place the moment the pointer turned.
+    private func drag(to row: Double) {
+        let rows = CellSize(CGSize(width: 0, height: row - pressedRow)).height
+        var done = moved
+        while done != rows {
+            let step = done < rows ? 1 : -1
+            guard toolbar.neighbour(item.id, step) != nil else { break }
+            toolbar.move(item.id, step)
+            done += step
+        }
+        moved = done
     }
 }
