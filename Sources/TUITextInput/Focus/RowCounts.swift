@@ -24,7 +24,9 @@ import TUIFoundation
 /// tab or form feed is one cell a character (`memchr` finds the few that do),
 /// and such a line no longer than a row is one row, told without its bytes; a
 /// longer one is counted from its bytes. Any other line is counted from its
-/// characters (``SoftWrapLayout/rowCount(of:width:tabWidth:)``). Counted
+/// characters (``SoftWrapLayout/rowCount(of:width:tabWidth:)``). A
+/// ``TextBuffer``'s lines are counted so too, from its chunks' bytes
+/// (``BufferRowCounter``). Counted
 /// whole, 1.95 M lines of 100 MB of Markdown took 280 ms at a width, in a
 /// debug build, on the main actor, in its first frame.
 ///
@@ -221,6 +223,15 @@ final class RowCounts {
             return
         }
         let lines = source.lines
+        if case .buffer(let buffer) = lines.storage, lines.isReadFromText, lines.count == lineCount {
+            var rows = starts[range.lowerBound]
+            let counter = BufferRowCounter(width: width, tabWidth: tabWidth)
+            for (offset, count) in counter.rows(ofLines: range, in: buffer).enumerated() {
+                rows += Int(count)
+                starts[first + offset] = rows
+            }
+            return
+        }
         let fromBytes: Bool? =
             lines.isReadFromText && source.characterStarts.count == lineCount && lines.count == lineCount
             ? unsafe lines.storage.withContiguousBytes { bytes in
