@@ -248,12 +248,23 @@ extension ImagePaintPixels {
         let (x0, y0) = (Int(x), Int(y))
         let (x1, y1) = (min(width - 1, x0 + 1), min(height - 1, y0 + 1))
         let (fx, fy) = (x - Double(x0), y - Double(y0))
-        func mix(_ channel: KeyPath<CanvasRGBA, UInt8>) -> UInt8 {
-            let top = Double(pixel(x: x0, y: y0)[keyPath: channel]) * (1 - fx) + Double(pixel(x: x1, y: y0)[keyPath: channel]) * fx
-            let bottom = Double(pixel(x: x0, y: y1)[keyPath: channel]) * (1 - fx) + Double(pixel(x: x1, y: y1)[keyPath: channel]) * fx
-            return UInt8.clampedByte(top * (1 - fy) + bottom * fy)
+        let (topLeft, topRight) = (pixel(x: x0, y: y0), pixel(x: x1, y: y0))
+        let (bottomLeft, bottomRight) = (pixel(x: x0, y: y1), pixel(x: x1, y: y1))
+        /// One channel of the four, weighed by how near each is.
+        func mix(_ value: (CanvasRGBA) -> Double) -> Double {
+            let top = value(topLeft) * (1 - fx) + value(topRight) * fx
+            let bottom = value(bottomLeft) * (1 - fx) + value(bottomRight) * fx
+            return top * (1 - fy) + bottom * fy
         }
-        return CanvasRGBA(red: mix(\.red), green: mix(\.green), blue: mix(\.blue), alpha: mix(\.alpha))
+        func alpha(_ pixel: CanvasRGBA) -> Double { Double(pixel.alpha) }
+        let mixed = mix(alpha)
+        guard mixed > 0 else { return .clear }
+        // A colour counts for as much as it shows: a clear pixel is black, and
+        // mixed in by its place alone it darkened the edges of what is beside it.
+        func colour(_ channel: KeyPath<CanvasRGBA, UInt8>) -> UInt8 {
+            UInt8.clampedByte(mix { Double($0[keyPath: channel]) * alpha($0) } / mixed)
+        }
+        return CanvasRGBA(red: colour(\.red), green: colour(\.green), blue: colour(\.blue), alpha: UInt8.clampedByte(mixed))
     }
 
     private func pixel(x: Int, y: Int) -> CanvasRGBA {

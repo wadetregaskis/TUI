@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A picture with clear parts has no dark edge when a `Canvas` enlarges it.** `GraphicsContext.draw(_:in:)` smoothed a
+picture as it grew by mixing each pixel with the ones beside it, a clear one's black among them. Clear pixels now lend
+no colour.
+
 **A `Canvas` that moves is shown as fast as it is drawn in Ghostty.** A picture redrawn every frame went to the terminal
 in tiles 8 cells wide, and Ghostty draws each stretch of a tile's cells on its own, every frame: a full-window game in
 the terminal's pixels left the app at 40 frames a second and reached the screen at 8 to 20, up to half a second late,

@@ -116,4 +116,19 @@ struct CanvasImageTests {
         }
         #expect(fields(canvas, columns: 2, rows: 1)[0].allSatisfy { $0 != "." })
     }
+
+    @Test("An enlarged picture's soft edge is its own colour, not darkened by the clear pixel beside it")
+    func enlargedEdges() {
+        let picture = Image(
+            .url("tui-test://canvas-edge"),
+            decoded: _DecodedImage(
+                RGBAImage(width: 2, height: 1, pixels: [RGBA(r: 255, g: 0, b: 0), RGBA(r: 0, g: 0, b: 0, a: 0)])))
+        let surface = GraphicsContext.Surface(
+            canvasOf: 4, 1, unitsPerRow: 2, grid: (across: 2, down: 2), grain: .automatic, backdrop: nil, isLinear: false,
+            symbols: [], context: makeRenderContext(width: 4, height: 1))
+        GraphicsContext(surface: surface).draw(picture, in: CGRect(x: 0, y: 0, width: 4, height: 2))
+        let edge = (0..<8).map { surface.raster[$0, 0] }
+        #expect(edge.contains { $0.alpha > 0 && $0.alpha < 255 }, "it is soft")
+        #expect(edge.allSatisfy { $0.alpha == 0 || $0.red == 255 }, "\(edge)")
+    }
 }
