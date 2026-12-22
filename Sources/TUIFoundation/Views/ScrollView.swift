@@ -707,7 +707,7 @@ struct _ScrollViewCore<Content: View>: View, Renderable, Layoutable {
         // written anchor, a glide in flight, a bound position's edge or offset
         // (see the helper), and the tail seek they and End leave.
         let contentViewport = CellSize(width: contentWidth, height: contentViewportHeight)
-        let (requested, seekingTail) = placeBeforeDrawing(handler: handler, viewport: contentViewport, context: context)
+        let (requested, movedByApp, seekingTail) = placeBeforeDrawing(handler: handler, viewport: contentViewport, context: context)
         let wasGluedToBottom =
             isGluedToBottom(handler: handler, context: context) || seekingTail
         // The opening frame is glued by definition (see `isGluedToBottom`) but
@@ -804,8 +804,12 @@ struct _ScrollViewCore<Content: View>: View, Renderable, Layoutable {
 
         // A seek's offset, or a designated row's, wins over the reveal; the
         // top-row hold's moved with the content, and a focus move made in the
-        // same frame is revealed: suppressed, it stayed off screen.
-        let revealSuppressed = seekOffset != nil && firstDrawing.seek?.isHold != true
+        // same frame is revealed: suppressed, it stayed off screen. So does a
+        // bound position's edge or offset, and an edge written into a bound
+        // anchor, which resolve no seek: the button that asked for the top
+        // holds the focus and has just taken a key, which is all the reveal
+        // waits for, so it brought the view straight back down to the button.
+        let revealSuppressed = (seekOffset != nil && firstDrawing.seek?.isHold != true) || movedByApp
         // A focus move to a control the content holds only off its band is
         // revealed by setting the anchor: the content drawn again with a seek
         // for it, before the snap below shows it from that drawing.

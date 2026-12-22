@@ -164,8 +164,10 @@ extension _ScrollViewCore {
     /// order it must run, and what the rest of the frame needs to know of it:
     /// whether a bound position's edge or offset placed it (`requested`) —
     /// the top-row hold must then leave it where it is, since a position
-    /// request aims at a line of the content as it now is — and whether a tail
-    /// seek is pending (`seekingTail`), spent here.
+    /// request aims at a line of the content as it now is — whether the app
+    /// moved it at all, by that or by writing an edge into a bound anchor
+    /// (`moved`), which the reveal of the focused control must then leave
+    /// alone, and whether a tail seek is pending (`seekingTail`), spent here.
     ///
     /// 1. A freshly WRITTEN edge anchor jumps to that edge
     ///    (``adoptWrittenAnchor(handler:viewport:context:)``). Before the glue check,
@@ -184,8 +186,8 @@ extension _ScrollViewCore {
     ///    glued frame (see `ScrollViewHandler.seekingTail`).
     func placeBeforeDrawing(
         handler: ScrollViewHandler, viewport: CellSize, context: RenderContext
-    ) -> (requested: Bool, seekingTail: Bool) {
-        adoptWrittenAnchor(handler: handler, viewport: viewport, context: context)
+    ) -> (requested: Bool, moved: Bool, seekingTail: Bool) {
+        let adopted = adoptWrittenAnchor(handler: handler, viewport: viewport, context: context)
         if handler.glide != nil { settleGlide(handler: handler, viewport: viewport, context: context) }
         if handler.horizontal.glide != nil {
             settleHorizontalGlide(handler: handler, viewport: viewport, context: context)
@@ -198,7 +200,7 @@ extension _ScrollViewCore {
         }
         let seekingTail = handler.seekingTail
         if !context.isMeasuring { handler.seekingTail = false }
-        return (requested, seekingTail)
+        return (requested, requested || adopted, seekingTail)
     }
 
     // Decisions B27-ANIMATING. The promise: "Scroll anchoring" §3.2.
@@ -218,15 +220,18 @@ extension _ScrollViewCore {
     /// Written inside an animation, the jump is a glide to that edge instead,
     /// landing as the jump would have: at the top,
     /// or through the tail seek. `viewport` is the content area it starts in.
-    func adoptWrittenAnchor(handler: ScrollViewHandler, viewport: CellSize, context: RenderContext) {
-        guard !context.isMeasuring else { return }
+    ///
+    /// - Returns: Whether a written edge moved the view, or set it gliding.
+    @discardableResult
+    func adoptWrittenAnchor(handler: ScrollViewHandler, viewport: CellSize, context: RenderContext) -> Bool {
+        guard !context.isMeasuring else { return false }
         let bound = pageAnchorPosition(context.environment)?.wrappedValue
-        guard handler.lastBoundAnchor != .some(bound) else { return }
+        guard handler.lastBoundAnchor != .some(bound) else { return false }
         let isFirstSighting = handler.lastBoundAnchor == nil
         handler.lastBoundAnchor = .some(bound)
         // A first sighting is the view appearing, not the app writing: leave the
         // initial placement to the declared anchor's own machinery.
-        guard !isFirstSighting else { return }
+        guard !isFirstSighting else { return false }
         switch bound {
         case .top:
             if !glideIfAnimated(handler: handler, to: 0, landing: .top, viewport: viewport, context: context) {
@@ -240,8 +245,9 @@ extension _ScrollViewCore {
                 handler.stopGlide()
                 handler.seekingTail = true
             }
-        default: break
+        default: return false
         }
+        return true
     }
 
     /// What this frame's first drawing of the content does about the row at

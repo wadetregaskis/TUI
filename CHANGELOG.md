@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A button that scrolls its page works from the keyboard.** Return on a "Back to top" button at the foot of a
+`ScrollView`, calling `position.scrollTo(edge: .top)` or `scrollTo(y: 0)` or writing `.top` into a bound anchor,
+seemed to do nothing: the page went to the top and came straight back to the focused button. A click worked. A scroll
+the app asks for now wins over keeping the focused control in view, as a `scrollTo(id:)` already did.
+
 **`.onChange` and `.task(id:)` round an `if` see the change that empties it.** On a `Group` whose only content
 is an `if` without an `else`, `.onChange(of:)` never ran for the change that emptied the `if`, or missed the one
 after, and `.task(id:)` kept the old task for a new id or started again for the same one. Both now keep what they
