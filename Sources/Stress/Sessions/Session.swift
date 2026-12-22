@@ -391,6 +391,8 @@ enum Sessions {
             BigTextUndoSession.descriptor,
             BigTextBufferSession.descriptor,
             BigTextBufferUndoSession.descriptor,
+            BigTextBufferFindSession.descriptor,
+            BigTextBufferPasteSession.descriptor,
             LongLinesSession.descriptor,
         ]
         pages += FocusPage.allCases.map { FocusPageSession.descriptor($0) }
