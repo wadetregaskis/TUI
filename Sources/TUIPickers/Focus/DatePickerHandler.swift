@@ -28,11 +28,21 @@ final class DatePickerHandler: PersistedFocusable {
 
     var canBeFocused: Bool
     var selection: Binding<Date>
-
-    /// The same binding without the undo, for the picker's own clamp, which no
-    /// person made. `nil` before the first render.
-    var plainSelection: Binding<Date>?
     var model: DateFieldModel
+
+    // SwiftUI's picker, shown with a date before its range, writes nothing:
+    // `Tools/SwiftUIProbes/Date picker out of its range/pickerrange.swift`
+    // (hosted in no window).
+    /// The date the field shows, and the one an edit starts from: the bound
+    /// date, held within the `in:` range.
+    ///
+    /// Read, never written back. The field used to write the held date to the
+    /// binding as it drew, and again when it took the focus. Under the common
+    /// `in: Date()...`, whose bound is later at every evaluation, each frame
+    /// wrote, each write asked for another frame, and the app's date crept
+    /// forward with the clock while the picker was merely on screen. Only an
+    /// edit writes, as in SwiftUI, and it starts from what the field shows.
+    var shownDate: Date { model.clamp(selection.wrappedValue) }
 
     /// The index (into `model.orderedKinds()`) of the component being edited.
     ///
@@ -102,11 +112,11 @@ final class DatePickerHandler: PersistedFocusable {
             digitBuffer = ""
             return true
         case .up:
-            selection.wrappedValue = model.adjusted(date: selection.wrappedValue, kind: activeKind, by: 1)
+            selection.wrappedValue = model.adjusted(date: shownDate, kind: activeKind, by: 1)
             digitBuffer = ""
             return true
         case .down:
-            selection.wrappedValue = model.adjusted(date: selection.wrappedValue, kind: activeKind, by: -1)
+            selection.wrappedValue = model.adjusted(date: shownDate, kind: activeKind, by: -1)
             digitBuffer = ""
             return true
         case .pageUp:
@@ -146,8 +156,7 @@ final class DatePickerHandler: PersistedFocusable {
     /// Shared by Up/Down, Page Up/Down and the mouse wheel, so all three clear a
     /// half-typed digit the same way.
     func adjust(by delta: Int) {
-        selection.wrappedValue = model.adjusted(
-            date: selection.wrappedValue, kind: activeKind, by: delta)
+        selection.wrappedValue = model.adjusted(date: shownDate, kind: activeKind, by: delta)
         digitBuffer = ""
     }
 
@@ -155,9 +164,9 @@ final class DatePickerHandler: PersistedFocusable {
     /// same move `Slider`/`Stepper` make for those keys.
     private func jump(to bound: KeyPath<ClosedRange<Int>, Int>) {
         let kind = activeKind
-        let bounds = model.fieldBounds(kind, of: selection.wrappedValue)
-        selection.wrappedValue = model.setting(
-            date: selection.wrappedValue, kind: kind, to: bounds[keyPath: bound])
+        let shown = shownDate
+        let bounds = model.fieldBounds(kind, of: shown)
+        selection.wrappedValue = model.setting(date: shown, kind: kind, to: bounds[keyPath: bound])
         digitBuffer = ""
     }
 
@@ -181,7 +190,7 @@ final class DatePickerHandler: PersistedFocusable {
         if !digitBuffer.isEmpty, let lastTypedDate, selection.wrappedValue != lastTypedDate {
             digitBuffer = ""
         }
-        let base = typingBase ?? selection.wrappedValue
+        let base = typingBase ?? shownDate
         digitBuffer += String(digit)
         typingBase = base
         // Every character in the buffer is an ASCII digit that `String(digit)`
@@ -200,8 +209,6 @@ final class DatePickerHandler: PersistedFocusable {
 
     func onFocusReceived() {
         digitBuffer = ""
-        let selection = plainSelection ?? self.selection
-        selection.wrappedValue = model.clamp(selection.wrappedValue)
     }
 
     func onFocusLost() {

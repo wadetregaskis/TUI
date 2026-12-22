@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A date picker leaves a date outside its range alone until it is edited.** `DatePicker("Due", selection: $due,
+in: Date()...)` wrote the range's nearest end to `due` every time it drew, and the range's start moves with the clock:
+the app's date crept forward while the picker was only on screen, and each write drew another frame, for ever. The
+picker now shows the nearest date in range and writes nothing until a key or the wheel edits it, from the date shown.
+
 **The arrow keys move a `Float` slider at every value.** With `Slider(value: $volume, in: 0...1, step: 0.01)` over a
 `Float`, Right stopped at 0.14 and Left at 0.13, and the value could not be brought back to either end; without a
 step it stuck at about half the cells of any track. A key now steps from the nearest step when the value is within a

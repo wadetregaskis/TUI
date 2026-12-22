@@ -2514,3 +2514,12 @@ messages cite that path), and what cites it.
 - **Ran:** macOS 15.8.4, Xcode 26's `swiftc`, 2026-12-22.
 - **Cited by:** `Sources/TUIFoundation/Views/TimelineView.swift`, `Tests/TUIAppTests/ExplicitTimelineEntryTests.swift`.
 
+### Date picker out of its range
+
+- **Asks:** whether a `DatePicker(selection:in:)` whose date lies before its range writes the range's start to the
+  binding when it is only shown (`pickerrange.swift`, `pickerrange.out`). Hosted in an `NSHostingView` in no window,
+  laid out twice: weak evidence, since a picker in a window may do more.
+- **Answers:** nothing is written: the binding's setter is not called, and the date stays a day before the range.
+- **Ran:** macOS 15.8.4, Xcode 26's `swiftc`, 2026-12-22.
+- **Cited by:** `Sources/TUIPickers/Focus/DatePickerHandler.swift`,
+  `Tests/TUIPickersTests/DatePickerOutOfRangeTests.swift`.

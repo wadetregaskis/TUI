@@ -45,9 +45,10 @@ public struct DatePickerComponents: OptionSet, Sendable {
 /// > a popover — it lays the components out in a fixed `YYYY-MM-DD HH:MM` order
 /// > rather than the environment locale's, and it omits the watchOS-only
 /// > `.hourMinuteAndSecond` component. Components wrap within their field (no
-/// > carry) and the whole date is clamped to the `in:` range. As in SwiftUI,
-/// > an edit changes only the component edited: a time field keeps the
-/// > date's day, a date field its time, and both its seconds.
+/// > carry) and an edit is held within the `in:` range. A date outside the
+/// > range is shown at the range's nearest end and left as it is until it is
+/// > edited. As in SwiftUI, an edit changes only the component edited: a time
+/// > field keeps the date's day, a date field its time, and both its seconds.
 /// >
 /// > What it does take from the environment is the arithmetic:
 /// > ``EnvironmentValues/calendar`` and ``EnvironmentValues/timeZone``, so the
@@ -408,9 +409,8 @@ struct _DatePickerCore: View, Renderable, Layoutable {
                 canBeFocused: !isDisabled))
         let handler = handlerBox.value
         // A person's changes are steps in the app's undo manager, a run of
-        // keys one step; the picker's own clamp is not a person's.
+        // keys one step.
         handler.selection = context.undoable(selection, coalescing: true, propertyIndex: StateIndex.undo)
-        handler.plainSelection = selection
         handler.canBeFocused = !isDisabled
         handler.onActivate = isDisabled ? nil : onActivate
         handler.sync(model: model, currentDate: selection.wrappedValue)
@@ -429,17 +429,9 @@ struct _DatePickerCore: View, Renderable, Layoutable {
         let handler = resolveHandler(
             focusID: persistedFocusID, isDisabled: isDisabled, storage: stateStorage, context: context)
         let model = handler.model
-        // Keep the bound date within range (the binding is the source of truth).
-        //
-        // Only when it is actually out of range. Writing a binding writes a
-        // `StateBox`, which invalidates the render cache and asks for another
-        // render — and this runs on every render pass, including a measure. An
-        // unconditional store therefore made every frame schedule the next one,
-        // forever, drawing an identical picture; see the same shape in
-        // `_TabViewCore.tabContentSizes`. `Date` is not `Equatable`-constrained
-        // in `Binding`, so nothing upstream can notice the value did not change.
-        let clamped = model.clamp(selection.wrappedValue)
-        if clamped != selection.wrappedValue { selection.wrappedValue = clamped }
+        // The bound date as the field shows it: held within the range, and
+        // never written back by drawing (``DatePickerHandler/shownDate``).
+        let shown = handler.shownDate
 
         FocusRegistration.register(
             context: context, handler: handler, focusID: persistedFocusID)
@@ -461,7 +453,7 @@ struct _DatePickerCore: View, Renderable, Layoutable {
                 for: StateStorage.StateKey(
                     identity: context.identity, propertyIndex: StateIndex.isHovered),
                 default: false) as StateBox<Bool>).value
-        let cells = model.cells(date: selection.wrappedValue, activeIndex: isFocused ? handler.activeIndex : -1)
+        let cells = model.cells(date: shown, activeIndex: isFocused ? handler.activeIndex : -1)
         let activeKind: DateFieldModel.Kind? = isFocused ? handler.activeKind : nil
 
         // The focused, active component is drawn as a dark glyph on a *pulsing
