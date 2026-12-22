@@ -1601,7 +1601,7 @@ pixels (2 × 4 a cell), every other cell a block of its effective colour, read
 as far as the frost's boxes reach and blurred at that width, then cut to what
 the glass covers. The store files it as a picture of no view, never sent
 (`TerminalImageStore.backdrop(pixels:columns:rows:pixelsPerCell:)`, the same pixels the
-same id, the oldest of six let go with its copies), and the frost hands the
+same id, the least lately asked for let go with its copies past six), and the frost hands the
 blend its cells in place of what was behind (`FrostFields.backdropRows`):
 each covered cell draws the backdrop's copy tinted by the glass — one image
 across the photos and the gaps between them — and a glyph stands on it as on
@@ -1617,6 +1617,18 @@ its own. The layer gathers runs of rows below one another — the same cells
 across, the same image, the next row of its pixels — into blocks
 (`PicturePlacementLayer.blocks(of:)`), so the whole glass is one classic
 placement, scaled as one picture.
+
+**More panes than six (2026-12-22).** Each pane of glass over a picture of
+its own has a backdrop of its own: a photo grid with a caption on a material
+over each tile is one a tile. Making the seventh let the first go, with its
+copies, in the frame whose cells had just been pointed at them, so the first
+caption's glass drew nothing, and the next frame made all seven again, each
+a blur and a transmission. A backdrop now carries the frame that last asked
+for it, as a copy does (§14.8), and one this frame or the frame before asked
+for is not let go: a frame that draws more panes than six keeps a backdrop
+for each, and the store comes back within six once two frames have gone
+without them. `FrostBackdropTests` frosts seven pages in one frame: before,
+the first pane's picture was deleted after the cells that drew it.
 
 **How fine (2026-10-26).** The backdrop has 2 × 4 pixels a cell by default,
 and a cell is about 18 × 37 pixels on a Retina screen: the terminal scales it

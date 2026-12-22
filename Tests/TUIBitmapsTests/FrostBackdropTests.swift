@@ -42,6 +42,32 @@ struct FrostBackdropTests {
         return FrameBuffer(lines: zip(left, right).map { $0 + " " + $1 })
     }
 
+    /// A page as ``page(_:)``'s, of two pictures of its own: no other `number`'s
+    /// pixels, so what a glass makes of it is no other page's either.
+    private func page(_ store: TerminalImageStore, number: Int) -> FrameBuffer {
+        func picture(_ label: String, _ byte: UInt8) -> [String] {
+            store.placeholderRows(
+                token: label, signature: signature(label), columns: 3, rows: 2,
+                pixels: { ([UInt8](repeating: byte, count: 8 * 8 * 4), .rgba, 8, 8) }) ?? []
+        }
+        let left = picture("left \(number)", UInt8(0x10 + 8 * number))
+        let right = picture("right \(number)", UInt8(0xF0 - 8 * number))
+        _ = store.takePending()
+        return FrameBuffer(lines: zip(left, right).map { $0 + " " + $1 })
+    }
+
+    /// Whether `escapes` name image `id` — exactly, not as the start of a longer id.
+    private func names(_ escapes: String, _ id: KittyGraphics.ImageID) -> Bool {
+        [",", ";", "\u{1B}"].contains { escapes.contains("i=\(id)\($0)") }
+    }
+
+    /// The one image the cells of page `number` draw under a glass over all of it.
+    private func imageUnderGlass(over number: Int, in store: TerminalImageStore) throws -> KittyGraphics.ImageID {
+        let lines = frosted(page(store, number: number), store: store).lines
+        let ids = Set(lines.flatMap(pictureCells).compactMap { $0?.id })
+        return try #require(ids.count == 1 ? ids.first : nil, "glass \(number) draws one picture of what is behind it: \(ids)")
+    }
+
     /// The image cells of `line`, read back.
     private func pictureCells(_ line: String) -> [KittyGraphics.PlaceholderCell?] {
         FrameBuffer.cells(in: line, through: line.strippedLength, defaultForeground: .white, surface: .black).map { cell in
@@ -107,6 +133,42 @@ struct FrostBackdropTests {
         #expect(pictureCells(line).allSatisfy { $0 != nil }, "the glass still draws one picture")
         let sent = store.takePending()
         #expect(sent.contains(size), "7 x 2 cells at the resolution's pixels: \(sent.prefix(200))")
+    }
+
+    /// A photo grid with a caption on a material over each tile: a backdrop for
+    /// each caption. The store kept six, and making the seventh let the first go
+    /// in the frame whose cells had just been pointed at its copy, so the first
+    /// caption's glass was blank, and the next frame made every one of them again.
+    @Test("More panes of glass than the store keeps backdrops all keep theirs for the frame that drew them")
+    func moreGlassThanBackdropsKept() throws {
+        let store = TerminalImageStore()
+        let panes = TerminalImageStore.backdropLimit + 1
+        let drawn = try (0..<panes).map { try imageUnderGlass(over: $0, in: store) }
+        #expect(Set(drawn).count == panes, "each pane its own picture of what is behind it")
+        #expect(store.takePending().contains("a=t"), "which reach the terminal")
+        let deletes = store.takeDeletes()
+        for (pane, id) in drawn.enumerated() {
+            #expect(!names(deletes, id), "pane \(pane)'s picture, image \(id), was deleted after the cells that draw it")
+        }
+        // The next frame, the same grid: each pane is given the picture it has.
+        let again = try (0..<panes).map { try imageUnderGlass(over: $0, in: store) }
+        #expect(again == drawn, "the same pictures")
+        #expect(!store.takePending().contains("a=t"), "none sent again")
+        #expect(store.takeDeletes().isEmpty)
+    }
+
+    /// The limit still holds from one frame to another: a backdrop no frame has
+    /// asked for since the one before last makes way for a new one.
+    @Test("A backdrop two frames have not asked for goes when another is made past the limit")
+    func staleBackdropGoes() throws {
+        let store = TerminalImageStore()
+        let first = try imageUnderGlass(over: 0, in: store)
+        for number in 1..<TerminalImageStore.backdropLimit { _ = try imageUnderGlass(over: number, in: store) }
+        _ = store.takePending()
+        #expect(store.takeDeletes().isEmpty, "the frame that drew them ends")
+        #expect(store.takeDeletes().isEmpty, "and one that drew none of them")
+        _ = try imageUnderGlass(over: TerminalImageStore.backdropLimit, in: store)
+        #expect(names(store.takeDeletes(), first), "the oldest pane's picture is deleted, after the frame's cells")
     }
 
     @Test("With no picture behind, the frost is the averages, as before")

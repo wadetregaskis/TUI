@@ -187,9 +187,11 @@ package final class TerminalImageStore {
     private var holds: [String: Set<KittyGraphics.ImageID>] = [:]
 
     /// What a frost made of everything behind it where a picture was there
-    /// (``backdrop(pixels:columns:rows:pixelsPerCell:)``), newest last: pictures of no view,
-    /// never sent themselves, which their tinted copies are made from.
-    private var backdrops: [(key: BackdropKey, id: KittyGraphics.ImageID)] = []
+    /// (``backdrop(pixels:columns:rows:pixelsPerCell:)``), the one asked for
+    /// latest last, each with the frame that last asked for it (``frame``):
+    /// pictures of no view, never sent themselves, which their tinted copies
+    /// are made from.
+    private var backdrops: [(key: BackdropKey, id: KittyGraphics.ImageID, frame: Int)] = []
 
     /// A backdrop's pixels and its box, which say everything about it: a frost
     /// that makes the same one again, frame after frame, is given the same id.
@@ -200,8 +202,12 @@ package final class TerminalImageStore {
     }
 
     /// How many backdrops are kept. A glass fading in makes one at each of its
-    /// tints only if what is behind changes; past this, the oldest goes, with
-    /// its copies.
+    /// tints only if what is behind changes; past this, the one least lately
+    /// asked for goes, with its copies, unless the frame being built or the
+    /// one before it asked for it. Each pane of glass over a picture of its own
+    /// has a backdrop of its own, so a frame that draws more panes than this
+    /// keeps one for each: a pane's cells name its backdrop's copy, and with
+    /// the backdrop gone they drew nothing.
     static let backdropLimit = 6
 
     /// The box each image's second placement was last given
@@ -510,7 +516,8 @@ package final class TerminalImageStore {
         else { return nil }
         let key = BackdropKey(columns: columns, rows: rows, pixels: pixels)
         if let index = backdrops.firstIndex(where: { $0.key == key }) {
-            let known = backdrops.remove(at: index)
+            var known = backdrops.remove(at: index)
+            known.frame = frame
             backdrops.append(known)
             return known.id
         }
@@ -519,9 +526,11 @@ package final class TerminalImageStore {
             id, columns: columns, rows: rows,
             pixels: (pixels, .rgba, columns * pixelsPerCell.across, rows * pixelsPerCell.down),
             pixelsPerCell: pixelsPerCell)
-        backdrops.append((key, id))
-        if backdrops.count > Self.backdropLimit {
-            let oldest = backdrops.removeFirst()
+        backdrops.append((key, id, frame))
+        // Not one this frame asked for, whose copy its cells name, nor one the
+        // frame before did, which this frame is likely to ask for again.
+        while backdrops.count > Self.backdropLimit, let place = backdrops.firstIndex(where: { $0.frame < frame - 1 }) {
+            let oldest = backdrops.remove(at: place)
             for copy in derivedImages.forget(oldest.id) { retire(copy) }
         }
         return id
