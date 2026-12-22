@@ -343,6 +343,7 @@
                 guard let contents = regularFileContents else {
                     throw CocoaError(.fileReadNoSuchFile, userInfo: [NSFilePathErrorKey: url.path])
                 }
+                narrowNewFile(at: url)
                 try contents.write(to: url)
             case .directory(let children):
                 try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
@@ -356,6 +357,20 @@
                 return  // A link's attributes would be its target's.
             }
             applyAttributes(to: url)
+        }
+
+        /// Makes the file at `url`, where there is none and this wrapper states
+        /// its permissions, empty and with them, for its contents to be
+        /// written into: made by the write of its contents, a private file's
+        /// replacement was readable by everyone until its permissions were
+        /// set. One its owner may not write is its owner's alone until then.
+        private func narrowNewFile(at url: URL) {
+            guard let mode = (fileAttributes[FileAttributeKey.posixPermissions.rawValue] as? NSNumber)?.intValue,
+                !FileManager.default.fileExists(atPath: url.path),
+                FileManager.default.createFile(atPath: url.path, contents: nil)
+            else { return }
+            let writable = mode & 0o200 != 0 ? mode : 0o600
+            try? FileManager.default.setAttributes([.posixPermissions: writable], ofItemAtPath: url.path)
         }
 
         /// Applies what a write applies of ``fileAttributes``.

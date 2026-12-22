@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Saving a document keeps its file's permissions.** A save writes a new file in the old one's place, and the new
+one took the default permissions: a script saved was no longer executable, and a private file (`0600`) became readable
+by everyone, on macOS and Linux both. The new file now takes the old one's permissions before it takes its name. A
+document whose `FileWrapper` states permissions of its own keeps those.
+
 **A new document made as a type keeps it at its first save.** After `newDocument(contentType:)` with a type other
 than the first the app writes, the save panel offered the bare name, gave it the first type's extension, and the
 document was written as that. The panel now offers the name with the document's own extension: "Untitled.md".

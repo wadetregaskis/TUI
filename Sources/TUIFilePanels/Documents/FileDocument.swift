@@ -210,11 +210,48 @@ package enum FileDocumentWrite {
             let wrapper = try document.fileWrapper(
                 configuration: FileDocumentWriteConfiguration(
                     contentType: type, existingFile: existing.flatMap { try? FileWrapper(url: $0) }))
-            try wrapper.write(to: url, options: .atomic, originalContentsURL: existing)
+            try write(wrapper, to: url, existing: existing)
             return .success(url)
         } catch {
             return .failure(error)
         }
+    }
+
+    /// Writes `wrapper` to `url`, atomically, a file over a file keeping that
+    /// file's permissions unless the wrapper states its own.
+    ///
+    /// A document makes its wrapper from bytes, which states none, and the
+    /// file that takes the old one's place is a new file: left to the
+    /// default, a script saved was no longer executable, and a private file
+    /// was readable by everyone, with Foundation's wrapper and with TUI's.
+    /// The wrapper is given them for the write, which makes the new file with
+    /// them, and is then as the document made it.
+    static func write(_ wrapper: FileWrapper, to url: URL, existing: URL?) throws {
+        let stated = wrapper.fileAttributes
+        let kept = permissionsToKeep(writing: wrapper, over: url)
+        if let kept {
+            var attributes = stated
+            attributes[FileAttributeKey.posixPermissions.rawValue] = NSNumber(value: kept)
+            wrapper.fileAttributes = attributes
+        }
+        defer { if kept != nil { wrapper.fileAttributes = stated } }
+        try wrapper.write(to: url, options: .atomic, originalContentsURL: existing)
+    }
+
+    /// The permissions of the file at `url`, where `wrapper` is a file's and
+    /// states none of its own; `nil` otherwise, and with no file there.
+    ///
+    /// Foundation's wrapper, made from bytes, states the default (read and
+    /// write for everyone, which the umask then narrows), so that counts as
+    /// none; TUI's states nothing at all.
+    static func permissionsToKeep(writing wrapper: FileWrapper, over url: URL) -> Int? {
+        guard wrapper.isRegularFile else { return nil }
+        let stated = (wrapper.fileAttributes[FileAttributeKey.posixPermissions.rawValue] as? NSNumber)?.intValue
+        guard stated == nil || stated == 0o666,
+            let replaced = try? FileManager.default.attributesOfItem(atPath: url.path),
+            replaced[.type] as? FileAttributeType == .typeRegular
+        else { return nil }
+        return (replaced[.posixPermissions] as? NSNumber)?.intValue
     }
 
     /// Writes `documents` into `folder`, each under its name, in order;

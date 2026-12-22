@@ -158,7 +158,7 @@ extension FileDocumentWrite {
                 snapshot: snapshot,
                 configuration: FileDocumentWriteConfiguration(
                     contentType: type, existingFile: existing.flatMap { try? FileWrapper(url: $0) }))
-            try wrapper.write(to: url, options: .atomic, originalContentsURL: existing)
+            try write(wrapper, to: url, existing: existing)
             return .success(url)
         } catch {
             return .failure(error)

@@ -2,8 +2,9 @@
 //  DocumentSessionSaveTargetTests.swift
 //
 //  Where a Save goes and what it leaves of the file that was there: never
-//  another format into a file of a type the app only reads, and never over
-//  what another program wrote since the document was read without asking.
+//  another format into a file of a type the app only reads, never over what
+//  another program wrote since the document was read without asking, and
+//  never with the file's permissions reset.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -218,4 +219,68 @@ struct DocumentSessionSaveTargetTests {
         #expect(folder.read("b.txt") == "mine")
         #expect(folder.read("a.txt") == "theirs, and longer")
     }
+
+    // MARK: - The file's permissions
+
+    // Windows keeps no such permissions: what Foundation answers there is made
+    // from the file's read-only flag.
+    #if !os(Windows)
+        /// The mode of the file at `url`.
+        private func mode(of url: URL) throws -> Int? {
+            (try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? NSNumber)?.intValue
+        }
+
+        /// A document's wrapper is made from bytes and states no permissions,
+        /// and the file written in the old one's place took the default: a
+        /// script was no longer executable, and a private file was readable
+        /// by everyone.
+        @Test("A save over a file keeps the file's permissions", arguments: [0o600, 0o755, 0o640])
+        func saveKeepsPermissions(mode: Int) async throws {
+            let folder = try DocumentFolder()
+            let file = try folder.write("old", "deploy.sh")
+            try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: file.path)
+
+            let result = await FileDocumentWrite.write(Note(text: "new"), as: .plainText, to: file, existing: file)
+            #expect(throws: Never.self) { try result.get() }
+            #expect(folder.read("deploy.sh") == "new")
+            #expect(try self.mode(of: file) == mode)
+
+            // A reference document's, and a file chosen in the panel to be replaced.
+            let sketch = Sketch()
+            let again = await FileDocumentWrite.write(snapshot: "newer", of: sketch, as: .plainText, to: file, existing: nil)
+            #expect(throws: Never.self) { try again.get() }
+            #expect(folder.read("deploy.sh") == "newer")
+            #expect(try self.mode(of: file) == mode)
+        }
+
+        /// A document that states its file's permissions.
+        private struct Stated: FileDocument {
+            static var readableContentTypes: [UTType] { [.plainText] }
+            init() {}
+            init(configuration: ReadConfiguration) throws {}
+            func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+                let wrapper = FileWrapper(regularFileWithContents: Data("stated".utf8))
+                var attributes = wrapper.fileAttributes
+                attributes[FileAttributeKey.posixPermissions.rawValue] = NSNumber(value: 0o640)
+                wrapper.fileAttributes = attributes
+                return wrapper
+            }
+        }
+
+        @Test("A wrapper that states its permissions has them, whatever the file had, and a new file the default")
+        func statedPermissionsWin() async throws {
+            let folder = try DocumentFolder()
+            let file = try folder.write("old", "a.txt")
+            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+            let result = await FileDocumentWrite.write(Stated(), as: .plainText, to: file, existing: file)
+            #expect(throws: Never.self) { try result.get() }
+            #expect(try mode(of: file) == 0o640)
+
+            let fresh = folder.url("fresh.txt")
+            let made = await FileDocumentWrite.write(Note(text: "new"), as: .plainText, to: fresh)
+            #expect(throws: Never.self) { try made.get() }
+            // Whatever the umask leaves: readable and writable by its owner.
+            #expect(try #require(try mode(of: fresh)) & 0o600 == 0o600)
+        }
+    #endif
 }

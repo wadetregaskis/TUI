@@ -86,7 +86,8 @@ import TUIFoundation
 /// question comes again before New, Open or quitting loses them.
 ///
 /// A save over a file that another program has changed since the document
-/// was read or last saved asks first, Save Anyway or Cancel.
+/// was read or last saved asks first, Save Anyway or Cancel. A save keeps the
+/// file's permissions, unless the document's `FileWrapper` states its own.
 ///
 /// There is no autosave: macOS can undo an autosave through a document's
 /// versions, and a terminal app has none. File has no Close, which would leave
