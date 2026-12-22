@@ -1,0 +1,21 @@
+hosted in no window
+=== A wholly ahead: dates at t+1.0, t+2.0, t+3.0
+  at +0.0 s date = t+1.0
+=== B starts now: dates at t+0.0, t+1.0, t+2.0
+  at +0.0 s date = t+0.0
+=== C one past, two ahead: dates at t-2.0, t+1.0, t+2.0
+  at +0.0 s date = t-2.0
+=== D two past, one ahead: dates at t-2.0, t-1.0, t+1.5
+  at +0.0 s date = t-1.0
+=== E wholly past: dates at t-3.0, t-2.0, t-1.0
+  at +0.0 s date = t-2.0
+=== F two dates, one past and one ahead: dates at t-1.0, t+1.5
+  at +0.0 s date = t-1.0
+=== G two dates, both past: dates at t-600.0, t-300.0
+  at +0.0 s date = t-600.0
+=== H four dates, all past: dates at t-4.0, t-3.0, t-2.0, t-1.0
+  at +0.0 s date = t-2.0
+=== I one date, past: dates at t-5.0
+  at +0.0 s date = t-5.0
+=== J one date, ahead: dates at t+5.0
+  at +0.0 s date = t+5.0

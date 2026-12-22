@@ -2500,3 +2500,17 @@ messages cite that path), and what cites it.
 - **Cited by:** `Sources/TUIFoundation/Views/StackGlide.swift`,
   `Tests/TUIFoundationTests/OverlapClearCellsTests.swift`, `Tests/TUIGridTests/GridNegativeSpacingTests.swift`,
   `Tests/TUIChromeTests/NegativePaddingTests.swift`.
+
+### Explicit timeline entries
+
+- **Asks:** which of its dates a `TimelineView(.explicit(dates))` hands its content first, for lists wholly ahead,
+  wholly past and across the present, of one to four dates (`explicit.swift`, `explicit.out`). Hosted in an
+  `NSHostingView` in no window, so only the first evaluation is measured: nothing schedules an update there, and how
+  the view moves on is taken from the schedule's documentation ("the timeline view updates its content on exactly
+  those dates"). With the argument `window` the probe hosts the views in a borderless window off screen and prints
+  each change as it comes; that was not run.
+- **Answers:** with a date still ahead, the latest date already past, or the first date where none is past. With every
+  date past, the last but one (of `t-3, t-2, t-1`, `t-2`; of four, the third; of one, that one).
+- **Ran:** macOS 15.8.4, Xcode 26's `swiftc`, 2026-12-22.
+- **Cited by:** `Sources/TUIFoundation/Views/TimelineView.swift`, `Tests/TUIAppTests/ExplicitTimelineEntryTests.swift`.
+

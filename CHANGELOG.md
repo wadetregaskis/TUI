@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`TimelineView(.explicit(dates))` moves on as each date arrives.** It showed one date for good: the first, or the
+latest already past, and a view meant to change at each of a list of times never did. It now starts on the entry
+SwiftUI starts on and moves to each later date as it comes, skipping to the latest when several have passed.
+
 **A button that scrolls its page works from the keyboard.** Return on a "Back to top" button at the foot of a
 `ScrollView`, calling `position.scrollTo(edge: .top)` or `scrollTo(y: 0)` or writing `.top` into a bound anchor,
 seemed to do nothing: the page went to the top and came straight back to the focused button. A click worked. A scroll

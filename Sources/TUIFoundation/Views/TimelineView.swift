@@ -123,6 +123,9 @@ extension TimelineView: View where Content: View {
 private enum StateIndex {
     /// The animation entry being shown (``HeldAnimationEntry``), a tracked value.
     static let heldEntry = -250
+    /// The entry of a schedule of listed dates being shown
+    /// (``HeldListedEntry``), a tracked value.
+    static let heldListedEntry = -251
 }
 
 /// An animation schedule's entry, and the end of the lattice period it is the
@@ -142,6 +145,21 @@ private final class HeldAnimationEntry {
         self.frameTicks = frameTicks
         self.entry = entry
         self.next = next
+    }
+}
+
+/// The entry of a schedule of listed dates (``ListedTimelineSchedule``) that
+/// a timeline is showing, and when the timeline first resolved it: the dates
+/// that have arrived since are the ones that move it on.
+///
+/// A class, changed in place, as ``HeldAnimationEntry`` is.
+private final class HeldListedEntry {
+    var entry: Date
+    var appeared: Date
+
+    init(entry: Date, appeared: Date) {
+        self.entry = entry
+        self.appeared = appeared
     }
 }
 
@@ -235,13 +253,19 @@ private struct _TimelineViewCore<Schedule: TimelineSchedule, Content: View>: Vie
     /// with the end of the lattice period it fell in — the instant the
     /// timeline's wake is asked for — and every render before that instant is
     /// handed it again. A schedule that counts from an anchor of its own
-    /// (`periodic`, `everyMinute`) or names its dates (`explicit`) resolves to
-    /// the same entry anywhere between two of them, and is resolved as it
-    /// stands.
+    /// (`periodic`, `everyMinute`) resolves to the same entry anywhere between
+    /// two of them, and is resolved as it stands. One that names its dates
+    /// (`explicit`) keeps its place among them
+    /// (``listedResolution(now:context:)``).
     private func heldResolution(now: Date, context: RenderContext) -> (entry: Date?, next: Date?) {
         guard let frameTicks = (schedule as? AnimationTimelineSchedule)?.frameTicks,
             context.renderCache?.frameDate != nil, let storage = context.stateStorage
-        else { return resolve(now: now) }
+        else {
+            // Asked second: an animation schedule is the one resolved at
+            // every frame, and it is told by its type alone.
+            guard schedule is any ListedTimelineSchedule else { return resolve(now: now) }
+            return listedResolution(now: now, context: context)
+        }
         let periodEnd = AnimationClock.nanoseconds(
             ofNextTickMultiple: frameTicks, after: context.environment.frameNowNanos)
         let key = StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.heldEntry)
@@ -268,6 +292,58 @@ private struct _TimelineViewCore<Schedule: TimelineSchedule, Content: View>: Vie
                 for: key)
         }
         return fresh
+    }
+
+    // Measured on macOS 15.8 in an `NSHostingView` in no window, so for the
+    // first evaluation only: `Tools/SwiftUIProbes/Explicit timeline entries/explicit.swift`.
+    /// The entry of a schedule of listed dates, which answers every date it
+    /// has wherever it is asked from: its first is the first of them all, and
+    /// resolved as the other schedules are, the timeline was woken at each
+    /// date and showed the first for ever.
+    ///
+    /// So the entry shown is kept at this identity with the instant it was
+    /// first resolved, and the latest date to have arrived since then replaces
+    /// it. The first resolution answers what SwiftUI's first evaluation does:
+    /// the latest date that has passed where one is still ahead, the first
+    /// date where none has passed, and where all have, the last but one (or
+    /// the only one). A date already behind a timeline when it appears never
+    /// moves it. Dates that no longer hold the entry kept are another
+    /// schedule, resolved afresh.
+    private func listedResolution(now: Date, context: RenderContext) -> (entry: Date?, next: Date?) {
+        let key = StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.heldListedEntry)
+        // Kept by hand: nothing else need mark this identity, and a place
+        // forgotten at the end of each pass is resolved afresh at the next,
+        // which is the first date for ever again, or the last but one.
+        context.stateStorage?.markActive(context.identity)
+        let held: HeldListedEntry? = context.stateStorage?.trackedValue(for: key)
+        var first: Date?
+        var last: Date?
+        var lastButOne: Date?
+        var arrived: Date?
+        var next: Date?
+        var holdsHeld = false
+        for date in schedule.entries(from: now, mode: .normal) {
+            if first == nil { first = date }
+            if date == held?.entry { holdsHeld = true }
+            guard date <= now else {
+                next = date
+                break
+            }
+            (lastButOne, last) = (last, date)
+            if let held, date > held.appeared { arrived = date }
+        }
+        guard let first else { return (nil, nil) }
+        if let held, holdsHeld {
+            if let arrived { held.entry = arrived }
+            return (held.entry, next)
+        }
+        let entry = next == nil ? lastButOne ?? last ?? first : last ?? first
+        if let held {
+            (held.entry, held.appeared) = (entry, now)
+        } else {
+            context.stateStorage?.setTrackedValue(HeldListedEntry(entry: entry, appeared: now), for: key)
+        }
+        return (entry, next)
     }
 
     /// The instant the schedule is resolved against: the FRAME's wall clock,

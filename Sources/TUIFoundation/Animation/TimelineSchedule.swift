@@ -165,9 +165,13 @@ public struct EveryMinuteTimelineSchedule: TimelineSchedule, Sendable {
 /// A schedule of dates you supply.
 ///
 /// Create one with ``TimelineSchedule/explicit(_:)``. The dates must be in
-/// ascending order. They are handed to the view exactly as given — including
-/// any that have already passed, of which the first is the entry the view
-/// starts on — and once the last one is behind it, the view stops updating.
+/// ascending order. They are handed to the view exactly as given, any that
+/// have already passed included. The view updates as each date arrives, with
+/// that date as its context's, and once the last one is behind it, the view
+/// stops updating. A view that appears part-way through the dates starts on
+/// the latest one that has passed; one that appears before them all, or after
+/// them all, starts as SwiftUI's does: on the first date, or, of three or more
+/// that have all passed, on the last but one.
 public struct ExplicitTimelineSchedule<Entries: Sequence>: TimelineSchedule
 where Entries.Element == Date {
     private let dates: Entries
@@ -181,6 +185,13 @@ where Entries.Element == Date {
         dates
     }
 }
+
+/// A schedule whose ``TimelineSchedule/entries(from:mode:)`` answers the same
+/// dates wherever it is asked from, so its first is not the entry a view
+/// should be showing: the view keeps its place among them itself.
+protocol ListedTimelineSchedule {}
+
+extension ExplicitTimelineSchedule: ListedTimelineSchedule {}
 
 // MARK: - Animation
 
