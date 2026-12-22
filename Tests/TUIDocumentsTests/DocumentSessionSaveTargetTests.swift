@@ -1,8 +1,9 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  DocumentSessionSaveTargetTests.swift
 //
-//  What a Save leaves of the file that was there: never written over what
-//  another program wrote since the document was read without asking.
+//  Where a Save goes and what it leaves of the file that was there: never
+//  another format into a file of a type the app only reads, and never over
+//  what another program wrote since the document was read without asking.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -21,6 +22,81 @@ import Testing
 @MainActor
 @Suite("Document session: where a save goes, and what it keeps of the file")
 struct DocumentSessionSaveTargetTests {
+
+    /// A document of the types a test gives it, whose saves answer at once
+    /// and say where they went and as what.
+    private final class Store: DocumentStore {
+        let readableContentTypes: [UTType]
+        let writableContentTypes: [UTType]
+
+        init(reads: [UTType], writes: [UTType]) {
+            readableContentTypes = reads
+            writableContentTypes = writes
+        }
+
+        var hasDocument: Bool { true }
+        var canMakeNew: Bool { true }
+        func makeNew() {}
+        func read(from url: URL, as type: UTType) async throws -> @MainActor () -> Void { {} }
+        func watchForEdits(contentType: UTType, _ edited: @escaping @MainActor @Sendable () -> Void) {}
+        func configuration(in session: DocumentSession) -> Any? { nil }
+
+        /// Where the saves wrote, and as what.
+        var saved: [URL] = []
+        var savedTypes: [UTType] = []
+
+        func save(to url: URL, as type: UTType, existing: URL?) async -> Result<URL, any Error> {
+            saved.append(url)
+            savedTypes.append(type)
+            return .success(url)
+        }
+    }
+
+    // MARK: - The type saved in place
+
+    /// The type was looked for by the file's name among the types written,
+    /// and where the name said none of them the first was taken: JSON, into
+    /// `data.csv`.
+    @Test("Save of a file of a type the app only reads goes by the panel, and leaves the file")
+    func importOnlyTypeAsksWhere() async throws {
+        let folder = try DocumentFolder()
+        let csv = try folder.write("a,b", "data.csv")
+        let store = Store(reads: [.json, .commaSeparatedText], writes: [.json])
+        let session = DocumentSession(store: store, isViewer: false)
+        try await session.open(csv)
+        session.noteEdit()
+
+        session.save()
+        await settle(until: { session.isSavePanelShown || !store.saved.isEmpty }, timeout: .seconds(20))
+        #expect(session.isSavePanelShown)
+        #expect(store.saved.isEmpty, "written over as \(store.savedTypes)")
+    }
+
+    @Test("Save of a file read as a looser type than the app writes stays in place, as the first type it writes of that kind")
+    func looserTypeSavesInPlace() async throws {
+        let folder = try DocumentFolder()
+        let notes = try folder.write("a = b", "notes.conf")
+        let store = Store(reads: [.data], writes: [.plainText])
+        let session = DocumentSession(store: store, isViewer: false)
+        try await session.open(notes)
+        session.noteEdit()
+        session.save()
+        await settle(until: { session.isSavePanelShown || !store.saved.isEmpty }, timeout: .seconds(20))
+        #expect(store.saved == [notes] as [URL])
+        #expect(store.savedTypes == [.plainText])
+
+        // A property list, written as the kind of property list the app
+        // writes and not as its first type of all.
+        let plist = try folder.write("<plist/>", "Info.plist")
+        let lists = Store(reads: [.propertyList], writes: [.json, .xmlPropertyList])
+        let listSession = DocumentSession(store: lists, isViewer: false)
+        try await listSession.open(plist)
+        listSession.noteEdit()
+        listSession.save()
+        await settle(until: { listSession.isSavePanelShown || !lists.saved.isEmpty }, timeout: .seconds(20))
+        #expect(lists.saved == [plist] as [URL])
+        #expect(lists.savedTypes == [.xmlPropertyList])
+    }
 
     // MARK: - A file changed by another program
 

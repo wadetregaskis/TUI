@@ -63,7 +63,7 @@ import TUIFoundation
 /// |---|---|---|
 /// | New | ⌘N | editors |
 /// | Open… | ⌘O | editors and viewers |
-/// | Save | ⌘S | editors: the save panel, for a document with no file or a read-only one |
+/// | Save | ⌘S | editors: the save panel, for a document with no file, a read-only one, or one of a type the app only reads |
 /// | Save As… | ⇧⌘S | editors |
 ///
 /// The keys answer to Control where the terminal does not report ⌘

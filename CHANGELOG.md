@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Save goes by the save panel for a file of a type the app only reads.** A document read from `data.csv`, by an
+app that reads CSV and writes only JSON, was saved as JSON over `data.csv`. Save now opens the save panel for it, as it
+does for a new document. A file read as a type looser than the app writes, such as a property list by an app that
+writes XML property lists, is saved where it is, as the first type the app writes of that kind and no longer as the
+first of all.
+
 **A `DocumentGroup` asks before it saves over a file another program has changed.** A file edited elsewhere while
 it was open here was replaced by the next Save without a word. Save now asks first, Save Anyway or Cancel, where the
 file is not as it was when the document was read or last saved; Save As to another file asks nothing.

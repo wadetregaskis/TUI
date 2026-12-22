@@ -119,8 +119,9 @@ extension DocumentSession {
     /// file moved into place, so two at once could finish in either order,
     /// and the older of two to one file be the one it keeps. A save of a
     /// document since replaced is given up, as what waited on it is; one with
-    /// no file to go to goes by the panel; and one over a file another program
-    /// has changed since the document was read or written asks first.
+    /// no file to go to, or whose file is of a type the app does not write,
+    /// goes by the panel; and one over a file another program has changed
+    /// since the document was read or written asks first.
     func startNextSave() {
         if let asked = waitingOnChangedFile, !isAskingAboutChangedFile {
             // The question went without an answer: the file is kept.
@@ -152,11 +153,28 @@ extension DocumentSession {
         }
     }
 
-    /// The document's file, where Save can write over it: it has one, and the
-    /// file can be written.
+    /// The document's file, where Save can write over it: it has one, the
+    /// file can be written, and the app writes its type (``typeSavedInPlace``).
     private var fileToSaveOver: URL? {
-        guard let fileURL, isFileWritable else { return nil }
+        guard let fileURL, isFileWritable, typeSavedInPlace != nil else { return nil }
         return fileURL
+    }
+
+    /// The type a save over the document's own file writes, or `nil` where
+    /// the app writes nothing the file could hold: the document's, where the
+    /// app writes that; else the one the file's name says; else the first the
+    /// app writes that the document's type is a kind of, or that is a kind of
+    /// the document's. A file read as plain data, or as a property list of
+    /// either kind, so stays where it is, as text or as the kind of property
+    /// list the app writes. A file of a type the app only reads has no such
+    /// type: written in place, `data.csv` held JSON under its old name.
+    private var typeSavedInPlace: UTType? {
+        guard let fileURL else { return nil }
+        let writable = store.writableContentTypes
+        guard !writable.isEmpty else { return .data }
+        if writable.contains(contentType) { return contentType }
+        if let named = SaveName.namedType(for: fileURL.lastPathComponent, among: writable) { return named }
+        return writable.first { contentType.conforms(to: $0) } ?? writable.first { $0.conforms(to: contentType) }
     }
 
     /// Writes the document, keeping it edited if it changed meanwhile, and goes
@@ -168,11 +186,10 @@ extension DocumentSession {
     /// abandoned, as it waited to replace a document already replaced. A
     /// write that fails says so whatever came since.
     private func write(to url: URL, then next: PendingWork?) {
-        let writable = store.writableContentTypes
         let existing = url == fileURL ? url : nil
         let type =
-            existing != nil && writable.contains(contentType)
-            ? contentType : FileDocumentRead.contentType(of: url, among: writable)
+            existing.flatMap { _ in typeSavedInPlace }
+            ?? FileDocumentRead.contentType(of: url, among: store.writableContentTypes)
         // Before the snapshot the save takes: a change after it is not in the
         // file, so the watch must tell of it — using `type`, the type being
         // written, rather than a stale pre-Save-As `contentType`.

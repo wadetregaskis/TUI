@@ -30,7 +30,7 @@ struct FilePanelNameField: View {
 }
 
 /// The name a save panel saves under, from what was typed.
-enum SaveName {
+package enum SaveName {
     /// `typed` as a file's name: trimmed, and given the first content type's
     /// extension when it has none of the types' own (as a macOS save panel
     /// adds the extension of the type it saves) — `notes` saved as plain text
@@ -55,13 +55,15 @@ enum SaveName {
     /// are none. `notes.md` among plain text and Markdown is Markdown, which
     /// conforms to plain text too.
     static func type(for name: String, among types: [UTType]) -> UTType? {
+        namedType(for: name, among: types) ?? types.first
+    }
+
+    /// The one of `types` the name's extension names, else the first it
+    /// conforms to; `nil` where it says none of them, or has no extension.
+    package static func namedType(for name: String, among types: [UTType]) -> UTType? {
         let ext = (name as NSString).pathExtension
-        if !ext.isEmpty, let named = UTType(filenameExtension: ext),
-            let match = types.first(where: { $0 == named }) ?? types.first(where: { named.conforms(to: $0) })
-        {
-            return match
-        }
-        return types.first
+        guard !ext.isEmpty, let named = UTType(filenameExtension: ext) else { return nil }
+        return types.first(where: { $0 == named }) ?? types.first(where: { named.conforms(to: $0) })
     }
 
     /// `typed` given `type`'s extension, as a save panel's Format pop-up
