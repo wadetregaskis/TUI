@@ -40,10 +40,33 @@ mkdir -p "$DEST"
 # names and only what they need, so Tests/ and the harnesses are never
 # compiled.
 #
-# Excludes are the artefacts a clone would not carry. `.build` in particular
-# holds the host's own build products, which would be both enormous and wrong.
-tar -cf - --exclude=./.git --exclude=./.build --exclude=./.swiftpm -C "$PWD" . \
-    | tar -xf - -C "$DEST"
+# What git would commit from this tree as it stands: the tracked files and the
+# new ones it does not ignore, with their uncommitted changes, since the tree
+# under test is the working tree. Nothing else, so the artefacts a clone would
+# not carry stay behind without a list of them to keep up. The list this had
+# (`.git`, `.build`, `.swiftpm`) missed the scratch builds beside `.build`
+# (`.build-preflight-64` and the rest, a whole debug build for each toolchain)
+# and the worktrees under `.claude`: all of it was copied to the temporary
+# folder, gigabytes that `git add .` below then left out, and on a nearly full
+# disk the copy died in `tar` with "No space left on device".
+#
+# A file deleted here and not yet committed is still listed, and is skipped:
+# `tar` would stop at it. `--no-recursion`, as a checkout of another
+# repository inside this one is listed as its directory, and is not ours.
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    git ls-files -z --cached --others --exclude-standard \
+        | while IFS= read -r -d '' file; do
+              if [ -e "$file" ] || [ -L "$file" ]; then printf '%s\0' "$file"; fi
+          done \
+        | tar -cf - --no-recursion --null -T - \
+        | tar -xf - -C "$DEST"
+else
+    # No git to ask (an exported tree, or a checkout git will not trust): the
+    # whole tree but the build directories. `.build` in particular holds the
+    # host's own build products, which would be both enormous and wrong.
+    tar -cf - --exclude=./.git --exclude=./.build --exclude='./.build-*' --exclude=./.swiftpm -C "$PWD" . \
+        | tar -xf - -C "$DEST"
+fi
 
 git -C "$DEST" init --quiet
 git -C "$DEST" config user.name "TUI consumer gate"
