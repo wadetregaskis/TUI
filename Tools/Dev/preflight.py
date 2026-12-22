@@ -13,9 +13,10 @@ happen from a separate machine without the local build and toolchain setup.
 
 Persistent scratch directories (`.build-preflight-*`, ignored by `.gitignore`'s `.build-*/`) keep
 cross-toolchain and cross-platform builds incremental after the first run. When a Swift 6.4 build
-reports warnings, the offending files are recorded in `.build-preflight-64/.warned-files` and touched
-before the next Swift 6.4 check so incremental builds never silently hide an unresolved warning
-without disturbing `.build/`'s mtimes on clean runs.
+reports warnings, the files they name are recorded in `.build-preflight-64/.warned-files`, whether or
+not the build went on to fail, and touched before the next Swift 6.4 check so incremental builds never
+silently hide an unresolved warning without disturbing `.build/`'s mtimes on clean runs. The default
+build keeps the same record in `.build/.warned-files` (quick.py's `touch_warned`).
 """
 
 import glob
@@ -121,17 +122,6 @@ def installed_sdks(swift_bin):
     if proc.returncode != 0:
         return None
     return {line.strip() for line in proc.stdout.splitlines() if line.strip() and not line.startswith(" ")}
-
-
-def touch_files(paths, repo=REPO):
-    """Update mtimes on existing files so incremental Swift 6.4 builds re-emit warnings."""
-    touched = 0
-    for rel in paths:
-        full = os.path.join(repo, rel)
-        if os.path.isfile(full):
-            os.utime(full, None)
-            touched += 1
-    return touched
 
 
 def jobs_count():
@@ -253,17 +243,18 @@ def swift64_warnings_gate(changes):
 
     scratch = os.path.join(REPO, ".build-preflight-64")
     warned_marker = os.path.join(scratch, ".warned-files")
-    if os.path.isfile(warned_marker):
-        with open(warned_marker, encoding="utf-8") as handle:
-            prev_warned = [line.strip() for line in handle if line.strip()]
-        touch_files(prev_warned)
+    remembered = quick.touch_warned(warned_marker, REPO)
 
-    logs = []
+    # What to remember for the next run, however this one ends: the files the warnings name. A build that failed
+    # used to record nothing, so the warning beside its error was not compiled again once the error was fixed;
+    # and a check that failed recorded the files that had changed, which need not be the ones that warned.
+    logs, outputs, built, unattributed = [], [], False, []
     try:
         with tempfile.NamedTemporaryFile(prefix="tui-preflight-64-", suffix=".log", delete=False) as tf:
             build_log = tf.name
         logs.append(build_log)
         code, out = quick.run([swift64, "build", "--build-tests", "-j", jobs_count(), "--scratch-path", scratch])
+        outputs.append(out)
         with open(build_log, "w", encoding="utf-8") as handle:
             handle.write(out)
         if code != 0:
@@ -281,6 +272,7 @@ def swift64_warnings_gate(changes):
                 [swift64, "build", "--target", "TUIBenchmarks", "-j", jobs_count(), "--scratch-path", scratch],
                 bench_env,
             )
+            outputs.append(bout)
             with open(bench_log, "w", encoding="utf-8") as handle:
                 handle.write(bout)
             if bcode != 0:
@@ -288,17 +280,16 @@ def swift64_warnings_gate(changes):
                     print("    " + line[:240], flush=True)
                 return "fail", f"TUIBenchmarks build exited {bcode}"
 
+        built = True
         status, detail = exec_cmd([sys.executable, "Tools/check-compiler-warnings.py", *logs])
         if status != "ok":
-            os.makedirs(scratch, exist_ok=True)
-            with open(warned_marker, "w", encoding="utf-8") as handle:
-                for path in changes["changed_swift"]:
-                    handle.write(path + "\n")
+            # A warning that names no file (SwiftPM's own, a linker's) leaves the changed files as the best guess.
+            unattributed = changes["changed_swift"]
             return "fail", detail
-        if os.path.isfile(warned_marker):
-            os.unlink(warned_marker)
         return "ok", "0 warnings"
     finally:
+        warned = quick.warned_files("\n".join(outputs), REPO)
+        quick.remember_warned(warned_marker, warned or unattributed, built, remembered)
         for path in logs:
             if os.path.exists(path):
                 os.unlink(path)

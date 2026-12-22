@@ -115,15 +115,56 @@ class TestToolchainAndTouch(unittest.TestCase):
             self.assertTrue(found.endswith("swift-6.4.3-RELEASE.xctoolchain/usr/bin/swift"))
             self.assertIsNone(preflight.find_toolchain_swift("swift-9.9", search_roots=[root]))
 
-    def test_touch_files_updates_existing_and_ignores_deleted(self):
-        with tempfile.TemporaryDirectory() as root:
-            existing = os.path.join(root, "A.swift")
-            with open(existing, "w", encoding="utf-8") as handle:
-                handle.write("// a\n")
-            os.utime(existing, (1_000_000, 1_000_000))
-            touched = preflight.touch_files(["A.swift", "Deleted.swift"], repo=root)
-            self.assertEqual(touched, 1)
-            self.assertGreater(os.path.getmtime(existing), 1_000_000)
+
+class TestSwift64GateRemembersWarnings(unittest.TestCase):
+    """The Swift 6.4 gate's record of the files that warned: the files the warnings name, kept until it is clean."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.repo = os.path.realpath(folder.name)
+        self.marker = os.path.join(self.repo, ".build-preflight-64", ".warned-files")
+        self.warned = os.path.join(self.repo, "Sources", "X", "Unchanged.swift")
+        os.makedirs(os.path.dirname(self.warned))
+        with open(self.warned, "w", encoding="utf-8") as handle:
+            handle.write("// a\n")
+        os.utime(self.warned, (1_000_000, 1_000_000))
+        self.warning = self.warned + ":1:1: warning: expression uses unsafe constructs\n"
+        self.changes = {"changed_swift": ["Sources/Y/Changed.swift"], "swift_sources": False, "benchmarks": False}
+
+    def gate(self, build, check="ok"):
+        """The gate over a build that returned `build`, the warnings check then saying `check`."""
+        with mock.patch.object(preflight, "REPO", self.repo), \
+                mock.patch.object(preflight, "find_toolchain_swift", return_value="/fake/swift"), \
+                mock.patch.object(preflight.quick, "run", return_value=build), \
+                mock.patch.object(preflight, "exec_cmd", return_value=(check, "" if check == "ok" else "exit 1")), \
+                contextlib.redirect_stdout(io.StringIO()):
+            return preflight.swift64_warnings_gate(self.changes)[0]
+
+    def remembered(self):
+        if not os.path.exists(self.marker):
+            return None
+        with open(self.marker, encoding="utf-8") as handle:
+            return handle.read().split()
+
+    def test_a_failed_build_remembers_the_file_that_warned(self):
+        # The gate failed on the error and recorded nothing: with the error fixed, the next run did not compile
+        # the file that warned, and said "0 warnings".
+        failed = self.warning + self.repo + "/Sources/Y/Changed.swift:2:2: error: cannot find 'y' in scope\n"
+        self.assertEqual(self.gate((1, failed)), "fail")
+        self.assertEqual(self.remembered(), ["Sources/X/Unchanged.swift"])
+
+    def test_the_file_that_warned_is_remembered_not_the_files_that_changed(self):
+        self.assertEqual(self.gate((0, self.warning), check="fail"), "fail")
+        self.assertEqual(self.remembered(), ["Sources/X/Unchanged.swift"])
+        # And is touched before the next build, which a clean one then forgets.
+        self.assertEqual(self.gate((0, "Build complete!\n")), "ok")
+        self.assertGreater(os.path.getmtime(self.warned), 1_000_000)
+        self.assertIsNone(self.remembered())
+
+    def test_a_warning_that_names_no_file_remembers_the_files_that_changed(self):
+        self.assertEqual(self.gate((0, "warning: 'tui': found 1 file(s) which are unhandled\n"), check="fail"), "fail")
+        self.assertEqual(self.remembered(), ["Sources/Y/Changed.swift"])
 
 
 class TestRunGatesAndPlan(unittest.TestCase):

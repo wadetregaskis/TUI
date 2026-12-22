@@ -12,7 +12,8 @@ Each prints one verdict line last: "build ok", "tests ok (N)", "lint ok", or wha
 "in <checkout> @ <HEAD>": the tree that was built and tested.
 
 A warning fails the build ("build FAILED (N warnings)"; zero is the rule), and tests after a failed build are not run,
-which "tests not run" says. BASE defaults to where the branch left main; on main itself, to origin/main, so that the
+which "tests not run" says. A file that warned is remembered (`.build/.warned-files`) and touched before the next
+build, so that build compiles it again and warns again, until a build is clean. BASE defaults to where the branch left main; on main itself, to origin/main, so that the
 unpushed commits are linted; a lint that had nothing to check says so. With `all`, a first argument that names a commit
 is BASE, with or without `--`.
 
@@ -43,6 +44,8 @@ import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 XCODE = "/Applications/Xcode.app/Contents/Developer"
+# The files that warned in the last `build`, one a line, relative to REPO (`remember_warned`).
+WARNED = os.path.join(REPO, ".build", ".warned-files")
 
 
 def env():
@@ -66,6 +69,15 @@ def parallel_test():
     """Tools/ParallelTest/parallel_test.py, as a module: its `build_environment` is the build's."""
     path = os.path.join(REPO, "Tools", "ParallelTest", "parallel_test.py")
     spec = importlib.util.spec_from_file_location("parallel_test", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def compiler_warnings():
+    """Tools/check-compiler-warnings.py, as a module: its `parse` reads a build's warnings, and their files."""
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "check-compiler-warnings.py")
+    spec = importlib.util.spec_from_file_location("check_compiler_warnings", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -143,8 +155,67 @@ def where():
     return _TREE[0]
 
 
+def warned_files(out, repo=REPO):
+    """The files of `repo` that the warnings in a build's output name, relative to it, sorted.
+
+    Its own files only, and ones that exist: not a dependency's (a checkout in a build directory), not one outside
+    the tree, and not a warning that names no file (SwiftPM's own, the linker's), which there is nothing to touch
+    for."""
+    own, _ = compiler_warnings().parse(out.splitlines())
+    root = os.path.realpath(repo)
+    files = set()
+    for located in own.values():
+        path = os.path.realpath(located["path"]) if located else ""
+        if path.startswith(root + os.sep) and os.path.isfile(path):
+            files.add(os.path.relpath(path, root).replace(os.sep, "/"))
+    return sorted(files)
+
+
+def touch_files(paths, repo=REPO):
+    """Sets the files' modification times to now, so the next build compiles them again; how many there were."""
+    touched = 0
+    for rel in paths:
+        full = os.path.join(repo, rel)
+        if os.path.isfile(full):
+            os.utime(full, None)
+            touched += 1
+    return touched
+
+
+def touch_warned(marker, repo=REPO):
+    """Before a build: touches the files `marker` lists, and returns them.
+
+    An incremental build says nothing of a file it does not compile again, so a warning printed by one build was
+    gone from the next: a failed `quick.py build` run again, nothing fixed, said "build ok", and the Swift 6.4 gate
+    "0 warnings". The files that warned are kept in `marker` (`remember_warned`) and touched here, which makes
+    the build compile them, and warn, again. Only those files: the default build's products depend on the tree's
+    modification times, so a clean tree is left alone."""
+    if not os.path.isfile(marker):
+        return []
+    with open(marker, encoding="utf-8") as handle:
+        remembered = [line.strip() for line in handle if line.strip()]
+    touch_files(remembered, repo)
+    return remembered
+
+
+def remember_warned(marker, files, built, before=()):
+    """After a build: `marker` lists `files`, the ones that warned, and is removed when there are none.
+
+    A build that failed (`built` false) may have stopped before it reached the files touched for it, `before`, so
+    those stay as well: an error in one module hides a warning in another only until it is fixed."""
+    files = sorted(set(files) | (set() if built else set(before)))
+    if files:
+        os.makedirs(os.path.dirname(marker), exist_ok=True)
+        with open(marker, "w", encoding="utf-8") as handle:
+            handle.write("".join(path + "\n" for path in files))
+    elif os.path.isfile(marker):
+        os.unlink(marker)
+
+
 def build():
+    remembered = touch_warned(WARNED, REPO)
     code, out = run(["swift", "build", "--build-tests", "-j", str(max(1, (os.cpu_count() or 4) // 3))], build_env())
+    remember_warned(WARNED, warned_files(out, REPO), code == 0, remembered)
     problems = sorted({relative(l.strip()) for l in out.splitlines()
                        if re.search(r"(error|warning): ", l) and "ld: warning" not in l})
     for line in problems[:40]:

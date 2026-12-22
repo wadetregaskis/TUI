@@ -142,7 +142,10 @@ class TestSaysWhatItSkipped(unittest.TestCase):
 
     def quietly(self, call):
         out = io.StringIO()
-        with contextlib.redirect_stdout(out), mock.patch.object(quick, "where", lambda: ""):
+        # No record of warned files but a test's own: the checkout's is a real build's.
+        with contextlib.redirect_stdout(out), mock.patch.object(quick, "where", lambda: ""), \
+                tempfile.TemporaryDirectory() as nowhere, \
+                mock.patch.object(quick, "WARNED", os.path.join(nowhere, ".warned-files")):
             result = call()
         return result, out.getvalue().splitlines()
 
@@ -237,6 +240,86 @@ class TestSaysWhatItSkipped(unittest.TestCase):
         self.assertTrue(lines[-1].startswith("lint FAILED"))
         self.assertIsNone(quick.not_a_commit(None))
         self.assertIsNone(quick.not_a_commit("HEAD"))
+
+
+class TestRemembersWarnings(unittest.TestCase):
+    """A file that warned is compiled again by the next build, until a build is clean.
+
+    An incremental build says nothing of a file it does not compile again, so a warning printed once was gone
+    from the next run: "build FAILED (1 warning)", then "build ok" with nothing fixed."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.repo = os.path.realpath(folder.name)
+        self.marker = os.path.join(self.repo, ".build", ".warned-files")
+        self.warned = os.path.join(self.repo, "Sources", "X", "A.swift")
+        os.makedirs(os.path.dirname(self.warned))
+        with open(self.warned, "w", encoding="utf-8") as handle:
+            handle.write("// a\n")
+        os.utime(self.warned, (1_000_000, 1_000_000))
+        self.warning = self.warned + ":1:1: warning: variable 'x' was never used\n"
+
+    def build(self, code, out):
+        """`quick.build()` in the throwaway tree, the build itself stood in for: (passed, what it printed, the
+        warned file's modification time as the build saw it)."""
+        seen = []
+
+        def run(command, environment=None):
+            seen.append(os.path.getmtime(self.warned))
+            return code, out
+
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said), mock.patch.object(quick, "where", lambda: ""), \
+                mock.patch.object(quick, "REPO", self.repo), mock.patch.object(quick, "WARNED", self.marker), \
+                mock.patch.object(quick, "build_env", return_value={}), mock.patch.object(quick, "run", run):
+            passed = quick.build()
+        return passed, said.getvalue().splitlines(), seen[0]
+
+    def remembered(self):
+        if not os.path.exists(self.marker):
+            return None
+        with open(self.marker, encoding="utf-8") as handle:
+            return handle.read().split()
+
+    def test_a_failed_build_remembers_the_file_that_warned(self):
+        failed = self.warning + self.repo + "/Sources/Y/B.swift:2:2: error: cannot find 'y' in scope\n"
+        passed, _, _ = self.build(1, failed)
+        self.assertFalse(passed)
+        self.assertEqual(self.remembered(), ["Sources/X/A.swift"])
+
+    def test_the_next_build_compiles_a_remembered_file_again(self):
+        passed, lines, _ = self.build(0, self.warning + "Build complete!\n")
+        self.assertEqual((passed, lines[-1]), (False, "build FAILED (1 warning)"))
+        self.assertEqual(self.remembered(), ["Sources/X/A.swift"])
+        # Touched before the build runs, so the build has it to compile, and warns again.
+        _, lines, seen = self.build(0, self.warning + "Build complete!\n")
+        self.assertGreater(seen, 1_000_000)
+        self.assertEqual(lines[-1], "build FAILED (1 warning)")
+
+    def test_a_clean_build_forgets(self):
+        self.build(0, self.warning + "Build complete!\n")
+        passed, _, _ = self.build(0, "Build complete!\n")
+        self.assertTrue(passed)
+        self.assertIsNone(self.remembered())
+
+    def test_a_build_that_fails_elsewhere_keeps_what_it_remembered(self):
+        # It stopped at an error before it reached the file again, so the warning is neither repeated nor gone.
+        self.build(0, self.warning + "Build complete!\n")
+        self.build(1, self.repo + "/Sources/Y/B.swift:2:2: error: cannot find 'y' in scope\n")
+        self.assertEqual(self.remembered(), ["Sources/X/A.swift"])
+
+    def test_only_this_trees_own_files_are_remembered(self):
+        elsewhere = ("/elsewhere/Sources/A.swift:1:1: warning: unused\n"
+                     + self.repo + "/.build/checkouts/dep/Sources/D.swift:1:1: warning: theirs\n"
+                     + self.repo + "/Sources/X/Gone.swift:1:1: warning: no such file\n"
+                     + "warning: 'tui': found 1 file(s) which are unhandled\n")
+        self.assertEqual(quick.warned_files(elsewhere, self.repo), [])
+        self.assertEqual(quick.warned_files(self.warning, self.repo), ["Sources/X/A.swift"])
+
+    def test_touching_skips_a_file_that_is_gone(self):
+        self.assertEqual(quick.touch_files(["Sources/X/A.swift", "Sources/X/Deleted.swift"], repo=self.repo), 1)
+        self.assertGreater(os.path.getmtime(self.warned), 1_000_000)
 
 
 if __name__ == "__main__":
