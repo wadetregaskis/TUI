@@ -209,6 +209,15 @@ class TestSaysWhatItSkipped(unittest.TestCase):
         commit(repo, "lane")
         self.assertEqual(quick.default_base(repo), (fork, "main (%s)" % fork[:9]))
 
+    def test_lint_on_a_landed_branch_covers_the_unpushed_commits(self):
+        repo, _ = make_checkouts(self)
+        subprocess.run(["git", "-C", repo, "checkout", "-q", "-b", "main"], check=True)
+        pushed = commit(repo, "pushed")
+        subprocess.run(["git", "-C", repo, "update-ref", "refs/remotes/origin/main", pushed], check=True)
+        commit(repo, "landed")
+        subprocess.run(["git", "-C", repo, "checkout", "-q", "-b", "lane"], check=True)
+        self.assertEqual(quick.default_base(repo), (pushed, "origin/main (%s)" % pushed[:9]))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

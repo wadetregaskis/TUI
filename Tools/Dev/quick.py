@@ -223,16 +223,16 @@ def default_base(repo=REPO):
 
     Where the branch left main. On main itself that is HEAD, which left only the uncommitted files to lint, and on a
     main-only workflow nothing (H-56, TOOLS-14); there it is where main left origin/main, so the unpushed commits are
-    linted. HEAD when neither says more.
+    linted. So it is on a branch main has caught up with, landed and not yet pushed: preflight there saw no change,
+    skipped the builds and the tests, and passed (2026-12-22). HEAD when neither says more.
     """
     head = git("rev-parse", "HEAD", repo=repo)
     fork = git("merge-base", "HEAD", "main", repo=repo)
     if fork and fork != head:
         return fork, "main (" + fork[:9] + ")"
-    if git("symbolic-ref", "--short", "-q", "HEAD", repo=repo) == "main":
-        pushed = git("merge-base", "HEAD", "origin/main", repo=repo)
-        if pushed and pushed != head:
-            return pushed, "origin/main (" + pushed[:9] + ")"
+    pushed = git("merge-base", "HEAD", "origin/main", repo=repo)
+    if fork and pushed and pushed != head:
+        return pushed, "origin/main (" + pushed[:9] + ")"
     return "HEAD", "HEAD"
 
 
