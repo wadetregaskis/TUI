@@ -104,16 +104,24 @@ struct PlaceBoundPropertyTests {
         let environment = context.environment
         withUnsafeMutablePointer(to: &value) { pointer in
             let address = UnsafeMutableRawPointer(pointer)
-            unsafe #expect(!FocusedValue<Int>.resolveEnvironment(at: address, environment, place: first, pass: 7))
-            unsafe #expect(FocusedValue<Int>.resolveEnvironment(at: address, environment, place: second, pass: 7))
-            unsafe #expect(!FocusedValue<Int>.resolveEnvironment(at: address, environment, place: second, pass: 7))
+            // Outside the macro: Swift 6.4 warns of this call inside it, even with `unsafe` before it.
+            let firstPlace = unsafe FocusedValue<Int>.resolveEnvironment(at: address, environment, place: first, pass: 7)
+            let secondPlace = unsafe FocusedValue<Int>.resolveEnvironment(at: address, environment, place: second, pass: 7)
+            let again = unsafe FocusedValue<Int>.resolveEnvironment(at: address, environment, place: second, pass: 7)
+            #expect(!firstPlace)
+            #expect(secondPlace)
+            #expect(!again)
         }
         var binding = FocusedBinding(\FocusedValues.placeProbeBinding)
         withUnsafeMutablePointer(to: &binding) { pointer in
             let address = UnsafeMutableRawPointer(pointer)
-            unsafe #expect(!FocusedBinding<Int>.resolveEnvironment(at: address, environment, place: first, pass: 7))
-            unsafe #expect(FocusedBinding<Int>.resolveEnvironment(at: address, environment, place: second, pass: 7))
-            unsafe #expect(!FocusedBinding<Int>.resolveEnvironment(at: address, environment, place: first, pass: 8))
+            // Outside the macro: Swift 6.4 warns of this call inside it, even with `unsafe` before it.
+            let firstPlace = unsafe FocusedBinding<Int>.resolveEnvironment(at: address, environment, place: first, pass: 7)
+            let secondPlace = unsafe FocusedBinding<Int>.resolveEnvironment(at: address, environment, place: second, pass: 7)
+            let again = unsafe FocusedBinding<Int>.resolveEnvironment(at: address, environment, place: first, pass: 8)
+            #expect(!firstPlace)
+            #expect(secondPlace)
+            #expect(!again)
         }
     }
 }

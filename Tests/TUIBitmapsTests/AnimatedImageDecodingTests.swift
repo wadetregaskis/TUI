@@ -104,11 +104,12 @@ struct AnimatedImageDecodingTests {
             for level in frames {
                 let pixels = [UInt8](repeating: level, count: 4 * 4)
                 let provider = try #require(CGDataProvider(data: Data(pixels) as CFData))
-                let image = try unsafe #require(
-                    CGImage(
-                        width: 4, height: 4, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: 4,
-                        space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGBitmapInfo(rawValue: 0),
-                        provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent))
+                // Outside the macro: Swift 6.4 warns of this call inside it, even with `unsafe` before it.
+                let made = unsafe CGImage(
+                    width: 4, height: 4, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: 4,
+                    space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGBitmapInfo(rawValue: 0),
+                    provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+                let image = try #require(made)
                 CGImageDestinationAddImage(
                     destination, image,
                     [kCGImagePropertyPNGDictionary: [kCGImagePropertyAPNGDelayTime: delay]] as CFDictionary)
