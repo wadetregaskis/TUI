@@ -14,6 +14,7 @@ import Foundation
 import Testing
 
 @testable import TUIApp
+@testable import TUICore
 @testable import TUIFoundation
 @testable import TUITestSupport
 
@@ -86,6 +87,16 @@ struct SystemClipboardTests {
         )
         #expect(result == nil, "a half-delivered paste is worse than none")
         expectPrompt(start)
+    }
+
+    /// One that did would hold it open: the child it was made for would wait
+    /// for the end of its input until the other exited.
+    @Test("No other child inherits an end of a helper's pipe")
+    func pipeIsNotInherited() {
+        let pipe = Pipe.notInherited()
+        for end in [pipe.fileHandleForReading, pipe.fileHandleForWriting] {
+            #expect(fcntl(end.fileDescriptor, F_GETFD) & FD_CLOEXEC != 0)
+        }
     }
 
     @Test("A well-behaved copy of a large payload succeeds")

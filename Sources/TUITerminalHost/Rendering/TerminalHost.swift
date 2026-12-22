@@ -936,7 +936,7 @@ package enum TerminalHost {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
         process.arguments = command
-        let pipe = Pipe()
+        let pipe = Pipe.notInherited()
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = pipe
         process.standardError = FileHandle.nullDevice

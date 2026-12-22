@@ -5,6 +5,7 @@
 //  License: MIT
 
 import Foundation
+import TUICore
 import TUIFoundation
 
 #if canImport(Darwin)
@@ -317,12 +318,12 @@ enum SystemClipboard {
         process.arguments = arguments
         process.standardError = FileHandle.nullDevice
 
-        let stdinPipe = input != nil ? Pipe() : nil
+        let stdinPipe = input != nil ? Pipe.notInherited() : nil
         // With nothing to write, the null device: never the app's own stdin,
         // the terminal in raw mode, where a helper could take the person's
         // keys.
         process.standardInput = stdinPipe ?? FileHandle.nullDevice
-        let stdoutPipe = readsOutput ? Pipe() : nil
+        let stdoutPipe = readsOutput ? Pipe.notInherited() : nil
         // Never the app's own stdout, which is the terminal: `wl-copy` leaves a
         // child behind to serve the clipboard, and it would hold the tty.
         process.standardOutput = stdoutPipe ?? FileHandle.nullDevice
