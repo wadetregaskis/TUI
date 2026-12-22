@@ -93,6 +93,24 @@ class TestSelection(unittest.TestCase):
     def test_a_filter_matching_nothing_selects_nothing(self):
         self.assertEqual(pt.select_ids(self.IDS, "NoSuchSuite"), [])
 
+    def test_each_of_several_filters_must_select_a_test(self):
+        # `quick.py test A B` joined its suites into `A|B`, which selects a test as long as one of them does: a
+        # mistyped or renamed suite ran nothing, and nothing said so.
+        self.assertEqual(pt.select_ids(["M.A/x()"], "A|B"), ["M.A/x()"])
+        self.assertEqual(pt.select_filtered(["M.A/x()"], ["A", "B"]), (["M.A/x()"], ["B"]))
+        self.assertEqual(pt.select_filtered(self.IDS, ["NoSuchSuite"]), ([], ["NoSuchSuite"]))
+
+    def test_several_filters_select_what_any_of_them_does(self):
+        self.assertEqual(pt.select_filtered(self.IDS, [r"^M\.A/a", r"M\.B"]), (["M.A/a()", "M.B/c()"], []))
+        # Each is a regex of its own: an alternation in one does not swallow its neighbour's anchor.
+        self.assertEqual(pt.select_filtered(self.IDS, [r"^M\.A/a|^M\.A/b", r"B/c\(\)$"]), (self.IDS, []))
+
+    def test_one_filter_with_alternatives_keeps_its_meaning(self):
+        # One regex is one filter, whatever it holds: only the whole of it must select something.
+        self.assertEqual(pt.select_filtered(self.IDS, [r"M\.B|NoSuchSuite"]), (["M.B/c()"], []))
+        self.assertEqual(pt.select_filtered(self.IDS, None), (self.IDS, []))
+        self.assertEqual(pt.select_filtered(self.IDS, []), (self.IDS, []))
+
 
 class TestProof(unittest.TestCase):
     IDS = ["M.A/a%d()" % i for i in range(5)] + \

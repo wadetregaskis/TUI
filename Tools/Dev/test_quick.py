@@ -178,6 +178,17 @@ class TestSaysWhatItSkipped(unittest.TestCase):
         self.assertNotIn("TUI_REDUCE_MOTION", build_environment)
         self.assertEqual(run.call_args_list[1][0][1:], ())  # the test step: env() as it was, the caller's
 
+    def test_each_suite_named_is_a_filter_of_its_own(self):
+        # Joined into one `A|B`, a suite that selects nothing (a typo, a suite since renamed) hid behind one that
+        # does: parallel_test.py refuses a filter that matches no test, and can only tell them apart if given apart.
+        passed = (0, "parallel-test: 3 tests in 1 suite passed in 0.10s across 1 process\n")
+        with mock.patch.object(quick, "run", return_value=passed) as run:
+            ok, _ = self.quietly(lambda: quick.test(["ButtonTests", "ToggleStyleTests"], build_first=False))
+        self.assertTrue(ok)
+        command = run.call_args[0][0]
+        self.assertEqual(command[-4:], ["--filter", "ButtonTests", "--filter", "ToggleStyleTests"])
+        self.assertFalse([word for word in command if "|" in word])
+
     def test_a_wrapper_gets_the_callers_environment_for_its_own_settings(self):
         caller = {"HOME": "/h", "PATH": "/usr/bin", "TUI_SLOT_PRIORITY": "1"}
         self.assertEqual(quick.build_env(caller, wrapper="slot.py"), caller)

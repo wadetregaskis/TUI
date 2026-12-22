@@ -69,7 +69,7 @@ Any of those failing is a hard failure, whatever the exit codes said.
 Usage:
     [SWIFT="xcrun --toolchain <id> swift"]
     Tools/ParallelTest/parallel_test.py [-j N] [--calibrate] [--plan-only]
-                                        [--filter REGEX] [--no-build]
+                                        [--filter REGEX]... [--no-build]
                                         [--release] [--scratch-path DIR]
                                         [--build-system NAME]
                                         [--expect-known-issues N]
@@ -934,6 +934,31 @@ def select_ids(ids, pattern):
     return [i for i in ids if rx.search(i)]
 
 
+def select_filtered(ids, filters):
+    """-> (the ids any of `filters` selects, in `ids`' order; the filters that
+    select none of them).
+
+    `--filter` may be given more than once, and then EACH must select a test.
+    One regex of alternatives (`SuiteA|SuiteB`) selects a test as long as one
+    alternative does, so a suite mistyped, or since renamed, ran nothing and
+    the run passed on the others: `quick.py test A B` and preflight's
+    kept-body gate were both that regex. A caller that names several things
+    now gives each as a filter of its own, and one that matches nothing is
+    refused by name. A single regex means what it always did, alternatives
+    and all: only the whole of it must select something.
+    """
+    filters = [f for f in filters or [] if f]
+    if not filters:
+        return list(ids), []
+    chosen, missed = set(), []
+    for pattern in filters:
+        selected = select_ids(ids, pattern)
+        if not selected:
+            missed.append(pattern)
+        chosen.update(selected)
+    return [i for i in ids if i in chosen], missed
+
+
 def list_tests(tc, binaries):
     """-> {test id: name of the binary that holds it}, over every binary.
 
@@ -1380,8 +1405,10 @@ def main():
         description="Run the test suite across N processes, with reconciliation.")
     ap.add_argument("-j", "--jobs", type=int, default=0,
                     help="processes (default: 6, or half the cores if fewer)")
-    ap.add_argument("--filter", default=None,
-                    help="regex; restrict the run to matching tests")
+    ap.add_argument("--filter", action="append", default=None, metavar="REGEX",
+                    help="regex; restrict the run to matching tests. Given more than "
+                         "once, a test that any of them matches is run, and each must "
+                         "match at least one")
     ap.add_argument("--calibrate", action="store_true",
                     help="one single-process run that re-measures the weights")
     ap.add_argument("--plan-only", action="store_true",
@@ -1472,9 +1499,12 @@ def main():
     # Every test, filtered or not: a group's pattern is matched against all of
     # them by the binary, so the partition and its proof must see all of them.
     owner = list_tests(tc, binaries)
-    ids = select_ids(sorted(owner), args.filter)
+    ids, missed = select_filtered(sorted(owner), args.filter)
+    if missed:
+        sys.exit("parallel-test: --filter %s matched no tests"
+                 % " and --filter ".join(repr(f) for f in missed))
     if not ids:
-        sys.exit("parallel-test: --filter %r matched no tests" % args.filter)
+        sys.exit("parallel-test: the test binaries list no tests")
     # A process per test at most: more would only be empty groups.
     jobs = max(1, min(jobs, len(ids)))
     print("parallel-test: %s in %s, %d process%s"

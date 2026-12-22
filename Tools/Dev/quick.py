@@ -22,7 +22,8 @@ has a trap that cost a whole build-and-run to find:
 - Bare `swift test` doesn't set up the environment CI uses, and colour tests fail spuriously (at 256 colours or none).
   This runs `Tools/ParallelTest/parallel_test.py`, which does.
 - A run that ran no tests is not a pass: "tests ok (0)" is never printed. A filter matching nothing, or a run whose
-  count does not reconcile, is "tests FAILED".
+  count does not reconcile, is "tests FAILED". Each suite named is a filter of its own, so one that selects no test
+  (a typo, a suite since renamed) fails the run by name rather than hiding behind the others.
 - It builds and tests the checkout it lives in, so it refuses to run from another one, naming both: main's copy
   run by absolute path from a worktree used to test main and pass.
 - SwiftLint crashes ("Loading sourcekitdInProc.framework … failed") when DEVELOPER_DIR names the Command Line Tools.
@@ -240,8 +241,11 @@ def test(suites, build_first=True):
     if not suites:
         print("tests: no suites named")
         return False
-    command = [sys.executable, "Tools/ParallelTest/parallel_test.py", "-j", "4", "--no-build",
-               "--filter", "|".join(suites)]
+    # A `--filter` each, not one `A|B`: parallel_test.py refuses a filter that selects no test, and joined, a
+    # mistyped suite ran nothing while "tests ok (N)" counted the others.
+    command = [sys.executable, "Tools/ParallelTest/parallel_test.py", "-j", "4", "--no-build"]
+    for suite in suites:
+        command += ["--filter", suite]
     code, out = run(command)
     ok, lines = test_verdict(code, out, where())
     for line in lines:

@@ -240,6 +240,14 @@ class TestRunGatesAndPlan(unittest.TestCase):
             [label for label, _ in preflight.build_plan(opts, "origin/main", view_changes)],
         )
 
+    def test_the_kept_body_gate_names_each_suite_as_a_filter_of_its_own(self):
+        # As one `A|B|C`, a suite renamed away left the gate passing on the other two.
+        with mock.patch.object(preflight, "exec_cmd", return_value=("ok", "")) as ran:
+            preflight.kept_body_tests_gate()
+        command = ran.call_args[0][0]
+        filters = [command[index + 1] for index, word in enumerate(command) if word == "--filter"]
+        self.assertEqual(filters, ["StateKeptValueTests", "KeptBodyEnvironmentBoxTests", "BodyKeepTests"])
+
     def test_missing_swift64_reports_explicit_skip(self):
         with mock.patch.object(preflight, "find_toolchain_swift", return_value=None):
             status, detail = preflight.swift64_warnings_gate({"changed_swift": [], "swift_sources": True, "benchmarks": False})

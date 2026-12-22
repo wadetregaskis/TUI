@@ -114,7 +114,7 @@ It still differs from `swift test` in three ways worth knowing:
 | `-j N` | processes; default 6, or half the cores if fewer |
 | `--calibrate` | one serial run that re-measures the weight table |
 | `--plan-only` | print the partition and its proof, run nothing |
-| `--filter REGEX` | restrict to matching test IDs (`Module.Suite/test()`); a suite the filter cuts into runs only its selected tests |
+| `--filter REGEX` | restrict to matching test IDs (`Module.Suite/test()`); a suite the filter cuts into runs only its selected tests. Given more than once, a test any of them matches is run, and each must match at least one test: a filter that matches none is refused by name, where as one alternative of a single regex (`A\|B`) it would pass unnoticed |
 | `--no-build` | skip `swift build --build-tests` |
 | `--scratch-path DIR` | the build directory, when not `.build` (each toolchain building into its own) |
 | `--build-system NAME` | SwiftPM's `--build-system` (`native`, `swiftbuild`), when not its default |

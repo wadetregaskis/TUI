@@ -369,7 +369,10 @@ def kept_body_tests_gate():
         "Tools/ParallelTest/parallel_test.py",
         "-j", "4",
         "--no-build",
-        "--filter", "StateKeptValueTests|KeptBodyEnvironmentBoxTests|BodyKeepTests",
+        # One each: a suite renamed away then fails the gate by name, where one regex of the three passed on two.
+        "--filter", "StateKeptValueTests",
+        "--filter", "KeptBodyEnvironmentBoxTests",
+        "--filter", "BodyKeepTests",
     ]
     return exec_cmd(cmd, env, tail_lines=40)
 
