@@ -1482,8 +1482,9 @@ C is what TUI does.
   O-36 (a)), as is each cell's backdrop read from it. It makes a copy for a transform on request:
   blurred over about a cell where a material frosts, then mixed toward a colour
   by an amount in 64ths. Each copy gets an id of its own and is placed in the
-  picture's box. It is kept, at most 8 to a picture, until the picture goes,
-  and deleted with it.
+  picture's box. It is kept until the picture goes, and deleted with it; past
+  8 to a picture the one least lately asked for goes first, but never one the
+  frame being built or the frame before it asked for (§14.8).
 - **The resolution.** Where a translucent layer is spent over a picture's
   cell, the blend no longer reads the image id as a colour
   (`OpacityBlend+Pictures.swift`). A cell painting nothing leaves the picture
@@ -1652,6 +1653,54 @@ is no copy to draw — no store, a tint with no RGB, a picture the store cannot
 copy — the cell keeps its own id, and the picture is drawn as it was rather
 than blanked. A translucent multiply tint's alpha fades the layer as before,
 and the fade's resolution draws its own copy (§14.3).
+
+### 14.8 A copy a frame names outlives the frame (2026-12-22)
+
+A translucent gradient over a picture is a field of another alpha on each of
+its rows (a strip a column, or a cell, for a horizontal or a radial one), so a
+copy of the picture for each: twenty for the usual caption scrim, clear at the
+top and black at the bottom, over a photo twenty rows tall. The store kept 8
+and pushed out the oldest whenever a ninth was made, without asking whether
+the frame being built had just pointed a row at it. The delete goes after the
+frame's cells, so about twelve of the twenty rows named a picture the terminal
+no longer had and drew nothing, and each frame that composed the stack again
+sent every copy again (hunt 12-22, `tui-found-render-2`).
+
+Now the store counts frames, one ending where its deletes are taken
+(`TerminalImageStore.takeDeletes()`, after the frame's cells), and a copy
+carries the frame that last asked for it, as a crop does (§15,
+`CroppedImages`). Making a copy past the limit pushes out the ones least
+lately asked for, as many as bring the picture back within it, but never one
+that this frame or the frame before asked for (`DerivedImages.make(of:by:as:inFrame:)`).
+This frame's are named by cells already built. The frame before's are most
+likely about to be asked for again: with only this frame's spared, one new
+copy made ahead of the scrim's rows pushed out the first row's, which that row
+then made again, pushing out the second row's, and so on down the picture,
+every copy sent again in one frame. So a picture
+under a twenty-row scrim holds twenty copies for as long as the scrim is over
+it, sends each once, and comes back within 8 at the first copy made two frames
+after the scrim has gone.
+
+The limit bounded bytes too, so a copy made past it is made from the small
+copy (2 × 4 pixels a cell), soft rather than sharp, as a picture over 4 MiB
+fades (§14.3): the first 8 of a frame keep the picture's detail. That is a
+seam part-way down a tall scrim, in its darker rows where it is least seen.
+One picture with the ramp already blended in, as a frost's backdrop is one
+picture (§14.6), would have no seam and one transmission; it is not built.
+
+A repeating fade still copies at eight levels (§14.3): its frames are built
+for every phase at each render, and its copies are all this frame's, so past
+eight they would now all be kept, and sent, rather than pushed out.
+
+What this leaves: a row whose resolved cells are kept from an earlier frame
+and not asked about again (a compositor inside the tree whose subtree was not
+rendered again) names copies no frame has asked for since, and those can
+still be pushed out by another picture's worth of copies. The screen root's
+rows ask every frame (`OpacityRowReuse`).
+
+`DerivedImageTests`: twenty copies asked for in one frame, and a 20-row
+picture under the scrim. Before, twelve of the copies the rows named were
+deleted after them; now none, and the next frame makes none again.
 
 ## 15. Pictures by classic placement: `Image` — built 2026-11-01
 

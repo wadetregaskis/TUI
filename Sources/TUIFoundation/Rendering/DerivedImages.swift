@@ -102,7 +102,11 @@ struct DerivedImages {
     /// Pixels kept down one cell: a cell is about twice as tall as wide, so
     /// these are square.
     static let pixelsDown = 4
-    /// The derived copies kept of one picture. Past it, the oldest goes.
+    /// The derived copies kept of one picture. Past it, the one least lately
+    /// asked for goes, unless the frame being built or the one before it asked
+    /// for it: a picture that needs more than these in one frame, a gradient
+    /// laid over it, keeps them all, the ones past the limit as small copies
+    /// (``make(of:by:as:inFrame:)``).
     static let limit = 8
 
     /// The most bytes of a picture's own pixels kept to make its unblurred
@@ -138,6 +142,9 @@ struct DerivedImages {
     /// One derived copy in the terminal.
     private struct Copy {
         let id: KittyGraphics.ImageID
+        /// The frame that last asked for it, as the store counts them
+        /// (`TerminalImageStore.takeDeletes()` ends one).
+        var frame: Int
         let pixels: [UInt8]
         /// The size it was sent at: the small copy's, or the picture's own
         /// where an unblurred copy was made from its kept pixels.
@@ -231,11 +238,14 @@ struct DerivedImages {
     // MARK: - Copies
 
     /// The id of the copy of picture `id` changed by `transform`, if the
-    /// terminal has it — moved to the back of the line ``make(of:by:as:)``
+    /// terminal has it — moved to the back of the line ``make(of:by:as:inFrame:)``
     /// pushes the oldest out of, so a copy in use every frame is not the one
-    /// another's making deletes.
-    mutating func existingCopy(of id: KittyGraphics.ImageID, by transform: ImageTransform) -> KittyGraphics.ImageID? {
+    /// another's making deletes, and noted as asked for in `frame`.
+    mutating func existingCopy(
+        of id: KittyGraphics.ImageID, by transform: ImageTransform, inFrame frame: Int
+    ) -> KittyGraphics.ImageID? {
         guard let copy = sources[id]?.copies[transform] else { return nil }
+        if copy.frame != frame { sources[id]?.copies[transform]?.frame = frame }
         if sources[id]?.order.last != transform {
             sources[id]?.order.removeAll { $0 == transform }
             sources[id]?.order.append(transform)
@@ -244,30 +254,48 @@ struct DerivedImages {
     }
 
     /// Makes the copy of picture `id` changed by `transform`, under `copyID`,
-    /// and returns the escapes that put it in the terminal, and the id of the
-    /// copy making it pushed out, if it did. `nil` where the picture is
-    /// unknown.
+    /// for `frame`, and returns the escapes that put it in the terminal, and
+    /// the ids of the copies making it pushed out, if it did. `nil` where the
+    /// picture is unknown.
     ///
-    /// The pushed-out copy is the caller's to delete, after the frame's cells
-    /// (`TerminalImageStore.takeDeletes()`): a cell may still name it until
-    /// they are written.
+    /// The pushed-out copies are the caller's to delete, after the frame's
+    /// cells (`TerminalImageStore.takeDeletes()`): a cell may still name one
+    /// until they are written. They are the ones least lately asked for, as
+    /// many as bring the picture back within ``limit``, but never one that
+    /// `frame` or the frame before it asked for. A copy this frame asked for
+    /// is named by cells the frame has already built, and pushing it out left
+    /// them drawing nothing: a gradient over a picture is a copy for each of
+    /// its rows. One the frame before asked for is most likely about to be
+    /// asked for again, and pushed out now it would be made and sent again.
+    /// So where every copy is one of those, none goes, and the picture holds
+    /// more than ``limit`` until a frame that no longer asks for them makes
+    /// another.
+    ///
+    /// A copy made past the limit is made from the small copy, soft rather
+    /// than sharp: each of a picture's own-size copies can be megabytes
+    /// (``fullPixelLimit``), and a frame may ask for one a cell.
     ///
     /// The id is the caller's, claimed before this is called: the store's
     /// search for a free id reads ``ids``, and reading them from inside a
     /// mutation of this value is an overlapping access.
     mutating func make(
-        of id: KittyGraphics.ImageID, by transform: ImageTransform, as copyID: KittyGraphics.ImageID
-    ) -> (escapes: String, evicted: KittyGraphics.ImageID?)? {
+        of id: KittyGraphics.ImageID, by transform: ImageTransform, as copyID: KittyGraphics.ImageID,
+        inFrame frame: Int
+    ) -> (escapes: String, evicted: [KittyGraphics.ImageID])? {
         guard var source = sources[id] else { return nil }
         var escapes = ""
-        var evicted: KittyGraphics.ImageID?
-        if source.order.count >= Self.limit, let oldest = source.order.first {
-            source.order.removeFirst()
+        var evicted: [KittyGraphics.ImageID] = []
+        while source.order.count >= Self.limit,
+            let place = source.order.firstIndex(where: { (source.copies[$0]?.frame ?? frame) < frame - 1 })
+        {
+            let oldest = source.order.remove(at: place)
             if let gone = source.copies.removeValue(forKey: oldest) {
                 origins.removeValue(forKey: gone.id)
-                evicted = gone.id
+                evicted.append(gone.id)
             }
         }
+        // Past the limit still: every copy kept is one a frame's cells may name.
+        let keepsDetail = source.order.count < Self.limit
         let pixels = Self.applying(
             transform, to: source.pixels, width: source.width, height: source.height,
             pixelsPerCell: (source.across, source.down))
@@ -277,7 +305,7 @@ struct DerivedImages {
         // Sixel has no images to hold, so only the size is of use: `cropped` changes
         // the pixels of what it cuts.
         let sendsNothing = KittyGraphics.drawsPicturesBySixel
-        if !transform.blurs, let full = source.full {
+        if !transform.blurs, keepsDetail, let full = source.full {
             if !sendsNothing {
                 escapes += KittyGraphics.transmit(
                     pixels: Self.applying(transform, to: full.bytes, width: full.width, height: full.height),
@@ -294,7 +322,8 @@ struct DerivedImages {
             sent = (source.width, source.height)
         }
         escapes += KittyGraphics.placement(id: copyID, columns: source.columns, rows: source.rows)
-        source.copies[transform] = Copy(id: copyID, pixels: pixels, sentWidth: sent.width, sentHeight: sent.height)
+        source.copies[transform] = Copy(
+            id: copyID, frame: frame, pixels: pixels, sentWidth: sent.width, sentHeight: sent.height)
         source.order.append(transform)
         origins[copyID] = (id, transform)
         sources[id] = source
@@ -355,8 +384,9 @@ struct DerivedImages {
         guard let origin = origins[id], let source = sources[origin.source],
             let copy = source.copies[origin.transform]
         else { return nil }
-        // As ``make(of:by:as:)`` chose: an unblurred copy changes each pixel alone,
-        // so changing only the pixels cut is the same as cutting the changed ones.
+        // As ``make(of:by:as:inFrame:)`` chose, or finer than it sent where it made
+        // the copy small: an unblurred copy changes each pixel alone, so changing
+        // only the pixels cut is the same as cutting the changed ones.
         if !origin.transform.blurs, let full = source.full, let part = cut(full) {
             let changed = Self.applying(origin.transform, to: part.bytes, width: part.width, height: part.height)
             return (changed, part.width, part.height)
@@ -392,7 +422,7 @@ struct DerivedImages {
 
     /// The average colour of cell (`column`, `row`) of picture `id` changed by
     /// `transform`: what a glyph over that cell is drawn on. `nil` where the
-    /// picture or its copy is unknown — make it first (``make(of:by:as:)``).
+    /// picture or its copy is unknown — make it first (``make(of:by:as:inFrame:)``).
     func average(
         of id: KittyGraphics.ImageID, by transform: ImageTransform, column: Int, row: Int
     ) -> (red: UInt8, green: UInt8, blue: UInt8)? {

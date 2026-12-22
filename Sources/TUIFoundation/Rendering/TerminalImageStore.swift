@@ -237,6 +237,11 @@ package final class TerminalImageStore {
     var played: [KittyGraphics.ImageID: PlayedPicture] = [:]
     /// Copies of the pictures, changed for a translucent layer over them.
     var derivedImages = DerivedImages()
+    /// The frame being built, counting up: one ends where its deletes are taken
+    /// (``takeDeletes()``), after its cells. A copy is noted with the frame that
+    /// asked for it, and one this frame or the last asked for is not pushed out
+    /// (``DerivedImages/make(of:by:as:inFrame:)``).
+    private var frame = 0
     /// Rectangles of the pictures and their copies, sent as pictures of their own
     /// to a host that ignores a source rectangle.
     private var crops = CroppedImages()
@@ -459,15 +464,17 @@ package final class TerminalImageStore {
         }
         guard images[cell.id] != nil || isBackdrop(cell.id) else { return nil }
         played[cell.id]?.wasCopied = true
-        if let copy = derivedImages.existingCopy(of: cell.id, by: transform) {
+        if let copy = derivedImages.existingCopy(of: cell.id, by: transform, inFrame: frame) {
             return KittyGraphics.PlaceholderCell(id: copy, row: cell.row, column: cell.column)
         }
         noteDrawnFrom(cell.id)
         let copyID = claimID()
-        guard let made = derivedImages.make(of: cell.id, by: transform, as: copyID) else { return nil }
+        guard let made = derivedImages.make(of: cell.id, by: transform, as: copyID, inFrame: frame) else { return nil }
         pending += made.escapes
-        // After the frame's cells, as every delete: one still names it.
-        if let evicted = made.evicted { retire(evicted) }
+        // After the frame's cells, as every delete: a cell of the frame on screen
+        // may still name it. Never a copy this frame asked for, which its own
+        // cells name.
+        for evicted in made.evicted { retire(evicted) }
         return KittyGraphics.PlaceholderCell(id: copyID, row: cell.row, column: cell.column)
     }
 
@@ -889,7 +896,10 @@ package final class TerminalImageStore {
     /// swapped for another is never blank in between. A delete written with
     /// ``takePending()``, ahead of the hold, blanked the old picture for as
     /// long as the new one's bytes took to arrive.
+    ///
+    /// Taking them ends the frame: what is asked for next is the next frame's.
     package func takeDeletes() -> String {
+        frame += 1
         guard !retiring.isEmpty else { return "" }
         defer {
             deletes = ""

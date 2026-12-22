@@ -80,6 +80,9 @@ struct DerivedImageTests {
         #expect(store.average(of: picture, by: transform) != nil)
     }
 
+    /// The oldest goes once two frames have ended without asking for it: one the
+    /// frame being built asked for is named by its cells, and one the frame
+    /// before asked for is likely to be asked for again.
     @Test("A picture keeps a few copies, and the oldest goes")
     func copiesAreCapped() throws {
         let (store, rows) = storeWithPicture()
@@ -89,11 +92,66 @@ struct DerivedImageTests {
             _ = store.derived(picture, by: ImageTransform(blurs: false, toward: (0, 0, 0), fraction: Double(step) / 64))
         }
         _ = store.takePending()
+        #expect(store.takeDeletes().isEmpty, "the frame that made them ends")
+        #expect(store.takeDeletes().isEmpty, "and one that asked for none of them")
         _ = store.derived(picture, by: ImageTransform(blurs: true, toward: (0, 0, 0), fraction: 0))
         let delete = "a=d,d=I,q=2,i=\(first.id)\u{1B}"
         // After the frame's cells, not before them: a cell may still name it.
         #expect(!store.takePending().contains(delete), "not ahead of the cells")
         #expect(store.takeDeletes().contains(delete), "the oldest copy is deleted after them")
+    }
+
+    /// A gradient over a picture is a translucent field of another alpha on each
+    /// of its rows, so a copy of the picture for each: twenty for a scrim twenty
+    /// rows tall. The store kept eight, and each copy past them pushed out one an
+    /// earlier row of the same frame had just been pointed at. Its delete went
+    /// after the frame's cells, and those rows drew nothing.
+    @Test("Every copy one frame asks for outlives that frame's cells")
+    func copiesOfOneFrameAllStay() throws {
+        let (store, rows) = storeWithPicture()
+        let picture = try #require(pictureCells(rows[0])[0])
+        let asked = 20
+        let copies = try (1...asked).map { step in
+            try #require(store.derived(picture, by: ImageTransform(blurs: false, toward: (0, 0, 0), fraction: Double(step) / 64)))
+        }
+        #expect(Set(copies.map(\.id)).count == asked, "a copy for each")
+        _ = store.takePending()
+        let deletes = store.takeDeletes()
+        for copy in copies {
+            #expect(!names(deletes, copy.id), "copy \(copy.id), which the frame's cells name, was deleted after them")
+        }
+        // The next frame, the same picture under the same gradient: nothing is
+        // made again, and nothing goes.
+        let again = try (1...asked).map { step in
+            try #require(store.derived(picture, by: ImageTransform(blurs: false, toward: (0, 0, 0), fraction: Double(step) / 64)))
+        }
+        #expect(again == copies, "the same copies")
+        #expect(store.takePending().isEmpty, "none sent again")
+        #expect(store.takeDeletes().isEmpty)
+    }
+
+    /// The scenario itself: a caption scrim, clear at the top and black at the
+    /// bottom, over a picture twenty rows tall.
+    @Test("A translucent gradient over a picture leaves every row it covers a copy the terminal still holds")
+    func gradientScrimOverPicture() throws {
+        let (store, rows) = storeWithPicture(rows: 20)
+        let context = makeRenderContext(width: 4, height: 20)
+        let composite = ColorDepth.withCurrent(.truecolor) {
+            let scrim = renderToBuffer(
+                LinearGradient(colors: [.clear, .rgb(0, 0, 0)], startPoint: .top, endPoint: .bottom)
+                    .frame(width: 4, height: 20),
+                context: context)
+            // As a layer is spent over the finished page, at the root.
+            return FrameBuffer(lines: rows).compositedResolvingOpacity(
+                with: scrim, at: (x: 0, y: 0), palette: context.environment.palette, images: store)
+        }
+        let named = Set(composite.lines.flatMap(pictureCells).compactMap { $0?.id })
+        try #require(named.count > DerivedImages.limit, "a copy for most rows: \(named.count) images named")
+        _ = store.takePending()
+        let deletes = store.takeDeletes()
+        for id in named.sorted() {
+            #expect(!names(deletes, id), "image \(id), named by a row, was deleted after the frame's cells")
+        }
     }
 
     /// A copy used every frame stays: the one pushed out is the least lately
@@ -105,12 +163,16 @@ struct DerivedImageTests {
         let picture = try #require(pictureCells(rows[0])[0])
         let kept = ImageTransform(blurs: false, toward: (0, 0, 0), fraction: 1 / 64)
         let first = try #require(store.derived(picture, by: kept))
-        for step in 2...(DerivedImages.limit + 3) {
+        var deletes = ""
+        // A frame a step: the copy in use, and another of its own.
+        for step in 2...(DerivedImages.limit + 5) {
             #expect(store.derived(picture, by: kept) == first, "reused at step \(step)")
             _ = store.derived(picture, by: ImageTransform(blurs: false, toward: (0, 0, 0), fraction: Double(step) / 64))
+            _ = store.takePending()
+            deletes += store.takeDeletes()
         }
-        _ = store.takePending()
-        #expect(!store.takeDeletes().contains("i=\(first.id)\u{1B}"))
+        #expect(deletes.contains("a=d"), "the copies no frame asks for any more do go")
+        #expect(!deletes.contains("i=\(first.id)\u{1B}"))
         #expect(store.derived(picture, by: kept) == first)
     }
 

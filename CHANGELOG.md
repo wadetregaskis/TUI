@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A translucent gradient over a picture no longer blanks most of it.** With a caption scrim
+(`LinearGradient(colors: [.clear, .black], …)`) over an `Image` the terminal draws, only the last eight rows showed
+the photo, and every frame sent the picture's copies again. Each row's copy is now kept for as long as a frame draws
+it.
+
 **`TimelineView(.explicit(dates))` moves on as each date arrives.** It showed one date for good: the first, or the
 latest already past, and a view meant to change at each of a list of times never did. It now starts on the entry
 SwiftUI starts on and moves to each later date as it comes, skipping to the latest when several have passed.
