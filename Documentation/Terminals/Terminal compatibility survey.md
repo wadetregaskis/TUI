@@ -1330,8 +1330,13 @@ standing still; only a line of text beside it changes:
   tall, was shown 37 times a second, 16 ms late, for 47% of a core; as 56 strips one row tall, 31 times.
 - Editing an image in place (`a=f,r=1,X=1` with `x`, `y`, `s`, `v`, deflated) draws, and costs less than a new image: the
   cells need not be written again.
-- Unmeasured: a Mac's own GPU, where a buffer is made without leaving the VM and a run should cost far less; and what
-  a run costs iTerm2 and kitty.
+- **On a Mac's own GPU it costs CPU and a little lateness, not frames** (the owner's Mac, 2026-12-22, the same 40 frames a
+  second sent to 193 x 66 cells): 1,120 runs, all 40 shown, 18 to 20 ms late, 35% of a core; one image in 4,480 runs, 40 shown,
+  33 to 36 ms late, 121 to 124%; 4,480 different images, 39 or 40 shown, 41 ms late, 154%. The lost frames in the table are
+  the VM's.
+- A patch to Ghostty that joins the draws of one image's neighbours, built here and not offered to anyone, takes those three
+  to 11%, 7% and 43%: [the investigation](../Investigations/Ghostty%20draws%20each%20run%20of%20a%20picture%20on%20its%20own.md).
+- Unmeasured: what a run costs iTerm2 and kitty.
 
 ### A scaled picture's cells blend with their neighbours in the image
 

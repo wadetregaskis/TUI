@@ -379,6 +379,12 @@ WATCHER = """
 import AppKit
 import ScreenCaptureKit
 
+guard CGPreflightScreenCaptureAccess() else {
+    CGRequestScreenCaptureAccess()  // lists the program in System Settings, for the user to allow
+    print("no permission")
+    exit(3)
+}
+if CommandLine.arguments.count == 1 { exit(0) }  // only asked whether it may
 let pid = Int32(CommandLine.arguments[1])!
 let bits = Int(CommandLine.arguments[2])!
 let cell = Double(CommandLine.arguments[3])!
@@ -481,6 +487,9 @@ def measure(args):
            "env": dict(pair.split("=", 1) for pair in args.env), "result": room + "/result.json",
            "room": room, "fps": args.fps, "shot": bool(args.shot), "glass": args.glass}
     watcher = tool("watcher", WATCHER) if args.glass else None
+    if watcher and subprocess.run([watcher], stdout=subprocess.DEVNULL).returncode == 3:
+        raise SystemExit("--glass needs Screen Recording: allow it for the program you run this from (System Settings, "
+                         "Privacy & Security, Screen & System Audio Recording), quit that program, and run this again.")
     finder = tool("window-of", WINDOW_OF) if args.shot else None
     watching = None
     if args.replay:
@@ -540,6 +549,9 @@ def measure(args):
         watching.kill()
         watching.wait()
         result["glass"] = on_glass(room + "/glass", result)
+        if not result["glass"]["fps"]:
+            lines = open(room + "/glass").read().splitlines()
+            result["glass"]["why"] = f"{len(lines)} marks read, {lines[:4]}; " + open(room + "/glass.err").read()[-300:].strip()
     for sampler in samplers:
         sampler.wait()  # it writes its report after its last sample
     if args.dump and os.path.exists(job["dump"]):
@@ -559,6 +571,8 @@ def show(name, result):
         glass = result["glass"]
         line += (f"  GLASS {glass['fps']:4.1f} fps gap {glass['gap'][0]:3.0f}/{glass['gap'][1]:3.0f}"
                  f" late {glass['late'][0]:4.0f}/{glass['late'][1]:4.0f} key {glass['key'][0]:4.0f}/{glass['key'][1]:4.0f} ms")
+        if "why" in glass:
+            line += f"  NOTHING SEEN: {glass['why']}"
     print(line, flush=True)
 
 
