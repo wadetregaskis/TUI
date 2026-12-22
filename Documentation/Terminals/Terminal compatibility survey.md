@@ -233,6 +233,21 @@ on both screens; the skin-tone strip is not applied.
   `xterm-ghostty` (and `xterm-kitty`, `wezterm`, `alacritty`, `foot`) as truecolour. Not checked over a real hop.
 - **Mouse:** textbook SGR 1006; wheel 64/65, horizontal 66/67. Not captured: modifier-clicks.
 
+### A symbol spills over the blank cell after it
+
+Read in 1.4.0's source (`constraintWidth`, `src/renderer/cell.zig`; `is_symbol`, `src/build/uucode_config.zig`) after the owner
+saw a playing card's `♥` two cells wide, 2026-12-21; seen there before and after (fun's Klondike, Ghostty's default font).
+
+- A one-cell **symbol** is drawn up to two cells wide when the next cell is empty, U+0020 or U+2002; one cell wide in
+  the last column, after another symbol, or before anything else, **U+00A0 included**. A glyph no wider than a cell looks
+  the same either way, so it is the glyphs of a fallback font that change size with their neighbour.
+- Symbols: any private use character, and the blocks Arrows, Dingbats, Miscellaneous Symbols, Enclosed Alphanumerics and
+  their Supplement, Miscellaneous Symbols and Pictographs, Emoticons, Transport and Map Symbols. (Not Geometric Shapes.)
+  This is also why `↵` overhangs here ([the ink half](#the-ink-half-per-host)).
+- **TUI:** on Ghostty, the space after a one-cell symbol is sent as U+00A0
+  (`String.keepingSymbolsInTheirCells()`), so the symbol keeps to the cell it was laid out in. Text selected with
+  Ghostty's own selection copies that no-break space; TUI's own selection copies the space the app wrote.
+
 ### Mode 2027 (grapheme clustering)
 
 All Ghostty numbers assume DEC mode 2027 **set**, the default. Reset (1.3.1, 2026-08-26):

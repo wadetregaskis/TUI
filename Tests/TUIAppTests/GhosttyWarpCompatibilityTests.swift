@@ -328,6 +328,17 @@ struct GhosttyWarpCompatibilityTests {
         #expect(line.hasSkinToneModifier, "no strip for an unknown host")
     }
 
+    @Test("On Ghostty a symbol's blank neighbour is a no-break space, the row's padding included")
+    @MainActor
+    func symbolsKeepToTheirCells() {
+        // Ghostty draws a symbol over the cell after it when that cell is empty or a space.
+        let ghostty = buildLine(FrameDiffWriter(program: .ghostty), raw: "K\u{1B}[31m♥\u{1B}[0m ♠")
+        #expect(ghostty.stripped.hasPrefix("K♥\u{A0}♠\u{A0} "), "\(ghostty.debugDescription)")
+        #expect(ghostty.strippedLength == 20)
+        let other = buildLine(FrameDiffWriter(program: .iTerm2), raw: "K\u{1B}[31m♥\u{1B}[0m ♠")
+        #expect(!other.contains("\u{A0}"), "no other host is sent one")
+    }
+
     /// Renders one raw line through the writer's real build path.
     @MainActor
     private func buildLine(_ writer: FrameDiffWriter, raw: String) -> String {

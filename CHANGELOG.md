@@ -21,6 +21,11 @@ the terminal's pixels left the app at 40 frames a second and reached the screen 
 with Ghostty holding a whole core. Tiles are now as wide as their picture. The same game is shown at 37 frames a second,
 19 ms late, and Ghostty uses a third of a core. More is sent for each frame that changes: about 47 KB where it was 6 to 22.
 
+**A symbol keeps to its own cell in Ghostty.** Ghostty draws a symbol such as `♥` or `✓` over the cell after it when that
+cell is blank, so a playing card's heart hung over the card's edge, and was a different size wherever something stood
+beside it. The blank after a symbol is now sent as a no-break space, which looks the same and stops it. Text copied with
+Ghostty's own selection has that no-break space in it; text copied by TUI has the space your app wrote.
+
 **Drag and drop is a product of its own, `TUIDragAndDrop`, which an app can leave out.** `.draggable`,
 `.dropDestination` on a view, `.onDrag`, `.onDrop`, `DropDelegate` and the drag configuration and preview modifiers
 were in `TUIFoundation`, so every app carried them; an app that uses none is about 0.1 MB smaller. **An app on the

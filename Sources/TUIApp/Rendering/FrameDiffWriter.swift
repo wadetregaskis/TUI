@@ -587,7 +587,9 @@ extension FrameDiffWriter {
         // at the end of this function puts the pieces together again.
         let mainWithBg = Self.restoringBackground(in: compensated, bgCode: bgCode, reset: reset)
         let padding = max(0, terminalWidth - clippedWidth)
-        let line = bgCode + eraseLine + mainWithBg + String.spaces(padding) + reset
+        var line = bgCode + eraseLine + mainWithBg + String.spaces(padding) + reset
+        // On the whole row, padding too: a blank cell after a symbol is what lets Ghostty draw it over two.
+        if model == .program(.ghostty) { line = line.keepingSymbolsInTheirCells() }
         // Last, after every compensation has had the bytes it expects to match
         // on. The line above is assembled from styled fragments, each ending in
         // a reset, each of which then has the row's background put back — so a
