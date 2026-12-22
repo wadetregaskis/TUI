@@ -66,6 +66,11 @@ screen it named leaves the path.
 Escape twice and a click on a crumb, all read before the next frame was drawn, popped the stack past the crumb's
 screen and then asked it to pop a negative number of screens, which is a crash. A crumb now pops to its screen's
 depth, and does nothing when the stack is already there or nearer the root.
+**An unclipped list scrolled into a section draws the right row above its frame.** With `scrollClipDisabled()`, a list
+with sections, scrolled so that a section's header is pinned over its rows, drew the row before that header above the
+frame (the last row of the section before, or its footer), however far into the section it had scrolled. It draws the
+row scrolled off just above, as a list without sections does.
+
 **A table's column menu names its columns as its header does.** Under a view's own `\.locale` (a preview pane in
 German inside an app running in English), a table with localised column titles drew its header in the subtree's
 language and listed the columns in its header menu in the app's: "Hide" was in German around the English title, and

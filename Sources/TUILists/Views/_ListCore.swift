@@ -1949,7 +1949,15 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         // The first row's lines scrolled off above the frame, and the last's cut
         // off below it.
         let topCut = first.linesCutAbove + (first.rowIndex == origin.offset ? origin.topClip : 0)
-        let above = lines(first.rowIndex - 1) + lines(first.rowIndex).prefix(topCut)
+        // Not from a header pinned over the rows: it is drawn first, under its
+        // own index, which is above the window's, so the row before it was
+        // drawn above the frame, however far into its section the window
+        // was. The row scrolled off just above is the one before the origin's
+        // (the row the header covers whole is not among the drawn at all).
+        let above =
+            first.rowIndex < origin.offset
+            ? lines(origin.offset - 1) + lines(origin.offset).prefix(origin.topClip)
+            : lines(first.rowIndex - 1) + lines(first.rowIndex).prefix(topCut)
         let lastLines = lines(last.rowIndex)
         let lastShown = last.linesCutAbove + (last.rowIndex == origin.offset ? origin.topClip : 0) + last.height
         let below = Array(lastLines.dropFirst(lastShown)) + lines(last.rowIndex + 1)

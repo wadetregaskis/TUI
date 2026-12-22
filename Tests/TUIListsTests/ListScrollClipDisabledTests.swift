@@ -87,4 +87,40 @@ struct ListScrollClipDisabledTests {
         #expect(Array(frames.lines.prefix(8)) == ["top", "row 2", "row 3", "row 4", "row 5", "row 6", "row 7", "bottom"] as [String],
             "\(frames.lines)")
     }
+
+    /// Two sections in a plain list four lines tall, unclipped, under a line
+    /// of room: "a 0" to "a 2", then "b 0" to "b 19".
+    private var sectionedPage: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("top")
+            Spacer().frame(height: 1)
+            List(selection: .constant(Int?.none)) {
+                Section("Alpha") {
+                    ForEach(0..<3, id: \.self) { Text("a \($0)") }
+                }
+                Section("Bravo") {
+                    ForEach(100..<120, id: \.self) { Text("b \($0 - 100)") }
+                }
+            }
+            .listStyle(.plain)
+            .frame(height: 4)
+            .scrollClipDisabled()
+            Spacer().frame(height: 1)
+            Text("bottom")
+        }
+    }
+
+    @Test("Unclipped under a pinned header: the row above the frame is the one scrolled off, not the one before the header")
+    func rowAboveAPinnedHeader() throws {
+        let frames = Frames()
+        let view = sectionedPage
+        frames.render(view)
+        // Rows: Alpha's header, its three, Bravo's header at 4, "b 0" at 5.
+        frames.list?.scrollToOffset(15)
+        frames.render(view)
+        let lines = frames.lines
+        try #require(lines.count > 6 && lines[2].contains("Bravo"), "Bravo's header is pinned over the rows: \(lines)")
+        #expect(lines[1] == "b 9", "the row scrolled off just above, not Alpha's last: \(lines)")
+        #expect(lines[6] == "b 14", "\(lines)")
+    }
 }
