@@ -1056,17 +1056,23 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         // and the column that pulled it is told so (`answerPulledExactWalk`).
         let band = Self.answerPulledExactWalk(rendersRow, slots: slots, window: window, total: walkedTotal)
         for (index, slot) in slots.enumerated() {
-            let slotHeight = slot.spacingBefore + slot.height
+            // A gap above is part of the row's slot; a negative one pulls the
+            // slot, the whole row, up over the row before it.
+            let spacingBefore = max(0, slot.spacingBefore)
+            let pulledUp = min(0, slot.spacingBefore)
+            let slotHeight = spacingBefore + slot.height
 
             if !rendersRow[index] {
                 // Off-window: a blank placeholder of the same height; none
                 // outside a pulled walk's band.
-                if band?.contains(index) ?? true { result.appendVertically(FrameBuffer(emptyWithHeight: slotHeight), spacing: 0) }
+                if band?.contains(index) ?? true {
+                    // Only the lines past the row it is pulled over, which it must not blank.
+                    result.appendVertically(FrameBuffer(emptyWithHeight: max(0, slotHeight + pulledUp)), spacing: 0)
+                }
                 continue
             }
 
             let child = slot.child
-            let spacingBefore = slot.spacingBefore
             // Render at the SLOT's height, not the viewport's: the slot walk
             // measured the row's natural height, and the canvas below pads to
             // exactly that — but the render used to be clamped to the
@@ -1103,7 +1109,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
             } else if slot.height > slotHeight {
                 slot = slot.clamped(toWidth: max(width, slot.width), height: slotHeight)
             }
-            zOrder.append(slot, of: child, to: &result, spacing: 0)
+            zOrder.append(slot, of: child, to: &result, spacing: pulledUp)
         }
         // Drawn again in ascending z-index where a drawn row has one of its own
         // (`WindowedZOrder`).
