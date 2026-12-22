@@ -212,6 +212,48 @@ struct TableOutlineTests {
         #expect(selection.value == nil)
     }
 
+    /// A tree table whose "Sources" row is three lines tall: its triangle is
+    /// on the first, and the two under it are blank at the triangle's column.
+    private func tallRows(_ selection: Box<String?>) -> some View {
+        Table(Self.tree, children: \.children, selection: selection.binding) {
+            TableColumn("Name", value: \File.id).width(12)
+            TableColumn("Notes") { (file: File) in
+                Text(verbatim: file.id == "Sources" ? "one two three four five six seven eight" : "-")
+            }
+            .width(12).lineLimit(3)
+        }
+    }
+
+    @Test("A click on the blank under a triangle, in a row of several lines, selects the row", arguments: [1, 2])
+    func clickUnderATriangle(linesBelow: Int) throws {
+        let (tui, context) = harness()
+        let selection = Box<String?>(nil)
+        let view = tallRows(selection)
+        let first = frame(view, tui: tui, context: context)
+        let row = try #require(first.firstIndex { $0.contains("Sources") })
+        let next = try #require(first.firstIndex { $0.contains("README") })
+        try #require(next - row == 3, "the row is three lines tall: \(first)")
+        let triangle = try #require(column(of: TerminalSymbols.disclosureCollapsed, in: first))
+        click(triangle, row + linesBelow, tui)
+        let lines = frame(view, tui: tui, context: context)
+        #expect(!shows("TUI", lines), "the branch stays closed: \(lines)")
+        #expect(selection.value == "Sources")
+    }
+
+    @Test("A click on the triangle of a row of several lines still opens its branch")
+    func triangleClickInATallRow() throws {
+        let (tui, context) = harness()
+        let selection = Box<String?>(nil)
+        let view = tallRows(selection)
+        let first = frame(view, tui: tui, context: context)
+        let row = try #require(first.firstIndex { $0.contains("Sources") })
+        let triangle = try #require(column(of: TerminalSymbols.disclosureCollapsed, in: first))
+        click(triangle, row, tui)
+        let lines = frame(view, tui: tui, context: context)
+        #expect(shows("TUI", lines), "\(lines)")
+        #expect(selection.value == nil)
+    }
+
     @Test("A click on a branch's label selects it and leaves it closed")
     func labelClick() throws {
         let (tui, context) = harness()

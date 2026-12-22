@@ -66,6 +66,12 @@ screen it named leaves the path.
 Escape twice and a click on a crumb, all read before the next frame was drawn, popped the stack past the crumb's
 screen and then asked it to pop a negative number of screens, which is a crash. A crumb now pops to its screen's
 depth, and does nothing when the stack is already there or nearer the root.
+**A click under a tree table's triangle selects the row.** In a `Table(_:children:)` whose rows are several lines tall
+(a column with a `lineLimit` above 1), a click on the second or third line of a row, at the triangle's column, opened
+or closed the branch: the table asked which row and which column the click was on, never which line, and the cell is
+blank there. Only the line the triangle is drawn on discloses now; the lines under it select the row, as the rest of
+the row does.
+
 **A tree table handed another expansion binding writes that one.** `Table(_:children:expansion:)` kept the outline it
 had made while its rows and its open branches were the same, and the outline kept the binding it was made with. An app
 that gave the table another binding whose set held the same ids (a second pane's, an archive's) had its keys and

@@ -1578,6 +1578,12 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         /// titles — `nil` for a table with no header, and until the header's
         /// handlers are attached.
         var headerGesture: _TableHeaderGesture?
+
+        /// The lines, in ``drawnBands``' space, on which a row's cells start:
+        /// where a tree's disclosure triangle is drawn, in a table of rows of
+        /// several lines (``firstCellLines(_:layout:handler:lineCount:context:)``).
+        /// `nil` where every row is one line, or the table is no tree.
+        var firstCellLines: Set<Int>?
     }
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
@@ -2319,7 +2325,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                 columnWidths: columnWidths, rowContentWidth: tableContentWidth(columnWidths, within: innerWidth, gutter: gutter),
                 uniformLineWidth: multiLineUniformWidth(
                     columnWidths, innerWidth: innerWidth, window: window,
-                    barWidth: bar.isEmpty || handler.overlaysScrollbar ? nil : bar.width, context: context)
+                    barWidth: bar.isEmpty || handler.overlaysScrollbar ? nil : bar.width, context: context),
+                firstCellLines: firstCellLines(window, layout: layoutOf, handler: handler, lineCount: composed.rowsEnd, context: context)
             )
         )
     }
@@ -4317,6 +4324,38 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         return parts
     }
 
+    /// The lines on which the rows of `window` draw the first line of their
+    /// cells, in the bands' space (``ItemListHandler/DrawnBand/yStart``): the
+    /// one line of a row that holds a tree's disclosure triangle.
+    ///
+    /// A band says where a row's lines are and not which of them is its
+    /// first: the top clip and an overscroll's slide cut lines off a row's
+    /// head, and the band starts at the first line left. A click on any line
+    /// of a row at the triangle's column opened its branch, the blank under
+    /// the triangle included. Counted as the bands are, from the same terms:
+    /// the rows' whole heights from the line below the "more above"
+    /// indicator, less the clip, moved by the slide; a row whose first cell
+    /// line is off the rows' lines (which end at `lineCount`) has none.
+    ///
+    /// `nil` for a table that is no tree, and in a measuring pass, whose state
+    /// no click reads.
+    private func firstCellLines(
+        _ window: ScrollRowWindow, layout: (Int) -> MultiLineRowLayout, handler: ItemListHandler<Value.ID>,
+        lineCount: Int, context: RenderContext
+    ) -> Set<Int>? {
+        guard outline != nil, !context.isMeasuring else { return nil }
+        let rowsTop = window.reservesAbove ? 1 : 0
+        var lines: Set<Int> = []
+        var rowTop: Int = rowsTop - window.topClip - handler.overscrollState.excursion
+        for rowIndex in window.range {
+            let rowLayout = layout(rowIndex)
+            let cellsTop: Int = rowTop + rowLayout.above.count
+            if cellsTop >= rowsTop, cellsTop < lineCount { lines.insert(cellsTop) }
+            rowTop += rowLayout.height
+        }
+        return lines
+    }
+
     /// The window the multi-line path just DREW, handed to the persistent
     /// handler — the multi-line twin of `reserveIndicatorLines`' last two
     /// statements, gated the same way and for the same reason.
@@ -5434,6 +5473,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // published bands instead — `.live` feedback moves the rows out from
         // under this copy as the drag goes. Same split as `_ListCore`.
         let drawnBands = state.drawnBands
+        // The lines a tree's triangles are on, where rows have several.
+        let firstCellLines = state.firstCellLines
         // `data` itself, not `data.map(\.id)`: this closure is rebuilt every
         // render pass, and materialising every row's id each time cost O(rows)
         // per frame for a lookup that is made once per click.
@@ -5574,7 +5615,10 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                     focusManager?.focus(id: captureFocusID)
                     return true
                 }
-                if let index = rowAt(y: event.y), let triangleHit, triangleHit(index, event.x) {
+                // The triangle is on the first line of its row's cells: the
+                // blank under it, in a row of several lines, is the row's.
+                let onTriangleLine = firstCellLines?.contains(event.y - interiorTopY) ?? true
+                if onTriangleLine, let index = rowAt(y: event.y), let triangleHit, triangleHit(index, event.x) {
                     // The triangle discloses, and moves the cursor to its row
                     // without selecting it — the selection is the text's.
                     captureHandler.focusedIndex = index
