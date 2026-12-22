@@ -96,6 +96,51 @@ extension GraphicsContext {
         }
     }
 
+    /// Draws `pixels` to fill `rect`: copied one for one, at the nearest whole
+    /// pixel, where `rect` is as many of the grid's pixels as they are, and
+    /// stretched to it as an image is otherwise.
+    ///
+    /// For pixels already at hand, which ask nothing of a loading state.
+    package func draw(_ pixels: ImagePaintPixels, in rect: CGRect) {
+        let rect = rect.standardized
+        guard let device = invertibleDevice else { return }
+        // A filter is asked for each colour, or for the drawing: `paint` does both.
+        guard filters.isEmpty, let place = Self.wholePixelPlace(of: pixels, in: rect, device: device) else {
+            paint(pictureSource(pixels, rect: rect, device: device, smooth: true), filling: rect, device: device, antialiased: true)
+            return
+        }
+        let source = CanvasSource.sampled { x, y in
+            let (across, down) = (x - place.x, y - place.y)
+            guard across >= 0, down >= 0, across < pixels.width, down < pixels.height else { return .clear }
+            return pixels.pixel(x: across, y: down)
+        }
+        let corners = [
+            CGPoint(x: place.x, y: place.y), CGPoint(x: place.x + pixels.width, y: place.y + pixels.height),
+        ]
+        paint(source, over: surface.cells(under: [corners])) { raster, _, opacity, mode, clip in
+            raster.paint(pixels, x: place.x, y: place.y, opacity: opacity, mode: mode, clip: clip)
+        } covering: { _, _ in
+            // The source is clear past the picture, so its mean alpha over the
+            // cell says the rest.
+            1
+        }
+    }
+
+    /// The pixel of the grid that the first of `pixels` is copied to where they
+    /// fill `rect`, or `nil` where `device` turns `rect` or makes it another
+    /// size than theirs.
+    private static func wholePixelPlace(
+        of pixels: ImagePaintPixels, in rect: CGRect, device: CGAffineTransform
+    ) -> (x: Int, y: Int)? {
+        guard device.b == 0, device.c == 0, device.a > 0, device.d > 0 else { return nil }
+        let box = rect.applying(device)
+        // Within the error of the arithmetic that made `rect` out of cells.
+        guard abs(box.width - CGFloat(pixels.width)) < 0.01, abs(box.height - CGFloat(pixels.height)) < 0.01,
+            abs(box.minX) < CGFloat(1 << 24), abs(box.minY) < CGFloat(1 << 24)
+        else { return nil }
+        return (Int(clamping: box.minX.rounded()), Int(clamping: box.minY.rounded()))
+    }
+
     /// Draws `image` at its own size, `anchor` of it at `point` — mirrors
     /// SwiftUI's `draw(_:at:anchor:)`.
     public func draw(_ image: ResolvedImage, at point: CGPoint, anchor: UnitPoint = .center) {
@@ -267,7 +312,8 @@ extension ImagePaintPixels {
         return CanvasRGBA(red: colour(\.red), green: colour(\.green), blue: colour(\.blue), alpha: UInt8.clampedByte(mixed))
     }
 
-    private func pixel(x: Int, y: Int) -> CanvasRGBA {
+    /// The pixel at (`x`, `y`), which must be one of the picture's.
+    func pixel(x: Int, y: Int) -> CanvasRGBA {
         let index = (y * width + x) * 4
         return CanvasRGBA(red: rgba[index], green: rgba[index + 1], blue: rgba[index + 2], alpha: rgba[index + 3])
     }

@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `Canvas` can draw an emoji at any size, on a Mac.** `EmojiPicture("🐌", width: 96, height: 96)` is an emoji drawn by
+the system's own font at the size in pixels you ask for, and `GraphicsContext.draw(_:in:)` puts it on a canvas, where a
+terminal draws an emoji two cells wide and no larger. It's `nil` on Linux and Windows for now, and for a character that
+isn't an emoji, so say what to draw instead. TUI remembers the pictures made lately: ask for one every frame.
+
 **A picture with clear parts has no dark edge when a `Canvas` enlarges it.** `GraphicsContext.draw(_:in:)` smoothed a
 picture as it grew by mixing each pixel with the ones beside it, a clear one's black among them. Clear pixels now lend
 no colour.

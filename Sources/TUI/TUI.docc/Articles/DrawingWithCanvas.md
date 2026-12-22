@@ -92,6 +92,26 @@ Canvas { context, size in
 }
 ```
 
+## An emoji at any size
+
+An emoji drawn as text is the terminal's: two cells wide, one tall, and no larger. For a larger one, draw its picture. ``EmojiPicture`` is an emoji drawn by the system's font at the size you ask for, in pixels:
+
+```swift
+Canvas { context, size in
+    let pixels = context.pixelGrid.width / Int(size.width)  // a column's
+    let place = CGRect(x: 4, y: 2, width: 8, height: 8)
+    if let snail = EmojiPicture("🐌", width: 8 * pixels, height: 8 * pixels) {
+        context.draw(snail, in: place)
+    } else {
+        context.draw(Text("🐌"), at: CGPoint(x: place.midX, y: place.midY))
+    }
+}
+```
+
+Made with as many pixels as the rectangle it's drawn in, it's copied as it is, and stays sharp wherever it moves. TUI remembers the pictures it made lately, so ask for them every frame and don't keep them yourself.
+
+The font is the one on the machine your program runs on. There's a picture on a Mac, and `nil` on Linux and Windows for now, so say what to draw instead. A canvas that isn't a picture, in a terminal that has none, has too few pixels to show an emoji well: compare ``GraphicsContext/pixelGrid`` with the canvas's size, and draw text there too.
+
 ## State, layers and filters
 
 A context is a value: copy it to draw with a different transform, opacity, blend mode, clip or filter, and both copies draw into the same canvas. `drawLayer` draws into a transparency layer that lands as one drawing, so two overlapping fills inside a half-faded layer don't darken where they overlap.

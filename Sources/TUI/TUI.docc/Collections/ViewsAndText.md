@@ -106,6 +106,7 @@ Show text, pictures, shapes and other content, and compose views of your own.
 - ``ContentShapeKinds``
 - ``DefaultGlassEffectShape``
 - ``Ellipse``
+- ``EmojiPicture``
 - ``FillStyle``
 - ``GraphicsContext``
 - ``OffsetShape``

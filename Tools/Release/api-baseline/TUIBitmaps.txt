@@ -16,7 +16,14 @@ AsyncImagePhase.success(_:) | case success(Image)
 Color.init(_:bundle:) | init(_ name: String, bundle: Bundle? = nil)
 ContentUnavailableView.init(_:image:description:) | init(_ title: LocalizedStringKey, image name: String, description: Text? = nil) [extension where Label == Label<Text, _ImageIcon>, Description == Text?, Actions == EmptyView]
 ContentUnavailableView.init(_:image:description:) | init<S>(_ title: S, image name: String, description: Text? = nil) where S : StringProtocol [extension where Label == Label<Text, _ImageIcon>, Description == Text?, Actions == EmptyView]
+EmojiPicture | conforms to Swift.Equatable
+EmojiPicture | conforms to Swift.Sendable
+EmojiPicture | struct EmojiPicture
+EmojiPicture._isEqual(_:_:) | static func _isEqual(_ lhs: EmojiPicture, _ rhs: EmojiPicture) -> Bool
+EmojiPicture.init(_:width:height:) | init?(_ character: Character, width: Int, height: Int)
+EmojiPicture.isAvailable | static var isAvailable: Bool { get }
 EnvironmentValues.imageAnimationRespectsReduceMotion | var imageAnimationRespectsReduceMotion: Bool { get set }
+GraphicsContext.draw(_:in:) | func draw(_ picture: EmojiPicture, in rect: CGRect)
 Image.init(_:) | init(_ source: ImageSource)
 Image.init(_:bundle:) | nonisolated init(_ name: String, bundle: Bundle? = nil)
 Image.init(_:bundle:label:) | nonisolated init(_ name: String, bundle: Bundle? = nil, label: Text)

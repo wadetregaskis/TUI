@@ -289,6 +289,21 @@ final class CanvasRaster {
         }
     }
 
+    /// Lays `picture` over this one pixel for pixel, its first at (`x`, `y`);
+    /// what falls outside is left out.
+    func paint(_ picture: ImagePaintPixels, x: Int, y: Int, opacity: Double, mode: GraphicsContext.BlendMode, clip: CanvasMask?) {
+        let (left, right) = (max(0, x), min(width, x + picture.width))
+        let (top, bottom) = (max(0, y), min(height, y + picture.height))
+        guard left < right, top < bottom else { return }
+        touched.mark(x: left..<right, y: top..<bottom)
+        for row in top..<bottom {
+            for column in left..<right {
+                let colour = picture.pixel(x: column - x, y: row - y)
+                composite(at: row * width + column, source: .flat(colour), x: column, y: row, share: opacity, mode: mode, clip: clip)
+            }
+        }
+    }
+
     /// Paints one pixel, `share` of the way: a raw write, past any polygon.
     func paintPixel(x: Int, y: Int, source: CanvasSource, opacity: Double, mode: GraphicsContext.BlendMode, clip: CanvasMask?) {
         guard x >= 0, y >= 0, x < width, y < height else { return }
