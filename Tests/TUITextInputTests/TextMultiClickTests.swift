@@ -113,6 +113,66 @@ struct TextMultiClickTests {
         #expect(try fieldSelection(harness, text) == "ghi")
     }
 
+    /// Two-letter words, each its own, more of them than the field shows.
+    static let longFieldText = (0..<24).map { String(repeating: String(UnicodeScalar(UInt8(97 + $0))), count: 2) }
+        .joined(separator: " ")
+
+    /// The long field focused, its caret at the end, which scrolls it: the
+    /// frame that shows so. Whichever end it shows first, a click on it
+    /// focuses it.
+    func scrolledToItsEnd(_ harness: InputChainHarness, _ view: Field) throws -> FrameBuffer {
+        let first = harness.frame(view)
+        let shown = first.lines.map(\.stripped).joined().contains("aa") ? "aa" : "xx"
+        let place = try cell(of: shown, in: first)
+        click(harness, view, count: 1, x: place.x, y: place.y)
+        harness.press(KeyEvent(key: .end))
+        return harness.frame(view)
+    }
+
+    /// The field scrolled so that its caret was on its last cell, every frame:
+    /// a press that moved the caret moved the text under the pointer, so the
+    /// second press of a double-click, and a drag's first step, met other text.
+    @Test("A press in a field scrolled to its end leaves the text where it is: a double-click and a drag meet what was clicked")
+    func scrolledFieldKeepsItsPlace() throws {
+        let harness = harness()
+        let text = Box(Self.longFieldText)
+        let view = Field(text: text)
+        let scrolled = try scrolledToItsEnd(harness, view)
+        #expect(!scrolled.lines.map(\.stripped).joined().contains("aa"))
+
+        let word = try cell(of: "rr", in: scrolled)
+        click(harness, view, count: 2, x: word.x, y: word.y)
+        #expect(try fieldSelection(harness, text) == "rr")
+        // The text has not moved under the pointer.
+        let after = harness.frame(view)
+        #expect(try cell(of: "rr", in: after).x == word.x)
+
+        let next = try cell(of: "tt", in: after)
+        click(harness, view, count: 1, x: next.x, y: next.y, dragTo: (next.x + 1, next.y))
+        #expect(try fieldSelection(harness, text) == "t")
+    }
+
+    @Test("A field's text comes back as its end is deleted, and follows the caret no further than shows it")
+    func scrolledFieldFollowsTheCaret() throws {
+        let harness = harness()
+        let text = Box(Self.longFieldText)
+        let view = Field(text: text)
+        let scrolled = try scrolledToItsEnd(harness, view)
+        let word = try cell(of: "rr", in: scrolled)
+        // Text deleted at the end: what is left moves in, to fill the field.
+        for _ in 0..<6 { harness.press(KeyEvent(key: .backspace)) }
+        #expect(try cell(of: "rr", in: harness.frame(view)).x == word.x + 6)
+        // Home shows the start, and the caret's way back right moves nothing
+        // until it passes the last cell.
+        harness.press(KeyEvent(key: .home))
+        let start = try cell(of: "aa", in: harness.frame(view))
+        for _ in 0..<5 { harness.press(KeyEvent(key: .right)) }
+        #expect(try cell(of: "aa", in: harness.frame(view)).x == start.x)
+        // Past the last cell, it moves no further than shows the caret.
+        harness.press(KeyEvent(key: .end))
+        #expect(try cell(of: "rr", in: harness.frame(view)).x == word.x + 6)
+    }
+
     @Test("A triple-click in a field selects its text; a double-click in a SecureField all of it")
     func fieldParagraphAndSecure() throws {
         let harness = harness()

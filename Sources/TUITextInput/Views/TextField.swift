@@ -902,7 +902,9 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
             cursorStyle: cursorStyle,
             cursorTimer: context.environment.cursorTimer,
             cursorTiming: context.environment.indicatorCycleTiming,
-            contentWidth: textWidth
+            contentWidth: textWidth,
+            // The text stays where the last frame drew it, while the caret shows.
+            keptScroll: isFocused ? handler.drawnScrollCells : nil
         )
 
         // The caps are half-block glyphs painted in the field surface — they

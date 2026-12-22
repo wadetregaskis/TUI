@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A text field scrolled to its end stays put under the pointer.** A field whose text is longer than it shows drew
+its caret on its last cell, always, so a click, which moves the caret, moved the text: a double-click's second press
+met another word, and a drag began somewhere else. The text now stays where it is while the caret shows, scrolls only
+as far as shows it, and comes back in as its end is deleted.
+
 **A styled text that mixes line breaks keeps its styles when edited.** In a `TextEditor` over an
 `AttributedString` holding both `\n` and `\r\n`, the first key pressed made every break the same, and with it
 everything between the first break that changed and the last took one style: in a long file with one odd break, nearly

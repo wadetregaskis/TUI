@@ -480,7 +480,9 @@ private struct _SecureFieldCore: View, Renderable, Layoutable {
             cursorStyle: cursorStyle,
             cursorTimer: context.environment.cursorTimer,
             cursorTiming: context.environment.indicatorCycleTiming,
-            contentWidth: contentWidth
+            contentWidth: contentWidth,
+            // The bullets stay where the last frame drew them, as a field's text does.
+            keptScroll: isFocused ? handler.drawnScrollCells : nil
         )
 
         // The caps are half-block glyphs painted in the field surface — they

@@ -174,7 +174,8 @@ struct TextFieldContentRenderer: FieldTextLayout {
         cursorStyle: TextCursorStyle,
         cursorTimer: CursorTimer?,
         cursorTiming: IndicatorCycleTiming? = nil,
-        contentWidth: Int
+        contentWidth: Int,
+        keptScroll: Int? = nil
     ) -> FieldContent {
         let isEmpty = text.isEmpty
         // The palette's field surface (the tab-strip tone): palette-aware, so
@@ -221,7 +222,8 @@ struct TextFieldContentRenderer: FieldTextLayout {
                 cursorTimer: cursorTimer,
                 cursorTiming: cursorTiming,
                 background: backgroundColor,
-                width: contentWidth
+                width: contentWidth,
+                keptScroll: keptScroll
             ))
         } else {
             return weighted(buildTextContent(
@@ -376,12 +378,33 @@ struct TextFieldContentRenderer: FieldTextLayout {
         return widths
     }
 
-    /// The horizontal scroll offset, in cells, that keeps the caret visible:
-    /// end-anchored, reserving one cell for the caret itself. The inverse
-    /// lives in ``TextFieldHandler/characterIndex(forColumn:contentWidth:displayWidths:)``.
+    /// The least horizontal scroll offset, in cells, that shows the caret:
+    /// the caret on the field's last cell, reserving one cell for the caret
+    /// itself. The inverse lives in
+    /// ``TextFieldHandler/characterIndex(forColumn:contentWidth:displayWidths:)``.
     nonisolated static func scrollCells(cursorCellX: Int, caretCells: Int = 1, width: Int) -> Int {
         let w = max(1, width)
         return max(0, cursorCellX + min(caretCells, w) - w)
+    }
+
+    /// The scroll offset that shows the caret having moved no further from
+    /// `kept`, the offset last drawn, than it must: back to the caret where
+    /// that is before it, on to ``scrollCells(cursorCellX:caretCells:width:)``
+    /// where the caret is past the last cell, and never past the text's end
+    /// and the caret's cell after it, so that text deleted there brings the
+    /// rest back in. With nothing kept, the least offset that shows the caret.
+    ///
+    /// The offset was that least one on every frame, the caret on the last
+    /// cell of a field scrolled at all: a press, which moves the caret, moved
+    /// the text under the pointer, so a double-click's second press and a
+    /// drag's first step met other text than the first press had.
+    nonisolated static func scrollCells(
+        cursorCellX: Int, caretCells: Int = 1, width: Int, textCells: Int, keeping kept: Int?
+    ) -> Int {
+        let least = scrollCells(cursorCellX: cursorCellX, caretCells: caretCells, width: width)
+        guard let kept else { return least }
+        let furthest = max(least, textCells + 1 - max(1, width))
+        return min(max(least, min(kept, cursorCellX)), furthest)
     }
 
     // MARK: - Prompt
@@ -522,7 +545,7 @@ struct TextFieldContentRenderer: FieldTextLayout {
     /// measured through the bullets every prompt character was one cell — a
     /// wide one then overran the field by a cell.
     private func scrollWindow(
-        text: String, clampedPosition: Int, width: Int, displayCharacter: (Character) -> Character
+        text: String, clampedPosition: Int, width: Int, keptScroll: Int?, displayCharacter: (Character) -> Character
     ) -> (widths: [Int], scrollStart: Int, windowEnd: Int) {
         let widths = Self.displayCellWidths(of: text, displayCharacter: displayCharacter)
         let cursorCellX = widths[0..<clampedPosition].reduce(0, +)
@@ -534,7 +557,8 @@ struct TextFieldContentRenderer: FieldTextLayout {
             caretCells = 1
         }
         let scrollStart = Self.scrollCells(
-            cursorCellX: cursorCellX, caretCells: caretCells, width: width)
+            cursorCellX: cursorCellX, caretCells: caretCells, width: width, textCells: widths.reduce(0, +),
+            keeping: keptScroll)
         return (widths, scrollStart, scrollStart + width)
     }
 
@@ -553,7 +577,8 @@ struct TextFieldContentRenderer: FieldTextLayout {
         background: Color?,
         width: Int,
         foregroundOverride: Color? = nil,
-        displayOverride: ((Character) -> Character)? = nil
+        displayOverride: ((Character) -> Character)? = nil,
+        keptScroll: Int? = nil
     ) -> FieldContent {
         // A SecureField masks its CONTENT, never its prompt — a placeholder
         // rendered as bullets tells the user nothing.
@@ -561,7 +586,8 @@ struct TextFieldContentRenderer: FieldTextLayout {
         let characterCount = text.count
         let clampedPosition = cursorPosition.map { max(0, min($0, characterCount)) }
         let (widths, scrollStart, windowEnd) = scrollWindow(
-            text: text, clampedPosition: clampedPosition ?? 0, width: width, displayCharacter: displayCharacter)
+            text: text, clampedPosition: clampedPosition ?? 0, width: width, keptScroll: keptScroll,
+            displayCharacter: displayCharacter)
 
         // Build output, coalescing consecutive characters that share a colour
         // into ONE ANSI run rather than wrapping each character in its own
