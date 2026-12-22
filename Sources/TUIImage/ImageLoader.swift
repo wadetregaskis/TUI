@@ -528,6 +528,18 @@ extension PlatformImageLoader {
                 return RGBAImage(width: width, height: height, pixels: [])
             }
 
+            return try rasterized(width: width, height: height) { context in
+                context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+            }
+        }
+
+        /// What `draw` draws on a clear ground of `width` × `height` pixels, as
+        /// straight-alpha, row-major RGBA (row 0 = top). The context is Core
+        /// Graphics' own way up: its origin is the bottom left.
+        ///
+        /// `draw` runs under ``StandardError/lock`` with stderr swallowed, so it
+        /// must not write to stderr, nor rasterize anything itself.
+        package func rasterized(width: Int, height: Int, _ draw: (CGContext) -> Void) throws -> RGBAImage {
             // Render into a known RGBA8, premultiplied-last, top-left-origin buffer.
             let bytesPerRow = width * 4
             var premultiplied = [UInt8](repeating: 0, count: height * bytesPerRow)
@@ -547,9 +559,7 @@ extension PlatformImageLoader {
                 // Harmless in a normal app, but a TUI owns the alternate screen,
                 // so swallow stderr just around the draw — the only thing that
                 // triggers it — and restore it immediately.
-                Self.suppressingStandardError {
-                    context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
-                }
+                Self.suppressingStandardError { draw(context) }
                 return true
             }
             guard drew else {
@@ -559,7 +569,7 @@ extension PlatformImageLoader {
             return RGBAImage(
                 width: width,
                 height: height,
-                pixels: Self.straightAlphaPixels(from: premultiplied, count: pixelCount)
+                pixels: Self.straightAlphaPixels(from: premultiplied, count: width * height)
             )
         }
 

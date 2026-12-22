@@ -62,7 +62,7 @@ extension _ImageCore {
     @MainActor
     func paintPixels(context: RenderContext) -> ImagePaintPixels? {
         guard let stateStorage = context.stateStorage, let lifecycle = context.environment.lifecycle else {
-            return decoded.map { Self.paintPixels($0.pixels, pointSize: $0.pointSize(of: $0.pixels)) }
+            return decoded.map { ImagePaintPixels($0.pixels, pointSize: $0.pointSize(of: $0.pixels)) }
         }
         let identity = context.identity
         let phaseBox: StateBox<ImageLoadingPhase> = stateStorage.storage(
@@ -127,7 +127,7 @@ extension _ImageCore {
         case .loading, .failure: return nil
         }
         if let pixels = kept.pixels(from: from, source: source, owner: owner) { return pixels }
-        let pixels = Self.paintPixels(
+        let pixels = ImagePaintPixels(
             image, pointSize: decoded?.pointSize(of: image) ?? (Double(image.width), Double(image.height)))
         kept.source = source
         kept.owner = owner
@@ -135,11 +135,11 @@ extension _ImageCore {
         kept.pixels = pixels
         return pixels
     }
+}
 
+extension ImagePaintPixels {
     /// `image` as a paint samples it, its size in points `pointSize`.
-    private static func paintPixels(
-        _ image: RGBAImage, pointSize: (width: Double, height: Double)
-    ) -> ImagePaintPixels {
+    convenience init(_ image: RGBAImage, pointSize: (width: Double, height: Double)) {
         var rgba: [UInt8] = []
         rgba.reserveCapacity(image.pixels.count * 4)
         for pixel in image.pixels {
@@ -148,7 +148,7 @@ extension _ImageCore {
             rgba.append(pixel.b)
             rgba.append(pixel.a)
         }
-        return ImagePaintPixels(
+        self.init(
             width: image.width, height: image.height, rgba: rgba, pointWidth: pointSize.width,
             pointHeight: pointSize.height)
     }

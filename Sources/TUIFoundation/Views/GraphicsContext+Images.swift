@@ -61,22 +61,31 @@ extension GraphicsContext {
             stamp(cells, atCellOf: rect.origin.applying(transform))
             return
         }
-        let device = transform.concatenating(surface.deviceMatrix)
-        let det = device.a * device.d - device.b * device.c
-        guard det.isFinite, abs(det) > 1e-12 else { return }
-        let polygons = Path(rect).applying(device).contours(tolerance: Self.flattening).map(\.points)
-        let inverse = device.inverted()
-        let picture = pictureSource(
-            pixels, rect: rect, inverse: inverse, smooth: image.image.interpolationQuality != Image.Interpolation.none,
-            pixelScale: pixelScale(of: pixels, rect: rect, device: device))
+        guard let device = invertibleDevice else { return }
+        let picture = pictureSource(pixels, rect: rect, device: device, smooth: image.image.interpolationQuality != Image.Interpolation.none)
         var source = picture
         if image.image.templateRenderingMode == .template {
             let ink = self.source(of: image.shading ?? .foreground, bounds: rect)
             source = .sampled { x, y in ink.colour(x, y).fading(Double(picture.colour(x, y).alpha) / 255) }
         }
+        paint(source, filling: rect, device: device, antialiased: style.isAntialiased)
+    }
+
+    /// This context's coordinates to pixels of the grid, or `nil` where they
+    /// can't be turned back, as nothing drawn through that covers a pixel.
+    private var invertibleDevice: CGAffineTransform? {
+        let device = transform.concatenating(surface.deviceMatrix)
+        let det = device.a * device.d - device.b * device.c
+        return det.isFinite && abs(det) > 1e-12 ? device : nil
+    }
+
+    /// Paints `rect`, which `device` takes to pixels, with a picture's `source`.
+    private func paint(_ source: CanvasSource, filling rect: CGRect, device: CGAffineTransform, antialiased: Bool) {
+        let polygons = Path(rect).applying(device).contours(tolerance: Self.flattening).map(\.points)
+        let inverse = device.inverted()
         paint(source, over: surface.cells(under: polygons)) { raster, source, opacity, mode, clip in
             raster.paint(
-                polygons: polygons, evenOdd: false, antialiased: style.isAntialiased, source: source, opacity: opacity,
+                polygons: polygons, evenOdd: false, antialiased: antialiased, source: source, opacity: opacity,
                 mode: mode, clip: clip)
         } covering: { [surface] column, row in
             let cell = CGRect(
@@ -121,10 +130,12 @@ extension GraphicsContext {
     /// `pixels` stretched over `rect`. A shrunk picture averages the pixels each
     /// of the grid's spans; an enlarged one blends its nearest four, unless
     /// ``Image/interpolation(_:)`` said not to.
-    func pictureSource(
-        _ pixels: ImagePaintPixels, rect: CGRect, inverse: CGAffineTransform, smooth: Bool, pixelScale: Double
+    private func pictureSource(
+        _ pixels: ImagePaintPixels, rect: CGRect, device: CGAffineTransform, smooth: Bool
     ) -> CanvasSource {
         guard rect.width > 0, rect.height > 0, pixels.width > 0, pixels.height > 0 else { return .flat(.clear) }
+        let inverse = device.inverted()
+        let pixelScale = pixelScale(of: pixels, rect: rect, device: device)
         // `Int(clamping:)`: a rect shrunk to a denormal width has a scale past
         // `Int`, which `Int(_:)` refused before the `min` (LEAF-11).
         let taps = max(1, min(4, Int(clamping: pixelScale.rounded(.up))))
