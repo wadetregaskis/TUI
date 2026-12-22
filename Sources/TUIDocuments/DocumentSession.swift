@@ -62,6 +62,14 @@ final class DocumentSession {
     /// the document was read or written is up.
     var isAskingAboutChangedFile = false
 
+    /// Whether the question about a save that cannot keep the file's format
+    /// is up.
+    var isAskingAboutFormat = false
+
+    /// What that question is about, kept after its answer for the alert to
+    /// go with its words.
+    var formatAsked: FormatQuestion?
+
     /// What went wrong, while an alert says so.
     var failure: DocumentFailure?
 
@@ -80,6 +88,13 @@ final class DocumentSession {
 
     /// The save that waits on the question about a changed file.
     @ObservationIgnored var waitingOnChangedFile: SaveRequest?
+
+    /// The save that waits on the question about the file's format.
+    @ObservationIgnored var waitingOnFormat: SaveRequest?
+
+    /// Whether the person has said that this document's file may be written
+    /// in another format than it was read as: asked once a document.
+    @ObservationIgnored var permitsFormatChange = false
 
     /// What the document's file was when the document was read from it or
     /// last written to it: what tells that another program has changed it.
@@ -289,11 +304,15 @@ final class DocumentSession {
         waitingOnAnswer?.abandoned()
         waitingOnAnswer = nil
         isAskingToSave = false
-        // The question about the last document's file goes with it.
-        let asked = waitingOnChangedFile
+        // The questions about the last document's file go with it, and so
+        // does what was answered about its format.
+        let asked = [waitingOnChangedFile, waitingOnFormat]
         waitingOnChangedFile = nil
         isAskingAboutChangedFile = false
-        asked?.next?.abandoned()
+        waitingOnFormat = nil
+        isAskingAboutFormat = false
+        permitsFormatChange = false
+        for save in asked { save?.next?.abandoned() }
         fileState = state
         fileURL = url
         if let url { lastFolder = url.deletingLastPathComponent() }

@@ -2,7 +2,8 @@
 //  DocumentSession+Saving.swift
 //
 //  A document's saves: one written at a time, in the order they were asked
-//  for, each to the file the document has when its turn comes.
+//  for, each to the file the document has when its turn comes, and none that
+//  changes a file's format unasked.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -31,6 +32,15 @@ struct DocumentFileState: Equatable {
     }
 }
 
+/// What the question about a file's format is about.
+struct FormatQuestion: Equatable {
+    /// The type the file was read as, which the app does not write.
+    let present: UTType
+    /// The type a save over the file would write instead; `nil` where the app
+    /// writes nothing of the kind, and the save can only go to another file.
+    let inPlace: UTType?
+}
+
 extension DocumentSession {
     /// A save asked for, until its turn comes.
     struct SaveRequest {
@@ -50,8 +60,8 @@ extension DocumentSession {
 
     // MARK: The commands
 
-    /// File ▸ Save: over its file if it has one that can be written, and by way
-    /// of the panel if not.
+    /// File ▸ Save: over its file if it has one that can be written, in the
+    /// format it was read as, and by way of the panel or a question if not.
     func save() {
         save(then: nil)
     }
@@ -94,6 +104,7 @@ extension DocumentSession {
     /// Whether a save has the turn: one is being written, or asked about.
     private var isSaving: Bool {
         isWriting || (waitingOnChangedFile != nil && isAskingAboutChangedFile)
+            || (waitingOnFormat != nil && isAskingAboutFormat)
     }
 
     /// Puts `request` in the line, and begins it if nothing is before it.
@@ -119,13 +130,19 @@ extension DocumentSession {
     /// file moved into place, so two at once could finish in either order,
     /// and the older of two to one file be the one it keeps. A save of a
     /// document since replaced is given up, as what waited on it is; one with
-    /// no file to go to, or whose file is of a type the app does not write,
-    /// goes by the panel; and one over a file another program has changed
-    /// since the document was read or written asks first.
+    /// no file to go to goes by the panel; one that cannot keep its file's
+    /// format asks first (``formatQuestion(for:)``); and so does one over a
+    /// file another program has changed since the document was read or
+    /// written.
     func startNextSave() {
         if let asked = waitingOnChangedFile, !isAskingAboutChangedFile {
             // The question went without an answer: the file is kept.
             waitingOnChangedFile = nil
+            asked.next?.abandoned()
+        }
+        if let asked = waitingOnFormat, !isAskingAboutFormat {
+            // And so here: nothing is written.
+            waitingOnFormat = nil
             asked.next?.abandoned()
         }
         while !isSaving, !savesWaiting.isEmpty {
@@ -141,6 +158,12 @@ extension DocumentSession {
                 isSavePanelShown = true
                 continue
             }
+            if url == fileURL, let question = formatQuestion(for: request) {
+                waitingOnFormat = request
+                formatAsked = question
+                isAskingAboutFormat = true
+                return
+            }
             if url == fileURL, !request.overwrites, let known = fileState, let found = DocumentFileState(of: url),
                 found != known
             {
@@ -153,28 +176,60 @@ extension DocumentSession {
         }
     }
 
-    /// The document's file, where Save can write over it: it has one, the
-    /// file can be written, and the app writes its type (``typeSavedInPlace``).
+    /// The document's file, where Save can write over it: it has one, and
+    /// the file can be written.
     private var fileToSaveOver: URL? {
-        guard let fileURL, isFileWritable, typeSavedInPlace != nil else { return nil }
+        guard let fileURL, isFileWritable else { return nil }
         return fileURL
+    }
+
+    /// The type a save over a file writes, and whether that is another format
+    /// than the file's.
+    private struct TypeInPlace {
+        let type: UTType
+        let changesFormat: Bool
     }
 
     /// The type a save over the document's own file writes, or `nil` where
     /// the app writes nothing the file could hold: the document's, where the
-    /// app writes that; else the one the file's name says; else the first the
-    /// app writes that the document's type is a kind of, or that is a kind of
-    /// the document's. A file read as plain data, or as a property list of
-    /// either kind, so stays where it is, as text or as the kind of property
-    /// list the app writes. A file of a type the app only reads has no such
-    /// type: written in place, `data.csv` held JSON under its old name.
-    private var typeSavedInPlace: UTType? {
+    /// app writes that; else the one the file's name says. Either is the
+    /// file's own format. Failing both, the first the app writes that the
+    /// document's type is a kind of, or that is a kind of the document's: a
+    /// file read as plain data could be written as text, and a property list
+    /// of either kind as the kind the app writes. That is another format,
+    /// which is the person's to allow. A file of a type the app only reads
+    /// has no such type: written in place, `data.csv` held JSON under its
+    /// old name.
+    private var typeSavedInPlace: TypeInPlace? {
         guard let fileURL else { return nil }
         let writable = store.writableContentTypes
-        guard !writable.isEmpty else { return .data }
-        if writable.contains(contentType) { return contentType }
-        if let named = SaveName.namedType(for: fileURL.lastPathComponent, among: writable) { return named }
-        return writable.first { contentType.conforms(to: $0) } ?? writable.first { $0.conforms(to: contentType) }
+        guard !writable.isEmpty else { return TypeInPlace(type: .data, changesFormat: false) }
+        if writable.contains(contentType) { return TypeInPlace(type: contentType, changesFormat: false) }
+        if let named = SaveName.namedType(for: fileURL.lastPathComponent, among: writable) {
+            return TypeInPlace(type: named, changesFormat: false)
+        }
+        let related = writable.first { contentType.conforms(to: $0) } ?? writable.first { $0.conforms(to: contentType) }
+        return related.map { TypeInPlace(type: $0, changesFormat: true) }
+    }
+
+    // SAVE-LOOSE (owner, 2026-12-22): a file's format is never changed
+    // without the person's say. Deviation W19.
+    /// What to ask before `request` writes over the document's own file, or
+    /// `nil` where the save keeps the file's format, or the person has
+    /// already allowed this document another.
+    ///
+    /// A document read as a type the app does not write cannot go back as it
+    /// came. Where the app writes a related type the person chooses: over the
+    /// file in that format, a separate file, or nothing. Where it writes
+    /// none, a plain Save can only go to a separate file, and says why before
+    /// the panel comes; a file the panel itself chose is the person's answer
+    /// already.
+    private func formatQuestion(for request: SaveRequest) -> FormatQuestion? {
+        guard let inPlace = typeSavedInPlace else {
+            return request.url == nil ? FormatQuestion(present: contentType, inPlace: nil) : nil
+        }
+        guard inPlace.changesFormat, !permitsFormatChange else { return nil }
+        return FormatQuestion(present: contentType, inPlace: inPlace.type)
     }
 
     /// Writes the document, keeping it edited if it changed meanwhile, and goes
@@ -188,7 +243,7 @@ extension DocumentSession {
     private func write(to url: URL, then next: PendingWork?) {
         let existing = url == fileURL ? url : nil
         let type =
-            existing.flatMap { _ in typeSavedInPlace }
+            existing.flatMap { _ in typeSavedInPlace?.type }
             ?? FileDocumentRead.contentType(of: url, among: store.writableContentTypes)
         // Before the snapshot the save takes: a change after it is not in the
         // file, so the watch must tell of it — using `type`, the type being
@@ -265,9 +320,61 @@ extension DocumentSession {
         waitingOnChangedFile = nil
         isAskingAboutChangedFile = false
         request.next?.abandoned()
-        let given = savesWaiting.filter { $0.url == nil && $0.document == request.document }
-        savesWaiting.removeAll { $0.url == nil && $0.document == request.document }
-        for save in given { save.next?.abandoned() }
+        giveUpPlainSaves(of: request.document)
         startNextSave()
+    }
+
+    /// Gives up the saves of document `number`'s own file that wait in the
+    /// line, and what waits on them: each would only ask what was just
+    /// answered.
+    private func giveUpPlainSaves(of number: Int) {
+        let given = savesWaiting.filter { $0.url == nil && $0.document == number }
+        savesWaiting.removeAll { $0.url == nil && $0.document == number }
+        for save in given { save.next?.abandoned() }
+    }
+
+    // MARK: A file whose format cannot be kept
+
+    /// The format question's Replace File: the save has its turn again, and
+    /// writes over the file in the other format. Later saves of this document
+    /// do not ask: its type is then the one written.
+    func answerReplaceFile() {
+        guard let request = waitingOnFormat else { return }
+        waitingOnFormat = nil
+        isAskingAboutFormat = false
+        permitsFormatChange = true
+        savesWaiting.insert(request, at: 0)
+        startNextSave()
+    }
+
+    /// The format question's Save As…: the panel, for a separate file, and
+    /// what waited on the save waits on that.
+    func answerSaveAsInstead() {
+        guard let request = waitingOnFormat else { return }
+        waitingOnFormat = nil
+        isAskingAboutFormat = false
+        giveUpPlainSaves(of: request.document)
+        waitingOnSavePanel?.abandoned()
+        waitingOnSavePanel = request.next
+        isSavePanelShown = true
+        startNextSave()
+    }
+
+    /// The format question's Cancel: nothing is written, the document stays
+    /// edited, and what waited on the save is abandoned.
+    func answerKeepFormat() {
+        guard let request = waitingOnFormat else { return }
+        waitingOnFormat = nil
+        isAskingAboutFormat = false
+        request.next?.abandoned()
+        giveUpPlainSaves(of: request.document)
+        startNextSave()
+    }
+
+    /// A format's name, for the question: the type's description where it
+    /// has one, else its extension in capitals, else its identifier.
+    static func formatName(of type: UTType) -> String {
+        if !type.isDynamic, let description = type.localizedDescription { return description }
+        return type.preferredFilenameExtension?.uppercased() ?? type.identifier
     }
 }

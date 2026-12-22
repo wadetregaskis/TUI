@@ -454,6 +454,56 @@ struct DocumentSceneTests {
         #expect(folder.read("Untitled.txt") == "new!")
     }
 
+    /// The save wrote the file as plain text, unasked, and the app quit.
+    @Test("Quitting, then Save, of a file the app cannot write as it is asks about its format: Cancel stays and writes nothing")
+    func quitSaveAsksAboutTheFormat() async throws {
+        let folder = try DocumentFolder()
+        let file = try folder.write("a = b", "notes.conf")
+        let app = TestApp(AnyNotesApp(), width: 90, height: 28)
+        app.advance(by: .zero)
+        await app.see("text=new")
+        DocumentProbe.shared.url = file
+        app.tap("load")
+        await app.see("file=notes.conf")
+        app.tap("change")
+
+        app.command("q")
+        await app.see("Do you want to save")
+        app.press(.enter)
+        await app.see("Save in Another Format?")
+        for answer in ["Replace File", "Save As…", "Cancel"] {
+            #expect(app.text.contains(answer), "\(answer) in\n\(app.text)")
+        }
+        #expect(!app.hasRequestedQuit)
+        app.press(.escape)
+        try await app.wait(until: { !app.text.contains("Save in Another Format?") })
+        #expect(!app.hasRequestedQuit)
+        #expect(app.saysEdited)
+        #expect(folder.read("notes.conf") == "a = b")
+
+        // It opens on Save As…, which changes no file: Return brings the panel.
+        app.command("s")
+        await app.see("Save in Another Format?")
+        app.press(.enter)
+        await app.see("Save As:")
+        app.press(.escape)
+        try await app.wait(until: { !app.text.contains("Save As:") })
+        #expect(folder.read("notes.conf") == "a = b")
+
+        // Replace File writes it, and the save after that asks nothing.
+        app.command("s")
+        await app.see("Save in Another Format?")
+        app.tap("Replace File")
+        try await app.wait(until: { !app.saysEdited })
+        #expect(folder.read("notes.conf") == "a = b!")
+        app.tap("change")
+        await app.seeEdited()
+        app.command("s")
+        try await app.wait(until: { !app.saysEdited })
+        #expect(folder.read("notes.conf") == "a = b!!")
+        #expect(!app.text.contains("Save in Another Format?"))
+    }
+
     @Test("The content's own dismiss() asks too")
     func dismissAsks() async {
         let app = await launched()

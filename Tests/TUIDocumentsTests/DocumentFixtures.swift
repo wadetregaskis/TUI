@@ -203,6 +203,54 @@ struct NotesApp: App {
     }
 }
 
+/// A document that reads any file and writes plain text, as an editor of
+/// "any text" does.
+struct AnyNote: FileDocument {
+    static var readableContentTypes: [UTType] { [.data] }
+    static var writableContentTypes: [UTType] { [.plainText] }
+
+    var text = "new"
+
+    init() {}
+
+    init(configuration: ReadConfiguration) throws {
+        text = String(bytes: configuration.file.regularFileContents ?? Data(), encoding: .utf8) ?? ""
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: Data(text.utf8))
+    }
+}
+
+/// An editor of ``AnyNote``s: what a test sees of one, and does to it.
+struct AnyNotesApp: App {
+    init() {}
+    var body: some Scene {
+        DocumentGroup(newDocument: AnyNote()) { file in
+            AnyNotePage(file: file)
+        }
+    }
+}
+
+struct AnyNotePage: View {
+    let file: FileDocumentConfiguration<AnyNote>
+
+    @Environment(\.openDocument) private var openDocument
+
+    var body: some View {
+        VStack {
+            Text(verbatim: "text=\(file.document.text)")
+            Text(verbatim: "file=\(file.fileURL?.lastPathComponent ?? "none")")
+            Button("change") { file.document.text += "!" }
+            Button("load") {
+                Task {
+                    if let url = DocumentProbe.shared.url { try? await openDocument(at: url) }
+                }
+            }
+        }
+    }
+}
+
 /// What a document app usually is: a text editor, and nothing else.
 struct TextEditApp: App {
     init() {}

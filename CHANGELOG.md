@@ -15,6 +15,15 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Save never changes a file's format without asking.** In a `DocumentGroup`, a document read from `data.csv` by an
+app that reads CSV and writes only JSON was saved as JSON over `data.csv`, and a file read as a looser type than the
+app writes (a binary property list, by an app that writes XML ones; any file, by an editor that writes plain text) was
+rewritten in the app's format by a plain Save. Save now says that the file can't be saved in its present format and
+what it can be saved as instead, and the choice is the person's: Save As… for a separate file, Replace File to write
+the other format over it, or Cancel. Where the app writes nothing of the kind there is no Replace File. The question
+comes once a document, and before a quit or a New that waited on the save, which Cancel stops. An app is never asked
+about a type it lists in `writableContentTypes`: list what you write back as it was read.
+
 **A date picker leaves a date outside its range alone until it is edited.** `DatePicker("Due", selection: $due,
 in: Date()...)` wrote the range's nearest end to `due` every time it drew, and the range's start moves with the clock:
 the app's date crept forward while the picker was only on screen, and each write drew another frame, for ever. The
@@ -121,12 +130,6 @@ document whose `FileWrapper` states permissions of its own keeps those.
 **A new document made as a type keeps it at its first save.** After `newDocument(contentType:)` with a type other
 than the first the app writes, the save panel offered the bare name, gave it the first type's extension, and the
 document was written as that. The panel now offers the name with the document's own extension: "Untitled.md".
-
-**Save goes by the save panel for a file of a type the app only reads.** A document read from `data.csv`, by an
-app that reads CSV and writes only JSON, was saved as JSON over `data.csv`. Save now opens the save panel for it, as it
-does for a new document. A file read as a type looser than the app writes, such as a property list by an app that
-writes XML property lists, is saved where it is, as the first type the app writes of that kind and no longer as the
-first of all.
 
 **A `DocumentGroup` asks before it saves over a file another program has changed.** A file edited elsewhere while
 it was open here was replaced by the next Save without a word. Save now asks first, Save Anyway or Cancel, where the

@@ -494,6 +494,18 @@ public enum LocalizationKey {
         case fileChangedMessage = "document.fileChangedMessage"
         /// The answer to it that writes over the file.
         case saveAnyway = "document.saveAnyway"
+        /// The title of the question about a save that cannot keep the
+        /// file's format: short, as ``unsavedChanges`` is.
+        case formatChange = "document.formatChange"
+        /// That question where the file can be written over in another
+        /// format: the document's name as `%1$@`, its format as `%2$@` and
+        /// the other as `%3$@`.
+        case formatChangeMessage = "document.formatChangeMessage"
+        /// That question where it can only be saved elsewhere: the name as
+        /// `%1$@` and its format as `%2$@`.
+        case formatUnwritableMessage = "document.formatUnwritableMessage"
+        /// The answer that writes over the file in the other format.
+        case replaceFile = "document.replaceFile"
     }
 
     /// Dialog titles and messages

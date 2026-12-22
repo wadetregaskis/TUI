@@ -63,7 +63,7 @@ import TUIFoundation
 /// |---|---|---|
 /// | New | ⌘N | editors |
 /// | Open… | ⌘O | editors and viewers |
-/// | Save | ⌘S | editors: the save panel, for a document with no file, a read-only one, or one of a type the app only reads |
+/// | Save | ⌘S | editors: the save panel, for a document with no file or a read-only one |
 /// | Save As… | ⇧⌘S | editors |
 ///
 /// The keys answer to Control where the terminal does not report ⌘
@@ -88,6 +88,16 @@ import TUIFoundation
 /// A save over a file that another program has changed since the document
 /// was read or last saved asks first, Save Anyway or Cancel. A save keeps the
 /// file's permissions, unless the document's `FileWrapper` states its own.
+///
+/// A save never changes a file's format unasked. A document read as a type
+/// that `writableContentTypes` leaves out cannot be saved as what it was, so
+/// Save first says so, and what it can be saved as instead: Replace File
+/// writes that over the file, Save As… opens the panel for a separate file,
+/// and Cancel writes nothing. Where the app writes nothing of the kind, only
+/// the last two are offered. The question comes once a document, and never
+/// to an app that writes the types it reads: list a type in
+/// `writableContentTypes`, and write it back as the `WriteConfiguration`'s
+/// `contentType` says.
 ///
 /// There is no autosave: macOS can undo an autosave through a document's
 /// versions, and a terminal app has none. File has no Close, which would leave

@@ -211,6 +211,12 @@ A terminal has one window, so one document is open at a time, and opening
 another replaces it, after that question. `swift run DocumentEditor` is the
 example above, the whole of it.
 
+Save never changes a file's format without asking. If a document was read as a
+type its `writableContentTypes` leaves out, Save says that the file can't be
+saved as it is, and what it can be saved as instead; the person then replaces
+the file, saves a separate one, or cancels. An app that writes every type it
+reads is never asked.
+
 ## Customizing the Panel
 
 The `fileDialog` modifiers customize the panel, written outside the modifier

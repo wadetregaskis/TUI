@@ -2,9 +2,9 @@
 //  DocumentSessionSaveTargetTests.swift
 //
 //  Where a Save goes and what it leaves of the file that was there: never
-//  another format into a file of a type the app only reads, never over what
-//  another program wrote since the document was read without asking, and
-//  never with the file's permissions reset.
+//  another format into a file without asking, never over what another
+//  program wrote since the document was read without asking, and never with
+//  the file's permissions reset.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -60,7 +60,7 @@ struct DocumentSessionSaveTargetTests {
     /// The type was looked for by the file's name among the types written,
     /// and where the name said none of them the first was taken: JSON, into
     /// `data.csv`.
-    @Test("Save of a file of a type the app only reads goes by the panel, and leaves the file")
+    @Test("Save of a file of a type the app only reads says so, then goes by the panel, and leaves the file")
     func importOnlyTypeAsksWhere() async throws {
         let folder = try DocumentFolder()
         let csv = try folder.write("a,b", "data.csv")
@@ -70,35 +70,67 @@ struct DocumentSessionSaveTargetTests {
         session.noteEdit()
 
         session.save()
-        await settle(until: { session.isSavePanelShown || !store.saved.isEmpty }, timeout: .seconds(20))
+        await settle(
+            until: { session.isAskingAboutFormat || session.isSavePanelShown || !store.saved.isEmpty }, timeout: .seconds(20))
+        // Nothing to write over the file as: the question has no Replace File.
+        #expect(session.isAskingAboutFormat)
+        #expect(session.formatAsked == FormatQuestion(present: .commaSeparatedText, inPlace: nil))
+        #expect(!session.isSavePanelShown, "the panel came unexplained")
+        session.answerSaveAsInstead()
         #expect(session.isSavePanelShown)
         #expect(store.saved.isEmpty, "written over as \(store.savedTypes)")
     }
 
-    @Test("Save of a file read as a looser type than the app writes stays in place, as the first type it writes of that kind")
-    func looserTypeSavesInPlace() async throws {
+    /// Saves, and waits for the question, the panel or a write.
+    private func saveAndWait(_ session: DocumentSession, _ store: Store) async {
+        session.noteEdit()
+        session.save()
+        await settle(
+            until: { session.isAskingAboutFormat || session.isSavePanelShown || !store.saved.isEmpty }, timeout: .seconds(20))
+    }
+
+    @Test("Save of a file read as a looser type than the app writes asks before it writes the first type of that kind")
+    func looserTypeAsksFirst() async throws {
         let folder = try DocumentFolder()
         let notes = try folder.write("a = b", "notes.conf")
         let store = Store(reads: [.data], writes: [.plainText])
         let session = DocumentSession(store: store, isViewer: false)
         try await session.open(notes)
-        session.noteEdit()
-        session.save()
-        await settle(until: { session.isSavePanelShown || !store.saved.isEmpty }, timeout: .seconds(20))
+        await saveAndWait(session, store)
+        #expect(session.formatAsked == FormatQuestion(present: .data, inPlace: .plainText))
+        #expect(store.saved.isEmpty, "written unasked as \(store.savedTypes)")
+        session.answerReplaceFile()
+        await settle(until: { !store.saved.isEmpty }, timeout: .seconds(20))
         #expect(store.saved == [notes] as [URL])
         #expect(store.savedTypes == [.plainText])
 
-        // A property list, written as the kind of property list the app
-        // writes and not as its first type of all.
+        // A property list, which would be written as the kind of property
+        // list the app writes and not as its first type of all.
         let plist = try folder.write("<plist/>", "Info.plist")
         let lists = Store(reads: [.propertyList], writes: [.json, .xmlPropertyList])
         let listSession = DocumentSession(store: lists, isViewer: false)
         try await listSession.open(plist)
-        listSession.noteEdit()
-        listSession.save()
-        await settle(until: { listSession.isSavePanelShown || !lists.saved.isEmpty }, timeout: .seconds(20))
+        await saveAndWait(listSession, lists)
+        #expect(listSession.formatAsked == FormatQuestion(present: .propertyList, inPlace: .xmlPropertyList))
+        #expect(lists.saved.isEmpty, "written unasked as \(lists.savedTypes)")
+        listSession.answerReplaceFile()
+        await settle(until: { !lists.saved.isEmpty }, timeout: .seconds(20))
         #expect(lists.saved == [plist] as [URL])
         #expect(lists.savedTypes == [.xmlPropertyList])
+    }
+
+    /// A file whose name says a type the app writes is of that format,
+    /// whatever looser type it was read as: nothing to ask.
+    @Test("A file whose name says a type the app writes is saved in place as that, unasked")
+    func namedTypeIsTheFilesOwn() async throws {
+        let folder = try DocumentFolder()
+        let notes = try folder.write("hello", "notes.txt")
+        let store = Store(reads: [.data], writes: [.plainText])
+        let session = DocumentSession(store: store, isViewer: false)
+        try await session.open(notes)
+        await saveAndWait(session, store)
+        #expect(!session.isAskingAboutFormat)
+        #expect(store.savedTypes == [.plainText])
     }
 
     // MARK: - A new document's type

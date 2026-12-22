@@ -3546,6 +3546,31 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   to copy a SwiftUI behaviour that does (owner, 2026-10-11).
 - **Decided:** GROUP-PRESENT, option (a), 2026-12-06. **Owner.**
 
+### W19. Save asks before it writes a file in another format than it was read as
+
+- **SwiftUI:** a `DocumentGroup` has no Save to press: a document is saved in
+  place as it is edited (Apple's documentation). What it does with a document
+  read as a type its `writableContentTypes` leaves out was not measured.
+- **TUI:** File ▸ Save of such a document writes nothing until an alert is
+  answered. It names the format the file is in and the one the app would
+  write instead, and offers Save As… (the save panel, for a separate file;
+  the button it opens on), Replace File (over the file, in the other format)
+  and Cancel (nothing is written, the document stays edited). Where the app
+  writes no related type there is no Replace File. The other format is the
+  first type the app writes that the type read conforms to, else the first
+  that conforms to it. The alert comes in the saves' order, before whatever
+  waited on the save (quitting, New, Open), which Cancel abandons; once a
+  document; and never for a type the app writes, for a file whose name says a
+  type the app writes, or for a file chosen in the save panel
+  (`DocumentSession.formatQuestion(for:)`, `DocumentSaveFormatTests`).
+- **Why:** a file's format is never changed without the person's explicit
+  permission. An app that reads a loose type (any data, a property list of
+  either kind) and writes a narrower one would otherwise turn a binary
+  property list into an XML one, or a `.conf` file into the app's own text
+  format, on a plain Save. An app avoids the question by listing in
+  `writableContentTypes` what it writes back as it was read.
+- **Decided:** SAVE-LOOSE, the owner's ruling of 2026-12-22. **Owner.**
+
 ## Lifecycle
 
 ### F1. A row windowed out of a lazy container keeps its state

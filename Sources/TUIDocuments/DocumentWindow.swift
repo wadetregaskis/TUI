@@ -109,6 +109,24 @@ struct DocumentWindow<Content: View>: View {
             } message: {
                 Text(Self.changedFileMessage(session))
             }
+            // Save As… first, and so the button it opens on: it changes no
+            // file, and the panel after it can still be cancelled.
+            .alert(
+                LocalizationService.shared.string(for: LocalizationKey.Document.formatChange),
+                isPresented: Self.binding(session, \.isAskingAboutFormat)
+            ) {
+                Button(localized: LocalizationKey.Document.saveAs) { session.answerSaveAsInstead() }
+                if session.formatAsked?.inPlace != nil {
+                    Button(localized: LocalizationKey.Document.replaceFile, role: .destructive) {
+                        session.answerReplaceFile()
+                    }
+                }
+                Button(localized: LocalizationKey.Button.cancel, role: .cancel) {
+                    session.answerKeepFormat()
+                }
+            } message: {
+                Text(Self.formatMessage(session))
+            }
             .askingBeforeDismissal(when: session.isEdited) { proceed in
                 session.pastChanges(DocumentSession.PendingWork(run: proceed))
             }
@@ -199,6 +217,21 @@ struct DocumentWindow<Content: View>: View {
     private static func changedFileMessage(_ session: DocumentSession) -> String {
         LocalizedStringKey.substituting(
             [session.name], into: LocalizationService.shared.string(for: LocalizationKey.Document.fileChangedMessage))
+    }
+
+    /// What the question about a file's format says: that the file cannot be
+    /// saved as what it is, and what it can be saved as instead.
+    private static func formatMessage(_ session: DocumentSession) -> String {
+        guard let asked = session.formatAsked else { return "" }
+        let service = LocalizationService.shared
+        let present = DocumentSession.formatName(of: asked.present)
+        guard let inPlace = asked.inPlace else {
+            return LocalizedStringKey.substituting(
+                [session.name, present], into: service.string(for: LocalizationKey.Document.formatUnwritableMessage))
+        }
+        return LocalizedStringKey.substituting(
+            [session.name, present, DocumentSession.formatName(of: inPlace)],
+            into: service.string(for: LocalizationKey.Document.formatChangeMessage))
     }
 
     /// The question's answers, Save first and so on Return, as on macOS.
