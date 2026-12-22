@@ -40,6 +40,8 @@ extension TerminalClient {
     @MainActor static var detectedClassicPlacements: Bool?
     /// What the handshake made of adding a frame to a picture, or `nil` if it never ran.
     @MainActor static var detectedGraphicsPlayback: Bool?
+    /// What the handshake made of drawing over part of a picture, or `nil` if it never ran.
+    @MainActor static var detectedPictureEdits: Bool?
 
     /// Force the answer for the terminal in front of you, whatever was
     /// detected.
@@ -111,6 +113,7 @@ extension TerminalClient {
         // colour as a host with neither does.
         KittyGraphics.isPictureUnderTextSupported = picturesUnderTextSupported && !classic
         KittyGraphics.playsFramesItself = graphicsPlaybackSupported && !classic
+        KittyGraphics.editsPictures = pictureEditsSupported && !classic
     }
 
     /// Whether this terminal's pictures are drawn by classic placements: see
@@ -226,6 +229,36 @@ extension TerminalClient {
         guard pictures else { return false }
         if let override { return override }
         switch environment["TUI_GRAPHICS_PLAYBACK"] {
+        case "1": return true
+        case "0": return false
+        default: return detected ?? false
+        }
+    }
+
+    // The survey's "Kitty graphics animation" has what each terminal answers, and what is
+    // and isn't known of what it draws.
+    /// Whether the handshake's answer is taken for editing a picture where it stands, or
+    /// only an explicit `TUI_GRAPHICS_EDITS=1` turns it on.
+    ///
+    /// `false` until someone has seen an edited picture on a screen, for
+    /// ``playbackTrustsHandshake``'s reason: an edit the terminal acknowledges and doesn't
+    /// draw is a picture that is wrong and stays so. Seeing the two halves of
+    /// `picture_edit_probe.py`'s card alike on Ghostty is what would change this line.
+    static let pictureEditsTrustHandshake = false
+
+    /// Whether part of a picture the terminal holds is changed where it stands rather than
+    /// sent again as a new one: pictures at all, then `TUI_GRAPHICS_EDITS` (`1` or `0`),
+    /// then the handshake, once ``pictureEditsTrustHandshake`` lets it.
+    @MainActor static var pictureEditsSupported: Bool {
+        pictureEditsSupported(
+            pictures: graphicsSupported, environment: ProcessInfo.processInfo.environment,
+            detected: pictureEditsTrustHandshake ? detectedPictureEdits : false)
+    }
+
+    /// The ladder behind ``pictureEditsSupported``, posed on its inputs.
+    static func pictureEditsSupported(pictures: Bool, environment: [String: String], detected: Bool?) -> Bool {
+        guard pictures else { return false }
+        switch environment["TUI_GRAPHICS_EDITS"] {
         case "1": return true
         case "0": return false
         default: return detected ?? false
@@ -363,6 +396,7 @@ extension TerminalClient {
             detectedGraphicsCompression = answers.compression
             detectedClassicPlacements = answers.classicPlacement
             detectedGraphicsPlayback = answers.framePlayback
+            detectedPictureEdits = answers.pictureEdits
         }
         // A host the environment named was not asked who it is, unless it is one TUI
         // has no model of, so not this either: asked here, and only of one with no

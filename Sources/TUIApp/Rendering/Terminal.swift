@@ -613,8 +613,9 @@ final class Terminal: HostStateKeeping {
     /// ``synchronizesOutput`` off, and outside a frame.
     private var synchronizedUpdateStart: Int?
 
-    /// Whether the cursor has been moved to a row since the begin marker: a
-    /// frame that draws a cell is held (see ``beginSynchronizedUpdate()``).
+    /// Whether the cursor has been moved to a row since the begin marker, or a
+    /// picture on screen edited: a frame that changes what is shown is held (see
+    /// ``beginSynchronizedUpdate()``).
     private var synchronizedDrawsRow = false
 
     // The plan in `Documentation/Terminals/Ghostty VT reference adoption study.md`,
@@ -1391,12 +1392,23 @@ extension Terminal {
     /// off, should a terminal take it badly, and `1` turns it on under tmux
     /// and whatever the terminal said.
     ///
+    /// An edit of a picture the terminal holds is not one of them: it shows as it
+    /// is read, so it goes inside, and keeps the hold of a frame that writes no row
+    /// (``holdForPictureEdits()``).
+    ///
     /// Does nothing outside a frame, a second time in one, or when turned off.
     func beginSynchronizedUpdate() {
         guard synchronizesOutput, isBuffering, synchronizedUpdateStart == nil else { return }
         synchronizedUpdateStart = frameBuffer.count
         synchronizedDrawsRow = false
         frameBuffer.append(contentsOf: Self.synchronizedUpdateBegin.utf8)
+    }
+
+    /// Keeps this frame's hold, though it may write no row: the picture edits
+    /// written next change the screen as a row does
+    /// (`TerminalImageStore.takeEdits()`), one tile at a time.
+    func holdForPictureEdits() {
+        if synchronizedUpdateStart != nil { synchronizedDrawsRow = true }
     }
 
     /// Whether frames are held at all: what `TUI_SYNCHRONIZED_OUTPUT` says, `0`

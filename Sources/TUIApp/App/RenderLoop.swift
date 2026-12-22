@@ -1499,8 +1499,9 @@ extension RenderLoop {
         // The terminal holds its display from here to the frame's end, if the
         // frame writes a row. After the transmissions, which draw
         // nothing and can be large enough to outlast a hold; before the first
-        // cell. See `Terminal.beginSynchronizedUpdate()`.
-        synchronizedUpdates?.beginSynchronizedUpdate()
+        // cell. See `Terminal.beginSynchronizedUpdate()`. Then what changed of the
+        // pictures the terminal holds, with the cells: an edit shows as it is read.
+        beginHoldWithPictureEdits()
 
         let wrote = diffWriter.writeContentDiff(
             newLines: outputLines,

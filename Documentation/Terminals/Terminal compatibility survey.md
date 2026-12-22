@@ -1328,8 +1328,9 @@ standing still; only a line of text beside it changes:
   behind. Nothing an app can ask tells it.
 - Bytes are cheap beside that. The same picture sent again whole every frame (176 KB), as one image or as strips four rows
   tall, was shown 37 times a second, 16 ms late, for 47% of a core; as 56 strips one row tall, 31 times.
-- Editing an image in place (`a=f,r=1,X=1` with `x`, `y`, `s`, `v`, deflated) draws, and costs less than a new image: the
-  cells need not be written again.
+- Editing an image in place (`a=f,r=1,X=1` with `x`, `y`, `s`, `v`, deflated) costs less than a new image: the cells need
+  not be written again. The glass counted the frames by the marks in the window's first row, which are text: that the
+  EDITED PIXELS reach the screen is read from the source, not seen ([below](#editing-a-picture-where-it-stands)).
 - **On a Mac's own GPU it costs CPU and a little lateness, not frames** (the owner's Mac, 2026-12-22, the same 40 frames a
   second sent to 193 x 66 cells): 1,120 runs, all 40 shown, 18 to 20 ms late, 35% of a core; one image in 4,480 runs, 40 shown,
   33 to 36 ms late, 121 to 124%; 4,480 different images, 39 or 40 shown, 41 ms late, 154%. The lost frames in the table are
@@ -1369,6 +1370,27 @@ place in the picture, never from a cell that happens to hold the same pixels.
 - The handshake credits playback on an `r=2` reply, not a bare `OK`. `TUI_GRAPHICS_PLAYBACK` is supported,
   off by default (`playbackTrustsHandshake`).
 - Source-read: `v=n` is n−1 passes (TUI sends passes left + 1); no catch-up for short delays.
+
+### Editing a picture where it stands
+
+`a=f` with `r=1` draws over the first frame, the picture as it was sent; `X=1` replaces what is there, where the default
+blends (a clear pixel would leave the old one). TUI uses it for a tile that changes
+([Pictures sent as tiles](../Images%20and%20terminal%20graphics/Pictures%20sent%20as%20tiles.md#edited-in-place)).
+Probe: `picture_edit_probe.py`, whose card has each edited picture beside one sent as it should end up.
+
+| | Ghostty 1.4.0 | kitty 0.49.1 | iTerm2 3.7.6 | Warp v0.2026.10.21 |
+|---|---|---|---|---|
+| Says | `r=1;OK` (source) | `r=1;OK` (headless) | nothing to any `a=f` | `UnsupportedAction` to any `a=f` |
+| Holds the edited pixels | yes (its own test, "edit root frame bumps generation") | yes, with and without alpha (headless) | no | no |
+| Draws them again | by its source: the image's `generation` changes and the renderer uploads it. The step that shows a frame `a=a,c=` selects, which has been seen, is the same one. **Not yet seen on a screen** | unknown | | |
+| Inside a synchronized update | drawn only when it ends (source: the renderer returns while mode 2026 is set) | unknown | | |
+
+- The first edit turns a picture sent as RGB into RGBA in Ghostty's store: a third more memory for that image.
+- An edit adds no frame, so Ghostty's animation clock stays off (source: an image with no second frame is skipped). What
+  stops it reading, below, was only ever seen with pictures it was playing.
+- The handshake asks: a frame added (`r=2`), then the first one edited. The answer counts only if both replies are right,
+  since the second question names its own answer. It isn't acted on yet (`TerminalClient.pictureEditsTrustHandshake`);
+  `TUI_GRAPHICS_EDITS=1` turns edits on.
 
 ### Ghostty stops reading an app's output after playing an animation itself — measured 2026-11-11, Ghostty 1.4.0
 

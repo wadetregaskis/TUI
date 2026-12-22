@@ -93,6 +93,7 @@ struct TerminalGraphicsQueryTests {
             + "\u{1B}_Ga=d,d=I,q=2,i=\(compression)\u{1B}\\"
             + "\u{1B}_Ga=t,q=2,f=32,t=d,s=1,v=1,i=\(playback);AAAAAA==\u{1B}\\"
             + "\u{1B}_Ga=f,q=0,f=32,t=d,s=1,v=1,z=40,i=\(playback);AAAAAA==\u{1B}\\"
+            + "\u{1B}_Ga=f,r=1,X=1,x=0,y=0,q=0,f=32,t=d,s=1,v=1,i=\(playback);AAAAAA==\u{1B}\\"
             + "\u{1B}_Ga=d,d=I,q=2,i=\(playback)\u{1B}\\"
             + "\u{1B}8\u{1B}[J"
             + "\u{1B}[5n"
@@ -114,6 +115,41 @@ struct TerminalGraphicsQueryTests {
         #expect(!answered("i=\(id);InvalidKittyAction(UnsupportedAction)"), "Warp")
         #expect(!answered("i=\(TerminalGraphicsQuery.probeID),r=2;OK"), "another question's id")
         #expect(!TerminalGraphicsQuery.parse([]).framePlayback, "iTerm2 3.7.6 says nothing")
+    }
+
+    @Test("Editing a picture takes an OK that names its first frame, from a terminal that counted the second")
+    func editsNameTheFrame() {
+        let id = TerminalGraphicsQuery.playbackProbeID
+        func answered(_ bodies: String...) -> Bool {
+            TerminalGraphicsQuery.parse(Array(bodies.map { "\u{1B}_G\($0)\u{1B}\\" }.joined().utf8)).pictureEdits
+        }
+        #expect(answered("i=\(id),r=2;OK", "i=\(id),r=1;OK"), "Ghostty 1.4.0's source, and kitty 0.49.1")
+        #expect(!answered("i=\(id),r=1;OK"), "echoing the question is not counting frames")
+        #expect(!answered("i=\(id),r=2;OK"), "adding a frame is not editing one")
+        #expect(!answered("i=\(id),r=2;OK", "i=\(id),r=1;EINVAL: frame data incomplete"))
+        #expect(!answered("i=\(id),r=2;OK", "i=\(TerminalGraphicsQuery.probeID),r=1;OK"), "another question's id")
+        let refused = "i=\(id);InvalidKittyAction(UnsupportedAction)"
+        #expect(!answered(refused, refused), "Warp")
+        #expect(!answered(), "iTerm2 3.7.6 says nothing")
+    }
+
+    @Test("The handshake does not turn picture edits on until someone has seen one drawn")
+    func editsOffByDefault() {
+        #expect(!TerminalClient.pictureEditsTrustHandshake)
+    }
+
+    @Test("Editing pictures: pictures, then the environment, then the handshake")
+    func editsLadder() {
+        func ladder(pictures: Bool = true, env: String? = nil, detected: Bool? = nil) -> Bool {
+            TerminalClient.pictureEditsSupported(
+                pictures: pictures, environment: env.map { ["TUI_GRAPHICS_EDITS": $0] } ?? [:], detected: detected)
+        }
+        #expect(!ladder(), "nobody asked")
+        #expect(ladder(detected: true))
+        #expect(!ladder(detected: false))
+        #expect(!ladder(env: "0", detected: true))
+        #expect(ladder(env: "1", detected: false))
+        #expect(!ladder(pictures: false, env: "1", detected: true), "no pictures, nothing to edit")
     }
 
     @Test("The handshake does not turn playing frames on until someone has seen it draw")

@@ -122,8 +122,8 @@ enum TerminalGraphicsQuery {
     /// too; tidy up, and fence with DSR so a silent terminal reports silence
     /// instead of hanging.
     ///
-    /// Four commands speak, and they are told apart by id — see ``parse(_:)``.
-    /// Everything else is `q=2`, so the reply holds exactly the four answers
+    /// Five commands speak, and they are told apart by id — see ``parse(_:)``.
+    /// Everything else is `q=2`, so the reply holds exactly the five answers
     /// and not a chorus of acknowledgements in the same `ESC _ G i=…;` shape.
     /// The classic placement states no `C`, so a host that places it moves the
     /// cursor, and asks for a `z` that is not 0 as every placement does.
@@ -171,11 +171,19 @@ enum TerminalGraphicsQuery {
     /// replies do: a host that acknowledges what it does not read cannot know the
     /// number. Warp refuses this by name and iTerm2 says nothing
     /// (`animation_probe.py`).
+    ///
+    /// Then the first frame of the two edited, as a tile that changes is
+    /// (``KittyGraphics/edit(pixels:format:x:y:width:height:id:compressed:)``), and
+    /// credited for naming that one (`r=1`). The question names it too, so a host
+    /// that echoes what it was asked says as much: only one that also counted the
+    /// frame before is believed.
     private static var playbackRequest: String {
         var encoded: [UInt8] = []
         KittyGraphics.base64(onePixel, into: &encoded)
         return KittyGraphics.transmit(pixels: onePixel, width: 1, height: 1, id: playbackProbeID)
             + "\u{1B}_Ga=f,q=0,f=32,t=d,s=1,v=1,z=40,i=\(playbackProbeID);" + KittyGraphics.ascii(encoded) + "\u{1B}\\"
+            + "\u{1B}_Ga=f,r=1,X=1,x=0,y=0,q=0,f=32,t=d,s=1,v=1,i=\(playbackProbeID);" + KittyGraphics.ascii(encoded)
+            + "\u{1B}\\"
             + KittyGraphics.delete(id: playbackProbeID)
     }
 
@@ -189,6 +197,9 @@ enum TerminalGraphicsQuery {
         var classicPlacement = false
         /// It added a frame to a picture, and said which.
         var framePlayback = false
+        /// It drew over a picture's first frame, and said which, having also counted
+        /// the frame added to it.
+        var pictureEdits = false
     }
 
     /// The acknowledgements in `bytes`, each credited to the question that
@@ -231,6 +242,8 @@ enum TerminalGraphicsQuery {
                 if id == compressionProbeID { answers.compression = true }
                 if id == classicProbeID { answers.classicPlacement = true }
                 if id == playbackProbeID, keys.contains("r=2") { answers.framePlayback = true }
+                // Asked second, so answered second.
+                if id == playbackProbeID, keys.contains("r=1") { answers.pictureEdits = answers.framePlayback }
             }
             index = end
         }

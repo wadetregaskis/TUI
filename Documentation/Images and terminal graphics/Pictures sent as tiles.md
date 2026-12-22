@@ -25,7 +25,8 @@ tracks (`TrackRenderer`: block progress bars, sliders). Those are the pictures t
     sliced, hashed or looked up.
   - A tile identical to one held under any other token is shared through the store's bucket lookup, sent once (T6,
     "instancing").
-  - A changed tile is sent under a fresh id. The old one is deleted after the frame's cells, as for whole pictures.
+  - A changed tile is sent under a fresh id, and the old one deleted after the frame's cells, as for whole pictures; or
+    it is [edited in place](#edited-in-place).
 - `tiled[token]` remembers the whole picture's signature, size, pixels, tile tokens, and each tile's and the
   picture's rows. An unchanged whole picture returns those rows without slicing or hashing. `release(token:)`,
   `signature(heldBy:)` and `handBack()` know about it. A picture drawn whole after being tiled (or the reverse) releases the other form.
@@ -71,11 +72,64 @@ a terminal on the same machine that is nothing to see. Over ssh on a slow line i
 scales a picture linearly, over the image. See the
 [terminal survey](../Terminals/Terminal%20compatibility%20survey.md#a-scaled-pictures-cells-blend-with-their-neighbours-in-the-image).
 
-**Next, not built: edit a strip in place** (`a=f,r=1` with the changed rectangle). It would send only what changed AND
-keep one run a row, and the cells need not be written again. Ghostty draws it: a made-up picture edited 40 times a second,
-1.1 KB a frame, was shown 38 times a second, 16 ms late, for 15% of a core. It needs the terminal to have said it takes
-frames (the handshake asks), an image no one else draws from or has copied, and a frame that is written though none of
-its cells changed.
+## Edited in place
+
+*2026-12-22. Off until an edit has been seen on a terminal's screen; `TUI_GRAPHICS_EDITS=1` turns it on.*
+
+A changed strip under a new id costs its four rows of cells too, about 8 bytes a cell, which is most of what a game
+sends. So where the terminal can draw over a picture it holds (`a=f,r=1,X=1`, with a box), the strip keeps its image and
+its cells, and only the pixels that changed are sent: the smallest box that holds every one of them, deflated
+(`TerminalImageStore+Edits.swift`).
+
+**When.** An image named by a cell anywhere shows the edit, and nothing that was made from it does. So an image is edited
+only if one strip's own cells are all it has to do with. The strip takes a new image, as before, if:
+
+- another view or strip draws its image, or one is held for a zoom's still (`hold(picturesIn:for:)`). A strip that wants
+  pixels an image already has shares it: this is looked for first, and such an image is pinned before any strip is sent,
+  so one strip's edit can't take the pixels a later one is about to share;
+- it has a copy (a tint, a veil), or ever lent its pixels to a frost or a scaled placement. The copy could be made again,
+  but the rows a layer drew over it may be kept from one frame to the next by the text of the row beneath, and an edit
+  leaves that text as it was. A new id changes it. The new image has no copy, so once the layer has gone, the strip is
+  edited from its second change on;
+- the terminal plays it, or hasn't been sent it yet (a picture drawn twice before a frame is written);
+- its size changed, or pictures go by classic placement or Sixel, or the terminal isn't known to edit.
+
+**Sharing.** The edited image is filed under its new pixels in the same step. In the same frame, the next to ask for those
+shares it, and the next to ask for the old ones is sent them.
+
+**In the frame.** A new image goes ahead of the frame's synchronized update, since it shows nothing until a cell names it.
+An edit shows as it is read, so it goes inside, with the cells and before the deletes: otherwise a board would change
+before its score, and one strip of it before the next. A frame that only edits has no row to write, and is held all the
+same. A terminal with no synchronized updates shows the strips change one by one, as it shows rows.
+
+**Sent again.** The hand-back (a suspend, an external stop, a program given the terminal) forgets every image, and drops
+the edits not yet written. The next frame sends each strip whole, from the pixels its view draws then.
+
+**Asking.** The handshake adds a frame to a one-pixel picture and then edits the first, and believes only a terminal that
+names both. That alone doesn't turn edits on (`TerminalClient.pictureEditsTrustHandshake`), for the reason playback isn't:
+a terminal may acknowledge what it doesn't draw, and here the picture would then be wrong and stay so. What is known of
+each: [the terminal survey](../Terminals/Terminal%20compatibility%20survey.md#editing-a-picture-where-it-stands). To
+settle it, run `Tools/TerminalProbes/picture_edit_probe.py` in the terminal and look: each pair must be the same.
+
+**Measured** (release build, a `Canvas` of 160 × 56 cells redrawn 30 times a second, 16 × 34 pixels a cell stated, a
+pseudo-terminal that answers nothing; the median of three 10-second runs each, alternated. What the app writes and the
+time it takes, not what a terminal does with it):
+
+| | New image | Edited |
+|---|---|---|
+| A 6-cell block moves: KB a frame | 8.8 | 0.23 |
+| CPU a frame | 7.4 ms | 5.8 ms |
+| All of it changes: KB a frame | 119 | 27.6 |
+| CPU a frame | 27.6 ms | 20.7 ms |
+
+The pixels are the same bytes when all of it changes: what goes is the cells. The box is worth finding: deflated, an
+edit of the moving block was 118 bytes, and the whole rows holding it 1,281. With all of it changing they were level.
+
+**Leaving marks out of the cells instead** (not built), for a terminal without edits. Kitty's protocol lets a cell omit
+its row and column where it follows on from the cell to its left, and Ghostty 1.4.0's source does the same. Two doubts
+stop it: iTerm2 draws nothing for a cell short of its third mark, and whether it takes a cell with none was never
+measured; and a cell that leans on its left neighbour is wrong once something else is written over that neighbour, which
+the frame writer's cell-by-cell diff does.
 
 ## What goes whole
 

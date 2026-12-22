@@ -88,8 +88,9 @@ package protocol ImageStoreSignature: Equatable {
 ///   does not have, and sending a placement alone if it is one it does at a
 ///   size it was not told about.
 /// - **What do I still owe the terminal?** ``takePending()`` hands back the
-///   escapes that have to reach it before the frame those cells are in, and
-///   ``takeDeletes()`` the deletes that go after them.
+///   escapes that have to reach it before the frame those cells are in,
+///   ``takeEdits()`` the changes to pictures it already shows, which go with
+///   the cells, and ``takeDeletes()`` the deletes that go after them.
 /// - **What can go?** ``release(token:)``, from the view's disappear handler.
 ///
 /// ## One picture, many views
@@ -138,9 +139,11 @@ package final class TerminalImageStore {
 
     /// One image in the terminal, the cells that draw it, and who is drawing
     /// them.
-    private struct Image {
+    struct Image {
         let id: KittyGraphics.ImageID
-        let signature: AnyImageSignature
+        /// The picture it shows, which changes where a tile is edited in place
+        /// (``editedRows(token:as:in:keepsOwnPixels:)``).
+        var signature: AnyImageSignature
         /// Where the image is filed: its signature's bucket, and the cell box
         /// declared to the terminal, so a box-only change can be spotted and
         /// answered with a placement alone.
@@ -171,7 +174,7 @@ package final class TerminalImageStore {
         let rows: Int
     }
 
-    private var images: [KittyGraphics.ImageID: Image] = [:]
+    private(set) var images: [KittyGraphics.ImageID: Image] = [:]
     /// The images filed in each slot.
     private var slots: [Slot: [KittyGraphics.ImageID]] = [:]
     /// Which image each token is drawing.
@@ -209,14 +212,21 @@ package final class TerminalImageStore {
     /// terminal's placement goes with the image. Kept, it outlived the picture
     /// for the life of the app: one entry for every picture or copy a zoom
     /// ever scaled.
-    private struct ScaledPlacement: Equatable {
+    struct ScaledPlacement: Equatable {
         let columns: Int
         let rows: Int
         let placement: UInt32
     }
 
-    private var scaledBoxes: [KittyGraphics.ImageID: [ScaledPlacement]] = [:]
+    private(set) var scaledBoxes: [KittyGraphics.ImageID: [ScaledPlacement]] = [:]
     var pending = ""
+    /// The pictures sent in ``pending``, which the terminal has yet to be given.
+    private(set) var unsent: Set<KittyGraphics.ImageID> = []
+    /// The changes owed to pictures the terminal holds (``takeEdits()``).
+    var edits = ""
+    /// The images something besides their own cells was made from: a copy, a frost, a scaled
+    /// placement. For as long as the terminal holds them, since what was made may be kept too.
+    private(set) var drawnFrom: Set<KittyGraphics.ImageID> = []
     /// The deletes owed after the frame's cells (``takeDeletes()``).
     private var deletes = ""
     /// The ids ``deletes`` names, in the order they were let go. Not handed
@@ -226,7 +236,7 @@ package final class TerminalImageStore {
     /// The images the terminal holds several frames of (``PlayedPicture``).
     var played: [KittyGraphics.ImageID: PlayedPicture] = [:]
     /// Copies of the pictures, changed for a translucent layer over them.
-    private var derivedImages = DerivedImages()
+    var derivedImages = DerivedImages()
     /// Rectangles of the pictures and their copies, sent as pictures of their own
     /// to a host that ignores a source rectangle.
     private var crops = CroppedImages()
@@ -382,6 +392,10 @@ package final class TerminalImageStore {
             return images[id]?.cells
         }
 
+        // This token's own image, with only the pixels that changed sent, where
+        // the terminal can do that and nothing else has to do with the image.
+        if let cells = editedRows(token: token, as: wanted, in: slot, keepsOwnPixels: keepsOwnPixels) { return cells }
+
         // A picture the terminal does not have, sent under a FRESH id. The
         // token's previous image is let go — deleted, if this was its only
         // holder — but its delete waits for the frame's cells
@@ -410,6 +424,7 @@ package final class TerminalImageStore {
                 compressed: KittyGraphics.isCompressionSupported)
             guard !transmit.isEmpty else { return nil }
             pending += transmit
+            unsent.insert(id)
         }
         pending += KittyGraphics.placement(id: id, columns: columns, rows: rows)
         derivedImages.remember(id, columns: columns, rows: rows, pixels: payload, keepsOwnPixels: keepsOwnPixels)
@@ -447,6 +462,7 @@ package final class TerminalImageStore {
         if let copy = derivedImages.existingCopy(of: cell.id, by: transform) {
             return KittyGraphics.PlaceholderCell(id: copy, row: cell.row, column: cell.column)
         }
+        noteDrawnFrom(cell.id)
         let copyID = claimID()
         guard let made = derivedImages.make(of: cell.id, by: transform, as: copyID) else { return nil }
         pending += made.escapes
@@ -523,7 +539,8 @@ package final class TerminalImageStore {
         of cell: KittyGraphics.PlaceholderCell, across: Int = DerivedImages.pixelsAcross,
         down: Int = DerivedImages.pixelsDown
     ) -> [UInt8]? {
-        derivedImages.cellPixels(of: cell.id, column: cell.column, row: cell.row, across: across, down: down)
+        noteDrawnFrom(cell.id)
+        return derivedImages.cellPixels(of: cell.id, column: cell.column, row: cell.row, across: across, down: down)
     }
 
     // MARK: - Scaled
@@ -538,6 +555,7 @@ package final class TerminalImageStore {
         of id: KittyGraphics.ImageID, columns: Int, rows: Int
     ) -> [String]? {
         guard images[id] != nil || derivedImages.isCopy(id) else { return nil }
+        noteDrawnFrom(id)
         let existing = scaledBoxes[id] ?? []
         let placement: UInt32
         let isNew: Bool
@@ -670,6 +688,13 @@ package final class TerminalImageStore {
         images[id]?.pixelSize ?? derivedImages.sentSize(ofCopy: id)
     }
 
+    /// Notes that something besides its own cells is made from image `id`, or from the
+    /// picture `id` is a copy of (``drawnFrom``).
+    private func noteDrawnFrom(_ id: KittyGraphics.ImageID) {
+        let picture = derivedImages.origin(of: id)?.source ?? id
+        if images[picture] != nil { drawnFrom.insert(picture) }
+    }
+
     // MARK: - Owning
 
     /// Makes `holder` a holder of the image of `wanted` in `slot`'s box, if the terminal has one, so it outlives
@@ -792,6 +817,9 @@ package final class TerminalImageStore {
     package func handBack() -> String {
         let farewell = farewell()
         pending = ""
+        unsent.removeAll()
+        edits = ""
+        drawnFrom.removeAll()
         deletes = ""
         retiring.removeAll()
         images.removeAll()
@@ -845,7 +873,10 @@ package final class TerminalImageStore {
     /// Written at `beginFrame`, before the frame's cells: a placeholder naming
     /// an image the terminal has not been given yet draws nothing.
     package func takePending() -> String {
-        defer { pending = "" }
+        defer {
+            pending = ""
+            unsent.removeAll()
+        }
         return pending
     }
 
@@ -877,7 +908,7 @@ package final class TerminalImageStore {
     /// The older, if two do. Two can: a view alone on its image that asks for
     /// a new box moves the image there with a placement, and another view may
     /// already have transmitted the same picture in that box.
-    private func sharedImage(of wanted: AnyImageSignature, in slot: Slot) -> KittyGraphics.ImageID? {
+    func sharedImage(of wanted: AnyImageSignature, in slot: Slot) -> KittyGraphics.ImageID? {
         var oldest: Image?
         for id in slots[slot] ?? [] {
             guard let image = images[id], image.signature == wanted else { continue }
@@ -913,6 +944,7 @@ package final class TerminalImageStore {
         deletes += KittyGraphics.delete(id: id)
         retiring.append(id)
         played[id] = nil
+        drawnFrom.remove(id)
         // The delete takes the image's placements with it, the scaled one too.
         scaledBoxes[id] = nil
         // A crop is of pixels that have gone, and nothing can ask for it again.
@@ -941,6 +973,17 @@ package final class TerminalImageStore {
         image.slot = slot
         image.cells = cells
         file(image)
+    }
+
+    /// Files image `id` in `slot` as `signature`'s picture: the same image, its pixels
+    /// changed in the terminal. Not a new ``generation``: what a farewell deletes is as it was.
+    func refile(_ id: KittyGraphics.ImageID, as signature: AnyImageSignature, in slot: Slot) {
+        guard let before = images[id]?.slot else { return }
+        images[id]?.signature = signature
+        images[id]?.slot = slot
+        slots[before]?.removeAll { $0 == id }
+        if slots[before]?.isEmpty == true { slots.removeValue(forKey: before) }
+        slots[slot, default: []].append(id)
     }
 
     // MARK: - Ids

@@ -81,6 +81,11 @@ the terminal's pixels left the app at 40 frames a second and reached the screen 
 with Ghostty holding a whole core. Tiles are now as wide as their picture. The same game is shown at 37 frames a second,
 19 ms late, and Ghostty uses a third of a core. More is sent for each frame that changes: about 47 KB where it was 6 to 22.
 
+**A picture that changes a little can be sent as just the pixels that changed.** A `Canvas` of 160 by 56 cells with one
+small thing moving in it sends 0.2 KB a frame where it sent 9, and one that changes all over 28 KB where it sent 119,
+for a fifth to a quarter less of the app's processor time. It's for terminals that can draw over part of a picture they
+hold, and it's off for now, until it has been checked by eye in Ghostty. `TUI_GRAPHICS_EDITS=1` turns it on.
+
 **A symbol keeps to its own cell in Ghostty.** Ghostty draws a symbol such as `♥` or `✓` over the cell after it when that
 cell is blank, so a playing card's heart hung over the card's edge, and was a different size wherever something stood
 beside it. The blank after a symbol is now sent as a no-break space, which looks the same and stops it. Text copied with

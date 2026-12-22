@@ -42,6 +42,10 @@ protocol SynchronizedUpdating: AnyObject {
     /// whatever draws nothing (image transmissions), before the first cell.
     /// See `Terminal.beginSynchronizedUpdate()`.
     func beginSynchronizedUpdate()
+
+    /// Says that what is written next changes the screen, though no row is moved to: the
+    /// frame is held as one that draws a row is.
+    func holdForPictureEdits()
 }
 
 extension Terminal: SynchronizedUpdating {}

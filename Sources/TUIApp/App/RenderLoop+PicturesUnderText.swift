@@ -90,6 +90,17 @@ extension RenderLoop {
         return result.moved
     }
 
+    /// Begins the frame's synchronized update, and writes in it what changed of the
+    /// pictures the terminal holds (`TerminalImageStore.takeEdits()`), which keeps the
+    /// hold though no row of the frame may change. The cursor stays where it is.
+    func beginHoldWithPictureEdits() {
+        synchronizedUpdates?.beginSynchronizedUpdate()
+        let edits = tuiContext.terminalImageStore.takeEdits()
+        guard !edits.isEmpty else { return }
+        synchronizedUpdates?.holdForPictureEdits()
+        terminal.write(edits)
+    }
+
     /// What the terminal is owed for the pictures this layer and
     /// ``classicPictures`` placed before the app lets go of it — a suspend, a
     /// quit: every placement deleted. See ``PicturePlacementLayer/farewell()``.
