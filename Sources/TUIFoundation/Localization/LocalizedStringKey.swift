@@ -209,12 +209,26 @@ public struct LocalizedStringKey: Equatable, Hashable, Sendable {
         }
     }
 
-    /// Whether `scalar` terminates a conversion — `%@` and the numeric
-    /// forms a translator might reasonably write. A `switch` for the same
-    /// reason as ``isLengthModifier(_:)``.
+    /// Whether `scalar` terminates a conversion: `%@`, and the conversions a
+    /// `specifier:` takes, which a translation of its key holds as written. A
+    /// `switch` for the same reason as ``isLengthModifier(_:)``.
     private static func isConversion(_ scalar: Unicode.Scalar) -> Bool {
         switch scalar {
         case "@", "d", "i", "u", "f", "g", "G", "e", "E", "x", "X", "o", "s": return true
+        case "D", "U", "O", "F", "a", "A", "c", "p": return true
+        default: return false
+        }
+    }
+
+    /// Whether `scalar` is one of printf's flags. Only `-` does anything
+    /// here, since a value arrives formatted, signed and grouped already;
+    /// the others are read past, so that the conversion after them is one.
+    ///
+    /// A blank is printf's too, and is not one here: "50 % der Dateien" is a
+    /// percent sign and a word, in every language that sets a space before it.
+    private static func isFlag(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar {
+        case "-", "+", "#", "'", "0": return true
         default: return false
         }
     }
@@ -227,21 +241,25 @@ public struct LocalizedStringKey: Equatable, Hashable, Sendable {
 
     /// What ``scanFlagsAndDigits(_:from:)`` read.
     private struct FlagsAndDigits {
-        /// Whether a `-` came before the digits.
+        /// Whether a `-` was among the flags.
         var leftAligned = false
+        /// Whether there was a flag at all: digits after one are a width,
+        /// never a position.
+        var hasFlags = false
         /// The digits, as a number; `nil` with none.
         var number: Int?
     }
 
-    /// printf's `-` flag and the digits after it, read from `cursor` and
+    /// printf's flags and the digits after them, read from `cursor` and
     /// leaving it past them. The digits are a position if a `$` follows and
     /// a width otherwise; that is the caller's call.
     private static func scanFlagsAndDigits(
         _ template: String.UnicodeScalarView, from cursor: inout String.UnicodeScalarView.Index
     ) -> FlagsAndDigits {
         var scanned = FlagsAndDigits()
-        if cursor < template.endIndex, template[cursor] == "-" {
-            scanned.leftAligned = true
+        while cursor < template.endIndex, isFlag(template[cursor]) {
+            scanned.hasFlags = true
+            if template[cursor] == "-" { scanned.leftAligned = true }
             cursor = template.index(after: cursor)
         }
         var isTooLong = false
@@ -387,16 +405,16 @@ public struct LocalizedStringKey: Equatable, Hashable, Sendable {
             // An explicit position: `%2$@` takes the second argument, which is
             // how a translation reorders them.
             var position: Int?
-            // A `-` before the digits is printf's left-align
+            // A `-` among the flags before the digits is printf's left-align
             // flag; with a width it changes which side the padding lands on.
             let scanned = Self.scanFlagsAndDigits(template, from: &cursor)
             var leftAligned = scanned.leftAligned
             var width: Int?
-            if let number = scanned.number, cursor < template.endIndex, template[cursor] == "$", !scanned.leftAligned {
+            if let number = scanned.number, cursor < template.endIndex, template[cursor] == "$", !scanned.hasFlags {
                 position = number
                 cursor = template.index(after: cursor)
                 // printf permits the flags and width AFTER a position too —
-                // `%2$3d`, `%1$-6@` — and a scan that stopped at the
+                // `%2$3d`, `%1$-6@`, `%1$+d` — and a scan that stopped at the
                 // `$` rejected the `3` as the conversion, emitted the `%`
                 // verbatim and dropped the argument. The same scan, once
                 // more; the digits here can only be a width.

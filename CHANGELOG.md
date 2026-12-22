@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A translation's `%+d`, `%#x`, `%'d` and `%05d` are filled in.** A table keyed as SwiftUI keys
+`Text("Change \(delta, specifier: "%+d")")` holds the specifier as written, and one with a flag other than `-` was
+drawn as it stood, "Änderung %+d", its number going to the next value's place. The flags are now read past, the
+value arriving formatted already, and so are the conversions `%c`, `%F`, `%a`, `%p`, `%D`, `%U` and `%O`.
+
 **A value followed by a joining mark is filled in.** `Text("\(count)\u{200C}ها")`, a Persian plural, drew `%@`
 where the number belongs, and so did a value followed by a variation selector or a combining accent; in a translation
 with a second value, that one took the first's. A key's text is now read as a format is, and no longer a character at

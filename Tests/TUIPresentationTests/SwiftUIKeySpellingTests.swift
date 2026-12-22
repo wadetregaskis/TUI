@@ -108,6 +108,48 @@ struct SwiftUIKeySpellingTests {
         #expect(moved.resolved(with: service) == "3 Zeilen nach Backlog verschoben")
     }
 
+    /// The walk read one flag, `-`: a translation holding any other was not
+    /// a conversion to it, so the screen showed the specifier and the value
+    /// went to the next placeholder.
+    @Test("A translation's specifier keeps its value whatever printf flags it has")
+    func specifierFlags() {
+        let service = service()
+        // English's, so the numbers read the same wherever the tests run; the
+        // words are another language's, to tell the entry from its key.
+        service.register(translations: [
+            "en": [
+                "Change %+.1f%%": "Änderung %+.1f%%",
+                "Change %+d": "Änderung %+d",
+                "Change %+d of %@": "%+d von %@",
+                "Mask %#x": "Maske %#x",
+                "Code %c": "Zeichen %c",
+                "Size %F": "Größe %F",
+            ]
+        ])
+        let change: LocalizedStringKey = "Change \(2.5, specifier: "%+.1f")%"
+        #expect(change.resolved(with: service) == "Änderung +2.5%")
+        let whole: LocalizedStringKey = "Change \(3, specifier: "%+d")"
+        #expect(whole.resolved(with: service) == "Änderung +3")
+        // The value after it is its own, not this one's.
+        let named: LocalizedStringKey = "Change \(3, specifier: "%+d") of \("Backlog")"
+        #expect(named.resolved(with: service) == "+3 von Backlog")
+        let mask: LocalizedStringKey = "Mask \(255, specifier: "%#x")"
+        #expect(mask.resolved(with: service) == "Maske 0xff")
+        let code: LocalizedStringKey = "Code \(65, specifier: "%c")"
+        #expect(code.resolved(with: service) == "Zeichen A")
+        let size: LocalizedStringKey = "Size \(1.5, specifier: "%F")"
+        #expect(size.resolved(with: service) == "Größe 1.500000")
+        // A position, then the flags, as printf has them.
+        #expect(LocalizedStringKey.substituting(["x", "+3"], into: "%2$+d for %1$@") == "+3 for x")
+        // The grouping flag and the zero, by the walk alone: what Foundation
+        // writes for them differs by platform. And several flags, in any order.
+        #expect(LocalizedStringKey.substituting(["5", "x"], into: "Anzahl %'d von %@") == "Anzahl 5 von x")
+        #expect(LocalizedStringKey.substituting(["00042", "x"], into: "%05d / %@") == "00042 / x")
+        #expect(LocalizedStringKey.substituting(["+3", "x"], into: "%+-6d|%@") == "+3    |x")
+        // A blank is no flag: a percent with a space after it is text.
+        #expect(LocalizedStringKey.substituting(["Dateien"], into: "50 % der %@") == "50 % der Dateien")
+    }
+
     @Test("SwiftUI's spelling comes first in a language, and TUI's is still found")
     func bothSpellings() {
         let service = service()
