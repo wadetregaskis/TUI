@@ -74,4 +74,32 @@ struct RichTextEditorStagingTests {
         #expect(String(text.value.characters) == "one\ntwo\nthree\nfour")
         #expect(inks(text.value) == before)
     }
+
+    /// Such a text was written as one replacement, from the first break that
+    /// changed to the last: everything between took one set of attributes,
+    /// which in a long text with one odd break is nearly all of it.
+    @Test("A key in a text that mixes line breaks makes each break the text's own in its own attributes, and keeps every run")
+    func mixedLineBreaksKeepTheirRuns() {
+        let text = Box(
+            Runs.runs([
+                ("one", Runs.red), ("\n", Runs.orange), ("TWO", Runs.blue), ("\n", Runs.orange), ("three", Runs.green),
+                ("\r\n", Runs.orange), ("four", Runs.yellow),
+            ]))
+        let handler = editor(text)
+        let before = inks(text.value)
+        handler.moveCursor(toLine: 3, column: 4)
+        _ = handler.handleKeyEvent(KeyEvent(key: .character("x")))
+        #expect(String(text.value.characters) == "one\r\nTWO\r\nthree\r\nfourx")
+        // A break is one character whichever it is, so every ink is where it was.
+        #expect(inks(text.value) == before + [Runs.yellow])
+
+        // And an edit before the breaks, which every break after it follows.
+        let above = Box(Runs.runs([("one", Runs.red), ("\r", Runs.orange), ("TWO", Runs.blue), ("\n", Runs.green), ("three", Runs.yellow)]))
+        let second = editor(above)
+        let inksAbove = inks(above.value)
+        second.moveCursor(toLine: 0, column: 0)
+        _ = second.handleKeyEvent(KeyEvent(key: .character("x")))
+        #expect(String(above.value.characters) == "xone\rTWO\rthree")
+        #expect(inks(above.value) == [Runs.red] + inksAbove)
+    }
 }

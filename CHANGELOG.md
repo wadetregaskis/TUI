@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A styled text that mixes line breaks keeps its styles when edited.** In a `TextEditor` over an
+`AttributedString` holding both `\n` and `\r\n`, the first key pressed made every break the same, and with it
+everything between the first break that changed and the last took one style: in a long file with one odd break, nearly
+all of it. Each break is now changed where it is, in its own attributes, and every run between them is kept.
+
 **A translation's `%+d`, `%#x`, `%'d` and `%05d` are filled in.** A table keyed as SwiftUI keys
 `Text("Change \(delta, specifier: "%+d")")` holds the specifier as written, and one with a flag other than `-` was
 drawn as it stood, "Änderung %+d", its number going to the next value's place. The flags are now read past, the

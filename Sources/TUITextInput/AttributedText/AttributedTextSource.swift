@@ -159,15 +159,45 @@ final class AttributedTextSource {
     /// makes them in `layout`'s lines, for the next write to hand the app.
     /// A text with more than one kind of line break is joined
     /// afresh by the editor (``TextEditorHandler/writeReplacing(_:beforeWriting:)``),
-    /// and is made by the write as one replacement instead.
+    /// which writes every break as the layout's: so each break of another
+    /// kind is made that one here too, in its own attributes
+    /// (``unifyingLineBreaks(of:to:)``).
     func stage(_ replacements: [TextEditorReplacement], in layout: EditorLayout) {
-        guard layout.hasOneLineEnding else {
-            staged = nil
-            return
+        let text = replacing(replacements, in: layout)
+        staged = (layout.hasOneLineEnding ? text : Self.unifyingLineBreaks(of: text, to: layout.lineEnding), false)
+    }
+
+    /// `text` with every line break that is not `ending` made `ending`, each
+    /// in the attributes it had, and everything between as it was.
+    ///
+    /// Left to the write, which makes the value's characters the new text's by
+    /// one replacement from the first character that differs to the last,
+    /// everything from the first break that changed to the last took one
+    /// set of attributes: in a long text with one odd break, nearly all of it.
+    /// A break is one character whichever it is, so the offsets found in the
+    /// characters are the value's.
+    private static func unifyingLineBreaks(of text: AttributedString, to ending: String) -> AttributedString {
+        let wanted = Character(ending)
+        var result = AttributedString()
+        var (taken, takenOffset) = (text.startIndex, 0)
+        for (offset, character) in characters(of: text).enumerated() where character.isNewline && character != wanted {
+            guard character == "\n" || character == "\r" || character == "\r\n" else { continue }
+            let lower = text.characters.index(taken, offsetBy: offset - takenOffset)
+            let upper = text.characters.index(after: lower)
+            result.append(text[taken..<lower])
+            result.append(
+                AttributedString(ending, attributes: AttributedTextSelection.attributes(ofCharacterAt: lower, in: text)))
+            (taken, takenOffset) = (upper, offset + 1)
         }
+        guard takenOffset > 0 else { return text }
+        result.append(text[taken...])
+        return result
+    }
+
+    /// The value with `replacements` made in it, each placed by `layout`.
+    private func replacing(_ replacements: [TextEditorReplacement], in layout: EditorLayout) -> AttributedString {
         if TextEditorReplacement.areDescending(replacements) {
-            staged = (replacingDescending(replacements, in: layout), false)
-            return
+            return replacingDescending(replacements, in: layout)
         }
         var text = value
         // The lines the replacements before leave, as the handler makes them
@@ -195,7 +225,7 @@ final class AttributedTextSource {
             // Held for the insertion after a selection's removal, and spent by it.
             if !inserted.isEmpty { (heldTypingAttributes, heldInsertion) = (nil, nil) }
         }
-        staged = (text, false)
+        return text
     }
 
     /// The value with `replacements`, last in the text first
