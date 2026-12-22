@@ -118,16 +118,31 @@ public struct TableColumnCustomization<RowValue: Identifiable>: Equatable, Senda
         order = current
     }
 
-    /// The customizable columns' order as it stands: the stated order, with
-    /// any declared column it does not name after it in declaration order,
-    /// and any it names that is no longer declared left out.
+    /// The customizable columns' order as it stands: the columns the stated
+    /// order names take the places such columns were declared in, in the
+    /// stated order, and a declared column it does not name keeps the place
+    /// it was declared in. Any it names that is no longer declared is left
+    /// out.
+    ///
+    /// A column the order does not name is one declared since the order was
+    /// saved. Put after the others here, while the table drew it in its own
+    /// place, a move started from an order that was not the one on screen:
+    /// the column moved one place went to the end.
+    ///
+    /// An order that names every declared column is the order, as stated.
     func currentOrder(declared: [String]) -> [String] {
         guard let order else { return declared }
-        let known = Set(declared)
-        var seen = Set<String>()
-        var result = order.filter { known.contains($0) && seen.insert($0).inserted }
-        result += declared.filter { !seen.contains($0) }
-        return result
+        var declaredCount: [String: Int] = [:]
+        for id in declared { declaredCount[id, default: 0] += 1 }
+        var named = Set<String>()
+        var stated: [String] = []
+        // Each name once, as often as it is declared: a group's columns share
+        // one identifier, and each of them has a place.
+        for id in order where named.insert(id).inserted {
+            stated += Array(repeating: id, count: declaredCount[id] ?? 0)
+        }
+        var next = stated.makeIterator()
+        return declared.map { named.contains($0) ? (next.next() ?? $0) : $0 }
     }
 
     // MARK: Applying it
@@ -155,15 +170,23 @@ public struct TableColumnCustomization<RowValue: Identifiable>: Equatable, Senda
                 }
             }
         }
-        guard let order else { return shown }
-        // The customizable columns take the slots customizable columns had,
-        // in the stated order; any other column keeps its own slot.
-        let rank = Dictionary(order.enumerated().map { ($1, $0) }) { first, _ in first }
-        let slots = shown.indices.filter { shown[$0].customizationID.flatMap { rank[$0] } != nil }
-        func position(_ column: _TableColumnSpec<RowValue>) -> Int {
-            column.customizationID.flatMap { rank[$0] } ?? 0
+        guard order != nil else { return shown }
+        // The identified columns take the slots identified columns have, in
+        // the order a move starts from (``currentOrder(declared:)``), which
+        // counts the hidden ones too: a column keeps its place while it is
+        // hidden, and the others do not change places when it is shown. Any
+        // column with no identifier keeps its own slot.
+        let current = currentOrder(declared: columns.compactMap(\.customizationID))
+        let rank = Dictionary(current.enumerated().map { ($1, $0) }) { first, _ in first }
+        let slots = shown.indices.filter { shown[$0].customizationID != nil }
+        // By place in the order, then by declaration: columns that share an
+        // identifier stay as they were declared.
+        let arranged = slots.sorted { first, second in
+            let firstRank = shown[first].customizationID.flatMap { rank[$0] } ?? 0
+            let secondRank = shown[second].customizationID.flatMap { rank[$0] } ?? 0
+            return firstRank == secondRank ? first < second : firstRank < secondRank
         }
-        let arranged = slots.map { shown[$0] }.sorted { position($0) < position($1) }
+        .map { shown[$0] }
         for (slot, column) in zip(slots, arranged) {
             shown[slot] = column
         }

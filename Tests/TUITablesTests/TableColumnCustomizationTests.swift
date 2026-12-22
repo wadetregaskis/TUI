@@ -92,6 +92,52 @@ struct TableColumnCustomizationTests {
         #expect(decoded[visibility: "age"] == .visible)
     }
 
+    /// An order saved before the table declared "new": c, a, b.
+    private func savedOrder() throws -> TableColumnCustomization<Row> {
+        try JSONDecoder().decode(TableColumnCustomization<Row>.self, from: Data(#"{"order":["c","a","b"]}"#.utf8))
+    }
+
+    @Test("A column the saved order does not name keeps its own place, and a move starts from the order shown")
+    func moveAfterANewColumn() throws {
+        var customization = try savedOrder()
+        let declared = ["a", "new", "b", "c"]
+        #expect(customization.currentOrder(declared: declared) == ["c", "new", "a", "b"] as [String])
+        customization.move("c", toPlaceOf: "new", declared: declared)
+        #expect(customization.currentOrder(declared: declared) == ["new", "c", "a", "b"] as [String])
+    }
+
+    @Test("The order drawn is the order a move starts from, with a column hidden too")
+    func drawnOrderIsTheMovedOrder() throws {
+        var customization = try savedOrder()
+        func table() -> some View {
+            Table(
+                Self.rows,
+                columnCustomization: Binding(get: { customization }, set: { customization = $0 })
+            ) {
+                TableColumn("A", value: \Row.name).customizationID("a")
+                TableColumn("New", value: \Row.name).customizationID("new")
+                TableColumn("B", value: \Row.name).customizationID("b")
+                TableColumn("C", value: \Row.name).customizationID("c")
+            }
+        }
+        #expect(headers(table()) == ["C", "New", "A", "B"] as [String])
+        // Hidden, a column keeps its place in the order: the others stay as
+        // they were, and it comes back where it was.
+        customization[visibility: "a"] = .hidden
+        #expect(headers(table()) == ["C", "New", "B"] as [String])
+        customization.move("c", toPlaceOf: "new", declared: ["a", "new", "b", "c"])
+        #expect(headers(table()) == ["New", "C", "B"] as [String])
+        customization[visibility: "a"] = .automatic
+        #expect(headers(table()) == ["New", "C", "A", "B"] as [String])
+    }
+
+    @Test("An order that names every column is the order, as it is stated")
+    func wholeOrderIsKept() throws {
+        let customization = try JSONDecoder().decode(
+            TableColumnCustomization<Row>.self, from: Data(#"{"order":["c","gone","a","b","a"]}"#.utf8))
+        #expect(customization.currentOrder(declared: ["a", "b", "c"]) == ["c", "a", "b"] as [String])
+    }
+
     @Test("A modifier on a group of columns yields to one a column states itself")
     func nearestStatementWins() {
         let columns = tableColumns(

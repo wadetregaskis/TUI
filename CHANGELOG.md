@@ -66,6 +66,12 @@ screen it named leaves the path.
 Escape twice and a click on a crumb, all read before the next frame was drawn, popped the stack past the crumb's
 screen and then asked it to pop a negative number of screens, which is a crash. A crumb now pops to its screen's
 depth, and does nothing when the stack is already there or nearer the root.
+**A column added since a column order was saved moves one place at a time.** A saved `TableColumnCustomization` whose
+order names c, a, b, read by a version of the app that declares a, new, b, c, drew c, new, a, b, the new column in the
+place it was declared in, but a move started from another order, with the new column last: ⌃K and `>` on c, or a drag
+of its title onto the new column's, sent c to the end. A move now starts from the order on screen. A hidden column
+also keeps its place in the order now, so showing it again does not change the places of the others.
+
 **A header drag in a compact table goes by the columns it draws.** Under 80 columns a table with
 `columnCustomization:` keeps the columns that fit, and the customization still shows the ones that gave way. A header
 drag laid those out too, a cell each, between the titles on screen: a press on a title that slipped one cell changed
