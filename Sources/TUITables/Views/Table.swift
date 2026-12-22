@@ -889,22 +889,36 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// optional.
     private mutating func readLiveHeaders(_ context: RenderContext, measuring: Bool) {
         for index in columns.indices {
-            if let live = columns[index].liveTitle {
-                var effectiveLive = live
-                if let source = columns[index].titleSource, context.environment.stringLanguage != nil {
-                    var stub = Text(verbatim: columns[index].title)
-                    stub.localization = source
-                    if let relocalized = stub.reading(in: context).liveWords {
-                        effectiveLive = relocalized
-                    }
-                }
-                columns[index].title = effectiveLive.read(
-                    declaringIn: context, token: "table-header-\(context.identity.path)-\(index)",
-                    measuring: measuring)
-            } else if let words = columns[index].titleSource?.relocalizedWords(in: context) {
-                columns[index].title = words
+            let words = Self.titleRead(
+                of: columns[index], in: context, token: "table-header-\(context.identity.path)-\(index)",
+                measuring: measuring)
+            if let words { columns[index].title = words }
+        }
+    }
+
+    /// `column`'s title as `context` reads it, where that is not the title it
+    /// was made with: a live one (``_TableColumnSpec/liveTitle``) at the
+    /// frame's date, its next change declared under `token`, and a keyed one
+    /// in the language the subtree's locale names. `nil` for any other.
+    ///
+    /// One reading for the header and for the column menu, which lists the
+    /// columns that are hidden too: built from the titles as declared, the
+    /// menu named its columns in the app's language under a header in the
+    /// subtree's, and a live title as it was when the column was made.
+    private static func titleRead(
+        of column: _TableColumnSpec<Value>, in context: RenderContext, token: @autoclosure () -> String,
+        measuring: Bool
+    ) -> String? {
+        guard let live = column.liveTitle else { return column.titleSource?.relocalizedWords(in: context) }
+        var effectiveLive = live
+        if let source = column.titleSource, context.environment.stringLanguage != nil {
+            var stub = Text(verbatim: column.title)
+            stub.localization = source
+            if let relocalized = stub.reading(in: context).liveWords {
+                effectiveLive = relocalized
             }
         }
+        return effectiveLive.read(declaringIn: context, token: token(), measuring: measuring)
     }
 
     // Decisions B-D4T-7.
@@ -5120,7 +5134,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                 columnMenu(
                     on: target, binding: columnCustomization,
                     copy: copies ? copyMenuItems(rows: selectedRows(state.handler), context: context) : nil,
-                    language: context.environment.stringLanguage)),
+                    context: context)),
             over: &buffer, stateBox: box,
             sectionID: "tablecolumns-\(context.identity.path)", keyboardAnchor: anchor, context: context)
     }
@@ -5132,11 +5146,21 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// shown cannot be hidden: a table of no columns has nothing to right-click
     /// to bring one back. Copy and Copy As follow, where `copy` gives them; a
     /// table with no customization binding lists them alone.
+    ///
+    /// Each column is named as `context` reads its title, the header's own
+    /// reading (``titleRead(of:in:token:measuring:)``), under a wake token of
+    /// the menu's: the header's is the header's.
     private func columnMenu(
         on target: String?, binding: Binding<TableColumnCustomization<Value>>?, copy: _TableCopyMenuItems?,
-        language: String?
+        context: RenderContext
     ) -> _TableColumnMenu {
         guard let binding else { return _TableColumnMenu(hide: nil, entries: [], copy: copy) }
+        func title(_ column: _TableColumnSpec<Value>) -> String {
+            Self.titleRead(
+                of: column, in: context,
+                token: "table-column-menu-\(context.identity.path)-\(column.declarationIndex)", measuring: false)
+                ?? column.title
+        }
         // Every column the table shows, on screen or not: in a table scrolled
         // sideways ``columns`` is the window's alone, and the columns past it
         // were listed as hidden — choosing one "showed" it, a no-op — with
@@ -5153,17 +5177,17 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             let toggles = column.allows(.visibility) && (!isShown || canHideOne)
             let id = column.customizationID
             return _TableColumnMenu.Entry(
-                title: column.title, isShown: isShown,
+                title: title(column), isShown: isShown,
                 toggle: toggles
                     ? { id.map { binding.wrappedValue[visibility: $0] = isShown ? .hidden : .visible } }
                     : nil)
         }
         let hideFormat = LocalizationService.shared.frameworkReading(
-            LocalizationKey.Label.hideColumn.rawValue, in: language
+            LocalizationKey.Label.hideColumn.rawValue, in: context.environment.stringLanguage
         ).text
         let hide = target.flatMap { id in declaredColumns.first { $0.customizationID == id } }.map { column in
             (
-                title: hideFormat.replacingOccurrences(of: "%@", with: column.title),
+                title: hideFormat.replacingOccurrences(of: "%@", with: title(column)),
                 action: column.allows(.visibility) && canHideOne && shown.contains(column.declarationIndex)
                     ? { binding.wrappedValue[visibility: column.customizationID ?? ""] = .hidden } : nil
             )

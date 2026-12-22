@@ -66,6 +66,12 @@ screen it named leaves the path.
 Escape twice and a click on a crumb, all read before the next frame was drawn, popped the stack past the crumb's
 screen and then asked it to pop a negative number of screens, which is a crash. A crumb now pops to its screen's
 depth, and does nothing when the stack is already there or nearer the root.
+**A table's column menu names its columns as its header does.** Under a view's own `\.locale` (a preview pane in
+German inside an app running in English), a table with localised column titles drew its header in the subtree's
+language and listed the columns in its header menu in the app's: "Hide" was in German around the English title, and
+the list under it English. A title that reads the clock was listed as it read when the column was made. The menu now
+reads each title as the header does, for the columns that are hidden as well.
+
 **A table's only column is cut to the table.** `Table(messages) { TableColumn("Message", value: \.text).width(.fit) }`
 with a value wider than the table, or the one column at `.width(60)` in 40 cells, laid the column out at its own
 width: the long row stopped at the edge with no `…`, a `.trailing` column's header and short values were pushed out of

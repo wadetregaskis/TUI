@@ -136,6 +136,53 @@ struct SubtreeLocaleControlsTests {
         #expect(submenuScreen.contains("Tabulatorgetrennt"), "\(submenuScreen)")
     }
 
+    private struct KeyedColumnsPage: View {
+        @State private var customization = TableColumnCustomization<Item>()
+
+        var body: some View {
+            Table(
+                [Item(id: 1, name: "alpha", note: "one")],
+                columnCustomization: $customization
+            ) {
+                TableColumn("test.columns.name", value: \.name).customizationID("name")
+                TableColumn("test.columns.size", value: \.note).customizationID("size")
+                TableColumn("test.columns.kind", value: \.note).customizationID("kind")
+                    .defaultVisibility(.hidden)
+            }
+            .environment(\.locale, Locale(identifier: "de"))
+        }
+    }
+
+    private struct KeyedColumnsApp: App {
+        var body: some Scene {
+            WindowGroup { KeyedColumnsPage() }
+                .inRegularSizeClasses()
+        }
+    }
+
+    @Test("A table's column menu names its columns in the subtree's language, as its header does")
+    func columnMenuTitlesFollowLocale() throws {
+        LocalizationService.shared.register(translations: [
+            "en": ["test.columns.name": "Title", "test.columns.size": "Size", "test.columns.kind": "Kind"],
+            "de": ["test.columns.name": "Titel", "test.columns.size": "Größe", "test.columns.kind": "Art"],
+        ])
+        var now: Int64 = 0
+        let app = TestApp(KeyedColumnsApp(), width: 60, height: 16)
+        frame(app, &now)
+        frame(app, &now)
+        let headerY = try #require(app.screen.lines.firstIndex { $0.contains("Größe") }, "\(app.screen)")
+        let line = app.screen.lines[headerY]
+        let headerX = line.distance(from: line.startIndex, to: try #require(line.range(of: "Größe")).lowerBound)
+        app.send(MouseEvent(button: .right, phase: .pressed, x: headerX, y: headerY))
+        app.send(MouseEvent(button: .right, phase: .released, x: headerX, y: headerY))
+        frame(app, &now)
+        let menu = app.screen.lines.joined(separator: "\n")
+        #expect(menu.contains("„Größe“ ausblenden"), "\(menu)")
+        #expect(menu.contains("Titel"), "the shown columns, in German: \(menu)")
+        #expect(menu.contains("Art"), "and the hidden one: \(menu)")
+        #expect(!menu.contains("Size") && !menu.contains("Kind") && !menu.contains("Title"), "\(menu)")
+    }
+
     private struct FindBarPage: View {
         @State private var text = "alpha beta"
         @State private var finding = true
