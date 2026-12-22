@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A settings file that cannot be read is set aside, not written over.** A `settings.json` cut short, or mistyped
+in an edit by hand, read as no settings at all, and the first setting saved after it replaced the file, losing every
+other one for good. The file is now moved aside whole, to `settings.json.damaged` beside it, before a new one is
+written, so mending it and putting it back restores the settings. A file that holds JSON which is not an object is
+reported as a load failure, as one that does not parse is.
+
 **Saving a document keeps its file's permissions.** A save writes a new file in the old one's place, and the new
 one took the default permissions: a script saved was no longer executable, and a private file (`0600`) became readable
 by everyone, on macOS and Linux both. The new file now takes the old one's permissions before it takes its name. A

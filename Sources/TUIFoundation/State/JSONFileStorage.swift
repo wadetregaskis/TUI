@@ -20,6 +20,12 @@ import TUICore
 /// time a view's body runs. While any of them is alive they share what they
 /// hold: a write through one is read through every other at once, and redraws
 /// the views that read the key through any of them.
+///
+/// A file that is there and cannot be read as settings, such as one cut short
+/// or mistyped in an edit by hand, is never written over. The app starts
+/// with its defaults, and the first save moves the file aside, to
+/// `settings.json.damaged` beside it, before it writes a new one: mend that
+/// file and put it back to have the old settings again.
 public final class JSONFileStorage: StorageBackend {
     /// What the store reads and writes through: the one every live store over
     /// its file shares (``files``).

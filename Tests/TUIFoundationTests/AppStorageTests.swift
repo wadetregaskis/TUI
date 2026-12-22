@@ -330,6 +330,8 @@ struct JSONFileStorageTests {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("tui-appstorage-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
+        // And the file the first write sets the corrupt one aside as.
+        defer { try? FileManager.default.removeItem(atPath: url.path + ".damaged") }
         try? "this is not valid json".write(to: url, atomically: false, encoding: .utf8)
 
         let storage = JSONFileStorage(fileURL: url)

@@ -178,6 +178,20 @@ struct StorageFailureTests {
         #expect(failures.first?.operation == .load)
     }
 
+    /// Only a file that failed to parse was reported: one that parsed as
+    /// something other than an object read as empty without a word.
+    @Test("A settings file that is not an object is reported at load")
+    func arrayFileReportsLoad() {
+        let failures = capturingFailures { root in
+            let file = root.appendingPathComponent("settings.json")
+            try? Data("[]".utf8).write(to: file)
+            _ = JSONFileStorage(fileURL: file)
+        }
+
+        #expect(failures.count == 1)
+        #expect(failures.first?.operation == .load)
+    }
+
     @Test("A value that cannot be encoded is reported with its key")
     func encodeFailureCarriesKey() {
         let failures = capturingFailures { root in

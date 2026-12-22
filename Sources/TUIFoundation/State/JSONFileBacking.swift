@@ -260,17 +260,20 @@ extension JSONFileBacking {
 
         do {
             let data = try Data(contentsOf: fileURL)
-            if let decoded = try JSONSerialization.jsonObject(with: data) as? [String: Any] {
-                state.withLock { state in
-                    // Each key's value is its JSON in base64. Any other value
-                    // is one a later TUI kept some other way: skipped, not
-                    // the file — cast to `[String: String]` whole, one such
-                    // value read as an empty file, every setting at its
-                    // default. ``flushToDisk()`` keeps it as it was.
-                    for (key, value) in decoded {
-                        if let base64String = value as? String, let valueData = Data(base64Encoded: base64String) {
-                            state.entries[key] = StoredEntry(data: valueData)
-                        }
+            guard let decoded = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                // JSON, but an array or a lone value: as lost to the app as a
+                // file that does not parse, and said as that one is.
+                throw CocoaError(.fileReadCorruptFile, userInfo: [NSFilePathErrorKey: fileURL.path])
+            }
+            state.withLock { state in
+                // Each key's value is its JSON in base64. Any other value
+                // is one a later TUI kept some other way: skipped, not
+                // the file — cast to `[String: String]` whole, one such
+                // value read as an empty file, every setting at its
+                // default. ``flushToDisk()`` keeps it as it was.
+                for (key, value) in decoded {
+                    if let base64String = value as? String, let valueData = Data(base64Encoded: base64String) {
+                        state.entries[key] = StoredEntry(data: valueData)
                     }
                 }
             }
@@ -329,11 +332,33 @@ extension JSONFileBacking {
         // app built with it reads it again (the API stability policy's
         // persisted state). Read as `[String: String]`, one such value failed
         // the cast and this write erased every key it had not made itself.
+        //
+        // A file that is there and cannot be read as settings is not an empty
+        // one: a file cut short, or mistyped in an edit by hand, written over with the
+        // keys that changed, lost every other setting it held. It is set
+        // aside whole first, and every setting held here written in its
+        // place; where it cannot be set aside, nothing is written.
         var serializable: [String: Any] = [:]
-        if let data = try? Data(contentsOf: fileURL),
-            let onDisk = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        {
-            serializable = onDisk
+        switch fileOnDisk() {
+        case .none: break
+        case .settings(let onDisk): serializable = onDisk
+        case .damaged:
+            do {
+                try setDamagedFileAside()
+            } catch {
+                state.withLock { state in
+                    for (key, _) in changed { state.dirtyKeys.insert(key) }
+                }
+                StorageDiagnostics.report(
+                    StorageFailure(operation: .save, path: fileURL.path, underlying: error))
+                return
+            }
+            let held: [(String, Data)] = state.withLock { state in
+                state.entries.compactMap { held in held.value.data.map { (held.key, $0) } }
+            }
+            for (key, data) in held {
+                serializable[key] = data.base64EncodedString()
+            }
         }
         for (key, data) in changed {
             serializable[key] = data?.base64EncodedString()
@@ -355,5 +380,36 @@ extension JSONFileBacking {
             StorageDiagnostics.report(
                 StorageFailure(operation: .save, path: fileURL.path, underlying: error))
         }
+    }
+
+    /// What a flush finds where the file should be.
+    private enum FileOnDisk {
+        /// Nothing, or a file with nothing in it: there is nothing to keep.
+        case none
+        /// The settings it holds, every value as it is.
+        case settings([String: Any])
+        /// A file that cannot be read, or is not a JSON object.
+        case damaged
+    }
+
+    private func fileOnDisk() -> FileOnDisk {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return .none }
+        guard let data = try? Data(contentsOf: fileURL) else { return .damaged }
+        if data.isEmpty { return .none }
+        guard let onDisk = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return .damaged }
+        return .settings(onDisk)
+    }
+
+    /// Moves the file aside, to its name with `.damaged` after it, or with a
+    /// number after that where an earlier one is there: never over one, so
+    /// that what a person can still mend is never lost.
+    private func setDamagedFileAside() throws {
+        var aside = URL(fileURLWithPath: fileURL.path + ".damaged")
+        var number = 2
+        while FileManager.default.fileExists(atPath: aside.path) {
+            aside = URL(fileURLWithPath: fileURL.path + ".damaged-\(number)")
+            number += 1
+        }
+        try FileManager.default.moveItem(at: fileURL, to: aside)
     }
 }

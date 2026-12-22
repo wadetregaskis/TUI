@@ -47,4 +47,97 @@ struct JSONFileStorageEmptyFlushTests {
         let after = try String(data: Data(contentsOf: url), encoding: .utf8)
         #expect(after == original)
     }
+
+    // MARK: - A damaged file, at the first write
+
+    /// A folder of a test's own, with the settings file's place in it.
+    private func settingsFolder() throws -> (folder: URL, file: URL) {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tui-damaged-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return (directory, directory.appendingPathComponent("settings.json"))
+    }
+
+    private func text(at url: URL) -> String? {
+        (try? Data(contentsOf: url)).flatMap { String(data: $0, encoding: .utf8) }
+    }
+
+    /// A flush took a file it could not read as an object for an empty one,
+    /// and wrote the keys that had changed over it: a file cut short, or
+    /// mistyped in an edit by hand, became one setting, and the rest were nowhere.
+    @Test(
+        "A file that cannot be read as settings is set aside whole by the first write, never written over",
+        arguments: [#"{"a": "MQ==", "b": "#, "[]"])
+    func damagedFileIsSetAside(original: String) throws {
+        let (folder, url) = try settingsFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try Data(original.utf8).write(to: url)
+
+        let storage = JSONFileStorage(fileURL: url, table: JSONFileStorageTable())
+        storage.setValue(2, forKey: "b")
+        storage.synchronize()
+
+        let aside = folder.appendingPathComponent("settings.json.damaged")
+        #expect(text(at: aside) == original)
+        let reader = JSONFileStorage(fileURL: url, table: JSONFileStorageTable())
+        #expect(reader.value(forKey: "b") == 2)
+
+        // Damaged again: the first set aside is never replaced.
+        try Data("junk".utf8).write(to: url)
+        storage.setValue(3, forKey: "c")
+        storage.synchronize()
+        #expect(text(at: aside) == original)
+        #expect(text(at: folder.appendingPathComponent("settings.json.damaged-2")) == "junk")
+        let again = JSONFileStorage(fileURL: url, table: JSONFileStorageTable())
+        #expect(again.value(forKey: "b") == 2, "a setting held in memory was not written with the one changed")
+        #expect(again.value(forKey: "c") == 3)
+    }
+
+    @Test("A file damaged while the app runs is replaced by every setting the app holds, not only the one changed")
+    func damagedWhileRunningKeepsEverySetting() throws {
+        let (folder, url) = try settingsFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        let storage = JSONFileStorage(fileURL: url, table: JSONFileStorageTable())
+        storage.setValue("one", forKey: "a")
+        storage.setValue("two", forKey: "b")
+        storage.synchronize()
+        try Data("junk".utf8).write(to: url)
+        storage.setValue("three", forKey: "c")
+        storage.synchronize()
+
+        let reader = JSONFileStorage(fileURL: url, table: JSONFileStorageTable())
+        #expect(reader.value(forKey: "a") == "one")
+        #expect(reader.value(forKey: "b") == "two")
+        #expect(reader.value(forKey: "c") == "three")
+        #expect(text(at: folder.appendingPathComponent("settings.json.damaged")) == "junk")
+    }
+
+    @Test("An empty file has nothing to keep, and is written like one that is not there")
+    func emptyFileIsNotSetAside() throws {
+        let (folder, url) = try settingsFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try Data().write(to: url)
+
+        let storage = JSONFileStorage(fileURL: url, table: JSONFileStorageTable())
+        storage.setValue(2, forKey: "b")
+        storage.synchronize()
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["settings.json"])
+        #expect(JSONFileStorage(fileURL: url, table: JSONFileStorageTable()).value(forKey: "b") == 2)
+    }
+
+    @Test("A sound file is merged with as before, and nothing is set aside")
+    func soundFileIsNotSetAside() throws {
+        let (folder, url) = try settingsFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        // A value of a kind this build does not read stays as it is.
+        try Data(#"{"later": {"kept": true}, "a": "MQ=="}"#.utf8).write(to: url)
+
+        let storage = JSONFileStorage(fileURL: url, table: JSONFileStorageTable())
+        storage.setValue(2, forKey: "b")
+        storage.synchronize()
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["settings.json"])
+        let written = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        #expect(written.keys.sorted() == ["a", "b", "later"])
+    }
 }
