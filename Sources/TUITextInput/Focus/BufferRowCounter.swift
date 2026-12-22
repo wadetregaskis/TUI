@@ -48,7 +48,7 @@ struct BufferRowCounter {
         }
         // The text's last line, which no break ends.
         if rows.count < lines.count {
-            rows.append(unsafe carried.withUnsafeBytes { unsafe self.rows(of: $0, isPlain: false) })
+            rows.append(carried.withUnsafeBytes { unsafe self.rows(of: $0, isPlain: false) })
         }
         return rows
     }
@@ -72,7 +72,7 @@ struct BufferRowCounter {
                 rows.append(unsafe self.rows(of: part, isPlain: isPlain))
             } else {
                 unsafe carried += part
-                rows.append(unsafe carried.withUnsafeBytes { unsafe self.rows(of: $0, isPlain: false) })
+                rows.append(carried.withUnsafeBytes { unsafe self.rows(of: $0, isPlain: false) })
                 carried.removeAll(keepingCapacity: true)
             }
             offset = line.next
