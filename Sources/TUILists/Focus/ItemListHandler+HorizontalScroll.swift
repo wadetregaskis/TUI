@@ -43,6 +43,23 @@ package struct TableHorizontalScroll {
     /// later in the batch lays them out again from where the window is now.
     package var framedStart = 0
 
+    /// The key of the column the last frame's window started at, the one
+    /// ``framedStart`` was the first cell of: what the place is kept by
+    /// between frames. The cells are that frame's. A column left of the
+    /// window that grows, shrinks, arrives or goes moves every stop after it,
+    /// and a place kept in cells alone then fell in the column before, or the
+    /// one after: the table scrolled a column by itself.
+    package var framedFirstColumn: String?
+
+    /// The keys of every column the last frame laid out, in its order. The
+    /// place follows ``framedFirstColumn`` only while the columns both frames
+    /// have stand in one order: a column moved (a title dragged along the
+    /// header, with the columns scrolling under it) is the user's change to
+    /// what the window shows, and the window stays where it is, in cells.
+    /// Following the dragged column there scrolled the table with it at each
+    /// step, so it ran on to the last place.
+    package var framedColumns: [String] = []
+
     /// The column, by key, a keyboard sort just made primary: the next frame
     /// scrolls its header into sight, and forgets it.
     package var pendingReveal: String?

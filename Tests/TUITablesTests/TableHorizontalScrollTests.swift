@@ -101,6 +101,27 @@ private struct CustomizedColumns: View {
     }
 }
 
+/// A row whose first column's text the app changes while the table is up.
+@Observable
+@MainActor
+private final class Feed {
+    var name = "eighteen cells wide"
+}
+
+private struct LiveFirstColumn: View {
+    let feed: Feed
+
+    var body: some View {
+        Table([Reading(id: 1)]) {
+            TableColumn("Name") { (_: Reading) in Text(verbatim: feed.name) }.width(.fit)
+            TableColumn("Bravo", value: \.bravo).width(8)
+            TableColumn("Charlie", value: \.charlie).width(8)
+            TableColumn("Delta", value: \.delta).width(8)
+            TableColumn("Echo", value: \.echo).width(8)
+        }
+    }
+}
+
 @MainActor
 private final class Harness {
     let app: TestApp
@@ -287,6 +308,50 @@ struct TableHorizontalScrollTests {
         // Ctrl-S sorts by the next sortable column, from Alpha on round.
         for _ in 0..<4 { harness.key(KeyEvent(key: .character("s"), ctrl: true)) }
         #expect(harness.header(showing: "Echo") != nil, "\(harness.screen)")
+    }
+
+    /// The titles on the header line, in the order they are drawn.
+    private func titles(_ harness: Harness) -> [String] {
+        let all = ["Name", "Bravo", "Charlie", "Delta", "Echo"]
+        let line = harness.lines.first { line in all.contains { line.contains($0) } } ?? ""
+        return all.compactMap { title in line.range(of: title).map { (title, $0.lowerBound) } }
+            .sorted { $0.1 < $1.1 }
+            .map(\.0)
+    }
+
+    @Test(
+        "A column left of the window growing or shrinking leaves the window on the column it starts at",
+        arguments: ["eighteen cells wide!", "eighteen cells wid", "short"])
+    func windowKeepsItsColumn(changed: String) throws {
+        let feed = Feed()
+        let harness = Harness(LiveFirstColumn(feed: feed), width: 30)
+        try #require(titles(harness).first == "Name", "\(harness.screen)")
+        harness.key(KeyEvent(key: .tab))
+        harness.key(KeyEvent(key: .right))
+        try #require(titles(harness).first == "Bravo", "\(harness.screen)")
+        feed.name = changed
+        harness.frame()
+        harness.frame()
+        #expect(titles(harness).first == "Bravo", "\(harness.screen)")
+        // And a step from there is one column, either way.
+        harness.key(KeyEvent(key: .right))
+        #expect(titles(harness).first == "Charlie", "\(harness.screen)")
+        harness.key(KeyEvent(key: .left))
+        harness.key(KeyEvent(key: .left))
+        #expect(titles(harness).first == "Name", "\(harness.screen)")
+    }
+
+    @Test("A step taken in the batch a column grew in still counts as one column", arguments: [true, false])
+    func stepWithTheChange(grows: Bool) throws {
+        let feed = Feed()
+        let harness = Harness(LiveFirstColumn(feed: feed), width: 30)
+        harness.key(KeyEvent(key: .tab))
+        harness.key(KeyEvent(key: .right))
+        try #require(titles(harness).first == "Bravo", "\(harness.screen)")
+        feed.name = grows ? "eighteen cells wide!!!" : "eighteen"
+        harness.key(KeyEvent(key: .right))
+        harness.frame()
+        #expect(titles(harness).first == "Charlie", "\(harness.screen)")
     }
 
     @Test("A column wider than the table is drawn alone, and the next is a step away")

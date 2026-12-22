@@ -5876,8 +5876,9 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             else { return nil }
             let viewport = max(1, columnsWidth - gutter)
             let (stops, extent) = TableHorizontalWindow.stops(of: minimums, spacing: columnSpacing, viewport: viewport)
+            let held = heldHorizontalPosition(scroll, minimums: minimums)
             var first = TableHorizontalWindow.snappedStart(
-                requested: scroll?.axis.scrollOffset ?? 0, drawn: scroll?.drawnStart ?? 0,
+                requested: held.requested, drawn: held.drawn,
                 dragging: scroll?.axis.scrollbarDragGrab != nil, stops: stops)
             if let revealed {
                 first = TableHorizontalWindow.revealing(
@@ -5908,6 +5909,54 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         }
         guard let chosen = window(columnsWidth: showsBar ? narrow : wide, showsBar: showsBar) else { return nil }
         return (windowed(chosen), windowedContext)
+    }
+
+    /// Where the sideways window stands (`drawn`) and where the scrollbar or
+    /// a key has asked for it since (`requested`), in THIS frame's cells, the
+    /// columns `minimums` wide.
+    ///
+    /// The handler keeps both in the cells of the frame drawn last
+    /// (``TableHorizontalScroll``), and the columns' starts are not the same
+    /// from frame to frame: a `.fit` column follows its values, a `.ratio`
+    /// one the table's width, and a customization hides and moves columns. So
+    /// the place is carried by the column the last frame started at: the stop
+    /// the window stood at then, counted in columns from that one, is found
+    /// among the columns now, and what was asked for keeps its distance from
+    /// it, so a step taken since the last frame is still one step. With that
+    /// column gone, no frame yet, or the columns in another order than that
+    /// frame's (``TableHorizontalScroll/framedColumns``), the cells are taken
+    /// as they are.
+    private func heldHorizontalPosition(
+        _ scroll: TableHorizontalScroll?, minimums: [Int]
+    ) -> (requested: Int, drawn: Int) {
+        guard let scroll else { return (0, 0) }
+        let requested = scroll.axis.scrollOffset
+        let drawn = scroll.drawnStart
+        guard let key = scroll.framedFirstColumn,
+            let now = columns.firstIndex(where: { $0.columnKey == key }),
+            Self.standInOneOrder(scroll.framedColumns, columns.map(\.columnKey)),
+            let then = scroll.stops.firstIndex(of: scroll.framedStart),
+            let drawnThen = scroll.stops.lastIndex(where: { $0 <= drawn }), !minimums.isEmpty
+        else { return (requested, drawn) }
+        let moved: Int = drawnThen + now - then
+        let index = max(0, min(minimums.count - 1, moved))
+        var start = 0
+        for width in minimums[..<index] { start += width + columnSpacing }
+        let asked: Int = start + requested - drawn
+        return (asked, start)
+    }
+
+    /// Whether the keys two frames both have are in the same order in each:
+    /// columns may have come and gone between them, but none has moved.
+    private static func standInOneOrder(_ then: [String], _ now: [String]) -> Bool {
+        guard then != now else { return true }
+        let before: Set<String> = Set(then)
+        let after: Set<String> = Set(now)
+        // Typed, and a step each: the one-line comparison of two filters is
+        // past what the type checker settles in the time the gate allows.
+        let kept: [String] = then.filter { after.contains($0) }
+        let standing: [String] = now.filter { before.contains($0) }
+        return kept == standing
     }
 
     /// This table narrowed to `window`'s columns.
@@ -6032,6 +6081,9 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         scroll.stops = window.stops
         scroll.drawnStart = window.offset
         scroll.framedStart = window.offset
+        // `columns` are the window's here: its first is the one drawn from.
+        scroll.framedFirstColumn = columns.first?.columnKey
+        scroll.framedColumns = (unwindowedColumns ?? columns).map(\.columnKey)
         scroll.pendingReveal = nil
         scroll.axis.extent = window.extent
         scroll.axis.viewportHeight = window.viewport

@@ -66,6 +66,12 @@ screen it named leaves the path.
 Escape twice and a click on a crumb, all read before the next frame was drawn, popped the stack past the crumb's
 screen and then asked it to pop a negative number of screens, which is a crash. A crumb now pops to its screen's
 depth, and does nothing when the stack is already there or nearer the root.
+**A table scrolled sideways stays on its column when a column to the left changes width.** A table too wide for the
+terminal kept where it was scrolled to in cells. When a column left of the window grew by a cell (a `.fit` column
+whose new value is longer, a `.ratio` column when the terminal is resized), the place fell in the column before, and
+the table jumped back a column by itself; a column that shrank moved it on one. The place is now kept by the column
+the window starts at, and a step taken in the same batch of input as the change is still one column.
+
 **A column added since a column order was saved moves one place at a time.** A saved `TableColumnCustomization` whose
 order names c, a, b, read by a version of the app that declares a, new, b, c, drew c, new, a, b, the new column in the
 place it was declared in, but a move started from another order, with the new column last: ⌃K and `>` on c, or a drag
