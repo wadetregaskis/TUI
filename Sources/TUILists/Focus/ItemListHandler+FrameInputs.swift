@@ -74,6 +74,8 @@ extension ItemListHandler {
         keyboardMoveIsLive: Bool,
         rowHeight: ((Int) -> Int)?
     ) {
+        // This frame's numbers are the rows as they are: Delete acts again.
+        deletedSinceFrame = false
         // Shift+arrow accelerates the focus cursor, at event time.
         shiftStepMultiplier = environment.shiftStepMultiplier
         // Whether a key's cursor move selects, at event time too.

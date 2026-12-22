@@ -64,6 +64,8 @@ struct ListMultiViewRowEditingTests {
         }
         fixture.render(view)
         #expect(fixture.pressDelete(onRow: 1, named: "a"))
+        // A frame between: a second Delete before one is held back.
+        fixture.render(view)
         #expect(fixture.pressDelete(onRow: 4, named: "c"))
         #expect(edits.deleted == [IndexSet(integer: 0), IndexSet(integer: 2)] as [IndexSet], "\(edits.deleted)")
     }
@@ -78,6 +80,7 @@ struct ListMultiViewRowEditingTests {
         }
         fixture.render(view)
         #expect(fixture.pressDelete(onRow: 2, named: "b"))
+        fixture.render(view)
         #expect(fixture.pressDelete(onRow: 3, named: "c"))
         #expect(edits.deleted == [IndexSet(integer: 1), IndexSet(integer: 2)] as [IndexSet], "\(edits.deleted)")
     }

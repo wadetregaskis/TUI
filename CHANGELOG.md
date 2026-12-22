@@ -66,6 +66,13 @@ screen it named leaves the path.
 Escape twice and a click on a crumb, all read before the next frame was drawn, popped the stack past the crumb's
 screen and then asked it to pop a negative number of screens, which is a crash. A crumb now pops to its screen's
 depth, and does nothing when the stack is already there or nearer the root.
+**Holding Delete in a list deletes a row a frame, and never a locked row.** Several Deletes read before one redraw
+(key repeat over a slow frame or a slow link, a pasted burst) each acted on the rows as the last frame numbered them:
+with a `.deleteDisabled()` row under the row deleted, the second Delete deleted the locked row, and after the last
+rows `onDelete` was handed an offset past the end, which traps a closure that reads the element first. The list now
+draws after each Delete before it reads the next, and a Delete that arrives before that frame does nothing. A move
+chord is followed by a frame too, so a row moved twice past a `.moveDisabled()` neighbour moves two places.
+
 **⌃R in a multi-line table moves every selected row.** In a `Table` with a column of more than one line, `.onMove` and
 several rows selected, ⌃R then ↓ moved the cursor's row alone, and up a place; the other rows stayed, and the last
 places could not be reached with ↓ or End. The selection now moves as one block, as it does in a one-line table and a

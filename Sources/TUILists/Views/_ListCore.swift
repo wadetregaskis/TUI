@@ -2007,6 +2007,11 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         // The empty path needs the registration and the escape claim, not the
         // answer — there are no rows for the focus to be on.
         handler.engageFocus(context: context, focusID: persistedFocusID)
+        // A frame has drawn the delete that emptied the list. The populated
+        // path says so where it reads the frame's inputs, which this one
+        // does not. An empty list takes no Delete either way; this keeps
+        // the flag meaning "no frame since the last delete" on both paths.
+        handler.deletedSinceFrame = false
         if !context.isMeasuring {
             handler.revealedSwipe = nil
             settleSwipeReveal(source: source, editRestrictions: editRestrictions, handler: handler, context: context)

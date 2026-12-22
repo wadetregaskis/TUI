@@ -561,15 +561,27 @@ extension ItemListHandler {
         else { return false }
         let from = clampedRowIndex(focusedIndex)
         guard reorderGroupSpan == nil else {
-            return moveFocusedGroup(
+            let moved = moveFocusedGroup(
                 from: from, toSlot: clampedSlot(destination, in: span, holding: reorderGroup(of: from).count),
                 toward: 0)
+            if moved { noteRowMovedByChord() }
+            return moved
         }
         let target = clampedSlot(destination, in: span, holding: 1)
         guard target != from else { return false }
         focusedIndex = move(from: from, to: target)
+        noteRowMovedByChord()
         ensureFocusedItemVisible()
         return true
+    }
+
+    /// Tells the run loop to draw before it reads on, after a move chord has
+    /// moved a row: the rows that refuse a move are numbered as the last
+    /// frame drew them, and a second chord read before the next was refused
+    /// for the row the first had just moved past, which stood where a
+    /// `.moveDisabled()` row had been.
+    private func noteRowMovedByChord() {
+        AmbientApp.renderState?.noteControlActivated()
     }
 
     // Owner's ruling O-04 (c), 2026-11-21: ask an undrawn cursor row first.
@@ -591,14 +603,16 @@ extension ItemListHandler {
         else { return false }
         guard reorderGroupSpan == nil else {
             let group = reorderGroup(of: clampedRowIndex(focusedIndex))
-            moveFocusedGroup(
+            let moved = moveFocusedGroup(
                 from: clampedRowIndex(focusedIndex),
                 toSlot: clampedSlot(group.lowerBound + delta, in: span, holding: group.count), toward: delta)
+            if moved { noteRowMovedByChord() }
             return true
         }
         let target = clampedSlot(focusedIndex + delta, in: span, holding: 1)
         guard target != focusedIndex else { return true }
         focusedIndex = clampedRowIndex(move(from: focusedIndex, to: target))
+        noteRowMovedByChord()
         ensureFocusedItemVisible()
         return true
     }

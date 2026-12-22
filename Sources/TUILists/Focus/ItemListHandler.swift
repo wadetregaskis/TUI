@@ -875,6 +875,9 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
         // Not with a row in hand: the cursor is beside the slot then, not on
         // the row held, and the rows in hand are numbered as they stand.
         guard !isReordering else { return false }
+        // Nor before the frame that draws the last delete: taken, and nothing
+        // done (``deletedSinceFrame``).
+        guard !deletedSinceFrame else { return onDelete != nil }
         guard let onDelete, !cursorIsUnplaced, focusedIndex >= 0, focusedIndex < itemCount,
             // Which rows this one can be deleted among — `nil` for a row no
             // deletable `ForEach` produced (a header, a hand-written row, a row
@@ -897,6 +900,11 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
         else { return false }
         let row = focusedIndex
         onDelete(IndexSet(integer: row))
+        // The app's rows have changed and this handler's numbers have not:
+        // the run loop is told to draw before it reads on, as after a row's
+        // action, so a key held down deletes a row a frame.
+        deletedSinceFrame = true
+        AmbientApp.renderState?.noteControlActivated()
         focusedIndex = cursorRow(afterDeleting: row, from: span)
         ensureFocusedItemVisible()
         return true
@@ -996,6 +1004,21 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// (``learnRefusals(of:evenIfKept:)``): the wheel scrolls the cursor row
     /// out of sight without moving the cursor.
     var deleteDisabledRows: Set<Int> = []
+
+    /// Whether Delete has deleted a row no frame has drawn since.
+    ///
+    /// Everything a delete is checked against is a frame's: the row count,
+    /// the rows that refuse (``deleteDisabledRows``), the spans, and the
+    /// probe that asks a row not drawn, which holds that frame's rows. The
+    /// app's data changes at once. A second Delete read before the frame
+    /// (key repeat over a slow frame, a pasted burst, the backlog the run
+    /// loop lets through once it is far behind) therefore asked the old
+    /// numbers about the new rows: it deleted a `.deleteDisabled()` row that
+    /// had moved up into the cursor's place, and handed `onDelete` an offset
+    /// past the end once the rows had run out. So until a frame has drawn
+    /// (``syncFrameInputs(environment:reorderFeedback:keyboardMoveIsLive:rowHeight:)``
+    /// clears this) a further Delete is the list's and does nothing.
+    var deletedSinceFrame = false
 
     /// List rows carrying `.moveDisabled()`. Same publication and the same
     /// reasoning as ``deleteDisabledRows``: the move keys ask the cursor row,
