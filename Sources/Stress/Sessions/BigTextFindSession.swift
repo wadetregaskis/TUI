@@ -118,6 +118,9 @@ final class BigTextFindSession: StressSession {
 struct BigTextFindScript {
     private var script: BigTextScript
     private let records: Int
+    /// How many times the caret has been put somewhere: what is typed or erased there
+    /// may part the letters of one match, and of no more.
+    private var places = 1
 
     /// The query: every record has an `"ok"` key, so every line matches.
     static let query = "ok"
@@ -145,16 +148,19 @@ struct BigTextFindScript {
                     MouseEvent(button: .left, phase: .released, x: x, y: y),
                 ])
         }
-        return script.step(index - Self.prelude, bytes: bytes, placeCaret: placeCaret)
+        let step = script.step(index - Self.prelude, bytes: bytes, placeCaret: placeCaret)
+        if step.action == "jump" || step.action == "move" { places += 1 }
+        return step
     }
 
-    /// `bigtext`'s check of a text `bytes` long, and the bar's count.
+    /// `bigtext`'s check of a text `bytes` long, and the bar's count: a match
+    /// for every record, but for those the keys may have parted.
     @MainActor
     func check(_ screen: [String], after index: Int, bytes: Int) -> String? {
         let typed = Self.query.count - 1
         if index >= typed,
             let problem = checkFindCounter(
-                on: screen, query: Self.query, steps: index - typed, bytes: bytes, atLeast: records)
+                on: screen, query: Self.query, steps: index - typed, bytes: bytes, atLeast: records - places)
         {
             return problem
         }
