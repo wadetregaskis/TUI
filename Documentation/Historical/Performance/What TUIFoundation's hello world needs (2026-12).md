@@ -186,6 +186,26 @@ Every split costs the same things besides:
 4. **Not recommended:** rows 5–8 as they stand; any split of `Text`'s live-text path or the menu engine (a hello needs
    three quarters of each).
 
+## The ruling, and the splits as made
+
+**SIZE-1221-1 (a), the owner, 2026-12-21: "All four, cheapest first":** gestures, then drag and drop, then drawing,
+then custom `Layout`, each a refactor that makes room and then the move. Measured on the same hello, release, Xcode's
+Swift 6.2.4, on one base (c5e419fc7) at each step:
+
+| Split | Module | Hello, stripped | Saved |
+|---|---|--:|--:|
+| Base | | 12,516,696 | |
+| Gestures | `TUIGestures` | 12,416,200 | 100,496 (0.8%) |
+
+**Gestures.** Less than the graph's 141 KB, as the real link's figures ran below it above. What differs from the table's row 1:
+
+- `.onHover` and `.onContinuousHover` stay in TUIFoundation, since the notification toast uses the first.
+- The arena knows a gesture as a `GestureRecognizing`, a `package` protocol. A `package` class cannot be subclassed
+  from another module, and an `open` one would be public API.
+- The toolbar customisation panel's grip drags with `onMouseEvent`, so nothing `TUIApp` links has a gesture in it.
+- `TUILists` (an outline's rows), `TUINavigation` (a split view's divider in its header) and `TUICurveEditors` use
+  gestures themselves, so they depend on `TUIGestures` and re-export it.
+
 ## Reproducing
 
 The scratch package, its builds and the tools were deleted. To redo: the package above; `swift build -c release`

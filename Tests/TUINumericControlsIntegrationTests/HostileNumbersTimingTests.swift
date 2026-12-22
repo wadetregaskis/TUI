@@ -15,6 +15,7 @@ import Testing
 @testable import TUIChrome
 @testable import TUICore
 @testable import TUIFoundation
+@testable import TUIGestures
 import TUINumericControls
 @testable import TUITerminalHost
 @testable import TUITestSupport

@@ -11,6 +11,7 @@
 import Foundation
 import Testing
 import TUICore
+@testable import TUIGestures
 import TUILists
 import TUINavigation
 import TUINumericControls

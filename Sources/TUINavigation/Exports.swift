@@ -19,3 +19,4 @@
 // TUIChrome. The umbrella, Sources/TUI, re-exports this module beside
 // TUIFoundation.
 @_exported import TUIFoundation
+@_exported import TUIGestures

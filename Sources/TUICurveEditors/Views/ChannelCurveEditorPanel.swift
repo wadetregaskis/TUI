@@ -7,6 +7,7 @@
 import Foundation
 import TUIColorPicker
 import TUIFoundation
+import TUIGestures
 import TUIImage
 import TUINumericControls
 import TUIPickers

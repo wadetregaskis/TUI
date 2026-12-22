@@ -120,6 +120,11 @@ let package = Package(
         .library(name: "TUIDocuments", targets: ["TUIDocuments"]),
         // TUIForms: `Form`, `LabeledContent`, `GroupBox`, `Card` and `Panel`, and their styles.
         .library(name: "TUIForms", targets: ["TUIForms"]),
+        // TUIGestures: `Gesture` and the gestures (`TapGesture`, `DragGesture`, `LongPressGesture` and those made
+        // of them), `GestureState`, `.gesture`, `.onTapGesture`, `.onLongPressGesture` and `.allowsHitTesting`.
+        // Clicks on controls, `.onMouseEvent` and `.onHover` are TUIFoundation's. TUILists, TUINavigation and
+        // TUICurveEditors re-export it.
+        .library(name: "TUIGestures", targets: ["TUIGestures"]),
         // TUIGrid: `Grid`, `GridRow`, `LazyVGrid`, `LazyHGrid` and `GridItem`.
         .library(name: "TUIGrid", targets: ["TUIGrid"]),
         // TUILists: `List`, `OutlineGroup`, `EditMode`, the list styles and the rows' separators, insets,
@@ -410,7 +415,7 @@ let package = Package(
         .target(
             name: "TUICurveEditors",
             dependencies: [
-                "TUIColorPicker", "TUIFoundation", "TUIImage", "TUINumericControls", "TUIPickers", "TUIStyling",
+                "TUIColorPicker", "TUIFoundation", "TUIGestures", "TUIImage", "TUINumericControls", "TUIPickers", "TUIStyling",
             ],
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
         ),
@@ -424,7 +429,7 @@ let package = Package(
         // the umbrella re-exports it. It re-exports TUIFoundation (Sources/TUINavigation/Exports.swift).
         .target(
             name: "TUINavigation",
-            dependencies: ["TUICore", "TUIFoundation", "TUIStyling", "TUIView"],
+            dependencies: ["TUICore", "TUIFoundation", "TUIGestures", "TUIStyling", "TUIView"],
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
         ),
 
@@ -454,7 +459,7 @@ let package = Package(
         // TUIFoundation (Sources/TUILists/Exports.swift).
         .target(
             name: "TUILists",
-            dependencies: ["TUICore", "TUIFoundation", "TUIStyling", "TUIView"],
+            dependencies: ["TUICore", "TUIFoundation", "TUIGestures", "TUIStyling", "TUIView"],
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
         ),
 
@@ -496,6 +501,20 @@ let package = Package(
         // nothing else does. It re-exports TUIFoundation (Sources/TUIGrid/Exports.swift).
         .target(
             name: "TUIGrid",
+            dependencies: ["TUICore", "TUIFoundation", "TUIView"],
+            swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
+        ),
+
+        // The gestures (Sources/TUIGestures), out of TUIFoundation on 2026-12-21 (the owner's SIZE-1221-1 (a)):
+        // `Gesture` and the gestures, their recognizers, `GestureState`, the modifiers that attach one, and
+        // `.allowsHitTesting`. A hello world on TUIApp linked them all, used or not, as every conformance in a
+        // linked module is. The gesture arena stays in TUIFoundation, whose mouse dispatcher routes every press
+        // through it, and knows a gesture only as `GestureRecognizing`. TUILists (an outline's rows), TUINavigation
+        // (a split view's divider drawn as a header) and TUICurveEditors (its plots) are built on it and re-export
+        // it. Nothing TUIApp links may depend on it, or every app links it again: TUIChrome, TUIForms, TUIPickers
+        // and TUIPresentation handle the pointer with `onMouseEvent` or a handler of their own.
+        .target(
+            name: "TUIGestures",
             dependencies: ["TUICore", "TUIFoundation", "TUIView"],
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
         ),
@@ -690,9 +709,9 @@ let package = Package(
         // ── High-level (aggregates all) ─────────────────────────────────────────────────────────────────
         // The umbrella: Sources/TUI/Exports.swift `@_exported import`s the leaves carved so far (TUIApp,
         // TUIBitmaps, TUIChrome, TUIColorPicker, TUICommands, TUICurveEditors, TUIDocuments, TUIEffects,
-        // TUIFilePanels, TUIForms, TUIGrid, TUILists, TUIMenus, TUINavigation, TUINumericControls,
-        // TUIPickers, TUIPresentation, TUIScenes, TUISearch, TUITabImages, TUITables, TUITabs,
-        // TUITextInput, TUIFilePanelImages),
+        // TUIFilePanels, TUIForms, TUIGestures, TUIGrid, TUILists, TUIMenus, TUINavigation,
+        // TUINumericControls, TUIPickers, TUIPresentation, TUIScenes, TUISearch, TUITabImages, TUITables,
+        // TUITabs, TUITextInput, TUIFilePanelImages),
         // TUIFoundation and the lower four, and holds no code (Tools/ModuleMap's `umbrella` check), so
         // `import TUI` gives an app exactly what it gave when the framework was one TUI module. It names
         // TUIImage itself since step B5c: TUIFoundation no longer re-exports it. Its directory also holds the
@@ -701,8 +720,8 @@ let package = Package(
             name: "TUI",
             dependencies: [
                 "TUIApp", "TUIBitmaps", "TUIChrome", "TUIColorPicker", "TUICommands", "TUICurveEditors",
-                "TUIDocuments", "TUIEffects", "TUIFilePanelImages", "TUIFilePanels", "TUIForms", "TUIGrid", "TUILists", "TUIMenus",
-                "TUINavigation", "TUINumericControls", "TUIPickers", "TUIPresentation", "TUIScenes",
+                "TUIDocuments", "TUIEffects", "TUIFilePanelImages", "TUIFilePanels", "TUIForms", "TUIGestures", "TUIGrid", "TUILists",
+                "TUIMenus", "TUINavigation", "TUINumericControls", "TUIPickers", "TUIPresentation", "TUIScenes",
                 "TUISearch", "TUITabImages", "TUITables", "TUITabs", "TUITextInput", "TUIFoundation",
                 "TUICore", "TUIStyling", "TUIImage", "TUIView",
             ]
@@ -802,7 +821,9 @@ let package = Package(
         // what its files import, so an edit to a module rebuilds only the tests that can see it:
         // - TUIFoundationTests: tests needing only TUIFoundation and what it re-exports;
         // - TUIAppTests: those needing TUIApp and no feature module;
-        // - TUI<Module>Tests: those needing one feature module, with or without TUIApp;
+        // - TUI<Module>Tests: those needing one feature module, with or without TUIApp; one that only puts a
+        //   tap or another of TUIGestures' modifiers on a view stays where its subject is, and that target
+        //   lists TUIGestures too, as the support targets do;
         // - those needing two feature modules: TUINumericControlsIntegrationTests when one of them is
         //   TUINumericControls or a module built on it (TUIColorPicker, TUICurveEditors), else
         //   TUIListsIntegrationTests when one is TUILists or a module built on it (TUITables, TUITabs, ...),
@@ -839,7 +860,7 @@ let package = Package(
         .target(
             name: "TUITestSupport",
             dependencies: [
-                "TUICore", "TUIFoundation", "TUIStrings", "TUIStyling", "TUITestProcess", "TUIView",
+                "TUICore", "TUIFoundation", "TUIGestures", "TUIStrings", "TUIStyling", "TUITestProcess", "TUIView",
             ],
             path: "Tests/TUITestSupport", exclude: ["__Snapshots__", "__Fixtures__"],
             swiftSettings: [.define("TUI_TEST_SUPPORT", .when(configuration: .debug))]
@@ -847,7 +868,7 @@ let package = Package(
         .target(
             name: "TUIAppTestSupport",
             dependencies: [
-                "TUIApp", "TUIChrome", "TUICore", "TUIFoundation", "TUIStyling", "TUITerminalHost",
+                "TUIApp", "TUIChrome", "TUICore", "TUIFoundation", "TUIGestures", "TUIStyling", "TUITerminalHost",
                 "TUITestSupport", "TUITesting", "TUIView",
             ],
             path: "Tests/TUIAppTestSupport",
@@ -897,7 +918,7 @@ let package = Package(
         .testTarget(
             name: "TUIAppTests",
             dependencies: [
-                "TUIApp", "TUIAppTestSupport", "TUIChrome", "TUICore", "TUIFoundation", "TUIImage",
+                "TUIApp", "TUIAppTestSupport", "TUIChrome", "TUICore", "TUIFoundation", "TUIGestures", "TUIImage",
                 "TUIStrings", "TUIStyling", "TUITerminalHost", "TUITestSupport", "TUIView",
                 "TUITesting", "TUIWidthCorpus",
             ]
@@ -977,14 +998,21 @@ let package = Package(
         .testTarget(
             name: "TUIFoundationTests",
             dependencies: [
-                "CTestSupport", "TUICore", "TUIFoundation", "TUIImage", "TUIStrings", "TUIStyling",
+                "CTestSupport", "TUICore", "TUIFoundation", "TUIGestures", "TUIImage", "TUIStrings", "TUIStyling",
                 "TUITerminalHost", "TUITestSupport", "TUITesting", "TUIView",
+            ]
+        ),
+        .testTarget(
+            name: "TUIGesturesTests",
+            dependencies: [
+                "TUIApp", "TUIAppTestSupport", "TUICore", "TUIFoundation", "TUIGestures", "TUITestSupport",
+                "TUITesting", "TUIView",
             ]
         ),
         .testTarget(
             name: "TUIGridTests",
             dependencies: [
-                "TUIApp", "TUIAppTestSupport", "TUICore", "TUIFoundation", "TUIGrid",
+                "TUIApp", "TUIAppTestSupport", "TUICore", "TUIFoundation", "TUIGestures", "TUIGrid",
                 "TUITestSupport", "TUIView",
             ]
         ),
@@ -992,7 +1020,7 @@ let package = Package(
             name: "TUIIntegrationTests",
             dependencies: [
                 "TUIApp", "TUIAppTestSupport", "TUIBitmaps", "TUIChrome", "TUICommands", "TUICore", "TUIEffects",
-                "TUIForms", "TUIFoundation", "TUIGrid", "TUIImage", "TUIMenus", "TUINavigation", "TUIPickers",
+                "TUIForms", "TUIFoundation", "TUIGestures", "TUIGrid", "TUIImage", "TUIMenus", "TUINavigation", "TUIPickers",
                 "TUIPresentation", "TUISearch", "TUIStrings", "TUIStyling", "TUITerminalHost", "TUITestProcess",
                 "TUITestSupport", "TUITesting", "TUITextInput", "TUIView",
             ]
@@ -1001,7 +1029,7 @@ let package = Package(
             name: "TUIListsIntegrationTests",
             dependencies: [
                 "TUIApp", "TUIAppTestSupport", "TUIBitmaps", "TUIChrome", "TUICommands", "TUICore", "TUIEffects",
-                "TUIFilePanels", "TUIForms", "TUIFoundation", "TUIGrid", "TUIImage", "TUILists", "TUIListsTestSupport",
+                "TUIFilePanels", "TUIForms", "TUIFoundation", "TUIGestures", "TUIGrid", "TUIImage", "TUILists", "TUIListsTestSupport",
                 "TUIMenus", "TUINavigation", "TUIPickers", "TUIPresentation", "TUIScenes", "TUISearch", "TUIStrings",
                 "TUIStyling", "TUITables", "TUITabs", "TUITabsTestSupport", "TUITerminalHost", "TUITestProcess",
                 "TUITestSupport", "TUITesting", "TUITextInput", "TUIView",
@@ -1011,7 +1039,7 @@ let package = Package(
             name: "TUINumericControlsIntegrationTests",
             dependencies: [
                 "CTestSupport", "TUIApp", "TUIAppTestSupport", "TUIBitmaps", "TUIChrome", "TUIColorPicker", "TUICore",
-                "TUICurveEditors", "TUIEffects", "TUIForms", "TUIFoundation", "TUIGrid", "TUIImage", "TUIJSONStyler",
+                "TUICurveEditors", "TUIEffects", "TUIForms", "TUIFoundation", "TUIGestures", "TUIGrid", "TUIImage", "TUIJSONStyler",
                 "TUILists", "TUIListsTestSupport", "TUIMenus", "TUINavigation", "TUINumericControls", "TUIPickers",
                 "TUIPresentation", "TUISearch", "TUIStrings", "TUIStyling", "TUITables", "TUITabs", "TUITerminalHost",
                 "TUITestSupport", "TUITesting", "TUITextInput", "TUIView",
@@ -1028,7 +1056,7 @@ let package = Package(
         .testTarget(
             name: "TUIMenusTests",
             dependencies: [
-                "TUIApp", "TUIAppTestSupport", "TUICore", "TUIFoundation", "TUIMenus", "TUIStyling",
+                "TUIApp", "TUIAppTestSupport", "TUICore", "TUIFoundation", "TUIGestures", "TUIMenus", "TUIStyling",
                 "TUITestSupport", "TUITesting", "TUIView",
             ]
         ),
@@ -1056,7 +1084,7 @@ let package = Package(
         .testTarget(
             name: "TUIPresentationTests",
             dependencies: [
-                "TUIApp", "TUIAppTestSupport", "TUIChrome", "TUICore", "TUIFoundation",
+                "TUIApp", "TUIAppTestSupport", "TUIChrome", "TUICore", "TUIFoundation", "TUIGestures",
                 "TUIPresentation", "TUIStrings", "TUIStyling", "TUITestSupport", "TUITesting", "TUIView",
             ]
         ),
@@ -1147,7 +1175,7 @@ let package = Package(
         // views come from, with no `@testable`, so a thing a client cannot do fails to compile here.
         .testTarget(
             name: "TUITestingTests",
-            dependencies: ["TUITesting", "TUIApp", "TUIFoundation", "TUIMenus", "TUIPresentation", "TUITextInput"]
+            dependencies: ["TUITesting", "TUIApp", "TUIFoundation", "TUIGestures", "TUIMenus", "TUIPresentation", "TUITextInput"]
         ),
 
         // ── Per-module unit-test targets (compiler-enforced layering) ──────────────────────────────────────

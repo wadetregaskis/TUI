@@ -25,6 +25,7 @@
 // nothing else does.
 @_exported import TUIColorPicker
 @_exported import TUIFoundation
+@_exported import TUIGestures
 @_exported import TUIImage
 @_exported import TUINumericControls
 @_exported import TUIPickers

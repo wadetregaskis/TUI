@@ -682,6 +682,9 @@ struct UmbrellaQualifiedNameTests {
             == "TUITables.TableColumnCustomizationBehavior")
         #expect(String(reflecting: TUI.TabBarPlacement.self) == "TUITabs.TabBarPlacement")
         #expect(String(reflecting: TUI.GridItem.Size.self) == "TUIGrid.GridItem.Size")
+        // The gestures left TUIFoundation on 2026-12-21 (the owner's
+        // SIZE-1221-1 (a)) and read `TUIFoundation.` until then.
+        #expect(String(reflecting: TUI.TapGesture.self) == "TUIGestures.TapGesture")
         // Step B5b carved these out (decisions SPB5b, "What an app can see");
         // each read `TUIFoundation.` between B1 and B5b.
         #expect(String(reflecting: TUI.StatusBar.self) == "TUIChrome.StatusBar")

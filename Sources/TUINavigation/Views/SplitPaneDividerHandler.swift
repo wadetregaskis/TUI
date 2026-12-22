@@ -10,6 +10,7 @@
 import Foundation
 import TUICore
 import TUIFoundation
+import TUIGestures
 
 /// One divider: the focus stop and drag target between pane `index` and the
 /// one after it.

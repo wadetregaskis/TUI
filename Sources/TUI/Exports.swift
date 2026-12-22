@@ -26,6 +26,8 @@
 // lane O9), TUILists (lists, since step B6), TUITables (tables,
 // since step C2), TUITabs (tab views, since step C3) and TUIGrid (grids,
 // since step C4), all three of which TUILists compiled until then,
+// TUIGestures (gestures and the modifiers that attach them, since the owner's
+// SIZE-1221-1 (a), 2026-12-21; TUIFoundation's until then),
 // TUITabImages (`Tab`'s `image:` initialisers, built on TUIBitmaps and
 // TUITabs, since the owner's TAB-IMAGE-NAME option 2), TUIFilePanelImages
 // (`fileDialogPicturePreviews()`, built on TUIBitmaps and TUIFilePanels,
@@ -82,6 +84,7 @@
 @_exported import TUIFilePanels
 @_exported import TUIForms
 @_exported import TUIFoundation
+@_exported import TUIGestures
 @_exported import TUIGrid
 @_exported import TUIImage
 @_exported import TUILists

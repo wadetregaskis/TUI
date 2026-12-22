@@ -10,6 +10,7 @@ import Testing
 @testable import TUIApp
 @testable import TUIAppTestSupport
 @testable import TUIFoundation
+@testable import TUIGestures
 import TUIMenus
 import TUINavigation
 import TUINumericControls

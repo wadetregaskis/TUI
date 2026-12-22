@@ -9,6 +9,7 @@ import Testing
 
 import TUIEffects
 import TUIForms
+import TUIGestures
 import TUIMenus
 import TUIPickers
 import TUIPresentation

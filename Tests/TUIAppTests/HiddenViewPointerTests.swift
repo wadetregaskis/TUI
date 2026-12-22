@@ -13,6 +13,7 @@ import Testing
 
 import TUIApp
 @testable import TUIFoundation
+@testable import TUIGestures
 import TUITesting
 
 /// What the pointer reached.

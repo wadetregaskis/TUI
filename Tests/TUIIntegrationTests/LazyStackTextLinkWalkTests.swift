@@ -18,6 +18,7 @@ import Testing
 @testable import TUIApp
 @testable import TUIAppTestSupport
 @testable import TUIFoundation
+@testable import TUIGestures
 @testable import TUITesting
 
 @MainActor

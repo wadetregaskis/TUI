@@ -15,6 +15,14 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Gestures are a product of their own, `TUIGestures`, which an app can leave out.** `.onTapGesture`,
+`.onLongPressGesture`, `.gesture`, the gestures themselves, `@GestureState` and `.allowsHitTesting` were in
+`TUIFoundation`, so every app carried them; an app that uses none is about 0.1 MB smaller. **An app on the `TUI`
+product has nothing to change.** One that lists `TUIApp` and the products it uses adds `TUIGestures`, and
+`import TUIGestures` in the files that use a gesture, unless it lists `TUILists`, `TUITables`, `TUITabs`,
+`TUINavigation` or another product that brings it. Clicks on controls, `.onHover` and `.onMouseEvent` stay where they
+were. See [Choosing Products](https://swift-tui.com/docs/documentation/tui/choosingproducts).
+
 **A `@FocusState` read in a lazy stack's rows reads the focus on every frame.** A `LazyVStack` or `LazyVGrid` looks
 at a row it doesn't show to learn where Tab goes next, and a `.focused(_:equals:)` in that row pointed its
 `@FocusState` at the look rather than the page until the page's own controls drew. A row built in between, often the

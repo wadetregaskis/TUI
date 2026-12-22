@@ -14,6 +14,7 @@
 
 import Testing
 
+import TUIGestures
 import TUIGrid
 import TUITesting
 

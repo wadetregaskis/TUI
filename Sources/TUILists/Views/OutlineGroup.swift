@@ -6,6 +6,7 @@
 
 import TUICore
 import TUIFoundation
+import TUIGestures
 import TUIView
 
 // MARK: - OutlineGroup

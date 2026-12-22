@@ -13,6 +13,7 @@
 import TUIApp
 @testable import TUICore
 @testable import TUIFoundation
+@testable import TUIGestures
 @testable import TUITestSupport
 
 /// What the gestures under test reported, in order.

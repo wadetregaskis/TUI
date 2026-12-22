@@ -13,6 +13,7 @@ import TUICore
 
 @testable import TUIApp
 @testable import TUIFoundation
+@testable import TUIGestures
 import TUIPresentation
 @testable import TUITestSupport
 

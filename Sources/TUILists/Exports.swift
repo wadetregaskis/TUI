@@ -18,3 +18,4 @@
 // Sources/TUI, re-exports this module beside TUIFoundation, and so do
 // TUITables and TUITabs.
 @_exported import TUIFoundation
+@_exported import TUIGestures

@@ -12,6 +12,7 @@ import Testing
 
 @testable import TUICore
 @testable import TUIFoundation
+@testable import TUIGestures
 @testable import TUITestSupport
 
 @MainActor

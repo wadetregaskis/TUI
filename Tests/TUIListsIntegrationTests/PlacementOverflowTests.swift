@@ -21,6 +21,7 @@ import Testing
 @testable import TUICore
 import TUIForms
 @testable import TUIFoundation
+@testable import TUIGestures
 import TUITables
 import TUITabs
 @testable import TUITestSupport

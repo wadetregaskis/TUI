@@ -9,6 +9,7 @@
 
 import Foundation
 import Testing
+import TUIGestures
 import TUIMenus
 import TUIPresentation
 import TUITesting

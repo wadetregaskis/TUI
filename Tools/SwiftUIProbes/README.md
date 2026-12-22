@@ -2472,5 +2472,5 @@ messages cite that path), and what cites it.
   reach the window, and Command-K fires the hidden button's shortcut. The tooltip at the hidden view is none, in both
   orders, while the visible `Text` beside it keeps its own.
 - **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc`, 2026-12-14.
-- **Cited by:** `Sources/TUIFoundation/Modifiers/HitTestingModifier.swift`,
+- **Cited by:** `Sources/TUIGestures/HitTestingModifier.swift`,
   `Tests/TUIAppTests/HiddenViewHelpTests.swift`.

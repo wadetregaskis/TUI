@@ -1042,7 +1042,7 @@ For example:
 
 ## Architecture
 
-- **Modular package**: 39 Swift library modules (two of them, `TUIWidthCorpus` and `TUIJSONStyler`, fixtures for the tests and the demo apps with no product), a macro plugin and 2 in-tree C targets, offered as 35 library products: the `TUI` umbrella, which is everything, a product for each module an app or a library may want on its own, and the opt-in `TUIAppKit`, `TUIFilePanelsAppKit` and `TUIMacros` ([Choosing products](https://github.com/wadetregaskis/TUI/blob/main/Sources/TUI/TUI.docc/Articles/ChoosingProducts.md); Project Structure below)
+- **Modular package**: 40 Swift library modules (two of them, `TUIWidthCorpus` and `TUIJSONStyler`, fixtures for the tests and the demo apps with no product), a macro plugin and 2 in-tree C targets, offered as 36 library products: the `TUI` umbrella, which is everything, a product for each module an app or a library may want on its own, and the opt-in `TUIAppKit`, `TUIFilePanelsAppKit` and `TUIMacros` ([Choosing products](https://github.com/wadetregaskis/TUI/blob/main/Sources/TUI/TUI.docc/Articles/ChoosingProducts.md); Project Structure below)
 - **Per-app state**: every app owns its render state — whether a frame is owed, and the transaction the change behind it was made under — and its views' `@State` and `@Observable` changes reach it through the render cache the app draws with, so two apps in one process never take each other's frames; application state flows through the Environment system. Still process-wide: the localization service (`LocalizationService.shared`), the notification queue (`NotificationService.current`) and the default `@AppStorage` store (`StorageDefaults.backend`)
 - **Pure ANSI rendering**: no ncurses runtime dependency; the only C is the bundled `stb_image` decoder, and only as the fallback where ImageIO is unavailable (selected via `canImport(ImageIO)`, not a hard-coded platform list), and `CWASIStack`'s stack bounds, built for WebAssembly alone
 - **Cross-platform**: works on macOS, Linux (XDG paths supported) and Windows (`%APPDATA%`, the console's own calls behind `#if os(Windows)`)
@@ -1116,7 +1116,11 @@ Sources/
 │   TUIFoundation (TUITables and TUITabs on TUILists as well,
 │   TUITabs on TUIPresentation too,
 │   TUISearch on TUITextInput and TUIPickers, TUICurveEditors
-│   on TUIColorPicker), and the umbrella re-exports all twenty.
+│   on TUIColorPicker), and the umbrella re-exports them all.
+│   TUIGestures came out of TUIFoundation later (December 2026), so
+│   that an app without a gesture doesn't link them; TUILists,
+│   TUINavigation and TUICurveEditors are built on it, and nothing
+│   TUIApp links may be.
 │   Inside each: App/, Views/, Modifiers/, Focus/, ...
 ├── TUIEnvironmentDocs/  The table of every environment variable TUI reads, and the
 │                         text for a man page. On nothing, and the umbrella doesn't
@@ -1142,6 +1146,7 @@ Sources/
 ├── TUIPickers/        Picker, DatePicker, RadioButtonGroup
 ├── TUILists/          List, OutlineGroup, list styles, row editing
 ├── TUIGrid/           Grid, LazyVGrid, LazyHGrid
+├── TUIGestures/       Gesture and the gestures, .gesture, .onTapGesture, GestureState
 ├── TUINavigation/     NavigationStack, NavigationSplitView, Inspector
 ├── TUIPresentation/   alert, confirmationDialog, sheet, presentation modifiers
 ├── TUIForms/          Form, LabeledContent, GroupBox, Card, Panel

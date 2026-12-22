@@ -45,11 +45,12 @@ the quit keys ask with, and `TUIForms` and `TUIPickers`, for the settings panel 
 | Product | What it has | Brings with it |
 |---|---|---|
 | `TUIChrome` | the status bar, the toolbars, notifications and their toasts, `.help`. `TUIApp` brings it, so list it only in a library that uses these without `TUIApp` | |
-| `TUILists` | `List`, `OutlineGroup`, `EditMode`, the list styles | |
+| `TUILists` | `List`, `OutlineGroup`, `EditMode`, the list styles | `TUIGestures` |
 | `TUITables` | `Table`, its columns and rows, the table styles | `TUILists` |
 | `TUITabs` | `TabView`, `Tab`, `TabSection`, the tab styles | `TUILists`, `TUIPresentation` |
 | `TUIGrid` | `Grid`, `GridRow`, `LazyVGrid`, `LazyHGrid` | |
-| `TUINavigation` | `NavigationStack`, `NavigationPath`, `NavigationLink`, the zoom transition and `.matchedTransitionSource`, the split views, the inspector | |
+| `TUIGestures` | `.onTapGesture`, `.onLongPressGesture`, `.gesture`, `TapGesture`, `DragGesture` and the other gestures, `@GestureState`, `.allowsHitTesting`. A click on a button, `.onHover` and `.onMouseEvent` need only `TUIFoundation` | |
+| `TUINavigation` | `NavigationStack`, `NavigationPath`, `NavigationLink`, the zoom transition and `.matchedTransitionSource`, the split views, the inspector | `TUIGestures` |
 | `TUIPresentation` | `alert`, `confirmationDialog`, `Dialog`, `sheet`, `fullScreenCover`, `modal` | `TUIChrome` |
 | `TUIMenus` | `Menu`, `ControlGroup`, `.contextMenu`, the menu styles | |
 | `TUIFilePanels` | `fileImporter`, `fileExporter`, `fileMover`, the `fileDialog` modifiers: the open and save panels | `TUINavigation`, `TUIPickers`, `TUIPresentation`, `TUITables`, `TUITextInput` |
@@ -65,7 +66,7 @@ the quit keys ask with, and `TUIForms` and `TUIPickers`, for the settings panel 
 | `TUIBitmaps` | `Image` from a file, a URL or a bundle, `AsyncImage`, the `.image*` options | `TUIImage` |
 | `TUITabImages` | `Tab(_:image:…)`, a tab whose picture is an image resource named by a string (a product of its own so that neither of the two it brings pays for the other) | `TUIBitmaps`, `TUITabs` |
 | `TUIColorPicker` | `ColorPicker`, `ColorPickerPanel`, `GradientEditorPanel` | `TUIPresentation`, `TUITabs`, `TUITextInput`, `TUINumericControls` |
-| `TUICurveEditors` | `ToneCurveEditorPanel`, `ChannelCurveEditorPanel` | `TUIColorPicker`, `TUIImage`, `TUIPickers` |
+| `TUICurveEditors` | `ToneCurveEditorPanel`, `ChannelCurveEditorPanel` | `TUIColorPicker`, `TUIGestures`, `TUIImage`, `TUIPickers` |
 | `TUIAppKit` | `Color(nsColor:)`, `NSColor(_:)`, `Image(nsImage:)` and the other bridges to AppKit (Apple platforms) | `TUIBitmaps` |
 | `TUIFilePanelImages` | `.fileDialogPicturePreviews()`, the file panels previewing the selected picture (a product of its own so that neither of the two it brings pays for the other) | `TUIBitmaps`, `TUIFilePanels` |
 | `TUIFilePanelsAppKit` | `.fileDialogSystemIcons()`, the file panels drawn with the Finder's icons (Apple platforms; a product of its own so that `TUIAppKit` does not bring the file panels) | `TUIAppKit`, `TUIFilePanels` |

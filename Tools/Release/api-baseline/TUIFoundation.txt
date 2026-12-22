@@ -125,11 +125,6 @@ AnimationTimelineSchedule.Entries | struct Entries
 AnimationTimelineSchedule.Entries.next() | mutating func next() -> Date?
 AnimationTimelineSchedule.entries(from:mode:) | func entries(from startDate: Date, mode: TimelineScheduleMode) -> AnimationTimelineSchedule.Entries
 AnimationTimelineSchedule.init(minimumInterval:paused:) | init(minimumInterval: Double? = nil, paused: Bool = false)
-AnyGesture | conforms to Gesture
-AnyGesture | nonisolated struct AnyGesture<Value>
-AnyGesture.Body | typealias Body = Never
-AnyGesture._makeGesture(gesture:inputs:) | @MainActor static func _makeGesture(gesture: AnyGesture<Value>, inputs: _GestureInputs) -> _GestureOutputs<Value>
-AnyGesture.init(_:) | init<T>(_ gesture: T) where Value == T.Value, T : Gesture
 AnyGradient | conforms to ShapeStyle
 AnyGradient | conforms to Swift.Equatable
 AnyGradient | conforms to Swift.Hashable
@@ -944,23 +939,6 @@ DragDropPreviewsFormation.list | static let list: DragDropPreviewsFormation
 DragDropPreviewsFormation.none | static let none: DragDropPreviewsFormation
 DragDropPreviewsFormation.pile | static let pile: DragDropPreviewsFormation
 DragDropPreviewsFormation.stack | static let stack: DragDropPreviewsFormation
-DragGesture | conforms to Gesture
-DragGesture | nonisolated struct DragGesture
-DragGesture.Body | typealias Body = Never
-DragGesture.Value | conforms to Swift.Equatable
-DragGesture.Value | conforms to Swift.Sendable
-DragGesture.Value | struct Value
-DragGesture.Value.location | var location: CGPoint
-DragGesture.Value.predictedEndLocation | var predictedEndLocation: CGPoint { get }
-DragGesture.Value.predictedEndTranslation | var predictedEndTranslation: CGSize { get }
-DragGesture.Value.startLocation | var startLocation: CGPoint
-DragGesture.Value.time | var time: Date
-DragGesture.Value.translation | var translation: CGSize { get }
-DragGesture.Value.velocity | var velocity: CGSize { get }
-DragGesture._makeGesture(gesture:inputs:) | @MainActor static func _makeGesture(gesture: DragGesture, inputs: _GestureInputs) -> _GestureOutputs<DragGesture.Value>
-DragGesture.coordinateSpace | var coordinateSpace: CoordinateSpace
-DragGesture.init(minimumDistance:coordinateSpace:) | init(minimumDistance: CGFloat = 1, coordinateSpace: some CoordinateSpaceProtocol = .local)
-DragGesture.minimumDistance | var minimumDistance: CGFloat
 DragPreviewAnchor | conforms to Swift.Equatable
 DragPreviewAnchor | conforms to Swift.Sendable
 DragPreviewAnchor | enum DragPreviewAnchor
@@ -1413,18 +1391,6 @@ EveryMinuteTimelineSchedule | struct EveryMinuteTimelineSchedule
 EveryMinuteTimelineSchedule.Entries | typealias Entries = PeriodicTimelineSchedule.Entries
 EveryMinuteTimelineSchedule.entries(from:mode:) | func entries(from startDate: Date, mode: TimelineScheduleMode) -> EveryMinuteTimelineSchedule.Entries
 EveryMinuteTimelineSchedule.init() | init()
-ExclusiveGesture | conforms to Gesture
-ExclusiveGesture | nonisolated struct ExclusiveGesture<First, Second> where First : Gesture, Second : Gesture
-ExclusiveGesture.Body | typealias Body = Never
-ExclusiveGesture.Value | conforms to Swift.Equatable [where First : Gesture, Second : Gesture, First.Value : Equatable, Second.Value : Equatable]
-ExclusiveGesture.Value | conforms to Swift.Sendable [where First : Gesture, Second : Gesture, First.Value : Sendable, Second.Value : Sendable]
-ExclusiveGesture.Value | enum Value
-ExclusiveGesture.Value.first(_:) | case first(First.Value)
-ExclusiveGesture.Value.second(_:) | case second(Second.Value)
-ExclusiveGesture._makeGesture(gesture:inputs:) | @MainActor static func _makeGesture(gesture: ExclusiveGesture<First, Second>, inputs: _GestureInputs) -> _GestureOutputs<ExclusiveGesture<First, Second>.Value>
-ExclusiveGesture.first | var first: First
-ExclusiveGesture.init(_:_:) | init(_ first: First, _ second: Second)
-ExclusiveGesture.second | var second: Second
 ExplicitTimelineSchedule | conforms to TimelineSchedule
 ExplicitTimelineSchedule | struct ExplicitTimelineSchedule<Entries> where Entries : Sequence, Entries.Element == Date
 ExplicitTimelineSchedule.entries(from:mode:) | func entries(from startDate: Date, mode: TimelineScheduleMode) -> Entries
@@ -1763,58 +1729,6 @@ GeometryReader | nonisolated struct GeometryReader<Content> where Content : View
 GeometryReader.body | @MainActor var body: some View { get }
 GeometryReader.content | let content: (GeometryProxy) -> Content
 GeometryReader.init(content:) | init(@ViewBuilder content: @escaping (GeometryProxy) -> Content)
-Gesture | @MainActor @preconcurrency protocol Gesture<Value>
-Gesture.Body | associatedtype Body : Gesture
-Gesture.Value | associatedtype Value
-Gesture._makeGesture(gesture:inputs:) | @MainActor static func _makeGesture(gesture: Self, inputs: _GestureInputs) -> _GestureOutputs<Self.Value>
-Gesture._makeGesture(gesture:inputs:) | @MainActor static func _makeGesture(gesture: Self, inputs: _GestureInputs) -> _GestureOutputs<Self.Value> [extension where Self.Value == Self.Body.Value]
-Gesture.body | @MainActor var body: Never { get } [extension where Self.Body == Never]
-Gesture.body | @MainActor var body: Self.Body { get }
-Gesture.exclusively(before:) | nonisolated func exclusively<Other>(before other: Other) -> ExclusiveGesture<Self, Other> where Other : Gesture
-Gesture.map(_:) | nonisolated func map<T>(_ body: @escaping (Self.Value) -> T) -> _MapGesture<Self, T>
-Gesture.modifiers(_:) | nonisolated func modifiers(_ modifiers: EventModifiers) -> _ModifiersGesture<Self>
-Gesture.onChanged(_:) | nonisolated func onChanged(_ action: @escaping (Self.Value) -> Void) -> _ChangedGesture<Self> [extension where Self.Value : Equatable]
-Gesture.onEnded(_:) | nonisolated func onEnded(_ action: @escaping (Self.Value) -> Void) -> _EndedGesture<Self>
-Gesture.sequenced(before:) | nonisolated func sequenced<Other>(before other: Other) -> SequenceGesture<Self, Other> where Other : Gesture
-Gesture.simultaneously(with:) | nonisolated func simultaneously<Other>(with other: Other) -> SimultaneousGesture<Self, Other> where Other : Gesture
-Gesture.updating(_:body:) | nonisolated func updating<State>(_ state: GestureState<State>, body: @escaping (Self.Value, inout State, inout Transaction) -> Void) -> GestureStateGesture<Self, State>
-GestureMask | @frozen struct GestureMask
-GestureMask | conforms to Swift.BitwiseCopyable
-GestureMask | conforms to Swift.Equatable
-GestureMask | conforms to Swift.ExpressibleByArrayLiteral
-GestureMask | conforms to Swift.OptionSet
-GestureMask | conforms to Swift.RawRepresentable
-GestureMask | conforms to Swift.Sendable
-GestureMask | conforms to Swift.SetAlgebra
-GestureMask.all | static let all: GestureMask
-GestureMask.gesture | static let gesture: GestureMask
-GestureMask.init(rawValue:) | init(rawValue: UInt32)
-GestureMask.none | static let none: GestureMask
-GestureMask.rawValue | let rawValue: UInt32
-GestureMask.subviews | static let subviews: GestureMask
-GestureState | @propertyWrapper struct GestureState<Value>
-GestureState | conforms to DynamicProperty
-GestureState | conforms to DynamicProperty [where Value : Copyable, Value : Escapable]
-GestureState.init(initialValue:) | init(initialValue: Value)
-GestureState.init(initialValue:reset:) | init(initialValue: Value, reset: @escaping (Value, inout Transaction) -> Void)
-GestureState.init(initialValue:resetTransaction:) | init(initialValue: Value, resetTransaction: Transaction)
-GestureState.init(reset:) | init(reset: @escaping (Value, inout Transaction) -> Void) [extension where Value : ExpressibleByNilLiteral]
-GestureState.init(resetTransaction:) | init(resetTransaction: Transaction = Transaction()) [extension where Value : ExpressibleByNilLiteral]
-GestureState.init(wrappedValue:) | init(wrappedValue: Value)
-GestureState.init(wrappedValue:reset:) | init(wrappedValue: Value, reset: @escaping (Value, inout Transaction) -> Void)
-GestureState.init(wrappedValue:resetTransaction:) | init(wrappedValue: Value, resetTransaction: Transaction)
-GestureState.projectedValue | var projectedValue: GestureState<Value> { get }
-GestureState.update() | mutating func update()
-GestureState.wrappedValue | var wrappedValue: Value { get }
-GestureStateGesture | conforms to Gesture
-GestureStateGesture | nonisolated struct GestureStateGesture<Base, State> where Base : Gesture
-GestureStateGesture.Body | typealias Body = Never
-GestureStateGesture.Value | typealias Value = Base.Value
-GestureStateGesture._makeGesture(gesture:inputs:) | @MainActor static func _makeGesture(gesture: GestureStateGesture<Base, State>, inputs: _GestureInputs) -> _GestureOutputs<GestureStateGesture<Base, State>.Value>
-GestureStateGesture.base | var base: Base
-GestureStateGesture.body | var body: (GestureStateGesture<Base, State>.Value, inout State, inout Transaction) -> Void
-GestureStateGesture.init(base:state:body:) | init(base: Base, state: GestureState<State>, body: @escaping (GestureStateGesture<Base, State>.Value, inout State, inout Transaction) -> Void)
-GestureStateGesture.state | var state: GestureState<State>
 Glass | conforms to Swift.Equatable
 Glass | conforms to Swift.Sendable
 Glass | struct Glass
@@ -2689,14 +2603,6 @@ LocalizedStringKey.init(_:) | init(_ value: String)
 LocalizedStringKey.init(stringInterpolation:) | init(stringInterpolation: LocalizedStringKey.StringInterpolation)
 LocalizedStringKey.init(stringLiteral:) | init(stringLiteral value: String)
 LocalizedStringKey.localized | var localized: String { get }
-LongPressGesture | conforms to Gesture
-LongPressGesture | nonisolated struct LongPressGesture
-LongPressGesture.Body | typealias Body = Never
-LongPressGesture.Value | typealias Value = Bool
-LongPressGesture._makeGesture(gesture:inputs:) | @MainActor static func _makeGesture(gesture: LongPressGesture, inputs: _GestureInputs) -> _GestureOutputs<Bool>
-LongPressGesture.init(minimumDuration:maximumDistance:) | init(minimumDuration: Double = 0.5, maximumDistance: Int = 1)
-LongPressGesture.maximumDistance | var maximumDistance: Int
-LongPressGesture.minimumDuration | var minimumDuration: Double
 Material | conforms to ShapeStyle
 Material | conforms to Swift.Equatable
 Material | conforms to Swift.Hashable
@@ -2874,10 +2780,8 @@ NavigationSplitViewStyleConfiguration | struct NavigationSplitViewStyleConfigura
 NavigationTitleKey | conforms to PreferenceKey
 NavigationTitleKey | struct NavigationTitleKey
 NavigationTitleKey.defaultValue | static let defaultValue: String
-Never | conforms to Gesture
 Never | conforms to ShapeStyle
 Never.Resolved | typealias Resolved = Never
-Never.Value | typealias Value = Never
 Never.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
 OffsetShape | conforms to Animatable
 OffsetShape | conforms to Animatable [where Content : InsettableShape]
@@ -2956,9 +2860,6 @@ OpenWindowAction.callAsFunction(id:value:) | @MainActor func callAsFunction<D>(i
 OpenWindowAction.callAsFunction(id:value:sharingBehavior:) | @MainActor func callAsFunction<D>(id: String, value: D, sharingBehavior: OpenWindowAction.SharingBehavior) async throws where D : Decodable, D : Encodable, D : Hashable
 OpenWindowAction.callAsFunction(value:) | @MainActor func callAsFunction<D>(value: D) where D : Decodable, D : Encodable, D : Hashable
 OpenWindowAction.callAsFunction(value:sharingBehavior:) | @MainActor func callAsFunction<D>(value: D, sharingBehavior: OpenWindowAction.SharingBehavior) async throws where D : Decodable, D : Encodable, D : Hashable
-Optional | conforms to Gesture [where Wrapped : Gesture]
-Optional.Value | typealias Value = Wrapped.Value [extension where Wrapped : Gesture]
-Optional._makeGesture(gesture:inputs:) | @MainActor static func _makeGesture(gesture: Optional<Wrapped>, inputs: _GestureInputs) -> _GestureOutputs<Wrapped.Value> [extension where Wrapped : Gesture]
 OverlayModifier._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get } [extension where Base : View, Overlay : View]
 OverlayModifier.body | @MainActor var body: Never { get }
 OverlayModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Base : View, Overlay : View]
@@ -3750,18 +3651,6 @@ SeparatorShapeStyle | struct SeparatorShapeStyle
 SeparatorShapeStyle.Resolved | typealias Resolved = Never
 SeparatorShapeStyle.init() | init()
 SeparatorShapeStyle.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
-SequenceGesture | conforms to Gesture
-SequenceGesture | nonisolated struct SequenceGesture<First, Second> where First : Gesture, Second : Gesture
-SequenceGesture.Body | typealias Body = Never
-SequenceGesture.Value | conforms to Swift.Equatable [where First : Gesture, Second : Gesture, First.Value : Equatable, Second.Value : Equatable]
-SequenceGesture.Value | conforms to Swift.Sendable [where First : Gesture, Second : Gesture, First.Value : Sendable, Second.Value : Sendable]
-SequenceGesture.Value | enum Value
-SequenceGesture.Value.first(_:) | case first(First.Value)
-SequenceGesture.Value.second(_:_:) | case second(First.Value, Second.Value?)
-SequenceGesture._makeGesture(gesture:inputs:) | @MainActor static func _makeGesture(gesture: SequenceGesture<First, Second>, inputs: _GestureInputs) -> _GestureOutputs<SequenceGesture<First, Second>.Value>
-SequenceGesture.first | var first: First
-SequenceGesture.init(_:_:) | init(_ first: First, _ second: Second)
-SequenceGesture.second | var second: Second
 SettingsLink | conforms to View [where Label : View]
 SettingsLink | struct SettingsLink<Label> where Label : View
 SettingsLink.body | @MainActor @ViewBuilder var body: some View { get }
@@ -3974,20 +3863,6 @@ ShortcutSet.includesDefaults | let includesDefaults: Bool
 ShortcutSet.init(arrayLiteral:) | init(arrayLiteral elements: KeyboardShortcut...)
 ShortcutSet.only(_:) | static func only(_ shortcuts: KeyboardShortcut...) -> ShortcutSet
 ShortcutSet.unbound | static let unbound: ShortcutSet
-SimultaneousGesture | conforms to Gesture
-SimultaneousGesture | nonisolated struct SimultaneousGesture<First, Second> where First : Gesture, Second : Gesture
-SimultaneousGesture.Body | typealias Body = Never
-SimultaneousGesture.Value | conforms to Swift.Equatable [where First : Gesture, Second : Gesture, First.Value : Equatable, Second.Value : Equatable]
-SimultaneousGesture.Value | conforms to Swift.Equatable [where First : Gesture, Second : Gesture, First.Value : Hashable, Second.Value : Hashable]
-SimultaneousGesture.Value | conforms to Swift.Hashable [where First : Gesture, Second : Gesture, First.Value : Hashable, Second.Value : Hashable]
-SimultaneousGesture.Value | conforms to Swift.Sendable [where First : Gesture, Second : Gesture, First.Value : Sendable, Second.Value : Sendable]
-SimultaneousGesture.Value | struct Value
-SimultaneousGesture.Value.first | var first: First.Value?
-SimultaneousGesture.Value.second | var second: Second.Value?
-SimultaneousGesture._makeGesture(gesture:inputs:) | @MainActor static func _makeGesture(gesture: SimultaneousGesture<First, Second>, inputs: _GestureInputs) -> _GestureOutputs<SimultaneousGesture<First, Second>.Value>
-SimultaneousGesture.first | var first: First
-SimultaneousGesture.init(_:_:) | init(_ first: First, _ second: Second)
-SimultaneousGesture.second | var second: Second
 SizeDependentTextVariant | conforms to Swift.Sendable
 SizeDependentTextVariant | conforms to TextVariantPreference
 SizeDependentTextVariant | struct SizeDependentTextVariant
@@ -4004,17 +3879,6 @@ Spacer.init(minLength:) | init(minLength: Int? = nil)
 Spacer.minLength | var minLength: Int?
 Spacer.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer
 Spacer.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize
-SpatialTapGesture | conforms to Gesture
-SpatialTapGesture | nonisolated struct SpatialTapGesture
-SpatialTapGesture.Body | typealias Body = Never
-SpatialTapGesture.Value | conforms to Swift.Equatable
-SpatialTapGesture.Value | conforms to Swift.Sendable
-SpatialTapGesture.Value | struct Value
-SpatialTapGesture.Value.location | var location: CGPoint
-SpatialTapGesture._makeGesture(gesture:inputs:) | @MainActor static func _makeGesture(gesture: SpatialTapGesture, inputs: _GestureInputs) -> _GestureOutputs<SpatialTapGesture.Value>
-SpatialTapGesture.coordinateSpace | var coordinateSpace: CoordinateSpace
-SpatialTapGesture.count | var count: Int
-SpatialTapGesture.init(count:coordinateSpace:) | init(count: Int = 1, coordinateSpace: some CoordinateSpaceProtocol = .local)
 Spinner | conforms to View
 Spinner | nonisolated struct Spinner
 Spinner.body | @MainActor var body: some View { get }
@@ -4367,13 +4231,6 @@ SystemStatusBarItem.quit | static var quit: StatusBarItem { get }
 SystemStatusBarItem.returnKey(label:) | static func returnKey(label labelKey: LocalizedStringKey) -> StatusBarItem
 SystemStatusBarItem.returnKey(label:) | static func returnKey<S>(label: S) -> StatusBarItem where S : StringProtocol
 SystemStatusBarItem.theme | static var theme: StatusBarItem { get }
-TapGesture | conforms to Gesture
-TapGesture | nonisolated struct TapGesture
-TapGesture.Body | typealias Body = Never
-TapGesture.Value | typealias Value = Void
-TapGesture._makeGesture(gesture:inputs:) | @MainActor static func _makeGesture(gesture: TapGesture, inputs: _GestureInputs) -> _GestureOutputs<Void>
-TapGesture.count | var count: Int
-TapGesture.init(count:) | init(count: Int = 1)
 TerminalCapabilities.colorDepth | var colorDepth: ColorDepth { get }
 TerminalCellPixels | conforms to Swift.Equatable
 TerminalCellPixels | conforms to Swift.Sendable
@@ -5051,7 +4908,6 @@ VerticalEdge.init(rawValue:) | init?(rawValue: Int8)
 VerticalEdge.top | case top
 View.alignmentGuide(_:computeValue:) | nonisolated func alignmentGuide(_ g: HorizontalAlignment, computeValue: @escaping (ViewDimensions) -> Double) -> some View
 View.alignmentGuide(_:computeValue:) | nonisolated func alignmentGuide(_ g: VerticalAlignment, computeValue: @escaping (ViewDimensions) -> Double) -> some View
-View.allowsHitTesting(_:) | nonisolated func allowsHitTesting(_ enabled: Bool) -> some View
 View.anchorPosition(_:) | nonisolated func anchorPosition<ID>(_ anchor: Binding<ScrollAnchor<ID>?>) -> some View where ID : Hashable
 View.anchorPreference(key:value:transform:) | nonisolated func anchorPreference<A, K>(key _: K.Type = K.self, value: Anchor<A>.Source, transform: @escaping (Anchor<A>) -> K.Value) -> some View where K : PreferenceKey
 View.animatedCells(_:) | nonisolated func animatedCells(_ runs: [AnimatedCellRun]) -> some View
@@ -5159,9 +5015,6 @@ View.foregroundStyle(_:_:_:) | nonisolated func foregroundStyle<S1, S2, S3>(_ pr
 View.frame(minWidth:idealWidth:maxWidth:minHeight:idealHeight:maxHeight:alignment:) | nonisolated func frame(minWidth: Int? = nil, idealWidth: Int? = nil, maxWidth: FrameDimension? = nil, minHeight: Int? = nil, idealHeight: Int? = nil, maxHeight: FrameDimension? = nil, alignment: Alignment = .center) -> some View
 View.frame(width:height:alignment:) | nonisolated func frame(width: Int? = nil, height: Int? = nil, alignment: Alignment = .topLeading) -> some View
 View.geometryGroup() | nonisolated func geometryGroup() -> some View
-View.gesture(_:including:) | nonisolated func gesture<T>(_ gesture: T, including mask: GestureMask = .all) -> some View where T : Gesture
-View.gesture(_:isEnabled:) | nonisolated func gesture<T>(_ gesture: T, isEnabled: Bool) -> some View where T : Gesture
-View.gesture(_:name:isEnabled:) | nonisolated func gesture<T>(_ gesture: T, name: String, isEnabled: Bool = true) -> some View where T : Gesture
 View.glassEffect(_:in:) | nonisolated func glassEffect(_ glass: Glass = .regular, in shape: some Shape = DefaultGlassEffectShape()) -> some View
 View.glassEffectID(_:in:) | nonisolated func glassEffectID(_ id: (some Hashable & Sendable)?, in namespace: Namespace.ID) -> some View
 View.glassEffectTransition(_:) | nonisolated func glassEffectTransition(_ transition: GlassEffectTransition) -> some View
@@ -5170,9 +5023,6 @@ View.gradientExtent(_:) | nonisolated func gradientExtent(_ extent: GradientExte
 View.gradientGraphics(_:) | nonisolated func gradientGraphics(_ enabled: Bool = true) -> some View
 View.headerProminence(_:) | nonisolated func headerProminence(_ prominence: Prominence) -> some View
 View.hidden() | nonisolated func hidden() -> some View
-View.highPriorityGesture(_:including:) | nonisolated func highPriorityGesture<T>(_ gesture: T, including mask: GestureMask = .all) -> some View where T : Gesture
-View.highPriorityGesture(_:isEnabled:) | nonisolated func highPriorityGesture<T>(_ gesture: T, isEnabled: Bool) -> some View where T : Gesture
-View.highPriorityGesture(_:name:isEnabled:) | nonisolated func highPriorityGesture<T>(_ gesture: T, name: String, isEnabled: Bool = true) -> some View where T : Gesture
 View.id(_:) | nonisolated func id<ID>(_ id: ID) -> some View where ID : Hashable
 View.imageCellAspect(_:) | nonisolated func imageCellAspect(_ ratio: Double) -> some View
 View.indicatorAnimationSpeed(_:for:) | nonisolated func indicatorAnimationSpeed(_ speed: IndicatorAnimationSpeed, for indicators: IndicatorAnimations = .all) -> some View
@@ -5254,7 +5104,6 @@ View.onKeyPress(_:phases:label:action:) | nonisolated func onKeyPress(_ key: Key
 View.onKeyPress(characters:phases:action:) | nonisolated func onKeyPress(characters: CharacterSet, phases: KeyPress.Phases = [.down, .repeat], action: @escaping (KeyPress) -> KeyPress.Result) -> some View
 View.onKeyPress(keys:phases:label:action:) | nonisolated func onKeyPress(keys: Set<KeyEquivalent>, phases: KeyPress.Phases = [.down, .repeat], label: Text? = nil, action: @escaping (KeyPress) -> KeyPress.Result) -> some View
 View.onKeyPress(phases:action:) | nonisolated func onKeyPress(phases: KeyPress.Phases = [.down, .repeat], action: @escaping (KeyPress) -> KeyPress.Result) -> some View
-View.onLongPressGesture(minimumDuration:maximumDistance:perform:onPressingChanged:) | nonisolated func onLongPressGesture(minimumDuration: Double = 0.5, maximumDistance: Int = 1, perform action: @escaping () -> Void, onPressingChanged: ((Bool) -> Void)? = nil) -> some View
 View.onMenuOpen(_:) | nonisolated func onMenuOpen(_ action: @escaping () -> Void) -> some View
 View.onModifierKeysChanged(mask:initial:_:) | nonisolated func onModifierKeysChanged(mask: EventModifiers = .all, initial: Bool = true, _ action: @escaping (EventModifiers, EventModifiers) -> Void) -> some View
 View.onMouseEvent(subCellLocations:_:) | nonisolated func onMouseEvent(subCellLocations: Bool = false, _ handler: @escaping (MouseEvent) -> Bool) -> some View
@@ -5270,8 +5119,6 @@ View.onScrollTargetVisibilityChange(idType:threshold:_:) | nonisolated func onSc
 View.onScrollVisibilityChange(threshold:_:) | nonisolated func onScrollVisibilityChange(threshold: Double = 0.5, _ action: @escaping (Bool) -> Void) -> some View
 View.onScrollWheel(_:) | nonisolated func onScrollWheel(_ action: @escaping (ScrollDirection) -> Bool) -> some View
 View.onSubmit(of:_:) | nonisolated func onSubmit(of triggers: SubmitTriggers = .text, _ action: @escaping () -> Void) -> some View
-View.onTapGesture(count:coordinateSpace:perform:) | nonisolated func onTapGesture(count: Int = 1, coordinateSpace: some CoordinateSpaceProtocol = .local, perform action: @escaping (CGPoint) -> Void) -> some View
-View.onTapGesture(count:perform:) | nonisolated func onTapGesture(count: Int = 1, perform action: @escaping () -> Void) -> some View
 View.opacity(_:) | nonisolated func opacity(_ opacity: Double) -> some View
 View.overlay(_:) | nonisolated func overlay(_ color: Color) -> some View
 View.overlay(_:) | nonisolated func overlay<S>(_ style: S) -> some View where S : ShapeStyle
@@ -5345,9 +5192,6 @@ View.sensoryFeedback(trigger:_:) | nonisolated func sensoryFeedback<T>(trigger: 
 View.sensoryFeedback(trigger:_:) | nonisolated func sensoryFeedback<T>(trigger: T, _ feedback: @escaping (T, T) -> SensoryFeedback?) -> some View where T : Equatable
 View.shadow(color:radius:x:y:) | nonisolated func shadow(color: Color = Color(.sRGBLinear, white: 0, opacity: 0.33), radius: Int, x: Int = 0, y: Int = 0) -> some View
 View.shiftStepMultiplier(_:) | nonisolated func shiftStepMultiplier(_ factor: Int) -> some View
-View.simultaneousGesture(_:including:) | nonisolated func simultaneousGesture<T>(_ gesture: T, including mask: GestureMask = .all) -> some View where T : Gesture
-View.simultaneousGesture(_:isEnabled:) | nonisolated func simultaneousGesture<T>(_ gesture: T, isEnabled: Bool) -> some View where T : Gesture
-View.simultaneousGesture(_:name:isEnabled:) | nonisolated func simultaneousGesture<T>(_ gesture: T, name: String, isEnabled: Bool = true) -> some View where T : Gesture
 View.springLoadingBehavior(_:) | nonisolated func springLoadingBehavior(_ behavior: SpringLoadingBehavior) -> some View
 View.springLoadingDelay(_:) | nonisolated func springLoadingDelay(_ delay: Duration) -> some View
 View.strikethrough(_:pattern:color:) | nonisolated func strikethrough(_ isActive: Bool = true, pattern: Text.LineStyle.Pattern = .solid, color: Color? = nil) -> some View
@@ -5486,35 +5330,14 @@ _AppearanceButtonStyle | conforms to Swift.Equatable
 _AppearanceButtonStyle | conforms to Swift.Sendable
 _AppearanceButtonStyle | nonisolated struct _AppearanceButtonStyle
 _AppearanceButtonStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: _AppearanceButtonStyle.Configuration) -> some View
-_ChangedGesture | conforms to Gesture
-_ChangedGesture | nonisolated struct _ChangedGesture<Content> where Content : Gesture, Content.Value : Equatable
-_ChangedGesture.Body | typealias Body = Never
-_ChangedGesture.Value | typealias Value = Content.Value
-_ChangedGesture._makeGesture(gesture:inputs:) | @MainActor static func _makeGesture(gesture: _ChangedGesture<Content>, inputs: _GestureInputs) -> _GestureOutputs<_ChangedGesture<Content>.Value>
 _ConditionalContent | enum _ConditionalContent<TrueContent, FalseContent>
 _ConditionalContent.falseContent(_:) | case falseContent(FalseContent)
 _ConditionalContent.trueContent(_:) | case trueContent(TrueContent)
-_EndedGesture | conforms to Gesture
-_EndedGesture | nonisolated struct _EndedGesture<Content> where Content : Gesture
-_EndedGesture.Body | typealias Body = Never
-_EndedGesture.Value | typealias Value = Content.Value
-_EndedGesture._makeGesture(gesture:inputs:) | @MainActor static func _makeGesture(gesture: _EndedGesture<Content>, inputs: _GestureInputs) -> _GestureOutputs<_EndedGesture<Content>.Value>
 _FormatSpecifiable | conforms to Swift.Equatable
 _FormatSpecifiable | protocol _FormatSpecifiable : Equatable
 _FormatSpecifiable._Arg | associatedtype _Arg : CVarArg
 _FormatSpecifiable._arg | var _arg: Self._Arg { get }
 _FormatSpecifiable._specifier | var _specifier: String { get }
-_GestureInputs | struct _GestureInputs
-_GestureOutputs | struct _GestureOutputs<Value>
-_MapGesture | conforms to Gesture
-_MapGesture | nonisolated struct _MapGesture<Content, Value> where Content : Gesture
-_MapGesture.Body | typealias Body = Never
-_MapGesture._makeGesture(gesture:inputs:) | @MainActor static func _makeGesture(gesture: _MapGesture<Content, Value>, inputs: _GestureInputs) -> _GestureOutputs<Value>
-_ModifiersGesture | conforms to Gesture
-_ModifiersGesture | nonisolated struct _ModifiersGesture<Content> where Content : Gesture
-_ModifiersGesture.Body | typealias Body = Never
-_ModifiersGesture.Value | typealias Value = Content.Value
-_ModifiersGesture._makeGesture(gesture:inputs:) | @MainActor static func _makeGesture(gesture: _ModifiersGesture<Content>, inputs: _GestureInputs) -> _GestureOutputs<_ModifiersGesture<Content>.Value>
 _ShapeView | conforms to Animatable [where Content : Shape, Style : ShapeStyle]
 _ShapeView | conforms to ShapeView [where Content : Shape, Style : ShapeStyle]
 _ShapeView | conforms to View

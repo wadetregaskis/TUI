@@ -7,6 +7,7 @@
 import Testing
 
 @testable import TUIFoundation
+@testable import TUIGestures
 import TUIGrid
 @testable import TUITestSupport
 

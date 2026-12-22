@@ -9,6 +9,7 @@
 
 import TUICore
 import TUIFoundation
+import TUIGestures
 
 // The owner's request C1 (2026-12-08), HEADER-EDGE.
 extension _SplitViewCore {

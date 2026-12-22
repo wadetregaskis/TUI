@@ -7,6 +7,7 @@
 import Testing
 
 @testable import TUIFoundation
+@testable import TUIGestures
 @testable import TUITestSupport
 
 /// A guide travels out through a wrapper that draws its content unchanged —

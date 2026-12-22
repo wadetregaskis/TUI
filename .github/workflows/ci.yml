@@ -1190,7 +1190,8 @@ jobs:
   # TUIForms, which steps C7, C8, C5 and C6 peeled out of TUITextInput,
   # and TUICurveEditors, which C9b peeled out of TUIColorPicker, and
   # TUIFilePanels, lane O10's leaf, a module of its own from the start, and
-  # TUITabImages, Tab's image: initialisers (decisions C11), likewise.
+  # TUITabImages, Tab's image: initialisers (decisions C11), likewise, and
+  # TUIGestures, which the owner's SIZE-1221-1 (a) took out of TUIFoundation.
   windows:
     name: "${{ matrix.name }} · Swift 6.4"
     needs: lint
@@ -1341,6 +1342,12 @@ jobs:
       # POSIX by design and has no step (the umbrella's covers it).
       - name: "Build TUIChrome"
         run: swift build --target TUIChrome
+
+      # The gestures, out of TUIFoundation since 2026-12-21 (SIZE-1221-1
+      # (a)) and built on it alone; TUINavigation, TUILists and
+      # TUICurveEditors are built on them. No POSIX API and no `#if`.
+      - name: "Build TUIGestures"
+        run: swift build --target TUIGestures
 
       - name: "Build TUIEffects"
         run: swift build --target TUIEffects

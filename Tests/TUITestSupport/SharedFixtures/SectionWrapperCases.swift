@@ -15,6 +15,7 @@
 import Testing
 
 import TUIFoundation
+import TUIGestures
 
 /// A modifier written on a section, by the name a failing test prints.
 ///

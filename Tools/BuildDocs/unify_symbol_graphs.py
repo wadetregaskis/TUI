@@ -6,7 +6,7 @@ TUI is split into library modules for layering, test isolation and build time
 compiled every module of the planned split until each was carved into a target
 of its own, and the ones carved out of it: TUIStrings and TUITerminalHost
 below it, TUIApp, TUIColorPicker, TUINavigation, TUIPresentation,
-TUILists, TUITables, TUITabs, TUIGrid, TUIChrome, TUIEffects,
+TUILists, TUITables, TUITabs, TUIGrid, TUIGestures, TUIChrome, TUIEffects,
 TUIMenus, TUIBitmaps, TUITextInput, TUIForms, TUISearch,
 TUIPickers, TUINumericControls, TUICommands, TUIScenes,
 TUIFilePanels and TUITabImages above it, and
@@ -58,7 +58,7 @@ import sys
 # of a coarse group, joins this set then.
 MODULES = {
     "TUI", "TUIApp", "TUIBitmaps", "TUIChrome", "TUIColorPicker", "TUICommands", "TUICurveEditors",
-    "TUIDocuments", "TUIEffects", "TUIEnvironmentDocs", "TUIFilePanelImages", "TUIFilePanels", "TUIForms", "TUIGrid", "TUILists", "TUIMenus", "TUINavigation",
+    "TUIDocuments", "TUIEffects", "TUIEnvironmentDocs", "TUIFilePanelImages", "TUIFilePanels", "TUIForms", "TUIGestures", "TUIGrid", "TUILists", "TUIMenus", "TUINavigation",
     "TUINumericControls", "TUIPickers", "TUIPresentation", "TUIScenes", "TUISearch", "TUITabImages",
     "TUITables", "TUITabs", "TUITesting", "TUITextInput",
     "TUIFoundation", "TUIStrings", "TUITerminalHost", "TUICore", "TUIStyling", "TUIView",

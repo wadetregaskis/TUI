@@ -18,6 +18,7 @@ import Testing
 @testable import TUICore
 import TUIEffects
 @testable import TUIFoundation
+@testable import TUIGestures
 import TUILists
 import TUIMenus
 import TUINumericControls
