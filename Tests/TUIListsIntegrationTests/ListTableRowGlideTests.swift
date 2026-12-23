@@ -128,6 +128,22 @@ struct ListTableRowGlideTests {
         #expect(line(of: 5, in: end) == was - 2, "arrived: \(end)")
     }
 
+    @Test("A row moved again part-way goes on from where it is", arguments: LineGlideShape.allCases)
+    func movedAgainPartWay(shape: LineGlideShape) throws {
+        let frames = Frames()
+        let before = frames.draw(GlidingRows(ids: [1, 2, 5, 6], shape: shape), atMillis: 0)
+        let was = try #require(line(of: 5, in: before), "\(before)")
+        let first = GlidingRows(ids: [1, 2, 3, 4, 5, 6], shape: shape)
+        _ = frames.draw(first, atMillis: 1000, changed: true)
+        let half = frames.draw(first, atMillis: 1500)
+        #expect(line(of: 5, in: half) == was + 1, "half-way down: \(half)")
+        let second = GlidingRows(ids: [1, 2, 3, 4, 7, 8, 5, 6], shape: shape)
+        let again = frames.draw(second, atMillis: 1500, changed: true)
+        #expect(line(of: 5, in: again) == was + 1, "on from there: \(again)")
+        let end = frames.draw(second, atMillis: 2500)
+        #expect(line(of: 5, in: end) == was + 4, "arrived: \(end)")
+    }
+
     /// A row the window did not draw last frame, which the change brings on
     /// screen from past the viewport's edge, glides in from there as the rows
     /// beside it move, as SwiftUI's do: four rows removed above, the row two

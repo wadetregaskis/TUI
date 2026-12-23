@@ -171,7 +171,7 @@ private struct BranchAnimator {
         guard let animation, !storage.departures.isPresent(at: identity(ofBranch: isTrueBranch)) else { return false }
         let key = key(isTrueBranch)
         // From nothing, whatever an arrival before it had got to.
-        storage.animations.settle(key, at: 0.0, nowNanos: nowNanos)
+        storage.animations.restart(key, at: 0.0, nowNanos: nowNanos)
         _ = storage.animations.value(for: key, target: 1.0, animation: animation, nowNanos: nowNanos, isMeasuring: false)
         return true
     }

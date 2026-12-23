@@ -834,6 +834,20 @@ extension AnimationStore {
         store(Record(from: value, target: value, animation: nil, startNanos: nowNanos), for: key, isMeasuring: false)
     }
 
+    /// Records the value at `key` as standing at `value`, whatever it was: what
+    /// the next ``value(for:target:animation:nowNanos:isMeasuring:)`` animates
+    /// from.
+    ///
+    /// For a value that starts again: a view that fades in from nothing each
+    /// time it is shown, a row moved again part-way through a glide. A record
+    /// outlives what it was made for by some passes (a memo that serves the
+    /// view keeps it), so ``settle(_:at:nowNanos:)`` would leave the old one,
+    /// already at its target, and nothing would animate.
+    package func restart<D: VectorArithmetic>(_ key: Key, at value: D, nowNanos: Int64) {
+        guard !isDrawingThrowaway, scrub == nil else { return }
+        store(Record(from: value, target: value, animation: nil, startNanos: nowNanos), for: key, isMeasuring: false)
+    }
+
     /// A record of `target` first seen now: settled at it, nothing running.
     private func appearance<D>(of target: D, at nowNanos: Int64) -> Record {
         Record(from: target, target: target, animation: nil, startNanos: nowNanos, appeared: (pass, walk))

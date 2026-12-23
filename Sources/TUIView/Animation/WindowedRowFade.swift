@@ -302,7 +302,7 @@ package struct WindowedRowFade {
     ) -> (picture: FrameBuffer, x: Int, y: Int) {
         guard shift != ChildPlacement(x: 0, y: 0) else { return (picture, laidX, target.y) }
         let from = ChildPlacement(x: target.x - shift.x, y: target.y - shift.y)
-        storage.animations.settle(glideKey(identity), at: from.animatable, nowNanos: nowNanos)
+        storage.animations.restart(glideKey(identity), at: from.animatable, nowNanos: nowNanos)
         record.gliding.insert(identity)
         let place = gliding(identity, to: target) ?? target
         return (picture, laidX + place.x - target.x, place.y)
@@ -341,7 +341,7 @@ package struct WindowedRowFade {
         from.y += windowShift
         noteSurvivor(from: from, to: target)
         guard from != target else { return nil }
-        storage.animations.settle(glideKey(identity), at: from.animatable, nowNanos: nowNanos)
+        storage.animations.restart(glideKey(identity), at: from.animatable, nowNanos: nowNanos)
         record.gliding.insert(identity)
         return gliding(identity, to: target)
     }
@@ -403,7 +403,7 @@ package struct WindowedRowFade {
             !storage.departures.isPresent(at: identity)
         else { return nil }
         let key = key(identity)
-        storage.animations.settle(key, at: 0.0, nowNanos: nowNanos)
+        storage.animations.restart(key, at: 0.0, nowNanos: nowNanos)
         _ = storage.animations.value(for: key, target: 1.0, animation: animation, nowNanos: nowNanos, isMeasuring: false)
         record.arriving.insert(identity)
         return arrival(at: identity)

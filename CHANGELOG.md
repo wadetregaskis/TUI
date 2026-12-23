@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A row of a `List` or `Table` moved again part-way through a glide goes on from where it is,** where it jumped. And an
+`if`/`else` in a row of a `ForEach` fades in each time it is shown, not only the first.
+
 **`requestAttention` reads its message in the view's own `\.locale`,** as a `Text` there does.
 
 **A `TestApp` draws after a mouse event only when a running app would:** when something took it or asked for a frame. A

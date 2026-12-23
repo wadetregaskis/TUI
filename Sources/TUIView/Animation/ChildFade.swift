@@ -118,7 +118,7 @@ struct ChildFade {
         }
         let key = key(child.identityStep)
         // From nothing, whatever an arrival before it had got to.
-        storage.animations.settle(key, at: 0.0, nowNanos: nowNanos)
+        storage.animations.restart(key, at: 0.0, nowNanos: nowNanos)
         _ = storage.animations.value(for: key, target: 1.0, animation: animation, nowNanos: nowNanos, isMeasuring: false)
         return true
     }

@@ -199,11 +199,11 @@ extension WindowedRowFade {
                     storage.animations.presentedValue(
                         at: key, as: AnimatablePair<Double, Double>.self, nowNanos: nowNanos
                     ).map { ChildPlacement($0).y } ?? 0
-                storage.animations.settle(key, at: ChildPlacement(x: 0, y: off + moved).animatable, nowNanos: nowNanos)
+                storage.animations.restart(key, at: ChildPlacement(x: 0, y: off + moved).animatable, nowNanos: nowNanos)
             }
         } else {
             guard glideAnimation != nil, moved != 0 else { return 0 }
-            storage.animations.settle(key, at: ChildPlacement(x: 0, y: moved).animatable, nowNanos: nowNanos)
+            storage.animations.restart(key, at: ChildPlacement(x: 0, y: moved).animatable, nowNanos: nowNanos)
             record.gliding.insert(identity)
         }
         guard let off = self.gliding(identity, to: ChildPlacement(x: 0, y: 0)) else { return 0 }
