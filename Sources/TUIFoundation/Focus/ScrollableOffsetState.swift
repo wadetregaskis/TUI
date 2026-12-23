@@ -298,6 +298,7 @@ package final class ScrollAxis: ScrollableOffsetState, ScrollbarDragExtentHoldin
     package var extent: Int = 0
     package var scrollbarDragGrab: Int?
     package var scrollbarDragExtent: Int?
+    package var scrollbarDragStart: ScrollbarDragStart?
     package var scrollbarRepeat: ScrollbarRepeat?
     package var wheelEdgeHold = WheelEdgeHold()
     /// Overscroll excursion + allowance (`ScrollableOffsetState`).
@@ -1010,7 +1011,21 @@ extension Duration {
 /// does not move the row under the pointer back and
 /// forth. Apart from `ScrollableOffsetState` so that the public protocol
 /// gains no requirement for it.
+///
+/// It holds where the drag began too: a cell of the track stands for many
+/// lines of a long page, so the thumb held where it was taken is at the line
+/// it was taken at, not at the line its cell maps to.
 package protocol ScrollbarDragExtentHolding: AnyObject {
     /// The extent the drag in progress grabbed the thumb at, or `nil`.
     var scrollbarDragExtent: Int? { get set }
+
+    /// Where the drag in progress took hold of the thumb, or `nil`.
+    var scrollbarDragStart: ScrollbarDragStart? { get set }
+}
+
+/// Where a drag took hold of a scrollbar's thumb: the cell of the track its
+/// top was at, and the offset the view was at.
+package struct ScrollbarDragStart {
+    var topCell: Int
+    var offset: Int
 }

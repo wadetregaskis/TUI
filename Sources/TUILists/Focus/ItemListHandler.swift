@@ -1400,6 +1400,9 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// The extent a scrollbar drag grabbed the thumb at (`ScrollbarDragExtentHolding`).
     package var scrollbarDragExtent: Int?
 
+    /// Where a scrollbar drag took hold of the thumb (`ScrollbarDragExtentHolding`).
+    package var scrollbarDragStart: ScrollbarDragStart?
+
     /// ``scrollbarDragGrab``'s storage: private, under the `package` accessor
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _scrollbarDragGrab: Int?

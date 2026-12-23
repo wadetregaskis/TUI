@@ -56,6 +56,33 @@ struct ScrollbarInteractionTests {
         #expect(hit(11) == .arrow(delta: 1), "bottom down-arrow scrolls down")
     }
 
+    @Test("The thumb held on the line it was taken at, or brought back to it, leaves the page where it was")
+    func thumbHeldStill() {
+        let handler = ScrollViewHandler(focusID: "t")
+        handler.contentHeight = 10_000
+        handler.viewportHeight = 20
+        handler.scrollOffset = 740
+        let handle = Bar.verticalMouseHandler(
+            for: handler, length: 20, arrows: .none, proportional: true, behavior: .page)
+        let cell = (0..<20).first {
+            if case .thumb = Bar.hitTest(
+                position: $0, length: 20, extent: 10_000, viewport: 20, offset: 740, arrows: .none, proportional: true)
+            { true } else { false }
+        }
+        guard let cell else {
+            Issue.record("no thumb")
+            return
+        }
+        _ = handle(event(0, cell))
+        _ = handle(event(1, cell, .dragged))
+        #expect(handler.scrollOffset == 740, "the pointer moved sideways only")
+        _ = handle(event(1, cell + 1, .dragged))
+        #expect(handler.scrollOffset > 740)
+        _ = handle(event(1, cell, .dragged))
+        #expect(handler.scrollOffset == 740, "back where it began")
+        _ = handle(event(1, cell, .released))
+    }
+
     @Test("Arrow clicks honour line granularity: one LINE through a tall row")
     func arrowStepsByLineUnderLineGranularity() {
         // A list of 3-line rows under `.line` granularity: the bar's ▼ arrow

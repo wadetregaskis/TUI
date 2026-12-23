@@ -169,6 +169,27 @@ struct ScrollOverscrollTests {
         #expect(sv.overscrollState.excursion == 0)
     }
 
+    @Test("Leaving the edge by the scrollbar ends a push past it", arguments: [ScrollbarClickBehavior.page, .jump])
+    func scrollbarEndsThePush(_ behavior: ScrollbarClickBehavior) {
+        for drags in [true, false] {
+            let sv = handler(bottom: 5)
+            sv.scrollOffset = sv.maxOffset
+            for _ in 0..<5 { _ = sv.userScrollFine(by: 1) }
+            #expect(sv.overscrollState.excursion == 5, "precondition: pushed past the end")
+            let bar = ScrollbarRenderer.verticalMouseHandler(
+                for: sv, length: 10, arrows: .none, proportional: true, behavior: behavior)
+            if drags {
+                _ = bar(MouseEvent(button: .left, phase: .pressed, x: 0, y: 9))
+                #expect(sv.overscrollState.excursion == 5, "taking hold of the thumb moves nothing")
+                _ = bar(MouseEvent(button: .left, phase: .dragged, x: 0, y: 4))
+            } else {
+                _ = bar(MouseEvent(button: .left, phase: .pressed, x: 0, y: 2))
+            }
+            #expect(sv.scrollOffset < sv.maxOffset, "precondition: it left the end")
+            #expect(sv.overscrollState.excursion == 0, "\(drags ? "dragged" : "clicked")")
+        }
+    }
+
     @Test("A shrinking viewport pulls a relative excursion back inside it")
     func resolveReclampsTheExcursion() {
         let sv = ScrollViewHandler(focusID: "sv")

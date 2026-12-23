@@ -289,16 +289,27 @@ extension ScrollbarRenderer {
 
             func jumpOrDrag(topCell: Int) {
                 let before = state.scrollOffset
-                state.scrollOffset = offset(
-                    forThumbTopCell: topCell, trackLen: trackLen, extent: extent,
-                    viewport: viewport, proportional: proportional)
+                let target =
+                    holder.flatMap { heldOffset(of: $0, at: topCell) }
+                    ?? offset(
+                        forThumbTopCell: topCell, trackLen: trackLen, extent: extent,
+                        viewport: viewport, proportional: proportional)
+                if target != before { state.scrollOffset = target }
                 // Dragging the thumb IS a user scroll, so it releases a bound
                 // anchor exactly as the wheel and the keys do. Writing the
                 // offset directly left the anchor engaged, and the next frame
                 // snapped the view straight back to the anchored row — the
                 // thumb moved and nothing else did. Gated on actual movement,
                 // so a no-op drag stays idempotent.
-                if state.scrollOffset != before { state.releaseAnchorOnUserScroll() }
+                noteMoved(state, from: before)
+            }
+
+            /// Takes hold of the thumb `grab` cells down it.
+            func takeThumb(at grab: Int) {
+                state.scrollbarDragGrab = grab
+                holder?.scrollbarDragExtent = extent
+                holder?.scrollbarDragStart = ScrollbarDragStart(
+                    topCell: (position - perEnd) - grab, offset: state.scrollOffset)
             }
 
             // The offset at which a page hold should stop — where the thumb sits
@@ -335,24 +346,21 @@ extension ScrollbarRenderer {
                         // Jump-to-spot implicitly grabs the thumb (centred under the
                         // cursor), so the press turns into a drag and the thumb
                         // follows the mouse until release — per macOS.
-                        state.scrollbarDragGrab = thumbCells / 2
-                        holder?.scrollbarDragExtent = extent
+                        takeThumb(at: thumbCells / 2)
                     } else {
                         // Page towards the click now (a full viewport, as a single
                         // click always does), then auto-repeat the paging while the
                         // track stays held — but the repeat stops once the thumb
                         // reaches the mouse and never reverses (see driveAutoRepeat).
                         let pageDelta = (hit == .trackBefore) ? -max(1, viewport) : max(1, viewport)
-                        // A user scroll, so it releases a bound anchor — see
-                        // `jumpOrDrag`.
-                        state.releaseAnchorOnUserScroll()
+                        let before = state.scrollOffset
                         state.scroll(by: pageDelta)
+                        noteMoved(state, from: before)
                         state.scrollbarRepeat = ScrollbarRepeat(
                             delta: pageDelta, stopAtOffset: pageStopTarget(at: position))
                     }
                 case .thumb(let grab):
-                    state.scrollbarDragGrab = grab
-                    holder?.scrollbarDragExtent = extent
+                    takeThumb(at: grab)
                 case .outside:
                     return false
                 }
@@ -381,13 +389,30 @@ extension ScrollbarRenderer {
         }
     }
 
+    /// The offset a drag began at, where the thumb's top is at the cell it was
+    /// at then: held where it was taken, or brought back there, the thumb is at
+    /// the line it was taken at, and not the line its cell maps to.
+    private static func heldOffset(of holder: any ScrollbarDragExtentHolding, at topCell: Int) -> Int? {
+        holder.scrollbarDragStart.flatMap { $0.topCell == topCell ? $0.offset : nil }
+    }
+
+    /// Records a move of the view from `before` by the thumb or the track, if
+    /// it moved: a user's scroll, which ends a push past the edge it has left.
+    private static func noteMoved(_ state: ScrollableOffsetState, from before: Int) {
+        guard state.scrollOffset != before else { return }
+        state.clearOverscroll()
+        state.releaseAnchorOnUserScroll()
+    }
+
     /// Lets go of whatever the bar held. A dragged thumb or a held page track
     /// ends a gesture where it is, and the scroll target behaviour settles it
     /// there; an arrow hold's steps were each landed already.
     private static func endHold(_ state: ScrollableOffsetState) {
         let settles = state.scrollbarDragGrab != nil || state.scrollbarRepeat?.stopAtOffset != nil
         state.scrollbarDragGrab = nil
-        (state as? any ScrollbarDragExtentHolding)?.scrollbarDragExtent = nil
+        let holder = state as? any ScrollbarDragExtentHolding
+        holder?.scrollbarDragExtent = nil
+        holder?.scrollbarDragStart = nil
         state.scrollbarRepeat = nil
         if settles { state.settleUserScroll() }
     }
