@@ -1077,6 +1077,28 @@ and an editor now, `flat`; the forms are 5 and 10 rows, the splits 300 to 500.
   longer before it is cooled, so `built` (rows composed, an ask that missed among them) is +737 over the cases,
   `open` +4 to +12 a case; and two phases run a few more bodies, the cooldowns falling on other passes
   (`nsplit-three`'s `key:down#2` +7 of 1,088, `split-hover`'s `hover:+1` +8 of 223).
+- **PERFCASE-F16. A row taller than its list is measured and drawn twice when first drawn, the rows drawn for the
+  scroll bar among them (2026-12-22).** A list draws a row taller than itself whole and scrolls through it
+  (`drawingRowAtItsOwnHeight`): a row whose drawing fills the height the list offered may have been cut by it, so it
+  is measured, and one that was cut is drawn again at its own height. As first written that was every frame: in a
+  20x6 terminal, where the cases' titles wrap to six, seven and eight lines of a list six high, each frame measured
+  the rows on screen and drew the taller ones twice, none served from its memo (`list-tiny`'s `wheel:+5` 99 measure
+  misses for 55, its `key:down` 8 for none). Now a row memoised by its element is asked first what size its memo
+  holds (`_MemoizedRow.keptSize`, a lookup that measures nothing), so a row found taller is drawn once, at its own
+  height, from the second frame on, and one found to fit is not measured again: those two phases are back at 56 and
+  0. A row with no memo (an element that is not `Equatable`, a static row, an outline's) is still measured on each
+  frame it fills the list's height. What stays is the first drawing: one measure for a row exactly as tall as the
+  list, and a measure and a second drawing for a taller one, about a build, four bodies and nine measure misses.
+  That includes the 64 evenly spaced rows a list of wrapped rows draws for its scroll bar's extent as it opens and
+  at each new width (PERFCASE-F12): kept nowhere, and each one taller than the list costs as much again. Which rows
+  those are scales with n while the titles repeat every 100 rows, so the count of tall ones is another number at
+  10n. Seen with a print of each row asked: `list-tiny` (10,000 rows) samples 16 taller rows and none at 100,000,
+  where the 64 places fall on eight titles, all short; `sheet-tiny` 8 at 1,000 and 16 at 10,000, once as it opens and
+  again as the sheet comes up; `nsplit-storm-compact` 54 at 1,000 and 60 at 10,000, in rows 10 columns wide offered 5
+  lines. `split-tiny` builds 62 rows more as it opens at both sizes, and `nsplit-storm` 14 and 7 more at 10n in its
+  two resizes: their rows were not printed. The extent the sample gives is the rows' own heights, where it was
+  their heights cut to the list's. Not tried: asking a sampled row its height without the second drawing, which
+  nothing shows.
 
 Known already and named for the new cases: a `.fit` column reads every row as its table opens (PERFCASE-F5's class,
 `alert-table`, `table-fit-tiny`, and `nsplit-storm`'s resizes), and the bottom-anchored lazy stack's PERFCASE-F3
