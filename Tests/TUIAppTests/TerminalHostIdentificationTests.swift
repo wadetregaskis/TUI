@@ -86,6 +86,14 @@ struct TerminalHostIdentificationTests {
         #expect(!TerminalHost.detectAppleTerminal(environment: env))
     }
 
+    @Test("LC_TERMINAL from a multiplexer's pane names nothing", arguments: ["tmux-256color", "screen-256color", "screen", "tmux"])
+    func forwardedFromAPane(termtype: String) {
+        var env = Self.sshSession
+        env["LC_TERMINAL"] = "iTerm2"
+        env["TERM"] = termtype
+        #expect(TerminalHost.hostProgram(environment: env) == nil)
+    }
+
     @Test("A local TERM_PROGRAM beats a forwarded LC_TERMINAL")
     func nativeBeatsForwarded() {
         // LC_TERMINAL survives an ssh hop, so it can arrive stale — exported by

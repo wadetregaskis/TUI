@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An app run over ssh from a tmux pane in iTerm2 no longer draws for iTerm2.** Rows with an emoji such as ❤️ were a cell
+out, and `requestAttention(_:)` did nothing.
+
 **A terminal started from kitty's shell is no longer taken for kitty when text is copied.** The app could say "Copied"
 where the terminal had ignored it.
 

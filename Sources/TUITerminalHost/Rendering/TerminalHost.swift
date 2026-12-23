@@ -214,8 +214,11 @@ package enum TerminalHost {
         if let forced = environment["TUI_TERM_PROGRAM"], !forced.isEmpty { return forced }
         if isInsideSessionKeeper(environment: environment) { return nil }
         if let native = environment["TERM_PROGRAM"], !native.isEmpty { return native }
+        // Not under a multiplexer's `TERM`, which ssh brought from one of its
+        // panes: the pane has the `LC_TERMINAL` of the terminal outside it, and
+        // the grid this app draws in is the multiplexer's.
         if let forwarded = environment["LC_TERMINAL"], !forwarded.isEmpty,
-            let name = forwardedTerminalNames[forwarded]
+            !isMultiplexerTermtype(environment["TERM"] ?? ""), let name = forwardedTerminalNames[forwarded]
         {
             return name
         }
@@ -240,6 +243,13 @@ package enum TerminalHost {
         // beat, and TERM may still name one there is.
         guard let termtype = environment["TERM"], !termtype.isEmpty else { return nil }
         return termtypeTerminalNames[termtype]
+    }
+
+    /// Whether `termtype` is one tmux or GNU screen sets in its panes.
+    private static func isMultiplexerTermtype(_ termtype: String) -> Bool {
+        ["tmux", "screen"].contains { name in
+            termtype == name || termtype.hasPrefix(name + "-") || termtype.hasPrefix(name + ".")
+        }
     }
 
     /// Whether anything in the process environment names the host terminal.
