@@ -209,12 +209,40 @@ private func isSettled(_ phase: GesturePhase) -> Bool {
     phase.isTerminal || phase == .idle
 }
 
+/// What the parts of a combined recognizer had reported when it last reported
+/// itself. A clock tick that changes neither part is no report: taken for one,
+/// a held button ran an `updating` closure at every frame, and each run asked
+/// for the next.
+private struct ReportedParts {
+    private struct Parts: Equatable {
+        let versions: [Int]
+        let phases: [GesturePhase]
+    }
+
+    private var last: Parts?
+
+    /// Notes `input`: a press begins a gesture, whose first report is news
+    /// whatever the last one's was.
+    mutating func note(_ input: GestureInput) {
+        if case .pointer(let pointer) = input, pointer.kind == .down { last = nil }
+    }
+
+    /// Whether there is anything to report, and that it has been.
+    mutating func isNews(versions: [Int], phases: [GesturePhase]) -> Bool {
+        let parts = Parts(versions: versions, phases: phases)
+        defer { last = parts }
+        return last != parts
+    }
+}
+
 /// Feeds both parts every input.
 final class SimultaneousGestureNode<First: Gesture, Second: Gesture>: GestureNode<SimultaneousGesture<First, Second>.Value> {
     var first = GestureNode<First.Value>()
     var second = GestureNode<Second.Value>()
+    private var reported = ReportedParts()
 
     override func receive(_ input: GestureInput, deliver: Bool) {
+        reported.note(input)
         first.receive(input, deliver: deliver)
         second.receive(input, deliver: deliver)
         recompute()
@@ -246,6 +274,7 @@ final class SimultaneousGestureNode<First: Gesture, Second: Gesture>: GestureNod
         } else {
             phase = .possible
         }
+        guard reported.isNews(versions: [first.version, second.version], phases: [first.phase, second.phase, phase]) else { return }
         let firstValue = phases.0 == .failed ? nil : first.value
         let secondValue = phases.1 == .failed ? nil : second.value
         report(firstValue == nil && secondValue == nil ? nil : SimultaneousGesture<First, Second>.Value(first: firstValue, second: secondValue))
@@ -256,6 +285,7 @@ final class SimultaneousGestureNode<First: Gesture, Second: Gesture>: GestureNod
 final class SequenceGestureNode<First: Gesture, Second: Gesture>: GestureNode<SequenceGesture<First, Second>.Value> {
     var first = GestureNode<First.Value>()
     var second = GestureNode<Second.Value>()
+    private var reported = ReportedParts()
 
     /// Whether the first part has succeeded and the second is being fed.
     private var onSecond = false
@@ -280,6 +310,7 @@ final class SequenceGestureNode<First: Gesture, Second: Gesture>: GestureNode<Se
     private var firstHeld = false
 
     override func receive(_ input: GestureInput, deliver: Bool) {
+        reported.note(input)
         if case .pointer(let pointer) = input, pointer.kind == .down, !onSecond || isSettled(phase) {
             onSecond = false
             secondStarted = false
@@ -348,28 +379,34 @@ final class SequenceGestureNode<First: Gesture, Second: Gesture>: GestureNode<Se
     }
 
     private func recompute() {
+        phase = combinedPhase
+        guard
+            reported.isNews(
+                versions: [first.version, secondStarted ? second.version : -1],
+                phases: [first.phase, second.phase, phase])
+        else { return }
         guard onSecond else {
-            phase = first.phase
             report(first.value.map { .first($0) })
             return
         }
-        guard let firstValue = first.value else {
-            phase = .failed
+        guard let firstValue = first.value, phase != .failed else {
             report(nil)
             return
         }
-        guard secondStarted else {
-            // Under way, the second part not yet begun (`secondStarted`).
-            phase = .active
-            report(.second(firstValue, nil))
-            return
-        }
+        // Under way, the second part not yet begun (`secondStarted`).
+        report(.second(firstValue, secondStarted ? second.value : nil))
+    }
+
+    /// The phase of the sequence, from its parts'.
+    private var combinedPhase: GesturePhase {
+        guard onSecond else { return first.phase }
+        guard first.value != nil else { return .failed }
+        guard secondStarted else { return .active }
         switch second.phase {
-        case .ended: phase = .ended
-        case .failed: phase = .failed
-        default: phase = .active
+        case .ended: return .ended
+        case .failed: return .failed
+        default: return .active
         }
-        report(phase == .failed ? nil : .second(firstValue, second.value))
     }
 }
 
@@ -377,12 +414,14 @@ final class SequenceGestureNode<First: Gesture, Second: Gesture>: GestureNode<Se
 final class ExclusiveGestureNode<First: Gesture, Second: Gesture>: GestureNode<ExclusiveGesture<First, Second>.Value> {
     var first = GestureNode<First.Value>()
     var second = GestureNode<Second.Value>()
+    private var reported = ReportedParts()
 
     /// Whether the second part has been told it may report — the first having
     /// failed — during the gesture under way.
     private var secondReleased = false
 
     override func receive(_ input: GestureInput, deliver: Bool) {
+        reported.note(input)
         var begins = false
         if case .pointer(let pointer) = input, pointer.kind == .down, isSettled(phase) {
             begins = true
@@ -440,12 +479,15 @@ final class ExclusiveGestureNode<First: Gesture, Second: Gesture>: GestureNode<E
     private func recompute() {
         if first.phase == .failed {
             phase = second.phase
-            report(second.value.map { .second($0) })
         } else if first.phase.hasRecognized {
             phase = first.phase
-            report(first.value.map { .first($0) })
         } else {
             phase = first.phase == .idle && second.phase == .idle ? .idle : .possible
+        }
+        guard reported.isNews(versions: [first.version, second.version], phases: [first.phase, second.phase, phase]) else { return }
+        if first.phase == .failed {
+            report(second.value.map { .second($0) })
+        } else {
             report(first.value.map { .first($0) })
         }
     }

@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Holding a combined gesture still no longer redraws the page at every frame.** With `updating(_:body:)` on two gestures
+combined, the closure ran, and asked for a frame, for as long as the button was down.
+
 **A gesture that asks for modifier keys hears every press made with them.** One made after a press without them could
 be missed.
 

@@ -19,6 +19,30 @@ import TUIApp
 @testable import TUIGestures
 @testable import TUITestSupport
 
+/// A box whose combined gesture counts the times it updates its state.
+private struct HeldCombination: View {
+    let kind: Int
+    let log: GestureRecord
+    @GestureState private var updates = 0
+
+    var body: some View {
+        let press = LongPressGesture(minimumDuration: 0.3)
+        switch kind {
+        case 0:
+            gestureTestBox(press.sequenced(before: DragGesture()).updating($updates) { _, state, _ in count(&state) })
+        case 1:
+            gestureTestBox(press.simultaneously(with: DragGesture()).updating($updates) { _, state, _ in count(&state) })
+        default:
+            gestureTestBox(press.exclusively(before: DragGesture()).updating($updates) { _, state, _ in count(&state) })
+        }
+    }
+
+    private func count(_ state: inout Int) {
+        state += 1
+        log("updated")
+    }
+}
+
 @MainActor
 @Suite("SwiftUI's composite gestures")
 struct CompositeGestureTests {
@@ -53,6 +77,27 @@ struct CompositeGestureTests {
             "changed first(true)", "changed second(true, nil)", "changed second(true, 0)",
             "changed second(true, 2)", "ended second(true, 2)",
         ] as [String])
+    }
+
+    @Test("A combined gesture held still updates its state once for each change, not once a frame", arguments: 0..<3)
+    func heldStillUpdatesNothing(kind: Int) {
+        let log = GestureRecord()
+        let harness = InputChainHarness()
+        let view = { HeldCombination(kind: kind, log: log) }
+        harness.frame(view())
+        harness.pointer([(.pressed, 1, 1)], view)
+        harness.now = 300 * gestureMillisecond
+        harness.frame(view())
+        let updates = log.entries.count
+        #expect(updates > 0, "precondition: it updates")
+        for _ in 0..<10 {
+            harness.now += 16 * gestureMillisecond
+            harness.frame(view())
+        }
+        #expect(log.entries.count == updates)
+        harness.pointer([(.released, 1, 1)], view)
+        harness.pointer([(.pressed, 1, 1)], view)
+        #expect(log.entries.count > updates, "and the next press is heard")
     }
 
     @Test("A sequence whose first gesture fails never ends")
