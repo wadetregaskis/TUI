@@ -26,7 +26,7 @@ import TUICore
 /// field makes one of a run of typing: a change made while its step is still the
 /// newest in the manager joins that step, which then undoes the whole run back
 /// to where it began. A step registered by anything else in between ends the
-/// run (``TextUndoBridge/isNewestStep(_:on:)``).
+/// run, and so does an undo (``TextUndoBridge/mayJoin(_:on:)``).
 ///
 /// Held by the control in its state storage, so a run outlives the frames it
 /// is drawn in; one per control.
@@ -62,7 +62,7 @@ package final class ControlValueUndo {
 
     /// Registers the change of `binding` from `old`, or folds it into the run.
     private func note<Value>(_ binding: Binding<Value>, from old: Value, coalescing: Bool, manager: UndoManager) {
-        if coalescing, let run, TextUndoBridge.isNewestStep(run, on: manager) { return }
+        if coalescing, let run, TextUndoBridge.mayJoin(run, on: manager) { return }
         let mark = TextUndoMark()
         // Inside a group of its own where the manager does not group by event:
         // the label is put on the step being built, so the group has to be

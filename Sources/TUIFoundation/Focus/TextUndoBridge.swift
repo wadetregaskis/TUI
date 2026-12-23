@@ -147,6 +147,16 @@ package enum TextUndoBridge {
         manager.undoActionUserInfoValue(forKey: UndoManager.UserInfoKey(markKey)) as AnyObject? === mark
     }
 
+    /// Whether a change made now may join the step registered against `mark`:
+    /// it is the newest in `manager`, and nothing has been undone since.
+    ///
+    /// After an undo the step below the undone one is the newest again. A
+    /// change that joined it registered nothing, so the undone step's redo
+    /// stayed, and brought back a value from before the change.
+    package static func mayJoin(_ mark: TextUndoMark, on manager: UndoManager) -> Bool {
+        isNewestStep(mark, on: manager) && !manager.canRedo
+    }
+
     /// Whether the step registered against `mark` is the newest redo in
     /// `manager`: the one its redo would bring back.
     package static func isNewestRedo(_ mark: TextUndoMark, on manager: UndoManager) -> Bool {

@@ -248,12 +248,12 @@ struct TextUndoHistory<Text: UndoableText, Caret: Equatable> {
     /// control's typing, an action of the app's — leaves the run's below it,
     /// and the next key continuing the run would be undone after that step,
     /// though typed after it. Measured on macOS 15.8: `NSTextView` makes the
-    /// typing after such a step a step of its own
-    /// (`TextUndoBridge.isNewestStep(_:on:)`). Nothing to ask with no
+    /// typing after such a step a step of its own. So does an undo of that
+    /// step (`TextUndoBridge.mayJoin(_:on:)`). Nothing to ask with no
     /// manager.
     @MainActor
     mutating func endTypingRun(unlessNewestIn manager: UndoManager?) {
-        guard let manager, let mark = typingRun?.mark, !TextUndoBridge.isNewestStep(mark, on: manager) else { return }
+        guard let manager, let mark = typingRun?.mark, !TextUndoBridge.mayJoin(mark, on: manager) else { return }
         typingRun = nil
     }
 

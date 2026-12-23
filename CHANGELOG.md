@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A change made after an undo is a step of its own.** One that joined the run before it left the undone step's redo in
+place, and Redo then brought back a value from before the change.
+
 **The corner between two scrollbars is as wide as the vertical one under `.scrollbarWidth(2)`,** where a cell of what is
 behind showed in it.
 

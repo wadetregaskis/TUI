@@ -85,6 +85,25 @@ struct TextUndoCoalescingTests {
         #expect(undone(control).isEmpty)
     }
 
+    @Test("Typing after another step is undone starts a step of its own", arguments: Control.allCases)
+    func typingAfterAnUndo(kind: Control) {
+        let manager = UndoManager()
+        manager.groupsByEvent = false
+        let control = make(kind, manager: manager)
+        type("ab", into: control.handle)
+        let flag = TextBox("off")
+        let undo = ControlValueUndo()
+        undo.binding(
+            Binding(get: { flag.text }, set: { flag.text = $0 }), coalescing: false, manager: manager
+        ).wrappedValue = "on"
+        manager.undo()
+        #expect(flag.text == "off" && control.text() == "ab", "precondition")
+        type("c", into: control.handle)
+        #expect(!manager.canRedo)
+        manager.undo()
+        #expect(control.text() == "ab")
+    }
+
     @Test("Backspace in a run of typing is part of it", arguments: Control.allCases)
     func backspaceInARun(kind: Control) {
         let control = make(kind)

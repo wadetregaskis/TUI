@@ -249,7 +249,7 @@ package enum RowEditUndo {
         restoring binding: Binding<Value>, to old: Value, mark: TextUndoMark?
     ) {
         guard let current = Self.manager else { return }
-        if let mark, TextUndoBridge.isNewestStep(mark, on: current) { return }
+        if let mark, TextUndoBridge.mayJoin(mark, on: current) { return }
         registerStep(restoring: binding, to: old, mark: mark, on: current)
     }
 

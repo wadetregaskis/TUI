@@ -49,6 +49,27 @@ struct ControlValueUndoTests {
         #expect(box.value)
     }
 
+    @Test("A change made after an undo is a step, though the run before it is the newest again")
+    func runEndsAtAnUndo() {
+        let manager = makeManager()
+        let box = Box(0)
+        let flag = Box(false)
+        let undo = ControlValueUndo()
+        let value = undo.binding(box.binding, coalescing: true, manager: manager)
+        value.wrappedValue = 3
+        value.wrappedValue = 5
+        let flagUndo = ControlValueUndo()
+        flagUndo.binding(flag.binding, coalescing: false, manager: manager).wrappedValue = true
+        manager.undo()
+        #expect(!flag.value && box.value == 5, "precondition")
+        value.wrappedValue = 9
+        #expect(!manager.canRedo)
+        manager.undo()
+        #expect(box.value == 5)
+        manager.undo()
+        #expect(box.value == 0)
+    }
+
     @Test("Two flips are two steps")
     func toggleTwice() {
         let manager = makeManager()
