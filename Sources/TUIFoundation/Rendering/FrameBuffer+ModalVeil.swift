@@ -146,8 +146,11 @@ extension FrameBuffer {
                     {
                         // The copy's cell, its id stated, and the row's state put
                         // back for whatever follows it: the next picture cell's own
-                        // id, or the `ESC[39m` a picture's row ends with.
-                        result += picture + "\u{1B}[39m" + state.rendered
+                        // id, or the `ESC[39m` a picture's row ends with. Its ink
+                        // alone: the picture left the row's field in force, veiled,
+                        // and stated again it came back at full strength.
+                        let ink = state.settingBackground(nil)
+                        result += picture + "\u{1B}[39m" + ink.rendered
                     } else {
                         result.append(character)
                     }

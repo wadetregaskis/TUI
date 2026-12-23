@@ -25,11 +25,14 @@ struct BoxBlurTests {
                 for dy in -radius.down...radius.down {
                     for dx in -radius.across...radius.across {
                         let at = (min(height - 1, max(0, y + dy)) * width + min(width - 1, max(0, x + dx))) * 4
-                        for channel in 0..<4 { sums[channel] += Int(pixels[at + channel]) }
+                        let alpha = Int(pixels[at + 3])
+                        for channel in 0..<3 { sums[channel] += Int(pixels[at + channel]) * alpha }
+                        sums[3] += alpha
                         count += 1
                     }
                 }
-                for channel in 0..<4 { out[(y * width + x) * 4 + channel] = UInt8(sums[channel] / count) }
+                for channel in 0..<3 { out[(y * width + x) * 4 + channel] = UInt8(sums[channel] / max(1, sums[3])) }
+                out[(y * width + x) * 4 + 3] = UInt8(sums[3] / count)
             }
         }
         return out
@@ -45,16 +48,26 @@ struct BoxBlurTests {
         }
     }
 
+    @Test("A transparent pixel lends no colour: red beside nothing blurs to a fainter red")
+    func transparencyLendsNoColour() {
+        let row: [UInt8] = [255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0]
+        let blurred = DerivedImages.boxBlurred(row, width: 4, height: 1, radius: (1, 0))
+        for at in stride(from: 0, to: blurred.count, by: 4) where blurred[at + 3] > 0 {
+            #expect(blurred[at] == 255, "\(blurred)")
+        }
+        #expect(blurred[11] > 0, "precondition: the red spreads")
+    }
+
     @Test(
         "A running sum draws what summing each window drew",
         arguments: [(1, 1), (7, 3), (16, 9), (3, 20)])
     func matchesTheReference(size: (width: Int, height: Int)) {
-        let pixels = noise(size.width * size.height * 4)
-        for radius in [(1, 0), (0, 1), (2, 0), (0, 4), (9, 0), (0, 25)] {
+        let opaque = noise(size.width * size.height * 4).enumerated().map { $0 % 4 == 3 ? 255 : $1 }
+        for pixels in [noise(size.width * size.height * 4), opaque] { for radius in [(1, 0), (0, 1), (2, 0), (0, 4), (9, 0), (0, 25)] {
             let blurred = DerivedImages.boxBlurred(pixels, width: size.width, height: size.height, radius: radius)
             #expect(
                 blurred == reference(pixels, width: size.width, height: size.height, radius: radius),
                 "\(size.width)x\(size.height), radius \(radius)")
-        }
+        } }
     }
 }

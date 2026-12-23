@@ -494,7 +494,7 @@ package final class TerminalImageStore {
     /// first, which makes the copy.
     package func average(
         of cell: KittyGraphics.PlaceholderCell, by transform: ImageTransform
-    ) -> (red: UInt8, green: UInt8, blue: UInt8)? {
+    ) -> PictureAverage? {
         if images[cell.id] == nil, let origin = derivedImages.origin(of: cell.id) {
             return derivedImages.average(
                 of: origin.source, by: origin.transform.followed(by: transform), column: cell.column, row: cell.row)

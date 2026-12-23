@@ -459,23 +459,29 @@ struct DerivedImages {
     /// The average colour of cell (`column`, `row`) of picture `id` changed by
     /// `transform`: what a glyph over that cell is drawn on. `nil` where the
     /// picture or its copy is unknown — make it first (``make(of:by:as:inFrame:)``).
+    /// Weighted by alpha, so that a transparent pixel lends no colour, and with
+    /// the cell's own alpha: how much of what is behind it hides.
     func average(
         of id: KittyGraphics.ImageID, by transform: ImageTransform, column: Int, row: Int
-    ) -> (red: UInt8, green: UInt8, blue: UInt8)? {
+    ) -> PictureAverage? {
         guard let source = sources[id], let copy = source.copies[transform],
             (0..<source.columns).contains(column), (0..<source.rows).contains(row)
         else { return nil }
-        var sums = (0, 0, 0)
+        var sums = (0, 0, 0, 0)
         for y in (row * source.down)..<((row + 1) * source.down) {
             for x in (column * source.across)..<((column + 1) * source.across) {
                 let at = (y * source.width + x) * 4
-                sums.0 += Int(copy.pixels[at])
-                sums.1 += Int(copy.pixels[at + 1])
-                sums.2 += Int(copy.pixels[at + 2])
+                let alpha = Int(copy.pixels[at + 3])
+                sums.0 += Int(copy.pixels[at]) * alpha
+                sums.1 += Int(copy.pixels[at + 1]) * alpha
+                sums.2 += Int(copy.pixels[at + 2]) * alpha
+                sums.3 += alpha
             }
         }
-        let count = source.across * source.down
-        return (UInt8(sums.0 / count), UInt8(sums.1 / count), UInt8(sums.2 / count))
+        let weight = max(1, sums.3)
+        return PictureAverage(
+            red: UInt8(sums.0 / weight), green: UInt8(sums.1 / weight), blue: UInt8(sums.2 / weight),
+            alpha: UInt8(sums.3 / (source.across * source.down)))
     }
 
     // MARK: - Pixels
@@ -623,6 +629,11 @@ struct DerivedImages {
     /// costs the same whatever the radius, where summing each window afresh
     /// cost the radius again for every pixel. One of `radius`'s two is 0: the
     /// pass runs along the other.
+    ///
+    /// Each colour weighted by its alpha, so a transparent pixel, stored black,
+    /// lends no colour to its neighbours: a picture with a clear surround
+    /// frosted with a dark rim. An opaque picture, as nearly every photograph
+    /// is, takes the plain sums, which come to the same.
     static func boxBlurred(
         _ pixels: [UInt8], width: Int, height: Int, radius: (across: Int, down: Int)
     ) -> [UInt8] {
@@ -631,6 +642,9 @@ struct DerivedImages {
         let alongRows = radius.down == 0
         let reach = alongRows ? radius.across : radius.down
         guard reach > 0 else { return pixels }
+        guard stride(from: 3, to: pixels.count, by: 4).allSatisfy({ pixels[$0] == 255 }) else {
+            return boxBlurredByAlpha(pixels, width: width, height: height, radius: radius)
+        }
         let count = 2 * reach + 1
         // A line's length, how many lines, and the strides between pixels on one
         // and between the starts of two, in bytes.
@@ -667,4 +681,48 @@ struct DerivedImages {
         }
         return out
     }
+    /// ``boxBlurred(_:width:height:radius:)`` for a picture with a pixel that
+    /// is not opaque: the same running sums, of each colour times its alpha.
+    private static func boxBlurredByAlpha(
+        _ pixels: [UInt8], width: Int, height: Int, radius: (across: Int, down: Int)
+    ) -> [UInt8] {
+        var out = pixels
+        let alongRows = radius.down == 0
+        let reach = alongRows ? radius.across : radius.down
+        let (length, lines) = alongRows ? (width, height) : (height, width)
+        let (step, lineStep) = alongRows ? (4, width * 4) : (width * 4, 4)
+        for line in 0..<lines {
+            let base = line * lineStep
+            var sums = (red: 0, green: 0, blue: 0, alpha: 0)
+            func count(_ index: Int, by sign: Int) {
+                let at = base + min(length - 1, max(0, index)) * step
+                let alpha = Int(pixels[at + 3]) * sign
+                sums.red += Int(pixels[at]) * alpha
+                sums.green += Int(pixels[at + 1]) * alpha
+                sums.blue += Int(pixels[at + 2]) * alpha
+                sums.alpha += alpha
+            }
+            for index in -reach...reach { count(index, by: 1) }
+            for index in 0..<length {
+                let at = base + index * step
+                let weight = max(1, sums.alpha)
+                out[at] = UInt8(sums.red / weight)
+                out[at + 1] = UInt8(sums.green / weight)
+                out[at + 2] = UInt8(sums.blue / weight)
+                out[at + 3] = UInt8(sums.alpha / (2 * reach + 1))
+                count(index - reach, by: -1)
+                count(index + reach + 1, by: 1)
+            }
+        }
+        return out
+    }
+}
+
+/// The colour a cell of a picture shows on average, and how much of what is
+/// behind the cell it hides.
+package struct PictureAverage {
+    package let red: UInt8
+    package let green: UInt8
+    package let blue: UInt8
+    package let alpha: UInt8
 }

@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Pictures with clear parts look right under other views.** A blur no longer gives them a dark rim, text over a clear
+part stands on the page and not on black, and a translucent colour or material covers the clear parts as it does the page
+beside them. Behind a sheet, the background to the right of a picture is dimmed as the background to its left is.
+
 **A picture with a clear background has no dark fringe in a Sixel terminal,** nor drawn in half blocks. Made smaller, its
 clear pixels lent their black to its edges.
 

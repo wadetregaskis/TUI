@@ -265,7 +265,7 @@ struct DerivedImageTests {
         alpha.painterFields = [FrameBuffer.PainterField(colour: tint, layer: 1, field: 0.5)]
         alpha.frosts = true
         let blank = FrameBuffer.RowCell(character: " ", style: SGRState())
-        let drawn = try #require(FrameBuffer.overPicture(behind, under: blank, alpha: alpha, images: store))
+        let drawn = try #require(FrameBuffer.overPicture(behind, under: blank, alpha: alpha, surface: .black, images: store))
         let ink = try #require(drawn.foreground?.rgbComponents)
         let copy = try #require(KittyGraphics.placeholderCell(drawn.character, foreground: ink))
         #expect(copy.id != picture.id && copy.row == picture.row && copy.column == picture.column)
@@ -345,6 +345,65 @@ struct DerivedImageTests {
         // Without the store, the picture keeps its own.
         let unknowing = page.veiledAsBackdrop(by: scrim, surface: .rgb(250, 250, 250), palette: palette)
         #expect(pictureCells(unknowing.lines[0])[2] == original)
+    }
+
+    /// The row a coloured card draws: its field stated once, at the start, since
+    /// a picture's cells leave it in force.
+    @Test("The field round a picture behind a sheet is veiled after the picture as before it")
+    func veiledFieldAfterAPicture() throws {
+        let (store, rows) = storeWithPicture()
+        let palette = makeRenderContext(width: 8, height: 2).environment.palette
+        let page = FrameBuffer(lines: ["\u{1B}[48;2;0;0;255mab" + rows[0] + "cd\u{1B}[0m"])
+        let veiled = page.veiledAsBackdrop(
+            by: .rgb(0, 0, 0), surface: .rgb(250, 250, 250), palette: palette, images: store)
+        #expect(!veiled.lines[0].contains("48;2;0;0;255"), "\(veiled.lines[0].debugDescription)")
+        let fields = paintedCells(veiled.lines[0]).map(\.visibleState.backgroundColour)
+        #expect(Set(fields.map { "\(String(describing: $0))" }).count == 1, "\(fields)")
+    }
+
+    @Test("A glyph over a transparent part of a picture stands on what is behind the picture")
+    func glyphOverClearPixels() throws {
+        let store = TerminalImageStore()
+        let clear = [UInt8](repeating: 0, count: 4 * 2 * 4)
+        let rows = try #require(
+            store.placeholderRows(
+                token: "clear", signature: signature("clear"), columns: 4, rows: 2, pixels: { (clear, .rgba, 4, 2) }))
+        let base = FrameBuffer(lines: rows.map { "\u{1B}[48;2;255;255;255m" + $0 + "\u{1B}[0m" })
+        let context = makeRenderContext(width: 2, height: 1)
+        let pane = renderToBuffer(Text("ab").opacity(0.9), context: context)
+        let line = ColorDepth.withCurrent(.truecolor) {
+            KittyGraphics.withPictureUnderTextSupport(false) {
+                base.compositedCarryingClaimsOverNothing(
+                    with: pane, at: (x: 1, y: 0),
+                    in: CompositeEnvironment(palette: context.environment.palette, linearLight: false, images: store)
+                ).lines[0]
+            }
+        }
+        let cell = paintedCells(line)[1]
+        #expect(cell.glyph == "a")
+        #expect(cell.visibleState.backgroundColour == .rgb(255, 255, 255), "\(line.debugDescription)")
+    }
+
+    @Test("A translucent layer covers the clear parts of a picture as it covers the page beside it")
+    func scrimOverClearPixels() throws {
+        let store = TerminalImageStore()
+        let clear = [UInt8](repeating: 0, count: 4 * 2 * 4)
+        let rows = try #require(
+            store.placeholderRows(
+                token: "clear", signature: signature("clear"), columns: 4, rows: 2, pixels: { (clear, .rgba, 4, 2) }))
+        let white = "\u{1B}[48;2;255;255;255m"
+        let base = FrameBuffer(lines: rows.map { white + $0 + white + "  \u{1B}[0m" })
+        let context = makeRenderContext(width: 6, height: 2)
+        let line = ColorDepth.withCurrent(.truecolor) {
+            let scrim = renderToBuffer(Color.rgb(0, 0, 0).opacity(0.5).frame(width: 6, height: 2), context: context)
+            return base.compositedCarryingClaimsOverNothing(
+                with: scrim, at: (x: 0, y: 0),
+                in: CompositeEnvironment(palette: context.environment.palette, linearLight: false, images: store)
+            ).lines[0]
+        }
+        #expect(pictureCells(line)[1] != nil, "precondition: the picture is still drawn")
+        let fields = paintedCells(line).map(\.visibleState.backgroundColour)
+        #expect(fields[1] == fields[5], "\(line.debugDescription)")
     }
 
     /// The veil's strength (the owner, 2026-10-28): each colour keeps 40% of its

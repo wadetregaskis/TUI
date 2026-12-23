@@ -35,7 +35,7 @@ struct FadedGlyphOverPictureTests {
         let store = TerminalImageStore()
         let rows = store.placeholderRows(
             token: "a", signature: signature("one"), columns: 4, rows: 2,
-            pixels: { ([UInt8](repeating: 0x80, count: 8 * 8 * 4), .rgba, 8, 8) })
+            pixels: { ((0..<(8 * 8)).flatMap { _ -> [UInt8] in [0x80, 0x80, 0x80, 0xFF] }, .rgba, 8, 8) })
         _ = store.takePending()
         return (store, rows ?? [])
     }
@@ -80,7 +80,8 @@ struct FadedGlyphOverPictureTests {
         let picture = try #require(pictureCells(rows[0])[column])
         let unchanged = ImageTransform(blurs: false, toward: (0, 0, 0), fraction: 0)
         _ = store.derived(picture, by: unchanged)
-        return try #require(store.average(of: picture, by: unchanged))
+        let average = try #require(store.average(of: picture, by: unchanged))
+        return (average.red, average.green, average.blue)
     }
 
     /// `Text("Caption").opacity(isHovered ? 1 : 0)` over a photograph: the

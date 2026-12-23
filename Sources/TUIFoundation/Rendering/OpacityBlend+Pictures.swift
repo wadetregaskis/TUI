@@ -26,7 +26,8 @@ extension FrameBuffer {
         let behind = behindCells.indices.contains(column) ? behindCells[column] : nil
         return fadedPicture(cell, over: behind, alpha: alpha, surface: surface, images: images)
             ?? overPicture(
-                behindCells, at: column, under: cell, alpha: alpha, defaultForeground: defaultForeground, images: images)
+                behindCells, at: column, under: cell, alpha: alpha, surface: surface,
+                defaultForeground: defaultForeground, images: images)
     }
 
     // Hunt 11-20, H-15.
@@ -58,11 +59,12 @@ extension FrameBuffer {
     /// it, or no store to draw a copy from. The one call `blendedSpan` makes per
     /// covered cell.
     static func overPicture(
-        _ cells: ArraySlice<RowCell?>, at column: Int, under cell: RowCell, alpha: CellAlpha?,
+        _ cells: ArraySlice<RowCell?>, at column: Int, under cell: RowCell, alpha: CellAlpha?, surface: Color,
         defaultForeground: Color?, images: TerminalImageStore?
     ) -> RowCell? {
         guard let images, let alpha, cells.indices.contains(column), let behind = cells[column] else { return nil }
-        return overPicture(behind, under: cell, alpha: alpha, defaultForeground: defaultForeground, images: images)
+        return overPicture(
+            behind, under: cell, alpha: alpha, surface: surface, defaultForeground: defaultForeground, images: images)
     }
 
     /// `cell`, a picture's cell in a layer faded by `alpha`, drawn as a copy of
@@ -131,10 +133,16 @@ extension FrameBuffer {
     /// the alphas: a caption faded to nothing stayed, at full strength, on a
     /// flat block where the picture should have been.
     ///
-    /// - Parameter defaultForeground: The ink of a glyph that names none, or
-    ///   `nil` where it is not known, which leaves such a glyph's ink as it is.
+    /// Where the picture is transparent a glyph stands on what is behind the
+    /// picture, under any field the layer paints: `behind`'s own field, or the
+    /// surface.
+    ///
+    /// - Parameters:
+    ///   - surface: What is behind a cell that states no field.
+    ///   - defaultForeground: The ink of a glyph that names none, or
+    ///     `nil` where it is not known, which leaves such a glyph's ink as it is.
     static func overPicture(
-        _ behind: RowCell, under cell: RowCell, alpha: CellAlpha, defaultForeground: Color? = nil,
+        _ behind: RowCell, under cell: RowCell, alpha: CellAlpha, surface: Color, defaultForeground: Color? = nil,
         images: TerminalImageStore
     ) -> RowCell? {
         guard let ink = behind.foreground?.rgbComponents,
@@ -145,7 +153,8 @@ extension FrameBuffer {
         // lets through, the topmost of them; otherwise the cell's own field at its
         // alphas. A painter's field the cell shows is the cell's background.
         let painter = alpha.painterFields.first
-        let field = (painter?.colour ?? cell.background)?.rgbComponents
+        let paint = painter?.colour ?? cell.background
+        let field = paint?.rgbComponents
         let fraction = pictureFraction(
             field == nil ? 0 : painter.map { $0.layer * $0.field } ?? alpha.layer * alpha.field, in: alpha)
         let underText = KittyGraphics.isPictureUnderTextSupported
@@ -160,12 +169,27 @@ extension FrameBuffer {
             blurs: alpha.frosts && !isBackdrop, toward: field ?? (0, 0, 0), fraction: fraction)
         guard !transform.isIdentity || paintsGlyph || laysUnder else { return behind }
         guard let copy = images.derived(picture, by: transform) else { return nil }
+        let average = images.average(of: picture, by: transform)
+        // What shows where the picture is transparent: what is behind it, under
+        // the layer's own field.
+        func behindPicture() -> Color? {
+            let under = behind.background ?? surface
+            guard under.rgbComponents != nil else { return nil }
+            guard let paint, fraction > 0 else { return under }
+            return mixing(paint.opaqueSpelling, fraction, over: under, in: alpha)
+        }
+        // What a glyph stands on: the copy's average there, over that.
+        func ground() -> Color? {
+            guard let average else { return nil }
+            // swiftlint:disable:next framework_colour_literal
+            let shown = Color.rgb(average.red, average.green, average.blue)
+            guard average.alpha < 255, let under = behindPicture() else { return shown }
+            return mixing(shown, Double(average.alpha) / 255, over: under, in: alpha)
+        }
         if laysUnder, let rect = images.pixelRect(ofCopy: copy.id, column: picture.column, row: picture.row) {
             // A glyph that does not draw leaves a blank to carry the mark.
             var drawn = inks && !paintsGlyph ? RowCell(character: " ", style: SGRState()) : cell
-            if paintsGlyph, let average = images.average(of: picture, by: transform) {
-                // swiftlint:disable:next framework_colour_literal
-                let ground = Color.rgb(average.red, average.green, average.blue)
+            if paintsGlyph, let ground = ground() {
                 Self.fadeInk(of: &drawn, toward: ground, alpha: alpha, defaultForeground: defaultForeground)
             }
             // The terminal's own field, stated: a cell with any field of its own
@@ -179,11 +203,8 @@ extension FrameBuffer {
             return drawn
         }
         if paintsGlyph {
-            guard let average = images.average(of: picture, by: transform) else { return nil }
+            guard let ground = ground() else { return nil }
             var drawn = cell
-            // An average, not a colour a control picks: what the picture shows there.
-            // swiftlint:disable:next framework_colour_literal
-            let ground = Color.rgb(average.red, average.green, average.blue)
             drawn.background = ground
             drawn.style = drawn.style.settingBackground(ground)
             Self.fadeInk(of: &drawn, toward: ground, alpha: alpha, defaultForeground: defaultForeground)
@@ -196,6 +217,12 @@ extension FrameBuffer {
         let id = Color.rgb(UInt8((copy.id >> 16) & 0xFF), UInt8((copy.id >> 8) & 0xFF), UInt8(copy.id & 0xFF))
         drawn.foreground = id
         drawn.style = drawn.style.settingForeground(id, depth: .truecolor)
+        // The copy takes the layer's field into its own pixels; its clear ones
+        // show the cell's field, which takes it here.
+        if let average, average.alpha < 255, field != nil, fraction > 0, let under = behindPicture() {
+            drawn.background = under
+            drawn.style = drawn.style.settingBackground(under)
+        }
         return drawn
     }
 
