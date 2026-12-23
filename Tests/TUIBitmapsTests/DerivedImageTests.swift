@@ -329,6 +329,27 @@ struct DerivedImageTests {
         #expect(store.average(of: picture, by: both) != nil)
     }
 
+    @Test("A turning glyph on a translucent panel over a picture draws, a step at a time, what the line draws")
+    func runOverAPicture() throws {
+        let (store, rows) = storeWithPicture()
+        let page = FrameBuffer(lines: rows)
+        let field = "\u{1B}[48;2;0;0;255m"
+        var pane = FrameBuffer(lines: ["\(field)a \u{1B}[0m"])
+        pane.opacityRegions = [OpacityRegion(offsetX: 0, offsetY: 0, width: 2, height: 1, opacity: 0.5)]
+        pane.animatedCells = [
+            AnimatedCellRun(
+                offsetX: 0, offsetY: 0, width: 2, frames: ["\(field)a \u{1B}[0m", "\(field)b \u{1B}[0m"], clock: .content)
+        ]
+        let palette = makeRenderContext(width: 4, height: 2).environment.palette
+        let composite = page.compositedResolvingOpacity(with: pane, at: (x: 1, y: 0), palette: palette, images: store)
+        let run = try #require(composite.animatedCells.first)
+        let line = pictureCells(composite.lines[0])
+        let blank = try #require(line[2], "the panel's blank cell shows the picture: \(composite.lines[0].debugDescription)")
+        for frame in run.frames {
+            #expect(pictureCells(frame)[1] == blank, "\(frame.debugDescription)")
+        }
+    }
+
     /// A picture inside a fade: its rows were left at full strength, since the
     /// resolution read each cell's id as a colour. Each cell now draws a copy mixed
     /// toward what is behind it by the fade.

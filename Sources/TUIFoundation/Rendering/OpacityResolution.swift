@@ -341,7 +341,7 @@ extension FrameBuffer {
                 covering: regionsForRuns, destination: destination, frostFields: frostFields,
                 position: position, surface: resolvedSurface,
                 defaultForeground: resolvedForeground, statingTheSurface: statingTheSurface,
-                fillingStatedTerminalField: fillingStatedTerminalField)
+                fillingStatedTerminalField: fillingStatedTerminalField, images: images)
         }
         result.animatedCells += Self.cyclingRuns(
             of: translucent, over: lines, folding: animatedCells, rebuilding: rebuild)
@@ -437,7 +437,8 @@ extension FrameBuffer {
         surface resolvedSurface: Color,
         defaultForeground resolvedForeground: Color,
         statingTheSurface: Bool,
-        fillingStatedTerminalField: Bool
+        fillingStatedTerminalField: Bool,
+        images: TerminalImageStore?
     ) -> AnimatedCellRun? {
         // Cut to the buffer's own columns FIRST, because a run can name columns to
         // the LEFT of column 0. `OverlayLayer`'s leading cut moves every payload by
@@ -552,11 +553,16 @@ extension FrameBuffer {
                 fieldsFrom: groundLine,
                 fieldsUnderStatedDefault: statedDefaultLine,
                 drawnLine: drawnLine,
+                // And over a picture as the line is: its copies, and what a
+                // frost averages of the row behind.
+                destinationCells: frostFields?.destinationCells(
+                    row: destinationRow, through: columns.upperBound + position.x),
                 alpha: { perColumn[$0 - columns.lowerBound] },
                 surface: resolvedSurface,
                 defaultForeground: resolvedForeground,
                 statingTheSurface: statingTheSurface,
-                fillingStatedTerminalField: fillingStatedTerminalField)
+                fillingStatedTerminalField: fillingStatedTerminalField,
+                images: images)
         }
         let fadedFrames: [String]
         if let perFrameAlpha = run.alpha, perFrameAlpha.isTranslucent {
@@ -578,6 +584,9 @@ extension FrameBuffer {
                         var merged = perColumn[column] ?? Self.CellAlpha(layer: 1)
                         merged.ink *= span.ink
                         merged.field *= span.field
+                        // Another strength a frame: over a picture, a copy a
+                        // level rather than a copy a frame (`pictureFraction`).
+                        merged.cycles = true
                         perColumn[column] = merged
                     }
                 }

@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A spinner on a translucent panel over a picture keeps the picture behind it as it turns,** in a terminal that shows
+pictures. It flickered to the page's colour between frames.
+
 **`.statusBarSystemItems(…)` holds while its view is on screen.** Written on one page, it went on holding on every page
 after it.
 
