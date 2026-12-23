@@ -63,8 +63,10 @@ struct PresentationVariantsTests {
                 Text("anchor")
                     .popover(isPresented: .constant(true), arrowEdge: edge) { Text("d") },
                 context: context())
-            guard let overlay = buffer.overlays.first else { return (0, 0) }
-            return (overlay.offsetX, overlay.offsetY)
+            // The side is settled on the screen, where there may be no room.
+            guard let layer = buffer.overlays.first else { return (0, 0) }
+            let placed = layer.shifted(byX: 15, y: 8).placed(maxWidth: 40, maxHeight: 20)
+            return (placed.x - 15, placed.y - 8)
         }
 
         // Below the anchor (its height is 1); above it by the panel's own
@@ -96,8 +98,15 @@ struct PresentationVariantsTests {
         // Flipped, it goes above the rectangle, not above the view.
         #expect(below?.anchorHeight == 1)
         let aboveTheRectangle: Int = 1 - (below?.content.height ?? 0)
-        #expect(overlay(.rect(source), .top)?.offsetY == aboveTheRectangle)
-        #expect(overlay(.rect(source), .leading)?.offsetX == -5)
+        // The other two sides are settled on the screen.
+        func placed(_ edge: Edge) -> (x: Int, y: Int)? {
+            overlay(.rect(source), edge).map {
+                let placed = $0.shifted(byX: 15, y: 8).placed(maxWidth: 40, maxHeight: 20)
+                return (placed.x - 15, placed.y - 8)
+            }
+        }
+        #expect(placed(.top)?.y == aboveTheRectangle)
+        #expect(placed(.leading)?.x == -5)
         let trailing = overlay(.rect(source), .trailing)
         #expect(trailing?.offsetX == 11)
         #expect(trailing?.offsetY == 1)

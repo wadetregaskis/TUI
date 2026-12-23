@@ -273,14 +273,9 @@ nonisolated package struct PopoverPresentationModifier<Content: View, Popover: V
         DropdownMenu.attachDismissBackdrop(
             to: &panel, context: context, spendsClicksInside: true, onDismiss: dismiss)
 
-        let placement = placement(
-            panel: (width: panel.width, height: panel.height),
-            over: (width: baseBuffer.width, height: baseBuffer.height))
-        baseBuffer.overlays.append(
-            OverlayLayer(
-                offsetX: placement.x, offsetY: placement.y, content: panel,
-                level: .popover, anchorHeight: placement.anchorHeight, holdsInput: true
-            ).presenting(popoverContext.identity))
+        var layer = OverlayLayer(offsetX: 0, offsetY: 0, content: panel, level: .popover, holdsInput: true)
+        place(&layer, over: (width: baseBuffer.width, height: baseBuffer.height))
+        baseBuffer.overlays.append(layer.presenting(popoverContext.identity))
         return baseBuffer
     }
 
@@ -381,19 +376,32 @@ nonisolated package struct PopoverPresentationModifier<Content: View, Popover: V
     /// below, and what an enclosing `ScrollView` culls against — understating it
     /// lands the popover on the control that opened it, or throws it away
     /// entirely. See ``OverlayLayer/anchorHeight``.
-    private func placement(
-        panel: (width: Int, height: Int), over base: (width: Int, height: Int)
-    ) -> (x: Int, y: Int, anchorHeight: Int) {
+    private func place(_ layer: inout OverlayLayer, over base: (width: Int, height: Int)) {
+        let panel = layer.content
         // The rectangle the popover attaches to, in the presenting view's
-        // cells, and the point on it the popover lines up with. A unit point
+        // cells. A unit point
         // resolves against the presenting view once, floored once: the
         // layout-parity rule, since a fraction of an extent is the one place a
         // fractional value belongs.
         let area: CellRect
-        let point: (x: Int, y: Int)
         switch attachmentAnchor {
         case .rect(let source):
             area = source.value(origin: CellPoint(x: 0, y: 0), size: CellSize(width: base.width, height: base.height))
+        case .point(let unit):
+            // The one cell the point is in: a point on the trailing or bottom
+            // edge is in the last. `Int(cells:)`, as `.point(UnitPoint)` is
+            // the app's (CONC-5).
+            func cell(_ unit: Double, of extent: Int) -> Int {
+                min(max(0, Int(cells: (unit * Double(extent)).rounded(.down))), max(0, extent - 1))
+            }
+            area = CellRect(x: cell(unit.x, of: base.width), y: cell(unit.y, of: base.height), width: 1, height: 1)
+        }
+
+        // On the side asked for, and on the other where that has no room: the
+        // layer is placed on the screen once it is known where this view is
+        // (`OverlayLayer.placed(maxWidth:maxHeight:)`).
+        switch arrowEdge {
+        case .bottom, .top:
             // Centre on the rectangle, as a keyboard-opened menu centres on its
             // control — the popover reads as belonging to it rather than as
             // something that landed in the corner — and, wider than the
@@ -403,25 +411,15 @@ nonisolated package struct PopoverPresentationModifier<Content: View, Popover: V
             // leading edge where the rectangle was the view's bounds (a
             // `Link`'s) and hung centred off a link inside a `Text`, whose
             // rectangle lies within the view (owner, 2026-10-24).
-            point = (area.x + max(0, (area.width - panel.width) / 2), area.y)
-        case .point(let unit):
-            area = CellRect(x: 0, y: 0, width: base.width, height: base.height)
-            point = (
-                // `Int(cells:)`: `.point(UnitPoint)` is the app's (CONC-5).
-                Int(cells: (unit.x * Double(base.width)).rounded(.down)),
-                Int(cells: (unit.y * Double(base.height)).rounded(.down))
-            )
-        }
-
-        switch arrowEdge {
-        case .bottom:
-            return (point.x, area.maxY, area.height)
-        case .top:
-            return (point.x, area.y - panel.height, 0)
-        case .leading:
-            return (area.x - panel.width, point.y, 0)
-        case .trailing:
-            return (area.maxX, point.y, 0)
+            layer.offsetX = area.x + max(0, (area.width - panel.width) / 2)
+            layer.offsetY = area.maxY
+            layer.anchorHeight = area.height
+            layer.opensAbove = arrowEdge == .top
+        case .leading, .trailing:
+            layer.offsetX = area.maxX
+            layer.offsetY = area.y
+            layer.besideAnchorWidth = area.width
+            layer.opensLeading = arrowEdge == .leading
         }
     }
 }

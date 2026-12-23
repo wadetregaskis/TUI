@@ -135,6 +135,10 @@ package struct OverlayLayer: Sendable, Equatable {
     /// menus it came from.
     package var opensLeading = false
 
+    /// Whether a layer below its anchor (``anchorHeight``) goes ABOVE it
+    /// first, where there is room: a popover asked to open upwards.
+    package var opensAbove = false
+
     /// When `true`, the layer ignores ``offsetX`` / ``offsetY`` and is centred
     /// in the composite area instead (used by screen-level modals/alerts, which
     /// must centre on the whole screen regardless of where in the tree they were
@@ -496,7 +500,9 @@ package struct OverlayLayer: Sendable, Equatable {
         }
 
         var y = offsetY
-        if y + height > maxHeight {
+        if opensAbove, offsetY - anchorHeight - height >= 0 {
+            y = offsetY - anchorHeight - height
+        } else if y + height > maxHeight {
             // Try flipping above the anchoring control; else nudge back on
             // screen. A layer beside its anchor only slides (`besideAnchorWidth`).
             let flipped = besideAnchorWidth == nil ? offsetY - anchorHeight - height : -1

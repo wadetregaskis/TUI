@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A popover opens on the other side of its control where the side it was asked for has no room,** where one with an
+`arrowEdge` of `.top`, `.leading` or `.trailing` was pushed back over the control. One attached to a `.point` opens at
+that point, not at the edge of the whole view.
+
 **A faded word or a spinner in a view that slides in or out is faded, and spins, where it is,** rather than where it will
 land.
 
