@@ -1018,7 +1018,8 @@ extension FocusManager {
     /// resolves against last frame's mapping. Stamped with the current render
     /// generation for ``pruneFocusRegistry()``.
     func registerFocusBinding(store: String, value: AnyHashable, focusID: String) {
-        focusBindings[store, default: [:]][value] = FocusBinding(focusID: focusID, generation: focusRenderGeneration)
+        focusBindings[store, default: [:]][value, default: FocusBinding()]
+            .register(focusID: focusID, generation: focusRenderGeneration)
         if let pending = pendingFocusValues[store], pending.value == value {
             pendingFocusValues[store] = nil
             focus(id: focusID)

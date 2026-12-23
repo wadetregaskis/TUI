@@ -329,12 +329,14 @@ extension FocusManager {
         focusBindings[store]?[value] != nil
     }
 
-    /// Whether the control bound to `value` of `store` drew last outside the
+    /// Whether the controls bound to `value` of `store` drew last outside the
     /// subtree at `path`: a default naming a control beside the column, not
     /// in it.
     func bindsFocus(store: String, value: AnyHashable, outsideSubtreeAt path: String) -> Bool {
         guard let binding = focusBindings[store]?[value] else { return false }
-        return !Self.focusID(identityPath(of: binding.focusID), addressesSubtreeAt: path)
+        return binding.controls.allSatisfy {
+            !Self.focusID(identityPath(of: $0.focusID), addressesSubtreeAt: path)
+        }
     }
 
     /// Whether a control bound to any value of `store` has registered.
@@ -345,8 +347,10 @@ extension FocusManager {
     /// Whether a control bound to a value of `store` drew last frame in the
     /// subtree at `path`.
     func bindsControl(ofStore store: String, inSubtreeAt path: String) -> Bool {
-        focusBindings[store]?.values.contains {
-            Self.focusID(identityPath(of: $0.focusID), addressesSubtreeAt: path)
+        focusBindings[store]?.values.contains { binding in
+            binding.controls.contains {
+                Self.focusID(identityPath(of: $0.focusID), addressesSubtreeAt: path)
+            }
         } ?? false
     }
 }

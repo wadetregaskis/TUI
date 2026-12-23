@@ -12,7 +12,7 @@ extension FocusManager {
     /// getter behind `@FocusState`. `nil` (the empty value) when none does.
     func focusedValue(forStore store: String) -> AnyHashable? {
         guard let focused = currentFocusedID, let map = focusBindings[store] else { return nil }
-        return map.first { $0.value.focusID == focused }?.key
+        return map.first { $0.value.contains(focused) }?.key
     }
 
     /// Moves focus to the control bound to `value` for a store, or — when
@@ -23,17 +23,34 @@ extension FocusManager {
         pendingFocusValues[store] = nil
         let map = focusBindings[store] ?? [:]
         if let value, let binding = map[value] {
-            focus(id: binding.focusID)
+            focus(id: focusTarget(of: binding))
         } else if let value {
             // No control bound to it has registered yet: it may be appearing in
             // this pass (``pendingFocusValues``).
             pendingFocusValues[store] = (value, focusRenderGeneration)
-        } else if let focused = currentFocusedID, map.values.contains(where: { $0.focusID == focused }) {
+        } else if let focused = currentFocusedID, map.values.contains(where: { $0.contains(focused) }) {
             relinquishFocus()
             // And the section stays without one until the user puts the focus
             // somewhere (owner ruling O-12 (a), 2026-11-21).
             resignedSectionID = activeSectionIdentifier
+            // Nor does closing a sheet put it back where it was as an earlier
+            // one opened.
+            if let section = activeSectionIdentifier { sectionFocusMemory[section] = nil }
         }
+    }
+
+    /// The control a value set, or a default, puts the focus on: one that has
+    /// it already, else the first that can take it, else the first.
+    func focusTarget(of binding: FocusBinding) -> String {
+        if let focused = currentFocusedID, binding.contains(focused) { return focused }
+        let controls = binding.controls
+        guard controls.count > 1 else { return controls[0].focusID }
+        let able = controls.first { control in
+            sections.contains { section in
+                section.focusables.contains { $0.focusID == control.focusID && $0.canBeFocused }
+            }
+        }
+        return (able ?? controls[0]).focusID
     }
 
     // SwiftUI's behaviour, measured on macOS 15.8:

@@ -128,7 +128,7 @@ extension FocusManager {
             guard !applied, let binding = focusBindings[store]?[declaration.value] else { continue }
             // `focus(id:)` fires the old element's onFocusLost and the new one's
             // onFocusReceived (and no-ops if it is already focused).
-            focus(id: binding.focusID)
+            focus(id: focusTarget(of: binding))
             applied = true
         }
         return false
@@ -147,7 +147,11 @@ extension FocusManager {
         }
         keptPendingFocusValues.removeAll(keepingCapacity: true)
         for (store, var map) in focusBindings {
-            map = map.filter { $0.value.generation == focusRenderGeneration }
+            map = map.compactMapValues { binding in
+                var binding = binding
+                binding.keepOnly(generation: focusRenderGeneration)
+                return binding.controls.isEmpty ? nil : binding
+            }
             if map.isEmpty { focusBindings[store] = nil } else { focusBindings[store] = map }
         }
         for (store, declaration) in focusDefaultValues

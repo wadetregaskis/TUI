@@ -415,6 +415,62 @@ struct FocusStateTests {
         #expect(first.focusLostCount == 0)
     }
 
+    // MARK: One value, several controls
+
+    private struct SharedValueHarness: View {
+        @FocusState var editing: Bool
+        let binding: Box<FocusState<Bool>.Binding?>
+        var firstDisabled = false
+        var body: some View {
+            binding.value = $editing
+            return VStack {
+                TextField("first", text: .constant("")).focusID("first").focused($editing).disabled(firstDisabled)
+                TextField("last", text: .constant("")).focusID("last").focused($editing)
+                TextField("other", text: .constant("")).focusID("other")
+            }
+        }
+    }
+
+    @Test("Two fields bound to one value: it is true while either has the focus")
+    func sharedValue() {
+        let (tui, manager) = (TUIContext(), FocusManager())
+        let box = Box<FocusState<Bool>.Binding?>(nil)
+        let view = SharedValueHarness(binding: box)
+        func frame() { for _ in 0..<2 { render(view, tuiContext: tui, focusManager: manager) } }
+        frame()
+        for id in ["first", "last"] {
+            manager.focus(id: id)
+            frame()
+            #expect(box.value?.wrappedValue == true, "\(id) has the focus")
+            // Setting it to what it is leaves the focus where it is.
+            box.value?.wrappedValue = true
+            frame()
+            #expect(manager.currentFocusedID == id)
+            box.value?.wrappedValue = false
+            frame()
+            #expect(manager.currentFocusedID == nil, "\(id) resigned")
+        }
+        box.value?.wrappedValue = true
+        frame()
+        #expect(manager.currentFocusedID == "first", "the first of them takes it")
+        manager.focus(id: "other")
+        frame()
+        #expect(box.value?.wrappedValue == false)
+    }
+
+    @Test("Set true, a value two fields share goes to the first that can be focused")
+    func sharedValueSkipsDisabled() {
+        let (tui, manager) = (TUIContext(), FocusManager())
+        let box = Box<FocusState<Bool>.Binding?>(nil)
+        let view = SharedValueHarness(binding: box, firstDisabled: true)
+        render(view, tuiContext: tui, focusManager: manager)
+        manager.focus(id: "other")
+        render(view, tuiContext: tui, focusManager: manager)
+        box.value?.wrappedValue = true
+        render(view, tuiContext: tui, focusManager: manager)
+        #expect(manager.currentFocusedID == "last")
+    }
+
     // MARK: Passing a focus state down
 
     /// A child that binds its own fields to the parent's focus state, taken

@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Several controls can share one `@FocusState` value,** as two fields bound to one `Bool` do. The state is true while any
+of them has the focus, and setting it to false takes the focus from whichever has it. Only the last control counted. And
+a field whose focus the app took away with `focused = nil` no longer gets it back as a later sheet closes.
+
 **A gradient given to a `Canvas` as a style follows the context when it is moved or turned.** It was laid out in the
 wrong place.
 

@@ -11,11 +11,35 @@
 
 extension FocusManager {
 
-    /// One `.focused(_:equals:)` control: the focus id it registered with, and
-    /// the render generation it was last registered in (for per-frame pruning).
+    /// The controls a `@FocusState` value is bound to, in the order they drew:
+    /// more than one where several `.focused` say the same value, as two fields
+    /// bound to one `Bool` do. The value is the state's while any of them has
+    /// the focus.
     struct FocusBinding {
-        let focusID: String
-        var generation: UInt64
+        /// One of them: the focus id it registered with, and the render
+        /// generation it was last registered in (for per-frame pruning).
+        struct Control {
+            let focusID: String
+            let generation: UInt64
+        }
+
+        private(set) var controls: [Control] = []
+
+        /// Adds the control `focusID`, drawn in `generation`; one drawn before
+        /// takes its place among those of this pass.
+        mutating func register(focusID: String, generation: UInt64) {
+            controls.removeAll { $0.focusID == focusID }
+            controls.append(Control(focusID: focusID, generation: generation))
+        }
+
+        /// Drops the controls not drawn in `generation`.
+        mutating func keepOnly(generation: UInt64) {
+            controls.removeAll { $0.generation != generation }
+        }
+
+        func contains(_ focusID: String) -> Bool {
+            controls.contains { $0.focusID == focusID }
+        }
     }
 
     /// Where one control's focus goes when it can no longer hold it: the control

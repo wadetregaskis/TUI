@@ -4,6 +4,7 @@
 //  Created by Testing
 //  License: MIT
 
+import Observation
 import Testing
 
 @testable import TUIApp
@@ -18,11 +19,13 @@ private enum SheetFocusField: Hashable {
 }
 
 @MainActor
+@Observable
 private final class SheetFocusControl {
     var showSheet = false
     var showContent = true
-    var setFocus: ((SheetFocusField?) -> Void)?
-    var currentFocus: (() -> SheetFocusField?)?
+    // Written by the body, so not observed.
+    @ObservationIgnored var setFocus: ((SheetFocusField?) -> Void)?
+    @ObservationIgnored var currentFocus: (() -> SheetFocusField?)?
 }
 
 private struct DefaultFocusSheetView: View {
@@ -125,6 +128,15 @@ struct DefaultFocusAndResignationTests {
         let control = SheetFocusControl()
         let app = TestApp(width: 40, height: 12) { DefaultFocusSheetView(control: control) }
         _ = app.screen
+        #expect(control.currentFocus?() == .second)
+
+        // An earlier sheet, which gives the focus back as it closes.
+        control.showSheet = true
+        app.advance(by: .milliseconds(16))
+        #expect(app.screen.contains("Close"))
+        control.showSheet = false
+        app.advance(by: .milliseconds(16))
+        #expect(!app.screen.contains("Close"))
         #expect(control.currentFocus?() == .second)
 
         // Resign focus in the underlying section.

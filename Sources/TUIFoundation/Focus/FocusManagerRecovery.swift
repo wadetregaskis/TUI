@@ -243,9 +243,10 @@ extension FocusManager {
         var visited: Set<String> = [droppedID]
         var sourceID = droppedID
         while let handoff = standingHandoff(from: sourceID),
-            let targetID = focusBindings[handoff.store]?[handoff.value]?.focusID,
-            visited.insert(targetID).inserted
+            let binding = focusBindings[handoff.store]?[handoff.value],
+            let targetID = binding.controls.first(where: { !visited.contains($0.focusID) })?.focusID
         {
+            visited.insert(targetID)
             if let target = handoffLanding(targetID) { return target }
             sourceID = targetID
         }
