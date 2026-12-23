@@ -149,7 +149,8 @@ KNOWN_ISSUES_RE = re.compile(r"(\d+) known issues?")
 
 # The event stream spells a test's ID with its declaration site appended:
 #   TUIViewTests.BindableTests/projectedValueRoundTrip()/BindableTests.swift:41:6
-# `--list-tests` and the xunit output both omit that, so strip it to join them.
+# The xunit output omits that, and so does `--list-tests`, except for a test whose
+# suite and name are also in another module, so strip it from both to join them.
 SOURCE_LOC_RE = re.compile(r"/[^/]+\.swift:\d+:\d+$")
 
 # Control characters XML 1.0 forbids outright (tab, LF and CR are legal).
@@ -173,8 +174,18 @@ def suite_of(test_id):
 
 
 def strip_source_location(event_test_id):
-    """Event-stream test ID -> the ID `--list-tests` and xunit use."""
+    """Event-stream test ID -> the ID xunit uses."""
     return SOURCE_LOC_RE.sub("", event_test_id)
+
+
+def listed_ids(text):
+    """`--list-tests`' output -> the set of test IDs, as xunit spells them.
+
+    A test whose suite and name are also in another module is listed with its
+    declaration site. Left on, it reconciled with nothing: every such test was
+    reported once as never run and once as not enumerated."""
+    lines = (line.strip() for line in text.splitlines())
+    return {strip_source_location(line) for line in lines if "/" in line}
 
 
 def pattern_for_suite(suite):
@@ -970,7 +981,7 @@ def list_tests(tc, binaries):
         cmd = test_cmd(tc, binary, None, extra=["--list-tests"])
         out = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
                              errors="replace", cwd=REPO, env=child_env(tc, 0))
-        ids = {l.strip() for l in out.stdout.splitlines() if l.strip() and "/" in l}
+        ids = listed_ids(out.stdout)
         # EX_UNAVAILABLE is swift-testing's "no tests": a target whose tests all
         # compile out here, as TUIFilePanelsAppKitTests' do on Linux, where
         # swift-build makes it a binary of its own. Nothing to run, not a failure.

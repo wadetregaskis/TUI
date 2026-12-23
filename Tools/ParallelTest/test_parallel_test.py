@@ -43,6 +43,14 @@ class TestIdentifiers(unittest.TestCase):
         # Already stripped, or an ID that merely mentions .swift, is untouched.
         self.assertEqual(pt.strip_source_location("M.S/t()"), "M.S/t()")
 
+    def test_a_name_in_two_modules_is_listed_as_xunit_spells_it(self):
+        # `--list-tests` tells the two apart by where they are declared.
+        listed = ("FoxTests.GameTests/`the end`()/GameTests.swift:47:6\n"
+                  "OwlTests.GameTests/`the end`()/GameTests.swift:9:6\n"
+                  "OwlTests.GameTests/start()\n\n")
+        self.assertEqual(pt.listed_ids(listed), {
+            "FoxTests.GameTests/`the end`()", "OwlTests.GameTests/`the end`()", "OwlTests.GameTests/start()"})
+
     def test_escape_leaves_colon_and_slash_literal(self):
         # Swift's Regex rejects unknown escapes, and Python's own re.escape
         # would emit backslashes for characters Swift does not expect.
