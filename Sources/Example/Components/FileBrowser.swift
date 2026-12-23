@@ -95,7 +95,8 @@ enum FileBrowser {
         var rows: [BrowserEntry] = []
 
         let parent = url.deletingLastPathComponent()
-        if parent.path != url.path {  // deletingLastPathComponent("/") == "/"
+        // The parent of "/" is "/..", which is "/" again once standardized.
+        if parent.standardizedFileURL.path != url.standardizedFileURL.path {
             rows.append(
                 BrowserEntry(
                     id: url.path + "/..", name: "..", kind: .parent,
