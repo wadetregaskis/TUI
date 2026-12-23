@@ -209,4 +209,38 @@ struct OverlayPlacementTests {
         #expect(run.width == 3)
         #expect(run.frames.map(\.stripped) == ["cde", "CDE"])
     }
+
+    /// Its lines, its width and what rides on it are the box's, wherever the
+    /// box is: rows of different widths above, in and below it, styled ones
+    /// and wide glyphs cut in half among them.
+    @Test("A crop is its own rows' cells and no others", arguments: 0..<6, 1...4)
+    func aCropIsItsOwnRowsCells(row: Int, height: Int) throws {
+        let lines = [
+            "plain and long enough", "\u{1B}[41mred ground\u{1B}[0m then", "日本語の行です", "ab",
+            "\u{1B}[1mbold\u{1B}[0m \u{1B}[32mgreen words\u{1B}[0m", "last row of them all",
+        ]
+        var content = FrameBuffer(lines: lines)
+        content.opacityRegions = [OpacityRegion(offsetX: 1, offsetY: 0, width: 9, height: lines.count, opacity: 0.5)]
+        let layer = OverlayLayer(offsetX: 0, offsetY: 0, content: content, isOpaque: false)
+        for column in 0..<8 {
+            for width in 1...7 {
+                let part = layer.cropped(x: column, y: row, width: width, height: height)
+                let kept = lines[row..<min(row + height, lines.count)].map {
+                    $0.ansiAwareCuttingLeadingColumns(column).ansiAwarePrefix(visibleCount: width)
+                }
+                let widest = kept.map(\.strippedLength).max() ?? 0
+                guard let part else {
+                    #expect(widest == 0, "column \(column)")
+                    continue
+                }
+                #expect(part.content.lines.map(\.stripped) == kept.map(\.stripped), "column \(column), \(width) wide")
+                #expect(part.content.width == widest)
+                #expect((part.offsetX, part.offsetY) == (column, row))
+                for region in part.content.opacityRegions {
+                    #expect(region.offsetX >= 0 && region.offsetX + region.width <= widest)
+                    #expect(region.offsetY == 0 && region.height == kept.count)
+                }
+            }
+        }
+    }
 }

@@ -548,11 +548,17 @@ package struct OverlayLayer: Sendable, Equatable {
     /// offset back into range — a run that draws nothing and replays on someone
     /// else's row. Opacity regions need no such pre-clip either way, being
     /// resolved in the layer's own coordinates and then cleared.
+    ///
+    /// - Parameter keptRows: How many of the rows after those to keep, for a
+    ///   caller that would drop the rest itself: each row's columns are cut on
+    ///   their own, so what it would drop isn't cut first.
     private static func cutting(
-        _ buffer: FrameBuffer, leadingColumns dropColumns: Int, rows dropRows: Int
+        _ buffer: FrameBuffer, leadingColumns dropColumns: Int, rows dropRows: Int, keptRows: Int = .max
     ) -> FrameBuffer {
         guard dropColumns > 0 || dropRows > 0 else { return buffer }
-        var lines = dropRows > 0 ? Array(buffer.lines.dropFirst(dropRows)) : buffer.lines
+        var lines =
+            dropRows > 0 || keptRows < buffer.height
+            ? Array(buffer.lines.dropFirst(dropRows).prefix(keptRows)) : buffer.lines
         if dropColumns > 0 { lines = cutting(lines, leadingColumns: dropColumns) }
         return buffer.replacingLines(
             lines, overlayShiftX: -dropColumns, overlayShiftY: -dropRows)
@@ -652,7 +658,17 @@ package struct OverlayLayer: Sendable, Equatable {
                 guard (dropY..<(dropY + boxHeight)).contains(run.offsetY) else { return nil }
                 return run.clipped(toColumns: dropX..<(dropX + boxWidth))
             }
-            cut = Self.cutting(cut, leadingColumns: dropX, rows: dropY)
+            // Only the box's own rows: a layer laid a run of cells at a time
+            // (`FrameBuffer.lay(drawnCellsOf:at:laying:)`) is cut to each of them, and
+            // cutting the columns off every row below as well was two thirds of a frame
+            // for a screenful of flying pieces.
+            cut = Self.cutting(cut, leadingColumns: dropX, rows: dropY, keptRows: boxHeight)
+            // What `clamped` does to a region over rows it drops, and those are gone.
+            if content.height - dropY > boxHeight {
+                cut.opacityRegions = cut.opacityRegions.compactMap {
+                    $0.clipped(toColumns: 0..<boxWidth, rows: 0..<boxHeight)
+                }
+            }
         }
         let clipped = cut.clamped(toWidth: boxWidth, height: boxHeight)
         // A layer whose own drawing is gone may still carry a presentation
