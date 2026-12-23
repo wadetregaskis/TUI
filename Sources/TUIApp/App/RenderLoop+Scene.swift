@@ -68,7 +68,8 @@ extension RenderLoop {
         // titles, a title read at an init (the owner's A-APPSTATE-1,
         // 2026-10-28). `stringLanguage` is set exactly where a locale was
         // written, so a scene that writes none leaves the process's.
-        tuiContext.appState.noteRootLanguage(environment.stringLanguage)
+        tuiContext.appState.noteRootLanguage(
+            environment.stringLanguage, locale: environment.stringLanguage == nil ? nil : environment.locale)
         // Re-read the ASCII script when the scene overrides the root locale
         // (`WindowGroup { … }.environment(\.locale, …)`), and mirror it onto
         // the loop before resolving the status bar or walking the scene.

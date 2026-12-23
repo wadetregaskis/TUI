@@ -37,6 +37,29 @@ private struct GermanRootApp: App {
     }
 }
 
+/// A page that reads a key with a number in it as a notification or a status
+/// bar item reads its own: plain words, taken where no view draws them.
+private struct NumberPage: View {
+    /// Made before any scene has stated a locale.
+    static let kept = LocalizedStringKey("\(12345) rows")
+
+    var body: some View {
+        Text(verbatim: "[" + LocalizedStringKey("\(12345) rows").localized + "|" + Self.kept.localized + "]")
+    }
+}
+
+private struct NumberApp: App {
+    var locale: Locale?
+
+    init() {}
+    init(locale: Locale?) { self.locale = locale }
+
+    var body: some Scene {
+        let window = WindowGroup { NumberPage() }
+        return window.environment(\.locale, locale ?? Locale(identifier: "en_US"))
+    }
+}
+
 /// A scroll view taller than the screen, its "N more" lines drawn as words.
 private struct GermanRootScrollApp: App {
     init() {}
@@ -78,6 +101,14 @@ struct SceneRootLanguageTests {
     @Test("A word read with no locale in hand follows the scene's root locale")
     func rootLocaleReachesTheService() {
         #expect(word(GermanRootApp()) == "Abbrechen")
+    }
+
+    @Test(
+        "A number in such words is written as the scene's root locale writes it",
+        arguments: [("de_DE", "12.345 rows"), ("en_US", "12,345 rows"), ("de_CH", "12’345 rows")])
+    func rootLocaleReachesNumbers(locale: String, written: String) {
+        _ = NumberPage.kept
+        #expect(word(NumberApp(locale: Locale(identifier: locale))) == "\(written)|\(written)")
     }
 
     @Test("A scroll view's 'N more' line is in the scene's language")

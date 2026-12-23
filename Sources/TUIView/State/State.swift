@@ -52,6 +52,8 @@ package final class AppState: Sendable {
         var controlActivated = false
         /// The language the scene states at its root (``rootLanguage``).
         var rootLanguage: String?
+        /// The locale it states there (``rootLocale``).
+        var rootLocale: Locale?
         var observers: [@Sendable () -> Void] = []
         /// Whether an `@Observable` property a body read was written since
         /// the last walk with no transaction in force — so its observation
@@ -346,7 +348,7 @@ extension AppState: AppRenderState {
     // The owner's A-APPSTATE-1 (2026-10-28): the app's language is the root
     // `\.locale` of its scene.
     /// The language the app's scene states at its root, as the run loop read
-    /// it on the last frame (``noteRootLanguage(_:)``), or `nil` for the
+    /// it on the last frame (``noteRootLanguage(_:locale:)``), or `nil` for the
     /// process's own. What `LocalizationService` reads the app's words in,
     /// where no view is drawing: the app's language is the root `\.locale` of
     /// its scene.
@@ -354,14 +356,22 @@ extension AppState: AppRenderState {
         lock.withLock { $0.rootLanguage }
     }
 
-    /// Notes the language the scene's root `\.locale` names this frame: `nil`
-    /// where it is the process's own. Written only on a change, which asks for
+    /// The locale the app's scene states at its root, noted with
+    /// ``rootLanguage``: what the numbers in the app's words are written in,
+    /// where no view is drawing.
+    package var rootLocale: Locale? {
+        lock.withLock { $0.rootLocale }
+    }
+
+    /// Notes the language the scene's root `\.locale` names this frame, and
+    /// that locale: `nil` where it is the process's own. Written only on a change, which asks for
     /// a frame drawn with an empty render cache, as a change of the process's
     /// language does: what a memo kept was read in the language before.
-    package func noteRootLanguage(_ language: String?) {
+    package func noteRootLanguage(_ language: String?, locale: Locale?) {
         let changed = lock.withLock { state in
-            guard state.rootLanguage != language else { return false }
+            guard state.rootLanguage != language || state.rootLocale != locale else { return false }
             state.rootLanguage = language
+            state.rootLocale = locale
             return true
         }
         if changed { setNeedsRenderWithCacheClear() }
@@ -369,7 +379,7 @@ extension AppState: AppRenderState {
 
     /// Sets the language the scene's root `\.locale` names before the app's
     /// first frame, for a host that knows it then (a `TestApp`'s `locale`):
-    /// what ``noteRootLanguage(_:)`` would note on that frame, without the
+    /// what ``noteRootLanguage(_:locale:)`` would note on that frame, without the
     /// frame drawn again with an empty render cache it asks for a change.
     ///
     /// Nothing has been read in another language before the first frame, so
@@ -378,8 +388,11 @@ extension AppState: AppRenderState {
     /// every memo the first stored was built again; asked for before the first
     /// frame, that frame began with a clear, which a memo above kept results
     /// counts as one, and the page's root was served a frame later.
-    package func seedRootLanguage(_ language: String?) {
-        lock.withLock { $0.rootLanguage = language }
+    package func seedRootLanguage(_ language: String?, locale: Locale?) {
+        lock.withLock { state in
+            state.rootLanguage = language
+            state.rootLocale = locale
+        }
     }
 
     /// Marks state as changed by a write to a `@State` — what its box reports,

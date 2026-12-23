@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A number in a notification's, a status bar item's or a badge's words is written as the scene's locale writes it,** where
+the scene states one at its root. The words followed it already, and the numbers followed the process's.
+
 **A long label over a progress bar or a gauge ends in an ellipsis, and a label of two views shows both.** Only the first
 row of either was drawn, with no sign that there was more.
 

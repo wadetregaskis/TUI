@@ -128,12 +128,15 @@ public struct LocalizedStringKey: Equatable, Hashable, Sendable {
     package func resolved(with service: LocalizationService) -> String {
         let template = service.string(for: key, swiftUIKey: swiftUIKey, tableName: nil, bundle: nil)
         guard !arguments.isEmpty else { return template }
+        guard !numberArguments.isEmpty else { return Self.substituting(arguments, into: template) }
         // Its numbers were written in the shared service's locale; another
-        // service writes them in its own.
-        guard numberArguments.isEmpty || service === LocalizationService.shared else {
-            return Self.substituting(formattingNumbers(in: service.currentLocale).arguments, into: template)
+        // service writes them in its own, and an app whose scene states a
+        // locale at its root in that, as its words are read.
+        let own = service === LocalizationService.shared ? nil : service.currentLocale
+        guard let locale = LocalizationService.rootLocale ?? own else {
+            return Self.substituting(arguments, into: template)
         }
-        return Self.substituting(arguments, into: template)
+        return Self.substituting(formattingNumbers(in: locale).arguments, into: template)
     }
 
     /// This key with its numbers (``numberArguments``) written as `locale`

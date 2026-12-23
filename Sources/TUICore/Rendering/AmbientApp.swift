@@ -7,6 +7,8 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
+
 // MARK: - App Render State
 
 /// An app's render state as code anywhere in TUI sees it: what it can ask
@@ -48,6 +50,10 @@ package protocol AppRenderState: AnyObject, Sendable {
     /// the status bar's and menu bar's labels, undo titles, a button's title
     /// read at its init — or `nil` where the root states the process's own.
     var rootLanguage: String? { get }
+
+    /// The locale ``rootLanguage`` is the language of, for the numbers in those
+    /// words, or `nil` where the root states none.
+    var rootLocale: Locale? { get }
 }
 
 // MARK: - Ambient App

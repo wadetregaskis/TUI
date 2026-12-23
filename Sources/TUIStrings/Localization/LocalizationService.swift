@@ -484,6 +484,10 @@ public final class LocalizationService: Sendable {
     /// language.
     static var rootLanguage: String? { AmbientApp.renderState?.rootLanguage }
 
+    /// The locale that app states there: what the numbers in its words are
+    /// written in, `nil` where ``rootLanguage`` is.
+    package static var rootLocale: Locale? { AmbientApp.renderState?.rootLocale }
+
     // SwiftUI's `Text` under `\.locale` measured 2026-10-18; its script and
     // region tables measured 2026-11-23. English fallback: Deliberate
     // deviations E4.

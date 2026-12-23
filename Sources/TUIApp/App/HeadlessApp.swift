@@ -302,14 +302,14 @@ package final class HeadlessApp {
     /// language is known before any body runs, and a frame that threw away
     /// every memo the first one stored made every test that counts bodies or
     /// composed rows across frames count them again
-    /// (`AppState.seedRootLanguage(_:)`).
+    /// (`AppState.seedRootLanguage(_:locale:)`).
     ///
     /// Does nothing once a frame is drawn, which has noted the root's own.
     package func seedRootLocale(_ locale: Locale) {
         guard framesDrawn == 0 else { return }
         var environment = EnvironmentValues()
         environment.locale = locale
-        tuiContext.appState.seedRootLanguage(environment.stringLanguage)
+        tuiContext.appState.seedRootLanguage(environment.stringLanguage, locale: locale)
     }
 
     /// The queue of toasts the app's scenes draw, which its views post to
