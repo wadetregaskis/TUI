@@ -124,14 +124,17 @@ enum DemoPicture: CaseIterable {
     /// charset. Names, so not translated.
     var label: String {
         switch self {
-        case .macOS: "picture:mac"
-        case .linux: "picture:tux"
-        case .windows: "picture:touko"
-        case .wasm: "picture:swift"
-        case .photo: "picture:eagle"
-        case .animation: "picture:ball"
+        case .macOS: Self.label("mac")
+        case .linux: Self.label("tux")
+        case .windows: Self.label("touko")
+        case .wasm: Self.label("swift")
+        case .photo: Self.label("eagle")
+        case .animation: Self.label("ball")
         }
     }
+
+    /// The status bar's label for a picture called `name`: `picture:tux`.
+    static func label(_ name: String) -> String { "\(L("component.imageStatus.picture")):\(name)" }
 
     /// The picture `steps` along the list, wrapping at either end.
     func cycled(by steps: Int) -> Self {

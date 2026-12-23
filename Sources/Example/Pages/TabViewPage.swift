@@ -114,7 +114,7 @@ struct TabViewPage: View {
                         Toggle("page.tabView.notifications", isOn: $notify)
                     }
                     Tab("page.tabView.about", value: 2) {
-                        Text("TUI · v1.0")
+                        Text(verbatim: "TUI · v\(tuiVersion)")
                     }
                 }
                 .tabViewStyle(.compact)

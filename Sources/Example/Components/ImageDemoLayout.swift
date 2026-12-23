@@ -93,7 +93,9 @@ enum ImageDemoStatusBar {
         if settings.wrappedValue.drawsGlyphs {
             items.append(
                 StatusBarItem(
-                    shortcut: "s", label: settings.wrappedValue.shapeAware ? "shape:on" : "shape:off"
+                    shortcut: "s",
+                    label: ImageDemoHelpers.switchLabel(
+                        "component.imageStatus.shape", isOn: settings.wrappedValue.shapeAware)
                 ) {
                     if ImageDemoHelpers.usesShape(settings.wrappedValue.charset) {
                         settings.wrappedValue.shapeAware.toggle()
@@ -140,7 +142,9 @@ enum ImageDemoStatusBar {
             // d is a binary toggle — a Shift variant would be a no-op, so no
             // "D" partner.
             StatusBarItem(
-                shortcut: "d", label: settings.wrappedValue.dithering ? "dither:on" : "dither:off"
+                shortcut: "d",
+                label: ImageDemoHelpers.switchLabel(
+                    "component.imageStatus.dither", isOn: settings.wrappedValue.dithering)
             ) {
                 settings.wrappedValue.dithering.toggle()
             },

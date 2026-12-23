@@ -51,11 +51,11 @@ struct BrowserEntry: Identifiable, Sendable {
     /// A short type label for the Table's Type column.
     var typeLabel: String {
         switch kind {
-        case .parent: return "Parent"
-        case .directory: return "Directory"
+        case .parent: return L("component.fileBrowser.parent")
+        case .directory: return L("component.fileBrowser.directory")
         case .file:
             let ext = (name as NSString).pathExtension
-            return ext.isEmpty ? "File" : ext
+            return ext.isEmpty ? L("component.fileBrowser.file") : ext
         }
     }
 }

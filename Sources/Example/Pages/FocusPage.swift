@@ -15,7 +15,9 @@ import TUI
 /// - A grid of buttons where the arrow keys' two modes part (`TUI_ARROW_FOCUS`).
 /// - A live "last key pressed" logger fed by `.onKeyEvent`.
 struct FocusPage: View {
-    @State private var lastKey: String = "—"
+    /// The event, not what it reads as, so the logger's words follow the
+    /// language.
+    @State private var lastKey: KeyEvent?
 
     /// Bound to a plain `Text` made focusable with `.focusable()` — proof that
     /// `.focused()`/`@FocusState` now work on any view, not just controls.
@@ -94,14 +96,14 @@ struct FocusPage: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("page.focus.keyLoggerDescription")
                         .foregroundStyle(.palette.foregroundSecondary)
-                    ValueDisplayRow("page.focus.lastKey", lastKey)
+                    ValueDisplayRow("page.focus.lastKey", lastKey.map(describeKey) ?? "—")
                 }
             }
 
             Spacer()
         }
         .onKeyEvent { event in
-            lastKey = describeKey(event)
+            lastKey = event
             // Don't consume — let Tab (focus), Esc (back) and everything else
             // continue through the dispatch chain.
             return false
@@ -116,6 +118,6 @@ struct FocusPage: View {
     /// macOS's way — the modifiers in the order ⌃ ⌥ ⇧ ⌘, then the key (`⌃⇧Z`,
     /// `⇧⇥`, `⎋`, `F5`) — or "(paste)" for pasted text, which is not a key.
     private func describeKey(_ event: KeyEvent) -> String {
-        event.displayString ?? "(paste)"
+        event.displayString ?? L("page.focus.paste")
     }
 }

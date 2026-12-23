@@ -27,7 +27,9 @@ struct MousePage: View {
     @State private var lastTapAt: String = "—"
     @State private var scrollDeltaY: Int = 0
     @State private var scrollDeltaX: Int = 0
-    @State private var dragPhase: String = L("page.mouse.phaseIdle")
+    /// The phase's key rather than its text, which is looked up as the page is
+    /// drawn, in the language it is drawn in.
+    @State private var dragPhase: LocalizedStringKey = "page.mouse.phaseIdle"
     /// Whether the drag under way has been reported yet — so its first report,
     /// the press, reads "began" and every later one "moved". Gesture state, so
     /// it goes back to `false` however the drag ends.
@@ -248,16 +250,16 @@ struct MousePage: View {
                         .gesture(
                             DragGesture(minimumDistance: 0)
                                 .updating($dragReported) { drag, reported, _ in
-                                    dragPhase = reported ? L("page.mouse.phaseMoved") : L("page.mouse.phaseBegan")
+                                    dragPhase = reported ? "page.mouse.phaseMoved" : "page.mouse.phaseBegan"
                                     reported = true
                                     record(drag)
                                 }
                                 .onEnded { drag in
-                                    dragPhase = L("page.mouse.phaseEnded")
+                                    dragPhase = "page.mouse.phaseEnded"
                                     record(drag)
                                 })
                     HStack(spacing: 2) {
-                        ValueDisplayRow("page.mouse.phaseLabel", dragPhase)
+                        ValueDisplayRow("page.mouse.phaseLabel", dragPhase.localized)
                         ValueDisplayRow("page.mouse.atLabel", "(\(dragX), \(dragY))")
                         ValueDisplayRow("Δ:", "(\(dragDeltaX), \(dragDeltaY))")
                     }

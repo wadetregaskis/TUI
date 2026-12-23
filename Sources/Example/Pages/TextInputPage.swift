@@ -42,7 +42,6 @@ struct TextInputPage: View {
     @State private var editorWraps = true
 
     // Disabled samples
-    @State private var disabledText: String = L("page.textField.cannotEdit")
     @State private var disabledPassword: String = "secret123"
 
     // Cursor settings (F4/F8/F9), applied to the whole page's cursor.
@@ -275,7 +274,9 @@ struct TextInputPage: View {
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: 1) {
                         Text("\(L("page.textField.disabled")):").foregroundStyle(.palette.foregroundSecondary)
-                        TextField("Disabled", text: $disabledText, prompt: Text("page.textField.cannotEdit"))
+                        TextField(
+                            "Disabled", text: .constant(L("page.textField.cannotEdit")),
+                            prompt: Text("page.textField.cannotEdit"))
                             .disabled()
                     }
                     HStack(spacing: 1) {

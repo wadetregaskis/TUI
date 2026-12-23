@@ -42,6 +42,13 @@ struct TabViewPageTests {
         #expect(settings.count == 2 && toggles(in: app).count == 2, "sanity: both Settings are open: \(app.screen)")
         #expect(toggles(in: app) == [off, on], "\(app.screen)")
     }
+
+    @Test("Its About tab names the version of TUI it runs on")
+    func version() throws {
+        let app = page()
+        try app.click("page.tabView.about")
+        #expect(app.screen.contains("TUI · v\(tuiVersion)"), "\(app.screen)")
+    }
 }
 
 #endif

@@ -104,7 +104,7 @@ struct StatePersistencePage: View {
                     Toggle("page.state.bindableSubscribed", isOn: bindable.subscribed)
                     ValueDisplayRow(
                         "page.state.bindableLive",
-                        "\(settings.name) · \(settings.subscribed ? "on" : "off")")
+                        "\(settings.name) · \(settings.subscribed ? L("page.state.yes") : L("page.state.no"))")
                 }
             }
 

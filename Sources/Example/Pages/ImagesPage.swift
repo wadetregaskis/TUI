@@ -189,7 +189,7 @@ struct ImagesPage: View {
     private var pictureItems: [any StatusBarItemProtocol] {
         [
             StatusBarItem(
-                shortcut: "p|P", label: elsewhere == nil ? picture.label : "picture:other", key: .character("p")
+                shortcut: "p|P", label: elsewhere == nil ? picture.label : DemoPicture.label(L("component.imageStatus.otherPicture")), key: .character("p")
             ) {
                 step(by: 1)
             },

@@ -38,12 +38,19 @@ enum ImageDemoHelpers {
     // MARK: - Labels
 
     static func charsetLabel(_ charset: Charset) -> String {
-        switch charset {
-        case .ascii: return "chars:ascii"
-        case .unicode: return "chars:unicode"
-        case .blocks: return "chars:blocks"
-        case .custom: return "chars:custom"
-        }
+        let name =
+            switch charset {
+            case .ascii: "ascii"
+            case .unicode: "unicode"
+            case .blocks: L("component.imageStatus.blocks")
+            case .custom: L("component.imageStatus.custom")
+            }
+        return "\(L("component.imageStatus.chars")):\(name)"
+    }
+
+    /// A knob that is on or off, for the status bar: `dither:on`.
+    static func switchLabel(_ key: String, isOn: Bool) -> String {
+        "\(L(key)):\(isOn ? L("component.imageStatus.on") : L("component.imageStatus.off"))"
     }
 
     static func blockStyleLabel(_ index: Int) -> String {
@@ -126,11 +133,12 @@ enum ImageDemoHelpers {
     /// Below 1× the scale is an exact power-of-two fraction, so show it as `1/N`
     /// (e.g. `zoom:1/512x`); at/above 1× show one decimal (`zoom:2.0x`).
     static func zoomLabel(_ zoom: Double) -> String {
+        let label = L("component.imageStatus.zoom")
         if zoom < 1.0 {
             let denominator = Int(clamping: (1.0 / zoom).rounded())
-            return "zoom:1/\(denominator)x"
+            return "\(label):1/\(denominator)x"
         }
-        return "zoom:\(zoom.formatted(.number.precision(.fractionLength(1))))x"
+        return "\(label):\(zoom.formatted(.number.precision(.fractionLength(1))))x"
     }
 
     // MARK: - Custom palettes

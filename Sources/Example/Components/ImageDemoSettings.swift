@@ -372,23 +372,28 @@ struct ImageDemoSettings: Equatable {
 
     /// The status bar's label for the colour mode — the same names the radio
     /// buttons carry, shortened, and carrying the parameter where there is one.
-    var colourLabel: String {
+    var colourLabel: String { "\(L("component.imageStatus.colour")):\(colourName)" }
+
+    private var colourName: String {
         switch colour {
-        case .trueColor: return "color:true"
-        case .ansi256: return "color:256"
-        case .ansi16: return "color:16"
-        case .grayscale: return "color:gray"
-        case .mono: return "color:mono"
-        case .greys: return "color:\(greyLevels) greys"
-        case .spread: return "color:\(spreadColours) spread"
+        case .trueColor: return L("component.imageStatus.trueColour")
+        case .ansi256: return "256"
+        case .ansi16: return "16"
+        case .grayscale: return L("component.imageStatus.greyscale")
+        case .mono: return L("component.imageStatus.mono")
+        case .greys: return LocalizedStringKey("component.imageStatus.greys \(greyLevels)").localized
+        case .spread: return LocalizedStringKey("component.imageStatus.spread \(spreadColours)").localized
         case .mostUsed:
-            return "color:\(mostUsedColours) most-used\(Self.targetLabel(mostUsedTarget))"
+            return LocalizedStringKey("component.imageStatus.mostUsed \(mostUsedColours)").localized
+                + Self.targetLabel(mostUsedTarget)
         case .leastError:
-            return "color:\(leastErrorColours) least-error\(Self.targetLabel(leastErrorTarget))"
+            return LocalizedStringKey("component.imageStatus.leastError \(leastErrorColours)").localized
+                + Self.targetLabel(leastErrorTarget)
         case .customPalette:
             let index = min(customPaletteIndex, ImageDemoHelpers.customPalettes.count - 1)
-            return "color:custom \(ImageDemoHelpers.customPalettes[index].name)"
-        case .themed: return "color:themed"
+            let name = ImageDemoHelpers.customPalettes[index].name
+            return LocalizedStringKey("component.imageStatus.customPalette \(name)").localized
+        case .themed: return L("component.imageStatus.themed")
         }
     }
 
@@ -398,21 +403,23 @@ struct ImageDemoSettings: Equatable {
     private static func targetLabel(_ target: ASCIIPalette.AdaptationTarget) -> String {
         switch target {
         case .automatic: return ""
-        case .depth(.truecolor): return "@true"
+        case .depth(.truecolor): return "@\(L("component.imageStatus.trueColour"))"
         case .depth(.palette256): return "@256"
         case .depth(.basic16): return "@16"
-        case .depth(.noColor): return "@bw"
+        case .depth(.noColor): return "@\(L("component.imageStatus.blackAndWhite"))"
         }
     }
 
-    var toneLabel: String {
+    var toneLabel: String { "\(L("component.imageStatus.tone")):\(toneName)" }
+
+    private var toneName: String {
         switch tone {
-        case .off: return "tone:off"
-        case .negative: return "tone:invert"
-        case .accent: return "tone:accent"
-        case .duotone: return "tone:duotone"
-        case .lut: return "tone:LUT(\(lutStops.count))"
-        case .channels: return "tone:channels"
+        case .off: return L("component.imageStatus.toneOff")
+        case .negative: return L("component.imageStatus.invert")
+        case .accent: return L("component.imageStatus.accent")
+        case .duotone: return L("component.imageStatus.duotone")
+        case .lut: return "LUT(\(lutStops.count))"
+        case .channels: return L("component.imageStatus.channels")
         }
     }
 

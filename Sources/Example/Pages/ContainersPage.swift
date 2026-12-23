@@ -186,7 +186,7 @@ struct ContainersPage: View {
                 HStack(spacing: 1) {
                     Text("page.containers.currentBorderStyle")
                         .foregroundStyle(.palette.foregroundSecondary)
-                    Text(verbatim: appearance.name)
+                    Text(verbatim: appearance.localizedName)
                         .bold()
                         .foregroundStyle(.palette.accent)
                 }
@@ -220,7 +220,7 @@ struct ContainersPage: View {
             StatusBarItem(shortcut: Shortcut.escape, label: "status.back"),
             StatusBarItem(
                 shortcut: "b|B",
-                label: "border:" + appearance.id,
+                label: "\(L("page.containers.status.border")):\(appearance.localizedName)",
                 key: .character("b"),
                 action: nextBorder),
             StatusBarItem(
