@@ -391,6 +391,39 @@ struct SixelFrameTests {
         }
     }
 
+    /// Its edges are mixed with the page's background as it is encoded, so a
+    /// new palette left a dark halo round it.
+    @Test("A see-through picture is drawn again over a new background, and an opaque one is not", arguments: [true, false])
+    func newBackground(seeThrough: Bool) {
+        onSixel {
+            let rig = Rig()
+            let rows =
+                rig.store.placeholderRows(token: "a", signature: Signature(name: "a"), columns: 10, rows: 6) {
+                    let pixel: [UInt8] = [200, 0, 0, seeThrough ? 128 : 255]
+                    return ((0..<(40 * 48)).flatMap { _ in pixel }, .rgba, 40, 48)
+                } ?? []
+            @MainActor
+            func draw(over background: SixelEncoder.Background, atNanos nanos: UInt64) -> String {
+                let terminal = MockTerminal()
+                _ = rig.writer.buildReusingOutputLines(
+                    buffer: FrameBuffer(lines: rows), terminalWidth: 40, terminalHeight: 24, bgCode: "",
+                    reset: "\u{1B}[0m")
+                rig.layer.cell = Self.cell
+                _ = rig.layer.draw(
+                    rows: rig.writer.imagePlaceholderRows, store: rig.store, background: background, screenRows: 24,
+                    nowNanos: nanos, on: terminal, startRow: 1)
+                return terminal.allOutput
+            }
+            let minute: UInt64 = 60_000_000_000
+            let first = draw(over: (0, 0, 0), atNanos: minute)
+            #expect(sixels(in: first) == 1)
+            #expect(sixels(in: draw(over: (0, 0, 0), atNanos: minute * 2)) == 0, "nothing has changed")
+            let second = draw(over: (255, 255, 255), atNanos: minute * 3)
+            #expect(sixels(in: second) == (seeThrough ? 1 : 0))
+            #expect(second != first, "in the new background's colours")
+        }
+    }
+
     @Test("Pinning Sixel alone extracts placeholders and preserves cells without classic placement")
     func sixelWithoutClassicPlacement() {
         KittyGraphics.withSupport(true) {

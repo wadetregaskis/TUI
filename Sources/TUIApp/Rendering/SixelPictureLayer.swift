@@ -55,6 +55,13 @@ final class SixelPictureLayer {
     /// rectangles of it agree. Goes with the image's last cell.
     private var palettes: [KittyGraphics.ImageID: SixelEncoder.Palette] = [:]
 
+    /// Those of them with a pixel that lets the page's background through: their
+    /// pixels and colours are mixed with the background they were made over.
+    private var seeThrough: Set<KittyGraphics.ImageID> = []
+
+    /// The background the last frame drew over.
+    private var drawnOver: SixelEncoder.Background?
+
     /// The bytes written and not yet paid for at ``bytesPerSecond``, as of ``paidAt``.
     private var debt = 0
     private var paidAt: UInt64 = 0
@@ -100,6 +107,7 @@ final class SixelPictureLayer {
         background: SixelEncoder.Background?, screenRows: Int, nowNanos: UInt64,
         on terminal: any TerminalProtocol, startRow: Int
     ) -> Result {
+        noteBackground(background)
         var next: [Int: [Shown?]] = [:]
         var missing: [[KittyGraphics.PlaceholderRun]] = []
         for (row, runs) in rows.enumerated() {
@@ -149,6 +157,25 @@ final class SixelPictureLayer {
         return result
     }
 
+    /// Forgets the see-through pictures on screen where `background` is not what
+    /// they were drawn over, so that this frame draws them over it, in colours
+    /// chosen for it. An opaque picture is the same over any.
+    private func noteBackground(_ background: SixelEncoder.Background?) {
+        let isSame =
+            switch (background, drawnOver) {
+            case (nil, nil): true
+            case (let now?, let before?): now == before
+            default: false
+            }
+        guard !isSame else { return }
+        drawnOver = background
+        guard !seeThrough.isEmpty else { return }
+        for id in seeThrough { palettes[id] = nil }
+        for (row, cells) in onScreen {
+            onScreen[row] = cells.map { cell in cell.flatMap { seeThrough.contains($0.image) ? nil : $0 } }
+        }
+    }
+
     /// `run`, on `row`: the cells already showing what it draws go into `next`, and
     /// the rest into `missing`, as runs of their own.
     private func keep(
@@ -196,6 +223,9 @@ final class SixelPictureLayer {
         guard let pixels = store.pixels(of: block.run) else { return nil }
         let id = block.run.image
         if palettes[id] == nil, let whole = store.pixels(ofWhole: id) {
+            if stride(from: 3, to: whole.bytes.count, by: 4).contains(where: { whole.bytes[$0] < 255 }) {
+                seeThrough.insert(id)
+            }
             palettes[id] = SixelEncoder.Palette(rgba: whole.bytes, background: background, limit: colourLimit)
         }
         let width = block.run.columns * cell.width
@@ -294,6 +324,7 @@ final class SixelPictureLayer {
             }
         }
         for id in palettes.keys where !inUse.contains(id) { palettes[id] = nil }
+        seeThrough.formIntersection(inUse)
     }
 
     /// What the terminal is owed before the app lets go of it: nothing, as leaving
@@ -302,6 +333,7 @@ final class SixelPictureLayer {
     func farewell() {
         invalidate()
         palettes.removeAll()
+        seeThrough.removeAll()
         debt = 0
     }
 }

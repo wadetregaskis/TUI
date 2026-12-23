@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A see-through picture is drawn again when the page's background changes,** in a terminal that draws pictures by Sixel.
+It kept a halo of the old background's colour.
+
 **A quick click on a slider's or a stepper's arrow changes the value before editing ends.** An app that saved the value
 as editing ended could save the old one.
 
