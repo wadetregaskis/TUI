@@ -24,44 +24,93 @@ import TUIView
 /// height the rows' container publishes (`containerRelativeFrame`) is not
 /// this one, and stays the list's.
 ///
-/// The row is measured as a scroll view measures its content, against a
-/// budget that grows until the row stops filling it (``naturalExtent(along:context:startingBudget:measure:)``):
-/// a stack reports no more than the height it is offered, so a measure in
-/// the list's height said a column of thirty texts was twelve lines.
+/// How the row is measured is ``rowHeightOfItsOwn(in:asking:)``: in the
+/// drawing's own context first, which is what the list asks a row it
+/// measures, so the two share an answer, and a row memoised by its element
+/// keeps it from frame to frame.
 ///
-/// The second drawing is in a measure generation of its own, with what the
-/// render cache kept below the row (`identity`) dropped first, as a row of
-/// several links is drawn again (``drawingRowLinksAsButtons(_:row:identity:in:)``):
+/// The second drawing is in a measure generation of its own, with the
+/// buffers the render cache kept below the row (`identity`) dropped first, as
+/// a row of several links is drawn again (``drawingRowLinksAsButtons(_:row:identity:in:)``):
 /// what the first measured and drew at the list's height is not served to it.
-/// So a row taller than its list costs a measure and a second drawing on each
-/// frame it is drawn in, and every other row one comparison.
+/// The sizes stay, the row's own among them, for `kept` to find.
+///
+/// What a row costs, then. One shorter than the offer, which is every row of
+/// a list more than a few lines high, costs a comparison, and where `kept` is
+/// given a look in the size memo that finds nothing. One as tall as the offer
+/// is measured the first time it is drawn, and one taller is drawn again as
+/// well; while the row's memo holds what that found, both are served: the
+/// taller row is drawn once, at its own height, which is the drawing its memo
+/// keeps. A row with no memo (`kept` is `nil`) pays on each frame it is drawn
+/// in.
 ///
 /// - Parameters:
 ///   - draw: Draws the row in a context.
 ///   - height: The height of what `draw` made.
 ///   - identity: The row's identity.
 ///   - context: The context the list draws its rows in.
+///   - kept: The row's size in a context, offered its width and no height,
+///     where a memo still holds it from an earlier ask, and `nil` where the
+///     row would have to be measured; `nil` for a row with no such memo.
 ///   - natural: The row's size in a context, offered its width and no height.
 @MainActor
 package func drawingRowAtItsOwnHeight<Drawn>(
     _ draw: (RenderContext) -> Drawn, height: (Drawn) -> Int, identity: ViewIdentity, in context: RenderContext,
-    natural: (RenderContext) -> ViewSize
+    kept: ((RenderContext) -> ViewSize?)? = nil, natural: (RenderContext) -> ViewSize
 ) -> Drawn {
-    let drawn = draw(context)
     let offered = context.availableHeight
+    func atItsOwn(_ lines: Int) -> RenderContext {
+        var whole = context
+        whole.availableHeight = lines
+        return whole.invalidatingMeasureMemo()
+    }
+    // Found taller on an earlier frame, and the same row since: its drawing
+    // in the list's height would only be thrown away again.
+    let known = kept.flatMap { rowHeightOfItsOwn(in: context, asking: $0) }
+    if let known, known > offered { return draw(atItsOwn(known)) }
+    let drawn = draw(context)
     guard height(drawn) >= offered else { return drawn }
-    let measured = naturalExtent(
-        along: .vertical, context: context, startingBudget: naturalExtentStartingBudget(forVisible: offered),
-        measure: natural)
-    let size = measured.size
-    guard !measured.fillsBudget, !size.isHeightFlexible, size.height > offered else { return drawn }
-    context.renderCache?.clearAffected(by: identity, includingAncestors: false)
-    var whole = context
-    whole.availableHeight = size.height
-    return draw(whole.invalidatingMeasureMemo())
+    guard let own = known ?? rowHeightOfItsOwn(in: context, asking: natural), own > offered else { return drawn }
+    context.renderCache?.clearAffected(by: identity, keepingSizes: true, includingAncestors: false)
+    return draw(atItsOwn(own))
 }
 
-/// ``drawingRowAtItsOwnHeight(_:height:identity:in:natural:)`` for a row that
+/// The height a list row has of its own, as `ask` gives the row's size in a
+/// context, offered its width and no height: 0 for a row that fills whatever
+/// height it is given, which has none, and `nil` where `ask` cannot say.
+///
+/// Asked in `context` first, the one the row is drawn in. An answer no height
+/// shaped (``ViewSize/isNaturalSize``) is the row's own at any height, and
+/// settles it: a `Text`, or a row of them, says how many lines it wraps to
+/// whatever it is offered.
+///
+/// Any other answer may be the offer's: a stack reports no more than the
+/// height it is offered, so a measure in the list's height said a column of
+/// thirty texts was twelve lines. Such a row is asked as a scroll view asks
+/// its content, against a budget that grows until the row stops filling it
+/// (``naturalExtent(along:context:startingBudget:measure:)``).
+@MainActor
+private func rowHeightOfItsOwn(in context: RenderContext, asking ask: (RenderContext) -> ViewSize?) -> Int? {
+    guard var size = ask(context) else { return nil }
+    if !size.isNaturalSize {
+        var unanswered = false
+        let measured = naturalExtent(
+            along: .vertical, context: context,
+            startingBudget: naturalExtentStartingBudget(forVisible: context.availableHeight)
+        ) { probe in
+            if let answer = ask(probe) { return answer }
+            // No lines, which is under any budget, so the ladder ends here.
+            unanswered = true
+            return ViewSize(width: 0, height: 0)
+        }
+        if unanswered { return nil }
+        if measured.fillsBudget { return 0 }
+        size = measured.size
+    }
+    return size.isHeightFlexible ? 0 : size.height
+}
+
+/// ``drawingRowAtItsOwnHeight(_:height:identity:in:kept:natural:)`` for a row that
 /// is one view, drawn and measured as that view.
 @MainActor
 package func drawingRowAtItsOwnHeight(

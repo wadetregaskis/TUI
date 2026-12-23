@@ -499,18 +499,8 @@ extension ListRowsPassThrough {
             // over rows nobody draws would otherwise rebuild its answer every
             // frame. Bounded by the rows the hug asks about, not the tree.
             measure: { [content] in
-                let proposal = ProposedViewSize(width: rowContext.availableWidth, height: nil)
-                let size: ViewSize
-                if let equatableElement = element as? any Equatable {
-                    rowContext.renderCache?.markActive(rowContext.identity)
-                    size = Self.measureMemoizedRow(
-                        keyedBy: equatableElement, element: element, build: content,
-                        proposal: proposal, context: rowContext)
-                } else {
-                    let view = observingBodyClosure(of: Self.self, context: rowContext, observesWhenMeasuring: true) { content(element) }
-                    size = measureChild(view, proposal: proposal, context: rowContext)
-                }
-                return (size, rowContext.availableWidth)
+                if element is any Equatable { rowContext.renderCache?.markActive(rowContext.identity) }
+                return (Self.measureRow(of: element, build: content, context: rowContext), rowContext.availableWidth)
             },
             // The badge off the built row, as the render reads it below: what a
             // hugging `List` asks of every row, which need not draw the row.
@@ -578,16 +568,17 @@ extension ListRowsPassThrough {
                 // A row of two links or more draws them as buttons, each its
                 // own stop (``drawingRowLinksAsButtons(_:row:identity:in:)``).
                 // And a row taller than the list at its own height
-                // (``drawingRowAtItsOwnHeight(_:height:identity:in:natural:)``).
+                // (``drawingRowAtItsOwnHeight(_:height:identity:in:kept:natural:)``).
                 let identity = rowContext.identity
+                // What the row's memo holds of its size, for a row it keeps.
+                var kept: ((RenderContext) -> ViewSize?)?
+                if let equatableElement = element as? any Equatable {
+                    kept = { Self.keptRowSize(keyedBy: equatableElement, element: element, build: content, context: $0) }
+                }
                 return drawingRowLinksAsButtons({ drawing in
                     drawingRowAtItsOwnHeight(
-                        draw, height: { $0.0.height }, identity: identity, in: drawing,
-                        natural: {
-                            measureChild(
-                                content(element), proposal: ProposedViewSize(width: $0.availableWidth, height: nil),
-                                context: $0)
-                        })
+                        draw, height: { $0.0.height }, identity: identity, in: drawing, kept: kept,
+                        natural: { Self.measureRow(of: element, build: content, context: $0) })
                 }, row: listRowIndex, identity: identity, in: rowContext)
             })
         // The row's type-select text, asked only when the user types to find a
@@ -625,6 +616,33 @@ extension ListRowsPassThrough {
         // no row's id is the key.
         box.tagProbe = { [content] key in NestedSeek.holds(key, in: content(element), context: rowContext) }
         return box
+    }
+
+    /// `element`'s row measured in `context`, offered its width and no height:
+    /// what the list asks a row it measures, and what a row as tall as the
+    /// list is asked once drawn (``drawingRowAtItsOwnHeight(_:height:identity:in:kept:natural:)``).
+    /// Through `_MemoizedRow` for an Equatable element, so both are answered
+    /// from the size memo keyed by the element from the second frame on.
+    private static func measureRow(
+        of element: Data.Element, build: @escaping (Data.Element) -> Content, context: RenderContext
+    ) -> ViewSize {
+        let proposal = ProposedViewSize(width: context.availableWidth, height: nil)
+        if let equatableElement = element as? any Equatable {
+            return measureMemoizedRow(
+                keyedBy: equatableElement, element: element, build: build, proposal: proposal, context: context)
+        }
+        let view = observingBodyClosure(of: Self.self, context: context, observesWhenMeasuring: true) { build(element) }
+        return measureChild(view, proposal: proposal, context: context)
+    }
+
+    /// ``measureRow(of:build:context:)``'s answer where the row's memo still
+    /// holds it, and `nil` where the row would have to be measured.
+    private static func keptRowSize<RowKey: Equatable>(
+        keyedBy rowKey: RowKey, element: Data.Element, build: @escaping (Data.Element) -> Content,
+        context: RenderContext
+    ) -> ViewSize? {
+        _MemoizedRow(element: rowKey, source: element, build: build)
+            .keptSize(proposal: ProposedViewSize(width: context.availableWidth, height: nil), context: context)
     }
 
     /// `element`'s row, memoised by `rowKey` — the element opened from its

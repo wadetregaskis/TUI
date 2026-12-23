@@ -51,7 +51,7 @@ package func deferredListRow(
             // A row of two links or more draws them as buttons, each its own
             // stop (``drawingRowLinksAsButtons(_:row:identity:in:)``).
             // And a row taller than the list at its own height
-            // (``drawingRowAtItsOwnHeight(_:height:identity:in:natural:)``).
+            // (``drawingRowAtItsOwnHeight(_:height:identity:in:kept:natural:)``).
             let buffer = drawingRowLinksAsButtons({ drawing in
                 drawingRowAtItsOwnHeight(
                     { child.render(width: $0.availableWidth, height: $0.availableHeight, context: $0) },
