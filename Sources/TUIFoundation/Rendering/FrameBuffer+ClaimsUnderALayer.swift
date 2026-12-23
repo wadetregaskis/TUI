@@ -68,6 +68,9 @@ extension FrameBuffer {
     ///   - layer: What is about to land: its cells, and the claims it keeps to be
     ///     resolved against this buffer (``splittingClaims(overNothingIn:at:)``'s
     ///     `here`).
+    ///   - drawn: The runs of its cells that land, row by row
+    ///     (``drawnRuns(over:at:)``), and `nil` where all of them do. A cell left
+    ///     out settles nothing: this buffer keeps it, and the claims on it.
     ///   - position: Where it lands, in this buffer's cells.
     ///   - composite: What the compositor's environment says about a claim spent
     ///     first: the palette resolving the surface and SGR 39, and whether it
@@ -76,24 +79,28 @@ extension FrameBuffer {
     ///   keeps under the layer's cells, each about the field alone; and the layer, less
     ///   the claims of its own that go up with those (`carried`, in its coordinates).
     func settlingClaims(
-        under layer: Self, at position: (x: Int, y: Int), in composite: CompositeEnvironment
+        under layer: Self, drawing drawn: [[Range<Int>]]? = nil, at position: (x: Int, y: Int),
+        in composite: CompositeEnvironment
     ) -> (base: Self, kept: [OpacityRegion], layer: Self, carried: [OpacityRegion]) {
         guard !opacityRegions.isEmpty || animatedCells.contains(where: { $0.alpha?.isTranslucent == true }),
-            var settling = ClaimsUnderALayer(base: self, layer: layer, at: position)
+            var settling = ClaimsUnderALayer(base: self, layer: layer, drawing: drawn, at: position)
         else { return (self, [], layer, []) }
         let (spentFirst, kept) = settling.sortedClaims()
         let spentRuns = settling.spentRuns()
         let (layer, carried) = settling.layerClaimsGoingUp(with: kept)
         guard !spentFirst.isEmpty || !spentRuns.isEmpty else { return (self, kept, layer, carried) }
         var spending = self
-        spending.opacityRegions = spentFirst
-        if composite.linearLight { spending.opacityRegions.placeInLinearLight() }
-        spending.animatedCells = spentRuns
-        let spent = spending.resolvingOpacity(
-            over: Self(), at: (x: 0, y: 0), surface: composite.palette.background, palette: composite.palette, statingTheSurface: false,
-            fillingStatedTerminalField: false, buildingRuns: false)
+        for pass in settling.passes(over: spentFirst, runs: spentRuns) {
+            spending.opacityRegions = pass.claims
+            if composite.linearLight { spending.opacityRegions.placeInLinearLight() }
+            spending.animatedCells = pass.runs
+            spending = spending.resolvingOpacity(
+                over: Self(), at: (x: 0, y: 0), surface: composite.palette.background, palette: composite.palette,
+                statingTheSurface: false, fillingStatedTerminalField: false, buildingRuns: false)
+        }
         // The same cells, re-spelled: every line keeps its width.
-        let base = replacingLines(spent.lines, width: width, uniformWidth: linesAreUniformWidth, lineWidths: lineWidths)
+        let base = replacingLines(
+            spending.lines, width: width, uniformWidth: linesAreUniformWidth, lineWidths: lineWidths)
         return (base, kept, layer, carried)
     }
 
@@ -174,6 +181,8 @@ private struct ClaimsUnderALayer {
     let position: (x: Int, y: Int)
     /// The cells the layer replaces, row by row, in the base's coordinates.
     let footprint: [Int: Range<Int>]
+    /// The runs of the layer's cells that land, in its coordinates; `nil` for all.
+    let drawn: [[Range<Int>]]?
     /// The rows and columns `footprint` spans, which bound every cell asked about.
     let bounds: (rows: Range<Int>, columns: Range<Int>)
     /// The base's claims under the layer, by index.
@@ -181,13 +190,13 @@ private struct ClaimsUnderALayer {
     /// The base's runs stating their alpha frame by frame, under the layer.
     let spoken: [AnimatedCellRun]
     /// Each footprint row's fates, read the first time a cell of it is asked about.
-    private var fates: [Int: [Fate]] = [:]
+    private var fates: [Int: [Fate?]] = [:]
     /// The escape stating the base's field under each column of a row, read the first
     /// time a claim there is kept beneath a field.
     private var escapes: [Int: [String]] = [:]
 
     /// The base's claims and spoken runs under `layer`'s cells, or `nil` where none is.
-    init?(base: FrameBuffer, layer: FrameBuffer, at position: (x: Int, y: Int)) {
+    init?(base: FrameBuffer, layer: FrameBuffer, drawing drawn: [[Range<Int>]]?, at position: (x: Int, y: Int)) {
         // Inside the layer's bounding box first, which its width already knows: a base
         // whose claims all lie beside the layer — a `Layout` folding subviews that do
         // not overlap, each carrying a fade up past the ones before it — is answered
@@ -229,6 +238,7 @@ private struct ClaimsUnderALayer {
         }
         guard !claims.isEmpty || !spoken.isEmpty else { return nil }
         (self.base, self.layer, self.position, self.footprint, self.bounds) = (base, layer, position, footprint, bounds)
+        self.drawn = drawn
     }
 
     /// The base's claims under the layer that are spent first, and the ones kept —
@@ -309,6 +319,38 @@ private struct ClaimsUnderALayer {
         return pieces
     }
 
+    /// What is spent first, in passes that each spend one of the layer's runs of
+    /// drawn cells on a row. The resolution re-spells a row from its first claimed
+    /// cell to its last, and the cells the layer leaves clear between two runs are the
+    /// base's still: a reversal there came out as the colours it shows.
+    func passes(
+        over claims: [OpacityRegion], runs: [AnimatedCellRun]
+    ) -> [(claims: [OpacityRegion], runs: [AnimatedCellRun])] {
+        guard let drawn else { return [(claims, runs)] }
+        func pass(_ row: Int, _ column: Int) -> Int {
+            drawn[row - position.y].firstIndex { $0.contains(column - position.x) } ?? 0
+        }
+        var passes: [(claims: [OpacityRegion], runs: [AnimatedCellRun])] = []
+        func open(_ index: Int) {
+            while passes.count <= index { passes.append(([], [])) }
+        }
+        for claim in claims {
+            for row in claim.offsetY..<(claim.offsetY + claim.height) {
+                let index = pass(row, claim.offsetX)
+                open(index)
+                var here = claim
+                (here.offsetY, here.height) = (row, 1)
+                passes[index].claims.append(here)
+            }
+        }
+        for run in runs {
+            let index = pass(run.offsetY, run.offsetX)
+            open(index)
+            passes[index].runs.append(run)
+        }
+        return passes
+    }
+
     /// The layer, less its claims that scale only its INK over cells where the base's
     /// claims are `kept`; those go up with the kept ones, in the layer's coordinates.
     ///
@@ -386,11 +428,20 @@ private struct ClaimsUnderALayer {
     }
 
     /// What becomes of the base's claims under its cell `(row, column)`, or `nil` for
-    /// a cell the layer does not cover.
+    /// a cell the layer does not cover, or leaves clear.
     private mutating func fate(_ row: Int, _ column: Int) -> Fate? {
         guard let span = footprint[row], span.contains(column) else { return nil }
         if let known = fates[row] { return known[column - span.lowerBound] }
-        let read = fates(onRow: row, span: span)
+        var read: [Fate?] = fates(onRow: row, span: span)
+        if let drawn {
+            // Out of the footprint, as the cells past the layer's end are.
+            var end = 0
+            for run in drawn[row - position.y] {
+                for clear in end..<run.lowerBound { read[clear] = nil }
+                end = run.upperBound
+            }
+            for clear in end..<read.count { read[clear] = nil }
+        }
         fates[row] = read
         return read[column - span.lowerBound]
     }

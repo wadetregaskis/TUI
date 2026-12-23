@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Text over a clear or see-through background draws in about half the time.** A view measured by a `GeometryReader` behind it,
+or text over a translucent colour, had each word laid down by itself. A row's words now go down together.
+
 **A short picture that changes sends only what changed.** A picture, canvas or track up to four rows tall was sent whole at
 every change, where a terminal edits pictures in place, as Ghostty does. A board drawn in bands that short sends a
 fifteenth of the bytes.

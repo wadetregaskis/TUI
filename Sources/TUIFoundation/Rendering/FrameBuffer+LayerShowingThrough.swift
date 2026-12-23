@@ -42,7 +42,9 @@ extension FrameBuffer {
         drawnCellsOf layer: Self, at position: (x: Int, y: Int), in composite: CompositeEnvironment
     ) {
         let shielding = clickShielding(under: layer, at: position)
-        lay(drawnCellsOf: layer, at: position) { $0.layResolvingClaims(with: $1, at: $2, in: composite) }
+        lay(drawnCellsOf: layer, at: position, settlingIn: composite) {
+            $0.layResolvingClaims(with: $1, at: $2, in: composite)
+        }
         fileClickShielding(shielding)
     }
 
@@ -50,9 +52,11 @@ extension FrameBuffer {
     /// at a time: `laying` composites one part, handed this buffer, the part and
     /// where it goes, by the caller's own rule for the claims on it. All of the
     /// layer at once where every cell of it is drawn, or where nothing beneath
-    /// could show through one that isn't. Cells with no claim to settle are laid here.
+    /// could show through one that isn't. Cells with no claim to settle are laid here,
+    /// and so is a layer with no claim of its own over claims it only has to settle,
+    /// where `composite` says how ``settlingClaims(under:drawing:at:in:)`` does.
     package mutating func lay(
-        drawnCellsOf layer: Self, at position: (x: Int, y: Int),
+        drawnCellsOf layer: Self, at position: (x: Int, y: Int), settlingIn composite: CompositeEnvironment? = nil,
         laying: (inout Self, Self, (x: Int, y: Int)) -> Void
     ) {
         var cells = layer
@@ -71,6 +75,15 @@ extension FrameBuffer {
             self.composite(
                 rowOverlays: cells.rowOverlays(of: runs, at: position),
                 terminalForeground: { Self.reportedTerminalForegroundField })
+        } else if let composite, cells.settlesNoClaims, cells.animatedCells.isEmpty {
+            // The claims under every drawn cell at once, and a row's runs in one walk.
+            // A block at a time, each word cut the layer and settled and split its row.
+            let settled = settlingClaims(under: cells, drawing: runs, at: position, in: composite)
+            self = settled.base
+            self.composite(
+                rowOverlays: cells.rowOverlays(of: runs, at: position),
+                terminalForeground: { Self.reportedTerminalForegroundField })
+            if !settled.kept.isEmpty { opacityRegions = settled.kept + opacityRegions }
         } else {
             let whole = OverlayLayer(offsetX: 0, offsetY: 0, content: cells, clampsToScreen: false, isOpaque: false)
             for block in Self.blocks(ofRuns: runs) {
