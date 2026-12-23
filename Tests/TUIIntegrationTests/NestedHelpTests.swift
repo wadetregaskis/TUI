@@ -99,6 +99,50 @@ struct NestedHelpTests {
         }
     }
 
+    @Test("Of two of one size, the inner's help shows, at every frame")
+    func sameSizeShowsTheInner() throws {
+        let app = TestApp(width: 40, height: 8) {
+            VStack(spacing: 0) { Text("same size").help("INNER-HELP") }.help("OUTER-HELP")
+        }
+        app.advance(by: .milliseconds(16))
+        let line = try #require(app.screen.lines.firstIndex { $0.contains("same size") })
+        let x = app.screen.lines[line].prefix { $0 == " " }.count + 1
+        app.send(MouseEvent(button: .none, phase: .moved, x: x, y: line))
+        app.advance(by: .seconds(3))
+        for frame in 0..<4 {
+            #expect(app.screen.contains("INNER-HELP"), "frame \(frame): \(app.screen.lines)")
+            #expect(!app.screen.contains("OUTER-HELP"))
+            app.advance(by: .milliseconds(16))
+        }
+    }
+
+    @Test("A hovered view of the same size taken away is the one that hears the pointer leave")
+    func sameSizeInnerRemoved() throws {
+        let row = NestedHelpRow()
+        var heard: [String] = []
+        let app = TestApp(width: 40, height: 8) {
+            Group {
+                if row.extra {
+                    Text("same size")
+                } else {
+                    Text("same size").onHover { heard.append("inner \($0)") }
+                }
+            }
+            .onHover { heard.append("outer \($0)") }
+        }
+        app.advance(by: .milliseconds(16))
+        let line = try #require(app.screen.lines.firstIndex { $0.contains("same size") })
+        let x = app.screen.lines[line].prefix { $0 == " " }.count + 1
+        app.send(MouseEvent(button: .none, phase: .moved, x: x, y: line))
+        app.advance(by: .milliseconds(16))
+        #expect(heard.sorted() == ["inner true", "outer true"], "precondition: \(heard)")
+        heard = []
+        row.extra = true
+        for _ in 0..<3 { app.advance(by: .milliseconds(16)) }
+        #expect(!heard.contains("outer false"), "\(heard)")
+        #expect(heard == ["inner false"])
+    }
+
     @Test("Over the inner view its help shows; over the rest of the outer, the outer's")
     func innermostHelpShows() throws {
         let driver = Driver()

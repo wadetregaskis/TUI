@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Help and `.onHover` on a view and on another of the same size inside it no longer change places at each frame.** The
+tooltip shown was one or the other by the number of frames drawn, and a view could hear the pointer leave that hadn't.
+
 **`ScrollPosition.viewID` names the row on screen after `scrollTo(id:)` and a small scroll.** It went back to the row
 shown before the jump until another row reached the top.
 

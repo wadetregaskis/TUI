@@ -236,12 +236,25 @@ extension MouseEventDispatcher {
         _ slots: [HoverSlot], to current: [HitTestRegion], at position: (x: Int, y: Int), entering: Bool,
         renamed: inout [HitTestRegion.HandlerID: HitTestRegion.HandlerID], claimed: inout Bool
     ) -> [HoverSlot] {
+        // By id first, and by rectangle only for what is left: of two of one
+        // size, one inside the other, a rectangle takes either for either.
         var carried = Set<Int>()
-        for slot in slots.reversed() {
+        var places: [Int?] = slots.map { slot in
+            guard let id = slot.handlerID,
+                let index = current.indices.first(where: { current[$0].handlerID == id && !carried.contains($0) })
+            else { return nil }
+            carried.insert(index)
+            return index
+        }
+        for place in slots.indices.reversed() {
+            let slot = slots[place]
             let previous = slot.pendingExit?.region ?? slot.region
-            if let index = current.indices.first(where: {
-                !carried.contains($0) && isSameControl(previous, current[$0])
-            }) {
+            if places[place] == nil {
+                places[place] = current.indices.first {
+                    !carried.contains($0) && isSameControl(previous, current[$0])
+                }
+            }
+            if let index = places[place] {
                 carried.insert(index)
                 if let old = slot.handlerID, old != current[index].handlerID { renamed[old] = current[index].handlerID }
                 continue
