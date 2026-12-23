@@ -324,7 +324,8 @@ extension AppState: AppRenderState {
     /// and draws what the action did before it reads the next one. A press read
     /// right behind it then finds a `.disabled` the action wrote in force, as
     /// it does in SwiftUI (`ActivationHold`). What notes it is where a control
-    /// runs its action, whichever way it was pressed, and a drag whose next
+    /// runs its action, whichever way it was pressed, a key that opens a menu
+    /// (`MenuPopupController.noteOpenedByKey()`), and a drag whose next
     /// input needs a frame first (`DragAndDropSession.awaitSelectionGathering()`,
     /// `holdsRelease(of:)`);
     /// typing, moving the focus and scrolling do not.

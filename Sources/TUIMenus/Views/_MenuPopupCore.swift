@@ -207,6 +207,9 @@ struct _MenuPopupCore: View, Renderable, Layoutable {
                     if !state.isOpen {
                         state.isOpen = true
                         state.controller.opened(withSelection: true)
+                        // Return read right behind this is the menu's, not
+                        // the primary action's.
+                        MenuPopupController.noteOpenedByKey()
                         onOpen?()
                     }
                     return .handled

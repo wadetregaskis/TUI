@@ -72,6 +72,19 @@ package final class MenuPopupController {
         highlightsFirstRow = withSelection
     }
 
+    /// Notes, for the run loop, that a key has just opened a menu, or put the
+    /// keys in the menu bar: the frame that shows it is drawn before the next
+    /// key is read (`ActivationHold`).
+    ///
+    /// A menu takes the keyboard where it is drawn. Keys read right behind the
+    /// one that opened it (F10, F, Return typed quickly, over ssh or during a
+    /// slow frame) went to what the last frame drew instead: into the page's
+    /// focused field, or to its focused button, which Return pressed. Moving
+    /// along what is already open does not note it, so that stays one batch.
+    package static func noteOpenedByKey() {
+        AmbientApp.renderState?.noteControlActivated()
+    }
+
     /// Records that the menu has closed, and any submenu open from it.
     package func closed() {
         closeSubmenu()
@@ -238,6 +251,9 @@ package final class MenuPopupController {
         let child = MenuPopupController()
         child.opened(withSelection: withSelection)
         openSubmenu = (ordinal, child)
+        // The keyboard's: the submenu has no rows until it is drawn, so a
+        // Return read right behind the key that opened it chose nothing.
+        if withSelection { Self.noteOpenedByKey() }
     }
 
     /// Closes the submenu open from this menu, and every one open from it.

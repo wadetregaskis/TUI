@@ -85,14 +85,21 @@ func attachMenuKeys(
             // menu, which steps to its neighbour.
             if let ordinal = menu.highlightedOrdinal, menu.sink.submenu(at: ordinal) != nil {
                 menu.openSubmenu(at: ordinal, withSelection: true)
-            } else {
-                barStep?.step(1, chain[0].isEntered)
+            } else if let barStep {
+                barStep.step(1, chain[0].isEntered)
+                // Another menu's rows: the keys behind this one are its.
+                MenuPopupController.noteOpenedByKey()
             }
             return true
         case .left:
             // Leaves a submenu for its row; in a menu bar's menu, steps to the
             // menu before it.
-            if let opener { opener.closeSubmenu() } else { barStep?.step(-1, menu.isEntered) }
+            if let opener {
+                opener.closeSubmenu()
+            } else if let barStep {
+                barStep.step(-1, menu.isEntered)
+                MenuPopupController.noteOpenedByKey()
+            }
             return true
         case .up where barStep != nil && opener == nil && !event.shift
             && menu.highlightedOrdinal != nil && menu.highlightedOrdinal == menu.highlight.selectable.first:

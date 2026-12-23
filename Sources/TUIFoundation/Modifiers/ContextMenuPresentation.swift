@@ -153,6 +153,7 @@ package enum ContextMenuPresentation {
         state.openedByKeyboard = true
         state.controller.opened(withSelection: true)
         stateBox.value = state
+        MenuPopupController.noteOpenedByKey()
         onOpen?()
     }
 

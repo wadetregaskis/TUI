@@ -15,6 +15,13 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Keys typed right behind the key that opens a menu go to the menu.** F10, Down, Return typed quickly, or bunched
+into one read by ssh or a slow frame, lit the menu bar and then pressed the page's focused button. Likewise
+Shift-F10 then Return pressed the control under the context menu, Down then Return on a `Menu` with a
+`primaryAction` performed the primary action, Right then Return in a menu bar's menu chose from the menu it had
+left, and Right then Return on a submenu's row lost the Return. The frame that shows the menu is now drawn before
+the next key is read, as it is after a button's action, so each key acts on what the screen shows.
+
 **A sheet with nothing in it is drawn.** A sheet whose content was empty (`.sheet(isPresented:) { if let item {
 Detail(item) } }` with no item yet) drew nothing, but still held the keyboard and took the page's clicks: the page
 looked untouched and answered to nothing but Escape. An empty sheet is now a small blank sheet over the dimmed

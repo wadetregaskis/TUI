@@ -93,7 +93,9 @@ extension _MenuBarCore {
             guard let state, let highlighted = state.highlightedTitle, event.phase != .release else { return false }
             switch Self.barModeAction(for: event, highlighted: highlighted, mnemonics: mnemonics) {
             case .highlight(let index): state.highlight(index)
-            case .open(let index): state.open(index, withSelection: true)
+            case .open(let index):
+                state.open(index, withSelection: true)
+                MenuPopupController.noteOpenedByKey()
             case .leave:
                 state.close()
                 // A Control chord is a key equivalent, which goes past an open

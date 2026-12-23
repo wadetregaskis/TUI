@@ -21,7 +21,9 @@
 ///
 /// So after an action the loop stops reading (`drainTerminalEvents`), gives a
 /// `Task` the action started its first slice, draws, and carries on from the next
-/// event. Nothing is dropped, and nothing but an action, a drag whose next keys
+/// event. Nothing is dropped, and nothing but an action, a key that opens a
+/// menu or lights the menu bar (the menu takes the keys only once it is drawn,
+/// so the key behind would go to the page), a drag whose next keys
 /// wait on a frame (a carry picked up from a list row, which gathers its
 /// selection then, or a drop held for that frame), or a frame whose own hit regions changed what it shows
 /// (``frameOwesAnother(atNanos:)``), stops the reading: typing, arrow keys,

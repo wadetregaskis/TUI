@@ -150,6 +150,7 @@ extension _MenuBarCore {
                 return false
             }
             state.enterBarMode()
+            MenuPopupController.noteOpenedByKey()
             return true
         }
         guard let registry else { return }
@@ -192,6 +193,7 @@ extension _MenuBarCore {
                 let index = mnemonics.firstIndex(of: Character(character.lowercased()))
             else { return false }
             state.open(index, withSelection: true)
+            MenuPopupController.noteOpenedByKey()
             return true
         }
     }
