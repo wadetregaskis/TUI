@@ -227,6 +227,7 @@ private struct Presses: View {
     @State private var isOn = false
     @State private var text = ""
     @State private var selection: Int?
+    @FocusState private var isNaming: Bool
 
     private static let environment = ProcessInfo.processInfo.environment
     private static let control = environment["IDLE_PROBE_CONTROL"] ?? "button"
@@ -293,6 +294,12 @@ private struct Presses: View {
             TextField("Name", text: $text)
         case "submit":
             TextField("Name", text: $text).onSubmit { ran() }
+        case "reveal":
+            Button("Save") { ran() }.onKeyPress("n") {
+                (isOn, isNaming) = (true, true)
+                return .handled
+            }
+            if isOn { TextField("Name", text: $text).focused($isNaming) }
         case "list":
             List(selection: $selection) {
                 ForEach(0..<200, id: \.self) { Text("row \($0)") }

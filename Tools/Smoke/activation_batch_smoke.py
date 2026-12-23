@@ -19,6 +19,7 @@ so they arrive together, and checks:
   2. A disabling write made first thing in a `Task`: the same.
   3. A frame comes between the action and whatever was read behind it, and every
      event still arrives, in order.
+     A key behind one that shows a field and focuses it goes to the field.
   4. Typing, arrow keys and a paste are not activations: they stay one batch.
   5. A key held down on a button that stays enabled, with frames slower than the
      repeat: no press is lost, and it stops acting soon after the release, rather
@@ -247,6 +248,14 @@ app.finish()
 app = App("menu")
 app.send(RETURN + RETURN, until=lambda: app.runs() >= 1)
 check(app.runs() == 1, f"Return Return opens a menu and chooses its item ({app.runs()})")
+app.finish()
+
+# A key that shows a field and focuses it, and a name typed behind it in the same
+# write: the letters are the field's, though it was not drawn as they arrived.
+app = App("reveal")
+start = len(app.lines())
+app.send(b"nnew", until=lambda: "body 3" in app.lines(start))
+check("body 3" in app.lines(start), f"a name typed behind the key that shows its field goes in it ({app.lines(start)})")
 app.finish()
 
 # Twenty activations behind one another, none lost.

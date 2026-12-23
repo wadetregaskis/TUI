@@ -187,8 +187,8 @@ extension App {
 internal final class AppRunner<A: App> {
     private let app: A
     private let appearanceManager: ThemeManager
-    private let appState: AppState
-    private let focusManager: FocusManager
+    let appState: AppState
+    let focusManager: FocusManager
     private let paletteManager: ThemeManager
     private let statusBar: StatusBarState
     let terminal: Terminal
@@ -1245,7 +1245,7 @@ extension AppRunner {
             if runHasEnded() { break }
             // Before each read rather than after each event, so an action run
             // between drains (a key owed after a frame) holds the next read too.
-            if appState.consumeControlActivated(), hold.actionRan(atNanos: MonotonicClock.nowNanoseconds) {
+            if inputOwesAFrame(), hold.actionRan(atNanos: MonotonicClock.nowNanoseconds) {
                 appState.setNeedsRender()
                 stoppedForAction = true
                 break

@@ -36,6 +36,15 @@ extension FocusManager {
         }
     }
 
+    // SwiftUI's behaviour, measured on macOS 15.8:
+    // `Tools/SwiftUIProbes/Focus moved between queued keys`.
+    /// Whether a value set to a `@FocusState` waits for its control to be drawn:
+    /// a field shown by the key that focuses it, or a lazy stack's row out of
+    /// view. The run loop then draws before it reads another key
+    /// (`ActivationHold`), which would go to whatever had the focus before. A
+    /// control already drawn takes the focus at once, and nothing waits.
+    package var awaitsBoundControl: Bool { !pendingFocusValues.isEmpty }
+
     /// Keeps the value set on pass `write` for `store` waiting through this
     /// pass's end, if it still waits: an app's lazy stack is still searching
     /// its rows for the control bound to it (`StackBoundFocusSeek.swift`).

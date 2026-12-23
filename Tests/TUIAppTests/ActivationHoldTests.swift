@@ -244,6 +244,43 @@ struct ActivationMarkTests {
             })
     }
 
+    /// A field shown and focused by the key that shows it, beside one always there.
+    private struct Revealing: View {
+        @State private var isAdding = false
+        @FocusState private var focus: String?
+
+        var body: some View {
+            VStack {
+                Button("Go") {}.focused($focus, equals: "go")
+                Button("Stop") {}.focused($focus, equals: "stop")
+                if isAdding { Button("New") {}.focused($focus, equals: "new") }
+            }
+            .onKeyPress("n") {
+                isAdding = true
+                focus = "new"
+                return .handled
+            }
+            .onKeyPress("s") {
+                focus = "stop"
+                return .handled
+            }
+        }
+    }
+
+    @Test("Focus set to a control not drawn yet waits for the frame that draws it, and to one that is, does not")
+    func focusOnAControlToCome() {
+        let harness = InputChainHarness()
+        harness.frame(Revealing())
+        harness.frame(Revealing())
+        #expect(!harness.focusManager.awaitsBoundControl)
+        #expect(harness.press(KeyEvent(key: .character("s"))))
+        #expect(!harness.focusManager.awaitsBoundControl, "Stop is there: it has the focus already")
+        #expect(harness.press(KeyEvent(key: .character("n"))))
+        #expect(harness.focusManager.awaitsBoundControl)
+        harness.frame(Revealing())
+        #expect(!harness.focusManager.awaitsBoundControl)
+    }
+
     @Test("With no app's work under way, an action runs and notes nothing")
     func noAmbientApp() {
         let count = Count()

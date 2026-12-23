@@ -28,6 +28,11 @@ still, now draws only the ones that move.
 **A picture that changes is compressed two to three times faster.** What replaces the last frame's picture is now
 compressed for speed, and only a picture's first showing for size. It's up to 1.7 times the bytes in the games measured.
 
+**A key typed right behind one that focuses a control not yet on screen goes to that control.** A handler that shows a
+field and focuses it (`isAdding = true; focus = .name`), or focuses a row of a lazy stack that's out of view, moved the
+focus with the next frame, and a key read in the same batch went to whatever had it before: the first letters of a name
+typed quickly, or a Return. The frame is drawn first now, as SwiftUI does it.
+
 **Keys typed right behind the key that opens a menu go to the menu.** F10, Down, Return typed quickly, or bunched
 into one read by ssh or a slow frame, lit the menu bar and then pressed the page's focused button. Likewise
 Shift-F10 then Return pressed the control under the context menu, Down then Return on a `Menu` with a

@@ -25,7 +25,8 @@
 /// menu or lights the menu bar (the menu takes the keys only once it is drawn,
 /// so the key behind would go to the page), a drag whose next keys
 /// wait on a frame (a carry picked up from a list row, which gathers its
-/// selection then, or a drop held for that frame), or a frame whose own hit regions changed what it shows
+/// selection then, or a drop held for that frame), a `@FocusState` set to a control not drawn yet
+/// (`FocusManager.awaitsBoundControl`), or a frame whose own hit regions changed what it shows
 /// (``frameOwesAnother(atNanos:)``), stops the reading: typing, arrow keys,
 /// scrolling, a drag's moves and a paste stay one batch and one frame
 /// (``AppState/noteControlActivated()`` says what notes one).
@@ -107,5 +108,14 @@ struct ActivationHold {
     mutating func frameDrawn() -> Bool {
         defer { isHolding = false }
         return isHolding
+    }
+}
+
+extension AppRunner {
+    /// Whether the input handled since the last call needs a frame drawn before
+    /// what is behind it: an action ran, or the focus was moved to a control
+    /// that is still to be drawn.
+    func inputOwesAFrame() -> Bool {
+        appState.consumeControlActivated() || focusManager.awaitsBoundControl
     }
 }
