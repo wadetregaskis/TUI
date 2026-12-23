@@ -50,8 +50,15 @@ package func deferredListRow(
             context.environment.listRowEditRestrictions?.currentRowIndex = listRow
             // A row of two links or more draws them as buttons, each its own
             // stop (``drawingRowLinksAsButtons(_:row:identity:in:)``).
+            // And a row taller than the list at its own height
+            // (``drawingRowAtItsOwnHeight(_:height:identity:in:natural:)``).
             let buffer = drawingRowLinksAsButtons({ drawing in
-                child.render(width: drawing.availableWidth, height: drawing.availableHeight, context: drawing)
+                drawingRowAtItsOwnHeight(
+                    { child.render(width: $0.availableWidth, height: $0.availableHeight, context: $0) },
+                    height: \.height, identity: rowIdentity, in: drawing,
+                    natural: {
+                        child.measure(proposal: ProposedViewSize(width: $0.availableWidth, height: nil), context: $0)
+                    })
             }, row: listRow, identity: rowIdentity, in: rowContext)
             // Cleared after, as every row clears it, so what draws next
             // outside a row reports against none.
@@ -174,7 +181,8 @@ package func loneListRow<V: View>(of content: V, listRow: Int, context: RenderCo
             // Stamped as every row is, and cleared after.
             context.environment.listRowEditRestrictions?.currentRowIndex = listRow
             defer { context.environment.listRowEditRestrictions?.currentRowIndex = nil }
-            let buffer = drawingRowLinksAsButtons({ TUIView.renderToBuffer(content, context: $0) },
+            let buffer = drawingRowLinksAsButtons(
+                { drawingRowAtItsOwnHeight(content, identity: context.identity, in: $0) },
                 row: listRow, identity: context.identity, in: drawn)
             return (buffer, badge)
         })

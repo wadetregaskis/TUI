@@ -577,7 +577,18 @@ extension ListRowsPassThrough {
                 }
                 // A row of two links or more draws them as buttons, each its
                 // own stop (``drawingRowLinksAsButtons(_:row:identity:in:)``).
-                return drawingRowLinksAsButtons(draw, row: listRowIndex, identity: rowContext.identity, in: rowContext)
+                // And a row taller than the list at its own height
+                // (``drawingRowAtItsOwnHeight(_:height:identity:in:natural:)``).
+                let identity = rowContext.identity
+                return drawingRowLinksAsButtons({ drawing in
+                    drawingRowAtItsOwnHeight(
+                        draw, height: { $0.0.height }, identity: identity, in: drawing,
+                        natural: {
+                            measureChild(
+                                content(element), proposal: ProposedViewSize(width: $0.availableWidth, height: nil),
+                                context: $0)
+                        })
+                }, row: listRowIndex, identity: identity, in: rowContext)
             })
         // The row's type-select text, asked only when the user types to find a
         // row: its stated equivalent, else a plain `Text`'s own words, else —

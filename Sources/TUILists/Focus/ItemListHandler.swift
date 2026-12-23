@@ -496,7 +496,7 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     ///
     /// `nil` when there are no row heights to walk (a single-line `Table`, the
     /// handler's own unit tests); the bound is arithmetic there.
-    func bottomWalk() -> (top: Int, shortfall: Int, straddlingHeight: Int)? {
+    func bottomWalk() -> (top: Int, shortfall: Int, straddlingHeight: Int, straddlerIsTallerThanTheRows: Bool)? {
         guard let rowHeight, let contentHeight, contentHeight > 0 else { return nil }
         // Reserve the "above" indicator's line only when there IS one — a
         // scrollbar draws no such line and hidden indicators draw nothing at
@@ -524,19 +524,24 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
         var used = 0
         var top = extent
         var straddling = 0
+        // Whether the row that did not fit would not fit alone either: a row
+        // taller than the rows' lines, which no row-aligned top shows whole.
+        var tall = false
         while top > 0 {
             // The row a hovering drag borrows (``dropSlotLines``) sits past
             // the last real one and has no data to measure: it is the slot,
             // one blank line. Asking `rowHeight` for it indexes past the data.
             let height = top - 1 < itemCount ? max(1, rowHeight(top - 1)) : 1
-            if used + height > budget(forTop: top - 1) {
+            let lines = budget(forTop: top - 1)
+            if used + height > lines {
                 straddling = height
+                tall = height > lines
                 break
             }
             used += height
             top -= 1
         }
-        return (top, max(0, budget(forTop: top) - used), straddling)
+        return (top, max(0, budget(forTop: top) - used), straddling, tall)
     }
 
     /// The row-activation action — the `primaryAction` of an enclosing

@@ -271,8 +271,10 @@ struct OutlineRowNames<RowID: Hashable>: OutlineRowNaming {
                 // Stamped as every row is, and cleared after.
                 restrictions?.currentRowIndex = listRow
                 defer { restrictions?.currentRowIndex = nil }
+                // And a row taller than the list at its own height.
+                let identity = rowContext.identity
                 let buffer = drawingRowLinksAsButtons(
-                    { TUIView.renderToBuffer(view, context: $0) }, row: listRow, identity: rowContext.identity,
+                    { drawingRowAtItsOwnHeight(view, identity: identity, in: $0) }, row: listRow, identity: identity,
                     in: rowContext)
                 return (buffer, nil)
             })

@@ -223,12 +223,10 @@ extension ItemListHandler {
                 return true
             }
             // A plain Up moves one row and wraps; Shift jumps by the multiplier
-            // and clamps at the top (an accelerated move, not a cycle).
-            if event.shift {
-                moveFocus(by: -max(1, shiftStepMultiplier), wrap: false)
-            } else {
-                moveFocus(by: -1, wrap: true)
-            }
+            // and clamps at the top (an accelerated move, not a cycle). Within
+            // a row taller than the list, a plain one is a line of it first
+            // (``stepCursor(down:accelerated:)``).
+            stepCursor(down: false, accelerated: event.shift)
             return true
 
         case .down:
@@ -236,11 +234,7 @@ extension ItemListHandler {
                 enterFromOutside(movingDown: true)
                 return true
             }
-            if event.shift {
-                moveFocus(by: max(1, shiftStepMultiplier), wrap: false)
-            } else {
-                moveFocus(by: 1, wrap: true)
-            }
+            stepCursor(down: true, accelerated: event.shift)
             return true
 
         // The page keys glide the viewport under `scrollKeyboardAnimation(_:)`;
@@ -275,11 +269,17 @@ extension ItemListHandler {
         // as it does over a focused button. Taken, it moved nothing, and text
         // below the list, or above it, that nothing focuses was out of the
         // keys' reach.
+        //
+        // A row taller than the list is paged through before the cursor
+        // leaves it, and is where a page that would pass it stops
+        // (`ItemListHandler+TallRow.swift`).
         case .pageUp:
-            return pageKeyMovesCursor { glidingPageKey { moveFocus(by: -viewportHeight, wrap: false) } }
+            return scrollWithinTallCursorRow(by: -pageDistance)
+                || pageKeyMovesCursor { glidingPageKey { pageCursor(by: -viewportHeight) } }
 
         case .pageDown:
-            return pageKeyMovesCursor { glidingPageKey { moveFocus(by: viewportHeight, wrap: false) } }
+            return scrollWithinTallCursorRow(by: pageDistance)
+                || pageKeyMovesCursor { glidingPageKey { pageCursor(by: viewportHeight) } }
 
         default:
             return nil
@@ -777,9 +777,22 @@ extension ItemListHandler {
             // short-circuits to a cheap floor (an UNDER-estimate — stopping
             // there would strand the scroll short of the true bottom), and
             // only within reach of the tail does it do the exact walk.
-            if scrollOffset >= maxOffset {
+            let bottom = maxOffset
+            if scrollOffset >= bottom {
                 // The bottom: the last row-aligned top; no clip past it.
                 scrollTopClipLines = 0
+                break
+            }
+            // Under a row taller than the rows' lines the row-aligned bottom
+            // is past that row, with every line of it gone: the steps ran
+            // its last lines up the screen to blank ones, where the settle
+            // put them back, round and round. Its end is its last lines over
+            // the rows after it, which is where the settle rests the
+            // viewport (``lineBottomRest()``), so the steps stop there.
+            if scrollOffset == bottom - 1, let rest = lineBottomRest(), rest.inTallRow,
+                scrollTopClipLines >= rest.clip
+            {
+                scrollTopClipLines = rest.clip
                 break
             }
             let topHeight = max(1, rowHeight(scrollOffset))
@@ -916,7 +929,11 @@ extension ItemListHandler {
         } else if focusedIndex - marginAbove < scrollOffset {
             scrollOffset = max(0, focusedIndex - marginAbove)
             scrollTopClipLines = 0
-        } else if focusedIndex == scrollOffset, scrollTopClipLines > 0 {
+        } else if focusedIndex == scrollOffset, scrollTopClipLines > 0, !cursorRowIsTallerThanTheRows {
+            // But not on a row taller than the rows' lines, which no position
+            // shows whole: the clip is where its reader has scrolled to in
+            // it, and clearing it threw them back to its first line at every
+            // key that reveals the cursor.
             scrollTopClipLines = 0
         }
 

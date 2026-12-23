@@ -168,6 +168,14 @@ Both List and Table support the same keyboard shortcuts:
 | Delete / Backspace | Delete the focused row, where its `ForEach` has `onDelete` |
 | ⇧→ / ⇧← (⌃L / ⌃T) | Reveal the cursor row's leading / trailing swipe actions (see "Row Actions" below) |
 
+A row can be taller than the list: a message that wraps to thirty lines in a
+list of ten. It is drawn whole, and the wheel and the scrollbar scroll through
+it a line at a time. So do the keys: while the focused row has lines out of
+sight, Up and Down scroll a line of it and Page Up and Page Down a page, and
+the focus moves on only from its last line (or its first). A page that would
+pass such a row stops on it. A row that fills whatever height it is given (one
+with a `Spacer` in a column, say) is as tall as the list's own height.
+
 The focused row stays focused when the rows change: a row inserted or removed
 above it, or a sort, moves the cursor with its row, so the next key acts on the
 row you were on, in a list with a selection or without one. When the focused row itself goes, the row after it takes the

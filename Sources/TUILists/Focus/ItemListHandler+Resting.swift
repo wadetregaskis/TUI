@@ -134,16 +134,35 @@ extension ItemListHandler {
     /// at least one line and the budget is at most `contentHeight`, so
     /// `walk.top` is never below it either.
     func fillBottomShortfall() {
+        guard let bottom = lineBottomRest() else { return }
+        // Only AT the whole-row bottom. Anywhere above it the rows already
+        // fill the budget, and the top clip is the user's or a reveal's.
+        // But within a row taller than the budget, whose own last lines the
+        // rest shows: a clip past the rest there leaves blank lines under
+        // the list's end, wherever it came from.
+        let pastInTallRow = bottom.inTallRow && scrollOffset == bottom.offset && scrollTopClipLines > bottom.clip
+        guard scrollOffset > bottom.offset || pastInTallRow else { return }
+        scrollOffset = bottom.offset
+        scrollTopClipLines = bottom.clip
+    }
+
+    /// Where ``fillBottomShortfall()`` rests a viewport that has come to the
+    /// whole-row bottom: the row above that bottom, its head clipped so that
+    /// its tail fills the lines the last whole rows leave. `nil` where those
+    /// rows fill their lines, under whole-row steps, mid-excursion, and for
+    /// a viewport too far from the tail to be asked (for cost: see
+    /// ``fillBottomShortfall()``).
+    ///
+    /// `inTallRow` says that the row rested in is taller than the rows'
+    /// lines. No row-aligned top shows such a row's end, so this is the
+    /// list's true end, where a line step stops too (``scrollFine(by:)``).
+    func lineBottomRest() -> (offset: Int, clip: Int, inTallRow: Bool)? {
         guard scrollStepUnit == .line, overscrollState.excursion == 0,
             let contentHeight, scrollOffset >= max(0, extent - contentHeight),
             let walk = bottomWalk(), walk.top > 0, walk.shortfall > 0,
-            walk.straddlingHeight > walk.shortfall,
-            // Only AT the whole-row bottom. Anywhere above it the rows already
-            // fill the budget, and the top clip is the user's or a reveal's.
-            scrollOffset >= walk.top
-        else { return }
-        scrollOffset = walk.top - 1
-        scrollTopClipLines = walk.straddlingHeight - walk.shortfall
+            walk.straddlingHeight > walk.shortfall
+        else { return nil }
+        return (walk.top - 1, walk.straddlingHeight - walk.shortfall, walk.straddlerIsTallerThanTheRows)
     }
 
     /// The whole settle, once per frame: clamp the offset and the top clip, snap

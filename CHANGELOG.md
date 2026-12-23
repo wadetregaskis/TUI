@@ -66,6 +66,15 @@ screen it named leaves the path.
 Escape twice and a click on a crumb, all read before the next frame was drawn, popped the stack past the crumb's
 screen and then asked it to pop a negative number of screens, which is a crash. A crumb now pops to its screen's
 depth, and does nothing when the stack is already there or nearer the root.
+**A list row taller than the list is drawn whole, and can be read to its end.** `List { ForEach(messages) {
+Text($0.body) } }` with a message that wraps to more lines than the list has drew that row cut to the list's height,
+its last line ending in "…", and scrolled on to the next row: the lines past the cut were shown at no offset. The row
+is now drawn at its own height. The wheel and the scrollbar scroll through it by lines and stop at the list's true
+end, where they used to run the last lines up to a blank screen and jump back. While the focused row has lines out of
+sight, Up and Down scroll a line of it and Page Up and Page Down a page before the focus moves on, and a page that
+would pass such a row stops on it. A row that fills its height (a `Spacer` in a column, a `Color`, a `TextEditor`) is
+as tall as before.
+
 **A list sized to fit keeps room for its scrollbar.** A sidebar under `.navigationSplitViewStyle(.sizeToFitFromLeft)`,
 or a `List` under `.fixedSize(horizontal: true, vertical: false)`, was made as wide as its widest row. With more rows
 than lines it then took the scrollbar's cells out of that row: the widest name in the sidebar wrapped to a second

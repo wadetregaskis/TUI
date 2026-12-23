@@ -200,8 +200,18 @@ struct ListMultiLineScrollTests {
                         "trial \(trial): clip \(handler.scrollTopClipLines) escapes row height")
                 }
             }
-            #expect(handler.scrollOffset == max, "trial \(trial): lands at the bottom")
-            #expect(handler.scrollTopClipLines == 0, "trial \(trial): no clip at the bottom")
+            let above = max - 1
+            let slack = budget(top: max) - tail
+            if above >= 0, heights[above] > budget(top: above), slack > 0 {
+                // The row above the row-aligned bottom is taller than the
+                // rows' lines, so that bottom shows none of it: the steps
+                // stop with its last lines over the rows after it.
+                #expect(handler.scrollOffset == above, "trial \(trial): stops in the tall row")
+                #expect(handler.scrollTopClipLines == heights[above] - slack, "trial \(trial): on its last lines")
+            } else {
+                #expect(handler.scrollOffset == max, "trial \(trial): lands at the bottom")
+                #expect(handler.scrollTopClipLines == 0, "trial \(trial): no clip at the bottom")
+            }
 
             for _ in 0..<(totalLines + 4) {
                 handler.scrollFine(by: -1)
