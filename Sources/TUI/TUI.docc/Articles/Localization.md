@@ -402,7 +402,8 @@ English, so a `pt-BR.lproj` (or `pt_BR.lproj`) and strings registered as
 `pt-PT`'s. The same order holds everywhere a key is looked up: the
 environment's languages, a subtree's `\.locale`, the translations you
 register (under any spelling: `"zh_TW"`, `"zh-Hant"`) and your `.lproj`
-folders.
+folders. A language with two codes is one language: Norwegian Bokmål's `no`
+and `nb`, say, so `no.lproj` serves `LANG=nb_NO.UTF-8`.
 
 A script other than the language's own is a language of its own, by
 Foundation's likely subtags: `zh_TW`, `zh_HK` and `zh-Hant` are Traditional

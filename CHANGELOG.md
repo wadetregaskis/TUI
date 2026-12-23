@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An app's Norwegian strings are found under either of Norwegian's codes.** `no.lproj` is read where the language is
+`nb`, and `nb.lproj` where it's `no`. The same goes for Hebrew, Indonesian and Filipino under their old codes, `iw`,
+`in` and `tl`, and for strings an app registers.
+
 **A button with a label of two rows or more has unbroken sides,** and a line break in a button's title is one, not a
 space.
 

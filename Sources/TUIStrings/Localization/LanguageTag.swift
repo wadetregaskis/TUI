@@ -26,6 +26,9 @@ import Synchronization
 /// likely-subtag data (`Locale.Language.script`, which infers a script left
 /// unstated) decides each default, on every platform.
 ///
+/// A language with two codes has one here: `no`, Norwegian, is `nb`, Bokmål,
+/// which it has always meant, so an app's `no.lproj` is read under `nb_NO`.
+///
 /// The world region (`001`), which swift-foundation reports where it has
 /// nothing to read, is no region.
 struct LanguageTag: Hashable, Sendable {
@@ -110,7 +113,8 @@ struct LanguageTag: Hashable, Sendable {
         let tag = name.prefix { !".@".contains($0) }
         let parts = tag.split(whereSeparator: { "-_".contains($0) })
         guard let first = parts.first, (2...3).contains(first.count), first.allSatisfy(\.isLetter) else { return nil }
-        let language = first.lowercased()
+        let code = first.lowercased()
+        let language = aliases[code] ?? code
         var stated: String?
         var region: String?
         for part in parts.dropFirst() {
@@ -135,6 +139,12 @@ struct LanguageTag: Hashable, Sendable {
         let written = script == languageScript && script == regionScript ? nil : script
         return Self(language: language, script: written, region: region, bare: bare)
     }
+
+    /// The codes ISO 639 has replaced, or gives a language beside the one its
+    /// strings go by, each with the one kept: the ones CLDR reads as one
+    /// language that a POSIX locale or an app's folders still name. NOT
+    /// Nynorsk (`nn`), which is another language than `no`.
+    private static let aliases = ["no": "nb", "iw": "he", "in": "id", "tl": "fil"]
 
     /// The script `identifier` is written in where it does not say:
     /// Foundation's likely subtags, `Hant` for `zh-TW`.
