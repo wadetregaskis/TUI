@@ -32,6 +32,20 @@ struct GestureAdaptorTests {
         }
     }
 
+    @Test("modifiers(_:) hears a press with the keys after one without")
+    func modifiersAfterAPlainPress() {
+        let log = GestureRecord()
+        let harness = InputChainHarness()
+        let view = { gestureTestBox(LongPressGesture(minimumDuration: 0).modifiers(.shift).onEnded { _ in log("held") }) }
+        harness.frame(view())
+        for plain in 1...3 {
+            for _ in 0..<plain { harness.click(1, 1, view) }
+            #expect(log.entries.count == plain - 1, "precondition: a plain press is refused")
+            harness.pointer([(.pressed, 1, 1), (.released, 1, 1)], modifiers: (true, false, false), view)
+            #expect(log.entries.count == plain, "the Shift press after \(plain) plain")
+        }
+    }
+
     @Test("modifiers(_:) reads the keys at the press: letting go mid-drag does not stop the gesture")
     func modifiersReadAtPress() {
         let log = GestureRecord()

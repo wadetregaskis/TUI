@@ -160,6 +160,12 @@ class WrappingGestureNode<ChildValue, Value>: GestureNode<Value> {
     /// The recognizer wrapped: a placeholder until the gesture is built.
     var child = GestureNode<ChildValue>()
 
+    /// The child's report this node last took. Its own `version` is not that
+    /// one's: a node that reports for itself, as ``ModifiersGestureNode`` does
+    /// of a press it refuses, would then miss the child's next report where the
+    /// two counts met.
+    private var childVersion = 0
+
     override func receive(_ input: GestureInput, deliver: Bool) {
         child.receive(input, deliver: deliver)
         mirror()
@@ -187,9 +193,9 @@ class WrappingGestureNode<ChildValue, Value>: GestureNode<Value> {
     /// Takes the child's phase and value as this node's.
     func mirror() {
         phase = child.phase
-        if version != child.version {
-            version = child.version
-            value = child.value.flatMap(transformed)
+        if childVersion != child.version {
+            childVersion = child.version
+            report(child.value.flatMap(transformed))
         }
     }
 

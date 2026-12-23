@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A gesture that asks for modifier keys hears every press made with them.** One made after a press without them could
+be missed.
+
 **A button held down lets go when the terminal never says it was released,** as happens when that is outside the window,
 or as the app is suspended. A repeating button, or a stepper's or slider's arrow, went on repeating for good; a plain one
 stayed drawn pressed, and a gesture stayed under way. The next click ends it now, and so does suspending the app or
