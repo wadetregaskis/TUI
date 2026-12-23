@@ -58,11 +58,12 @@ public enum LineLimit: Sendable, Equatable {
     }
 
     /// The number of lines that must be occupied however short the text is, or
-    /// `nil` when it may shrink to fit.
+    /// `nil` when it may shrink to fit. Held as every stated length is: the
+    /// spacing between that many lines is multiplied by it.
     package var reservedLines: Int? {
         switch self {
-        case .lines(let count, true): max(1, count)
-        case .range(let range): max(1, range.minimum)
+        case .lines(let count, true): max(1, count.heldToStatedLength)
+        case .range(let range): max(1, range.minimum.heldToStatedLength)
         default: nil
         }
     }

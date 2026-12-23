@@ -20,7 +20,8 @@ extension EnvironmentValues {
     /// Set via ``View/lineSpacing(_:)``. Default: none.
     public var lineSpacing: Int {
         get { self[LineSpacingKey.self] }
-        set { self[LineSpacingKey.self] = max(0, newValue) }
+        // Held, as the modifier holds it: the row arithmetic adds to it.
+        set { self[LineSpacingKey.self] = max(0, newValue.heldToStatedLength) }
     }
 }
 
@@ -50,7 +51,7 @@ extension View {
     /// - Parameter lineSpacing: Blank rows between lines.
     /// - Returns: A view whose text is spaced.
     nonisolated public func lineSpacing(_ lineSpacing: Int) -> some View {
-        environment(\.lineSpacing, max(0, lineSpacing.heldToStatedLength))
+        environment(\.lineSpacing, lineSpacing)
     }
 }
 
