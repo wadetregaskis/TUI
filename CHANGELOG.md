@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Opening a folder in a file panel's list takes less time where there are many folders.** Each one opened cost some work
+for every folder listed.
+
 **A long label in a grouped form no longer pushes its control off the row.** In a narrow window, a toggle's box, a value
 or a text field beside one was cut off or missing. The label now wraps, and the control keeps the room it needs.
 

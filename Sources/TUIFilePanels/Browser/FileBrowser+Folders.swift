@@ -131,9 +131,12 @@ extension FileBrowser {
     /// outline's branches.
     func branches(for rows: [FileEntry]) -> [FileEntry] {
         guard !folderRows.isEmpty || !foldersShowingLoading.isEmpty else { return rows }
+        let read = Set((Array(folderRows.keys) + foldersShowingLoading).map { path in
+            String(path[(path.lastIndex(of: "/").map(path.index(after:)) ?? path.startIndex)...])
+        })
         var updated = rows
         for index in updated.indices where updated[index].expandsInPlace {
-            updated[index].children = branch(of: updated[index].url)
+            updated[index].children = branch(of: updated[index], read: read)
         }
         return updated
     }
@@ -148,11 +151,20 @@ extension FileBrowser {
     /// them with its own, or a placeholder where it is not read yet once the
     /// loading delay has elapsed. Recursion goes only as deep as folders have
     /// been read, so a link that leads back up ends where the reading did.
-    private func branch(of folder: URL) -> [FileEntry] {
-        guard let items = folderRows[folder.panelStandardized.path] else {
-            if foldersShowingLoading.contains(folder.panelStandardized.path) {
+    ///
+    /// `read` is the names of the folders read or being read, and a folder of
+    /// another name is not looked for. Its path would have to be standardized
+    /// to be, as theirs are, and every folder listed was, twice, each time
+    /// one was opened. Standardizing never changes a listed folder's name: it
+    /// takes `.` and `..` out, and `/private` off the front.
+    private func branch(of folder: FileEntry, read: Set<String>) -> [FileEntry] {
+        guard read.contains(folder.name) else { return [] }
+        var path = folder.url.path
+        if folderRows[path] == nil, !foldersShowingLoading.contains(path) { path = folder.url.panelStandardized.path }
+        guard let items = folderRows[path] else {
+            if foldersShowingLoading.contains(path) {
                 // Indexed, so the selection finds it dimmed and refuses it.
-                let placeholder = FileEntry.placeholder(in: folder)
+                let placeholder = FileEntry.placeholder(in: folder.url)
                 placeholderIndex[placeholder.url] = placeholder
                 return [placeholder]
             }
@@ -161,7 +173,7 @@ extension FileBrowser {
         return items.map { item in
             guard item.expandsInPlace else { return item }
             var folder = item
-            folder.children = branch(of: item.url)
+            folder.children = branch(of: item, read: read)
             return folder
         }
     }
