@@ -243,10 +243,10 @@ extension _ScrollViewCore {
         return Self.flooredAtNone(stated.adding(context.environment.safeAreaContentMargins))
     }
 
+    // Hunt 11-20, with FMOD-2; the bars' margins, hunt 12-22.
     /// `margins`, no edge below none: a margin is blank lines and columns
     /// drawn, and a negative one, from `.safeAreaPadding(.vertical, -1)` over a
-    /// scroll view, was a negative count of them, which trapped (hunt 11-20,
-    /// with FMOD-2; the bars' margins, hunt 12-22).
+    /// scroll view, was a negative count of them, which trapped.
     private static func flooredAtNone(_ margins: EdgeInsets) -> EdgeInsets {
         EdgeInsets(
             top: max(0, margins.top), leading: max(0, margins.leading),
