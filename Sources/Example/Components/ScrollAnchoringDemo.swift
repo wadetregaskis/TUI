@@ -68,9 +68,11 @@ struct ScrollAnchoringDemo: View {
                 .border(.palette.border)
                 .anchorPosition($rowAnchor)
 
+                // Over the rows there are, not a range of numbers: the buttons
+                // below take rows away and put new ones in.
                 Stepper(
                     "\(L("page.scrollView.anchorPick")): \(pickedRow)",
-                    value: $pickedRow, in: 1...40)
+                    onIncrement: { pickRow(1) }, onDecrement: { pickRow(-1) })
                 HStack(spacing: 1) {
                     Button("page.scrollView.anchorHold") { rowAnchor = .row(pickedRow) }
                     Button("page.scrollView.anchorRelease") { rowAnchor = .window }
@@ -114,6 +116,19 @@ struct ScrollAnchoringDemo: View {
         return nil
     }
 
+    /// Picks the row `offset` places from the one picked, stopping at the ends.
+    private func pickRow(_ offset: Int) {
+        guard let index = rows.firstIndex(of: pickedRow), rows.indices.contains(index + offset) else { return }
+        pickedRow = rows[index + offset]
+    }
+
+    /// Removes the rows at `range`, which are beside `target`. Where the picked
+    /// row was among them, `target` is picked instead.
+    private func removeRows(_ range: Range<Int>, beside target: Int) {
+        rows.removeSubrange(range)
+        if !rows.contains(pickedRow) { pickedRow = target }
+    }
+
     /// Inserts rows just above the held (or picked) row, so the hold is visible
     /// as its neighbours change.
     private func insertAboveTarget() {
@@ -127,7 +142,7 @@ struct ScrollAnchoringDemo: View {
     private func removeAboveTarget() {
         let target = anchoredValue ?? pickedRow
         guard let index = rows.firstIndex(of: target), index > 0 else { return }
-        rows.removeSubrange(max(0, index - 5)..<index)
+        removeRows(max(0, index - 5)..<index, beside: target)
     }
 
     /// Inserts rows just below the held (or picked) row — two rows clear of it, the
@@ -143,12 +158,14 @@ struct ScrollAnchoringDemo: View {
     private func removeBelowTarget() {
         let target = anchoredValue ?? pickedRow
         guard let index = rows.firstIndex(of: target), index + 1 < rows.count else { return }
-        rows.removeSubrange((index + 1)..<min(rows.count, index + 6))
+        removeRows((index + 1)..<min(rows.count, index + 6), beside: target)
     }
 
     private func resetRows() {
         rows = Array(1...40)
         nextRow = 100
+        pickedRow = 20
+        rowAnchor = nil
     }
 
     // MARK: - Section 2
