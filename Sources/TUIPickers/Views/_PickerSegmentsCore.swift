@@ -170,9 +170,14 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
             .withAvailableWidth(max(context.availableWidth, context.environment.terminalWidth))
     }
 
-    /// An option: its tag, its label, and whether a divider comes between it
-    /// and the option before.
-    private typealias Option = (tag: SelectionValue, label: AnyView, startsGroup: Bool)
+    /// An option: its tag, its label, whether it cannot be chosen, and whether
+    /// a divider comes between it and the option before.
+    private struct Option {
+        let tag: SelectionValue
+        let label: AnyView
+        let isDisabled: Bool
+        let startsGroup: Bool
+    }
 
     /// The options, in order, without the dividers: each says whether a
     /// divider comes between it and the option before.
@@ -181,8 +186,11 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
         var dividerPending = false
         for entry in entries {
             switch entry {
-            case .option(let tag, let label):
-                options.append((tag, label, dividerPending && !options.isEmpty))
+            case .option(let tag, let label, let isDisabled):
+                options.append(
+                    Option(
+                        tag: tag, label: label, isDisabled: isDisabled,
+                        startsGroup: dividerPending && !options.isEmpty))
                 dividerPending = false
             case .divider:
                 dividerPending = true
@@ -254,7 +262,8 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
             let segment = Segment(
                 isSelected: isSelected, marksSelection: marksSelection,
                 isCursor: isFocused && index == handler.focusedIndex,
-                isHovered: !isDisabled && (index == hoverBox.value || index == springLoading), isDisabled: isDisabled)
+                isHovered: !isDisabled && !option.isDisabled && (index == hoverBox.value || index == springLoading),
+                isDisabled: isDisabled || option.isDisabled)
             let label = segmentLabel(option.label, isSelected: isSelected, effect: effect)
             let start = row.cells
             // A segment under the pointer is drawn on a hovered button's face,
@@ -276,7 +285,7 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
         if !context.isMeasuring { buffer.animatedCells = runs }
         if !isDisabled {
             attachMouse(
-                to: &buffer, regions: regions, tags: options.map(\.tag), handler: handler, hoverBox: hoverBox,
+                to: &buffer, regions: regions, options: options, handler: handler, hoverBox: hoverBox,
                 focusID: persistedFocusID, context: context)
         }
         return buffer.fadedWithoutColor(if: isDisabled, context: context)
@@ -309,6 +318,7 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
         let handler = box.value
         handler.selection = erased
         handler.adopt(itemValues: values)
+        handler.disabledIndices = Set(options.indices.filter { options[$0].isDisabled })
         handler.orientation = .horizontal
         handler.canBeFocused = !isDisabled
         handler.edgeBehavior = .wrap
@@ -428,7 +438,8 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
 
     /// One region per segment: the pointer shows on the segment it is over,
     /// and a click chooses that segment and focuses the control. Each is a
-    /// spring-load target too, under `.enabled` — as a `Button` is.
+    /// spring-load target too, under `.enabled` — as a `Button` is. A disabled
+    /// option's takes the click and does nothing with it.
     ///
     /// Behind them, two regions carrying the picker's focus id, as a colour
     /// grid's are (`Color256Grid.publishRevealRegions`): the cursor's segment
@@ -439,7 +450,7 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
     /// to be found, and a press goes to the segment in front of them.
     @MainActor
     private func attachMouse(
-        to buffer: inout FrameBuffer, regions: [(x: Int, width: Int)], tags: [SelectionValue],
+        to buffer: inout FrameBuffer, regions: [(x: Int, width: Int)], options: [Option],
         handler: RadioButtonGroupHandler, hoverBox: StateBox<Int>, focusID: String, context: RenderContext
     ) {
         guard !context.isMeasuring, let dispatcher = context.environment.mouseEventDispatcher else { return }
@@ -450,7 +461,8 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
         let selection = context.undoable(self.selection, propertyIndex: StateIndex.undo)
         let springLoads = context.environment.springLoadingBehavior.allows(byDefault: false)
         for (index, region) in regions.enumerated() {
-            let tag = tags[index]
+            let tag = options[index].tag
+            let isDisabled = options[index].isDisabled
             let id = dispatcher.register(in: context) { event in
                 switch event.phase {
                 case .entered:
@@ -464,6 +476,7 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
                 case .pressed where event.button == .left:
                     return true
                 case .released where event.button == .left:
+                    guard !isDisabled else { return true }
                     if !suppressesFocus { focusManager?.focus(id: focusID) }
                     handler.focusedIndex = index
                     selection.wrappedValue = tag
@@ -476,7 +489,7 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
             dispatcher.fileClickRecognizer(.plain, for: id, in: context)
             buffer.hitTestRegions.append(
                 HitTestRegion(offsetX: region.x, offsetY: 0, width: region.width, height: 1, handlerID: id))
-            if springLoads, let session = context.environment.dragAndDropSession {
+            if springLoads, !isDisabled, let session = context.environment.dragAndDropSession {
                 session.registerSpringLoadTarget(
                     DragAndDropSession.SpringLoadTarget(
                         handlerID: id, identity: Self.segmentIdentity(index, in: context),

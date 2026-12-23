@@ -72,8 +72,8 @@ public struct RadioButtonItem<Value: Hashable> {
     private(set) var isDisabled = false
 
     /// This option, drawn greyed and not to be chosen, where the rest of its
-    /// group can be — as a SwiftUI picker's option is by `.disabled(_:)` on
-    /// its view. The arrows pass over it, and a click or Return on it chooses
+    /// group can be — as a SwiftUI picker's option is by
+    /// `.selectionDisabled(_:)` on its view. The arrows pass over it, and a click or Return on it chooses
     /// nothing; it stays chosen if it already was.
     ///
     /// - Parameter disabled: Whether the option is disabled.

@@ -27,8 +27,14 @@ final class _PickerMenuHandler: PersistedFocusable {
 
     var selection: Binding<AnyHashable>
 
-    /// The options' values, in order (``adopt(itemValues:)``).
+    /// The options' values, in order (``adopt(itemValues:disabled:)``).
     private(set) var itemValues: [AnyHashable]
+
+    /// The options that cannot be chosen: `.selectionDisabled(_:)`.
+    private(set) var disabledIndices: Set<Int> = []
+
+    /// The options that can, which are all the ``highlight`` counts.
+    private var choosable: [Int]
 
     var canBeFocused: Bool
 
@@ -44,11 +50,12 @@ final class _PickerMenuHandler: PersistedFocusable {
     /// do not.
     let highlight = MenuHighlight.pickerDropDown()
 
-    /// The highlighted option's index. Never `nil` in a drop-down: the list is
-    /// all there is, so something is always current.
-    var highlightedIndex: Int {
-        get { highlight.ordinal ?? 0 }
-        set { highlight.move(to: newValue) }
+    /// The highlighted option's index among all of them. `nil` only where none
+    /// can be chosen: the list is all there is in a drop-down, so something in
+    /// it is always current.
+    var highlightedIndex: Int? {
+        get { highlight.ordinal.flatMap { choosable.indices.contains($0) ? choosable[$0] : nil } }
+        set { highlight.move(to: newValue.flatMap { choosable.firstIndex(of: $0) }) }
     }
 
     /// How many options a Shift-accelerated Up/Down jumps in the open drop-down.
@@ -100,34 +107,56 @@ final class _PickerMenuHandler: PersistedFocusable {
         self.selection = selection
         self.itemValues = itemValues
         self.canBeFocused = canBeFocused
-        highlight.adopt(count: itemValues.count)
-        highlight.move(to: itemValues.firstIndex(of: selection.wrappedValue) ?? 0)
+        choosable = Array(itemValues.indices)
+        highlight.adopt(count: choosable.count)
+        highlightSelection()
     }
 
     /// Takes this render's options, the highlight going with its option: to
-    /// the option's new place, or, its option gone, to the one now there. The
-    /// highlight was a place alone, so an option that arrived above the
-    /// highlighted one put Return on its neighbour.
-    func adopt(itemValues newValues: [AnyHashable]) {
-        guard newValues != itemValues else { return }
+    /// the option's new place, or, its option gone or no longer to be chosen,
+    /// to the one now there. The highlight was a place alone, so an option
+    /// that arrived above the highlighted one put Return on its neighbour.
+    func adopt(itemValues newValues: [AnyHashable], disabled: Set<Int> = []) {
+        guard newValues != itemValues || disabled != disabledIndices else { return }
         let place = highlightedIndex
-        let value = itemValues.indices.contains(place) ? itemValues[place] : nil
+        let value = place.map { itemValues[$0] }
         itemValues = newValues
-        highlight.adopt(count: newValues.count)
-        // In its own place still, for options that repeat a value.
-        guard let value, !newValues.indices.contains(place) || newValues[place] != value,
-            let moved = newValues.firstIndex(of: value)
-        else { return }
-        highlight.move(to: moved)
+        disabledIndices = disabled
+        choosable = newValues.indices.filter { !disabled.contains($0) }
+        highlight.adopt(count: choosable.count)
+        guard let place, let value else {
+            highlightSelection()
+            return
+        }
+        // Its own place first, for options that repeat a value.
+        let isUnmoved = newValues.indices.contains(place) && newValues[place] == value
+        let ordinal = choosable(nearest: isUnmoved ? place : newValues.firstIndex(of: value) ?? place)
+        // Moved only if it has: a move has the drop-down scroll to it.
+        if ordinal != highlight.ordinal { highlight.move(to: ordinal) }
+    }
+
+    /// Highlights the selection's option, as the drop-down opens, or the
+    /// first where nothing is selected.
+    func highlightSelection() {
+        highlight.move(to: choosable(nearest: itemValues.firstIndex(of: selection.wrappedValue) ?? 0))
+    }
+
+    /// The place among the ``choosable`` of the option at `index`, or of the
+    /// nearest after it that can be chosen, or the last that can.
+    private func choosable(nearest index: Int) -> Int? {
+        choosable.firstIndex { $0 >= index } ?? (choosable.isEmpty ? nil : choosable.count - 1)
+    }
+
+    /// Highlights the option the pointer is over, if it can be chosen.
+    func point(at index: Int) {
+        if let ordinal = choosable.firstIndex(of: index) { highlight.point(at: ordinal) }
     }
 
     func onFocusLost() {
         // Closing on focus loss keeps the drop-down from lingering over
         // unrelated content once the user tabs away.
         isOpen = false
-        if let index = itemValues.firstIndex(of: selection.wrappedValue) {
-            highlight.move(to: index)
-        }
+        if itemValues.contains(selection.wrappedValue) { highlightSelection() }
     }
 
     func handleKeyEvent(_ event: KeyEvent) -> Bool {
@@ -138,7 +167,7 @@ final class _PickerMenuHandler: PersistedFocusable {
             // matching SwiftUI. Tab and the arrow keys must fall through to
             // focus navigation.
             guard event.key == .enter || event.key == .space else { return false }
-            highlight.move(to: itemValues.firstIndex(of: selection.wrappedValue) ?? 0)
+            highlightSelection()
             // A pointer resting over the drop-down takes no row until it moves.
             highlight.noteOpened(byKeyboard: true)
             isOpen = true
@@ -158,6 +187,8 @@ final class _PickerMenuHandler: PersistedFocusable {
 
         switch event.key {
         case .enter, .space:
+            // Nothing to choose where every option is disabled.
+            guard let highlightedIndex else { return true }
             selection.wrappedValue = itemValues[highlightedIndex]
             isOpen = false
             return true
@@ -178,8 +209,8 @@ final class _PickerMenuHandler: PersistedFocusable {
             // bare-key binding hears it (`TypeSelectingFocusHandler`).
             if typeSelected.take(event),
                 let match = TypeSelectBuffer.match(
-                    typeSelected.prefix, count: itemValues.count, current: highlight.ordinal,
-                    text: { optionTexts.indices.contains($0) ? optionTexts[$0] : nil })
+                    typeSelected.prefix, count: choosable.count, current: highlight.ordinal,
+                    text: { [choosable] in optionTexts.indices.contains(choosable[$0]) ? optionTexts[choosable[$0]] : nil })
             {
                 highlight.move(to: match)
             }

@@ -1075,6 +1075,17 @@ messages cite that path), and what cites it.
 - **Was:** `w10/probe/`.
 - **Cited by:** wave 10's entries in `Documentation/Historical/` (found by id through its `Index of decision ids.md`).
 
+### Disabled picker options
+
+- **Asks:** what makes an option of a macOS `Picker` one that cannot be chosen (`options.swift`, `options.out`):
+  reads back the enabled state of the `NSPopUpButton`'s, the `NSSegmentedControl`'s and the radio buttons' items.
+  `.selectionDisabled()` does, in every style, written before or after `.tag(_:)`; of two, the inner one wins; on a
+  `Group` it reaches each member; an option selected already stays selected. `.disabled(true)` on an option does
+  nothing.
+- **Ran:** macOS 15.8, 2026-12-23.
+- **Cited by:** `Sources/TUIFoundation/Views/SelectionDisabling.swift`,
+  `Tests/TUIListsIntegrationTests/PickerDisabledOptionsTests.swift`.
+
 ### Live text formats read back (wave 11a)
 
 - **Asks:** what SwiftUI shows for its live and formatted texts. `ax.swift` and `ax2.swift` read a hosted `Text`

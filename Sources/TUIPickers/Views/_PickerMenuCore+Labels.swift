@@ -40,7 +40,9 @@ extension _PickerMenuCore {
                 return title.renderToBuffer(context: sectionChromeContext(labelContext, .sectionHeader))
                     .lines.first ?? ""
             }
-            return entry.label.map { $0.renderToBuffer(context: labelContext).lines.first ?? "" }
+            return entry.label.map { label in
+                label.renderToBuffer(context: labelContext).drawnDisabled(if: entry.isDisabled).lines.first ?? ""
+            }
         }
     }
 

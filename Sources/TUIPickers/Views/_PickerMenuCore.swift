@@ -154,7 +154,7 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
     private func dropdownEntries(labels: [String?]) -> [DropdownMenu.Entry] {
         entries.indices.map { index in
             switch entries[index] {
-            case .option(let tag, _):
+            case .option(let tag, _, _):
                 return .option(label: labels[index] ?? "", isSelected: !isMixed && tag == selection.wrappedValue)
             case .divider:
                 return .divider
@@ -270,7 +270,8 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         )
         // Options only — dividers are not navigable, so the handler's
         // highlight moves over the option ordinals.
-        let itemValues = entries.compactMap { $0.tag.map { AnyHashable($0) } }
+        let options = entries.filter { $0.tag != nil }
+        let itemValues = options.compactMap { $0.tag.map { AnyHashable($0) } }
 
         let handlerKey = StateStorage.StateKey(
             identity: context.identity,
@@ -287,7 +288,7 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         )
         let handler = handlerBox.value
         handler.selection = erasedSelection
-        handler.adopt(itemValues: itemValues)
+        handler.adopt(itemValues: itemValues, disabled: Set(options.indices.filter { options[$0].isDisabled }))
         handler.canBeFocused = !isDisabled
         handler.shiftStepMultiplier = context.environment.shiftStepMultiplier
         handler.syncTypeSelect(with: context.environment)
@@ -386,9 +387,7 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
                 handler.isOpen = shouldOpen
                 if shouldOpen {
                     handler.highlight.noteOpened(byKeyboard: false)
-                    handler.highlightedIndex =
-                        handler.itemValues.firstIndex(
-                            of: handler.selection.wrappedValue) ?? 0
+                    handler.highlightSelection()
                     // The rest of this gesture belongs to the open menu, not to
                     // the control that opened it — except its release, which is
                     // already spent on opening (the menu may well be placed over
@@ -452,9 +451,9 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
             context: context,
             // The pointer is already looking at the row it is over, so a hover
             // moves the highlight without asking the window to scroll.
-            onHover: { ordinal in handler.highlight.point(at: ordinal) },
+            onHover: { ordinal in handler.point(at: ordinal) },
             onActivate: { ordinal in
-                guard optionTags.indices.contains(ordinal) else { return }
+                guard optionTags.indices.contains(ordinal), !handler.disabledIndices.contains(ordinal) else { return }
                 focusManager?.focus(id: persistedFocusID)
                 captureSelection.wrappedValue = optionTags[ordinal]
                 handler.highlightedIndex = ordinal

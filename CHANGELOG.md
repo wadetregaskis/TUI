@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`.selectionDisabled()` disables an option of a `Picker`**, in every style, as in SwiftUI. It only dimmed the option, which
+could still be chosen. The arrows and typing now pass over it, and a click on it does nothing.
+
 **The highlight in an open `Picker` stays on its option when the options change.** If one was added above it, Return chose
 its neighbour.
 

@@ -78,7 +78,7 @@ struct _PickerOptionsReader<SelectionValue: Hashable, Content: View, Built: View
     }
 
     private func builtScope(_ context: RenderContext) -> RenderContext {
-        context.withChildIdentity(type: Built.self, index: 1)
+        context.withChildIdentity(type: Built.self, index: 1).settingNotedEnvironment(\.isPickerOption, to: true)
     }
 
     // Measured: `Tools/SwiftUIProbes/Picker sections/pickersection.out`, `emptied`.
@@ -105,7 +105,8 @@ struct _PickerOptionsReader<SelectionValue: Hashable, Content: View, Built: View
                 if member.isDivider {
                     entries.append(.divider)
                 } else if let tag = member.containerValues.tag(for: SelectionValue.self) {
-                    entries.append(.option(tag: tag, label: AnyView(member)))
+                    entries.append(
+                        .option(tag: tag, label: AnyView(member), isDisabled: member.isSelectionDisabled))
                 } else {
                     // SwiftUI shows every member as an item, tagged or not
                     // (measured); a picker that can only select by tag leaves

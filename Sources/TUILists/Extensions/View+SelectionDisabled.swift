@@ -14,7 +14,8 @@ extension View {
     // and across the module boundary that call is generic over the row's
     // type, so it reached this module unspecialised. The result type is
     // public, so an app sees no more of it than it did.
-    /// Disables selection for this view within a List.
+    /// Disables selection for this view: a row of a `List`, or an option of a
+    /// `Picker`.
     ///
     /// Applied to a list row, this row cannot become the `List`'s selection —
     /// Enter/Space and a click on it do nothing — and it renders with a
@@ -36,6 +37,19 @@ extension View {
     ///     }
     /// }
     /// ```
+    ///
+    /// Applied to a picker's option, in any style, the option is drawn disabled
+    /// and cannot be chosen: a click on it does nothing, and the arrows and
+    /// typing pass over it. If it is selected already, it stays selected.
+    ///
+    /// ```swift
+    /// Picker("Plan", selection: $plan) {
+    ///     Text("Free").tag(Plan.free)
+    ///     Text("Team").tag(Plan.team).selectionDisabled(!canUpgrade)
+    /// }
+    /// ```
+    ///
+    /// Of several on one view, the one nearest it wins.
     ///
     /// - Parameter isDisabled: Whether selection should be disabled. Default is `true`.
     /// - Returns: A view with selection disabled state applied.

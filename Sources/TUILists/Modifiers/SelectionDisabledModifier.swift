@@ -8,7 +8,12 @@ import TUIFoundation
 
 // Owner's ruling O-04 (2026-11-21): the list keeps a row's report by its id until the row drops it.
 // Owner's ruling, 2026-12-06: Up/Down, the paging keys and Home/End route round an undrawn disabled row.
-/// A modifier that disables selection for a view within a List.
+/// A modifier that disables selection for a view within a List, or for an
+/// option of a Picker.
+///
+/// A picker reads it off its options (``SelectionDisabling``) and draws the
+/// option disabled itself, so inside one this only draws its content
+/// (``EnvironmentValues/isPickerOption``). The rest is about a list's rows.
 ///
 /// When applied to a list row, `.selectionDisabled()` refuses to let that row
 /// become the `List`'s selection: Enter/Space and a click on it do nothing
@@ -76,7 +81,7 @@ extension SelectionDisabledModifier: Equatable where Content: Equatable {
     public func renderToBuffer(context: RenderContext) -> FrameBuffer {
         report(context)
         let buffer = TUIView.renderToBuffer(content, context: context)
-        guard isDisabled else { return buffer }
+        guard isDisabled, !context.environment.isPickerOption else { return buffer }
         // The doc's "dimmed foreground" promise — the persistent faint a
         // disabled control draws at no colour, which restates itself after
         // every reset a multi-run row's content already contains (see
@@ -103,7 +108,8 @@ extension SelectionDisabledModifier: Equatable where Content: Equatable {
     /// and then silently forgotten on every frame the cache served instead of
     /// re-rendering.
     private func report(_ context: RenderContext) {
-        guard isDisabled, let restrictions = context.environment.listRowEditRestrictions,
+        guard isDisabled, !context.environment.isPickerOption,
+            let restrictions = context.environment.listRowEditRestrictions,
             restrictions.takesRefusals(measuring: context.isMeasuring),
             let row = restrictions.currentRowIndex
         else { return }
@@ -131,7 +137,9 @@ extension SelectionDisabledModifier: Equatable where Content: Equatable {
     /// taken with the note. A link's note decides outside it, whether the walk
     /// measures the row again, which a served size would never say.
     public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        if isDisabled, let restrictions = context.environment.listRowEditRestrictions {
+        if isDisabled, !context.environment.isPickerOption,
+            let restrictions = context.environment.listRowEditRestrictions
+        {
             restrictions.noteMeasuredSelectionDisabled()
         }
         return measureChild(content, proposal: proposal, context: context)
@@ -159,6 +167,10 @@ extension SelectionDisabledModifier: Equatable where Content: Equatable {
 
     /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
     public func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
+}
+
+@MainActor extension SelectionDisabledModifier: SelectionDisabling {
+    package var disablesSelection: Bool { isDisabled }
 }
 
 /// Hands the members of a group it is written on to the container round it,

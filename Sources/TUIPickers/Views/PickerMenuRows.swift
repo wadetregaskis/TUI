@@ -20,7 +20,8 @@ import TUIFoundation
 ///
 /// No option is checked where the selection matches none, or where the picker
 /// shows several sources that disagree (`Picker(sources:)`). A disabled picker
-/// draws its options disabled, as macOS's does: its submenu still opens.
+/// draws its options disabled, as macOS's does: its submenu still opens. So is
+/// an option that is `.selectionDisabled()`.
 ///
 /// A `.palette` picker's options are one row of the menu instead, side by side
 /// (``_MenuPaletteRow``), as macOS draws one there (measured): with no title,
@@ -73,7 +74,7 @@ struct _PickerMenuRows<SelectionValue: Hashable>: View {
     /// its symbol variant where that names one.
     @ViewBuilder
     private func cell(_ entry: _PickerEntry<SelectionValue>) -> some View {
-        if case .option(let tag, let label) = entry {
+        if case .option(let tag, let label, let isDisabled) = entry {
             let selection = undo.binding(self.selection, coalescing: false, manager: undoManager)
             let isSelected = !isMixed && self.selection.wrappedValue == tag
             Button {
@@ -91,13 +92,14 @@ struct _PickerMenuRows<SelectionValue: Hashable>: View {
                     label
                 }
             }
+            .disabled(isDisabled)
         }
     }
 
     @ViewBuilder
     private func row(_ entry: _PickerEntry<SelectionValue>) -> some View {
         switch entry {
-        case .option(let tag, let label):
+        case .option(let tag, let label, let isDisabled):
             let selection = undo.binding(self.selection, coalescing: false, manager: undoManager)
             let isSelected = !isMixed && self.selection.wrappedValue == tag
             Button {
@@ -109,6 +111,7 @@ struct _PickerMenuRows<SelectionValue: Hashable>: View {
                     label
                 }
             }
+            .disabled(isDisabled)
         case .divider:
             Divider()
         case .title(let title):

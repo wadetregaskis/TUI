@@ -12,8 +12,9 @@ import TUIFoundation
 /// selection-value type — or a divider between option groups, or the title a
 /// `Section`'s header puts over its group.
 enum _PickerEntry<SelectionValue: Hashable> {
-    /// An option: the value selected when it is chosen, and its label view.
-    case option(tag: SelectionValue, label: AnyView)
+    /// An option: the value selected when it is chosen, its label view, and
+    /// whether it cannot be chosen (`.selectionDisabled(_:)`).
+    case option(tag: SelectionValue, label: AnyView, isDisabled: Bool = false)
 
     /// A rule between option groups. Never selectable.
     case divider
@@ -27,14 +28,20 @@ enum _PickerEntry<SelectionValue: Hashable> {
 
     /// The option's tag, or `nil` for a divider.
     var tag: SelectionValue? {
-        if case .option(let tag, _) = self { return tag }
+        if case .option(let tag, _, _) = self { return tag }
         return nil
     }
 
     /// The option's label, or `nil` for a divider.
     var label: AnyView? {
-        if case .option(_, let label) = self { return label }
+        if case .option(_, let label, _) = self { return label }
         return nil
+    }
+
+    /// Whether this is an option that cannot be chosen.
+    var isDisabled: Bool {
+        if case .option(_, _, let isDisabled) = self { return isDisabled }
+        return false
     }
 }
 
@@ -275,8 +282,8 @@ public struct Picker<Label: View, SelectionValue: Hashable, Content: View> {
         entries: [_PickerEntry<SelectionValue>], horizontal: Bool
     ) -> RadioButtonGroup<SelectionValue> {
         let items = entries.compactMap { entry -> RadioButtonItem<SelectionValue>? in
-            guard case .option(let tag, let label) = entry else { return nil }
-            return RadioButtonItem(tag) { label }
+            guard case .option(let tag, let label, let isDisabled) = entry else { return nil }
+            return RadioButtonItem(tag) { label }.disabled(isDisabled)
         }
         let group = RadioButtonGroup(
             selection: selection, orientation: horizontal ? .horizontal : .vertical, items: items)

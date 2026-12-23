@@ -1,0 +1,160 @@
+== menu, tag.selectionDisabled
+  menu item 'Free' enabled=true state=1
+  menu item 'Team' enabled=false state=0
+  menu item 'Firm' enabled=true state=0
+== menu, selectionDisabled.tag
+  menu item 'Free' enabled=true state=1
+  menu item 'Team' enabled=false state=0
+  menu item 'Firm' enabled=true state=0
+== menu, selectionDisabled(false) outside
+  menu item 'Free' enabled=true state=1
+  menu item 'Team' enabled=false state=0
+  menu item 'Firm' enabled=true state=0
+== menu, selectionDisabled(false) inside
+  menu item 'Free' enabled=true state=1
+  menu item 'Team' enabled=true state=0
+  menu item 'Firm' enabled=true state=0
+== menu, disabled
+  menu item 'Free' enabled=true state=1
+  menu item 'Team' enabled=true state=0
+  menu item 'Firm' enabled=true state=0
+== menu, none
+  menu item 'Free' enabled=true state=1
+  menu item 'Team' enabled=true state=0
+  menu item 'Firm' enabled=true state=0
+== menu, selected and disabled
+  menu item 'Free' enabled=true state=0
+  menu item 'Team' enabled=false state=1
+  menu item 'Firm' enabled=true state=0
+== menu, a group
+  menu item 'Free' enabled=true state=1
+  menu item 'Team' enabled=false state=0
+  menu item 'Firm' enabled=false state=0
+== segmented, tag.selectionDisabled
+  segment 'Free' enabled=true selected=true
+  segment 'Team' enabled=false selected=false
+  segment 'Firm' enabled=true selected=false
+== segmented, selectionDisabled.tag
+  segment 'Free' enabled=true selected=true
+  segment 'Team' enabled=false selected=false
+  segment 'Firm' enabled=true selected=false
+== segmented, selectionDisabled(false) outside
+  segment 'Free' enabled=true selected=true
+  segment 'Team' enabled=false selected=false
+  segment 'Firm' enabled=true selected=false
+== segmented, selectionDisabled(false) inside
+  segment 'Free' enabled=true selected=true
+  segment 'Team' enabled=true selected=false
+  segment 'Firm' enabled=true selected=false
+== segmented, disabled
+  segment 'Free' enabled=true selected=true
+  segment 'Team' enabled=true selected=false
+  segment 'Firm' enabled=true selected=false
+== segmented, none
+  segment 'Free' enabled=true selected=true
+  segment 'Team' enabled=true selected=false
+  segment 'Firm' enabled=true selected=false
+== segmented, selected and disabled
+  segment 'Free' enabled=true selected=false
+  segment 'Team' enabled=false selected=true
+  segment 'Firm' enabled=true selected=false
+== segmented, a group
+  segment 'Free' enabled=true selected=true
+  segment 'Team' enabled=false selected=false
+  segment 'Firm' enabled=false selected=false
+== palette, tag.selectionDisabled
+  segment 'Free' enabled=true selected=true
+  segment 'Team' enabled=false selected=false
+  segment 'Firm' enabled=true selected=false
+== palette, selectionDisabled.tag
+  segment 'Free' enabled=true selected=true
+  segment 'Team' enabled=false selected=false
+  segment 'Firm' enabled=true selected=false
+== palette, selectionDisabled(false) outside
+  segment 'Free' enabled=true selected=true
+  segment 'Team' enabled=false selected=false
+  segment 'Firm' enabled=true selected=false
+== palette, selectionDisabled(false) inside
+  segment 'Free' enabled=true selected=true
+  segment 'Team' enabled=true selected=false
+  segment 'Firm' enabled=true selected=false
+== palette, disabled
+  segment 'Free' enabled=true selected=true
+  segment 'Team' enabled=true selected=false
+  segment 'Firm' enabled=true selected=false
+== palette, none
+  segment 'Free' enabled=true selected=true
+  segment 'Team' enabled=true selected=false
+  segment 'Firm' enabled=true selected=false
+== palette, selected and disabled
+  segment 'Free' enabled=true selected=false
+  segment 'Team' enabled=false selected=true
+  segment 'Firm' enabled=true selected=false
+== palette, a group
+  segment 'Free' enabled=true selected=true
+  segment 'Team' enabled=false selected=false
+  segment 'Firm' enabled=false selected=false
+== radioGroup, tag.selectionDisabled
+  button '' enabled=true state=1
+  button '' enabled=false state=0
+  button '' enabled=true state=0
+== radioGroup, selectionDisabled.tag
+  button '' enabled=true state=1
+  button '' enabled=false state=0
+  button '' enabled=true state=0
+== radioGroup, selectionDisabled(false) outside
+  button '' enabled=true state=1
+  button '' enabled=false state=0
+  button '' enabled=true state=0
+== radioGroup, selectionDisabled(false) inside
+  button '' enabled=true state=1
+  button '' enabled=true state=0
+  button '' enabled=true state=0
+== radioGroup, disabled
+  button '' enabled=true state=1
+  button '' enabled=true state=0
+  button '' enabled=true state=0
+== radioGroup, none
+  button '' enabled=true state=1
+  button '' enabled=true state=0
+  button '' enabled=true state=0
+== radioGroup, selected and disabled
+  button '' enabled=true state=0
+  button '' enabled=false state=1
+  button '' enabled=true state=0
+== radioGroup, a group
+  button '' enabled=true state=1
+  button '' enabled=false state=0
+  button '' enabled=false state=0
+== inline, tag.selectionDisabled
+  button '' enabled=true state=1
+  button '' enabled=false state=0
+  button '' enabled=true state=0
+== inline, selectionDisabled.tag
+  button '' enabled=true state=1
+  button '' enabled=false state=0
+  button '' enabled=true state=0
+== inline, selectionDisabled(false) outside
+  button '' enabled=true state=1
+  button '' enabled=false state=0
+  button '' enabled=true state=0
+== inline, selectionDisabled(false) inside
+  button '' enabled=true state=1
+  button '' enabled=true state=0
+  button '' enabled=true state=0
+== inline, disabled
+  button '' enabled=true state=1
+  button '' enabled=true state=0
+  button '' enabled=true state=0
+== inline, none
+  button '' enabled=true state=1
+  button '' enabled=true state=0
+  button '' enabled=true state=0
+== inline, selected and disabled
+  button '' enabled=true state=0
+  button '' enabled=false state=1
+  button '' enabled=true state=0
+== inline, a group
+  button '' enabled=true state=1
+  button '' enabled=false state=0
+  button '' enabled=false state=0

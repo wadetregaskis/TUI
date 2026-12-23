@@ -31,7 +31,7 @@ struct PickerSectionTitleTests {
             .entries(in: makeRenderContext(width: 40, height: 12))
             .map { entry in
                 switch entry {
-                case .option(let tag, _): "\(tag)"
+                case .option(let tag, _, _): "\(tag)"
                 case .divider: "—"
                 case .title: "title"
                 }

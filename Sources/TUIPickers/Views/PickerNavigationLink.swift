@@ -112,12 +112,13 @@ struct _PickerOptionsScreen<SelectionValue: Hashable>: View {
             }
         }
         .defaultFocus($focused, isMixed ? nil : selection.wrappedValue)
+        .environment(\.isPickerOption, true)
     }
 
     @ViewBuilder
     private func row(_ entry: _PickerEntry<SelectionValue>) -> some View {
         switch entry {
-        case .option(let tag, let label):
+        case .option(let tag, let label, let isDisabled):
             let selection = undo.binding(self.selection, coalescing: false, manager: undoManager)
             let isSelected = !isMixed && self.selection.wrappedValue == tag
             let dismiss = dismiss
@@ -134,6 +135,7 @@ struct _PickerOptionsScreen<SelectionValue: Hashable>: View {
             }
             .buttonStyle(.plain)
             .focused($focused, equals: tag)
+            .disabled(isDisabled)
         case .divider:
             Divider()
         case .title(let title):
