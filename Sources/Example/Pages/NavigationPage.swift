@@ -249,11 +249,13 @@ struct NavigationPage: View {
         ["Core 1", "Core 2"].map { Sample(label: $0, feature: feature.name) }
     }
 
+    /// The screen a view destination pushes. It has no "back to the root"
+    /// button: the bound path holds values alone, so this screen is not on it,
+    /// and emptying the path would not leave it.
     private var aboutScreen: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text("page.navigation.aboutBody")
             Spacer()
-            rootButton
         }
         .navigationTitle("page.navigation.about")
     }

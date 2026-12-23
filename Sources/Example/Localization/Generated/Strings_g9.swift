@@ -27,7 +27,7 @@ extension ExampleStrings {
             "page.navigation.noMoons": "No moons — nowhere further to go from here.",
             "page.navigation.pushAgain": "Push again — a moon is a different type, which is what a NavigationPath is for.",
             "page.navigation.moonBody": "Two types on one path. A typed array binding could not hold both.",
-            "page.navigation.aboutBody": "This screen was pushed by NavigationLink(destination:) — a view, not a value, so nothing had to be registered for it. The bar above is always two rows, whatever the title says: chrome whose height depended on its content could not be laid out in one pass.",
+            "page.navigation.aboutBody": "This screen was pushed by NavigationLink(destination:) — a view, not a value, so nothing had to be registered for it. The bar above is always two rows, whatever the title says: chrome whose height depended on its content could not be laid out in one pass. The page's path holds values alone, so this screen is not on it, and the depth below does not count it: go back with Escape or the bar.",
             "page.navigation.backToRoot": "Back to the root",
         ],
         "de": [
@@ -45,7 +45,7 @@ extension ExampleStrings {
             "page.navigation.noMoons": "Keine Monde — von hier aus geht es nicht weiter.",
             "page.navigation.pushAgain": "Noch einmal weiter — ein Mond ist ein anderer Typ, und genau dafür ist ein NavigationPath da.",
             "page.navigation.moonBody": "Zwei Typen auf einem Pfad. Eine typisierte Array-Bindung könnte nicht beide aufnehmen.",
-            "page.navigation.aboutBody": "Dieser Bildschirm wurde von NavigationLink(destination:) geschoben — eine Ansicht, kein Wert, also musste nichts dafür registriert werden. Die Leiste oben ist immer zwei Zeilen hoch, unabhängig vom Titel: Rahmenwerk, dessen Höhe vom Inhalt abhinge, ließe sich nicht in einem Durchgang anordnen.",
+            "page.navigation.aboutBody": "Dieser Bildschirm wurde von NavigationLink(destination:) geschoben — eine Ansicht, kein Wert, also musste nichts dafür registriert werden. Die Leiste oben ist immer zwei Zeilen hoch, unabhängig vom Titel: Rahmenwerk, dessen Höhe vom Inhalt abhinge, ließe sich nicht in einem Durchgang anordnen. Der Pfad der Seite enthält nur Werte, dieser Bildschirm steht also nicht darin, und die Tiefe unten zählt ihn nicht mit: Zurück geht es mit Escape oder über die Leiste.",
             "page.navigation.backToRoot": "Zurück zur Wurzel",
         ],
         "fr": [
@@ -63,7 +63,7 @@ extension ExampleStrings {
             "page.navigation.noMoons": "Aucune lune — impossible d'aller plus loin d'ici.",
             "page.navigation.pushAgain": "Empilez encore — une lune est d'un autre type, et c'est à cela que sert un NavigationPath.",
             "page.navigation.moonBody": "Deux types sur un même chemin. Une liaison de tableau typé ne pourrait pas contenir les deux.",
-            "page.navigation.aboutBody": "Cet écran a été empilé par NavigationLink(destination:) — une vue, pas une valeur, donc rien n'a eu besoin d'être enregistré. La barre du haut fait toujours deux lignes, quel que soit le titre : un habillage dont la hauteur dépendrait de son contenu ne pourrait pas être disposé en une seule passe.",
+            "page.navigation.aboutBody": "Cet écran a été empilé par NavigationLink(destination:) — une vue, pas une valeur, donc rien n'a eu besoin d'être enregistré. La barre du haut fait toujours deux lignes, quel que soit le titre : un habillage dont la hauteur dépendrait de son contenu ne pourrait pas être disposé en une seule passe. Le chemin de la page ne contient que des valeurs : cet écran n'y figure donc pas, et la profondeur ci-dessous ne le compte pas. Revenez en arrière avec Échap ou la barre.",
             "page.navigation.backToRoot": "Retour à la racine",
         ],
         "it": [
@@ -81,7 +81,7 @@ extension ExampleStrings {
             "page.navigation.noMoons": "Nessuna luna — da qui non si va oltre.",
             "page.navigation.pushAgain": "Impila di nuovo — una luna è di un altro tipo, ed è a questo che serve un NavigationPath.",
             "page.navigation.moonBody": "Due tipi su un solo percorso. Un binding di array tipizzato non potrebbe contenerli entrambi.",
-            "page.navigation.aboutBody": "Questa schermata è stata impilata da NavigationLink(destination:) — una vista, non un valore, quindi non è stato necessario registrare nulla. La barra in alto è sempre di due righe, qualunque sia il titolo: una cornice la cui altezza dipendesse dal contenuto non potrebbe essere disposta in un solo passaggio.",
+            "page.navigation.aboutBody": "Questa schermata è stata impilata da NavigationLink(destination:) — una vista, non un valore, quindi non è stato necessario registrare nulla. La barra in alto è sempre di due righe, qualunque sia il titolo: una cornice la cui altezza dipendesse dal contenuto non potrebbe essere disposta in un solo passaggio. Il percorso della pagina contiene solo valori, quindi questa schermata non ne fa parte e la profondità qui sotto non la conta: torna indietro con Esc o con la barra.",
             "page.navigation.backToRoot": "Torna alla radice",
         ],
         "es": [
@@ -99,7 +99,7 @@ extension ExampleStrings {
             "page.navigation.noMoons": "Sin lunas — desde aquí no se puede ir más lejos.",
             "page.navigation.pushAgain": "Apila otra vez — una luna es de otro tipo, y para eso sirve un NavigationPath.",
             "page.navigation.moonBody": "Dos tipos en una misma ruta. Un enlace de matriz tipada no podría contener ambos.",
-            "page.navigation.aboutBody": "Esta pantalla la apiló NavigationLink(destination:) — una vista, no un valor, así que no hubo que registrar nada. La barra superior siempre ocupa dos filas, diga lo que diga el título: un marco cuya altura dependiera de su contenido no podría disponerse en una sola pasada.",
+            "page.navigation.aboutBody": "Esta pantalla la apiló NavigationLink(destination:) — una vista, no un valor, así que no hubo que registrar nada. La barra superior siempre ocupa dos filas, diga lo que diga el título: un marco cuya altura dependiera de su contenido no podría disponerse en una sola pasada. La ruta de la página solo contiene valores, así que esta pantalla no está en ella y la profundidad de abajo no la cuenta: vuelve con Escape o con la barra.",
             "page.navigation.backToRoot": "Volver a la raíz",
         ],
         "zh": [
@@ -117,7 +117,7 @@ extension ExampleStrings {
             "page.navigation.noMoons": "没有卫星——从这里无法继续深入。",
             "page.navigation.pushAgain": "再推一层——卫星是另一种类型，这正是 NavigationPath 的用途。",
             "page.navigation.moonBody": "同一条路径上有两种类型。带类型的数组绑定无法同时容纳两者。",
-            "page.navigation.aboutBody": "这个屏幕由 NavigationLink(destination:) 推入——它是视图而非值，因此无需为它注册任何东西。上方的栏始终是两行，无论标题写什么：高度取决于内容的外框无法在一次布局中完成。",
+            "page.navigation.aboutBody": "这个屏幕由 NavigationLink(destination:) 推入——它是视图而非值，因此无需为它注册任何东西。上方的栏始终是两行，无论标题写什么：高度取决于内容的外框无法在一次布局中完成。页面的路径只保存值，所以此屏幕不在路径中，下方的深度也不计入它：请按 Escape 或使用上方的栏返回。",
             "page.navigation.backToRoot": "回到根视图",
         ],
         "ja": [
@@ -135,7 +135,7 @@ extension ExampleStrings {
             "page.navigation.noMoons": "衛星はありません——ここから先はありません。",
             "page.navigation.pushAgain": "もう一段プッシュ——衛星は別の型で、まさに NavigationPath の出番です。",
             "page.navigation.moonBody": "1 つのパスに 2 つの型。型付き配列のバインディングでは両方を保持できません。",
-            "page.navigation.aboutBody": "この画面は NavigationLink(destination:) がプッシュしました——値ではなくビューなので、何も登録する必要はありません。上のバーはタイトルに関わらず常に 2 行です。高さが中身に依存するクロームは 1 パスでレイアウトできないからです。",
+            "page.navigation.aboutBody": "この画面は NavigationLink(destination:) がプッシュしました——値ではなくビューなので、何も登録する必要はありません。上のバーはタイトルに関わらず常に 2 行です。高さが中身に依存するクロームは 1 パスでレイアウトできないからです。このページのパスは値だけを保持するため、この画面はパスに含まれず、下の深さにも数えられません。Escape キーか上のバーで戻ってください。",
             "page.navigation.backToRoot": "ルートに戻る",
         ],
     ]
