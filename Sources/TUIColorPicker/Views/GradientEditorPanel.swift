@@ -803,9 +803,16 @@ extension GradientEditorPanel: View {}
     /// in descending recency and evicts least-recently-used), the built-in
     /// ``presets`` are never recorded (they already have a home above the
     /// rule), and the list caps at ``recentLimit``.
+    ///
+    /// Two are the same where they are stored the same: a recent is read back
+    /// from its text, so its stops are placed to three decimals and it has no
+    /// colour space. Compared whole, a gradient with a stop at a third never
+    /// equalled its own stored copy, and each Done added another chip.
     static func recordingRecent(_ gradient: Gradient, in recents: [Gradient]) -> [Gradient] {
-        guard gradient.stops.count >= 2, !presets.contains(gradient) else { return recents }
-        var updated = recents.filter { $0 != gradient }
+        let text = GradientStopsText.text(of: gradient)
+        let isSame: (Gradient) -> Bool = { GradientStopsText.text(of: $0) == text }
+        guard gradient.stops.count >= 2, !presets.contains(where: isSame) else { return recents }
+        var updated = recents.filter { !isSame($0) }
         updated.insert(gradient, at: 0)
         return Array(updated.prefix(recentLimit))
     }

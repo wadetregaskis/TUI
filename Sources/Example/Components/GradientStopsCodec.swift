@@ -25,7 +25,7 @@ enum GradientStopsCodec {
     /// stop written without a position is read as evenly spaced, so values
     /// stored by the bare-`RRGGBB` format before it migrate by being read.
     ///
-    /// The format is colours and positions only. A gradient's colour space is
+    /// The format is colours, with their opacity, and positions only. A gradient's colour space is
     /// therefore taken from `fallback`, which is the caller's own default —
     /// storing one would be a third format revision for something no editor
     /// can currently set.
