@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A filled button or a selected row on a material over a picture keeps its fill,** in a terminal that shows pictures; the
+picture showed through instead. And where one translucent panel is on another, both tint the picture.
+
 **`Font.resolve(in:)` says what the text draws where a light or medium weight is set round a bold,** where it said
 bold.
 

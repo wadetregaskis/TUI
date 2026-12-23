@@ -274,6 +274,46 @@ struct DerivedImageTests {
         #expect(store.average(of: picture, by: ImageTransform(blurs: true, toward: (200, 190, 170), fraction: 1)) == nil)
     }
 
+    @Test("What stands on a material over a picture keeps its own fill")
+    func ownFieldOverAPainter() throws {
+        let (store, rows) = storeWithPicture()
+        let behind = try #require(
+            FrameBuffer.cells(in: rows[0], through: 4, defaultForeground: .white, surface: .black)[1])
+        let picture = try #require(pictureCells(rows[0])[1])
+        let blue = Color.rgb(0, 0, 255)
+        let filled = FrameBuffer.RowCell(
+            character: " ", style: SGRState().settingBackground(blue), background: blue)
+        var alpha = FrameBuffer.CellAlpha(layer: 1)
+        alpha.painterFields = [FrameBuffer.PainterField(colour: .rgb(200, 190, 170), layer: 1, field: 0.5)]
+        alpha.frosts = true
+        // Solid: no picture shows, and the ordinary blend draws the fill.
+        #expect(FrameBuffer.overPicture(behind, under: filled, alpha: alpha, surface: .black, images: store) == nil)
+        // Half there: the material, then the fill.
+        alpha.field = 0.5
+        #expect(FrameBuffer.overPicture(behind, under: filled, alpha: alpha, surface: .black, images: store) != nil)
+        let both = ImageTransform(blurs: true, toward: (200, 190, 170), fraction: 0.5)
+            .followed(by: ImageTransform(blurs: false, toward: (0, 0, 255), fraction: 0.5))
+        #expect(store.average(of: picture, by: both) != nil)
+    }
+
+    @Test("Of two panels over a picture, both tint it")
+    func nestedPainters() throws {
+        let (store, rows) = storeWithPicture()
+        let behind = try #require(
+            FrameBuffer.cells(in: rows[0], through: 4, defaultForeground: .white, surface: .black)[1])
+        let picture = try #require(pictureCells(rows[0])[1])
+        var alpha = FrameBuffer.CellAlpha(layer: 1)
+        alpha.painterFields = [
+            FrameBuffer.PainterField(colour: .rgb(10, 20, 30), layer: 1, field: 0.25),
+            FrameBuffer.PainterField(colour: .rgb(200, 190, 170), layer: 1, field: 0.5),
+        ]
+        let blank = FrameBuffer.RowCell(character: " ", style: SGRState())
+        _ = try #require(FrameBuffer.overPicture(behind, under: blank, alpha: alpha, surface: .black, images: store))
+        let both = ImageTransform(blurs: false, toward: (200, 190, 170), fraction: 0.5)
+            .followed(by: ImageTransform(blurs: false, toward: (10, 20, 30), fraction: 0.25))
+        #expect(store.average(of: picture, by: both) != nil)
+    }
+
     /// A picture inside a fade: its rows were left at full strength, since the
     /// resolution read each cell's id as a colour. Each cell now draws a copy mixed
     /// toward what is behind it by the fade.

@@ -67,6 +67,25 @@ extension FrameBuffer {
             behind, under: cell, alpha: alpha, surface: surface, defaultForeground: defaultForeground, images: images)
     }
 
+    /// What `cell` paints over a picture, the lowest first, each by the
+    /// fraction it mixes in: the painters' translucent fields under the
+    /// content — a material's, a `.background`'s — at the alphas their claims
+    /// let through, and the content's own field over them. A painter's field
+    /// that the cell shows is the cell's background, and then the content has
+    /// none of its own.
+    private static func paintsOverPicture(_ cell: RowCell, alpha: CellAlpha) -> [(colour: Color, fraction: Double)] {
+        var paints: [(colour: Color, fraction: Double)] = []
+        for painter in alpha.painterFields.reversed() {
+            guard let colour = painter.colour ?? cell.background, colour.rgbComponents != nil else { continue }
+            paints.append((colour, pictureFraction(painter.layer * painter.field, in: alpha)))
+        }
+        let showsPainter = alpha.painterFields.contains { $0.colour == nil }
+        if !showsPainter, let own = cell.background, own.rgbComponents != nil {
+            paints.append((own, pictureFraction(alpha.layer * alpha.field, in: alpha)))
+        }
+        return paints
+    }
+
     /// `cell`, a picture's cell in a layer faded by `alpha`, drawn as a copy of
     /// the picture mixed toward what is behind it — `behind`'s field, or the
     /// surface — by as much as the fade takes away: or `nil` where `cell` is no
@@ -148,15 +167,14 @@ extension FrameBuffer {
         guard let ink = behind.foreground?.rgbComponents,
             let picture = KittyGraphics.placeholderCell(behind.character, foreground: ink)
         else { return nil }
-        // The paint over the picture: a painter's translucent field where one is
-        // under the content — a material, a `.background` — at the alpha its claim
-        // lets through, the topmost of them; otherwise the cell's own field at its
-        // alphas. A painter's field the cell shows is the cell's background.
-        let painter = alpha.painterFields.first
-        let paint = painter?.colour ?? cell.background
-        let field = paint?.rgbComponents
-        let fraction = pictureFraction(
-            field == nil ? 0 : painter.map { $0.layer * $0.field } ?? alpha.layer * alpha.field, in: alpha)
+        let paints = paintsOverPicture(cell, alpha: alpha)
+        // A field of the content's own that hides what is under it hides the
+        // picture too: the ordinary blend draws it.
+        if !alpha.painterFields.isEmpty, alpha.painterFields[0].colour != nil, let last = paints.last,
+            cell.background != nil, last.fraction >= 1
+        {
+            return nil
+        }
         let underText = KittyGraphics.isPictureUnderTextSupported
         // The layer's alpha alone decides whether the glyph draws, never the ink's:
         // a transparent ink is a colour, and its glyph is still the cell's text.
@@ -165,8 +183,11 @@ extension FrameBuffer {
         let isBackdrop = images.isBackdrop(picture.id)
         let laysUnder = underText && (paintsGlyph || isBackdrop)
         // A frost's backdrop is blurred already (`FrameBuffer.frostBackdrop`).
-        let transform = ImageTransform(
-            blurs: alpha.frosts && !isBackdrop, toward: field ?? (0, 0, 0), fraction: fraction)
+        var transform = ImageTransform(blurs: alpha.frosts && !isBackdrop, toward: (0, 0, 0), fraction: 0)
+        for paint in paints {
+            guard let field = paint.colour.rgbComponents else { continue }
+            transform = transform.followed(by: ImageTransform(blurs: false, toward: field, fraction: paint.fraction))
+        }
         guard !transform.isIdentity || paintsGlyph || laysUnder else { return behind }
         guard let copy = images.derived(picture, by: transform) else { return nil }
         let average = images.average(of: picture, by: transform)
@@ -175,8 +196,9 @@ extension FrameBuffer {
         func behindPicture() -> Color? {
             let under = behind.background ?? surface
             guard under.rgbComponents != nil else { return nil }
-            guard let paint, fraction > 0 else { return under }
-            return mixing(paint.opaqueSpelling, fraction, over: under, in: alpha)
+            return paints.reduce(under) { shown, paint in
+                paint.fraction > 0 ? mixing(paint.colour.opaqueSpelling, paint.fraction, over: shown, in: alpha) : shown
+            }
         }
         // What a glyph stands on: the copy's average there, over that.
         func ground() -> Color? {
@@ -219,7 +241,9 @@ extension FrameBuffer {
         drawn.style = drawn.style.settingForeground(id, depth: .truecolor)
         // The copy takes the layer's field into its own pixels; its clear ones
         // show the cell's field, which takes it here.
-        if let average, average.alpha < 255, field != nil, fraction > 0, let under = behindPicture() {
+        if let average, average.alpha < 255,
+            paints.contains(where: { $0.fraction > 0 && $0.colour.rgbComponents != nil }), let under = behindPicture()
+        {
             drawn.background = under
             drawn.style = drawn.style.settingBackground(under)
         }
