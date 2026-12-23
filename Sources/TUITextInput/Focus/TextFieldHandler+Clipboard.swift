@@ -117,23 +117,7 @@ extension TextFieldHandler {
         guard !sanitized.isEmpty else { return }
 
         pushUndoState(caretByte: undoCaretByte)
-
-        // Replace selection if present
-        if let activeBlock = block, !activeBlock.columns.isEmpty {
-            deleteBlockWithoutUndo(activeBlock)
-        } else if let range = selectionRange {
-            deleteRangeWithoutUndo(range)
-            clearSelection()
-        } else {
-            block = nil
-        }
-
-        // Insert text
-        var current = text.wrappedValue
-        let index = current.index(current.startIndex, offsetBy: min(cursorPosition, current.count))
-        let prefixLength = (current[..<index] + sanitized).count
-        current.insert(contentsOf: sanitized, at: index)
-        if write(current) { cursorPosition = prefixLength }
+        replaceSelection(with: sanitized)
     }
 
     // Probe: `Tools/SwiftUIProbes/Pasted line breaks and drops (1117)/paste.out`.

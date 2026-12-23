@@ -629,19 +629,22 @@ extension TextFieldHandler {
         cursorPosition = text.wrappedValue.count
     }
 
-    /// Steps the caret back a character, dropping any selection. One
-    /// definition for plain Left and Ctrl-B, for the same reason as
-    /// ``moveToStart()``.
+    /// Steps the caret back a character, or, with text selected, puts it at
+    /// the selection's start and drops the selection, as macOS and the
+    /// editor do. One definition for plain Left and Ctrl-B, for the same
+    /// reason as ``moveToStart()``.
     func moveBackward() {
+        let selected = selectionRange
         clearSelection()
-        moveCursorLeft()
+        if let selected { cursorPosition = selected.lowerBound } else { moveCursorLeft() }
     }
 
-    /// Steps the caret forward a character, dropping any selection: plain
-    /// Right, and Ctrl-F.
+    /// Steps the caret forward a character, or puts it at the selection's
+    /// end: plain Right, and Ctrl-F.
     func moveForward() {
+        let selected = selectionRange
         clearSelection()
-        moveCursorRight()
+        if let selected { cursorPosition = selected.upperBound } else { moveCursorRight() }
     }
 
     /// Moves the caret back to the previous word boundary, dropping any
@@ -982,42 +985,8 @@ extension TextFieldHandler {
         pushUndoState(continuingTyping: !hadSelection)
         defer { noteTyped() }
 
-        // Replace selection if present — for a linear selection, perform the
-        // delete and insert in a single binding write so validating bindings
-        // (e.g. non-empty or numeric validators) never reject an intermediate
-        // empty state.
         let current = text.wrappedValue
-        var updated = current
-        let replacingLinearRange: Range<Int>?
-        if let activeBlock = block, !activeBlock.columns.isEmpty {
-            deleteBlockWithoutUndo(activeBlock)
-            updated = text.wrappedValue
-            replacingLinearRange = nil
-        } else if let range = selectionRange {
-            replacingLinearRange = range
-            let lower = updated.index(updated.startIndex, offsetBy: min(range.lowerBound, updated.count))
-            let upper = updated.index(updated.startIndex, offsetBy: min(range.upperBound, updated.count))
-            updated.replaceSubrange(lower..<upper, with: CollectionOfOne(char))
-        } else {
-            block = nil
-            replacingLinearRange = nil
-        }
-
-        let prefixLength: Int
-        if let range = replacingLinearRange {
-            let lower = current.index(current.startIndex, offsetBy: min(range.lowerBound, current.count))
-            prefixLength = (current[..<lower] + String(char)).count
-        } else {
-            let index = updated.index(updated.startIndex, offsetBy: min(cursorPosition, updated.count))
-            // Counted, not +1: a combining mark, a vowel sign or a skin-tone
-            // modifier merges into the character before it, as a paste's does.
-            prefixLength = (updated[..<index] + String(char)).count
-            updated.insert(char, at: index)
-        }
-        if write(updated) {
-            if replacingLinearRange != nil { clearSelection() }
-            cursorPosition = prefixLength
-        }
+        let updated = replaceSelection(with: String(char))
 
         // Diagnostic (TUI_DEBUG_FOCUS=1): identify which @State
         // we actually wrote through. Bindings don't carry identity,

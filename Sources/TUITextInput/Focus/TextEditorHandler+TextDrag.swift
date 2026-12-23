@@ -61,6 +61,10 @@ extension TextEditorHandler {
     /// text keeps its own runs where it lands, as an `NSTextView`'s moved text
     /// does, rather than taking the typing attributes there.
     ///
+    /// One write, never the text taken out and then put back in: a binding
+    /// that refused the text without it kept it, and took it a second time.
+    /// One that refuses the move leaves the text selected where it was.
+    ///
     /// - Returns: Whether the text moved.
     @MainActor
     func moveSelection(to target: TextEditorPosition) -> Bool {
@@ -70,14 +74,26 @@ extension TextEditorHandler {
         let moved = selectedText((start, end))
         if attributedSource != nil { holdMovedText((start, end)) }
         defer { attributedSource?.heldInsertion = nil }
+        let inserted = Self.insertedLines(of: moved)
+        guard !inserted.isEmpty else { return false }
+        let saved = watchForRefusedWrite()
+        defer { restoreCaretIfRefused(saved) }
         return recordingUndoStep {
+            let lines = readLines()
             let landing = Self.position(target, afterRemoving: (start, end))
-            deleteSelection((start, end))
-            moveCursor(toLine: landing.line, column: landing.column)
-            let insertedAt = cursor
-            insert(moved)
-            selectionAnchor = insertedAt
-            return true
+            // What is before it there: on the line the text is taken from the
+            // end of, what is left of that line is before it too.
+            let before =
+                target > end && target.line == end.line
+                ? lines[start.line].characters(in: 0..<start.column) + lines[end.line][end.column..<target.column]
+                : lines[target.line].characters(in: 0..<target.column)
+            placeCaret(after: inserted, following: before, at: landing)
+            let taken = TextEditorReplacement(from: start, to: end)
+            let put = TextEditorReplacement(from: target, to: target, with: inserted)
+            writeReplacing(target > end ? [put, taken] : [taken, put])
+            selectionAnchor = landing
+            syncDesiredColumn()
+            return !refusedWrite
         }
     }
 

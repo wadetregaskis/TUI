@@ -74,6 +74,17 @@ extension TextFieldHandler {
     /// caller has already pushed undo state, such as `cutSelection`,
     /// `insertCharacter` or `insertText`).
     func deleteBlockWithoutUndo(_ block: TextEditorBlock) {
+        let (current, caret) = textRemoving(block)
+        self.block = nil
+        selectionAnchor = nil
+        if write(current) {
+            cursorPosition = min(max(0, caret), text.wrappedValue.count)
+        }
+    }
+
+    /// The text without `block`'s characters, and where its top-left corner
+    /// is in it.
+    private func textRemoving(_ block: TextEditorBlock) -> (text: String, caret: Int) {
         let spans = blockSpans(block)
         let caret = spans.first?.lowerBound ?? cursorPosition
         var current = text.wrappedValue
@@ -83,10 +94,39 @@ extension TextFieldHandler {
             let end = offsets.index(atOffset: span.upperBound, in: current)
             current.removeSubrange(start..<end)
         }
-        self.block = nil
-        selectionAnchor = nil
-        if write(current) {
-            cursorPosition = min(max(0, caret), text.wrappedValue.count)
+        return (current, caret)
+    }
+
+    /// Puts `inserted` in place of what is selected, or at the caret where
+    /// nothing is, and the caret after it.
+    ///
+    /// One write, never the selection's removal and then the insertion: a
+    /// binding that refuses empty text, or a number too short, refused the
+    /// text between the two, and the insertion went in beside the text it was
+    /// to replace. A binding that refuses the edit leaves the caret and the
+    /// selection as they were.
+    ///
+    /// - Returns: The text written, whether or not the binding took it.
+    @discardableResult
+    func replaceSelection(with inserted: String) -> String {
+        var (updated, caret) = (text.wrappedValue, cursorPosition)
+        if let block, !block.columns.isEmpty {
+            (updated, caret) = textRemoving(block)
+        } else if let range = selectionRange {
+            let lower = updated.index(updated.startIndex, offsetBy: min(range.lowerBound, updated.count))
+            let upper = updated.index(updated.startIndex, offsetBy: min(range.upperBound, updated.count))
+            updated.removeSubrange(lower..<upper)
+            caret = range.lowerBound
         }
+        let index = updated.index(updated.startIndex, offsetBy: min(max(0, caret), updated.count))
+        // Counted, not the caret and as many again: a combining mark, a vowel
+        // sign or a skin-tone modifier merges into the character before it.
+        let caretAfter = (updated[..<index] + inserted).count
+        updated.insert(contentsOf: inserted, at: index)
+        if write(updated) {
+            clearSelection()
+            cursorPosition = caretAfter
+        }
+        return updated
     }
 }

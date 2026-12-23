@@ -660,13 +660,13 @@ final class TextEditorHandler: PersistedFocusable {
         // indents, so before the selection is typed over.
         if handleIndentationKey(event) { return true }
         // A selection, however it was made, is consumed by the next edit
-        // (delete, or delete-then-insert) and cleared by any other key.
+        // (deleted or replaced) and cleared by any other key.
         if let span = selectionRange {
             // Typed over, it gives what replaces it its first character's
             // attributes (B-ATTRED-16).
             if attributedSource != nil { holdTypingAttributes(over: span) }
             defer { attributedSource?.heldTypingAttributes = nil }
-            if let handled = replace(event: event, removing: { deleteSelection(span) }) {
+            if let handled = replace(removal(of: span), with: event) {
                 return handled
             }
             if deletesSelection(event) {
@@ -678,7 +678,7 @@ final class TextEditorHandler: PersistedFocusable {
         // A block, likewise: its columns go from every row, and what is typed
         // goes in once, where its top-left corner was.
         if let block {
-            if !event.ctrl, !event.alt, let handled = replace(with: event.key, removing: { deleteBlock(block) }) {
+            if !event.ctrl, !event.alt, let handled = replace(removal(of: block), with: event.key) {
                 return handled
             }
             if deletesSelection(event) {
@@ -842,8 +842,9 @@ final class TextEditorHandler: PersistedFocusable {
 
     // MARK: - Editing
 
-    /// Inserts a string at the cursor, splitting into multiple lines on any
-    /// line break.
+    /// Inserts a string at the cursor, or in place of what `removal` takes
+    /// out, in the one write (``TextEditorRemoval``), splitting into multiple
+    /// lines on any line break.
     ///
     /// A terminal transmits a pasted line break the same way it transmits the
     /// Enter key — as CR (0x0D) — and clipboard content can carry CRLF, whose
@@ -851,13 +852,28 @@ final class TextEditorHandler: PersistedFocusable {
     /// neither, so a multi-line paste collapsed onto one row with literal
     /// carriage returns baked into the bound string. Normalise every
     /// convention (CRLF, lone CR, lone LF) to `\n` before splitting.
-    func insert(_ string: String) {
+    func insert(_ string: String, over removal: TextEditorRemoval? = nil) {
         let saved = watchForRefusedWrite()
         defer { restoreCaretIfRefused(saved) }
-        insertWithoutRestore(string)
+        insertWithoutRestore(string, over: removal)
     }
 
-    private func insertWithoutRestore(_ string: String) {
+    private func insertWithoutRestore(_ string: String, over removal: TextEditorRemoval?) {
+        let inserted = Self.insertedLines(of: string)
+        guard !inserted.isEmpty else {
+            if let removal { remove(removal) }
+            return
+        }
+        let caret = removal?.caret ?? cursor
+        if removal != nil { clearSelection() }
+        placeCaret(after: inserted, following: readLines()[caret.line].characters(in: 0..<caret.column), at: caret)
+        writeReplacing((removal?.replacements ?? []) + [TextEditorReplacement(from: caret, to: caret, with: inserted)])
+        syncDesiredColumn()
+    }
+
+    /// `string` as the lines an insertion of it puts in, or none where it has
+    /// nothing to insert (``isInsertable(_:)``).
+    static func insertedLines(of string: String) -> [TextCharacters] {
         // Character-level: CRLF is ONE Character, so both it and a lone CR
         // compare directly. (No Foundation here, deliberately.)
         // Filter out control scalars (Cc), preserving \r, \n, and \t.
@@ -866,39 +882,35 @@ final class TextEditorHandler: PersistedFocusable {
         for character in string where Self.isInsertable(character) {
             normalized.append(character == "\r\n" || character == "\r" ? "\n" : character)
         }
-        guard !normalized.isEmpty else { return }
-        let inserted = normalized
-            .split(separator: "\n", omittingEmptySubsequences: false)
-            .map { TextCharacters($0) }
-
-        let line = readLines()[cursorLine]
-        let caret = cursor
-        // The caret's column as the string has the characters before it: a
-        // combining mark, a vowel sign or a skin-tone modifier typed or pasted
-        // merges into the character before it, and an array that kept it apart
-        // put the caret a column late. The lines themselves are written as
-        // their strings' characters (``EditorLayout/segmented(_:)``).
-        if inserted.count == 1 {
-            let head = EditorLayout.segmented(line.characters(in: 0..<cursorColumn) + inserted[0])
-            cursorColumn = min(head.count, head.count + line.count - cursorColumn)
-        } else {
-            let head = inserted[inserted.count - 1]
-            cursorColumn = min(head.count, head.count + line.count - cursorColumn)
-            cursorLine += inserted.count - 1
-        }
-        writeReplacing([TextEditorReplacement(from: caret, to: caret, with: inserted)])
-        syncDesiredColumn()
+        guard !normalized.isEmpty else { return [] }
+        return normalized.split(separator: "\n", omittingEmptySubsequences: false).map { TextCharacters($0) }
     }
 
-    /// Splits the current line at the cursor.
-    func insertNewline() {
-        let caret = cursor
+    /// Puts the caret after `inserted`, put in at `position`, where `before`
+    /// is what its line has before it.
+    ///
+    /// The caret's column is as the string has the characters before it: a
+    /// combining mark, a vowel sign or a skin-tone modifier typed or pasted
+    /// merges into the character before it, and an array that kept it apart
+    /// put the caret a column late. The lines themselves are written as their
+    /// strings' characters (``EditorLayout/segmented(_:)``).
+    func placeCaret(after inserted: [TextCharacters], following before: TextCharacters, at position: TextEditorPosition) {
+        let last = inserted[inserted.count - 1]
+        cursorLine = position.line + inserted.count - 1
+        cursorColumn = inserted.count == 1 ? EditorLayout.segmented(before + last).count : last.count
+    }
+
+    /// Splits the line at the cursor, or where `removal` leaves it, in the one
+    /// write.
+    func insertNewline(over removal: TextEditorRemoval? = nil) {
+        let caret = removal?.caret ?? cursor
+        if removal != nil { clearSelection() }
         // Where the editor indents, the new line starts as indented as this.
         let indentation = carriedIndentation(of: readLines()[caret.line], breakingAt: caret.column)
-        cursorLine += 1
-        cursorColumn = indentation.count
+        cursor = TextEditorPosition(line: caret.line + 1, column: indentation.count)
         desiredColumn = 0
-        writeReplacing([TextEditorReplacement(from: caret, to: caret, with: [[], indentation])])
+        writeReplacing(
+            (removal?.replacements ?? []) + [TextEditorReplacement(from: caret, to: caret, with: [[], indentation])])
         if !indentation.isEmpty { syncDesiredColumn() }
     }
 

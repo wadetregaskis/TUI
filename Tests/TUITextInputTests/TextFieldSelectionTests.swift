@@ -173,7 +173,7 @@ struct TextFieldSelectionTests {
         "An unshifted movement key clears the selection and moves the cursor",
         arguments: [
             // (key, startCursor, expectedCursor) on "Hello" with anchor 1
-            (Key.right, 3, 4),
+            (Key.right, 3, 3),  // the selection's end, not a character past it
             (.home, 3, 0),
             (.end, 2, 5),
             (.up, 3, 0),  // up moves to start

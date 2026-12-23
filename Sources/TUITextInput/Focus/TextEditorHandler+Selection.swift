@@ -107,80 +107,73 @@ extension TextEditorHandler {
 
     /// Removes the selected text, placing the cursor at the span's start and
     /// clearing the selection.
-    func deleteSelection(_ span: SelectionSpan) {
+    func deleteSelection(_ span: SelectionSpan) { remove(removal(of: span)) }
+
+    /// The removal of `span`'s text.
+    func removal(of span: SelectionSpan) -> TextEditorRemoval {
         let (start, end) = clamped(span, in: readLines())
-        let startLine = start.line
-        let startColumn = start.column
         // The per-line clamps can invert a corrupt span's columns once its
         // lines collapse together; an inverted range must not trap.
         let removed =
             start.line == end.line
             ? TextEditorReplacement(
-                line: startLine, columns: min(startColumn, end.column)..<max(startColumn, end.column))
+                line: start.line, columns: min(start.column, end.column)..<max(start.column, end.column))
             : TextEditorReplacement(from: start, to: end)
-        writeReplacing([removed]) { lines in
-            cursorLine = startLine
-            cursorColumn = startColumn
-            // NOT `desiredColumn = startColumn`: that is a character index, and
+        return TextEditorRemoval(replacements: [removed], caret: start)
+    }
+
+    /// Makes `removal`, puts the caret where it says, and drops the selection.
+    func remove(_ removal: TextEditorRemoval) {
+        writeReplacing(removal.replacements) { lines in
+            cursor = removal.caret
+            // NOT `desiredColumn = cursorColumn`: that is a character index, and
             // the field is DISPLAY space. On a prefix holding a tab or a wide
             // character the two differ, so Backspace over a drag selection and
             // then Down / Page Down read the index as a screen column — "\tabc"
             // minus "ab" left the caret on screen column 4 and sent Down to
-            // column 1. `lines` is already the post-delete array, and `startLine`
-            // indexes it in both branches, so no re-read.
+            // column 1. `lines` is already the text without what was removed.
+            clearSelection()
             syncDesiredColumn(lines)
-            selectionAnchor = nil
         }
     }
 
     /// If `event` is a text edit (including Option-Tab, Option-Return, and
-    /// Control-Return), replaces the selection with it and returns true;
-    /// returns nil for any other key so the caller clears the selection and
-    /// handles the key normally.
-    func replace(event: KeyEvent, removing remove: () -> Void) -> Bool? {
+    /// Control-Return), replaces the selection, whose removal is `removal`,
+    /// with it and returns true; returns nil for any other key so the caller
+    /// clears the selection and handles the key normally.
+    func replace(_ removal: TextEditorRemoval, with event: KeyEvent) -> Bool? {
         if event.alt, !event.ctrl {
             switch event.key {
-            case .tab:
-                remove()
-                insert("\t")
-                return true
-            case .enter:
-                remove()
-                insertNewline()
-                return true
-            default:
-                return nil
+            case .tab: insert("\t", over: removal)
+            case .enter: insertNewline(over: removal)
+            default: return nil
             }
+            return true
         }
         if event.ctrl, !event.alt, case .enter = event.key {
-            remove()
-            insertNewline()
+            insertNewline(over: removal)
             return true
         }
         guard !event.ctrl, !event.alt else { return nil }
-        return replace(with: event.key, removing: remove)
+        return replace(removal, with: event.key)
     }
 
-    /// If `key` is a text edit, replaces the selection with it and returns true;
-    /// returns nil for any other key so the caller clears the selection and
-    /// handles the key normally.
-    func replace(with key: Key, removing remove: () -> Void) -> Bool? {
+    /// If `key` is a text edit, replaces the selection, whose removal is
+    /// `removal`, with it and returns true; returns nil for any other key so
+    /// the caller clears the selection and handles the key normally.
+    func replace(_ removal: TextEditorRemoval, with key: Key) -> Bool? {
         switch key {
         case .backspace, .delete:
-            remove()
+            remove(removal)
         case .character(let character) where character.isTypedText:
-            remove()
-            insert(String(character))
+            insert(String(character), over: removal)
         case .space:
-            remove()
-            insert(" ")
+            insert(" ", over: removal)
         case .enter:
-            remove()
-            insertNewline()
+            insertNewline(over: removal)
         case .paste(let string):
             guard Self.hasInsertableText(string) else { return true }
-            remove()
-            insert(string)
+            insert(string, over: removal)
         default:
             return nil
         }

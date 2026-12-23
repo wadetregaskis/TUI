@@ -77,9 +77,7 @@ extension TextEditorHandler {
             guard let pasted = clipboard.read(), Self.hasInsertableText(pasted), let kept = admitted(pasted),
                 Self.hasInsertableText(kept)
             else { return true }
-            if let span = selectionRange { deleteSelection(span) }
-            if let block { deleteBlock(block) }
-            insert(kept)
+            insert(kept, over: selectionRange.map { removal(of: $0) } ?? block.map { removal(of: $0) })
             return true
         case .killToStartOfLine:
             // At the caret, as Ctrl-K kills: the selection goes first.

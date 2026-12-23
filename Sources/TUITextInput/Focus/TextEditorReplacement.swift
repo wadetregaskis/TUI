@@ -60,3 +60,17 @@ struct TextEditorReplacement: Equatable {
         lines.replaceSubrange(start.line...end.line, with: spliced)
     }
 }
+
+/// What is selected taken out of a ``TextEditor``'s text: the edits that take
+/// it, last in the text first, and where the caret is left. Both are places in
+/// the text as it is, and nothing before ``caret`` goes, so the caret is there
+/// in the text left too.
+///
+/// Text typed or pasted over a selection goes in with the same write
+/// (``TextEditorHandler/insert(_:over:)``). As two, a binding that refuses the
+/// text between them, being empty or too short, kept the old text and took the
+/// new beside it.
+struct TextEditorRemoval {
+    var replacements: [TextEditorReplacement]
+    var caret: TextEditorPosition
+}

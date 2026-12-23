@@ -131,21 +131,19 @@ extension TextEditorHandler {
 
     /// Takes the block's characters out of every row it spans, leaves the
     /// caret where its top-left corner was, and drops it.
-    func deleteBlock(_ block: TextEditorBlock) {
+    func deleteBlock(_ block: TextEditorBlock) { remove(removal(of: block)) }
+
+    /// The removal of `block`'s characters from every row it spans.
+    func removal(of block: TextEditorBlock) -> TextEditorRemoval {
         let spans = blockSpans(block)
         // Last first, so each removal leaves the offsets of the ones still to
         // make where they were: a wrapped line's rows come in order.
         let removed = spans.reversed().filter { !$0.characters.isEmpty }.map {
             TextEditorReplacement(line: $0.line, columns: $0.characters)
         }
-        let lines = writeReplacing(removed) { lines in
-            if let first = spans.first {
-                cursorLine = first.line
-                cursorColumn = min(first.characters.lowerBound, lines[first.line].count)
-            }
-            self.block = nil
-            selectionAnchor = nil
-        }
-        syncDesiredColumn(lines)
+        // Nothing before the first row's characters goes, so its first
+        // column is the caret's in the text left too.
+        let caret = spans.first.map { TextEditorPosition(line: $0.line, column: $0.characters.lowerBound) }
+        return TextEditorRemoval(replacements: removed, caret: caret ?? cursor)
     }
 }

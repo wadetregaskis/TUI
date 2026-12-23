@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Text typed, pasted or dropped over a selection replaces it in one write.** It took two, and a binding that refuses
+the text between them, being empty or too short, kept the old text and took the new beside it: "5" typed over "12" in a
+`TextEditor` made "512". A binding that refuses the change now leaves the text selected as it was. And Left or Right with
+text selected in a `TextField` goes to the selection's edge, as on macOS and in a `TextEditor`.
+
 **An app no longer ends because a warning of TUI's can't be written**, to a full disk or a pipe nobody reads. It ended
 while quitting, before it had saved its settings.
 
