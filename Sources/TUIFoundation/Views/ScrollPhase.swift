@@ -163,19 +163,13 @@ extension View {
 }
 
 /// One `onScrollPhaseChange`: its action, and the scroll view that has
-/// claimed it (see ``ScrollGeometryObserver/claim(for:)``).
+/// claimed it (see ``ScrollObserverClaim``).
 nonisolated final class ScrollPhaseObserver {
     let action: (ScrollPhase, ScrollPhase, ScrollPhaseChangeContext) -> Void
-    private var claimant: ViewIdentity?
+    @MainActor var claim = ScrollObserverClaim()
 
     init(action: @escaping (ScrollPhase, ScrollPhase, ScrollPhaseChangeContext) -> Void) {
         self.action = action
-    }
-
-    @MainActor func claim(for identity: ViewIdentity) -> Bool {
-        if let claimant { return claimant == identity }
-        claimant = identity
-        return true
     }
 }
 
@@ -227,7 +221,7 @@ extension RenderContext {
         }
         let phase = scrollable.phase
         var changeContext: ScrollPhaseChangeContext?
-        for (index, observer) in observers.enumerated() where observer.claim(for: identity) {
+        for (index, observer) in observers.enumerated() where observer.claim.isHeld(in: self) {
             let old = scrollable.reportedPhases[index]
             guard old != phase else { continue }
             scrollable.reportedPhases[index] = phase

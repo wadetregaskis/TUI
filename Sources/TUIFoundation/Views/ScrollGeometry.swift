@@ -170,6 +170,28 @@ struct ScrollObservers: Equatable {
     }
 }
 
+/// The scroll view that reports to an observer: the first to draw with it in
+/// each pass.
+///
+/// A claim was once for the observer's life, which was a pass: the body that
+/// states it ran again with every change below. A body is kept from frame to
+/// frame now (`FrameBodyKeep`), its observers with it, and a scroll view put in
+/// the claimant's place was refused for as long as it was.
+nonisolated struct ScrollObserverClaim {
+    private var claimant: ViewIdentity?
+    private var pass: UInt32 = 0
+
+    /// Whether the scroll view at `context`'s identity reports to the observer
+    /// in this pass.
+    @MainActor mutating func isHeld(in context: RenderContext) -> Bool {
+        let current = context.stateStorage?.currentPass ?? 0
+        if let claimant, pass == current { return claimant == context.identity }
+        claimant = context.identity
+        pass = current
+        return true
+    }
+}
+
 /// One `onScrollGeometryChange`: its transform and action, type-erased, and
 /// the scroll view that has claimed it.
 nonisolated final class ScrollGeometryObserver {
@@ -179,8 +201,8 @@ nonisolated final class ScrollGeometryObserver {
     private let report: (ScrollGeometry, inout Any?) -> (() -> Void)?
 
     /// The scroll view this observer reports to: the first to draw with it.
-    /// See ``claim(for:)``.
-    private var claimant: ViewIdentity?
+    /// See ``ScrollObserverClaim``.
+    @MainActor var claim = ScrollObserverClaim()
 
     init<T: Equatable>(
         transform: @escaping (ScrollGeometry) -> T, action: @escaping (T, T) -> Void
@@ -195,15 +217,6 @@ nonisolated final class ScrollGeometryObserver {
             last = value
             return { action(previous, value) }
         }
-    }
-
-    /// Whether the scroll view at `identity` reports to this observer: the
-    /// first one to ask does, and only it, for as long as this observer is the
-    /// one stated — a new one is made with the body that states it.
-    @MainActor func claim(for identity: ViewIdentity) -> Bool {
-        if let claimant { return claimant == identity }
-        claimant = identity
-        return true
     }
 
     /// Keeps `geometry`'s value in `last`, and returns what to do about a
@@ -306,7 +319,7 @@ extension _ScrollViewCore {
         if handler.geometryObserverValues.count != observers.count {
             handler.geometryObserverValues = Array(repeating: nil, count: observers.count)
         }
-        for (index, observer) in observers.enumerated() where observer.claim(for: context.identity) {
+        for (index, observer) in observers.enumerated() where observer.claim.isHeld(in: context) {
             let before = handler.geometryObserverValues[index]
             guard let action = observer.report(geometry, last: &handler.geometryObserverValues[index]) else { continue }
             // Held where this drawing may be drawn again, and the value put

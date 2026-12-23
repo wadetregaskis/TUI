@@ -77,8 +77,8 @@ nonisolated final class ScrollTargetVisibilityObserver {
     private let report: ([AnyHashable], inout [AnyHashable]?) -> (() -> Void)?
 
     /// The scroll view this observer reports to — see
-    /// ``ScrollGeometryObserver/claim(for:)``.
-    private var claimant: ViewIdentity?
+    /// ``ScrollObserverClaim``.
+    @MainActor var claim = ScrollObserverClaim()
 
     init<ID: Hashable>(idType: ID.Type, threshold: Double, action: @escaping ([ID]) -> Void) {
         self.threshold = threshold
@@ -89,14 +89,6 @@ nonisolated final class ScrollTargetVisibilityObserver {
             last = erased
             return { action(shown) }
         }
-    }
-
-    /// Whether the scroll view at `identity` reports to this observer: the
-    /// first one to ask does, and only it.
-    @MainActor func claim(for identity: ViewIdentity) -> Bool {
-        if let claimant { return claimant == identity }
-        claimant = identity
-        return true
     }
 
     /// Keeps `ids` in `last`, and returns what to do about a change — `nil`
@@ -146,7 +138,7 @@ extension _ScrollViewCore {
             handler.targetVisibilityValues = Array(repeating: nil, count: observers.count)
         }
         let report = handler.targetVisibility
-        for (index, observer) in observers.enumerated() where observer.claim(for: context.identity) {
+        for (index, observer) in observers.enumerated() where observer.claim.isHeld(in: context) {
             let ids =
                 report.map {
                     Self.shownIDs(

@@ -7,6 +7,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Observation
 import Testing
 
 @testable import TUIApp
@@ -58,6 +59,44 @@ struct OnScrollGeometryChangeTests {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(0..<count, id: \.self) { Text("row \($0)") }
         }
+    }
+
+    @Observable
+    @MainActor
+    fileprivate final class Shown { var second = false }
+
+    /// One scroll view, or another in its place.
+    private struct Pane: View {
+        let shown: Shown
+        var body: some View {
+            if shown.second {
+                ScrollView { Text(String(repeating: "row\n", count: 29) + "row") }
+            } else {
+                ScrollView { Text(String(repeating: "row\n", count: 19) + "row") }
+            }
+        }
+    }
+
+    @Test("A scroll view put in the place of the one that reported reports, to the observer that was there")
+    func replacedScrollView() {
+        let frames = Frames()
+        let shown = Shown()
+        let heights = Log<Int>()
+        let phases = Log<ScrollPhase>()
+        // One value, drawn frame after frame: its observers are the ones it was
+        // made with, as those of a body kept from frame to frame are.
+        let view = Pane(shown: shown)
+            .onScrollGeometryChange(for: Int.self, of: { $0.contentSize.height }, action: { heights.calls.append(($0, $1)) })
+            .onScrollPhaseChange { phases.calls.append(($0, $1)) }
+        for _ in 0..<3 { frames.render(view) }
+        #expect(heights.calls.map(\.new) == [20])
+        let phasesBefore = phases.calls.count
+        shown.second = true
+        frames.render(view)
+        #expect(heights.calls.map(\.new) == [20, 30])
+        #expect(phases.calls.count == 2 * phasesBefore, "the phase as it is first seen, again")
+        frames.render(view)
+        #expect(heights.calls.count == 2)
     }
 
     @Test("The first frame reports, with the same value as old and new, as SwiftUI does")

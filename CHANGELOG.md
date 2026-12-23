@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`onScrollGeometryChange`, `onScrollPhaseChange` and `onScrollTargetVisibilityChange` follow a scroll view put in
+another's place,** where they could stop for good on a page with a live timeline.
+
 **A large paste of text that isn't ASCII no longer leaves a chunk of a few bytes at its end,** which made the next edits
 there a little slower.
 
