@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A tall control holds still in a scroll view with a centred follow margin.** Each key it took moved the page a line or
+more, down and then up again. And Tab during an animated sideways scroll ends the animation, rather than show the control
+and then scroll it away.
+
 **A scrollbar's thumb stays where you took hold of it.** In a long page, letting the pointer drift a column sideways, or
 bringing the thumb back to where it was, moved the page by up to a whole cell of the track, which can be hundreds of
 lines. And dragging or paging away from the end after a push past it no longer leaves blank lines in mid-page.

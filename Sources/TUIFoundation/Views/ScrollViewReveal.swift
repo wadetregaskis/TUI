@@ -176,17 +176,26 @@ extension _ScrollViewCore {
             // targets below, so the revealed control keeps that much context
             // visible beyond it (see ScrollFollowMargin). Regions as tall as
             // the viewport skip it — they fill the window regardless.
+            //
+            // Held to what the control leaves of the lines nothing covers: a
+            // margin wider than that is met at no offset, so that each key the
+            // control took moved the page to satisfy one side, then the other.
+            // A control taller than those lines shows its top.
+            let indicatorLines = indicatorsActive && indicatorsFit ? 2 : 0
+            let room = viewportHeight - indicatorLines - chromeTop - chromeBottom - region.height
+            let isTooTall = room < 0 || region.height >= viewportHeight
             let margin =
-                region.height >= viewportHeight
+                isTooTall
                 ? 0
-                : context.environment.scrollFollowMargin
-                    .resolvedLines(viewportLines: viewportHeight)
+                : min(
+                    room / 2,
+                    context.environment.scrollFollowMargin.resolvedLines(viewportLines: viewportHeight))
             let visibleTop = viewportTop + (topIndicatorShows ? 1 : 0) + margin + chromeTop
             let visibleBottom = viewportBottom - (bottomIndicatorShows ? 1 : 0) - margin - chromeBottom
 
             revealAcross(focusedID, in: fullBuffer, wholeControl: focusJustChanged, handler: handler)
             let offsetBeforeSnap = handler.scrollOffset
-            if regionTop < visibleTop || (regionBottom > visibleBottom && region.height >= viewportHeight) {
+            if regionTop < visibleTop || (regionBottom > visibleBottom && isTooTall) {
                 // Scroll-up: align the region's top with viewportTop, leaving
                 // 1 row of headroom for the top indicator when one appears.
                 // A region TALLER than the viewport (a focused Table/List
@@ -401,6 +410,9 @@ extension _ScrollViewCore {
             return
         }
         axis.scrollToOffset(target)
+        // As the vertical reveal does: a glide left standing went on from here,
+        // and took the control off again.
+        handler.stopGlide(horizontally: true)
     }
 
     // "Locating things without drawing them" §3: estimates cover only what was never rendered.

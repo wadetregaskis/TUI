@@ -118,6 +118,40 @@ struct ScrollGlideHorizontalTests {
         #expect(log.changes == ["idle→idle", "idle→animating", "animating→interacting"], "\(log.changes)")
     }
 
+    @Test("Tab mid-glide shows the control it reaches, and the columns stay there")
+    func tabStopsTheColumns() throws {
+        let frames = GlideFrames()
+        let box = GlideProxyBox()
+        let view = ScrollViewReader { proxy in
+            let _ = box.proxy = proxy
+            ScrollView(.horizontal) {
+                HStack(spacing: 1) {
+                    ForEach(0..<40, id: \.self) { index in
+                        Button("b\(index)") {}.focusID("b\(index)").buttonStyle(.plain)
+                    }
+                }
+            }
+            .frame(width: 20, height: 2)
+        }
+        frames.render(view)
+        frames.focusManager.focus(id: "b0")
+        frames.render(view)
+        withAnimation(.linear(duration: 1)) { box.proxy?.scrollTo(30, anchor: .leading) }
+        frames.render(view)
+        let handler = try #require(frames.handler)
+        for _ in 0..<40 {
+            guard let wake = frames.nextWake, handler.horizontal.scrollOffset < 15 else { break }
+            frames.render(view, atNanos: wake)
+        }
+        #expect(handler.horizontal.scrollOffset >= 15 && handler.horizontal.glide != nil, "under way")
+        frames.focusManager.focusNext()
+        let shown = frames.render(view)
+        #expect(shown.first?.contains("b1 ") == true, "Tab shows b1: \(shown)")
+        #expect(handler.horizontal.glide == nil, "and the glide is over")
+        let later = frames.render(view, atNanos: frames.now + 2_000_000_000)
+        #expect(later.first?.contains("b1 ") == true, "it stays shown: \(later)")
+    }
+
     @Test("A bound position's x and its leading and trailing edges glide")
     func positionXAndEdgesGlide() {
         let frames = GlideFrames()

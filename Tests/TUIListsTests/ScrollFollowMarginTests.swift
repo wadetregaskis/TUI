@@ -140,6 +140,42 @@ struct ScrollFollowMarginTests {
             view, tuiContext: tuiContext, focusManager: focusManager, height: 8)
         #expect(up.first?.contains("b2e") == true, "two lines above it show: \(up)")
     }
+
+    @Test(
+        "A margin a tall control leaves no room for doesn't bounce the page at each key",
+        arguments: [(ScrollFollowMargin.centered, 10, 3), (.centered, 10, 5), (.steps(0), 3, 2)])
+    func tallControlHoldsStill(margin: ScrollFollowMargin, viewport: Int, lines: Int) throws {
+        let tuiContext = TUIContext()
+        let focusManager = FocusManager()
+        let view = ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(0..<100, id: \.self) { Text("row \($0)") }
+                Button {} label: {
+                    VStack(spacing: 0) { ForEach(0..<lines, id: \.self) { Text("line \($0)") } }
+                }
+                .focusID("tall")
+                .buttonStyle(.plain)
+                ForEach(100..<200, id: \.self) { Text("row \($0)") }
+            }
+        }
+        .scrollIndicatorStyle(.text)
+        .scrollFollowMargin(margin)
+        .frame(height: viewport)
+        func draw() { renderFrame(view, tuiContext: tuiContext, focusManager: focusManager, height: viewport) }
+        draw()
+        focusManager.focus(id: "tall")
+        draw()
+        let handler = try #require(
+            focusManager.activeSection?.focusables.compactMap { $0 as? ScrollViewHandler }.first)
+        var offsets: [Int] = []
+        for _ in 0..<5 {
+            _ = focusManager.dispatchKeyEvent(KeyEvent(key: .enter))
+            draw()
+            offsets.append(handler.scrollOffset)
+        }
+        #expect(Set(offsets).count == 1, "\(offsets)")
+        #expect((offsets[0]...100).contains(100) && 100 < offsets[0] + viewport, "its top shows: \(offsets)")
+    }
 }
 
 /// The sub-row-precise centring the `.centered(anchor:)` margin gives a
