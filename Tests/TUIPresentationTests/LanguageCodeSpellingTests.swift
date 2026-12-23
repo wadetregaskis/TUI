@@ -1,7 +1,9 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  LanguageCodeSpellingTests.swift
 //
-//  One language under two codes: `no` and `nb` are both Norwegian Bokmål.
+//  One language under two codes, and a script named the way a POSIX locale
+//  names it: `no` and `nb` are both Norwegian Bokmål, and `sr_RS@latin` is
+//  Serbian in Latin letters.
 //
 //  Here beside the other languages' tests, whose `TableBundle` it uses.
 //
@@ -15,7 +17,7 @@ import Testing
 @testable import TUIStrings
 @testable import TUITestSupport
 
-@Suite("A language's other codes")
+@Suite("A language's other codes, and a POSIX locale's script")
 final class LanguageCodeSpellingTests {
     let configDir = TestFiles.path + "tui-codes-\(UUID().uuidString)"
 
@@ -58,5 +60,30 @@ final class LanguageCodeSpellingTests {
             service.registerWithoutRendering(translations: [folder: ["test.codes.bye": "Ha det"]])
             #expect(service.string(for: "test.codes.bye") == "Ha det", "\(folder) under \(language)")
         }
+    }
+
+    // MARK: - The script after the @
+
+    @Test("The script a POSIX locale names after its @ is read")
+    func posixScripts() {
+        #expect(LanguageTag("sr_RS@latin")?.lookupCodes == ["sr-Latn-RS", "sr-Latn"])
+        #expect(LanguageTag("sr_RS.UTF-8@latin")?.lookupCodes == ["sr-Latn-RS", "sr-Latn"])
+        #expect(LanguageTag("uz_UZ@cyrillic")?.lookupCodes == ["uz-Cyrl-UZ", "uz-Cyrl"])
+        #expect(LanguageTag("ks_IN@devanagari")?.lookupCodes == ["ks-Deva-IN", "ks-Deva"])
+        #expect(LanguageTag("sr_RS@cyrillic")?.lookupCodes == ["sr-RS", "sr"], "Serbian's own script")
+    }
+
+    @Test("What else follows an @ is no script")
+    func otherModifiers() {
+        #expect(LanguageTag("de_DE@euro")?.lookupCodes == ["de-DE", "de"])
+        #expect(LanguageTag("ca_ES.UTF-8@valencia")?.lookupCodes == ["ca-ES", "ca"])
+        #expect(LanguageTag("hi_IN@numbers=deva")?.lookupCodes == ["hi-IN", "hi"])
+        #expect(LanguageTag("C@latin") == nil)
+    }
+
+    @Test("Under sr_RS@latin the months are in Latin letters")
+    func months() {
+        let service = LocalizationService(configDirectoryPath: configDir, environment: ["LANG": "sr_RS.UTF-8@latin"])
+        #expect(service.currentLocale.language.script?.identifier == "Latn", "\(service.currentLocale.identifier)")
     }
 }

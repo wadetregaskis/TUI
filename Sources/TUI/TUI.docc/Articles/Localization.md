@@ -410,7 +410,8 @@ Foundation's likely subtags: `zh_TW`, `zh_HK` and `zh-Hant` are Traditional
 Chinese, which reads `zh-Hant` strings and never `zh`'s, as Foundation's own
 matching gives it no `zh.lproj`. TUI's own Chinese is Simplified, so a
 Traditional reader gets TUI's words in their next language, or English, and
-your Traditional strings first.
+your Traditional strings first. A POSIX locale can name the script after an
+`@`: `sr_RS@latin` is `sr-Latn-RS`.
 
 ### Fallback Behavior
 

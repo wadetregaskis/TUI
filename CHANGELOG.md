@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Serbian in Latin letters is read as that.** `LANG=sr_RS@latin` gave Serbian's Cyrillic, for the months and for which
+of an app's strings were read. TUI now reads the script a locale's name gives after its `@`.
+
 **An app's Norwegian strings are found under either of Norwegian's codes.** `no.lproj` is read where the language is
 `nb`, and `nb.lproj` where it's `no`. The same goes for Hebrew, Indonesian and Filipino under their old codes, `iw`,
 `in` and `tl`, and for strings an app registers.

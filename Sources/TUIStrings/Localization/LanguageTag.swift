@@ -26,6 +26,10 @@ import Synchronization
 /// likely-subtag data (`Locale.Language.script`, which infers a script left
 /// unstated) decides each default, on every platform.
 ///
+/// A script a POSIX locale names after its `@` is read as one stated in the
+/// tag: `sr_RS@latin` is `sr-Latn-RS`. What else follows an `@` (`@euro`,
+/// `@valencia`) names no script, and is not read.
+///
 /// A language with two codes has one here: `no`, Norwegian, is `nb`, Bokmål,
 /// which it has always meant, so an app's `no.lproj` is read under `nb_NO`.
 ///
@@ -131,6 +135,9 @@ struct LanguageTag: Hashable, Sendable {
             }
         }
         if region == "001" { region = nil }
+        if stated == nil, let at = name.firstIndex(of: "@") {
+            stated = modifierScripts[name[name.index(after: at)...].lowercased()]
+        }
 
         let languageScript = likelyScript(language)
         let regionScript = region.flatMap { likelyScript(language + "-" + $0) } ?? languageScript
@@ -145,6 +152,9 @@ struct LanguageTag: Hashable, Sendable {
     /// language that a POSIX locale or an app's folders still name. NOT
     /// Nynorsk (`nn`), which is another language than `no`.
     private static let aliases = ["no": "nb", "iw": "he", "in": "id", "tl": "fil"]
+
+    /// The scripts glibc's locales name after an `@`, by the name they use.
+    private static let modifierScripts = ["latin": "Latn", "cyrillic": "Cyrl", "devanagari": "Deva"]
 
     /// The script `identifier` is written in where it does not say:
     /// Foundation's likely subtags, `Hant` for `zh-TW`.
