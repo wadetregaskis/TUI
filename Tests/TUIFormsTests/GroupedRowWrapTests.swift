@@ -62,8 +62,6 @@ struct GroupedRowWrapTests {
                 func count(_ word: String, in text: String) -> Int {
                     text.split(separator: word, omittingEmptySubsequences: false).count - 1
                 }
-                // By the word, not the line: a label that takes every cell
-                // beside its control is drawn against it.
                 #expect(!screen.contains("…"), "\(length) cells\n\(screen)")
                 for word in ["abc", "z", "end"] {
                     #expect(count(word, in: screen) == count(word, in: text), "\(length) cells\n\(screen)")
@@ -71,11 +69,26 @@ struct GroupedRowWrapTests {
                 if control == .value {
                     #expect(count("last", in: screen) == count("value", in: screen), "\(length) cells\n\(screen)")
                 }
+                // Apart from its control, however little is left beside it.
+                let words = Set(screen.split { $0.isWhitespace || "│┃█▀▄".contains($0) }.map(String.init))
+                for joined in ["endlast", "endvalue", "abclast", "endfill", "abcfill"] {
+                    #expect(!words.contains(joined), "\(length) cells\n\(screen)")
+                }
             }
         }
     }
 
-    @Test("A row whose label just fits keeps one line, and one a cell longer takes two")
+    /// The labels beside a control everywhere else are the same view.
+    @Test("Outside a form too, a label keeps its gap in a row a cell too narrow for it, wrapping")
+    func outsideForm() {
+        for width in 12...24 {
+            let app = TestApp(width: width, height: 6) { LabeledContent("abc abc end", value: "fifty") }
+            let words = "\(app.screen)".split { $0.isWhitespace }
+            #expect(!words.contains("endfifty") && !words.contains("abcfifty"), "\(width) cells\n\(app.screen)")
+        }
+    }
+
+    @Test("A row whose label just fits with a gap keeps one line, and one a cell longer takes two")
     func linesTaken() {
         func height(_ length: Int) -> Int {
             let row = _GroupedLabeledRow(label: AnyView(Text(label(length))), content: AnyView(Text("x")))
@@ -87,6 +100,6 @@ struct GroupedRowWrapTests {
             }
             return app.screen.lines.firstIndex { $0.contains("below") }! - app.screen.lines.firstIndex { $0.contains("abc") }!
         }
-        #expect((30...36).map(height) == [1, 1, 1, 1, 2, 2, 2])
+        #expect((30...36).map(height) == [1, 1, 1, 2, 2, 2, 2])
     }
 }

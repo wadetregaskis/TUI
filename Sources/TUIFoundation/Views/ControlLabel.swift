@@ -167,12 +167,17 @@ nonisolated package struct _CollapsingLabel<Label: View>: View, Renderable, Layo
         // cannot come to disagree about what hidden means.
         guard !context.environment.controlLabelsAreHidden else { return FrameBuffer() }
         guard let label, !(label is EmptyView) else { return FrameBuffer() }
+        // In what the separating space leaves it. Drawn in all of the room, a
+        // label that took every cell had its space cut off after it, and the
+        // control began against its last letter.
+        var labelContext = context
+        labelContext.availableWidth = max(min(1, context.availableWidth), context.availableWidth - 1)
         let buffer = _ControlLabel.fadingWhenDisabled(
             TUIView.renderToBuffer(
                 _ControlLabel.dimmingWhenDisabled(
-                    label, context: context, controlDisabled: controlDisabled),
-                context: _ControlLabel.disablingContent(context, controlDisabled: controlDisabled)),
-            context: context, controlDisabled: controlDisabled)
+                    label, context: labelContext, controlDisabled: controlDisabled),
+                context: _ControlLabel.disablingContent(labelContext, controlDisabled: controlDisabled)),
+            context: labelContext, controlDisabled: controlDisabled)
         guard !buffer.isBlank else { return FrameBuffer() }
         // `replacingLines`, not `FrameBuffer(lines:)`: a label is a full view
         // slot, so its content can carry runs, hit-test regions and overlays,
