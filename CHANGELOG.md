@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A sheet with a `presentationBackground` is as tall as its detent.** A sheet whose content named a background, a
+style or a view, was drawn as tall as its content at every detent: `.presentationDetents([.medium, .large])`
+changed nothing, dragging the grabber moved the detent and drew the sheet no taller, and a size the user had given
+the sheet was ignored. The background now goes behind the sheet's whole box, as tall as its detent asks and as wide
+as the user made it, as a sheet without a background already was.
+
 **A save that fails offers Save As….** In a `DocumentGroup`, a save that could not be written (no permission, a
 full disk, a document whose `fileWrapper` throws) ended in an alert with only OK, and a quit, a New or an Open that
 waited on the save was given up. The alert now says that the changes are not saved and offers Save As… beside

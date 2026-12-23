@@ -115,14 +115,7 @@ import TUIFoundation
     static func sheetBox(
         _ buffer: FrameBuffer, userWidth: Int? = nil, detentHeight: Int?, palette: any Palette
     ) -> FrameBuffer {
-        // A view that already draws a box round itself (`Dialog`, `Panel`,
-        // `AlertPanel`, `.border()`) takes `sheetProposedWidth` and
-        // `sheetDetentHeight` up to whatever ceiling it accepts. Padding past
-        // its border would strand blank cells outside the box, hiding its
-        // corner grip and triggering the borderless focus wash in empty space.
-        let boxed = DialogDrag.isBoxed(buffer)
-        let width = boxed ? buffer.width : max(buffer.width, userWidth ?? 0)
-        let height = boxed ? buffer.height : max(buffer.height, detentHeight ?? 0)
+        let (width, height) = DialogDrag.sheetBoxSize(of: buffer, userWidth: userWidth, detentHeight: detentHeight)
         guard width > 0, !(buffer.linesAreUniformWidth && height == buffer.height && width == buffer.width) else {
             return buffer
         }
@@ -234,17 +227,27 @@ import TUIFoundation
                 sheetContext.environment.sheetDetentHeight = userHeight
                 capHeight = userHeight
             }
+            let boxHeight = detentHeight ?? userHeight
+            let box: FrameBuffer
             if let background {
-                return hostingToolbar(context: sheetContext, capHeight: capHeight) { inner, cap in
-                    renderPresentedDialog(background.presentationBackground(behind: modal), context: inner, capHeight: cap)
+                // The background goes behind the content at the box's size,
+                // not behind the content alone. So placed, it skipped the box:
+                // the sheet was as tall as its content at every detent, and a
+                // drag of its grabber or its corner drew nothing taller.
+                box = hostingToolbar(context: sheetContext, capHeight: capHeight) { inner, cap in
+                    // Less the rows the toolbar's items take, as a detent is.
+                    let rows = sheetContext.availableHeight - inner.availableHeight
+                    let boxed = _SheetBoxContent(
+                        content: modal, userWidth: userWidth, height: boxHeight.map { max(1, $0 - rows) }, capHeight: cap)
+                    return TUIView.renderToBuffer(background.presentationBackground(behind: boxed), context: inner)
                 }
+            } else {
+                box = Self.sheetBox(
+                    hostingToolbar(context: sheetContext, capHeight: capHeight) { inner, cap in
+                        renderPresentedDialog(modal, context: inner, capHeight: cap)
+                    },
+                    userWidth: userWidth, detentHeight: boxHeight, palette: context.environment.palette)
             }
-            let box = Self.sheetBox(
-                hostingToolbar(context: sheetContext, capHeight: capHeight) { inner, cap in
-                    renderPresentedDialog(modal, context: inner, capHeight: cap)
-                },
-                userWidth: userWidth,
-                detentHeight: detentHeight ?? userHeight, palette: context.environment.palette)
             if !context.isMeasuring {
                 drag?.clampOvershoot(
                     drawnWidth: box.width,
@@ -274,5 +277,61 @@ import TUIFoundation
                 return renderPresentedDialog(cover, context: inner, capHeight: height)
             }
         }
+    }
+}
+
+// MARK: - A Sheet's Box
+
+@MainActor extension DialogDrag {
+    /// The size of a sheet's box round `buffer`, its content as drawn: the
+    /// content's own, or the width the user gave the sheet and the height its
+    /// detent asks, where those are more.
+    ///
+    /// A view that already draws a box round itself (`Dialog`, `Panel`,
+    /// `AlertPanel`, `.border()`) takes `sheetProposedWidth` and
+    /// `sheetDetentHeight` up to whatever ceiling it accepts. Padding past
+    /// its border would strand blank cells outside the box, hiding its
+    /// corner grip and triggering the borderless focus wash in empty space.
+    static func sheetBoxSize(
+        of buffer: FrameBuffer, userWidth: Int?, detentHeight: Int?
+    ) -> (width: Int, height: Int) {
+        guard !isBoxed(buffer) else { return (buffer.width, buffer.height) }
+        return (max(buffer.width, userWidth ?? 0), max(buffer.height, detentHeight ?? 0))
+    }
+}
+
+/// A sheet's content at the size of the sheet's box, for the background the
+/// content named to go behind (``View/presentationBackground(_:)``).
+///
+/// Framed to the size, not laid on blank cells as `sheetBox` lays content
+/// with no background: a blank cell is painted, and would cover what is put
+/// behind it.
+private struct _SheetBoxContent<Content: View>: View, Renderable, Layoutable {
+    let content: Content
+    /// The width the user gave the sheet, if any.
+    let userWidth: Int?
+    /// The height the sheet's detent or the user asks of the content, if any.
+    let height: Int?
+    /// The most rows the content is drawn in before it scrolls.
+    let capHeight: Int
+
+    var body: Never {
+        fatalError("_SheetBoxContent renders via Renderable")
+    }
+
+    func renderToBuffer(context: RenderContext) -> FrameBuffer {
+        let drawn = renderPresentedDialog(content, context: context, capHeight: capHeight)
+        let size = DialogDrag.sheetBoxSize(of: drawn, userWidth: userWidth, detentHeight: height)
+        guard size.width > drawn.width || size.height > drawn.height else { return drawn }
+        return TUIView.renderToBuffer(
+            BufferView(buffer: drawn).frame(width: size.width, height: size.height, alignment: .topLeading),
+            context: context)
+    }
+
+    /// Measures as its content. What the box adds is known only once the
+    /// content is drawn (a view that draws its own box takes none of it), and
+    /// a sheet is sized from what it drew.
+    func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+        measureChild(content, proposal: proposal, context: context)
     }
 }
