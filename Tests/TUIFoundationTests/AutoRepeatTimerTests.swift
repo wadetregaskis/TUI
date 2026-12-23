@@ -64,6 +64,22 @@ struct AutoRepeatTimerTests {
         #expect(fires == 1, "the press acted, the release ended it before any repeat")
     }
 
+    @Test("The press's action is done when starting returns, and one that stops the timer ends it")
+    func firstActionIsAtOnce() async {
+        var fires = 0
+        let clock = TestClock()
+        let timer = AutoRepeatTimer(clock: clock)
+        timer.start {
+            fires += 1
+            timer.stop()
+        }
+        #expect(fires == 1)
+        #expect(!timer.isRunning)
+        await yieldToSpawnedWork()
+        #expect(fires == 1)
+        #expect(clock.sleepers == 0)
+    }
+
     @Test("A hold still repeats")
     func holdRepeats() async {
         var fires = 0

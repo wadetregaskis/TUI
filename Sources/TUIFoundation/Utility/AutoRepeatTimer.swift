@@ -120,7 +120,9 @@ package final class AutoRepeatTimer {
     /// calling it every ``repeatIntervalMs`` until ``stop()``
     /// is called (or another `start` cancels this one).
     ///
-    /// `action` runs on the main actor.
+    /// `action` runs on the main actor, the first time before this returns: a
+    /// press and its release can be read together, and what the release does,
+    /// ending an edit for one, comes after what the press did.
     ///
     /// - Parameters:
     ///   - lost: What to do, besides stopping, if the press's release never
@@ -139,18 +141,15 @@ package final class AutoRepeatTimer {
         task = Task { @MainActor in
             await Self.run(on: clock, initialDelay: initialDelay, repeatInterval: repeatInterval, action: action)
         }
+        // After the task is made, which has yet to run, so that an action that
+        // stops the timer stops the repeats.
+        action()
     }
 
-    /// What the task runs: the press's action, the initial delay, and the
-    /// repeats, on `clock`.
+    /// What the task runs: the initial delay, and the repeats, on `clock`.
     private static func run<C: Clock<Duration>>(
         on clock: C, initialDelay: Duration, repeatInterval: Duration, action: @MainActor () -> Void
     ) async {
-        // Fire once immediately so a normal click still
-        // gets one action — same as the previous
-        // non-auto-repeating behaviour.
-        action()
-
         // Wait the initial delay before kicking off the
         // repeat loop. If the user released the press
         // during this window the task has already been

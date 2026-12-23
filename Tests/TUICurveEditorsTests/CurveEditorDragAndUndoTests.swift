@@ -186,7 +186,8 @@ struct CurveEditorDragAndUndoTests {
         #expect(manager.canUndo)
 
         // Advance selection to point 1 (▶ does not register an undo step), then undo once.
-        guard let nextRow = frame.lines.firstIndex(where: { $0.stripped.contains("▶") }),
+        // In the row of buttons: a slider has a ▶ too, which changes a value.
+        guard let nextRow = frame.lines.firstIndex(where: { $0.stripped.contains("−") && $0.stripped.contains("▶") }),
               let nextRange = frame.lines[nextRow].stripped.range(of: "▶")
         else {
             Issue.record("No ▶ button found")
@@ -285,7 +286,8 @@ struct CurveEditorDragAndUndoTests {
         #expect(manager.canUndo)
 
         // Select stop 1 using the ▶ button, then undo.
-        guard let nextRow = frame.lines.firstIndex(where: { $0.stripped.contains("▶") }),
+        // In the row of buttons: a slider has a ▶ too, which changes a value.
+        guard let nextRow = frame.lines.firstIndex(where: { $0.stripped.contains("−") && $0.stripped.contains("▶") }),
               let nextRange = frame.lines[nextRow].stripped.range(of: "▶")
         else {
             Issue.record("No ▶ button found")

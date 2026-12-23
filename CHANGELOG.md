@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A quick click on a slider's or a stepper's arrow changes the value before editing ends.** An app that saved the value
+as editing ended could save the old one.
+
 **A large paste into an app that has stalled no longer takes a whole core,** and ⌃\ after it still quits the app. The
 watch for the quit key stopped reading at 64 KiB and went round without a pause.
 

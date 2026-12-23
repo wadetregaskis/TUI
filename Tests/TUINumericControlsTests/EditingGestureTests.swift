@@ -153,6 +153,29 @@ struct EditingGestureTests {
         #expect(reports == [true, false], "the release ended it: \(reports)")
     }
 
+    /// A quick click's press and release are read together, with nothing run
+    /// between them.
+    @Test("The value a quick click on an arrow gives is there when editing ends")
+    func quickClickChangesBeforeItEnds() throws {
+        var value = 5.0
+        var events: [String] = []
+        let context = makeRenderContext(width: 40, height: 1)
+        let dispatcher = try #require(context.environment.mouseEventDispatcher)
+        dispatcher.setActiveSupport(.full)
+        let slider = Slider(
+            value: Binding(get: { value }, set: { value = $0 }), in: 0...10, step: 1,
+            onEditingChanged: { events.append("\($0) at \(Int(value))") })
+        let buffer = renderToBuffer(slider, context: context)
+        dispatcher.setRegions(buffer.hitTestRegions)
+        // The slider is one region, which tells its arrows from its track by column.
+        let line = try #require(buffer.lines.first).stripped
+        let arrow = line.distance(from: line.startIndex, to: try #require(line.firstIndex(of: "▶"), "\(line)"))
+        for phase in [MousePhase.pressed, .released] {
+            _ = dispatcher.dispatch(MouseEvent(button: .left, phase: phase, x: arrow, y: 0))
+        }
+        #expect(events == ["true at 5", "false at 6"], "\(events)")
+    }
+
     @Test("A wheel notch over a Stepper begins editing")
     func stepperWheelBegins() {
         var value = 5
