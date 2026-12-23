@@ -98,7 +98,9 @@ extension Path {
             }
             let degree = CGFloat(points.count - 1)
             let pieces = (degree * (degree - 1) * bend / (8 * max(tolerance, 1e-6))).squareRoot().rounded(.up)
-            return max(1, min(512, Int(pieces.isFinite ? pieces : 512)))
+            // The least taken before the conversion: a finite count past
+            // `Int.max`, from a coordinate over about 1e37, trapped it.
+            return pieces.isFinite ? max(1, Int(min(512, pieces))) : 512
         }
 
         /// Its length, along the polyline that draws it to within `tolerance`.
