@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A label a little too long for its row in a grouped form wraps, rather than losing its last word.** Where the label fitted
+the row but not beside its control, a toggle's box or a value, the row was given one line and the label ended in "…".
+
 **A long lazy stack in which no row shows anything takes no room.** Past 256 rows, it was a line tall for each, so a
 scroll view that opens at its end showed blank lines in place of what was above or below the stack.
 

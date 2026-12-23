@@ -1007,7 +1007,7 @@ let package = Package(
         .testTarget(
             name: "TUIFormsTests",
             dependencies: [
-                "TUIForms", "TUIFoundation", "TUITestSupport", "TUIView",
+                "TUIAppTestSupport", "TUIForms", "TUIFoundation", "TUITestSupport", "TUITesting", "TUIView",
             ]
         ),
         .testTarget(

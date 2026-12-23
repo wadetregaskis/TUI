@@ -122,32 +122,61 @@ private struct _GroupedLabeledRowCore: View, Renderable, Layoutable {
 
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         guard let width = proposal.width else {
-            // Asked for its ideal: account for the 45% flexible split so
-            // fields and sliders keep their ideal width without wrapping.
-            let labelWidth = measureChild(collapsingLabel, proposal: .unspecified, context: probe(.label, context))
-            let contentSize = measureChild(content, proposal: .unspecified, context: probe(.content, context))
-            if contentSize.isWidthFlexible, contentSize.width > 0 {
-                var needed = max(
-                    labelWidth.width + contentSize.width,
-                    Int(clamping: (Double(contentSize.width) / (1.0 - Self.flexibleStart)).rounded(.up)))
-                while needed
-                    - min(needed, max(labelWidth.width, Int(clamping: (Double(needed) * Self.flexibleStart).rounded())))
-                    < contentSize.width
-                {
-                    needed += 1
-                }
-                return ViewSize(
-                    width: needed, height: max(labelWidth.height, contentSize.height), isWidthFlexible: true)
-            }
+            // Offered no width: its ideal, and the height it is drawn at. A
+            // column draws the row at the width it has, by the height this
+            // answers, so an ideal wider than that is the height of the row
+            // laid out there. The label's and the content's own heights are of
+            // each with the whole width to itself: a label that just fitted it
+            // was given one line, and lost its end beside the content.
+            let ideal = idealSize(context: context)
+            guard ideal.width > context.availableWidth else { return ideal }
             return ViewSize(
-                width: labelWidth.width + contentSize.width,
-                height: max(labelWidth.height, contentSize.height), isWidthFlexible: true)
+                width: ideal.width,
+                height: drawnHeight(width: context.availableWidth, height: proposal.height, context: context),
+                isWidthFlexible: true)
         }
         // Flexible: the row spreads across whatever it is given, so its width
         // is the least it needs (`ViewSize`'s contract for a flexible width).
         let least = arrangement(width: width, context: context).least
         let size = measureChild(row(width: width, context: context), proposal: proposal, context: context)
         return ViewSize(width: min(width, least), height: size.height, isWidthFlexible: true)
+    }
+
+    /// The lines ``row(width:context:)`` takes, offered `height` of them, from
+    /// its two halves measured at the widths it gives them, without building
+    /// it: a row with a filling content is asked this at every draw, that
+    /// content's ideal being the width it is offered.
+    private func drawnHeight(width: Int, height: Int?, context: RenderContext) -> Int {
+        let start = arrangement(width: width, context: context).start
+        func lines(_ part: some View, _ width: Int, _ place: _GroupedLabeledRowProbe) -> Int {
+            measureChild(
+                part, proposal: ProposedViewSize(width: width, height: height), context: probe(place, context)).height
+        }
+        return max(1, lines(collapsingLabel, start, .label), lines(content, max(0, width - start), .content))
+    }
+
+    /// The width the row lays out in without wrapping, and its height there:
+    /// with the 45% split of a content that fills, so that fields and sliders
+    /// keep their ideal width.
+    private func idealSize(context: RenderContext) -> ViewSize {
+        let labelSize = measureChild(collapsingLabel, proposal: .unspecified, context: probe(.label, context))
+        let contentSize = measureChild(content, proposal: .unspecified, context: probe(.content, context))
+        if contentSize.isWidthFlexible, contentSize.width > 0 {
+            var needed = max(
+                labelSize.width + contentSize.width,
+                Int(clamping: (Double(contentSize.width) / (1.0 - Self.flexibleStart)).rounded(.up)))
+            while needed
+                - min(needed, max(labelSize.width, Int(clamping: (Double(needed) * Self.flexibleStart).rounded())))
+                < contentSize.width
+            {
+                needed += 1
+            }
+            return ViewSize(
+                width: needed, height: max(labelSize.height, contentSize.height), isWidthFlexible: true)
+        }
+        return ViewSize(
+            width: labelSize.width + contentSize.width,
+            height: max(labelSize.height, contentSize.height), isWidthFlexible: true)
     }
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
