@@ -45,8 +45,18 @@ public enum TimelineScheduleMode: Sendable {
 /// minute containing `startDate`, which is the minute a clock should be showing.
 /// Each later entry becomes the moment the view next re-renders.
 ///
-/// The sequence may be infinite: only the first entry and the first entry after
-/// `startDate` are ever read, so an unbounded generator costs nothing.
+/// The view asks for them once, when it appears, and again only when it is given
+/// a schedule with another value; it then reads them one at a time as each comes
+/// due. So the sequence may be infinite, and a schedule can count from
+/// `startDate`:
+///
+/// ```swift
+/// struct Countdown: TimelineSchedule {
+///     func entries(from startDate: Date, mode: Mode) -> [Date] {
+///         [0, 1, 3].map { startDate.addingTimeInterval($0) }
+///     }
+/// }
+/// ```
 public protocol TimelineSchedule {
     /// The sequence of dates this schedule produces.
     associatedtype Entries: Sequence where Entries.Element == Date
@@ -192,6 +202,14 @@ where Entries.Element == Date {
 protocol ListedTimelineSchedule {}
 
 extension ExplicitTimelineSchedule: ListedTimelineSchedule {}
+
+/// A schedule whose entries count from an anchor of its own, so its first is
+/// the entry a view should be showing wherever it is asked from. An app's own
+/// schedule promises no such thing (`HeldCustomEntries`).
+protocol AnchoredTimelineSchedule {}
+
+extension PeriodicTimelineSchedule: AnchoredTimelineSchedule {}
+extension EveryMinuteTimelineSchedule: AnchoredTimelineSchedule {}
 
 // MARK: - Animation
 

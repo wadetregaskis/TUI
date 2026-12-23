@@ -547,7 +547,7 @@ private final class StraddlingClock {
 }
 
 /// A schedule over a ``StraddlingClock``, with one entry always ahead.
-private struct StraddlingSchedule: TimelineSchedule {
+private struct StraddlingSchedule: TimelineSchedule, AnchoredTimelineSchedule {
     let clock: StraddlingClock
 
     func entries(from startDate: Date, mode: TimelineScheduleMode) -> [Date] {
@@ -581,7 +581,7 @@ private final class SteppedClock {
 /// A schedule whose current entry is wherever its clock says, with one more
 /// always ahead: to the view, a `.periodic` schedule the clock has moved
 /// along, wake and all.
-private struct SteppedSchedule: TimelineSchedule {
+private struct SteppedSchedule: TimelineSchedule, AnchoredTimelineSchedule {
     let clock: SteppedClock
 
     func entries(from startDate: Date, mode: TimelineScheduleMode) -> [Date] {

@@ -126,6 +126,9 @@ private enum StateIndex {
     /// The entry of a schedule of listed dates being shown
     /// (``HeldListedEntry``), a tracked value.
     static let heldListedEntry = -251
+    /// The entries of the app's own schedule being walked
+    /// (``HeldCustomEntries``), a tracked value.
+    static let heldCustomEntries = -252
 }
 
 /// An animation schedule's entry, and the end of the lattice period it is the
@@ -256,15 +259,17 @@ private struct _TimelineViewCore<Schedule: TimelineSchedule, Content: View>: Vie
     /// (`periodic`, `everyMinute`) resolves to the same entry anywhere between
     /// two of them, and is resolved as it stands. One that names its dates
     /// (`explicit`) keeps its place among them
-    /// (``listedResolution(now:context:)``).
+    /// (``listedResolution(now:context:)``), and an app's own keeps its place
+    /// in what it answered first (``customResolution(now:context:)``).
     private func heldResolution(now: Date, context: RenderContext) -> (entry: Date?, next: Date?) {
         guard let frameTicks = (schedule as? AnimationTimelineSchedule)?.frameTicks,
             context.renderCache?.frameDate != nil, let storage = context.stateStorage
         else {
             // Asked second: an animation schedule is the one resolved at
             // every frame, and it is told by its type alone.
-            guard schedule is any ListedTimelineSchedule else { return resolve(now: now) }
-            return listedResolution(now: now, context: context)
+            if schedule is any ListedTimelineSchedule { return listedResolution(now: now, context: context) }
+            if schedule is any AnchoredTimelineSchedule || schedule is AnimationTimelineSchedule { return resolve(now: now) }
+            return customResolution(now: now, context: context)
         }
         let periodEnd = AnimationClock.nanoseconds(
             ofNextTickMultiple: frameTicks, after: context.environment.frameNowNanos)
@@ -344,6 +349,23 @@ private struct _TimelineViewCore<Schedule: TimelineSchedule, Content: View>: Vie
             context.stateStorage?.setTrackedValue(HeldListedEntry(entry: entry, appeared: now), for: key)
         }
         return (entry, next)
+    }
+
+    /// The entry of a schedule of the app's own, whose entries are asked for
+    /// once and walked: one that counts from the date it is asked from, asked
+    /// at every draw, started again at each and never reached its third.
+    private func customResolution(now: Date, context: RenderContext) -> (entry: Date?, next: Date?) {
+        guard let storage = context.stateStorage else { return resolve(now: now) }
+        let key = StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.heldCustomEntries)
+        // Kept by hand, as ``listedResolution(now:context:)`` does.
+        storage.markActive(context.identity)
+        if let held: HeldCustomEntries<Schedule> = storage.trackedValue(for: key), held.areEntries(of: schedule) {
+            held.advance(to: now)
+            return (held.entry, held.next)
+        }
+        let fresh = HeldCustomEntries(schedule, from: now)
+        storage.setTrackedValue(fresh, for: key)
+        return (fresh.entry, fresh.next)
     }
 
     /// The instant the schedule is resolved against: the FRAME's wall clock,

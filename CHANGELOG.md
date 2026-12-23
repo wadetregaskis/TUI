@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `TimelineView` on a schedule of your own shows every entry in turn.** One that counts from the date it is given
+started again at each draw, so it never got past its second entry, and never stopped.
+
 **A number in a notification's, a status bar item's or a badge's words is written as the scene's locale writes it,** where
 the scene states one at its root. The words followed it already, and the numbers followed the process's.
 

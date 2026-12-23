@@ -81,7 +81,7 @@ import TUICore
     /// | -220… | The parallel pull: `_HStackCore`'s pulled row (-220), `_ZStackCore`'s pulled layers (-221), `_LayoutCore`'s pulled layout (-222), `_GridCore`'s pulled grid (-223) |
     /// | -230… | `_FormLayout`: a windowed columns form's kept widths (-230, `FormColumnsWindowing.swift`), the version of what its content walk read, which its loop rows are memoised under (-231, `FormRowMemo.swift`), and a windowed grouped form's kept widths (-232, `FormGroupedWindowing.swift`) |
     /// | -240… | `_TextEditorCore`'s first frame: the layout its measures make before its handler exists (a tracked value) |
-    /// | -250… | `_TimelineViewCore`: the animation entry it shows until its next wake (-250), and its place among a schedule's listed dates (-251), each a tracked value |
+    /// | -250… | `_TimelineViewCore`: the animation entry it shows until its next wake (-250), its place among a schedule's listed dates (-251), and the entries of the app's own schedule (-252), each a tracked value |
     /// | -260… | `_ButtonCore` (a `ButtonStyle`'s body is drawn at the button's own identity) |
     /// | -270… | `AnyView`: the type of the content it draws and the state that content made (`erasedContentIndex`), one per depth in `scope` |
     /// | -280… | `_NavigationStackCore`: the box its pushed screens' `\.dismiss` runs (`navigationStackDismissIndex`) |

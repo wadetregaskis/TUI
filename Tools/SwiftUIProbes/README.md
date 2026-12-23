@@ -2527,6 +2527,18 @@ messages cite that path), and what cites it.
 - **Ran:** macOS 15.8.4, Xcode 26's `swiftc`, 2026-12-22.
 - **Cited by:** `Sources/TUIFoundation/Views/TimelineView.swift`, `Tests/TUIAppTests/ExplicitTimelineEntryTests.swift`.
 
+### Custom timeline entries
+
+- **Asks:** when a `TimelineView` asks a schedule of the app's own for its entries, and which it hands its content, for
+  one that counts from the date it is asked from (`custom.swift`, `custom.out`), in a borderless window.
+- **Answers:** once, from the date the view appeared. An evaluation between two entries gets the one shown. When the
+  body that makes the view runs again it asks again, from that moment, both of a schedule with other values and of one
+  with equal values in a new array. The last entry is never shown: 0, 1 and 3 s shows the first two.
+- **Differs:** TUI starts again only for another value, and shows the last entry too.
+- **Ran:** macOS 15.8.4, Xcode 26's `swiftc`, 2026-12-23.
+- **Cited by:** `Sources/TUIFoundation/Views/TimelineView+CustomSchedule.swift`,
+  `Tests/TUIAppTests/CustomTimelineEntryTests.swift`.
+
 ### Date picker out of its range
 
 - **Asks:** whether a `DatePicker(selection:in:)` whose date lies before its range writes the range's start to the
