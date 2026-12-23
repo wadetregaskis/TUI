@@ -1146,6 +1146,7 @@ EnvironmentValues.dragAutoScrollDelay | var dragAutoScrollDelay: Duration { get 
 EnvironmentValues.drawsSFSymbols | var drawsSFSymbols: Bool { get set }
 EnvironmentValues.dynamicTypeSize | var dynamicTypeSize: DynamicTypeSize { get set }
 EnvironmentValues.effectiveToggleCharacterSet | var effectiveToggleCharacterSet: ToggleCharacterSet { get }
+EnvironmentValues.eventClock | var eventClock: EventClock { get }
 EnvironmentValues.focusBreathes | var focusBreathes: Bool { get set }
 EnvironmentValues.focusManager | var focusManager: FocusManager? { get set }
 EnvironmentValues.font | var font: Font? { get set }
@@ -1253,6 +1254,20 @@ EnvironmentValues.undoManager | var undoManager: UndoManager? { get set }
 EnvironmentValues.verticalScrollBounceBehavior | var verticalScrollBounceBehavior: ScrollBounceBehavior { get set }
 EnvironmentValues.verticalScrollIndicatorVisibility | var verticalScrollIndicatorVisibility: ScrollIndicatorVisibility { get set }
 EnvironmentValues.verticalSizeClass | var verticalSizeClass: UserInterfaceSizeClass? { get set }
+EventClock | struct EventClock
+EventClock.Instant | conforms to Swift.Comparable
+EventClock.Instant | conforms to Swift.Equatable
+EventClock.Instant | conforms to Swift.Hashable
+EventClock.Instant | conforms to Swift.InstantProtocol
+EventClock.Instant | conforms to Swift.Sendable
+EventClock.Instant | struct Instant
+EventClock.Instant.+(_:_:) | static func + (lhs: EventClock.Instant, rhs: Duration) -> EventClock.Instant
+EventClock.Instant.-(_:_:) | static func - (lhs: EventClock.Instant, rhs: Duration) -> EventClock.Instant
+EventClock.Instant.-(_:_:) | static func - (lhs: EventClock.Instant, rhs: EventClock.Instant) -> Duration
+EventClock.Instant.<(_:_:) | static func < (lhs: EventClock.Instant, rhs: EventClock.Instant) -> Bool
+EventClock.Instant.advanced(by:) | func advanced(by duration: Duration) -> EventClock.Instant
+EventClock.Instant.duration(to:) | func duration(to other: EventClock.Instant) -> Duration
+EventClock.now | @MainActor var now: EventClock.Instant { get }
 EventModifiers | conforms to Swift.Equatable
 EventModifiers | conforms to Swift.ExpressibleByArrayLiteral
 EventModifiers | conforms to Swift.Hashable

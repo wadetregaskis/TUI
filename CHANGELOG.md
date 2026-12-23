@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**New: `@Environment(\.eventClock)`, the clock an app's input arrives on.** An app that times the pause between two keys, as
+type select does, reads `eventClock.now` at each. A `TestApp` moves it only with `advance(by:)`, so such a test no longer
+depends on how fast its machine draws.
+
 **A label a little too long for its row in a grouped form wraps, rather than losing its last word.** Where the label fitted
 the row but not beside its control, a toggle's box or a value, the row was given one line and the label ended in "…".
 
