@@ -130,18 +130,50 @@ public final class StatusBarState {
     /// Default is `true`.
     public var showSystemItems: Bool = true
 
+    /// The system items a `.statusBarSystemItems(…)` on screen asks for.
+    package struct SystemItems: Equatable, Sendable {
+        package var theme: Bool
+        package var appearance: Bool
+        package var returnKey: Bool
+        package var escapeKey: Bool
+
+        package init(theme: Bool, appearance: Bool, returnKey: Bool, escapeKey: Bool) {
+            self.theme = theme
+            self.appearance = appearance
+            self.returnKey = returnKey
+            self.escapeKey = escapeKey
+        }
+    }
+
+    /// What this walk of the scene has asked for, over what the app set on the
+    /// state itself: `nil` where no such modifier is on screen, so a page's
+    /// choice goes with the page (``beginSceneRender()``).
+    private var viewSystemItems: SystemItems?
+
+    /// Shows the system items a view asks for while it is on screen.
+    package func adoptSystemItems(_ items: SystemItems) { viewSystemItems = items }
+
+    /// What the app set, where no view on screen asks for anything else.
+    private var appSystemItems = SystemItems(theme: false, appearance: false, returnKey: true, escapeKey: true)
+
     /// Whether the appearance item (`a`) is shown, and the key live.
     ///
     /// When `true`, pressing `a` cycles through available appearances (border
     /// styles). Default is `false`, and then `a` is an ordinary key: an app
     /// opts into the built-in appearance cycling, as into theme cycling.
-    public var showAppearanceItem: Bool = false
+    public var showAppearanceItem: Bool {
+        get { (viewSystemItems ?? appSystemItems).appearance }
+        set { appSystemItems.appearance = newValue }
+    }
 
     /// Whether the theme item (`t`) is shown, and the key live.
     ///
     /// When `true`, pressing `t` cycles through available themes.
     /// Default is `false`, and then `t` is an ordinary key.
-    public var showThemeItem: Bool = false
+    public var showThemeItem: Bool {
+        get { (viewSystemItems ?? appSystemItems).theme }
+        set { appSystemItems.theme = newValue }
+    }
 
     /// Whether the bar shows "undo" while the app's undo manager has a step to
     /// undo, and "redo" while it has one to redo; a click performs it.
@@ -183,11 +215,17 @@ public final class StatusBarState {
     /// DOES: the claim that labels the entry is also what routes Escape to the
     /// surface that claimed it, and that is independent of whether the bar
     /// shows anything.
-    public var showEscapeItem: Bool = true
+    public var showEscapeItem: Bool {
+        get { (viewSystemItems ?? appSystemItems).escapeKey }
+        set { appSystemItems.escapeKey = newValue }
+    }
 
     /// Whether the bar carries a Return entry when something claims the key.
     /// See ``showEscapeItem``.
-    public var showReturnItem: Bool = true
+    public var showReturnItem: Bool {
+        get { (viewSystemItems ?? appSystemItems).returnKey }
+        set { appSystemItems.returnKey = newValue }
+    }
 
     /// Controls when the quit shortcut is active.
     ///
@@ -997,6 +1035,7 @@ extension StatusBarState {
         // holds the focus this frame, so its absence has to be the default or a
         // control that lost the focus would leave its verb on the bar.
         activationLabelOverride = nil
+        viewSystemItems = nil
     }
 
     /// Pushes a new user context without triggering a re-render.

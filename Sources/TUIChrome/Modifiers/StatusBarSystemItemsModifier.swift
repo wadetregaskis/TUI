@@ -21,8 +21,8 @@ import TUIFoundation
 ///     var body: some Scene {
 ///         WindowGroup {
 ///             ContentView()
+///                 .statusBarSystemItems(theme: true, appearance: true)
 ///         }
-///         .statusBarSystemItems(theme: true, appearance: true)
 ///     }
 /// }
 /// ```
@@ -41,6 +41,9 @@ nonisolated struct StatusBarSystemItemsModifier<Content: View>: View {
 
     /// Whether the bar carries an Escape entry when something claims the key.
     let showEscape: Bool
+
+    /// The journal kind of its choice.
+    static var kind: EffectJournal.Kind { EffectJournal.Kind("statusBarSystemItems") }
 
     @MainActor var body: Never {
         fatalError("StatusBarSystemItemsModifier renders via Renderable")
@@ -66,10 +69,18 @@ nonisolated struct StatusBarSystemItemsModifier<Content: View>: View {
         guard let statusBar = renderContext.environment.statusBar else {
             return TUIView.renderToBuffer(content, context: renderContext)
         }
-        statusBar.showThemeItem = showTheme
-        statusBar.showAppearanceItem = showAppearance
-        statusBar.showReturnItem = showReturn
-        statusBar.showEscapeItem = showEscape
+        let items = StatusBarState.SystemItems(
+            theme: showTheme, appearance: showAppearance, returnKey: showReturn, escapeKey: showEscape)
+        statusBar.adoptSystemItems(items)
+        // Asked again by each frame that shows the view, one a memo serves
+        // included, as `.statusBarItems` is.
+        renderContext.environment.volatileReadTracker?.recordReplayableEffect()
+        if let journal = renderContext.recordingEffectJournal {
+            journal.append(
+                EffectJournal.Entry(
+                    kind: Self.kind, channelToken: renderContext.environment.keyChannelToken
+                ) { replay in replay.environment.statusBar?.adoptSystemItems(items) })
+        }
 
         return TUIView.renderToBuffer(content, context: renderContext)
     }
@@ -101,6 +112,10 @@ extension View {
     /// ContentView()
     ///     .statusBarSystemItems(theme: true, appearance: true)
     /// ```
+    ///
+    /// The choice holds while the view is on screen: written on one page of an
+    /// app, it goes with the page. Written on two views, one inside the other,
+    /// the inner one's holds.
     ///
     /// To hide the status bar completely, combine this with no registered
     /// user items and set ``StatusBarState/showSystemItems`` to `false`. A

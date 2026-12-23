@@ -109,6 +109,27 @@ struct StatusBarSystemItemsModifierTests {
     }
 
     @MainActor
+    @Test("The choice goes with the view, and what the app set itself stays")
+    func choiceGoesWithTheView() {
+        let statusBar = StatusBarState()
+        statusBar.showAppearanceItem = true
+        let context = makeRenderContext { environment, _ in
+            environment.statusBar = statusBar
+        }
+        statusBar.beginSceneRender()
+        _ = renderToBuffer(Text("Settings").statusBarSystemItems(theme: true, returnKey: false), context: context)
+        #expect(statusBar.showThemeItem)
+        #expect(!statusBar.showAppearanceItem)
+        #expect(!statusBar.showReturnItem)
+
+        statusBar.beginSceneRender()
+        _ = renderToBuffer(Text("Editor"), context: context)
+        #expect(!statusBar.currentSystemItems.contains { $0.shortcut == "t" })
+        #expect(statusBar.showAppearanceItem, "the app's own")
+        #expect(statusBar.showReturnItem)
+    }
+
+    @MainActor
     @Test("The content renders through the modifier, with or without a status bar")
     func contentPassesThrough() {
         let context = makeRenderContext { environment, _ in

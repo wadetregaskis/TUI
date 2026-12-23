@@ -197,7 +197,7 @@ TUI adds these items of its own:
 
 These appear on the right side of the status bar, drawn `⌃Q quit`, `A appearance` and `T theme` (see One-letter keys). Appearance, theme, Escape and Return are controlled by ``View/statusBarSystemItems(theme:appearance:returnKey:escapeKey:)``. Undo and redo are controlled by ``StatusBarState/showUndoItems``, and ``StatusBarState/showSystemItems`` removes every item in the table, quit included.
 
-Turn them on and off with that modifier, or on the state directly, which you read from the environment as `@Environment(\.statusBar)`. It's `nil` outside a running app:
+Turn them on and off with that modifier, which holds while its view is on screen: on the app's root view it holds for the whole app, and on one page, for that page. Or set them on the state directly, which holds wherever no view on screen uses the modifier. You read the state from the environment as `@Environment(\.statusBar)`. It's `nil` outside a running app:
 
 ```swift
 statusBar?.showSystemItems = false      // Hide all system items

@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`.statusBarSystemItems(…)` holds while its view is on screen.** Written on one page, it went on holding on every page
+after it.
+
 **On Linux and Windows an undo step doesn't keep its target alive,** as on a Mac, so a closed document goes, and its steps
 with it. On a Mac, undoing a change made to a list's row as it is edited can't read a target that has gone.
 
