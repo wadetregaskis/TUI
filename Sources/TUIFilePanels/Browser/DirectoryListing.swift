@@ -110,9 +110,7 @@ enum DirectoryListing {
                 // array and a set of them were built for each item read.
                 let keys = Self.keys
                 let keySet = Set(keys)
-                items = try FileManager.default.contentsOfDirectory(
-                    at: directory, includingPropertiesForKeys: keys, options: []
-                ).map { ($0.lastPathComponent, ItemFacts(try? $0.resourceValues(forKeys: keySet))) }
+                items = try contents(of: directory, keys: keys).map { ($0.lastPathComponent, ItemFacts(try? $0.resourceValues(forKeys: keySet))) }
             #endif
         } catch {
             return .failure(
@@ -132,6 +130,26 @@ enum DirectoryListing {
         }
         return .success(entries)
     }
+
+    #if !os(Windows)
+        /// What is in `directory`, or in the folder it leads to where it is a
+        /// symbolic link.
+        private static func contents(of directory: URL, keys: [URLResourceKey]) throws -> [URL] {
+            func list(_ folder: URL) throws -> [URL] {
+                try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys, options: [])
+            }
+            do {
+                return try list(directory)
+            } catch {
+                // Apple's does not follow a link that is the folder asked for,
+                // and does one part-way along the path (measured, macOS 15.8).
+                // Not `resolvingSymlinksInPath()`, which answers `/tmp`, a link,
+                // for `/private/tmp`.
+                guard let items = try? list(directory.appendingPathComponent(".")) else { throw error }
+                return items
+            }
+        }
+    #endif
 
     /// What a row is made of, as the listing read it of an item: the values
     /// `contentsOfDirectory` prefetched, or on Windows the folder's own

@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A file panel lists what is in a folder that is a symbolic link,** on macOS. The link opened onto nothing.
+
 **Undo no longer brings back an edit that was cancelled.** Cancel in the colour, gradient, tone curve and channel curve
 editors restored the value, but left the edits to be undone. They now go with it. After Done they can be undone as
 before.

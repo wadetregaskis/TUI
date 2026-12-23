@@ -102,6 +102,16 @@ struct DirectoryListingTests {
         #expect(both["Alpha"]?.isChoosable == true && both["beta.txt"]?.isChoosable == true)
     }
 
+    @Test("A folder that is a link lists what it leads to, by the link's own path")
+    func linkedFolder() throws {
+        let fixture = try FilePanelFixture()
+        defer { fixture.remove() }
+        let link = fixture.url("linked")
+        let listed = try DirectoryListing.read(link, rule: FileChoiceRule()).get()
+        #expect(listed.map(\.name) == ["inner.txt"])
+        #expect(listed.first?.url.path == link.path + "/inner.txt")
+    }
+
     @Test("A folder that cannot be read says so, by name")
     func unreadableFolder() throws {
         let fixture = try FilePanelFixture()

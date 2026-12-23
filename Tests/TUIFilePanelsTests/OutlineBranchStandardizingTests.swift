@@ -42,6 +42,16 @@ struct OutlineBranchStandardizingTests {
         #expect(count.value < 20, "\(count.value) standardizations to open one folder of 200")
     }
 
+    @Test("A link to a folder opens onto the folder's items")
+    func linkedFolder() async throws {
+        let fixture = try FilePanelFixture()
+        defer { fixture.remove() }
+        let browser = FileBrowser(directory: fixture.root, rule: FileChoiceRule())
+        await browser.refresh()
+        await browser.loadFolder(fixture.url("linked"))
+        #expect(browser.rows.first { $0.name == "linked" }?.children?.map(\.name) == ["inner.txt"])
+    }
+
     @Test("A folder asked for by another spelling finds its branch")
     func anotherSpelling() async throws {
         let fixture = try FilePanelFixture()
