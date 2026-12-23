@@ -84,6 +84,27 @@ struct CanvasFlatPaint {
 }
 
 extension UnsafeMutableRawBufferPointer {
+    /// Lays `share` of `colour` over a raster's pixel `pixel`, or leaves it be
+    /// where the share is none.
+    @inline(__always)
+    func lay(_ colour: CanvasRGBA, at pixel: Int, share: Double, mode: GraphicsContext.BlendMode, isLinear: Bool) {
+        guard share > 0 else { return }
+        if mode == .normal {
+            // Nearly every pixel of an opaque shape lands here.
+            if share >= 1, colour.alpha == 255 {
+                unsafe storeBytes(of: colour.pattern, toByteOffset: pixel * 4, as: UInt32.self)
+                return
+            }
+            // Profiled (fun's Toadie in pixels): a sprite's clear pixels, laid normally, were blended one by one,
+            // and blending was nearly a third of drawing the board. Clear over anything, in encoded sRGB, is what
+            // was there.
+            if colour.alpha == 0, !isLinear { return }
+        }
+        let under = unsafe CanvasRGBA(pattern: loadUnaligned(fromByteOffset: pixel * 4, as: UInt32.self))
+        let landed = mode.composite(colour, share: share, over: under, linear: isLinear)
+        unsafe storeBytes(of: landed.pattern, toByteOffset: pixel * 4, as: UInt32.self)
+    }
+
     // Profiled (fun's Flower Defence, release): with the bytes' start found
     // anew, and checked, for each pixel, the compiler stored them one at a time.
     /// Stores `colour` in each of `pixels`, four bytes apiece.

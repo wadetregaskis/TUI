@@ -76,9 +76,6 @@ final class CanvasMask {
         if seen.minX < seen.maxX { bounds = seen }
     }
 
-    /// The share of `pixel` kept.
-    func share(at index: Int) -> Double { Double(alpha[index]) / 255 }
-
     /// The mean share kept over the block of pixels of cell (`column`, `row`).
     func meanShare(column: Int, row: Int, across: Int, down: Int) -> Double {
         var sum = 0
@@ -244,11 +241,12 @@ final class CanvasRaster {
             return (antialiased ? share : share >= 0.5 ? 1 : 0) * opacity
         }
         // The runs are painted as they are found, so no pixel's count is kept.
-        if case .flat(let colour) = source {
+        let kept = clip?.alpha
+        switch source {
+        case .flat(let colour):
             // Laid normally in encoded sRGB, a clear colour changes nothing.
             guard mode != .normal || colour.alpha > 0 || isLinear else { return }
             var paint = CanvasFlatPaint(colour, strengths: strengths, mode: mode, isLinear: isLinear)
-            let kept = clip?.alpha
             bytes.withUnsafeMutableBytes { bytes in
                 CoverageScan.rows(of: shifted, evenOdd: evenOdd, width: boxWidth, height: boxHeight, samples: samples) { row, runs in
                     let start = (box.minY + row) * width + box.minX
@@ -258,13 +256,17 @@ final class CanvasRaster {
                     }
                 }
             }
-            return
-        }
-        CoverageScan.rows(of: shifted, evenOdd: evenOdd, width: boxWidth, height: boxHeight, samples: samples) { row, runs in
-            let y = box.minY + row
-            for run in runs where strengths[run.count] > 0 {
-                for x in (box.minX + run.pixels.lowerBound)..<(box.minX + run.pixels.upperBound) {
-                    composite(at: y * width + x, source: source, x: x, y: y, share: strengths[run.count], mode: mode, clip: clip)
+        case .sampled(let sample):
+            bytes.withUnsafeMutableBytes { bytes in
+                CoverageScan.rows(of: shifted, evenOdd: evenOdd, width: boxWidth, height: boxHeight, samples: samples) { row, runs in
+                    let y = box.minY + row
+                    for run in runs where strengths[run.count] > 0 {
+                        for x in (box.minX + run.pixels.lowerBound)..<(box.minX + run.pixels.upperBound) {
+                            let share = strengths[run.count] * Self.share(keptBy: kept, at: y * width + x)
+                            guard share > 0 else { continue }
+                            unsafe bytes.lay(sample(x, y), at: y * width + x, share: share, mode: mode, isLinear: isLinear)
+                        }
+                    }
                 }
             }
         }
@@ -274,12 +276,16 @@ final class CanvasRaster {
     func paint(layer: CanvasRaster, opacity: Double, mode: GraphicsContext.BlendMode, clip: CanvasMask?) {
         guard layer.width == width, layer.height == height else { return }
         touched.mark(layer.touched)
-        // Its alpha read first: most of a layer is commonly clear.
-        let drawn = layer.bytes
-        for y in 0..<height {
-            for x in 0..<width where drawn[(y * width + x) * 4 + 3] > 0 {
-                let colour = layer.load(at: (y * width + x) * 4)
-                composite(at: y * width + x, source: .flat(colour), x: x, y: y, share: opacity, mode: mode, clip: clip)
+        let kept = clip?.alpha
+        layer.bytes.withUnsafeBytes { layer in
+            bytes.withUnsafeMutableBytes { bytes in
+                for pixel in 0..<(width * height) {
+                    let colour = unsafe CanvasRGBA(pattern: layer.loadUnaligned(fromByteOffset: pixel * 4, as: UInt32.self))
+                    // Most of a layer is commonly clear.
+                    guard colour.alpha > 0 else { continue }
+                    let share = opacity * Self.share(keptBy: kept, at: pixel)
+                    unsafe bytes.lay(colour, at: pixel, share: share, mode: mode, isLinear: isLinear)
+                }
             }
         }
     }
@@ -291,10 +297,14 @@ final class CanvasRaster {
         let (top, bottom) = (max(0, y), min(height, y + picture.height))
         guard left < right, top < bottom else { return }
         touched.mark(x: left..<right, y: top..<bottom)
-        for row in top..<bottom {
-            for column in left..<right {
-                let colour = picture.pixel(x: column - x, y: row - y)
-                composite(at: row * width + column, source: .flat(colour), x: column, y: row, share: opacity, mode: mode, clip: clip)
+        let kept = clip?.alpha
+        bytes.withUnsafeMutableBytes { bytes in
+            for row in top..<bottom {
+                for column in left..<right {
+                    let share = opacity * Self.share(keptBy: kept, at: row * width + column)
+                    let colour = picture.pixel(x: column - x, y: row - y)
+                    unsafe bytes.lay(colour, at: row * width + column, share: share, mode: mode, isLinear: isLinear)
+                }
             }
         }
     }
@@ -303,29 +313,16 @@ final class CanvasRaster {
     func paintPixel(x: Int, y: Int, source: CanvasSource, opacity: Double, mode: GraphicsContext.BlendMode, clip: CanvasMask?) {
         guard x >= 0, y >= 0, x < width, y < height else { return }
         touched.mark(x: x..<(x + 1), y: y..<(y + 1))
-        composite(at: y * width + x, source: source, x: x, y: y, share: opacity, mode: mode, clip: clip)
+        let share = opacity * Self.share(keptBy: clip?.alpha, at: y * width + x)
+        guard share > 0 else { return }
+        let colour = source.colour(x, y)
+        bytes.withUnsafeMutableBytes { unsafe $0.lay(colour, at: y * width + x, share: share, mode: mode, isLinear: isLinear) }
     }
 
-    private func composite(
-        at pixel: Int, source: CanvasSource, x: Int, y: Int, share: Double, mode: GraphicsContext.BlendMode, clip: CanvasMask?
-    ) {
-        let kept = share * (clip?.share(at: pixel) ?? 1)
-        guard kept > 0 else { return }
-        let colour: CanvasRGBA
-        switch source {
-        case .flat(let flat): colour = flat
-        case .sampled(let sample): colour = sample(x, y)
-        }
-        let index = pixel * 4
-        // Nearly every pixel of an opaque shape lands here.
-        if mode == .normal, kept >= 1, colour.alpha == 255 {
-            store(colour, at: index)
-            return
-        }
-        // Profiled (fun's Toadie in pixels): a sprite's clear pixels, laid normally, were blended one by one, and
-        // blending was nearly a third of drawing the board. Clear over anything, in encoded sRGB, is what was there.
-        if mode == .normal, colour.alpha == 0, !isLinear { return }
-        store(mode.composite(colour, share: kept, over: load(at: index), linear: isLinear), at: index)
+    /// The share of `pixel` that a clip of shares `kept` keeps: all, with none.
+    @inline(__always) private static func share(keptBy kept: [UInt8]?, at pixel: Int) -> Double {
+        guard let kept else { return 1 }
+        return Double(kept[pixel]) / 255
     }
 
     // MARK: Geometry

@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `Canvas` drawn as a picture fills its shapes several times faster**, pixel for pixel as before. A shape's inside is
+now one run a row however wide it is, rather than a count kept for each pixel; a translucent colour is blended once for
+each colour it lies over, not once a pixel; and gradients, layers and pictures cost less a pixel. The painting of a
+full-window garden of curves, strokes and washes takes about a fifth of the time it did.
+
 **Keys typed right behind the key that opens a menu go to the menu.** F10, Down, Return typed quickly, or bunched
 into one read by ssh or a slow frame, lit the menu bar and then pressed the page's focused button. Likewise
 Shift-F10 then Return pressed the control under the context menu, Down then Return on a `Menu` with a
