@@ -67,6 +67,18 @@ struct FileWrapperTests {
         #expect(wrapper.filename == "b.txt")
     }
 
+    @Test("A name as long as a name may be is written atomically, new and in place of another",
+        arguments: [String(repeating: "a", count: 255), String(repeating: "名", count: 85)])
+    func longNames(name: String) throws {
+        let folder = try Folder()
+        for text in ["one", "two"] {
+            try FileWrapper(regularFileWithContents: Data(text.utf8))
+                .write(to: folder.url(name), options: .atomic, originalContentsURL: nil)
+            #expect(try folder.read(name) == text)
+        }
+        #expect(try folder.list("").count == 1)
+    }
+
     @Test("Writing a regular file makes it, replaces one that is there, and fails in a folder that is not")
     func writeRegular() throws {
         let folder = try Folder()

@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**On Linux and Windows, a document whose name is over 217 bytes long can be saved.** It opened, and every save failed.
+
 **Two running copies of an app no longer lose each other's settings.** Where settings are kept in a JSON file, two copies
 saving at the same moment could lose one's, and one left running for a month dropped the scene state of every window
 opened since. And a `StorageDiagnostics.onFailure` handler may now read settings, open a store or try the save again: any

@@ -234,7 +234,7 @@
         open func write(to url: URL, options: WritingOptions = [], originalContentsURL: URL?) throws {
             if options.contains(.atomic), Self.replacesAtomically {
                 let temporary = url.deletingLastPathComponent()
-                    .appendingPathComponent(".\(url.lastPathComponent).\(UUID().uuidString)")
+                    .appendingPathComponent(Self.hiddenName(beside: url))
                 do {
                     try writeNode(to: temporary)
                     try Self.replace(url, with: temporary)
@@ -264,6 +264,18 @@
             #endif
         }
 
+        /// A name of its own for a hidden file beside `url`, that begins with
+        /// `url`'s so that a stray one can be told: with as much of it as leaves
+        /// room in the 255 bytes a name may be on Linux.
+        private static func hiddenName(beside url: URL) -> String {
+            var kept = ""
+            for character in url.lastPathComponent {
+                guard kept.utf8.count + character.utf8.count <= 200 else { break }
+                kept.append(character)
+            }
+            return ".\(kept).\(UUID().uuidString)"
+        }
+
         /// Moves `replacement` to `url`, replacing whatever is there, so that
         /// `url` names the old node or the new one whole at every moment, and a
         /// failure leaves the old one where it was.
@@ -284,7 +296,7 @@
                 return
             }
             let aside = url.deletingLastPathComponent()
-                .appendingPathComponent(".\(url.lastPathComponent).\(UUID().uuidString).old")
+                .appendingPathComponent(Self.hiddenName(beside: url) + ".old")
             try FileManager.default.moveItem(at: url, to: aside)
             do {
                 try FileManager.default.moveItem(at: replacement, to: url)
