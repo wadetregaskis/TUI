@@ -29,7 +29,12 @@ struct ImageFileChangesTests {
         var data = RGBAImage(width: side, height: 8, pixels: pixels).pngData()
         // After the file's end, which no decoder reads.
         data.append(Data(repeating: 0, count: side * 200))
-        try data.write(to: URL(fileURLWithPath: path), options: .atomic)
+        #if canImport(WASILibc)
+            let options: Data.WritingOptions = []  // it has no temporary files, which an atomic write needs
+        #else
+            let options: Data.WritingOptions = .atomic
+        #endif
+        try data.write(to: URL(fileURLWithPath: path), options: options)
     }
 
     #if !os(Windows)
@@ -54,27 +59,29 @@ struct ImageFileChangesTests {
         }
     #endif
 
-    /// Which of the two comes first is chance, so a cache that files old
-    /// pixels as the new file's is caught in some of many tries, and one that
-    /// doesn't never fails.
-    @Test("Written while it is decoded, its old pixels are not filed as the new file's")
-    func writtenWhileDecoding() throws {
-        try withFolder { folder in
-            let path = folder.appendingPathComponent("chart.png").path
-            let loader = PlatformImageLoader()
-            try write(side: 8, to: path)
-            for side in 9..<160 {
-                let cache = URLImageCache()
-                DispatchQueue.concurrentPerform(iterations: 2) { index in
-                    if index == 0 {
-                        _ = try? loader.loadImage(from: path, cache: cache, maxPixelCount: nil)
-                    } else {
-                        try? write(side: side, to: path)
+    #if !canImport(WASILibc)  // no threads to write and decode at once
+        /// Which of the two comes first is chance, so a cache that files old
+        /// pixels as the new file's is caught in some of many tries, and one that
+        /// doesn't never fails.
+        @Test("Written while it is decoded, its old pixels are not filed as the new file's")
+        func writtenWhileDecoding() throws {
+            try withFolder { folder in
+                let path = folder.appendingPathComponent("chart.png").path
+                let loader = PlatformImageLoader()
+                try write(side: 8, to: path)
+                for side in 9..<160 {
+                    let cache = URLImageCache()
+                    DispatchQueue.concurrentPerform(iterations: 2) { index in
+                        if index == 0 {
+                            _ = try? loader.loadImage(from: path, cache: cache, maxPixelCount: nil)
+                        } else {
+                            try? write(side: side, to: path)
+                        }
                     }
+                    let held = try loader.cachedImage(fromFile: path, cache: cache, maxPixelCount: nil)
+                    #expect(held == nil || held?.width == side)
                 }
-                let held = try loader.cachedImage(fromFile: path, cache: cache, maxPixelCount: nil)
-                #expect(held == nil || held?.width == side)
             }
         }
-    }
+    #endif
 }
