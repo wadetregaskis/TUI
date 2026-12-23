@@ -119,7 +119,42 @@ struct DerivedImages {
     /// and a limit would make a large one soft only there.
     static let fullPixelLimit = 4 << 20
 
-    /// A picture's small copy, as RGBA bytes, and its derived copies.
+    /// The most bytes a picture may have and be held as it is until its small
+    /// copy is asked for: a tile of a larger picture
+    /// (`TerminalImageStore.tiledRows`), whose pixels the store holds anyway
+    /// to know the tile by. A larger one's small copy is made at once, so its
+    /// own pixels can go.
+    private static let heldPixelLimit = 1 << 18
+
+    /// A picture's small copy, as RGBA bytes, made when it's first asked for.
+    ///
+    /// Most pictures never have a copy, and a game's board is a hundred tiles
+    /// or more sent again as it moves: making a small copy of each was 5% of
+    /// fun's Lightfoot, and nothing faded or frosted one of them.
+    private final class SmallCopy {
+        private var original: (bytes: [UInt8], format: KittyGraphics.PixelFormat, width: Int, height: Int)?
+        private let size: (width: Int, height: Int)
+        private var made: [UInt8] = []
+
+        init(
+            of pixels: (bytes: [UInt8], format: KittyGraphics.PixelFormat, width: Int, height: Int),
+            size: (width: Int, height: Int)
+        ) {
+            original = pixels
+            self.size = size
+            if pixels.bytes.count > DerivedImages.heldPixelLimit { _ = self.pixels }
+        }
+
+        var pixels: [UInt8] {
+            if let original {
+                made = DerivedImages.downsampled(original, to: size)
+                self.original = nil
+            }
+            return made
+        }
+    }
+
+    /// A picture's small copy, and its derived copies.
     private struct Source {
         let columns: Int
         let rows: Int
@@ -128,7 +163,8 @@ struct DerivedImages {
         /// (`MaterialFrostResolution`).
         var across = DerivedImages.pixelsAcross
         var down = DerivedImages.pixelsDown
-        let pixels: [UInt8]
+        let small: SmallCopy
+        var pixels: [UInt8] { small.pixels }
         /// The picture's own pixels, as RGBA, where they fit ``DerivedImages/fullPixelLimit``.
         var full: (bytes: [UInt8], width: Int, height: Int)?
         var copies: [ImageTransform: Copy] = [:]
@@ -178,8 +214,8 @@ struct DerivedImages {
     ) {
         var source = Source(
             columns: columns, rows: rows, across: pixelsPerCell.across, down: pixelsPerCell.down,
-            pixels: Self.downsampled(
-                pixels, to: (columns * pixelsPerCell.across, rows * pixelsPerCell.down)))
+            small: SmallCopy(
+                of: pixels, size: (columns * pixelsPerCell.across, rows * pixelsPerCell.down)))
         if keepsOwnPixels, pixels.width * pixels.height * 4 <= Self.fullPixelLimit || !KittyGraphics.classicPlacementsCrop {
             source.full = (Self.rgba(pixels), pixels.width, pixels.height)
         }
@@ -222,9 +258,9 @@ struct DerivedImages {
         for copy in source.copies.values { origins.removeValue(forKey: copy.id) }
         var resized = Source(
             columns: columns, rows: rows, across: source.across, down: source.down,
-            pixels: Self.downsampled(
-                (source.pixels, .rgba, source.width, source.height),
-                to: (columns * source.across, rows * source.down)))
+            small: SmallCopy(
+                of: (source.pixels, .rgba, source.width, source.height),
+                size: (columns * source.across, rows * source.down)))
         // The same picture in a new box: its own pixels still are its pixels.
         resized.full = source.full
         sources[id] = resized

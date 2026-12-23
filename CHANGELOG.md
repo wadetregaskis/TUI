@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A page of moving pictures takes less of the processor.** A row with a picture in it is measured with
+less work, and the small copy that fades and frosted glass are made from is only made for a picture that has one. A game
+drawn in pictures, its board scrolling, takes about an eighth less.
+
 **A `Canvas` drawn as a picture fills its shapes several times faster**, pixel for pixel as before. A shape's inside is
 now one run a row however wide it is, rather than a count kept for each pixel; a translucent colour is blended once for
 each colour it lies over, not once a pixel; and gradients, layers and pictures cost less a pixel. The painting of a
