@@ -206,7 +206,8 @@ package final class ScenePresenter {
     // MARK: Each Frame
 
     /// Adopts this frame's catalogue: opens the launch window on the first, and
-    /// closes a window whose scene the app no longer declares.
+    /// closes a window whose scene the app no longer declares, handing its
+    /// toasts on as ``close(_:)`` does.
     func sync(with catalog: SceneCatalog) {
         entries = catalog.windows
         overlayEntries = catalog.overlays
@@ -214,7 +215,11 @@ package final class ScenePresenter {
         // arrive before the next frame.
         settingsPanel.isAvailable = hasSettings
         settingsPanel.key = settingsPanelKey
-        windows.removeAll { window in !entries.contains { $0.identity == window.sceneKey } }
+        let undeclared = windows.filter { window in !entries.contains { $0.identity == window.sceneKey } }.map(\.serial)
+        if !undeclared.isEmpty {
+            windows.removeAll { undeclared.contains($0.serial) }
+            notificationService?.handOnToasts(ofClosedWindows: undeclared)
+        }
         if !hasLaunched {
             hasLaunched = true
             if let launch = entries.first {

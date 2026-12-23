@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A toast posted as its window goes is shown when the window goes because the app stopped declaring it,** as it is when
+the window is closed.
+
 **In tmux, attaching a terminal that shows no progress bar redraws at once,** so an app that draws its own there brings it
 back.
 

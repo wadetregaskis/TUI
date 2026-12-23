@@ -9,6 +9,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Observation
 import Testing
 
 import TUIApp
@@ -70,6 +71,41 @@ private struct TwoWindowsApp: App {
     var body: some Scene {
         WindowGroup { MainWindowPage() }
         Window("Editor", id: "editor") { EditorPage() }
+    }
+}
+
+/// Whether someone is signed in, which an account window is declared for.
+@Observable
+private final class Session {
+    var isSignedIn = true
+}
+
+private struct SessionApp: App {
+    let session: Session
+    init() { self.init(session: Session()) }
+    init(session: Session) { self.session = session }
+
+    var body: some Scene {
+        WindowGroup { MainWindowPage() }
+        // As an `if` would, but the builder takes one only of an availability
+        // check, as SwiftUI's does.
+        SceneBuilder.buildOptional(
+            session.isSignedIn
+                ? SceneBuilder.buildLimitedAvailability(
+                    Window("Editor", id: "editor") { SignOutPage(session: session) }) : nil)
+    }
+}
+
+private struct SignOutPage: View {
+    let session: Session
+    @Environment(\.notificationService) private var notifications
+
+    var body: some View {
+        let service = notifications
+        Button("sign out") {
+            service?.post("Signed out")
+            session.isSignedIn = false
+        }
     }
 }
 
@@ -156,6 +192,19 @@ struct NotificationLifetimeTests {
         app.advance(by: .milliseconds(500))
         #expect(app.scenes.windows.count == 1)
         #expect(app.screen.contains("Saved"), "drawn in the main window: \(app.screen)")
+        app.advance(by: .seconds(10))
+        #expect(app.notificationService.entryCount == 0)
+    }
+
+    @Test("So is one from a window the app stops declaring")
+    func undeclaredWindowsToast() {
+        let app = TestApp(SessionApp(session: Session()), width: 80, height: 12)
+        _ = app.press(.enter)  // open
+        #expect(app.screen.contains("sign out"), "\(app.screen)")
+        _ = app.press(.enter)
+        app.advance(by: .milliseconds(500))
+        #expect(app.scenes.windows.count == 1)
+        #expect(app.screen.contains("Signed out"), "drawn in the main window: \(app.screen)")
         app.advance(by: .seconds(10))
         #expect(app.notificationService.entryCount == 0)
     }
