@@ -72,4 +72,33 @@ struct BackgroundLayerTests {
         #expect(render(EmptyView().background { Text("x") }).isEmpty)
         #expect(render(EmptyView().overlay { Text("x") }).isEmpty)
     }
+
+    /// A view whose body is there or not.
+    private struct Banner: View {
+        let message: String?
+        var body: some View {
+            if let message { Text(message) }
+        }
+    }
+
+    @Test("Nor on a view whose body turns out empty, which takes no room", arguments: [true, false])
+    func emptyBody(behind: Bool) {
+        @ViewBuilder func card(_ message: String?) -> some View {
+            if behind {
+                Banner(message: message).background { Color.red }
+            } else {
+                Banner(message: message).overlay { Text("!") }
+            }
+        }
+        let context = makeRenderContext(width: 12, height: 5)
+        let page = VStack(spacing: 0) {
+            card(nil)
+            Text("Page")
+        }
+        #expect(renderToBuffer(page, context: context).lines.map(\.stripped) == ["Page"])
+        #expect(renderToBuffer(card(nil), context: context).lines.isEmpty)
+        let size = measureChild(card(nil), proposal: ProposedViewSize(width: 12, height: 5), context: context)
+        #expect(size == ViewSize.fixed(0, 0))
+        #expect(renderToBuffer(card("Oh"), context: context).lines.count == 1, "with a message, both show")
+    }
 }

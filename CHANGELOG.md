@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `.background` or an `.overlay` on a view that shows nothing draws nothing,** as on an `EmptyView` and as in SwiftUI.
+On a view whose body is an `if` that was false, a filling background covered the room left on the page.
+
 **A status bar item of an app's own type runs.** Its key and a click on it call `execute()`, as `StatusBarItemProtocol`
 says; only a `StatusBarItem`'s did. Whether it does anything is its `hasAction`, by default whether it has a `triggerKey`.
 

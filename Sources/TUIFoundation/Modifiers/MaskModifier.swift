@@ -72,7 +72,7 @@ nonisolated struct _MaskView<Content: View, Mask: View>: View {
         let maskBuffer: FrameBuffer
         let offset: (x: Int, y: Int)
         switch placeLayer(mask, in: buffer, alignment: alignment, context: context, modifierType: Self.self) {
-        case .alone, .baseOnly:
+        case .baseOnly:
             // A mask with nothing in it masks everything out.
             return buffer.clearing(keeping: [])
         case .placed(let placed, let at):

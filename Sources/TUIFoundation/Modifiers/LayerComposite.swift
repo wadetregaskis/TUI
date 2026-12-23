@@ -37,9 +37,8 @@ func layerContext(_ context: RenderContext, modifierType: Any.Type) -> RenderCon
 
 /// Where a layer goes in a base's frame — or why it goes nowhere.
 enum LayerPlacement {
-    /// The base has nothing at all in it: the layer is what there is to draw.
-    case alone(FrameBuffer)
-    /// The layer has nothing at all in it: the base is unchanged.
+    /// The layer, or the base, has nothing at all in it: the base is what
+    /// there is to draw.
     case baseOnly
     /// The layer, rendered, and its offset in the base's frame. What of it a
     /// guide put past the base's frame rides among its floating layers, drawn
@@ -56,7 +55,12 @@ func placeLayer<Layer: View>(
 ) -> LayerPlacement {
     let overlayContext = layerContext(context, modifierType: modifierType)
 
-    // Shortcut a layer with NOTHING in it — but `isEmpty` only inspects
+    // A base with nothing in it is a view that shows nothing — a body that is
+    // an `if` with no `else` — and SwiftUI lays nothing over or under one, as
+    // over an `EmptyView`. Drawn alone, a card's background filled the room
+    // the message it was for had left.
+    //
+    // Shortcut a layer with NOTHING in it, likewise — but `isEmpty` only inspects
     // in-flow lines, and a line-empty buffer can still be carrying the
     // whole point of the view. `OffsetView` documents exactly that output:
     // no lines, one `OverlayLayer` holding the offset content, plus its hit
@@ -67,7 +71,7 @@ func placeLayer<Layer: View>(
     // layers and regions and lifts the other's, shifted into place, and it
     // already special-cases a line-empty overlay for exactly this reason.
     if baseBuffer.isEmpty, baseBuffer.overlays.isEmpty, baseBuffer.hitTestRegions.isEmpty {
-        return .alone(TUIView.renderToBuffer(layer, context: overlayContext))
+        return .baseOnly
     }
     if let placement = pulledLayerPlacement(
         layer, in: baseBuffer, alignment: alignment, layerContext: overlayContext, context: context)
@@ -272,7 +276,6 @@ func compositeLayer<Layer: View>(
     // Its texts filing their frames over a control (`filingTextFrames(over:)`).
     let filingContext = context.filingTextFrames(over: baseBuffer)
     switch placeLayer(layer, in: baseBuffer, alignment: alignment, context: filingContext, modifierType: modifierType) {
-    case .alone(let buffer): return buffer
     case .baseOnly: return baseBuffer
     case .placed(let buffer, let at): (overlayBuffer, offset) = (buffer, at)
     }
@@ -354,7 +357,6 @@ func compositeLayer<Layer: View>(
 ) -> FrameBuffer {
     let (layerBuffer, offset): (FrameBuffer, (x: Int, y: Int))
     switch placeLayer(layer, in: baseBuffer, alignment: alignment, context: context, modifierType: modifierType) {
-    case .alone(let buffer): return buffer
     case .baseOnly: return baseBuffer
     case .placed(let buffer, let at): (layerBuffer, offset) = (buffer, at)
     }
@@ -433,8 +435,12 @@ func layeredSize<Layer: View>(
     // enclosing measure pass for nothing.
     if baseSize.width > 0, baseSize.height > 0 { return baseSize }
 
-    // No frame on at least one axis, so on that axis the overlay is what
-    // there is to draw — the measure half of the two escapes in
+    // No frame at all: nothing for the layer to be laid in, whether the base
+    // draws nothing or only floats (see ``placeLayer(_:in:alignment:context:modifierType:)``).
+    if baseSize.width <= 0, baseSize.height <= 0 { return baseSize }
+
+    // No frame on one axis, so on that axis the overlay is what
+    // there is to draw — the measure half of the escape in
     // ``compositeLayer(_:over:alignment:context:modifierType:)``, and it has to
     // agree with them.
     //
