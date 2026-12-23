@@ -46,6 +46,19 @@ struct AnimatedImageDecodingTests {
             whole.prefix(40), maxPixelCount: nil, byteBudget: Self.budget, frameLimit: Self.limit) == nil)
     }
 
+    @Test("What a first frame leaves undrawn is clear, whatever background colour the file names")
+    func undrawnIsClear() throws {
+        var data = GIFFixture(
+            frames: [.init(grey: 100, rect: (0, 0, 4, 4)), .init(grey: 20, rect: (0, 0, 2, 2))]).data
+        data[11] = 60  // the background's index
+        let animation = try #require(
+            AnimatedImageDecoder.decodeGIF(data, maxPixelCount: nil, byteBudget: Self.budget, frameLimit: Self.limit))
+        for frame in animation.frames {
+            #expect(frame.image.pixels[7 * 8 + 7].a == 0)
+            #expect(frame.image.pixels[3 * 8 + 3].a == 255)
+        }
+    }
+
     // MARK: - Both decoders
 
     @Test("A small file that declares a huge canvas is not decoded to play")

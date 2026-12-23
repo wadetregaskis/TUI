@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A GIF's first frame is clear where it draws nothing, on Linux and Windows too.** Those pixels had the file's background
+colour, with its red and blue exchanged.
+
 **A tiny image file that declares a huge canvas can't take gigabytes to play.** An animation larger than an 8K screen
 stays a still picture. And decoding any picture on a Mac takes half the memory at its peak.
 
