@@ -30,12 +30,24 @@ esac
 """
 
 
+def process_state(pid):
+    """The letter Linux gives the state of `pid` (`Z` for a zombie), or `None` where there is no `/proc` to ask."""
+    try:
+        with open("/proc/%d/stat" % pid, encoding="utf-8", errors="replace") as handle:
+            # The name before it is in parentheses, and may hold spaces and parentheses of its own.
+            return handle.read().rpartition(")")[2].split()[0]
+    except (OSError, IndexError):
+        return None
+
+
 def running(pid):
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
         return False
-    return True
+    # A shard whose script has gone is the first process's to reap, and a container's may reap nothing: it has
+    # ended all the same.
+    return process_state(pid) != "Z"
 
 
 def wait_until(condition, bound=20.0):
@@ -96,7 +108,7 @@ class ShardedCheckTests(unittest.TestCase):
         script.send_signal(signal.SIGTERM)
         self.assertEqual(script.wait(timeout=20), 130)
         self.assertTrue(wait_until(lambda: not any(running(pid) for pid in shards), bound=10.0),
-                        "shards left running: %s" % [pid for pid in shards if running(pid)])
+                        "shards left running: %s" % [(pid, process_state(pid)) for pid in shards if running(pid)])
 
 
 if __name__ == "__main__":
