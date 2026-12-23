@@ -341,9 +341,9 @@ package enum SixelEncoder {
         }
     }
 
-    /// The average of a rectangle of pixels: straight, as the pixels are not
-    /// premultiplied and a transparent pixel's colour counts for nothing in a
-    /// flattened one only by its alpha, which this averages too.
+    /// The average of a rectangle of pixels, each colour weighted by its alpha,
+    /// as the pixels are not premultiplied: a transparent one, whose colour
+    /// means nothing (decoders write it black), lends none.
     @inline(__always)
     private static func averaged(
         _ bytes: UnsafeBufferPointer<UInt8>, width: Int, left: Int, right: Int, top: Int, bottom: Int
@@ -356,15 +356,17 @@ package enum SixelEncoder {
         for row in top..<bottom {
             var offset = (row * width + left) * 4
             for _ in left..<right {
-                unsafe sums.0 += Int(bytes[offset])
-                unsafe sums.1 += Int(bytes[offset + 1])
-                unsafe sums.2 += Int(bytes[offset + 2])
-                unsafe sums.3 += Int(bytes[offset + 3])
+                let alpha = unsafe Int(bytes[offset + 3])
+                unsafe sums.0 += Int(bytes[offset]) * alpha
+                unsafe sums.1 += Int(bytes[offset + 1]) * alpha
+                unsafe sums.2 += Int(bytes[offset + 2]) * alpha
+                sums.3 += alpha
                 offset += 4
             }
         }
+        guard sums.3 > 0 else { return (0, 0, 0, 0) }
         let count = (right - left) * (bottom - top)
-        return (UInt8(sums.0 / count), UInt8(sums.1 / count), UInt8(sums.2 / count), UInt8(sums.3 / count))
+        return (UInt8(sums.0 / sums.3), UInt8(sums.1 / sums.3), UInt8(sums.2 / sums.3), UInt8(sums.3 / count))
     }
 
     // MARK: - The glyphs for a picture its pixels have to wait for

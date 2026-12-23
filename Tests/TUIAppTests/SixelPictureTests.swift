@@ -166,6 +166,19 @@ struct SixelEncoderTests {
                 == [0, 0, 0, 255, 0, 0, 0, 255, 100, 100, 100, 255, 100, 100, 100, 255])
     }
 
+    @Test("A transparent pixel lends no colour to the ones it is averaged with")
+    func resamplingTransparency() {
+        let rgba: [UInt8] = [255, 255, 255, 255, 0, 0, 0, 0]
+        #expect(
+            SixelEncoder.resampled(rgba: rgba, width: 2, height: 1, toWidth: 1, toHeight: 1) == [255, 255, 255, 127] as [UInt8])
+        let clear = [UInt8](repeating: 0, count: 8)
+        #expect(SixelEncoder.resampled(rgba: clear, width: 2, height: 1, toWidth: 1, toHeight: 1) == [0, 0, 0, 0] as [UInt8])
+        // White over a white page is white.
+        let cells = SixelEncoder.halfBlocks(
+            rgba: rgba + rgba, width: 2, height: 2, columns: 1, rows: 1, background: (255, 255, 255))
+        #expect(cells == [["\u{1B}[38;2;255;255;255;48;2;255;255;255m\u{2580}"]])
+    }
+
     @Test("Half blocks: one a cell, its upper half in the ink and its lower in the ground")
     func halfBlocks() {
         let rgba: [UInt8] = [10, 20, 30, 255, 40, 50, 60, 255]

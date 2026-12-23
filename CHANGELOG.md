@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A picture with a clear background has no dark fringe in a Sixel terminal,** nor drawn in half blocks. Made smaller, its
+clear pixels lent their black to its edges.
+
 **Return presses the default button of a sheet opened from a sheet that leaves the page live.** The first sheet's own
 default button, drawn later, had taken the key.
 
