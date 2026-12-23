@@ -221,7 +221,7 @@ final class CanvasRaster {
     /// Paints `polygons`, in pixel coordinates, with `source`.
     ///
     /// Only the polygons' bounding box of the grid is walked, so a small shape
-    /// on a large canvas costs what a small shape costs (``ShapeCoverage``).
+    /// on a large canvas costs what a small shape costs (``CoverageScan``).
     func paint(
         polygons: [[CGPoint]], evenOdd: Bool, antialiased: Bool, source: CanvasSource, opacity: Double,
         mode: GraphicsContext.BlendMode, clip: CanvasMask?
@@ -231,46 +231,32 @@ final class CanvasRaster {
         let shifted = polygons.map { polygon in
             polygon.map { CGPoint(x: $0.x - CGFloat(box.minX), y: $0.y - CGFloat(box.minY)) }
         }
-        let coverage = ShapeCoverage(
-            polygons: shifted, evenOdd: evenOdd, width: box.maxX - box.minX, height: box.maxY - box.minY,
-            samples: Self.samplesPerSide(pixelsInBox: (box.maxX - box.minX) * (box.maxY - box.minY)))
-        // A pixel's share by its count, worked out once a count rather than once
-        // a pixel: a count is at most a pixel's samples.
-        let whole = Double(coverage.samples * coverage.samples)
-        let shares = (0...(coverage.samples * coverage.samples)).map { count in
+        let boxWidth = box.maxX - box.minX
+        let boxHeight = box.maxY - box.minY
+        let samples = Self.samplesPerSide(pixelsInBox: boxWidth * boxHeight)
+        // How strongly a pixel is painted by its count, worked out once a count
+        // rather than once a pixel: a count is at most a pixel's samples.
+        let whole = Double(samples * samples)
+        let strengths = (0...(samples * samples)).map { count in
             let share = Double(count) / whole
-            return antialiased ? share : share >= 0.5 ? 1 : 0
+            return (antialiased ? share : share >= 0.5 ? 1 : 0) * opacity
         }
         // Where an opaque flat colour, laid normally and unclipped, lands at
-        // full strength, `composite` would store it as it is: it is stored so
-        // a run at a time, without asking.
+        // full strength, `composite` would store it as it is: a run of such
+        // pixels is stored whole, without asking.
         var opaque: CanvasRGBA?
         if case .flat(let colour) = source, colour.alpha == 255, mode == .normal, clip == nil { opaque = colour }
-        let replaces = shares.map { opaque != nil && $0 * opacity >= 1 }
-        coverage.counts.withUnsafeBufferPointer { counts in
-            for y in box.minY..<box.maxY {
-                let base = (y - box.minY) * coverage.width - box.minX
-                var x = box.minX
-                while x < box.maxX {
-                    let count = unsafe Int(counts[base + x])
-                    if count == 0 {
-                        // Nothing covered: the most common pixel of a sparse path's box.
-                        x += 1
-                        continue
-                    }
-                    if let opaque, replaces[count] {
-                        var end = x + 1
-                        while end < box.maxX, unsafe replaces[Int(counts[base + end])] { end += 1 }
-                        store(opaque, pixels: (y * width + x)..<(y * width + end))
-                        x = end
-                        continue
-                    }
-                    let share = shares[count]
-                    if share > 0 {
-                        composite(at: y * width + x, source: source, x: x, y: y, share: share * opacity, mode: mode, clip: clip)
-                    }
-                    x += 1
+        // Painted as the runs are found, so no pixel's count is kept.
+        CoverageScan.rows(of: shifted, evenOdd: evenOdd, width: boxWidth, height: boxHeight, samples: samples) { row, runs in
+            let y = box.minY + row
+            for run in runs where strengths[run.count] > 0 {
+                let strength = strengths[run.count]
+                let xs = (box.minX + run.pixels.lowerBound)..<(box.minX + run.pixels.upperBound)
+                if let opaque, strength >= 1 {
+                    store(opaque, pixels: (y * width + xs.lowerBound)..<(y * width + xs.upperBound))
+                    continue
                 }
+                for x in xs { composite(at: y * width + x, source: source, x: x, y: y, share: strength, mode: mode, clip: clip) }
             }
         }
     }
@@ -336,7 +322,7 @@ final class CanvasRaster {
     // MARK: Geometry
 
     /// The pixels of a grid `polygons` may touch, or `nil` for none. A point
-    /// that is not finite is left to ``ShapeCoverage``, which skips its edges.
+    /// that is not finite is left to ``CoverageScan``, which skips its edges.
     static func pixelBox(
         of polygons: [[CGPoint]], width: Int, height: Int
     ) -> (minX: Int, minY: Int, maxX: Int, maxY: Int)? {

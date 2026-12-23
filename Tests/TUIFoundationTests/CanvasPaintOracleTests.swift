@@ -69,10 +69,8 @@ struct CanvasPaintOracleTests {
             let paint = Self.paint(random: &random, width: width, height: height)
             let (new, old) = (backdrop(), backdrop())
             new.paint(layer: layer, opacity: paint.opacity, mode: paint.mode, clip: paint.clip)
-            for y in 0..<height {
-                for x in 0..<width where layer[x, y].alpha > 0 {
-                    old.paintPixel(x: x, y: y, source: .flat(layer[x, y]), opacity: paint.opacity, mode: paint.mode, clip: paint.clip)
-                }
+            OldPaint.lay(on: old, mode: paint.mode, clip: paint.clip) { x, y in
+                layer[x, y].alpha > 0 ? (layer[x, y], paint.opacity) : nil
             }
             #expect(firstDifference(new, old) == nil)
         }
@@ -191,7 +189,7 @@ struct CanvasPaintOracleTests {
 
 /// The first pixel, `(x, y)`, where `new` and `old` differ, or `nil`: a
 /// failure names one pixel rather than printing two rasters' bytes.
-private func firstDifference(_ new: CanvasRaster, _ old: CanvasRaster) -> String? {
+func firstDifference(_ new: CanvasRaster, _ old: CanvasRaster) -> String? {
     guard let index = new.bytes.indices.first(where: { new.bytes[$0] != old.bytes[$0] }) else { return nil }
     let pixel = index / 4
     return "(\(pixel % new.width), \(pixel / new.width)): \(new[pixel % new.width, pixel / new.width]) "
@@ -200,7 +198,7 @@ private func firstDifference(_ new: CanvasRaster, _ old: CanvasRaster) -> String
 
 /// `CanvasRaster.paint(polygons:…)` before it painted runs: the old scan's
 /// coverage, a pixel at a time.
-private enum OldPaint {
+enum OldPaint {
     static func paint(
         _ raster: CanvasRaster, polygons: [[CGPoint]], evenOdd: Bool, antialiased: Bool, source: CanvasSource, opacity: Double,
         mode: GraphicsContext.BlendMode, clip: CanvasMask?
@@ -212,15 +210,29 @@ private enum OldPaint {
         let (width, height) = (box.maxX - box.minX, box.maxY - box.minY)
         let samples = width * height > 40_000 ? 2 : 4
         let counts = OldScan.counts(polygons: shifted, evenOdd: evenOdd, width: width, height: height, samples: samples)
-        for y in box.minY..<box.maxY {
-            for x in box.minX..<box.maxX {
-                let count = counts[(y - box.minY) * width + x - box.minX]
-                guard count > 0 else { continue }
-                var share = Double(count) / Double(samples * samples)
-                if !antialiased { share = share >= 0.5 ? 1 : 0 }
-                guard share > 0 else { continue }
-                raster.paintPixel(x: x, y: y, source: source, opacity: share * opacity, mode: mode, clip: clip)
-            }
+        lay(on: raster, mode: mode, clip: clip) { x, y in
+            guard (box.minX..<box.maxX).contains(x), (box.minY..<box.maxY).contains(y) else { return nil }
+            let count = counts[(y - box.minY) * width + x - box.minX]
+            guard count > 0 else { return nil }
+            var share = Double(count) / Double(samples * samples)
+            if !antialiased { share = share >= 0.5 ? 1 : 0 }
+            return share > 0 ? (source.colour(x, y), share * opacity) : nil
+        }
+    }
+
+    /// Lays what `drawn` gives for each pixel, and how much of it, as the
+    /// raster did one pixel at a time: an opaque colour laid normally at an
+    /// opacity past 1 replaces what is there, where blending it would not.
+    static func lay(
+        on raster: CanvasRaster, mode: GraphicsContext.BlendMode, clip: CanvasMask?, _ drawn: (Int, Int) -> (CanvasRGBA, Double)?
+    ) {
+        raster.transformPixels { x, y, under in
+            guard let (colour, share) = drawn(x, y) else { return under }
+            let kept = share * (clip.map { Double($0.alpha[y * raster.width + x]) / 255 } ?? 1)
+            guard kept > 0 else { return under }
+            if mode == .normal, kept >= 1, colour.alpha == 255 { return colour }
+            if mode == .normal, colour.alpha == 0, !raster.isLinear { return under }
+            return mode.composite(colour, share: kept, over: under, linear: raster.isLinear)
         }
     }
 }
