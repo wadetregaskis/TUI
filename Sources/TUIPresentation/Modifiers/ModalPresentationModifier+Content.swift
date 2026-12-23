@@ -113,9 +113,11 @@ import TUIFoundation
     /// `upThrough`, dimming the page — and drew the sheet no taller. Laid on
     /// blank cells of the box's size, it is the box a `Dialog`'s interior is.
     static func sheetBox(
-        _ buffer: FrameBuffer, userWidth: Int? = nil, detentHeight: Int?, palette: any Palette
+        _ buffer: FrameBuffer, userWidth: Int? = nil, detentHeight: Int?, least: DialogDrag.SheetFloor,
+        palette: any Palette
     ) -> FrameBuffer {
-        let (width, height) = DialogDrag.sheetBoxSize(of: buffer, userWidth: userWidth, detentHeight: detentHeight)
+        let (width, height) = DialogDrag.sheetBoxSize(
+            of: buffer, userWidth: userWidth, detentHeight: detentHeight, least: least)
         guard width > 0, !(buffer.linesAreUniformWidth && height == buffer.height && width == buffer.width) else {
             return buffer
         }
@@ -228,6 +230,9 @@ import TUIFoundation
                 capHeight = userHeight
             }
             let boxHeight = detentHeight ?? userHeight
+            // What a sheet with nothing in it is drawn as: the least a sheet
+            // can be resized to, in the room there is.
+            let least = DialogDrag.SheetFloor(width: min(minWidth, availW), height: min(minHeight, availH))
             let box: FrameBuffer
             if let background {
                 // The background goes behind the content at the box's size,
@@ -238,7 +243,8 @@ import TUIFoundation
                     // Less the rows the toolbar's items take, as a detent is.
                     let rows = sheetContext.availableHeight - inner.availableHeight
                     let boxed = _SheetBoxContent(
-                        content: modal, userWidth: userWidth, height: boxHeight.map { max(1, $0 - rows) }, capHeight: cap)
+                        content: modal, userWidth: userWidth, height: boxHeight.map { max(1, $0 - rows) }, least: least,
+                        capHeight: cap)
                     return TUIView.renderToBuffer(background.presentationBackground(behind: boxed), context: inner)
                 }
             } else {
@@ -246,7 +252,7 @@ import TUIFoundation
                     hostingToolbar(context: sheetContext, capHeight: capHeight) { inner, cap in
                         renderPresentedDialog(modal, context: inner, capHeight: cap)
                     },
-                    userWidth: userWidth, detentHeight: boxHeight, palette: context.environment.palette)
+                    userWidth: userWidth, detentHeight: boxHeight, least: least, palette: context.environment.palette)
             }
             if !context.isMeasuring {
                 drag?.clampOvershoot(
@@ -292,11 +298,27 @@ import TUIFoundation
     /// `sheetDetentHeight` up to whatever ceiling it accepts. Padding past
     /// its border would strand blank cells outside the box, hiding its
     /// corner grip and triggering the borderless focus wash in empty space.
+    ///
+    /// Content that drew nothing is given `least`: a sheet whose content is
+    /// empty (an `if let` with nothing to show yet) is still a sheet. It
+    /// holds the keyboard and the page under it takes no clicks, so drawn as
+    /// nothing it left a page that looked untouched and answered to nothing
+    /// but Escape. It is a blank sheet instead, at its detent's height where
+    /// it has one, over the dimmed page, as SwiftUI shows an empty sheet.
     static func sheetBoxSize(
-        of buffer: FrameBuffer, userWidth: Int?, detentHeight: Int?
+        of buffer: FrameBuffer, userWidth: Int?, detentHeight: Int?, least: SheetFloor
     ) -> (width: Int, height: Int) {
         guard !isBoxed(buffer) else { return (buffer.width, buffer.height) }
-        return (max(buffer.width, userWidth ?? 0), max(buffer.height, detentHeight ?? 0))
+        let floor = buffer.isEmpty ? least : SheetFloor(width: 0, height: 0)
+        return (
+            max(buffer.width, userWidth ?? 0, floor.width), max(buffer.height, detentHeight ?? 0, floor.height)
+        )
+    }
+
+    /// The size a sheet whose content drew nothing is drawn at.
+    struct SheetFloor {
+        let width: Int
+        let height: Int
     }
 }
 
@@ -312,6 +334,8 @@ private struct _SheetBoxContent<Content: View>: View, Renderable, Layoutable {
     let userWidth: Int?
     /// The height the sheet's detent or the user asks of the content, if any.
     let height: Int?
+    /// The size it is drawn at where the content draws nothing.
+    let least: DialogDrag.SheetFloor
     /// The most rows the content is drawn in before it scrolls.
     let capHeight: Int
 
@@ -321,7 +345,7 @@ private struct _SheetBoxContent<Content: View>: View, Renderable, Layoutable {
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         let drawn = renderPresentedDialog(content, context: context, capHeight: capHeight)
-        let size = DialogDrag.sheetBoxSize(of: drawn, userWidth: userWidth, detentHeight: height)
+        let size = DialogDrag.sheetBoxSize(of: drawn, userWidth: userWidth, detentHeight: height, least: least)
         guard size.width > drawn.width || size.height > drawn.height else { return drawn }
         return TUIView.renderToBuffer(
             BufferView(buffer: drawn).frame(width: size.width, height: size.height, alignment: .topLeading),

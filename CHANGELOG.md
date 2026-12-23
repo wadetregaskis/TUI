@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A sheet with nothing in it is drawn.** A sheet whose content was empty (`.sheet(isPresented:) { if let item {
+Detail(item) } }` with no item yet) drew nothing, but still held the keyboard and took the page's clicks: the page
+looked untouched and answered to nothing but Escape. An empty sheet is now a small blank sheet over the dimmed
+page, at its detent's height where it has one, so there is something to see and to dismiss.
+
 **A sheet with a `presentationBackground` is as tall as its detent.** A sheet whose content named a background, a
 style or a view, was drawn as tall as its content at every detent: `.presentationDetents([.medium, .large])`
 changed nothing, dragging the grabber moved the detent and drew the sheet no taller, and a size the user had given
