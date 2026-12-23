@@ -288,6 +288,7 @@ private struct _NavigationStackCore<Root: View>: View, Renderable, Layoutable {
         childContext = childContext.withAvailableSize(
             width: childContext.availableWidth,
             height: max(0, childContext.availableHeight - bar))
+        setScreenEnvironment(of: &childContext, depth: elements.count, stack: context)
 
         let screenChildContext = childContext.withChildIdentity(type: NavigationScreen.self, index: elements.count)
         // A lazy stack on the pushed screen is pulled through the bar
@@ -464,6 +465,28 @@ private struct _NavigationStackCore<Root: View>: View, Renderable, Layoutable {
         "navigation-\(base)-\(depth)"
     }
 
+    /// Sets what a pushed screen reads of the stack it is on: measured as well
+    /// as drawn. The screen a view destination pushes is one value for as long
+    /// as its link is, so whatever its body was last evaluated in is what its
+    /// `@Environment` reads in an action. Measured without this, by a stack
+    /// around the navigation stack, its button's `dismiss()` was the window's.
+    private func setScreenEnvironment(of screen: inout RenderContext, depth: Int, stack context: RenderContext) {
+        // Escape and `\.dismiss` both mean "go back" from inside a pushed
+        // screen, which is what SwiftUI's dismiss does in a stack.
+        // One box for the stack's life, kept at its identity, not in the
+        // coordinator, which its action holds: a new action each render
+        // differed from the last on every frame, and every memo in a pushed
+        // screen keyed by its environment missed on every frame
+        // (`presentationDismissAction`).
+        let coordinator = coordinator
+        screen.environment.dismiss = presentationDismissAction(
+            context: context, propertyIndex: StateStorage.StateKey.navigationStackDismissIndex
+        ) {
+            coordinator.pop()
+        }
+        screen.environment.navigationScreenDepth = depth
+    }
+
     /// Renders the pushed screen with its navigation bar above it, and says
     /// which zoom it declared (``View/navigationTransition(_:)``).
     private func renderScreen(
@@ -473,20 +496,7 @@ private struct _NavigationStackCore<Root: View>: View, Renderable, Layoutable {
         let contentHeight = max(0, context.availableHeight - NavigationBar.height)
 
         var screenContext = context.withAvailableSize(width: width, height: contentHeight)
-        // Escape and `\.dismiss` both mean "go back" from inside a pushed
-        // screen, which is what SwiftUI's dismiss does in a stack.
-        // One box for the stack's life, kept at its identity, not in the
-        // coordinator, which its action holds: a new action each render
-        // differed from the last on every frame, and every memo in a pushed
-        // screen keyed by its environment missed on every frame
-        // (`presentationDismissAction`).
-        let coordinator = coordinator
-        screenContext.environment.dismiss = presentationDismissAction(
-            context: context, propertyIndex: StateStorage.StateKey.navigationStackDismissIndex
-        ) {
-            coordinator.pop()
-        }
-        screenContext.environment.navigationScreenDepth = depth
+        setScreenEnvironment(of: &screenContext, depth: depth, stack: context)
 
         // Where the stack's Escape handler goes: BEHIND everything the screen is
         // about to register, although whether to register it at all is only

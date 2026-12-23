@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`dismiss()` in a button on a screen that `NavigationLink { … }` pushed goes back,** where it could close the window.
+
 **A tap on a view that can be dragged is a tap.** `.onTapGesture` beside `.draggable(_:)` never ran, and neither did a
 tap or a list row behind a draggable view that watches for the pointer. And with several buttons in a draggable view, the
 one under the pointer lights up, where the first one reached stayed lit.
