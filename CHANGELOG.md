@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A button with a label of two rows or more has unbroken sides,** and a line break in a button's title is one, not a
+space.
+
 **A subview that a custom `Layout` places twice is drawn once, where it was placed last,** as in SwiftUI. It was drawn in
 both places.
 

@@ -226,7 +226,8 @@ nonisolated public struct Button: View {
         // is; the plain words stay the title.
         let title = titleKey.resolvedLocalizedTitle
         self.label = title.plain
-        self.labelView = title.styled.map { AnyView($0) }
+        let styled = title.styled ?? (title.plain.contains(where: \.isNewline) ? Text(title.plain) : nil)
+        self.labelView = styled.map { AnyView($0) }
         self.storedAction = storedAction
         self.role = role
         self.focusID = nil
@@ -255,7 +256,8 @@ nonisolated public struct Button: View {
     /// A title displayed as written and an action kept as it is.
     init<S: StringProtocol>(storedAction: @escaping () -> Void, title: S, role: ButtonRole?) {
         self.label = String(title)
-        self.labelView = nil
+        // A string is drawn as one row; a title of more is drawn as its `Text`.
+        self.labelView = title.contains(where: \.isNewline) ? AnyView(Text(String(title))) : nil
         self.storedAction = storedAction
         self.role = role
         // Auto-generated focusID from view identity (collision-free)

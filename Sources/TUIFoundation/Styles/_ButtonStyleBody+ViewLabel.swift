@@ -195,9 +195,12 @@ extension _ButtonStyleBody {
         let ring = appearance.edges.ring
         let (breath, label) = wholeBreath(face: ink.face, label: ink.label, authored: ink.authored, context: context)
         return Self.breathingFace(breath, context: context) { colour in
-            let middle = TUIView.renderToBuffer(
-                wholeRow(labelView, label: label, face: colour, fills: context.environment.buttonSizing.fills),
-                context: context)
+            let caps = appearance.edges.caps ?? (" ", " ")
+            let middle = Self.sided(
+                TUIView.renderToBuffer(
+                    wholeRow(labelView, label: label, face: colour, fills: context.environment.buttonSizing.fills),
+                    context: context),
+                by: caps, drawnBy: { Self.wholeCap($0, face: colour) })
             guard case .solid(let shape, let raster)? = ring else { return middle }
             return Self.solidFace(around: middle, shape: shape, raster: raster, face: colour)
         }
@@ -212,11 +215,32 @@ extension _ButtonStyleBody {
         let resting = ink.label
         let breath = outlineBreath(label: resting, authored: ink.authored, context: context)
         return Self.breathingOutline(breath, context: context) { line, label in
-            let middle = TUIView.renderToBuffer(
-                outlineRow(labelView, lines: line, label: label, resting: resting, fills: fills),
-                context: context)
+            let middle = Self.sided(
+                TUIView.renderToBuffer(
+                    outlineRow(labelView, lines: line, label: label, resting: resting, fills: fills),
+                    context: context),
+                by: appearance.edges.caps, drawnBy: { ANSIRenderer.colorize(String($0), foreground: line) })
             return Self.outline(around: middle, edges: appearance.edges, lines: line)
         }
+    }
+
+    /// `row`, a label between its caps, with the caps on each of its rows. The
+    /// stack that laid it out centres caps one row tall against the label, and a
+    /// label of two rows or more was left with gaps in its sides.
+    private static func sided(
+        _ row: FrameBuffer, by caps: (open: Character, close: Character)?, drawnBy draw: (Character) -> String
+    ) -> FrameBuffer {
+        guard row.lines.count > 1, row.width >= 2, let caps else { return row }
+        func side(_ glyph: Character) -> FrameBuffer {
+            FrameBuffer(lines: Array(repeating: draw(glyph), count: row.lines.count))
+        }
+        return row.composited(with: side(caps.open), at: (x: 0, y: 0))
+            .composited(with: side(caps.close), at: (x: row.width - 1, y: 0))
+    }
+
+    /// A whole face's cap, as ``wholeRowCap(_:face:)`` draws it.
+    private static func wholeCap(_ glyph: Character, face: Color) -> String {
+        glyph == " " ? ANSIRenderer.colorize(" ", background: face) : ANSIRenderer.colorize(String(glyph), foreground: face)
     }
 
     /// An outline face's label row for a `@ViewBuilder` label: the label,
@@ -312,26 +336,15 @@ extension _ButtonStyleBody {
     func drawStandardRow<Row: View>(
         _ row: Row, caps: ButtonCapCycle, context: RenderContext
     ) -> FrameBuffer {
-        var buffer = TUIView.renderToBuffer(row, context: context)
-        if !context.isMeasuring, caps.isAnimating { handCapsOver(&buffer, caps: caps, context: context) }
+        let glyphs = appearance.edges.caps ?? (TerminalSymbols.openCap, TerminalSymbols.closeCap)
+        var buffer = Self.sided(
+            TUIView.renderToBuffer(row, context: context), by: glyphs,
+            drawnBy: { ANSIRenderer.colorize(String($0), foreground: caps.colorNow) })
+        guard !context.isMeasuring, caps.isAnimating else { return buffer }
+        // One run a cap, on every row of the label.
+        let width = buffer.lines.count == 1 ? buffer.lines[0].strippedLength : buffer.width
+        for row in buffer.lines.indices { buffer.animatedCells += caps.runs(width: width, caps: glyphs, row: row) }
         return buffer
-    }
-
-    /// Hands a drawn row's caps' breath to the run loop: as runs on a one-row
-    /// face, and otherwise by saying the frame consulted the clock.
-    private func handCapsOver(_ buffer: inout FrameBuffer, caps: ButtonCapCycle, context: RenderContext) {
-
-        // A run has to name the row it sits on, and these caps are single-line
-        // `Text`s that the HStack centres against whatever height the label
-        // turns out to be — so only a one-row button can hand them over. A
-        // taller label (rare, and never from the string path) keeps the old
-        // cost: say the frame consulted the clock, and the loop goes on
-        // rendering every tick exactly as it does today.
-        if buffer.lines.count == 1, let capGlyphs = appearance.edges.caps {
-            buffer.animatedCells += caps.runs(width: buffer.lines[0].strippedLength, caps: capGlyphs, row: 0)
-        } else {
-            context.environment.volatileReadTracker?.recordVolatileRead()
-        }
     }
 
     // The @State collision below is 778699f5's collision class, missed here.
