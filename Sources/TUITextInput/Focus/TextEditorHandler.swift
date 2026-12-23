@@ -968,7 +968,9 @@ final class TextEditorHandler: PersistedFocusable {
     }
 
     /// Moves the cursor up/down a line, preserving the desired column where the
-    /// target line is long enough.
+    /// target line is long enough. Up from the first line goes to the start of
+    /// the text, and Down from the last to its end, as over rows
+    /// (``moveByRows(_:in:pastTheEnds:)``).
     func moveVertical(by delta: Int) {
         if let rows = wrappedRows() {
             moveByRows(delta, in: rows, pastTheEnds: true)
@@ -976,7 +978,12 @@ final class TextEditorHandler: PersistedFocusable {
         }
         let lines = displayLines()
         let target = cursorLine + delta
-        guard target >= 0, target < lines.count else { return }
+        guard target >= 0, target < lines.count else {
+            cursorLine = target < 0 ? 0 : lines.count - 1
+            cursorColumn = target < 0 ? 0 : readLines()[cursorLine].count
+            syncDesiredColumn()
+            return
+        }
         cursorLine = target
         cursorColumn = characterIndex(atColumn: desiredColumn, inLine: target)
     }

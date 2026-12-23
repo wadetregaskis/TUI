@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Up on the first line of an editor that doesn't wrap goes to the start of the text, and Down on the last to its end,** as
+in one that does. Neither did anything, so ⇧↓ couldn't select the rest of the last line.
+
 **A see-through picture is drawn again when the page's background changes,** in a terminal that draws pictures by Sixel.
 It kept a halo of the old background's colour.
 
