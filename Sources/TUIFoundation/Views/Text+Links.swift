@@ -42,6 +42,31 @@ extension Text.Run {
     }
 }
 
+extension Text {
+    /// For each run, the first run of the link it is part of; its own index
+    /// where it has no link.
+    ///
+    /// A link whose words are in several styles, as an attributed string's can
+    /// be, is a run for each style, side by side and going to the same place.
+    /// It is one link all the same: one focus stop, one breath, one menu, and
+    /// one mention of where it goes.
+    nonisolated static func linkStarts(in runs: [Run]) -> [Int] {
+        var starts = Array(runs.indices)
+        for index in runs.indices.dropFirst() {
+            if let link = runs[index].link, runs[index - 1].link == link { starts[index] = starts[index - 1] }
+        }
+        return starts
+    }
+
+    /// The words of the link that starts at the run `start`, in all its
+    /// styles.
+    nonisolated static func linkWords(from start: Int, in runs: [Run]) -> String {
+        guard runs.indices.contains(start) else { return "" }
+        let link = runs[start].link
+        return runs[start...].prefix { $0.link == link }.map(\.text).joined()
+    }
+}
+
 @MainActor extension Text {
     // Decisions B85.
     /// The words this text shows and the runs they are drawn in: its own, or,
@@ -61,10 +86,20 @@ extension Text.Run {
         guard let runs, runs.contains(where: { $0.link != nil }) else { return (content, runs) }
         let display = environment.linkDisplay
         guard display != .popover else { return (content, runs) }
-        let shown = runs.map { run -> Run in
+        let shown = runs.indices.compactMap { index -> Run? in
+            let run = runs[index]
             guard let link = run.link else { return run }
+            // Once for a link of several styles: in place of its first run, or
+            // after its last (`linkStarts(in:)`).
             let destination = link.absoluteString
-            let text = display == .urlOnly ? destination : "\(run.text) (\(destination))"
+            let text: String
+            if display == .urlOnly {
+                if index > 0, runs[index - 1].link == link { return nil }
+                text = destination
+            } else {
+                let goesOn = index + 1 < runs.count && runs[index + 1].link == link
+                text = goesOn ? run.text : "\(run.text) (\(destination))"
+            }
             return Run(text: text, style: run.style, link: link, attributes: run.attributes, alignment: run.alignment,
                 lineRows: run.lineRows)
         }
@@ -84,16 +119,20 @@ extension Text.Run {
     /// A link over more than one line becomes one link per line, each line
     /// balanced on its own (see `TerminalHyperlinkModifier`), so where the text
     /// has more than one line every link gets an id: a host that implements the
-    /// parameter treats the pieces as one link.
+    /// parameter treats the pieces as one link. So does a link of several
+    /// styles, which is a piece for each.
     static func hyperlinkOpenings(
         for runs: [Run], lineCount: Int, context: RenderContext
     ) -> [String?]? {
         guard runs.contains(where: { $0.link != nil }), context.environment.terminalHyperlinks,
             context.environment.isEnabled, TerminalHyperlink.isSupported
         else { return nil }
+        let starts = linkStarts(in: runs)
         return runs.enumerated().map { index, run in
             guard let link = run.link else { return nil }
-            let id = lineCount > 1 ? "\(context.identity.path)#\(index)" : nil
+            let start = starts[index]
+            let isInPieces = lineCount > 1 || start != index || (index + 1 < runs.count && starts[index + 1] == start)
+            let id = isInPieces ? "\(context.identity.path)#\(start)" : nil
             // `nil` too for a destination too long to send: that run draws
             // as a link and carries none.
             return TerminalHyperlink(

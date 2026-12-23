@@ -16,31 +16,32 @@ import TUICore
 
 // MARK: - Where the links were drawn
 
-/// The cells each link run of a text was drawn in, noted as the text draws
+/// The cells each link of a text was drawn in, noted as the text draws
 /// (`Text.rendered(context:linkSpans:routesLinks:)`).
 ///
-/// A link is a run of the text, and the text wraps, so a link is one span
-/// per row it reaches: a span is a row and the columns of one fragment of
-/// that row.
+/// A link is a run of the text, or several side by side where its words are
+/// in several styles, and is named by the first of them
+/// (`Text.linkStarts(in:)`). The text wraps, so a link is one span per row it
+/// reaches: a span is a row and the columns of that row the link takes.
 final class TextLinkSpans {
     /// One row's piece of a link.
     struct Span: Equatable {
         var row: Int
         let column: Int
-        let width: Int
+        var width: Int
 
         /// The span as a rectangle of cells.
         var rect: CellRect { CellRect(x: column, y: row, width: width, height: 1) }
     }
 
-    /// Each link run's spans, by the run's index, top row first.
-    private(set) var byRun: [Int: [Span]] = [:]
+    /// Each link's spans, by the index of its first run, top row first.
+    private(set) var byLink: [Int: [Span]] = [:]
 
     /// The blank rows a paragraph's `lineHeight` put after each line, as the
     /// text drew them, or `nil` for none (``space(by:)``).
     private var gaps: [Int]?
 
-    /// Notes where each link run's fragments are in `lines`, the text's laid
+    /// Notes where each link's fragments are in `lines`, the text's laid
     /// out lines, attributed to `runs` as the drawing attributes them
     /// (`TextRunAttribution`, from `runTexts`, the runs' words as drawn): by
     /// line, with the columns the fragments before it take, as the alpha
@@ -50,8 +51,9 @@ final class TextLinkSpans {
     /// drawing, which keeps the drawing's signature as it was; only a text
     /// whose links are stops pays it, once a frame.
     func note(_ lines: [String], runTexts: [String], runs: [Text.Run], gaps: [Int]?) {
-        byRun.removeAll(keepingCapacity: true)
+        byLink.removeAll(keepingCapacity: true)
         self.gaps = gaps
+        let starts = Text.linkStarts(in: runs)
         var cursor = (run: 0, offset: 0)
         let attributed = lines.map { TextRunAttribution.fragments(of: $0, runTexts: runTexts, cursor: &cursor) }
         for (row, line) in attributed.enumerated() {
@@ -60,7 +62,13 @@ final class TextLinkSpans {
                 let width = fragment.text.strippedLength
                 defer { column += width }
                 guard width > 0, runs.indices.contains(fragment.run), runs[fragment.run].link != nil else { continue }
-                byRun[fragment.run, default: []].append(Span(row: row, column: column, width: width))
+                let link = starts[fragment.run]
+                // The next style of the same link carries its span on.
+                if let spans = byLink[link], let last = spans.last, last.row == row, last.column + last.width == column {
+                    byLink[link]?[spans.count - 1].width += width
+                } else {
+                    byLink[link, default: []].append(Span(row: row, column: column, width: width))
+                }
             }
         }
     }
@@ -70,8 +78,8 @@ final class TextLinkSpans {
     /// (`LineSpacingRows`).
     func space(by spacing: Int) {
         guard spacing > 0 || gaps != nil else { return }
-        for run in byRun.keys {
-            byRun[run] = byRun[run]?.map { span in
+        for link in byLink.keys {
+            byLink[link] = byLink[link]?.map { span in
                 var spaced = span
                 spaced.row = LineSpacingRows.row(ofLine: span.row, spacing: spacing, gaps: gaps)
                 return spaced
@@ -166,7 +174,7 @@ enum TextLinkStops {
             _TextLinks(text: read), context: context.withChildIdentity(type: _TextLinks.self, index: 0))
     }
 
-    /// The id of the focus stop of the link at `run` of the text drawn at
+    /// The id of the focus stop of the link whose first run is `run` of the text drawn at
     /// `identity`: `text-link-<identity path>#<run>`.
     static func focusID(identity: ViewIdentity, run: Int) -> String {
         "text-link-\(identity.path)#\(run)"
@@ -184,7 +192,8 @@ enum TextLinkStops {
 final class TextLinkStopState {
     nonisolated init() {}
 
-    /// Each link's spans as last drawn on the live page, by run.
+    /// Each link's spans as last drawn on the live page, by its first run, as
+    /// everything here names a link.
     var spans: [Int: [TextLinkSpans.Span]] = [:]
 
     /// The link that held the focus when the page last drew, by run.
@@ -296,7 +305,8 @@ private struct _TextLinkMenu: View {
     var body: some View {
         if let run = stops.focused, let runs = text.runs, runs.indices.contains(run), let destination = runs[run].link {
             LinkContextMenu(
-                destination: destination, label: Self.label(runs[run].text), clipboard: clipboard, show: show)
+                destination: destination, label: Self.label(Text.linkWords(from: run, in: runs)),
+                clipboard: clipboard, show: show)
         }
     }
 
@@ -340,10 +350,10 @@ private struct _TextLinksCore: View, Renderable {
             && context.environment.mouseEventDispatcher != nil
         var focused: Int?
         var regions: [HitTestRegion] = []
-        for run in spans.byRun.keys.sorted() {
+        for run in spans.byLink.keys.sorted() {
             // Bounded all the same: the spans are noted against the runs drawn,
             // which are these (``TextLinkStops/render(_:runs:context:)``).
-            guard runs.indices.contains(run), let destination = runs[run].link, let runSpans = spans.byRun[run],
+            guard runs.indices.contains(run), let destination = runs[run].link, let runSpans = spans.byLink[run],
                 !runSpans.isEmpty
             else { continue }
             let focusID = TextLinkStops.focusID(identity: context.identity, run: run)
@@ -359,11 +369,11 @@ private struct _TextLinksCore: View, Renderable {
                 pointedAt: { stops.focused = run }, context: context)
         }
         if live {
-            stops.spans = spans.byRun
+            stops.spans = spans.byLink
             stops.focused = focused
         }
         var buffer = drawn
-        if let focused, let focusedSpans = spans.byRun[focused] {
+        if let focused, let focusedSpans = spans.byLink[focused] {
             buffer = breathing(
                 focused, spans: focusedSpans, ownRuns: drawn.animatedCells.count, runs: runs, context: context)
         }
@@ -392,7 +402,7 @@ private struct _TextLinksCore: View, Renderable {
         let ends = BorderRenderer.breathEnds(from: resting, on: context.environment.enclosingSurface)
         let cycle = context.environment.selectionEmphasis.cycle(true)
         var buffer = BreathingLabel.draw(ends: ends, cycle: cycle, indicating: true, isMeasuring: false) { colour in
-            text.recolouringRun(run, to: colour).rendered(context: context, linkSpans: nil, routesLinks: false)
+            text.recolouringLink(from: run, to: colour).rendered(context: context, linkSpans: nil, routesLinks: false)
         }
         // The breath's runs come after the text's own; only the link's rows
         // need one.
@@ -472,16 +482,19 @@ private struct _TextLinksCore: View, Renderable {
 // MARK: - Recolouring a link
 
 @MainActor extension Text {
-    /// This text with the run at `index` drawn in `colour`: a link's words at
-    /// one moment of its breath.
-    fileprivate func recolouringRun(_ index: Int, to colour: Color) -> Text {
-        guard var runs, runs.indices.contains(index) else { return self }
-        let run = runs[index]
-        var style = run.style
-        style.foregroundColor = colour
-        runs[index] = Run(
-            text: run.text, style: style, live: run.live, link: run.link, attributes: run.attributes,
-            alignment: run.alignment, lineRows: run.lineRows)
+    /// This text with the link whose first run is `start` drawn in `colour`:
+    /// a link's words, in all their styles, at one moment of its breath.
+    fileprivate func recolouringLink(from start: Int, to colour: Color) -> Text {
+        guard var runs, runs.indices.contains(start) else { return self }
+        let link = runs[start].link
+        for (index, run) in zip(runs.indices, runs).dropFirst(start) {
+            guard run.link == link else { break }
+            var style = run.style
+            style.foregroundColor = colour
+            runs[index] = Run(
+                text: run.text, style: style, live: run.live, link: run.link, attributes: run.attributes,
+                alignment: run.alignment, lineRows: run.lineRows)
+        }
         var recoloured = self
         recoloured.runs = runs
         return recoloured

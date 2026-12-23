@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A link of several styles is one link,** as in an `AttributedString` with a bold word in a link's. Tab stops on it once,
+all its words breathe, its menu copies them all, and `.linkDisplay` writes its URL once. It was a link for each style.
+
 **A toggle's label keeps everything it draws.** A spinner in one turns, a click on a link in one follows it, and a
 translucent colour or a floating view in one shows, in the default, checkbox and switch styles.
 
