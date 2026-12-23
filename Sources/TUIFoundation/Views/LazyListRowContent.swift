@@ -83,7 +83,14 @@ package protocol ListRowSeparatorDeciding: AnyObject {
 @MainActor
 @usableFromInline
 package final class LazyListRowContent {
-    private var thunk: ((GradientFrame?, BackgroundProminence) -> (buffer: FrameBuffer, badge: ListRowBadge?))?
+    private var thunk:
+        ((GradientFrame?, BackgroundProminence, RowHeightAlone?) -> (buffer: FrameBuffer, badge: ListRowBadge?))?
+
+    /// The row's height where the list asked for that alone (``heightAlone``)
+    /// and the row is taller than the list: its own, with the lines below it
+    /// that are the list's (``groundLines``). The row was not drawn at that
+    /// height, so ``cached`` holds nothing, and a read of ``buffer`` draws it.
+    private var heightFoundAlone: Int?
 
     // Measured at c181ec0f9, the last commit before the module split.
     /// The row's render, once it has one: what ``buffer`` and ``badge`` lend.
@@ -152,13 +159,18 @@ package final class LazyListRowContent {
     }
     private var _minimumHeight = 1 {
         didSet {
-            guard _minimumHeight != oldValue, let cached else { return }
+            guard _minimumHeight != oldValue else { return }
+            heightFoundAlone = nil
+            guard let cached else { return }
             self.cached = (paddedToMinimum(cached.buffer), cached.badge)
         }
     }
     private var _sectionSeparator: (edge: VerticalEdge, visibility: Visibility, tint: Color?)?
     private weak var _separatorDecider: (any ListRowSeparatorDeciding)? {
-        didSet { separatorDecided = false }
+        didSet {
+            separatorDecided = false
+            heightFoundAlone = nil
+        }
     }
     private var _separatorLine: ListRowSeparatorLine?
     private var _sectionSpacingBelow: Int?
@@ -435,13 +447,21 @@ package final class LazyListRowContent {
     }
 
     /// Defers rendering until the buffer (or badge) is first read.
+    ///
+    /// `render` is handed where the row sits in a ramp, the prominence of the
+    /// background under it, and, where the list wants the row's height and
+    /// nothing else of it (``heightAlone``), somewhere to say that height
+    /// without drawing the row whole (``RowHeightAlone``): `nil` asks for the
+    /// row as it is drawn on the screen.
     package init(
         identity: ViewIdentity? = nil,
         ownID: AnyHashable? = nil,
         carriesBadge: Bool = true,
         measure: (() -> (size: ViewSize, availableWidth: Int))? = nil,
         badge: (() -> ListRowBadge?)? = nil,
-        render: @escaping (GradientFrame?, BackgroundProminence) -> (buffer: FrameBuffer, badge: ListRowBadge?)
+        render: @escaping (GradientFrame?, BackgroundProminence, RowHeightAlone?) -> (
+            buffer: FrameBuffer, badge: ListRowBadge?
+        )
     ) {
         self.rowIdentity = identity
         self._ownID = ownID
@@ -479,8 +499,10 @@ package final class LazyListRowContent {
         if let thunk {
             mapped = LazyListRowContent(
                 identity: rowIdentity, ownID: ownID, carriesBadge: carriesBadge, badge: probeBadge
-            ) { placement, prominence in
-                let rendered = thunk(placement, prominence)
+            ) { placement, prominence, _ in
+                // Drawn whole even for its height alone: what `transform`
+                // makes of a height is its own to say.
+                let rendered = thunk(placement, prominence, nil)
                 return (transform(rendered.buffer), rendered.badge)
             }
         } else {
@@ -500,6 +522,7 @@ package final class LazyListRowContent {
     package func discardRender() {
         guard thunk != nil else { return }
         cached = nil
+        heightFoundAlone = nil
     }
 
     /// Renders the row if it has not been rendered, leaving the answer in
@@ -516,7 +539,7 @@ package final class LazyListRowContent {
         // list raises after something has already rendered it. A box lives for
         // one frame's row source, so what the closure holds goes with it.
         if cached == nil {
-            let rendered = thunk!(gradientRamp?.placement(row: rowIndex), backgroundProminence)
+            let rendered = thunk!(gradientRamp?.placement(row: rowIndex), backgroundProminence, nil)
             cached = (paddedToMinimum(rendered.buffer), rendered.badge)
             separatorDecided = false
         }
@@ -613,6 +636,43 @@ package final class LazyListRowContent {
         return drawn
     }
 
+    /// The row's height, for a list that wants nothing else of the row: the
+    /// height of ``buffer``, without the row drawn at a height of its own.
+    ///
+    /// What a list asks the rows it draws for its scroll bar's extent, most of
+    /// them out of sight. A row is drawn in the height the list offers, and
+    /// one that drawing cut is measured and drawn again at its own height
+    /// (`drawingRowAtItsOwnHeight`): the second drawing is the row as the
+    /// screen shows it, and tells a height the measure gave already. Asked
+    /// here, the row is drawn once, as every row was before rows took their
+    /// own height, and a cut one answers with what it measured.
+    ///
+    /// That cut drawing is not kept: a later read of ``buffer`` draws the row
+    /// whole. Any other row's drawing is the row as it is, and is kept as
+    /// ``buffer`` keeps it.
+    package var heightAlone: Int {
+        if cached != nil { return buffer.height }
+        if let heightFoundAlone { return heightFoundAlone }
+        guard let thunk else { return buffer.height }
+        let answer = RowHeightAlone()
+        let rendered = thunk(gradientRamp?.placement(row: rowIndex), backgroundProminence, answer)
+        guard let own = answer.lines else {
+            cached = (paddedToMinimum(rendered.buffer), rendered.badge)
+            separatorDecided = false
+            return buffer.height
+        }
+        // As ``resolveIfNeeded()`` makes the buffer: the least height, a
+        // rule's line, then the gap. The cut drawing reported the row's
+        // separator, as the whole one would.
+        var height = max(minimumHeight, own)
+        if let decider = separatorDecider {
+            if decider.separatorLine(at: rowIndex, of: self)?.takesRow == true { height += 1 }
+            height += decider.gapBelow(at: rowIndex, of: self)
+        }
+        heightFoundAlone = height
+        return height
+    }
+
     /// The row's height, rendering it only if there is no other way to ask.
     package var heightWithoutRendering: Int {
         // Through ``buffer``, not `cached`, so a separator not yet decided is.
@@ -641,6 +701,21 @@ package final class LazyListRowContent {
             ? measured.availableWidth
             : min(measured.size.width, measured.availableWidth)
     }
+}
+
+/// Where a list row's render says how tall the row is, for a list that drew
+/// it only to learn that (``LazyListRowContent/heightAlone``).
+///
+/// A class, so that the render can answer through the closures it draws by,
+/// and made only for a row asked so. Another module's render hands it on and
+/// reads nothing of it, so what it holds is this module's alone.
+@MainActor
+package final class RowHeightAlone {
+    /// The row's own height, in lines, where the drawing handed back is not
+    /// the row as the screen would show it: it was cut to the list's height
+    /// and not drawn again. `nil` where the drawing is the row whole, and its
+    /// height the row's.
+    var lines: Int?
 }
 
 /// What a list row's view is drawn as a measure for

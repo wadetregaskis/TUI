@@ -43,7 +43,7 @@ package func deferredListRow(
         // The badge off the child's view, as the render reads it below, for a
         // hugging list's walk, which need not draw the row to ask.
         badge: carriesBadge ? { extractRowBadge(from: child.wrappedView) } : nil,
-        render: { placement, prominence in
+        render: { placement, prominence, heightAlone in
             var rowContext = context
             if placedByRamp { rowContext.gradientFrame = placement ?? rowContext.gradientFrame }
             if prominence != .standard { rowContext.environment.backgroundProminence = prominence }
@@ -51,11 +51,11 @@ package func deferredListRow(
             // A row of two links or more draws them as buttons, each its own
             // stop (``drawingRowLinksAsButtons(_:row:identity:in:)``).
             // And a row taller than the list at its own height
-            // (``drawingRowAtItsOwnHeight(_:height:identity:in:kept:natural:)``).
+            // (``drawingRowAtItsOwnHeight(_:height:identity:in:heightAlone:kept:natural:)``).
             let buffer = drawingRowLinksAsButtons({ drawing in
                 drawingRowAtItsOwnHeight(
                     { child.render(width: $0.availableWidth, height: $0.availableHeight, context: $0) },
-                    height: \.height, identity: rowIdentity, in: drawing,
+                    height: \.height, identity: rowIdentity, in: drawing, heightAlone: heightAlone,
                     natural: {
                         child.measure(proposal: ProposedViewSize(width: $0.availableWidth, height: nil), context: $0)
                     })
@@ -175,14 +175,14 @@ package func loneListRow<V: View>(of content: V, listRow: Int, context: RenderCo
             return (fresh, context.availableWidth)
         },
         badge: { badge },
-        render: { _, prominence in
+        render: { _, prominence, heightAlone in
             var drawn = rowContext
             if prominence != .standard { drawn.environment.backgroundProminence = prominence }
             // Stamped as every row is, and cleared after.
             context.environment.listRowEditRestrictions?.currentRowIndex = listRow
             defer { context.environment.listRowEditRestrictions?.currentRowIndex = nil }
             let buffer = drawingRowLinksAsButtons(
-                { drawingRowAtItsOwnHeight(content, identity: context.identity, in: $0) },
+                { drawingRowAtItsOwnHeight(content, identity: context.identity, in: $0, heightAlone: heightAlone) },
                 row: listRow, identity: context.identity, in: drawn)
             return (buffer, badge)
         })

@@ -44,11 +44,21 @@ import TUIView
 /// keeps. A row with no memo (`kept` is `nil`) pays on each frame it is drawn
 /// in.
 ///
+/// A list that wants a row's height and nothing else (the rows it draws for
+/// its scroll bar's extent, most of them out of sight) passes `heightAlone`.
+/// A row the offer cut is then not drawn again: its height is written there,
+/// the cut drawing handed back, and what that drawing kept below the row
+/// dropped, as before a second drawing, so that the row drawn whole on a
+/// later frame is served none of it. A row its memo knows to be taller is
+/// drawn at its own height as ever, which is the one drawing it costs.
+///
 /// - Parameters:
 ///   - draw: Draws the row in a context.
 ///   - height: The height of what `draw` made.
 ///   - identity: The row's identity.
 ///   - context: The context the list draws its rows in.
+///   - heightAlone: Where to say the row's own height in place of drawing the
+///     row at it; `nil` to have the row drawn whole.
 ///   - kept: The row's size in a context, offered its width and no height,
 ///     where a memo still holds it from an earlier ask, and `nil` where the
 ///     row would have to be measured; `nil` for a row with no such memo.
@@ -56,8 +66,11 @@ import TUIView
 @MainActor
 package func drawingRowAtItsOwnHeight<Drawn>(
     _ draw: (RenderContext) -> Drawn, height: (Drawn) -> Int, identity: ViewIdentity, in context: RenderContext,
-    kept: ((RenderContext) -> ViewSize?)? = nil, natural: (RenderContext) -> ViewSize
+    heightAlone: RowHeightAlone? = nil, kept: ((RenderContext) -> ViewSize?)? = nil,
+    natural: (RenderContext) -> ViewSize
 ) -> Drawn {
+    // A row of several links is drawn twice through here: each drawing says.
+    heightAlone?.lines = nil
     let offered = context.availableHeight
     func atItsOwn(_ lines: Int) -> RenderContext {
         var whole = context
@@ -72,6 +85,10 @@ package func drawingRowAtItsOwnHeight<Drawn>(
     guard height(drawn) >= offered else { return drawn }
     guard let own = known ?? rowHeightOfItsOwn(in: context, asking: natural), own > offered else { return drawn }
     context.renderCache?.clearAffected(by: identity, keepingSizes: true, includingAncestors: false)
+    if let heightAlone {
+        heightAlone.lines = own
+        return drawn
+    }
     return draw(atItsOwn(own))
 }
 
@@ -110,13 +127,14 @@ private func rowHeightOfItsOwn(in context: RenderContext, asking ask: (RenderCon
     return size.isHeightFlexible ? 0 : size.height
 }
 
-/// ``drawingRowAtItsOwnHeight(_:height:identity:in:kept:natural:)`` for a row that
-/// is one view, drawn and measured as that view.
+/// ``drawingRowAtItsOwnHeight(_:height:identity:in:heightAlone:kept:natural:)``
+/// for a row that is one view, drawn and measured as that view.
 @MainActor
 package func drawingRowAtItsOwnHeight(
-    _ view: some View, identity: ViewIdentity, in context: RenderContext
+    _ view: some View, identity: ViewIdentity, in context: RenderContext, heightAlone: RowHeightAlone? = nil
 ) -> FrameBuffer {
     drawingRowAtItsOwnHeight(
         { TUIView.renderToBuffer(view, context: $0) }, height: \.height, identity: identity, in: context,
+        heightAlone: heightAlone,
         natural: { measureChild(view, proposal: ProposedViewSize(width: $0.availableWidth, height: nil), context: $0) })
 }

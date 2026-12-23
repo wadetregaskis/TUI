@@ -261,7 +261,7 @@ struct OutlineRowNames<RowID: Hashable>: OutlineRowNaming {
                 let proposal = ProposedViewSize(width: rowContext.availableWidth, height: nil)
                 return (measureChild(view, proposal: proposal, context: rowContext), rowContext.availableWidth)
             },
-            render: { placement, prominence in
+            render: { placement, prominence, heightAlone in
                 var rowContext = rowContext
                 rowContext.gradientFrame = placement ?? rowContext.gradientFrame
                 // As a `ForEach` row's render applies it — see there.
@@ -274,8 +274,8 @@ struct OutlineRowNames<RowID: Hashable>: OutlineRowNaming {
                 // And a row taller than the list at its own height.
                 let identity = rowContext.identity
                 let buffer = drawingRowLinksAsButtons(
-                    { drawingRowAtItsOwnHeight(view, identity: identity, in: $0) }, row: listRow, identity: identity,
-                    in: rowContext)
+                    { drawingRowAtItsOwnHeight(view, identity: identity, in: $0, heightAlone: heightAlone) },
+                    row: listRow, identity: identity, in: rowContext)
                 return (buffer, nil)
             })
         // A copy reads the row's label alone, drawn as a measure, without the
