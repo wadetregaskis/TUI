@@ -277,6 +277,7 @@
   "document.none": "Nessun documento aperto.",
   "document.saveFailed": "Impossibile salvare il documento “%@”.",
   "document.openFailed": "Impossibile aprire il documento “%@”.",
+  "document.saveFailedSuggestion": "Le modifiche non sono state salvate. Puoi salvare il documento come un altro file.",
   "document.unsavedChanges": "Modifiche non salvate",
   "document.saveChanges": "Vuoi salvare le modifiche apportate al documento “%@”?",
   "document.changesLost": "Le modifiche andranno perse se non le salvi.",

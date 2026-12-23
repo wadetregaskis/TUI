@@ -277,6 +277,7 @@
   "document.none": "Aucun document n’est ouvert.",
   "document.saveFailed": "Impossible d’enregistrer le document « %@ ».",
   "document.openFailed": "Impossible d’ouvrir le document « %@ ».",
+  "document.saveFailedSuggestion": "Vos modifications n’ont pas été enregistrées. Vous pouvez enregistrer le document dans un autre fichier.",
   "document.unsavedChanges": "Modifications non enregistrées",
   "document.saveChanges": "Voulez-vous enregistrer les modifications apportées au document « %@ » ?",
   "document.changesLost": "Vos modifications seront perdues si vous ne les enregistrez pas.",

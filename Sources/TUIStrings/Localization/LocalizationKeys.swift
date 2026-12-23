@@ -480,6 +480,10 @@ public enum LocalizationKey {
         case saveFailed = "document.saveFailed"
         /// The alert's title when a document cannot be read, its name as `%@`.
         case openFailed = "document.openFailed"
+        /// What the alert about a failed save adds to the reason, where it
+        /// offers Save As…: that the changes are in no file, and can go to
+        /// another.
+        case saveFailedSuggestion = "document.saveFailedSuggestion"
         /// The title of the question before unsaved changes go: short, since a
         /// dialog clips its title to its box, where the document's name would go.
         case unsavedChanges = "document.unsavedChanges"

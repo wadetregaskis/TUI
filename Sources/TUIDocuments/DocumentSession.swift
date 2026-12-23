@@ -70,7 +70,8 @@ final class DocumentSession {
     /// go with its words.
     var formatAsked: FormatQuestion?
 
-    /// What went wrong, while an alert says so.
+    /// What went wrong, while an alert says so. A failed save of the document
+    /// shown offers Save As… there (``DocumentFailure/offersSaveAs``).
     var failure: DocumentFailure?
 
     /// What waits on the answer to the question about unsaved changes.
@@ -95,6 +96,10 @@ final class DocumentSession {
     /// Whether the person has said that this document's file may be written
     /// in another format than it was read as: asked once a document.
     @ObservationIgnored var permitsFormatChange = false
+
+    /// What waited on a save that failed, while the alert that says so offers
+    /// Save As…: it goes on from the panel, or is abandoned with the alert.
+    @ObservationIgnored var waitingOnFailedSave: PendingWork?
 
     /// What the document's file was when the document was read from it or
     /// last written to it: what tells that another program has changed it.
@@ -313,6 +318,13 @@ final class DocumentSession {
         isAskingAboutFormat = false
         permitsFormatChange = false
         for save in asked { save?.next?.abandoned() }
+        // An alert about a failed save is about the last document too: what
+        // waited on that save is given up, and Save As… there would save this
+        // one, so the alert goes on saying what failed and offers no more.
+        let waited = waitingOnFailedSave
+        waitingOnFailedSave = nil
+        waited?.abandoned()
+        if failure?.offersSaveAs == true { failure?.offersSaveAs = false }
         fileState = state
         fileURL = url
         if let url { lastFolder = url.deletingLastPathComponent() }
@@ -376,4 +388,7 @@ final class DocumentSession {
 struct DocumentFailure: Equatable {
     let title: String
     let message: String
+    /// Whether the alert offers Save As… beside Cancel: a save of the document
+    /// shown failed, and another file may take what this one could not.
+    var offersSaveAs = false
 }

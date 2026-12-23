@@ -84,13 +84,21 @@ struct DocumentWindow<Content: View>: View {
                 message: Text(Self.unsavedMessage(session)),
                 verticalButtons: true,
                 buttonAxis: .horizontal)
+            // A failed save's alert has Save As… first, and so opens on it: the
+            // edits are in no file, and the panel after it can still be
+            // cancelled. Any other failure has only its OK.
             .alert(
                 session.failure?.title ?? "",
                 isPresented: Binding(
                     get: { session.failure != nil },
-                    set: { if !$0 { session.failure = nil } })
+                    set: { if !$0 { session.dismissFailure() } })
             ) {
-                Button(localized: LocalizationKey.Button.ok) {}
+                if session.failure?.offersSaveAs == true {
+                    Button(localized: LocalizationKey.Document.saveAs) { session.answerSaveAsAfterFailure() }
+                    Button(localized: LocalizationKey.Button.cancel, role: .cancel) { session.dismissFailure() }
+                } else {
+                    Button(localized: LocalizationKey.Button.ok) {}
+                }
             } message: {
                 Text(session.failure?.message ?? "")
             }

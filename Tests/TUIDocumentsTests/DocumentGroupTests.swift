@@ -31,7 +31,8 @@ struct DocumentSceneTests {
     }
 
     /// The app, drawn, with `url` opened through `openDocument` if it is given.
-    private func launched(opening url: URL? = nil) async -> TestApp {
+    /// Not private: the suite's tests in other files launch it too.
+    func launched(opening url: URL? = nil) async -> TestApp {
         let app = TestApp(NotesApp(), width: 90, height: 28)
         app.advance(by: .zero)
         await app.see("text=new")
@@ -40,7 +41,7 @@ struct DocumentSceneTests {
     }
 
     /// Opens `url` through `openDocument`, and waits until it is drawn.
-    private func load(_ url: URL, in app: TestApp) async {
+    func load(_ url: URL, in app: TestApp) async {
         DocumentProbe.shared.url = url
         app.tap("load")
         await app.see("file=\(url.lastPathComponent)")
@@ -200,9 +201,11 @@ struct DocumentSceneTests {
         try FileManager.default.removeItem(at: inner)
         app.command("s")
         await app.see("could not be saved")
-        app.press(.enter)
+        // Escape is the alert's Cancel: Return would be its Save As….
+        app.press(.escape)
         try await app.wait(until: { !app.text.contains("could not be saved") })
         #expect(app.saysEdited)
+        #expect(!app.text.contains("Save As:"), "no panel")
     }
 
     // MARK: - A second document

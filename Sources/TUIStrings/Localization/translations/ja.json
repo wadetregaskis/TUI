@@ -277,6 +277,7 @@
   "document.none": "開いている書類はありません。",
   "document.saveFailed": "書類“%@”を保存できませんでした。",
   "document.openFailed": "書類“%@”を開けませんでした。",
+  "document.saveFailedSuggestion": "変更内容は保存されていません。書類を別のファイルとして保存できます。",
   "document.unsavedChanges": "未保存の変更",
   "document.saveChanges": "書類“%@”に加えた変更を保存しますか？",
   "document.changesLost": "保存しないと、変更内容は失われます。",

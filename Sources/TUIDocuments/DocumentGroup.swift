@@ -99,6 +99,12 @@ import TUIFoundation
 /// `writableContentTypes`, and write it back as the `WriteConfiguration`'s
 /// `contentType` says.
 ///
+/// A save that fails says so, and why, and offers Save As… beside Cancel:
+/// the changes are still in the document, and another file may take them.
+/// A quit, a New or an Open that waited on the save waits on that answer,
+/// and on the panel after Save As…; Cancel leaves the document open and
+/// edited.
+///
 /// There is no autosave: macOS can undo an autosave through a document's
 /// versions, and a terminal app has none. File has no Close, which would leave
 /// a window with nothing in it, nor Duplicate, Rename, Move To or Revert To,

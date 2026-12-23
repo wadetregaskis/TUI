@@ -251,6 +251,57 @@ struct AnyNotePage: View {
     }
 }
 
+/// A plain-text document whose format cannot hold a "!": writing one throws,
+/// as a document's `fileWrapper(configuration:)` does for data its format has
+/// no place for.
+struct BrittleNote: FileDocument {
+    static var readableContentTypes: [UTType] { [.plainText] }
+
+    var text = "new"
+
+    init() {}
+
+    init(configuration: ReadConfiguration) throws {
+        text = String(bytes: configuration.file.regularFileContents ?? Data(), encoding: .utf8) ?? ""
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        guard !text.contains("!") else { throw CocoaError(.fileWriteInapplicableStringEncoding) }
+        return FileWrapper(regularFileWithContents: Data(text.utf8))
+    }
+}
+
+/// An editor of ``BrittleNote``s: "change" adds what cannot be written, and
+/// "mend" takes it out again.
+struct BrittleNotesApp: App {
+    init() {}
+    var body: some Scene {
+        DocumentGroup(newDocument: BrittleNote()) { file in
+            BrittleNotePage(file: file)
+        }
+    }
+}
+
+struct BrittleNotePage: View {
+    let file: FileDocumentConfiguration<BrittleNote>
+
+    @Environment(\.openDocument) private var openDocument
+
+    var body: some View {
+        VStack {
+            Text(verbatim: "text=\(file.document.text)")
+            Text(verbatim: "file=\(file.fileURL?.lastPathComponent ?? "none")")
+            Button("change") { file.document.text += "!" }
+            Button("mend") { file.document.text = file.document.text.replacingOccurrences(of: "!", with: ".") }
+            Button("load") {
+                Task {
+                    if let url = DocumentProbe.shared.url { try? await openDocument(at: url) }
+                }
+            }
+        }
+    }
+}
+
 /// What a document app usually is: a text editor, and nothing else.
 struct TextEditApp: App {
     init() {}

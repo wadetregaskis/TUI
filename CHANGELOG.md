@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A save that fails offers Save As….** In a `DocumentGroup`, a save that could not be written (no permission, a
+full disk, a document whose `fileWrapper` throws) ended in an alert with only OK, and a quit, a New or an Open that
+waited on the save was given up. The alert now says that the changes are not saved and offers Save As… beside
+Cancel, and opens on Save As…. What waited on the save waits on the panel; Cancel leaves the document open and
+edited. A file chosen in the panel that fails too is offered the panel again.
+
 **Escape ends the search where the search field is the only control.** On a `.searchable` page with nothing else to
 focus, Escape emptied the field but `isSearching` was true again by the end of the frame; a second Escape ended the
 search for good, and nothing typed afterwards started another. The search now ends at the first Escape, the field

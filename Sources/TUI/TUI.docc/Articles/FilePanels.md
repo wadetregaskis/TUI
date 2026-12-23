@@ -217,6 +217,9 @@ saved as it is, and what it can be saved as instead; the person then replaces
 the file, saves a separate one, or cancels. An app that writes every type it
 reads is never asked.
 
+A save that fails says why, and offers Save As…, so the changes can go to
+another file. Cancel leaves the document open, still edited.
+
 ## Customizing the Panel
 
 The `fileDialog` modifiers customize the panel, written outside the modifier

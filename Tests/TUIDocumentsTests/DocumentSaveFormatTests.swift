@@ -44,6 +44,13 @@ private enum PropertyListAsItWas: StampKind {
     static var writes: [UTType] { [.json, .xmlPropertyList, .propertyList] }
 }
 
+/// Reads a property list of either kind, and writes only XML ones: the app
+/// the ruling was given for.
+private enum PropertyListToXML: StampKind {
+    static var reads: [UTType] { [.propertyList] }
+    static var writes: [UTType] { [.xmlPropertyList] }
+}
+
 /// A text document that writes the type it was told to write before its
 /// text, so the file says what it was saved as.
 private struct Stamped<Kind: StampKind>: FileDocument {
@@ -173,6 +180,34 @@ struct DocumentSaveFormatTests {
         await save("mine", listSession, lists)
         #expect(!listSession.isAskingAboutFormat)
         #expect(folder.read("Info.plist") == "\(UTType.propertyList.identifier)|mine")
+    }
+
+    // The owner's own example of the ruling (SAVE-LOOSE, 2026-12-22).
+    /// An XML property list is a property list, so the app could write one
+    /// over the file, which may have been a binary one: that is another
+    /// format, and the person's to allow.
+    @Test("An app that reads property lists and writes only XML ones is asked before one it read is saved, and writes nothing until then")
+    func propertyListIsAskedBeforeXMLIsWritten() async throws {
+        let folder = try DocumentFolder()
+        let file = try folder.write("bplist00", "Info.plist")
+        let store = FileDocumentStore<Stamped<PropertyListToXML>>(make: { Stamped() })
+        let session = DocumentSession(store: store, isViewer: false)
+        try await session.open(file)
+        #expect(session.contentType == .propertyList)
+
+        await save("mine", session, store)
+        #expect(session.isAskingAboutFormat)
+        #expect(session.formatAsked == FormatQuestion(present: .propertyList, inPlace: .xmlPropertyList))
+        // Turns in which a save that did not wait for the answer would write.
+        for _ in 0..<200 { await Task.yield() }
+        #expect(folder.read("Info.plist") == "bplist00")
+        #expect(session.isEdited)
+        #expect(!session.isSavePanelShown)
+
+        session.answerReplaceFile()
+        await settle(until: { !session.isEdited }, timeout: .seconds(20))
+        #expect(folder.read("Info.plist") == "\(UTType.xmlPropertyList.identifier)|mine")
+        #expect(session.fileURL?.lastPathComponent == "Info.plist")
     }
 
     /// What quitting, New and Open do: wait on the save the question about
