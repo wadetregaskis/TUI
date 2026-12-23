@@ -99,10 +99,13 @@ extension Tab: _TabContentPrimitive {
         }
         let erased: AnyHashable
         if let value { erased = AnyHashable(value) } else { erased = tabs.nextPosition }
-        tabs.append(
-            _RawTab(
-                value: erased, title: title, titleSource: titleSource, symbolGlyph: symbolGlyph,
-                customLabel: customLabel, icon: icon, content: AnyView(content), role: role))
+        var tab = _RawTab(
+            value: erased, title: title, titleSource: titleSource, symbolGlyph: symbolGlyph,
+            customLabel: customLabel, icon: icon, content: AnyView(content), role: role)
+        // Selected by its place, but not kept by it: its state stays with
+        // where it is written when a tab before it comes or goes.
+        if value == nil { tab.structuralKey = tabs.structuralKey() }
+        tabs.append(tab)
     }
 }
 

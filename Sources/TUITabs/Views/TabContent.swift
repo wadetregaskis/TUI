@@ -171,13 +171,32 @@ struct _RawTab {
         return tab
     }
 
+    /// Where a tab declared without a value is written in its tab view's
+    /// content, or `nil` for a tab with a value (``_TabList/structuralKey()``).
+    ///
+    /// What such a tab is told apart by, where ``value`` is only its place:
+    /// the place is the next tab's as soon as a tab before it goes.
+    var structuralKey: String?
+
     /// The key the tab's identity is made from: its content's branch, its
     /// label's, its interactions' host. `identityKey(_:)`, as `ForEach` keys a
     /// row, and NOT the value's description: two values that print alike (a
     /// `Hashable` class with no description, two `Date`s in one second, an enum
     /// wrapping either) would share one `@State`, focus and retained subtree.
     /// A `String`, `Int` or `UUID` value keys as its description did.
-    var identityKey: String { TUICore.identityKey(value) }
+    ///
+    /// A tab declared without a value is keyed by where it is written
+    /// (``structuralKey``), not by its place among the tabs. Keyed by its
+    /// place, closing the first of three documents' tabs gave the third tab
+    /// the second's `@State`, focus and scroll position, and the second the
+    /// first's.
+    var identityKey: String { structuralKey ?? TUICore.identityKey(value) }
+
+    /// What the tab view files what it remembers of the tab under, its
+    /// measured size above all: the tab's value, or for a tab declared
+    /// without one where it is written, so a size is never read for the tab
+    /// that took another's place.
+    var memoKey: AnyHashable { structuralKey.map { AnyHashable($0) } ?? value }
 }
 
 /// The ``TabSection`` a tab was declared in.
@@ -214,6 +233,82 @@ struct _TabList {
     /// The value a tab declared without one is selected by: its place among
     /// all the tab view's tabs.
     var nextPosition: AnyHashable { AnyHashable(tabs.count) }
+
+    /// Whether the tabs are told apart by where they are written: the tabs of
+    /// a tab view built without a selection, none of which has a value. A tab
+    /// view's with values pays nothing for the walk's steps.
+    let keysByStructure: Bool
+
+    /// The steps from the tab view's content down to what is being walked:
+    /// one for each builder block's member, `if`/`else` branch and loop
+    /// element on the way.
+    private var steps: [String] = []
+
+    /// How many tabs have taken each structural key so far, so that two tabs
+    /// at one place (a loop's elements sharing an id) are still two.
+    private var keysTaken: [String: Int] = [:]
+
+    /// A list for tabs told apart by their values, or by where they are
+    /// written (``keysByStructure``).
+    init(keysByStructure: Bool = false) {
+        self.keysByStructure = keysByStructure
+    }
+
+    /// Walks `build`'s content as member `index` of a builder block.
+    ///
+    /// An `if` with no `else` is a member whether or not it holds a tab, so
+    /// the tabs after it are where they were when it comes or goes.
+    mutating func member(_ index: Int, _ build: (inout Self) -> Void) {
+        guard keysByStructure else {
+            build(&self)
+            return
+        }
+        step("#\(index)", build)
+    }
+
+    /// Walks `build`'s content as one branch of an `if`/`else`.
+    mutating func branch(_ isFirst: Bool, _ build: (inout Self) -> Void) {
+        guard keysByStructure else {
+            build(&self)
+            return
+        }
+        step(isFirst ? "?t" : "?f", build)
+    }
+
+    /// Walks `build`'s content as the loop element whose id is keyed `key`
+    /// (`identityKey(_:)`).
+    ///
+    /// The key's length goes before it, so no id can spell another place:
+    /// `"a/#1"` is one element, never the second member under element `"a"`.
+    mutating func element(_ key: String, _ build: (inout Self) -> Void) {
+        guard keysByStructure else {
+            build(&self)
+            return
+        }
+        step("e\(key.utf8.count):\(key)", build)
+    }
+
+    /// Walks `build`'s content one step further down.
+    private mutating func step(_ name: String, _ build: (inout Self) -> Void) {
+        steps.append(name)
+        build(&self)
+        steps.removeLast()
+    }
+
+    /// The key of the tab being declared, from where it is written: the steps
+    /// down to it, or `"-"` for a tab that is the whole of the content. `nil`
+    /// in a list whose tabs have values.
+    ///
+    /// The same content gives the same keys on every walk, so a tab view whose
+    /// tabs do not change keeps each tab's state from frame to frame. A second
+    /// tab at a place another has taken is numbered after it.
+    mutating func structuralKey() -> String? {
+        guard keysByStructure else { return nil }
+        let key = steps.isEmpty ? "-" : steps.joined(separator: "/")
+        let earlier = keysTaken[key, default: 0]
+        keysTaken[key] = earlier + 1
+        return earlier == 0 ? key : "\(key)~\(earlier)"
+    }
 
     /// Appends `build`'s tabs as one section with `header`. Into this list, so
     /// a tab's place counts every tab before it, in any section.
@@ -267,7 +362,9 @@ protocol _TabContentPrimitive {
 /// The tabs `content` declares, in order.
 @MainActor
 func tabList<Content: TabContent>(of content: Content) -> _TabList {
-    var tabs = _TabList()
+    // No tab has a value where the content's selection type is `Never`: the
+    // tabs of a tab view built without a selection.
+    var tabs = _TabList(keysByStructure: Content.TabValue.self == Never.self)
     appendTabs(content, to: &tabs)
     return tabs
 }
@@ -344,9 +441,11 @@ where TrueContent: TabContent, FalseContent: TabContent, TrueContent.TabValue ==
 extension _ConditionalContent: _TabContentPrimitive
 where TrueContent: TabContent, FalseContent: TabContent, TrueContent.TabValue == FalseContent.TabValue {
     func appendTabs(to tabs: inout _TabList) {
+        // Each branch is a place of its own: the tab an `else` declares does
+        // not take the state of the one the `if` declared.
         switch self {
-        case .trueContent(let content): TUITabs.appendTabs(content, to: &tabs)
-        case .falseContent(let content): TUITabs.appendTabs(content, to: &tabs)
+        case .trueContent(let content): tabs.branch(true) { TUITabs.appendTabs(content, to: &$0) }
+        case .falseContent(let content): tabs.branch(false) { TUITabs.appendTabs(content, to: &$0) }
         }
     }
 }
@@ -402,8 +501,19 @@ where TrueContent: TabContent, FalseContent: TabContent, TrueContent.TabValue ==
 
 @MainActor extension ForEach: _TabContentPrimitive where Content: TabContent {
     func appendTabs(to tabs: inout _TabList) {
+        guard tabs.keysByStructure else {
+            for element in data {
+                TUITabs.appendTabs(content(element), to: &tabs)
+            }
+            return
+        }
+        // Tabs without values are told apart by their elements' ids, as a
+        // loop's rows are: an element that goes takes its tab's state with it
+        // and leaves the others theirs.
         for element in data {
-            TUITabs.appendTabs(content(element), to: &tabs)
+            tabs.element(TUICore.identityKey(elementID(of: element))) {
+                TUITabs.appendTabs(content(element), to: &$0)
+            }
         }
     }
 }

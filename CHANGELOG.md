@@ -15,6 +15,13 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A tab keeps its own state when the tabs before it come and go.** In a `TabView` built without a selection, each
+tab's `@State`, focus and scroll position were kept by the tab's place, so closing the first of three documents'
+tabs showed the third with the second's draft, and an `if` around a leading tab did the same when it went away or
+came back. A tab without a value now keeps its state by where it is written, and a `ForEach`'s by its element's
+`id`; the tab view's size follows the tabs it has. Tabs with values are as they were. Which tab is selected is
+still its place among the tabs.
+
 **A navigation bar's breadcrumbs no longer name screens from an earlier visit.** After a `NavigationStack`'s path
 was replaced, popped to the root and set to another or one screen swapped for another at the same depth, the trail
 showed the titles of the screens that had stood at those depths before. The trail now forgets a title when the

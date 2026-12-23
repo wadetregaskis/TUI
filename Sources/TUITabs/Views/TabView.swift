@@ -42,7 +42,9 @@ import TUILists
 ///
 /// The strip is keyboard-navigable (`←`/`→`) when focused and responds to mouse
 /// clicks. Each tab's content keeps its own `@State` — switching tabs does not
-/// disturb another tab's editing state.
+/// disturb another tab's editing state. Nor does adding or removing a tab: a
+/// tab with a value keeps its state by that value, and one without by where it
+/// is written, a `ForEach`'s by its element's `id`.
 ///
 /// In the ``PageTabViewStyle`` there is no strip: the tabs are pages, shown one
 /// at a time over a row of dots, and the dots take the focus and the arrows,
@@ -267,9 +269,11 @@ private final class TabSizeMemo {
 
 /// Renders the tab strip plus the selected tab's content.
 ///
-/// The selected content is rendered under a value-keyed *branch identity*, so
-/// each tab's subtree (and its `@State`) is isolated — switching tabs can't
-/// alias one tab's state onto another's.
+/// The selected content is rendered under a *branch identity* keyed by the
+/// tab's value, or for a tab without one by where it is written
+/// (`_RawTab.identityKey`), so each tab's subtree (and its `@State`) is
+/// isolated — switching tabs can't alias one tab's state onto another's, and
+/// nor can a tab that comes or goes.
 struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
     let selection: Binding<SelectionValue>
     let tabs: [_RawTab]
@@ -335,7 +339,7 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
     /// above.
     private func panelLinesBelowContent(insets: EdgeInsets, available: Int, context: RenderContext) -> Int {
         let sizes = tabContentSizes(insets: insets, available: available, context: context)
-        let selected = sizes[AnyHashable(tabs[selectedIndex].value)]?.height ?? 0
+        let selected = sizes[tabs[selectedIndex].memoKey]?.height ?? 0
         return max(0, tallestContentHeight(insets: insets, available: available, context: context) - selected)
     }
 
@@ -427,7 +431,7 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
                 context: tabMeasureContext(index, available: available, context: context))
         }
         guard let stateStorage = context.stateStorage else {
-            return [AnyHashable(tabs[selectedIndex].value): measureTab(selectedIndex)]
+            return [tabs[selectedIndex].memoKey: measureTab(selectedIndex)]
         }
         let key = StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.sizeCache)
         let memo = stateStorage.storage(for: key, default: TabSizeMemo()).value
@@ -435,11 +439,11 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         let extent = TabSizeCache.Extent(
             width: available, height: contentMeasureHeight(available: available, context: context))
         var entry = memo.cache[extent] ?? [:]
-        entry[AnyHashable(tabs[selectedIndex].value)] = measureTab(selectedIndex)
-        for (i, tab) in tabs.enumerated() where entry[AnyHashable(tab.value)] == nil {
-            entry[AnyHashable(tab.value)] = measureTab(i)  // one-time seed per tab, per extent
+        entry[tabs[selectedIndex].memoKey] = measureTab(selectedIndex)
+        for (i, tab) in tabs.enumerated() where entry[tab.memoKey] == nil {
+            entry[tab.memoKey] = measureTab(i)  // one-time seed per tab, per extent
         }
-        let present = Set(tabs.map { AnyHashable($0.value) })
+        let present = Set(tabs.map(\.memoKey))
         entry = entry.filter { present.contains($0.key) }  // drop removed tabs
         // Into the memo, not the box: a memo's write invalidates nothing
         // (``TabSizeMemo``).
@@ -454,7 +458,7 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         insets: EdgeInsets, available: Int, context: RenderContext
     ) -> Int {
         let cache = tabContentSizes(insets: insets, available: available, context: context)
-        let widest = tabs.map { cache[AnyHashable($0.value)]?.width ?? 0 }.max() ?? 0
+        let widest = tabs.map { cache[$0.memoKey]?.width ?? 0 }.max() ?? 0
         return min(max(1, widest), max(1, available))
     }
 
@@ -474,9 +478,9 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
     ) -> Int {
         let cache = tabContentSizes(insets: insets, available: available, context: context)
         if context.environment.tabViewContentSizing == .activeTab {
-            return max(0, cache[AnyHashable(tabs[selectedIndex].value)]?.height ?? 0)
+            return max(0, cache[tabs[selectedIndex].memoKey]?.height ?? 0)
         }
-        return tabs.map { cache[AnyHashable($0.value)]?.height ?? 0 }.max() ?? 0
+        return tabs.map { cache[$0.memoKey]?.height ?? 0 }.max() ?? 0
     }
 
     /// The selected tab's two widths in a panel `panelWidth` wide: the width it
