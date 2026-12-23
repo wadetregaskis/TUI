@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**⌃⇧, ⌘⇧ and ⌥⇧ shortcuts work on a Russian, Greek or other non-Latin layout,** in a terminal with the kitty keyboard
+protocol: ⌃⇧Я is ⌃⇧Z, as ⌃С is ⌃C.
+
 **A view moved by `.offset` or `.position` and wider than its space keeps its width in its stack.** The stack was laid out
 as if the view had none, and what was beside it jumped sideways.
 

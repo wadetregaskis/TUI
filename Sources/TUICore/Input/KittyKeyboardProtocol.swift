@@ -365,13 +365,19 @@ package enum KittyKeyDecoder {
     ///
     /// The shifted key when Shift is held, so Ctrl-Shift-Z is `Z`; the
     /// base-layout key for a chord on a non-Latin layout, so Ctrl-С is Ctrl-C
-    /// as its bytes are, and ⌘С is ⌘C, as macOS matches a key equivalent.
+    /// as its bytes are, and ⌘С is ⌘C, as macOS matches a key equivalent. With
+    /// Shift as well, its capital: Ctrl-Shift-Я is Ctrl-Shift-Z. Where Shift
+    /// gives the key an ASCII character (French é's 2), that is the key.
     ///
     /// The legacy parser reads a key re-coded by a scheme the app never asked
     /// for (tmux's `extended-keys`, xterm's `modifyOtherKeys`) through this
     /// too, so the same chord is one key in either encoding
     /// (`KeyEvent.parseModifiedOtherKey(_:)`).
     static func chordKey(code: Int, shifted: Int?, base: Int?, bits: Int) -> (code: Int, bits: Int) {
+        let isChord = bits & (ctrlBit | altBit | superBit) != 0
+        if isChord, bits & shiftBit != 0, code > 0x7F, let base, (shifted ?? code) > 0x7F {
+            return (uppercaseLetter(base) ?? base, bits)
+        }
         if bits & shiftBit != 0, let shifted {
             // The shifted character says what Shift did, so Shift is its
             // case, as on a key that typed text (see ``decode(_:)``).
@@ -383,7 +389,7 @@ package enum KittyKeyDecoder {
             // Anything else keeps the bit, the only way left to say it.
             return (upper, bits)
         }
-        if bits & (ctrlBit | altBit | superBit) != 0, code > 0x7F, let base {
+        if isChord, code > 0x7F, let base {
             return (base, bits)
         }
         return (code, bits)

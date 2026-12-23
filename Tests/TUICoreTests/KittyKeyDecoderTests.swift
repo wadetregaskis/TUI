@@ -144,6 +144,18 @@ struct KittyKeyDecoderTests {
         #expect(decode("1089::99;5u") == key(KeyEvent(key: .character("c"), ctrl: true)))
     }
 
+    @Test("With Shift as well, it is the base-layout key's capital")
+    func shiftedBaseLayoutKey() {
+        // ⌃⇧ and ⌘⇧ with Я, at Z's place, on a Russian layout.
+        #expect(decode("1103:1071:122;6u") == key(KeyEvent(key: .character("Z"), ctrl: true, shift: true)))
+        #expect(decode("1103:1071:122;10u") == key(KeyEvent(key: .character("Z"), shift: true, command: true)))
+        #expect(decode("1103::122;6u") == key(KeyEvent(key: .character("Z"), ctrl: true, shift: true)), "no shifted key told")
+        // A Latin layout's own shifted key stays: French é, whose Shift is 2.
+        #expect(decode("233:50:50;6u") == key(KeyEvent(key: .character("2"), ctrl: true)))
+        // And Shift alone types the letter.
+        #expect(decode("1103:1071:122;2u") == key(KeyEvent(key: .character("Я"), shift: true)))
+    }
+
     @Test("A chord on ⌘ is delivered with Command (B-D1K-1)")
     func commandChordDelivered() {
         #expect(decode("107;9u") == key(KeyEvent(key: .character("k"), command: true)))
