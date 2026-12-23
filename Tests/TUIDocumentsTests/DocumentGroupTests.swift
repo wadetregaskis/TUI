@@ -133,7 +133,7 @@ struct DocumentSceneTests {
         app.command("s")
         try await app.wait(until: { folder.read("a.txt") == "hello!" })
         try await app.wait(until: { !app.saysEdited })
-        #expect(DocumentProbe.shared.hadExistingFile == true)
+        #expect(DocumentProbe.shared.hadExistingFile(writing: "hello!") == true)
         #expect(!app.text.contains("Save As"), "no panel")
     }
 
@@ -150,7 +150,7 @@ struct DocumentSceneTests {
         app.press(.enter)
         try await app.wait(until: { folder.read("Untitled.txt") == "new!" })
         await app.see("file=Untitled.txt")
-        #expect(DocumentProbe.shared.hadExistingFile == false)
+        #expect(DocumentProbe.shared.hadExistingFile(writing: "new!") == false)
         try await app.wait(until: { !app.saysEdited })
     }
 
@@ -168,7 +168,7 @@ struct DocumentSceneTests {
         try await app.wait(until: { folder.read("copy.txt") == "hello!" })
         await app.see("file=copy.txt")
         #expect(folder.read("a.txt") == "hello", "the first file as it was")
-        #expect(DocumentProbe.shared.hadExistingFile == false)
+        #expect(DocumentProbe.shared.hadExistingFile(writing: "hello!") == false)
     }
 
     /// Skipped where permissions don't bind, as for root, which CI's Linux containers are.

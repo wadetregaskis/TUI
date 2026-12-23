@@ -8,6 +8,7 @@
 
 import Foundation
 import Observation
+import Synchronization
 import Testing
 
 @testable import TUIApp
@@ -33,8 +34,21 @@ final class DocumentProbe: @unchecked Sendable {
     var url: URL?
     /// What opening it threw.
     var thrown: (any Error)?
-    /// Whether the last `fileWrapper(configuration:)` was told of an existing file.
-    var hadExistingFile: Bool?
+    /// Whether each text's last `fileWrapper(configuration:)` was told of an
+    /// existing file. By text, and behind a lock: the suites that drive a
+    /// session without an app write ``Note``s beside the scenes' suite, off the
+    /// main actor, and one answer for all of them was now and then another's.
+    private let writes = Mutex([String: Bool]())
+
+    func noteWrite(of text: String, overExisting: Bool) {
+        writes.withLock { $0[text] = overExisting }
+    }
+
+    /// What the last write of `text` was told; `nil` if there was none.
+    func hadExistingFile(writing text: String) -> Bool? {
+        writes.withLock { $0[text] }
+    }
+
     /// How many documents `newDocument` has made.
     var made = 0
     /// Whether the app's undo manager had a step to undo when the page's
@@ -44,7 +58,7 @@ final class DocumentProbe: @unchecked Sendable {
     func reset() {
         url = nil
         thrown = nil
-        hadExistingFile = nil
+        writes.withLock { $0.removeAll() }
         made = 0
         couldUndo = nil
     }
@@ -69,7 +83,7 @@ struct Note: FileDocument {
     }
 
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        DocumentProbe.shared.hadExistingFile = configuration.existingFile != nil
+        DocumentProbe.shared.noteWrite(of: text, overExisting: configuration.existingFile != nil)
         return FileWrapper(regularFileWithContents: Data(text.utf8))
     }
 }
