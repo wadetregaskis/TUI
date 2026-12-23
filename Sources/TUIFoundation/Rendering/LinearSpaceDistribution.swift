@@ -747,6 +747,43 @@ struct LinearGapTally {
     }
 }
 
+/// The sizes of a stack whose children's minimums do not all fit: of the
+/// `candidates`, those given a place, highest priority first and in order
+/// within one, each at its minimum and the gap it adds, until one does not
+/// fit; then what is left dealt to those alone, by priority.
+private func distributeToThoseThatFit(
+    _ candidates: [Int], byPriority priorities: [Double], naturalSizes: [Int], available: Int, gaps: StackGaps,
+    minimum: (Int) -> Int, group: (_ members: [Int], _ available: Int) -> [Int]
+) -> [Int] {
+    func spacing(of indices: Set<Int>) -> Int {
+        gaps.total(count: naturalSizes.count, occupies: indices.contains, extent: { max(0, naturalSizes[$0]) })
+    }
+    var result = [Int](repeating: 0, count: naturalSizes.count)
+    let order = candidates.sorted { (priorities[$0], $1) > (priorities[$1], $0) }
+    var placed = Set<Int>()
+    var minimums = 0
+    for index in order {
+        let next = placed.union([index])
+        guard minimums + minimum(index) + spacing(of: next) <= available else { break }
+        placed = next
+        minimums += minimum(index)
+    }
+    // Not even one: the first of them, in all there is.
+    guard !placed.isEmpty else {
+        if let first = order.first { result[first] = min(available, max(0, naturalSizes[first])) }
+        return result
+    }
+    var remaining = max(0, available - spacing(of: placed))
+    for level in Set(placed.map { priorities[$0] }).sorted(by: >) {
+        let members = placed.filter { priorities[$0] == level }.sorted()
+        let reserved = placed.filter { priorities[$0] < level }.reduce(0) { $0 + minimum($1) }
+        let sizes = group(members, max(0, remaining - reserved))
+        for (offset, index) in members.enumerated() { result[index] = sizes[offset] }
+        remaining = max(0, remaining - sizes.reduce(0, +))
+    }
+    return result
+}
+
 // Probe: Tools/SwiftUIProbes/Layout priority/priority.out.
 /// ``distributeLinearSpace(naturalSizes:isFlexible:available:spacing:shares:isSpacer:priorities:minimumSize:statedMinimum:sizeAt:)``
 /// for children of more than one ``View/layoutPriority(_:)``: SwiftUI's stack
@@ -763,6 +800,11 @@ struct LinearGapTally {
 ///
 /// The gaps between the children that occupy the axis are charged first, as
 /// the one-priority path charges them.
+///
+/// Where that leaves a group less than nothing to be offered, not even the
+/// minimums fit. SwiftUI's stack overflows then; this one clips, and the
+/// children it clips are the lowest in priority, last in order first: a
+/// child served first is not the first to go.
 private func distributeLinearSpace(
     byPriority priorities: [Double], naturalSizes: [Int], isFlexible: [Bool], isSpacer: (Int) -> Bool, available: Int, gaps: StackGaps,
     minimum: (Int) -> Int, group: (_ members: [Int], _ available: Int) -> [Int]
@@ -797,6 +839,12 @@ private func distributeLinearSpace(
             var reserved = 0
             if !fitsWhole(members, level: level, in: remaining) {
                 for index in naturalSizes.indices where priorities[index] < level { reserved += minimum(index) }
+            }
+            if remaining <= reserved, members.contains(where: { occupies($0) && minimum($0) > 0 }) {
+                let candidates = naturalSizes.indices.filter { occupies($0) && minimum($0) > 0 }
+                return distributeToThoseThatFit(
+                    candidates, byPriority: priorities, naturalSizes: naturalSizes, available: max(0, available), gaps: gaps,
+                    minimum: minimum, group: group)
             }
             let sizes = group(members, max(0, remaining - reserved))
             for (offset, index) in members.enumerated() { result[index] = sizes[offset] }

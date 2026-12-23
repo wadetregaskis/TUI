@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**In a stack too small for its views, the one with the highest `layoutPriority` stays.** It was the first to go, and
+where the gaps alone filled the stack, nothing was drawn at all.
+
 **`.mask` by emoji, or by Chinese, Japanese or Korean text, keeps the whole of each character.** Every other column was
 cut out.
 

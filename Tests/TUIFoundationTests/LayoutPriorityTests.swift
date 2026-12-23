@@ -248,6 +248,35 @@ struct LayoutPriorityTests {
                 priorities: [0, 1], minimumSize: { _ in 1 }) == [1, 3])
     }
 
+    @Test("Where not even the minimums fit, the highest priority stays and the lowest go")
+    func tooTightForTheMinimums() {
+        func deal(_ priorities: [Double], in available: Int, spacing: Int) -> [Int] {
+            distributeLinearSpace(
+                naturalSizes: priorities.map { _ in 1 }, isFlexible: priorities.map { _ in false }, available: available,
+                spacing: spacing, priorities: priorities, minimumSize: { _ in 1 })
+        }
+        #expect(deal([1, 0, 0, 0], in: 5, spacing: 1) == [1, 1, 1, 0])
+        #expect(deal([0, 0, 0, 1], in: 5, spacing: 1) == [1, 1, 0, 1])
+        // More gaps than room, which left nothing for anything.
+        #expect(deal([1] + [Double](repeating: 0, count: 11), in: 5, spacing: 1) == [1, 1, 1] + [Int](repeating: 0, count: 9))
+        #expect(deal([1] + [Double](repeating: 0, count: 10), in: 5, spacing: 0) == [1, 1, 1, 1, 1] + [Int](repeating: 0, count: 6))
+        #expect(deal([0, 1], in: 1, spacing: 3) == [0, 1])
+        #expect(deal([0, 1], in: 0, spacing: 0) == [0, 0])
+    }
+
+    @Test("A crowded column keeps its title")
+    func titleStays() {
+        let drawn = lines(
+            VStack(spacing: 1) {
+                Text("Title").layoutPriority(1)
+                Text("One")
+                Text("Two")
+                Text("Three")
+            }, width: 8, height: 5)
+        #expect(drawn.contains { $0.contains("Title") }, "\(drawn)")
+        #expect(drawn.contains { $0.contains("One") } && drawn.contains { $0.contains("Two") }, "\(drawn)")
+    }
+
     @Test("A lower child's minimum is measured only where it decides something")
     func minimumMeasuredOnlyWhenItDecides() {
         var asked: [Int] = []
