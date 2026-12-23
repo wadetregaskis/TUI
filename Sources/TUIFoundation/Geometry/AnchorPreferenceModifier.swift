@@ -32,9 +32,9 @@ extension View {
     nonisolated public func anchorPreference<A, K: PreferenceKey>(
         key _: K.Type = K.self, value: Anchor<A>.Source, transform: @escaping (Anchor<A>) -> K.Value
     ) -> some View {
-        AnchorPreferenceModifier(content: self, source: value, publish: .value { anchor, preferences in
-            preferences.setValue(transform(anchor), forKey: K.self)
-        })
+        AnchorPreferenceModifier(content: self, source: value) { anchor, values in
+            values[K.self] = transform(anchor)
+        }
     }
 
     /// Changes a preference's value in place, given an anchor on this view's
@@ -54,32 +54,25 @@ extension View {
     nonisolated public func transformAnchorPreference<A, K: PreferenceKey>(
         key _: K.Type = K.self, value: Anchor<A>.Source, transform: @escaping (inout K.Value, Anchor<A>) -> Void
     ) -> some View {
-        AnchorPreferenceModifier(content: self, source: value, publish: .transform { anchor, values in
+        AnchorPreferenceModifier(content: self, source: value) { anchor, values in
             var reduced = values[K.self]
             transform(&reduced, anchor)
             values[K.self] = reduced
-        })
+        }
     }
 }
 
 // MARK: - Modifier
-
-/// How an anchor preference reaches the preference storage.
-enum AnchorPublish<Value> {
-    /// Set before the content renders, as `preference(key:value:)` sets its
-    /// value — so a reduction sees this view's value before its children's.
-    case value((Anchor<Value>, PreferenceStorage) -> Void)
-    /// Applied to what the content's subtree reduced, as
-    /// `transformPreference(_:_:)` applies its transform.
-    case transform((Anchor<Value>, inout PreferenceValues) -> Void)
-}
 
 /// Publishes an anchor to this view, and stamps the marker its readers find
 /// it by — see ``View/anchorPreference(key:value:transform:)``.
 nonisolated struct AnchorPreferenceModifier<Content: View, Value>: View {
     let content: Content
     let source: Anchor<Value>.Source
-    let publish: AnchorPublish<Value>
+    /// Sets the preference, given the anchor and what the content's subtree
+    /// reduced: replaces that, as `preference(key:value:)` does, or changes
+    /// it, as `transformPreference(_:_:)` does.
+    let publish: (Anchor<Value>, inout PreferenceValues) -> Void
 
     @MainActor var body: Never {
         fatalError("AnchorPreferenceModifier renders via Renderable")
@@ -102,16 +95,9 @@ nonisolated struct AnchorPreferenceModifier<Content: View, Value>: View {
         let anchor = Anchor<Value>(
             site: site ?? HitTestRegion.HandlerID(HitTestRegion.HandlerID.geometryMarkerBit),
             geometry: source.geometry)
-        var buffer: FrameBuffer
-        switch publish {
-        case .value(let set):
-            set(anchor, preferences)
-            buffer = TUIView.renderToBuffer(content, context: context)
-        case .transform(let transform):
-            preferences.push()
-            buffer = TUIView.renderToBuffer(content, context: context)
-            preferences.pop { transform(anchor, &$0) }
-        }
+        preferences.push()
+        var buffer = TUIView.renderToBuffer(content, context: context)
+        preferences.pop { publish(anchor, &$0) }
         if let site {
             buffer.hitTestRegions.append(.geometryMarker(site))
             context.geometryCoordinator?.registerAnchorSite(id: site, size: buffer.cellSize)

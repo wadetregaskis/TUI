@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`.preference(key:value:)` replaces what the views inside it set for the same key**, and so does
+`.anchorPreference(key:value:transform:)`, as in SwiftUI. The value inside won, or the two were added together; so with
+two `.navigationTitle(_:)`s on a pushed screen, the bar now shows the outer one, as the window's title does.
+
 **An object a `@State` held goes as soon as the state is given another value,** where it lived on until some body read
 the state again, which may be never once the state is `nil`.
 

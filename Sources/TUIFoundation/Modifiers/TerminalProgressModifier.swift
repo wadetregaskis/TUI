@@ -85,6 +85,8 @@ extension View {
     /// - Returns: A view that states `progress` for the terminal while it is
     ///   drawn.
     nonisolated public func terminalProgress(_ progress: TerminalProgress?) -> some View {
-        preference(key: TerminalProgressKey.self, value: progress)
+        // Not `preference(key:value:)`, whose value replaces its content's: here
+        // the innermost view's wins, and one that states none leaves the rest.
+        transformPreference(TerminalProgressKey.self) { if $0 == nil { $0 = progress } }
     }
 }

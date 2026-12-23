@@ -63,6 +63,15 @@ struct PreferenceTransformTests {
         #expect(collected(view) == 30)
     }
 
+    @Test("A value set round another replaces it, and siblings' are still reduced")
+    func outerReplacesInner() {
+        let inner = Text("a").preference(key: OffsetSumKey.self, value: 1)
+        #expect(collected(inner.preference(key: OffsetSumKey.self, value: 10)) == 10)
+        #expect(collected(VStack { inner }.preference(key: OffsetSumKey.self, value: 10)) == 10)
+        #expect(collected(inner.anchorPreference(key: OffsetSumKey.self, value: .bounds) { _ in 20 }) == 20)
+        #expect(collected(VStack { inner; Text("b").preference(key: OffsetSumKey.self, value: 2) }) == 3)
+    }
+
     @Test("A sibling outside the transform is untouched")
     func siblingsOutsideAreUntouched() {
         let view = VStack {

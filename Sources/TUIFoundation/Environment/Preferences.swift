@@ -35,8 +35,14 @@ nonisolated struct PreferenceModifier<Content: View, K: PreferenceKey>: View {
         //   silently drop this value from the frame's collection.
         if !context.isMeasuring {
             context.environment.volatileReadTracker?.recordRenderSideEffect()
-            context.environment.preferenceStorage!.setValue(value, forKey: K.self)
             if let line = Self.windowTitleLine { offerToWindowChrome(line, context: context) }
+            // The view's value is this one, whatever its content set: reduced
+            // into it instead, the content's won, or was added to it.
+            let preferences = context.environment.preferenceStorage!
+            preferences.push()
+            let buffer = TUIView.renderToBuffer(content, context: context)
+            preferences.pop { $0[K.self] = value }
+            return buffer
         } else if let line = Self.windowTitleLine, context.environment.seedsWindowChrome {
             // Except what the window's chrome reads, on the first frame's
             // seeding walk — a measurement whose one job is to find the chrome
