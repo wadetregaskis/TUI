@@ -1587,6 +1587,7 @@ extension RenderCache {
             staleHosts.append(host)
         }
         for host in staleHosts { forgetHost(host) }
+        forgetReplacedMembers(isLive: isLive)
     }
 
     /// How many passes apart ``removeInactive()`` sweeps the environment slots

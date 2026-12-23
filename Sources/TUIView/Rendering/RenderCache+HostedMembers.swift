@@ -12,6 +12,19 @@ extension RenderCache {
     struct HostedMembers {
         var members: Set<ViewIdentity>
         var lastSeenFrame: UInt64
+        /// The members noted in that pass: the others were drawn here before
+        /// it, and may have been replaced (``forgetReplacedMembers(isLive:)``).
+        var seen: Set<ViewIdentity>
+    }
+
+    /// Drops each member a place no longer draws: not noted in the last pass
+    /// that noted one there, and not live. A place that shows the last row of
+    /// a log kept every row it had ever shown, and every clear that reached
+    /// the place looked at them all.
+    func forgetReplacedMembers(isLive: (ViewIdentity) -> Bool) {
+        for (host, record) in hostedMembers where record.members.count > record.seen.count {
+            hostedMembers[host]?.members = record.members.filter { record.seen.contains($0) || isLive($0) }
+        }
     }
 
     /// Records that `member` — an identity cached for a view that draws away
@@ -28,16 +41,18 @@ extension RenderCache {
     /// in its resting colour when the picker took the focus. With the record,
     /// a clear that reaches the place reaches the member too.
     ///
-    /// One set insertion a draw, where comparing the environment itself at
+    /// Two set insertions a draw, where comparing the environment itself at
     /// every member (a stamp a draw) cost a picker row a quarter of its frame.
     package func noteHostedMember(_ member: ViewIdentity, host: ViewIdentity) {
         if var record = hostedMembers[host] {
-            guard record.lastSeenFrame != frameCounter || !record.members.contains(member) else { return }
+            guard record.lastSeenFrame != frameCounter || !record.seen.contains(member) else { return }
             record.members.insert(member)
+            if record.lastSeenFrame != frameCounter { record.seen.removeAll(keepingCapacity: true) }
+            record.seen.insert(member)
             record.lastSeenFrame = frameCounter
             hostedMembers[host] = record
         } else {
-            hostedMembers[host] = HostedMembers(members: [member], lastSeenFrame: frameCounter)
+            hostedMembers[host] = HostedMembers(members: [member], lastSeenFrame: frameCounter, seen: [member])
             var cursor: ViewIdentity? = host
             while let node = cursor {
                 hostsByAncestor[node.structuralHash, default: []].append(host)

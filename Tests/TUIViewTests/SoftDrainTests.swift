@@ -76,6 +76,23 @@ struct SoftDrainTests {
         #expect(cache.revalidation.counts.suspectsMarked == 2)
     }
 
+    @Test("A place that shows a member after another keeps no more than a sweep's worth of them")
+    func replacedMembersGo() {
+        let cache = RenderCache()
+        let root = ViewIdentity(rootType: Root.self)
+        let host = root.child(type: Step.self, index: 0)
+        let list = root.child(type: Step.self, index: 1)
+        let passes = Int(RenderCache.slotSweepInterval) * 3 + 5
+        for pass in 0..<passes {
+            cache.beginRenderPass()
+            cache.noteHostedMember(list.child(type: Step.self, index: pass), host: host)
+            cache.removeInactive()
+        }
+        let members = cache.hostedMembers[host]?.members ?? []
+        #expect(members.contains(list.child(type: Step.self, index: passes - 1)))
+        #expect(members.count <= Int(RenderCache.slotSweepInterval) + 1, "\(members.count) after \(passes) passes")
+    }
+
     @Test("Below a soft writer an entry that recorded nothing goes", arguments: [false, true])
     func unstampedGoes(raw: Bool) {
         let tree = Tree(raw: raw)
