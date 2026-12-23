@@ -129,12 +129,19 @@ package enum PictureUnderTextMarker {
         mayCarryMark(line) ? extracting(line).line : line
     }
 
+    /// The pixels a mark may name, past any image a terminal takes. Text that
+    /// keeps its own escapes can say any number, and those whose sums don't
+    /// fit an `Int` ended the app; the bound leaves a run's width room on
+    /// 32 bits too.
+    private static let pixels = 0...0xFFFF
+
     /// The cell a mark parameter states, or `nil` for any other parameter.
     private static func cell(of parameter: Substring) -> Cell? {
         guard let fields = SGRMarks.fields(of: parameter, number: Self.parameter, count: 6),
             let high = UInt32(exactly: fields[0]), high <= 0xFF,
             let low = UInt32(exactly: fields[1]), low <= 0xFFFF,
-            fields[2] >= 0, fields[3] >= 0, fields[4] > 0, fields[5] > 0
+            pixels.contains(fields[2]), pixels.contains(fields[3]),
+            fields[4] > 0, pixels.contains(fields[4]), fields[5] > 0, pixels.contains(fields[5])
         else { return nil }
         return Cell(image: high << 16 | low, x: fields[2], y: fields[3], width: fields[4], height: fields[5])
     }
