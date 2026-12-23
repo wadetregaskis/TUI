@@ -525,6 +525,11 @@ package struct ScrollPositionTracking {
     /// (measured). Written back at once, the app's id was lost,
     /// and writing it again moved nothing.
     var holdsAskedID = false
+    /// Whether the binding is still owed the row a request asked for, as the
+    /// row shown. A request notes its row as reported, and with no report the
+    /// position went back to the row before it once the user scrolled and the
+    /// request was dropped.
+    var owesReport = false
 
     package init() {}
 }
@@ -562,6 +567,7 @@ package enum ScrollPositionPlacement {
         tracking.lastRequest = position.request
         tracking.lastReportedID = value
         tracking.holdsAskedID = position.requestToken == 0
+        tracking.owesReport = position.requestToken > 0
         let seekAnchor = position.requestToken == 0 ? transactionAnchor ?? anchor : anchor ?? transactionAnchor
         // The same stringification `ForEach` derives its keys with, so the
         // comparison in the seek paths is exact.
@@ -627,8 +633,10 @@ package enum ScrollPositionPlacement {
             return
         }
         owner[keyPath: tracking].holdsAskedID = false
-        guard before != id else { return }
+        let owed = owner[keyPath: tracking].owesReport
+        guard before != id || owed else { return }
         owner[keyPath: tracking].lastReportedID = id
+        owner[keyPath: tracking].owesReport = false
         let binding = binding
         context.performEffect(
             as: .geometry,
@@ -640,6 +648,7 @@ package enum ScrollPositionPlacement {
             undo: { [weak owner] in
                 owner?[keyPath: tracking].lastReportedID = before
                 owner?[keyPath: tracking].holdsAskedID = held
+                owner?[keyPath: tracking].owesReport = owed
             })
     }
 

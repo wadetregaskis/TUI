@@ -77,6 +77,50 @@ struct ScrollPositionTests {
         #expect(!after.contains { $0.contains("row 0") })
     }
 
+    @Test("After a request and a scroll within its row, the view's id is still that row", arguments: [false, true])
+    func viewIDAfterARequest(asked: Bool) throws {
+        let tuiContext = TUIContext()
+        let focusManager = FocusManager()
+        var position = asked ? ScrollPosition(id: 30, anchor: .top) : ScrollPosition(idType: Int.self)
+        let binding = Binding(get: { position }, set: { position = $0 })
+        let view = ScrollView {
+            LazyVStack(spacing: 0) {
+                ForEach(0..<Self.rowCount, id: \.self) { Text("row \($0)").frame(height: 3) }
+            }
+            .scrollTargetLayout()
+        }
+        .scrollPosition(binding, anchor: .top)
+        renderFrame(view, tuiContext: tuiContext, focusManager: focusManager)
+        if !asked { position.scrollTo(id: 30, anchor: .top) }
+        renderFrame(view, tuiContext: tuiContext, focusManager: focusManager)
+        #expect(position.viewID(type: Int.self) == 30)
+        let handler = try #require(
+            focusManager.activeSection?.focusables.compactMap { $0 as? ScrollViewHandler }.first)
+        _ = handler.userScrollFine(by: 1)
+        renderFrame(view, tuiContext: tuiContext, focusManager: focusManager)
+        #expect(position.isPositionedByUser, "precondition: the request was dropped")
+        #expect(position.viewID(type: Int.self) == 30)
+    }
+
+    @Test("Up, Page Up or the wheel in the same frame as End counts", arguments: [Key.up, .pageUp, .home])
+    func keyAfterEnd(_ key: Key) throws {
+        let tuiContext = TUIContext()
+        let focusManager = FocusManager()
+        let view = ScrollView {
+            VStack(spacing: 0) { ForEach(0..<Self.rowCount, id: \.self) { Text("row \($0)") } }
+        }
+        renderFrame(view, tuiContext: tuiContext, focusManager: focusManager)
+        let handler = try #require(
+            focusManager.activeSection?.focusables.compactMap { $0 as? ScrollViewHandler }.first)
+        _ = handler.handleKeyEvent(KeyEvent(key: .end))
+        let end = handler.scrollOffset
+        _ = handler.handleKeyEvent(KeyEvent(key: key))
+        let asked = handler.scrollOffset
+        #expect(asked < end, "precondition: the key moved it")
+        renderFrame(view, tuiContext: tuiContext, focusManager: focusManager)
+        #expect(handler.scrollOffset == asked)
+    }
+
     @Test("Scrolling to an edge goes all the way")
     func scrollToEdge() {
         let tuiContext = TUIContext()

@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`ScrollPosition.viewID` names the row on screen after `scrollTo(id:)` and a small scroll.** It went back to the row
+shown before the jump until another row reached the top.
+
 **A tall control holds still in a scroll view with a centred follow margin.** Each key it took moved the page a line or
 more, down and then up again. And Tab during an animated sideways scroll ends the animation, rather than show the control
 and then scroll it away.
