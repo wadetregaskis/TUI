@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A timer or stopwatch with a precision between a tenth of a second and a second shows whole seconds**, as SwiftUI's
+does. With a `maxPrecision` of `.milliseconds(250)` it showed a tenths digit that skipped about. A precision such as
+50 ms, which shows tenths, now goes through every one of them.
+
 **Serbian in Latin letters is read as that.** `LANG=sr_RS@latin` gave Serbian's Cyrillic, for the months and for which
 of an app's strings were read. TUI now reads the script a locale's name gives after its `@`.
 

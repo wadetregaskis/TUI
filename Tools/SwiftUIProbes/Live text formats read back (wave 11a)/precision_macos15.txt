@@ -1,0 +1,451 @@
+== stopwatch 250 ms
+t=0.0 → 00:00 next=1.0000 before=nil
+t=0.05 → 00:00 next=1.0000 before=nil
+t=0.1 → 00:00 next=1.0000 before=nil
+t=0.2 → 00:00 next=1.0000 before=nil
+t=0.25 → 00:00 next=1.0000 before=nil
+t=0.3 → 00:00 next=1.0000 before=nil
+t=0.45 → 00:00 next=1.0000 before=nil
+t=0.5 → 00:00 next=1.0000 before=nil
+t=0.55 → 00:00 next=1.0000 before=nil
+t=0.7 → 00:00 next=1.0000 before=nil
+t=0.75 → 00:00 next=1.0000 before=nil
+t=0.8 → 00:00 next=1.0000 before=nil
+t=0.95 → 00:00 next=1.0000 before=nil
+t=1.0 → 00:01 next=2.0000 before=1.0000
+t=1.1 → 00:01 next=2.0000 before=1.0000
+t=4.7 → 00:04 next=5.0000 before=4.0000
+t=4.8 → 00:04 next=5.0000 before=4.0000
+t=5.0 → 00:05 next=6.0000 before=5.0000
+t=9.7 → 00:09 next=10.0000 before=9.0000
+t=9.8 → 00:09 next=10.0000 before=9.0000
+t=9.95 → 00:09 next=10.0000 before=9.0000
+t=10.0 → 00:10 next=11.0000 before=10.0000
+== countdown 10 s 250 ms
+t=0.0 → 0:10 next=1.0000 before=nil
+t=0.05 → 0:10 next=1.0000 before=nil
+t=0.1 → 0:10 next=1.0000 before=nil
+t=0.2 → 0:10 next=1.0000 before=nil
+t=0.25 → 0:10 next=1.0000 before=nil
+t=0.3 → 0:10 next=1.0000 before=nil
+t=0.45 → 0:10 next=1.0000 before=nil
+t=0.5 → 0:10 next=1.0000 before=nil
+t=0.55 → 0:10 next=1.0000 before=nil
+t=0.7 → 0:10 next=1.0000 before=nil
+t=0.75 → 0:10 next=1.0000 before=nil
+t=0.8 → 0:10 next=1.0000 before=nil
+t=0.95 → 0:10 next=1.0000 before=nil
+t=1.0 → 0:09 next=2.0000 before=1.0000
+t=1.1 → 0:09 next=2.0000 before=1.0000
+t=4.7 → 0:06 next=5.0000 before=4.0000
+t=4.8 → 0:06 next=5.0000 before=4.0000
+t=5.0 → 0:05 next=6.0000 before=5.0000
+t=9.7 → 0:01 next=10.0000 before=9.0000
+t=9.8 → 0:01 next=10.0000 before=9.0000
+t=9.95 → 0:01 next=10.0000 before=9.0000
+t=10.0 → 0:00 next=nil before=10.0000
+== count up 10 s 250 ms
+t=0.0 → 0:00 next=1.0000 before=nil
+t=0.05 → 0:00 next=1.0000 before=nil
+t=0.1 → 0:00 next=1.0000 before=nil
+t=0.2 → 0:00 next=1.0000 before=nil
+t=0.25 → 0:00 next=1.0000 before=nil
+t=0.3 → 0:00 next=1.0000 before=nil
+t=0.45 → 0:00 next=1.0000 before=nil
+t=0.5 → 0:00 next=1.0000 before=nil
+t=0.55 → 0:00 next=1.0000 before=nil
+t=0.7 → 0:00 next=1.0000 before=nil
+t=0.75 → 0:00 next=1.0000 before=nil
+t=0.8 → 0:00 next=1.0000 before=nil
+t=0.95 → 0:00 next=1.0000 before=nil
+t=1.0 → 0:01 next=2.0000 before=1.0000
+t=1.1 → 0:01 next=2.0000 before=1.0000
+t=4.7 → 0:04 next=5.0000 before=4.0000
+t=4.8 → 0:04 next=5.0000 before=4.0000
+t=5.0 → 0:05 next=6.0000 before=5.0000
+t=9.7 → 0:09 next=10.0000 before=9.0000
+t=9.8 → 0:09 next=10.0000 before=9.0000
+t=9.95 → 0:09 next=10.0000 before=9.0000
+t=10.0 → 0:10 next=nil before=10.0000
+== stopwatch 25 ms
+t=0.0 → 00:00.00 next=0.0100 before=nil
+t=0.05 → 00:00.04 next=0.0500 before=0.0400
+t=0.1 → 00:00.10 next=0.1100 before=0.1000
+t=0.2 → 00:00.20 next=0.2100 before=0.2000
+t=0.25 → 00:00.25 next=0.2600 before=0.2500
+t=0.3 → 00:00.29 next=0.3000 before=0.2900
+t=0.45 → 00:00.45 next=0.4600 before=0.4500
+t=0.5 → 00:00.50 next=0.5100 before=0.5000
+t=0.55 → 00:00.54 next=0.5500 before=0.5400
+t=0.7 → 00:00.70 next=0.7100 before=0.7000
+t=0.75 → 00:00.75 next=0.7600 before=0.7500
+t=0.8 → 00:00.79 next=0.8000 before=0.7900
+t=0.95 → 00:00.95 next=0.9600 before=0.9500
+t=1.0 → 00:01.00 next=1.0100 before=1.0000
+t=1.1 → 00:01.10 next=1.1100 before=1.1000
+t=4.7 → 00:04.70 next=4.7100 before=4.7000
+t=4.8 → 00:04.79 next=4.8000 before=4.7900
+t=5.0 → 00:05.00 next=5.0100 before=5.0000
+t=9.7 → 00:09.70 next=9.7100 before=9.7000
+t=9.8 → 00:09.79 next=9.8000 before=9.7900
+t=9.95 → 00:09.95 next=9.9600 before=9.9500
+t=10.0 → 00:10.00 next=10.0100 before=10.0000
+== countdown 10 s 25 ms
+t=0.0 → 0:10.00 next=0.0100 before=nil
+t=0.05 → 0:09.96 next=0.0500 before=0.0400
+t=0.1 → 0:09.90 next=0.1100 before=0.1000
+t=0.2 → 0:09.80 next=0.2100 before=0.2000
+t=0.25 → 0:09.75 next=0.2600 before=0.2500
+t=0.3 → 0:09.71 next=0.3000 before=0.2900
+t=0.45 → 0:09.55 next=0.4600 before=0.4500
+t=0.5 → 0:09.50 next=0.5100 before=0.5000
+t=0.55 → 0:09.46 next=0.5500 before=0.5400
+t=0.7 → 0:09.30 next=0.7100 before=0.7000
+t=0.75 → 0:09.25 next=0.7600 before=0.7500
+t=0.8 → 0:09.21 next=0.8000 before=0.7900
+t=0.95 → 0:09.05 next=0.9600 before=0.9500
+t=1.0 → 0:09.00 next=1.0100 before=1.0000
+t=1.1 → 0:08.90 next=1.1100 before=1.1000
+t=4.7 → 0:05.30 next=4.7100 before=4.7000
+t=4.8 → 0:05.21 next=4.8000 before=4.7900
+t=5.0 → 0:05.00 next=5.0100 before=5.0000
+t=9.7 → 0:00.30 next=9.7100 before=9.7000
+t=9.8 → 0:00.21 next=9.8000 before=9.7900
+t=9.95 → 0:00.05 next=9.9600 before=9.9500
+t=10.0 → 0:00.00 next=nil before=10.0000
+== count up 10 s 25 ms
+t=0.0 → 0:00.00 next=0.0100 before=nil
+t=0.05 → 0:00.04 next=0.0500 before=0.0400
+t=0.1 → 0:00.10 next=0.1100 before=0.1000
+t=0.2 → 0:00.20 next=0.2100 before=0.2000
+t=0.25 → 0:00.25 next=0.2600 before=0.2500
+t=0.3 → 0:00.29 next=0.3000 before=0.2900
+t=0.45 → 0:00.45 next=0.4600 before=0.4500
+t=0.5 → 0:00.50 next=0.5100 before=0.5000
+t=0.55 → 0:00.54 next=0.5500 before=0.5400
+t=0.7 → 0:00.70 next=0.7100 before=0.7000
+t=0.75 → 0:00.75 next=0.7600 before=0.7500
+t=0.8 → 0:00.79 next=0.8000 before=0.7900
+t=0.95 → 0:00.95 next=0.9600 before=0.9500
+t=1.0 → 0:01.00 next=1.0100 before=1.0000
+t=1.1 → 0:01.10 next=1.1100 before=1.1000
+t=4.7 → 0:04.70 next=4.7100 before=4.7000
+t=4.8 → 0:04.79 next=4.8000 before=4.7900
+t=5.0 → 0:05.00 next=5.0100 before=5.0000
+t=9.7 → 0:09.70 next=9.7100 before=9.7000
+t=9.8 → 0:09.79 next=9.8000 before=9.7900
+t=9.95 → 0:09.95 next=9.9600 before=9.9500
+t=10.0 → 0:10.00 next=nil before=10.0000
+== stopwatch 750 ms
+t=0.0 → 00:00 next=1.0000 before=nil
+t=0.05 → 00:00 next=1.0000 before=nil
+t=0.1 → 00:00 next=1.0000 before=nil
+t=0.2 → 00:00 next=1.0000 before=nil
+t=0.25 → 00:00 next=1.0000 before=nil
+t=0.3 → 00:00 next=1.0000 before=nil
+t=0.45 → 00:00 next=1.0000 before=nil
+t=0.5 → 00:00 next=1.0000 before=nil
+t=0.55 → 00:00 next=1.0000 before=nil
+t=0.7 → 00:00 next=1.0000 before=nil
+t=0.75 → 00:00 next=1.0000 before=nil
+t=0.8 → 00:00 next=1.0000 before=nil
+t=0.95 → 00:00 next=1.0000 before=nil
+t=1.0 → 00:01 next=2.0000 before=1.0000
+t=1.1 → 00:01 next=2.0000 before=1.0000
+t=4.7 → 00:04 next=5.0000 before=4.0000
+t=4.8 → 00:04 next=5.0000 before=4.0000
+t=5.0 → 00:05 next=6.0000 before=5.0000
+t=9.7 → 00:09 next=10.0000 before=9.0000
+t=9.8 → 00:09 next=10.0000 before=9.0000
+t=9.95 → 00:09 next=10.0000 before=9.0000
+t=10.0 → 00:10 next=11.0000 before=10.0000
+== countdown 10 s 750 ms
+t=0.0 → 0:10 next=1.0000 before=nil
+t=0.05 → 0:10 next=1.0000 before=nil
+t=0.1 → 0:10 next=1.0000 before=nil
+t=0.2 → 0:10 next=1.0000 before=nil
+t=0.25 → 0:10 next=1.0000 before=nil
+t=0.3 → 0:10 next=1.0000 before=nil
+t=0.45 → 0:10 next=1.0000 before=nil
+t=0.5 → 0:10 next=1.0000 before=nil
+t=0.55 → 0:10 next=1.0000 before=nil
+t=0.7 → 0:10 next=1.0000 before=nil
+t=0.75 → 0:10 next=1.0000 before=nil
+t=0.8 → 0:10 next=1.0000 before=nil
+t=0.95 → 0:10 next=1.0000 before=nil
+t=1.0 → 0:09 next=2.0000 before=1.0000
+t=1.1 → 0:09 next=2.0000 before=1.0000
+t=4.7 → 0:06 next=5.0000 before=4.0000
+t=4.8 → 0:06 next=5.0000 before=4.0000
+t=5.0 → 0:05 next=6.0000 before=5.0000
+t=9.7 → 0:01 next=10.0000 before=9.0000
+t=9.8 → 0:01 next=10.0000 before=9.0000
+t=9.95 → 0:01 next=10.0000 before=9.0000
+t=10.0 → 0:00 next=nil before=10.0000
+== count up 10 s 750 ms
+t=0.0 → 0:00 next=1.0000 before=nil
+t=0.05 → 0:00 next=1.0000 before=nil
+t=0.1 → 0:00 next=1.0000 before=nil
+t=0.2 → 0:00 next=1.0000 before=nil
+t=0.25 → 0:00 next=1.0000 before=nil
+t=0.3 → 0:00 next=1.0000 before=nil
+t=0.45 → 0:00 next=1.0000 before=nil
+t=0.5 → 0:00 next=1.0000 before=nil
+t=0.55 → 0:00 next=1.0000 before=nil
+t=0.7 → 0:00 next=1.0000 before=nil
+t=0.75 → 0:00 next=1.0000 before=nil
+t=0.8 → 0:00 next=1.0000 before=nil
+t=0.95 → 0:00 next=1.0000 before=nil
+t=1.0 → 0:01 next=2.0000 before=1.0000
+t=1.1 → 0:01 next=2.0000 before=1.0000
+t=4.7 → 0:04 next=5.0000 before=4.0000
+t=4.8 → 0:04 next=5.0000 before=4.0000
+t=5.0 → 0:05 next=6.0000 before=5.0000
+t=9.7 → 0:09 next=10.0000 before=9.0000
+t=9.8 → 0:09 next=10.0000 before=9.0000
+t=9.95 → 0:09 next=10.0000 before=9.0000
+t=10.0 → 0:10 next=nil before=10.0000
+== stopwatch 300 ms
+t=0.0 → 00:00 next=1.0000 before=nil
+t=0.05 → 00:00 next=1.0000 before=nil
+t=0.1 → 00:00 next=1.0000 before=nil
+t=0.2 → 00:00 next=1.0000 before=nil
+t=0.25 → 00:00 next=1.0000 before=nil
+t=0.3 → 00:00 next=1.0000 before=nil
+t=0.45 → 00:00 next=1.0000 before=nil
+t=0.5 → 00:00 next=1.0000 before=nil
+t=0.55 → 00:00 next=1.0000 before=nil
+t=0.7 → 00:00 next=1.0000 before=nil
+t=0.75 → 00:00 next=1.0000 before=nil
+t=0.8 → 00:00 next=1.0000 before=nil
+t=0.95 → 00:00 next=1.0000 before=nil
+t=1.0 → 00:01 next=2.0000 before=1.0000
+t=1.1 → 00:01 next=2.0000 before=1.0000
+t=4.7 → 00:04 next=5.0000 before=4.0000
+t=4.8 → 00:04 next=5.0000 before=4.0000
+t=5.0 → 00:05 next=6.0000 before=5.0000
+t=9.7 → 00:09 next=10.0000 before=9.0000
+t=9.8 → 00:09 next=10.0000 before=9.0000
+t=9.95 → 00:09 next=10.0000 before=9.0000
+t=10.0 → 00:10 next=11.0000 before=10.0000
+== countdown 10 s 300 ms
+t=0.0 → 0:10 next=1.0000 before=nil
+t=0.05 → 0:10 next=1.0000 before=nil
+t=0.1 → 0:10 next=1.0000 before=nil
+t=0.2 → 0:10 next=1.0000 before=nil
+t=0.25 → 0:10 next=1.0000 before=nil
+t=0.3 → 0:10 next=1.0000 before=nil
+t=0.45 → 0:10 next=1.0000 before=nil
+t=0.5 → 0:10 next=1.0000 before=nil
+t=0.55 → 0:10 next=1.0000 before=nil
+t=0.7 → 0:10 next=1.0000 before=nil
+t=0.75 → 0:10 next=1.0000 before=nil
+t=0.8 → 0:10 next=1.0000 before=nil
+t=0.95 → 0:10 next=1.0000 before=nil
+t=1.0 → 0:09 next=2.0000 before=1.0000
+t=1.1 → 0:09 next=2.0000 before=1.0000
+t=4.7 → 0:06 next=5.0000 before=4.0000
+t=4.8 → 0:06 next=5.0000 before=4.0000
+t=5.0 → 0:05 next=6.0000 before=5.0000
+t=9.7 → 0:01 next=10.0000 before=9.0000
+t=9.8 → 0:01 next=10.0000 before=9.0000
+t=9.95 → 0:01 next=10.0000 before=9.0000
+t=10.0 → 0:00 next=nil before=10.0000
+== count up 10 s 300 ms
+t=0.0 → 0:00 next=1.0000 before=nil
+t=0.05 → 0:00 next=1.0000 before=nil
+t=0.1 → 0:00 next=1.0000 before=nil
+t=0.2 → 0:00 next=1.0000 before=nil
+t=0.25 → 0:00 next=1.0000 before=nil
+t=0.3 → 0:00 next=1.0000 before=nil
+t=0.45 → 0:00 next=1.0000 before=nil
+t=0.5 → 0:00 next=1.0000 before=nil
+t=0.55 → 0:00 next=1.0000 before=nil
+t=0.7 → 0:00 next=1.0000 before=nil
+t=0.75 → 0:00 next=1.0000 before=nil
+t=0.8 → 0:00 next=1.0000 before=nil
+t=0.95 → 0:00 next=1.0000 before=nil
+t=1.0 → 0:01 next=2.0000 before=1.0000
+t=1.1 → 0:01 next=2.0000 before=1.0000
+t=4.7 → 0:04 next=5.0000 before=4.0000
+t=4.8 → 0:04 next=5.0000 before=4.0000
+t=5.0 → 0:05 next=6.0000 before=5.0000
+t=9.7 → 0:09 next=10.0000 before=9.0000
+t=9.8 → 0:09 next=10.0000 before=9.0000
+t=9.95 → 0:09 next=10.0000 before=9.0000
+t=10.0 → 0:10 next=nil before=10.0000
+== stopwatch 500 ms
+t=0.0 → 00:00 next=1.0000 before=nil
+t=0.05 → 00:00 next=1.0000 before=nil
+t=0.1 → 00:00 next=1.0000 before=nil
+t=0.2 → 00:00 next=1.0000 before=nil
+t=0.25 → 00:00 next=1.0000 before=nil
+t=0.3 → 00:00 next=1.0000 before=nil
+t=0.45 → 00:00 next=1.0000 before=nil
+t=0.5 → 00:00 next=1.0000 before=nil
+t=0.55 → 00:00 next=1.0000 before=nil
+t=0.7 → 00:00 next=1.0000 before=nil
+t=0.75 → 00:00 next=1.0000 before=nil
+t=0.8 → 00:00 next=1.0000 before=nil
+t=0.95 → 00:00 next=1.0000 before=nil
+t=1.0 → 00:01 next=2.0000 before=1.0000
+t=1.1 → 00:01 next=2.0000 before=1.0000
+t=4.7 → 00:04 next=5.0000 before=4.0000
+t=4.8 → 00:04 next=5.0000 before=4.0000
+t=5.0 → 00:05 next=6.0000 before=5.0000
+t=9.7 → 00:09 next=10.0000 before=9.0000
+t=9.8 → 00:09 next=10.0000 before=9.0000
+t=9.95 → 00:09 next=10.0000 before=9.0000
+t=10.0 → 00:10 next=11.0000 before=10.0000
+== countdown 10 s 500 ms
+t=0.0 → 0:10 next=1.0000 before=nil
+t=0.05 → 0:10 next=1.0000 before=nil
+t=0.1 → 0:10 next=1.0000 before=nil
+t=0.2 → 0:10 next=1.0000 before=nil
+t=0.25 → 0:10 next=1.0000 before=nil
+t=0.3 → 0:10 next=1.0000 before=nil
+t=0.45 → 0:10 next=1.0000 before=nil
+t=0.5 → 0:10 next=1.0000 before=nil
+t=0.55 → 0:10 next=1.0000 before=nil
+t=0.7 → 0:10 next=1.0000 before=nil
+t=0.75 → 0:10 next=1.0000 before=nil
+t=0.8 → 0:10 next=1.0000 before=nil
+t=0.95 → 0:10 next=1.0000 before=nil
+t=1.0 → 0:09 next=2.0000 before=1.0000
+t=1.1 → 0:09 next=2.0000 before=1.0000
+t=4.7 → 0:06 next=5.0000 before=4.0000
+t=4.8 → 0:06 next=5.0000 before=4.0000
+t=5.0 → 0:05 next=6.0000 before=5.0000
+t=9.7 → 0:01 next=10.0000 before=9.0000
+t=9.8 → 0:01 next=10.0000 before=9.0000
+t=9.95 → 0:01 next=10.0000 before=9.0000
+t=10.0 → 0:00 next=nil before=10.0000
+== count up 10 s 500 ms
+t=0.0 → 0:00 next=1.0000 before=nil
+t=0.05 → 0:00 next=1.0000 before=nil
+t=0.1 → 0:00 next=1.0000 before=nil
+t=0.2 → 0:00 next=1.0000 before=nil
+t=0.25 → 0:00 next=1.0000 before=nil
+t=0.3 → 0:00 next=1.0000 before=nil
+t=0.45 → 0:00 next=1.0000 before=nil
+t=0.5 → 0:00 next=1.0000 before=nil
+t=0.55 → 0:00 next=1.0000 before=nil
+t=0.7 → 0:00 next=1.0000 before=nil
+t=0.75 → 0:00 next=1.0000 before=nil
+t=0.8 → 0:00 next=1.0000 before=nil
+t=0.95 → 0:00 next=1.0000 before=nil
+t=1.0 → 0:01 next=2.0000 before=1.0000
+t=1.1 → 0:01 next=2.0000 before=1.0000
+t=4.7 → 0:04 next=5.0000 before=4.0000
+t=4.8 → 0:04 next=5.0000 before=4.0000
+t=5.0 → 0:05 next=6.0000 before=5.0000
+t=9.7 → 0:09 next=10.0000 before=9.0000
+t=9.8 → 0:09 next=10.0000 before=9.0000
+t=9.95 → 0:09 next=10.0000 before=9.0000
+t=10.0 → 0:10 next=nil before=10.0000
+== stopwatch 100 ms
+t=0.0 → 00:00.0 next=0.1000 before=nil
+t=0.05 → 00:00.0 next=0.1000 before=nil
+t=0.1 → 00:00.1 next=0.2000 before=0.1000
+t=0.2 → 00:00.2 next=0.3000 before=0.2000
+t=0.25 → 00:00.2 next=0.3000 before=0.2000
+t=0.3 → 00:00.2 next=0.3000 before=0.2000
+t=0.45 → 00:00.4 next=0.5000 before=0.4000
+t=0.5 → 00:00.5 next=0.6000 before=0.5000
+t=0.55 → 00:00.5 next=0.6000 before=0.5000
+t=0.7 → 00:00.7 next=0.8000 before=0.7000
+t=0.75 → 00:00.7 next=0.8000 before=0.7000
+t=0.8 → 00:00.7 next=0.8000 before=0.7000
+t=0.95 → 00:00.9 next=1.0000 before=0.9000
+t=1.0 → 00:01.0 next=1.1000 before=1.0000
+t=1.1 → 00:01.1 next=1.2000 before=1.1000
+t=4.7 → 00:04.7 next=4.8000 before=4.7000
+t=4.8 → 00:04.7 next=4.8000 before=4.7000
+t=5.0 → 00:05.0 next=5.1000 before=5.0000
+t=9.7 → 00:09.7 next=9.8000 before=9.7000
+t=9.8 → 00:09.7 next=9.8000 before=9.7000
+t=9.95 → 00:09.9 next=10.0000 before=9.9000
+t=10.0 → 00:10.0 next=10.1000 before=10.0000
+== countdown 10 s 100 ms
+t=0.0 → 0:10.0 next=0.1000 before=nil
+t=0.05 → 0:10.0 next=0.1000 before=nil
+t=0.1 → 0:09.9 next=0.2000 before=0.1000
+t=0.2 → 0:09.8 next=0.3000 before=0.2000
+t=0.25 → 0:09.8 next=0.3000 before=0.2000
+t=0.3 → 0:09.8 next=0.3000 before=0.2000
+t=0.45 → 0:09.6 next=0.5000 before=0.4000
+t=0.5 → 0:09.5 next=0.6000 before=0.5000
+t=0.55 → 0:09.5 next=0.6000 before=0.5000
+t=0.7 → 0:09.3 next=0.8000 before=0.7000
+t=0.75 → 0:09.3 next=0.8000 before=0.7000
+t=0.8 → 0:09.3 next=0.8000 before=0.7000
+t=0.95 → 0:09.1 next=1.0000 before=0.9000
+t=1.0 → 0:09.0 next=1.1000 before=1.0000
+t=1.1 → 0:08.9 next=1.2000 before=1.1000
+t=4.7 → 0:05.3 next=4.8000 before=4.7000
+t=4.8 → 0:05.3 next=4.8000 before=4.7000
+t=5.0 → 0:05.0 next=5.1000 before=5.0000
+t=9.7 → 0:00.3 next=9.8000 before=9.7000
+t=9.8 → 0:00.3 next=9.8000 before=9.7000
+t=9.95 → 0:00.1 next=10.0000 before=9.9000
+t=10.0 → 0:00.0 next=nil before=10.0000
+== count up 10 s 100 ms
+t=0.0 → 0:00.0 next=0.1000 before=nil
+t=0.05 → 0:00.0 next=0.1000 before=nil
+t=0.1 → 0:00.1 next=0.2000 before=0.1000
+t=0.2 → 0:00.2 next=0.3000 before=0.2000
+t=0.25 → 0:00.2 next=0.3000 before=0.2000
+t=0.3 → 0:00.2 next=0.3000 before=0.2000
+t=0.45 → 0:00.4 next=0.5000 before=0.4000
+t=0.5 → 0:00.5 next=0.6000 before=0.5000
+t=0.55 → 0:00.5 next=0.6000 before=0.5000
+t=0.7 → 0:00.7 next=0.8000 before=0.7000
+t=0.75 → 0:00.7 next=0.8000 before=0.7000
+t=0.8 → 0:00.7 next=0.8000 before=0.7000
+t=0.95 → 0:00.9 next=1.0000 before=0.9000
+t=1.0 → 0:01.0 next=1.1000 before=1.0000
+t=1.1 → 0:01.1 next=1.2000 before=1.1000
+t=4.7 → 0:04.7 next=4.8000 before=4.7000
+t=4.8 → 0:04.7 next=4.8000 before=4.7000
+t=5.0 → 0:05.0 next=5.1000 before=5.0000
+t=9.7 → 0:09.7 next=9.8000 before=9.7000
+t=9.8 → 0:09.7 next=9.8000 before=9.7000
+t=9.95 → 0:09.9 next=10.0000 before=9.9000
+t=10.0 → 0:10.0 next=nil before=10.0000
+== how many digits each precision shows, at 1.234 s and 65.678 s
+100 µs → 00:01.23, 01:05.67; countdown of 100 s 1:38.77; stopwatch's next=1.2400
+1000 µs → 00:01.23, 01:05.67; countdown of 100 s 1:38.77; stopwatch's next=1.2400
+5000 µs → 00:01.23, 01:05.67; countdown of 100 s 1:38.77; stopwatch's next=1.2400
+9999 µs → 00:01.23, 01:05.67; countdown of 100 s 1:38.77; stopwatch's next=1.2400
+10000 µs → 00:01.23, 01:05.67; countdown of 100 s 1:38.77; stopwatch's next=1.2400
+11000 µs → 00:01.23, 01:05.67; countdown of 100 s 1:38.77; stopwatch's next=1.2400
+15000 µs → 00:01.23, 01:05.67; countdown of 100 s 1:38.77; stopwatch's next=1.2400
+24999 µs → 00:01.23, 01:05.67; countdown of 100 s 1:38.77; stopwatch's next=1.2400
+25000 µs → 00:01.23, 01:05.67; countdown of 100 s 1:38.77; stopwatch's next=1.2400
+25001 µs → 00:01.23, 01:05.67; countdown of 100 s 1:38.77; stopwatch's next=1.2400
+26000 µs → 00:01.23, 01:05.67; countdown of 100 s 1:38.77; stopwatch's next=1.2400
+30000 µs → 00:01.23, 01:05.67; countdown of 100 s 1:38.77; stopwatch's next=1.2400
+31000 µs → 00:01.23, 01:05.67; countdown of 100 s 1:38.77; stopwatch's next=1.2400
+32000 µs → 00:01.23, 01:05.67; countdown of 100 s 1:38.77; stopwatch's next=1.2400
+33000 µs → 00:01.23, 01:05.67; countdown of 100 s 1:38.77; stopwatch's next=1.2400
+34000 µs → 00:01.2, 01:05.6; countdown of 100 s 1:38.8; stopwatch's next=1.3000
+40000 µs → 00:01.2, 01:05.6; countdown of 100 s 1:38.8; stopwatch's next=1.3000
+45000 µs → 00:01.2, 01:05.6; countdown of 100 s 1:38.8; stopwatch's next=1.3000
+50000 µs → 00:01.2, 01:05.6; countdown of 100 s 1:38.8; stopwatch's next=1.3000
+90000 µs → 00:01.2, 01:05.6; countdown of 100 s 1:38.8; stopwatch's next=1.3000
+99000 µs → 00:01.2, 01:05.6; countdown of 100 s 1:38.8; stopwatch's next=1.3000
+99999 µs → 00:01.2, 01:05.6; countdown of 100 s 1:38.8; stopwatch's next=1.3000
+100000 µs → 00:01.2, 01:05.6; countdown of 100 s 1:38.8; stopwatch's next=1.3000
+100001 µs → 00:01, 01:05; countdown of 100 s 1:39; stopwatch's next=2.0000
+101000 µs → 00:01, 01:05; countdown of 100 s 1:39; stopwatch's next=2.0000
+110000 µs → 00:01, 01:05; countdown of 100 s 1:39; stopwatch's next=2.0000
+150000 µs → 00:01, 01:05; countdown of 100 s 1:39; stopwatch's next=2.0000
+200000 µs → 00:01, 01:05; countdown of 100 s 1:39; stopwatch's next=2.0000
+250000 µs → 00:01, 01:05; countdown of 100 s 1:39; stopwatch's next=2.0000
+900000 µs → 00:01, 01:05; countdown of 100 s 1:39; stopwatch's next=2.0000
+999999 µs → 00:01, 01:05; countdown of 100 s 1:39; stopwatch's next=2.0000
+1000000 µs → 00:01, 01:05; countdown of 100 s 1:39; stopwatch's next=2.0000
+1000001 µs → 0 minutes, 1 minute; countdown of 100 s 1 minute; stopwatch's next=60.0000
+1500000 µs → 0 minutes, 1 minute; countdown of 100 s 1 minute; stopwatch's next=60.0000
+2000000 µs → 0 minutes, 1 minute; countdown of 100 s 1 minute; stopwatch's next=60.0000
+30000000 µs → 0 minutes, 1 minute; countdown of 100 s 1 minute; stopwatch's next=60.0000

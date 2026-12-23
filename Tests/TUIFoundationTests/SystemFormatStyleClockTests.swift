@@ -166,4 +166,33 @@ struct SystemFormatStyleClockTests {
         let decoded = try JSONDecoder().decode(SystemFormatStyle.Stopwatch.self, from: JSONEncoder().encode(watch))
         #expect(decoded == watch)
     }
+
+    // MARK: - Precision
+
+    /// Measured: `Tools/SwiftUIProbes/Live text formats read back (wave
+    /// 11a)/precision.swift`. The precision picks how many digits show, and
+    /// the reading steps by the last of them, never by the precision.
+    @Test(
+        "The precision says how many digits show, and the last of them steps by one",
+        arguments: [
+            (250, 5.3, "00:05", 6.0), (500, 5.7, "00:05", 6), (750, 4.8, "00:04", 5), (101, 5.678, "00:05", 6),
+            (100, 5.678, "00:05.6", 5.7), (50, 5.678, "00:05.6", 5.7), (34, 5.678, "00:05.6", 5.7),
+            (33, 5.678, "00:05.67", 5.68), (25, 5.678, "00:05.67", 5.68), (1, 5.678, "00:05.67", 5.68),
+        ] as [(Int, Double, String, Double)])
+    func precisionSteps(_ milliseconds: Int, _ seconds: Double, _ reading: String, _ next: Double) throws {
+        let watch = SystemFormatStyle.Stopwatch(startingAt: base, maxPrecision: .milliseconds(milliseconds))
+        #expect(string(watch, seconds) == reading)
+        let boundary = try #require(after(watch, seconds))
+        #expect(abs(boundary - next) < 1e-5, "\(boundary)")
+    }
+
+    @Test("A countdown to a quarter of a second reads whole seconds, from the whole it starts at")
+    func quarterSecondCountdown() {
+        let style = SystemFormatStyle.Timer(countingDownIn: at(0)..<at(10), maxPrecision: .milliseconds(250))
+        #expect(string(style, 0) == "0:10")
+        #expect(string(style, 0.8) == "0:10")
+        #expect(string(style, 1) == "0:09")
+        #expect(string(style, 9.7) == "0:01")
+        #expect(string(style, 10) == "0:00")
+    }
 }

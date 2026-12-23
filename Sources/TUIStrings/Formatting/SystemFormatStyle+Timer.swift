@@ -15,7 +15,7 @@ extension SystemFormatStyle {
     ///
     /// Formats a date — usually now — as the time left in an interval
     /// (counting down) or gone (counting up): `1:02:05`, `2:05`, `0:00`.
-    /// Counting down rounds up to the precision, so the timer reads `0:01`
+    /// Counting down rounds up to the last digit shown, so the timer reads `0:01`
     /// until the very end; counting up rounds down. Before the interval it
     /// reads its start, after it its end.
     ///
@@ -48,8 +48,8 @@ extension SystemFormatStyle {
         ///     1 hour, 34 minutes is `1:34:00` by default and `1 hour,
         ///     34 minutes` with two.
         ///   - maxPrecision: The precision the input is formatted at. Seconds by
-        ///     default; `.milliseconds(10)` shows hundredths, and `.seconds(60)`
-        ///     only hours and minutes.
+        ///     default; `.milliseconds(100)` shows tenths, `.milliseconds(10)`
+        ///     hundredths, and `.seconds(60)` only hours and minutes.
         public init(
             countingDownIn interval: Range<Date>, showsHours: Bool = true, maxFieldCount: Int = 3,
             maxPrecision: Duration = .seconds(1)

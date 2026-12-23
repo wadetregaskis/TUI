@@ -46,8 +46,9 @@ extension SystemFormatStyle {
         ///   - maxFieldCount: The most fields shown together,
         ///     the fraction of a second among them: `01:02:05.25` takes four.
         ///   - maxPrecision: The precision the input is formatted at.
-        ///     Hundredths by default; `.seconds(60)` shows only hours and
-        ///     minutes.
+        ///     Hundredths by default; `.milliseconds(100)` shows tenths,
+        ///     anything coarser whole seconds, and `.seconds(60)` only hours
+        ///     and minutes.
         public init(
             startingAt startDate: Date, showsHours: Bool = true, maxFieldCount: Int = 4,
             maxPrecision: Duration = .milliseconds(10)

@@ -19,12 +19,15 @@ import TUICore
 /// - The face is `m:ss`, or `h:mm:ss` from an hour when `showsHours`; a
 ///   stopwatch pads its leading field to two digits (`00:05`, `01:02:05`).
 /// - Those are two or three fields; a fraction of a second is one more, shown
-///   when the precision is finer than a second and `maxFieldCount` leaves room
-///   — one digit to a tenth, two below (never three).
+///   when the precision is a tenth of a second or finer and `maxFieldCount`
+///   leaves room — one digit, or two from a thirtieth (never three). A
+///   precision between a tenth and a second shows whole seconds.
+/// - The precision only chooses the digits. The reading steps by one of the
+///   last of them, never by the precision: at 50 ms it goes `5.6`, `5.7`.
 /// - A reading the face cannot hold in `maxFieldCount` fields is spelt in
 ///   units instead, truncated: `1 hour, 2 minutes`. So is any reading whose
 ///   precision is coarser than a second, without its seconds: `0 minutes`.
-/// - On the face, a countdown rounds up to its precision and everything else
+/// - On the face, a countdown rounds up to its last digit and everything else
 ///   rounds down.
 package struct ClockFace: Sendable {
     let showsHours: Bool
@@ -39,11 +42,16 @@ package struct ClockFace: Sendable {
     /// through `Date` arithmetic still reaches it.
     private static let slack = 1e-6
 
+    /// What two precisions are the same within, a `Duration` read as seconds
+    /// being a hair out: far finer than ``slack``, since 100.001 ms is
+    /// already coarser than a tenth of a second.
+    private static let precisionSlack = 1e-9
+
     /// How a reading is shown.
     enum Shape: Equatable {
-        /// On the face, in whole steps of `stepUnits` units, `scale` units to
+        /// On the face, in steps of one of its last digit: `scale` of them to
         /// the second (1, 10 or 100), with `digits` fractional digits.
-        case face(stepUnits: Int, scale: Int, digits: Int)
+        case face(scale: Int, digits: Int)
         /// In units, truncated.
         case units([TimeSpanUnit])
     }
@@ -60,29 +68,23 @@ package struct ClockFace: Sendable {
     /// How `value` seconds is shown, rounded up (`roundsUp`) or down.
     func shape(for value: Double, roundsUp: Bool) -> Shape {
         let units: [TimeSpanUnit] = showsHours ? [.hour, .minute, .second] : [.minute, .second]
-        guard precision <= 1 + Self.slack else { return .units(units.filter { $0 != .second }) }
+        guard precision <= 1 + Self.precisionSlack else { return .units(units.filter { $0 != .second }) }
         let whole = roundsUp ? (value - Self.slack).rounded(.up) : (value + Self.slack).rounded(.down)
         let fields = showsHours && whole >= 3_600 ? 3 : 2
         guard fields <= maxFieldCount else { return .units(units) }
-        guard precision < 1 - Self.slack, fields < maxFieldCount else {
-            return .face(stepUnits: 1, scale: 1, digits: 0)
-        }
-        let digits = precision >= 0.1 - Self.slack ? 1 : 2
-        let scale = digits == 1 ? 10 : 100
-        return .face(
-            stepUnits: max(1, Int(clamping: (precision * Double(scale)).rounded())), scale: scale, digits: digits)
+        guard precision <= 0.1 + Self.precisionSlack, fields < maxFieldCount else { return .face(scale: 1, digits: 0) }
+        return precision > 1.0 / 30 + Self.precisionSlack ? .face(scale: 10, digits: 1) : .face(scale: 100, digits: 2)
     }
 
-    /// `value` seconds, quantised to `stepUnits` units of `1/scale` second.
-    private func quantised(_ value: Double, stepUnits: Int, scale: Int, roundsUp: Bool) -> Int {
-        let steps = value * Double(scale) / Double(stepUnits)
+    /// `value` seconds, quantised to units of `1/scale` second.
+    private func quantised(_ value: Double, scale: Int, roundsUp: Bool) -> Int {
+        let steps = value * Double(scale)
         let rounded = roundsUp ? (steps - Self.slack).rounded(.up) : (steps + Self.slack).rounded(.down)
-        // Saturating, at both steps: a timer counting down to a `Date` at +∞
+        // Saturating: a timer counting down to a `Date` at +∞
         // (an ETA of `remaining / rate` with a rate of 0) reads ∞ seconds, and
         // a stopwatch past 248 days is past a 32-bit `Int` of hundredths
         // (wasm32). Each trapped; each reads the longest face there is now.
-        let (total, overflow) = max(0, Int(clamping: rounded)).multipliedReportingOverflow(by: stepUnits)
-        return overflow ? Int.max / stepUnits * stepUnits : total
+        return max(0, Int(clamping: rounded))
     }
 
     /// The fields `value` seconds is counted in, in `units`, truncated: from
@@ -152,8 +154,8 @@ package struct ClockFace: Sendable {
     /// What the face reads for `value` seconds.
     func text(for value: Double, roundsUp: Bool, locale: Locale) -> String {
         switch shape(for: value, roundsUp: roundsUp) {
-        case .face(let stepUnits, let scale, let digits):
-            let total = quantised(value, stepUnits: stepUnits, scale: scale, roundsUp: roundsUp)
+        case .face(let scale, let digits):
+            let total = quantised(value, scale: scale, roundsUp: roundsUp)
             return TimeSpan.clock(
                 seconds: total / scale, showsHours: showsHours, padsLeading: padsLeading, fraction: total % scale,
                 fractionDigits: digits, locale: locale)
@@ -175,9 +177,9 @@ package struct ClockFace: Sendable {
     /// `increasing` (or decreasing) — `nil` past `limit` (or below zero).
     func next(after value: Double, increasing: Bool, roundsUp: Bool, limit: Double) -> Boundary? {
         switch shape(for: value, roundsUp: roundsUp) {
-        case .face(let stepUnits, let scale, _):
-            let step = Double(stepUnits) / Double(scale)
-            let current = Double(quantised(value, stepUnits: stepUnits, scale: scale, roundsUp: roundsUp)) / Double(scale)
+        case .face(let scale, _):
+            let step = 1 / Double(scale)
+            let current = Double(quantised(value, scale: scale, roundsUp: roundsUp)) / Double(scale)
             if increasing {
                 // Rounding down, the reading is `k` until the value reaches
                 // `k + step`; rounding up, it is `k` until it passes `k` —

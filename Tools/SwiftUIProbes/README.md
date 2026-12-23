@@ -1086,10 +1086,12 @@ messages cite that path), and what cites it.
   `SystemFormatStyle` family; `foundation_cmp.swift` does the same with Foundation's own formatters, the
   candidates for reproducing them; `ranges.swift` asks which bound a discrete format moves for a `Range<Date>`
   input, what a `Duration.TimeFormatStyle`'s discrete boundaries are, and whether `FoundationEssentials` imports.
-- **Files:** the `.swift` files and the results they printed, `*_results_macos15.txt` and
+  `precision.swift` asks what `maxPrecision` does to a timer and a stopwatch: it picks how many digits show (two to
+  33 ms, one to 100 ms, none to a second, units past it), and the reading steps by the last of them.
+- **Files:** the `.swift` files and the results they printed, `*_results_macos15.txt`, `precision_macos15.txt` and
   `foundation_cmp_macos15.txt`, each named for its program; `anchored_vs_reference_macos15.txt`, a table of
   anchored relative-date readings, has no program of its own here.
-- **Ran:** macOS 15, 2026-10-03. A pass on macOS 26 is owed.
+- **Ran:** macOS 15, 2026-10-03; `precision.swift` macOS 15.8, 2026-12-23. A pass on macOS 26 is owed.
 - **Was:** `w11a/probe/`.
 - **Cited by:** wave 11a's entries in `Documentation/Historical/` (found by id through its `Index of decision ids.md`).
 
