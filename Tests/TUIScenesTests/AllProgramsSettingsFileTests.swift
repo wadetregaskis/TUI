@@ -121,6 +121,26 @@ struct AllProgramsSettingsFileTests {
         #expect(first.allPrograms.identifier(.palette) == "amber")
     }
 
+    @Test("A change to another setting leaves the palette the key chose where it is")
+    func palettesKeyIsKept() throws {
+        let url = scratchFile()
+        let manager = ThemeManager(items: PaletteRegistry.all)
+        let first = ViewPreferenceOverrides(managers: [.palette: manager])
+        let second = ViewPreferenceOverrides()
+        first.adopt(programStore: nil, allProgramsFile: AllProgramsSettingsFile(url: url))
+        second.adopt(programStore: nil, allProgramsFile: AllProgramsSettingsFile(url: url))
+        manager.cycleNext()
+        let chosen = manager.current.id
+        second.setForAllPrograms(.preference(.reduceMotion), .bool(true))
+        first.reloadAllPrograms()
+        #expect(first.allPrograms.isOn(.reduceMotion) == true)
+        #expect(manager.current.id == chosen, "nobody touched the palette")
+        // A change to the palette itself still moves it.
+        second.setForAllPrograms(.display(.palette), .identifier("amber"))
+        first.reloadAllPrograms()
+        #expect(manager.current.id == "amber")
+    }
+
     @Test("Hand-edited, the file is one plain JSON object, written with its keys in order")
     func readableFile() throws {
         let url = scratchFile()

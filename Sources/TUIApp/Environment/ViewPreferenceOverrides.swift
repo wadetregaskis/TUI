@@ -220,13 +220,17 @@ package final class ViewPreferenceOverrides {
     }
 
     /// Reads the person's file of settings for all programs again, where it
-    /// may have changed: another program writes it too. A change draws a frame.
+    /// may have changed: another program writes it too. A change draws a frame,
+    /// and moves the managers of the display options it is a change to. The
+    /// others stay where they are: a palette chosen with its key is saved
+    /// nowhere, and any change at all took it back to the default.
     package func reloadAllPrograms() {
         guard let allProgramsFile else { return }
         let read = allProgramsFile.read()
         guard read != allPrograms else { return }
+        let before = allPrograms
         allPrograms = read
-        DisplayOption.allCases.forEach(follow)
+        for option in DisplayOption.allCases where read.identifier(option) != before.identifier(option) { follow(option) }
         renderTrigger()
     }
 

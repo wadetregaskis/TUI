@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A palette or a border style chosen with its key stays when another program changes a different setting for all
+programs.** It went back to the default.
+
 **Tangut, Khitan, Nushu, old kana and the newest CJK ideographs take two cells,** as Unicode gives them. They measured
 one, and pushed what followed them along the row.
 
