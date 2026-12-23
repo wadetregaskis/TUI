@@ -244,12 +244,26 @@ extension NavigationCoordinator {
         Array(titlesByDepth.prefix(depth + 1))
     }
 
-    /// Pops `count` screens, stopping at the root.
+    /// Pops `count` screens, stopping at the root. A count of none, or of
+    /// fewer, pops nothing.
     func pop(_ count: Int = 1) {
         var elements = read()
-        guard !elements.isEmpty else { return }
+        guard count > 0, !elements.isEmpty else { return }
         elements.removeLast(min(count, elements.count))
         write(elements)
+    }
+
+    /// Pops back to the screen at `depth`, the root's being `0`, and does
+    /// nothing where the path is already that short.
+    ///
+    /// What a crumb does. It is drawn for the path of its frame and pressed
+    /// later, and the path may have shortened between: two Escapes and the
+    /// Return that presses the crumb can be read together, before any frame
+    /// is drawn, and an app may take screens off from a task. Worked out as a
+    /// count from the depth the crumb was drawn for, that was a pop of fewer
+    /// than no screens, which `Array.removeLast(_:)` traps on.
+    func pop(toDepth depth: Int) {
+        pop(self.depth - max(0, depth))
     }
 }
 

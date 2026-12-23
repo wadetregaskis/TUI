@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Clicking a breadcrumb just after Escape no longer crashes the app.** In a `NavigationStack` three screens deep,
+Escape twice and a click on a crumb, all read before the next frame was drawn, popped the stack past the crumb's
+screen and then asked it to pop a negative number of screens, which is a crash. A crumb now pops to its screen's
+depth, and does nothing when the stack is already there or nearer the root.
+
 **Save never changes a file's format without asking.** In a `DocumentGroup`, a document read from `data.csv` by an
 app that reads CSV and writes only JSON was saved as JSON over `data.csv`, and a file read as a looser type than the
 app writes (a binary property list, by an app that writes XML ones; any file, by an editor that writes plain text) was

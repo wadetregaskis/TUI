@@ -286,7 +286,7 @@ struct NavigationBar {
         if let depth = crumb.popsTo {
             // The lead rides in the label: this style reserves no cells of its
             // own, so nothing else would space the trail.
-            Button(NavigationCrumbs.lead + crumb.label) { coordinator.pop(coordinator.depth - depth) }
+            Button(NavigationCrumbs.lead + crumb.label) { coordinator.pop(toDepth: depth) }
                 .buttonStyle(_NavigationCrumbButtonStyle())
         } else if crumb.isChrome {
             Text(NavigationCrumbs.lead + crumb.label)
