@@ -194,6 +194,19 @@ package struct GroundedPalette: DerivedPalette {
         return ink.spendingAlpha(over: page)
     }
 
+    // Report tui-styling-chrome-solarized-dark-hides-borders: slot 8 is the page there.
+    /// `border`, or `faintest` where the border is a colour the terminal decides
+    /// and the terminal has reported one that can't be told from its page. Some
+    /// themes give a slot the page's own colour, and every box and divider
+    /// vanished. A palette's own colours are left as it states them, and so is a
+    /// slot the terminal has not reported.
+    private static func visible(border: Color, over page: Color, orElse faintest: Color) -> Color {
+        guard border.isTerminalDefined else { return border }
+        let ratio = border.contrastRatio(against: page)
+        // 0 where either side can't be measured.
+        return ratio > 0 && ratio < 1.3 ? faintest : border
+    }
+
     package init(base: any Palette) {
         self.base = base
         terminal = TerminalColors.current
@@ -215,7 +228,8 @@ package struct GroundedPalette: DerivedPalette {
         error = Self.grounded(ink: base.error, over: page)
         info = Self.grounded(ink: base.info, over: page)
 
-        border = Self.grounded(ink: base.border, over: page)
+        border = Self.visible(
+            border: Self.grounded(ink: base.border, over: page), over: page, orElse: foregroundQuaternary)
         cursorColor = Self.grounded(ink: base.cursorColor, over: page)
 
         // The base's own values first, so every stored property is set before the two

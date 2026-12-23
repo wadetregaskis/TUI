@@ -51,7 +51,8 @@
 ///
 /// Once the terminal answers, every one of those measures and the palette behaves like
 /// any other: the tiers dim toward the reported page, faces are tints again and the
-/// highlights are fills. The colours are still *emitted* as slots and 39/49, so they keep
+/// highlights are fills. Where the terminal's bright black is its page's own colour, as
+/// in Solarized Dark, borders take the faintest text tier's instead. The colours are still *emitted* as slots and 39/49, so they keep
 /// following the user's profile; the report only says what they paint.
 ///
 /// ```swift
@@ -93,7 +94,8 @@ public struct LiveTerminalPalette: Palette, Hashable {
     public let error = Color.ansi(.red)
     public let info = Color.ansi(.cyan)
 
-    // Chrome: the slot every terminal theme keeps between its page and its text.
+    // Chrome: the slot most terminal themes keep between their page and their text.
+    // Where one is reported not to, grounding swaps it (`GroundedPalette`).
     public let border = Color.ansi(.brightBlack)
 
     /// Creates the palette. It has no options: every colour in it belongs to the

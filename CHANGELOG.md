@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Borders show under the Terminal palette in Solarized Dark.** They were drawn in bright black, which is that theme's
+page colour. They take the faintest text tier's colour there.
+
 **A view an `if` shows inside a `Group` with a modifier fades in once.** It faded twice over, and was too faint part-way.
 
 **`withAnimation`'s completion waits for a view an `if` shows to fade in.** With nothing else moving it ran at once.

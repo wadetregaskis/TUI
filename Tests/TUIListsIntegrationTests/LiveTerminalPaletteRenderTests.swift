@@ -104,6 +104,34 @@ struct LiveTerminalPaletteRenderTests {
         return result
     }
 
+    // MARK: - Borders
+
+    /// Solarized Dark, whose slot 8 is its page.
+    private static let solarizedDark = TerminalColors(
+        foreground: rgb(0x83, 0x94, 0x96), background: rgb(0x00, 0x2B, 0x36),
+        slots: TerminalColors.Slots([
+            rgb(0x07, 0x36, 0x42), rgb(0xDC, 0x32, 0x2F), rgb(0x85, 0x99, 0x00), rgb(0xB5, 0x89, 0x00),
+            rgb(0x26, 0x8B, 0xD2), rgb(0xD3, 0x36, 0x82), rgb(0x2A, 0xA1, 0x98), rgb(0xEE, 0xE8, 0xD5),
+            rgb(0x00, 0x2B, 0x36), rgb(0xCB, 0x4B, 0x16), rgb(0x58, 0x6E, 0x75), rgb(0x65, 0x7B, 0x83),
+            rgb(0x83, 0x94, 0x96), rgb(0x6C, 0x71, 0xC4), rgb(0x93, 0xA1, 0xA1), rgb(0xFD, 0xF6, 0xE3),
+        ]))
+
+    @Test("A border shows where the terminal's bright black is its page")
+    func borderShowsOverItsOwnSlot() throws {
+        try TerminalColors.withCurrent(Self.solarizedDark) {
+            let palette = stored(try live())
+            let ratio = palette.border.contrastRatio(against: palette.background)
+            #expect(ratio >= 1.3, "\(palette.border) is \(ratio):1 on \(palette.background)")
+        }
+        // And is the slot still wherever that shows, or nothing is known.
+        for colors in Self.reported.map(\.1) + [.unknown] {
+            try TerminalColors.withCurrent(colors) {
+                let palette = stored(try live())
+                #expect(palette.border == Color.ansi(.brightBlack))
+            }
+        }
+    }
+
     // MARK: - Stored, while the terminal has said nothing
 
     /// The whole point of the palette. A role of the palette's OWN would be painted

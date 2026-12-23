@@ -270,7 +270,7 @@ TUI asks the terminal for these colours at startup (OSC 10, 11 and 4). Until it 
 - a focus breath holds still at its bright end, and a control that rests in that colour (a checked checkbox, a link) reverses its label instead;
 - a disabled control, whose grey can't be mixed either, is drawn faint, as on a terminal with no colour.
 
-Once the terminal answers, every one of those measures and the palette behaves like any other. The colours are still *emitted* as slots and 39/49, so they keep following the user's profile; the report only says what they paint.
+Once the terminal answers, every one of those measures and the palette behaves like any other. Where the terminal's bright black is its page's own colour, as in Solarized Dark, borders take the faintest text tier's colour instead, so they can be seen. The colours are still *emitted* as slots and 39/49, so they keep following the user's profile; the report only says what they paint.
 
 ```swift
 ContentView()
