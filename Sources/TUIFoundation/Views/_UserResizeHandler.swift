@@ -76,23 +76,54 @@ final class _UserResizeHandler: PersistedFocusable {
     var wholeWidth: Int { size == nil ? Int.max : max(windowWidth, widthBounds.minimum) }
     var wholeHeight: Int { size == nil ? Int.max : max(windowHeight, heightBounds.minimum) }
 
-    /// The width a step or a drag moves from: what was asked for, else what is
-    /// on screen, which is also what "as much as there is" came to.
-    var baseWidth: Int { requestedWidth.flatMap { $0 < wholeWidth ? $0 : nil } ?? currentWidth }
-    var baseHeight: Int { requestedHeight.flatMap { $0 < wholeHeight ? $0 : nil } ?? currentHeight }
+    /// The room the view was given in the last frame. A size asked for past
+    /// it stays asked for, so that the view grows into a terminal made larger.
+    var offeredWidth = Int.max
+    var offeredHeight = Int.max
+
+    /// The room the last measure since the last frame gave it.
+    private var measuredRoom: (width: Int, height: Int)?
+
+    /// Takes the room a measure gives: a stack draws the view in no more than
+    /// it took when measured, and measures it last in the room the views
+    /// beside it leave.
+    func noteMeasured(width: Int, height: Int) { measuredRoom = (width, height) }
+
+    /// Settles the room for the frame being drawn in a `width` by `height`
+    /// place of a window `windowWidth` by `windowHeight`. Where nothing
+    /// measured the view and the window is the size it was, a stack kept the
+    /// size it measured before, and the room is as it was.
+    func settleRoom(width: Int, height: Int, windowWidth: Int, windowHeight: Int) {
+        let kept = (windowWidth, windowHeight) == (self.windowWidth, self.windowHeight) && offeredWidth != .max
+        let room = measuredRoom ?? (kept ? (offeredWidth, offeredHeight) : (0, 0))
+        (offeredWidth, offeredHeight) = (max(width, room.width), max(height, room.height))
+        (self.windowWidth, self.windowHeight) = (windowWidth, windowHeight)
+        measuredRoom = nil
+    }
+
+    /// The width a step or a drag moves from: what was asked for, up to the
+    /// room there is for it, else what is on screen, which is also what "as
+    /// much as there is" came to. From past the room, every step until it was
+    /// back inside it did nothing.
+    var baseWidth: Int {
+        requestedWidth.flatMap { $0 < wholeWidth ? min($0, offeredWidth) : nil } ?? currentWidth
+    }
+    var baseHeight: Int {
+        requestedHeight.flatMap { $0 < wholeHeight ? min($0, offeredHeight) : nil } ?? currentHeight
+    }
 
     // A step up from as much as there is leaves it at that, so that the view
     // still fills a terminal made larger later.
 
     func resizeWidth(by delta: Int) {
         guard axes.contains(.horizontal) else { return }
-        if delta > 0, let requestedWidth, requestedWidth >= wholeWidth { return }
+        if delta > 0, let requestedWidth, requestedWidth >= wholeWidth || requestedWidth > offeredWidth { return }
         requestedWidth = allowed(width: baseWidth + delta)
     }
 
     func resizeHeight(by delta: Int) {
         guard axes.contains(.vertical) else { return }
-        if delta > 0, let requestedHeight, requestedHeight >= wholeHeight { return }
+        if delta > 0, let requestedHeight, requestedHeight >= wholeHeight || requestedHeight > offeredHeight { return }
         requestedHeight = allowed(height: baseHeight + delta)
     }
 

@@ -51,8 +51,9 @@ nonisolated struct _UserResizableCore<Content: View>: View, Renderable {
             // The stored size still counts, so a dragged box measures at what
             // it was dragged to — read without creating, which is what makes
             // this safe on a measure pass.
-            return TUIView.renderToBuffer(
-                content, context: offering(context, handler: existingHandler(in: context)))
+            let handler = existingHandler(in: context)
+            handler?.noteMeasured(width: context.availableWidth, height: context.availableHeight)
+            return TUIView.renderToBuffer(content, context: offering(context, handler: handler))
         }
 
         let focusID = FocusRegistration.persistFocusID(
@@ -81,8 +82,9 @@ nonisolated struct _UserResizableCore<Content: View>: View, Renderable {
         handler.heightBounds = heightBounds
         handler.size = size
         handler.onEditingChanged = onEditingChanged
-        handler.windowWidth = context.environment.terminalWidth
-        handler.windowHeight = context.environment.overlayContentHeight
+        handler.settleRoom(
+            width: context.availableWidth, height: context.availableHeight,
+            windowWidth: context.environment.terminalWidth, windowHeight: context.environment.overlayContentHeight)
         handler.takeSize()
         handler.canBeFocused = context.environment.isEnabled && !liveAxes.isEmpty
 

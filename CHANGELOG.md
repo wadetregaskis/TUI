@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `.userResizable` view answers an arrow or a drag at once when its size is past the room it has**, after End with a
+limit wider than the terminal, or in a terminal made smaller. Each step came off the size it had asked for, so nothing
+moved until that was back within the room.
+
 **Redo no longer splices text into the wrong place** after an app's `onChange` rewrites what an undo left. There is then
 nothing to redo.
 
