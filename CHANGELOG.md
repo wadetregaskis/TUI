@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Pasting a large picture takes time in proportion to its size,** in a terminal with kitty's paste events. Everything
+received so far was copied again for each packet.
+
 **Option-[ typed while an app starts leaves the terminal's answers readable.** The terminal went unidentified for the
 session, without its corrections.
 

@@ -45,11 +45,17 @@ struct MIMEPasteSession {
         /// A paste event: its password, whether it pastes the primary
         /// selection, and the types listed so far.
         case listing(password: String, primary: Bool, types: [String])
-        /// The read for it: the bytes of each type, in arrival order.
-        case reading(parts: [(type: String, bytes: [UInt8])])
+        /// The read for it, into ``parts``.
+        case reading
     }
 
     private var phase = Phase.idle
+
+    /// What the read under way has brought: the bytes of each type, in arrival
+    /// order. Its own property rather than ``Phase/reading``'s value, so each
+    /// packet's bytes are appended in place: taken out of the phase and put
+    /// back, everything read so far was copied for every packet.
+    private(set) var parts: [(type: String, bytes: [UInt8])] = []
 
     /// Whether the session is currently idle (not in the middle of listing or reading a paste).
     var isIdle: Bool {
@@ -70,6 +76,7 @@ struct MIMEPasteSession {
     /// Resets any interrupted paste exchange back to idle.
     mutating func reset() {
         phase = .idle
+        parts = []
     }
 
     /// Takes one packet, the body of `OSC 5522 ; … ST`, and says what to do.
@@ -87,6 +94,7 @@ struct MIMEPasteSession {
                 phase = currentPhase
                 return nil
             }
+            parts = []
             phase = .listing(password: password, primary: metadata["loc"] == "primary", types: [])
         case (.listing(let password, let primary, var types), "DATA") where Self.decodedText(metadata["mime"]) == ".":
             let listed = Self.decoded(payload).flatMap { String(bytes: $0, encoding: .utf8) } ?? ""
@@ -95,25 +103,23 @@ struct MIMEPasteSession {
         case (.listing(let password, let primary, let types), "DONE"):
             let wanted = Self.wanted(from: types, accepting: acceptsType)
             guard !wanted.isEmpty else { return nil }
-            phase = .reading(parts: [])
+            phase = .reading
             return .request(Self.readRequest(wanted, password: password, primary: primary))
-        case (.reading(var parts), "DATA"):
-            guard let type = Self.decodedText(metadata["mime"]), let bytes = Self.decoded(payload) else {
-                phase = .reading(parts: parts)
-                return nil
-            }
+        case (.reading, "DATA"):
+            phase = .reading
+            guard let type = Self.decodedText(metadata["mime"]), let bytes = Self.decoded(payload) else { return nil }
             if parts.last?.type == type {
                 parts[parts.count - 1].bytes.append(contentsOf: bytes)
             } else {
                 parts.append((type, bytes))
             }
-            phase = .reading(parts: parts)
-        case (.reading(let parts), "DONE"):
+        case (.reading, "DONE"):
+            defer { parts = [] }
             return Self.paste(parts)
         case (_, let status) where status.hasPrefix("E"):
             // Refused, busy, or no such type: the paste is lost, as one the
             // terminal never delivered would be.
-            break
+            parts = []
         default:
             phase = currentPhase
         }

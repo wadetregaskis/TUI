@@ -102,6 +102,29 @@ struct MIMEPasteTests {
         #expect(actions == [.paste(text: "hi", attachments: [PasteAttachment(type: "image/png", bytes: Self.picture)])] as [MIMEPasteSession.Action])
     }
 
+    /// 2,000 packets of 4 KB took 0.50 s with every packet's bytes copied
+    /// again for the next, and 0.03 s without. Told by where the bytes are, which
+    /// moves only as their room grows.
+    @Test("A large picture's packets are added to it in place")
+    func packetsAreAppendedInPlace() {
+        var session = MIMEPasteSession()
+        _ = feed(&session, Self.pasteEvent("image/png"))
+        let body = Substring(
+            "type=read:status=DATA:mime=\(Self.mime("image/png"));" + Data(Self.picture[..<4096]).base64EncodedString())
+        var moves = 0
+        var place: UnsafeRawPointer?
+        for _ in 0..<300 {
+            _ = session.receive(body)
+            let now = session.parts.last?.bytes.withUnsafeBytes { $0.baseAddress }
+            if unsafe now != place { moves += 1 }
+            unsafe place = now
+        }
+        #expect(session.parts.last?.bytes.count == 300 * 4096)
+        #expect(moves < 40, "\(moves) copies for 300 packets")
+        _ = feed(&session, Self.packet("type=read:status=EIO"))
+        #expect(session.parts.isEmpty, "let go of with the paste")
+    }
+
     @Test("A clipboard of a picture alone is read and pasted without text; one of neither asks nothing")
     func pictureAlone() {
         var session = MIMEPasteSession()
