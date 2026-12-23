@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A gradient given to a `Canvas` as a style follows the context when it is moved or turned.** It was laid out in the
+wrong place.
+
 **A `Canvas` layer inside another covers the text the outer one drew before it,** and painting with the
 `destinationOver` or `destinationIn` blend mode leaves the text it goes beneath.
 

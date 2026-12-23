@@ -302,6 +302,19 @@ struct CanvasTests {
         #expect(raster[1, 0].alpha == 0, "nothing outside it")
     }
 
+    @Test("A style is laid over the box the path is moved to")
+    func styleShadingUnderATransform() {
+        let drawn = canvasSurface(columns: 8, rows: 1) { context, _ in
+            context.translateBy(x: 4, y: 0)
+            context.fill(
+                Path(CGRect(x: 0, y: 0, width: 4, height: 2)),
+                with: .style(LinearGradient(colors: [red, blue], startPoint: .leading, endPoint: .trailing)))
+        }
+        #expect(drawn.raster[8, 0].red > 200, "red at its left edge: \(drawn.raster[8, 0])")
+        #expect(drawn.raster[15, 0].blue > 200)
+        #expect(drawn.raster[7, 0].alpha == 0)
+    }
+
     // MARK: Clipping
 
     @Test("A clip keeps what falls inside it, and the inverse what falls outside")

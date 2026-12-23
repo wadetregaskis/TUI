@@ -174,7 +174,7 @@ extension GraphicsContext {
         case .gradient, .mesh: break
         }
         let grid = surface.grid
-        let box = bounds().applying(surface.deviceMatrix).applying(transform)
+        let box = bounds().applying(transform.concatenating(surface.deviceMatrix))
         guard box.minX.isFinite, box.minY.isFinite, box.width.isFinite, box.height.isFinite else { return .flat(.clear) }
         // A frame's cell is a pixel here; the sampler is told how tall it is.
         let limit = CGFloat(1 << 20)
