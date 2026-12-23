@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A half-typed year no longer changes the date.** Typing "20" into a `DatePicker`'s year and moving on left the year 20.
+The digits show as they're typed, and the date changes once, when the year is whole.
+
 **A graphical `DatePicker` stays on its month when its time zone or calendar changes.** Moving to a time zone behind the
 last turned it back a month, away from the selected day.
 

@@ -120,12 +120,15 @@ struct DateFieldModel {
     }
 
     /// The laid-out cells of the field, with absolute column ranges.
-    func cells(date: Date, activeIndex: Int) -> [Cell] {
+    /// `heldYear` stands in the year's place while one is half typed
+    /// (``DatePickerHandler/heldYear``).
+    func cells(date: Date, activeIndex: Int, heldYear: String? = nil) -> [Cell] {
         let kinds = orderedKinds()
         var cells: [Cell] = []
         var column = 0
         for (index, kind) in kinds.enumerated() {
-            let text = text(kind, of: date)
+            let held = kind == .year ? heldYear : nil
+            let text = held ?? text(kind, of: date)
             cells.append(Cell(text: text, kind: kind, columns: column..<(column + text.count)))
             column += text.count
             if index < kinds.count - 1 {

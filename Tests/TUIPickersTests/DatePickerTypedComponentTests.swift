@@ -8,7 +8,8 @@
 //  range's floor, so the month and day ended up the floor's; typing "2024" over
 //  29 February went through year 2, whose February has 28 days, and lost the
 //  leap day. Each partial value is now applied to the date as it was before
-//  the first digit, so only the component being typed changes.
+//  the first digit, so only the component being typed changes. (A year is now
+//  held until it is whole besides: `DatePickerHeldYearTests`.)
 //
 //  Created by Wade Tregaskis
 //  License: MIT

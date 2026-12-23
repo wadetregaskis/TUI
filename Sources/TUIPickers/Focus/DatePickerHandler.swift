@@ -16,7 +16,7 @@ import TUIFoundation
 /// Left/Right move between components; Up/Down adjust the active component ±1
 /// and Page Up/Down by its coarse step (``DateFieldModel/pageStep(_:)``);
 /// Home/End send it to the ends of its own range; typing digits sets it and
-/// auto-advances when full. Tab and Escape are not consumed, so focus can
+/// auto-advances when full, a year only once it is whole (``heldYear``). Tab and Escape are not consumed, so focus can
 /// leave the control; nor is Enter, except by a `.compact` picker, whose Enter
 /// opens its calendar. All calendar math is delegated to the value-type
 /// ``DateFieldModel``.
@@ -60,7 +60,8 @@ final class DatePickerHandler: PersistedFocusable {
     /// its calendar. Re-set by every render.
     var onActivate: (() -> Void)?
 
-    /// Digits typed into the active component before it auto-advances.
+    /// Digits typed into the active component before it auto-advances. All but
+    /// a year's are written to the date as they come.
     private var digitBuffer = "" {
         didSet {
             if digitBuffer.isEmpty {
@@ -73,17 +74,33 @@ final class DatePickerHandler: PersistedFocusable {
     /// The date as it was before the first of the ``digitBuffer``'s digits:
     /// what each partial value is applied to, so only the component being
     /// typed changes. Applied to the date the previous digit wrote instead,
-    /// each partial year re-clamped the day to its month and the date to the
-    /// range from an already-damaged date: "2027" went through years 2, 20 and
-    /// 202 at the range's floor and kept the floor's month and day, and
-    /// "2024" over 29 February went through year 2 and lost the leap day.
+    /// the first digit of a day damaged it for the second: "31" in a month of
+    /// 30 days, or a range's floor taken for the date.
     /// `nil` while no digits are pending.
     private var typingBase: Date?
 
-    /// The bound date right after the most recent partial digit write, used to
+    /// The bound date right after the most recent digit, used to
     /// detect external `selection` mutations that should reset `digitBuffer`
     /// and discard the stale `typingBase`.
     private var lastTypedDate: Date?
+
+    /// The digits of a year not yet whole, as its field shows them (`0020`
+    /// after "20"), or `nil` where none are held.
+    ///
+    /// Held, not written: "20" on the way to "2027" is no year the person
+    /// means, and written, it was the date of a field left there.
+    var heldYear: String? {
+        guard !digitBuffer.isEmpty, activeKind == .year, digitBuffer.count < yearDigits else { return nil }
+        return String(repeating: "0", count: max(0, model.width(.year) - digitBuffer.count)) + digitBuffer
+    }
+
+    /// How many digits make a year whole: as many as the year being replaced
+    /// has, up to the field's four. So a Gregorian year takes four and one of
+    /// an era that is young yet, Reiwa 8, is written from the first.
+    private var yearDigits: Int {
+        let year = String(model.value(.year, of: typingBase ?? shownDate))
+        return min(model.width(.year), year.count)
+    }
 
     init(focusID: String, selection: Binding<Date>, model: DateFieldModel, canBeFocused: Bool = true) {
         self.focusID = focusID
@@ -135,6 +152,7 @@ final class DatePickerHandler: PersistedFocusable {
             // A `.compact` picker's Return opens its calendar; any other
             // field's goes on to the page.
             guard let onActivate else { return false }
+            digitBuffer = ""
             onActivate()
             return true
         case .character(let character):
@@ -198,7 +216,7 @@ final class DatePickerHandler: PersistedFocusable {
         // so this parse can neither fail nor overflow.
         let raw = Int(digitBuffer) ?? 0
         let kind = activeKind
-        selection.wrappedValue = model.setting(date: base, kind: kind, to: raw)
+        if heldYear == nil { selection.wrappedValue = model.setting(date: base, kind: kind, to: raw) }
         lastTypedDate = selection.wrappedValue
         // Advance once the component is full (max digits typed).
         if digitBuffer.count >= model.width(kind) {

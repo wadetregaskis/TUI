@@ -453,7 +453,8 @@ struct _DatePickerCore: View, Renderable, Layoutable {
                 for: StateStorage.StateKey(
                     identity: context.identity, propertyIndex: StateIndex.isHovered),
                 default: false) as StateBox<Bool>).value
-        let cells = model.cells(date: shown, activeIndex: isFocused ? handler.activeIndex : -1)
+        let cells = model.cells(
+            date: shown, activeIndex: isFocused ? handler.activeIndex : -1, heldYear: handler.heldYear)
         let activeKind: DateFieldModel.Kind? = isFocused ? handler.activeKind : nil
 
         // The focused, active component is drawn as a dark glyph on a *pulsing
