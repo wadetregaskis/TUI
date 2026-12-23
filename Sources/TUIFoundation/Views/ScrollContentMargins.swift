@@ -240,7 +240,17 @@ extension _ScrollViewCore {
         guard !isChrome else { return EdgeInsets() }
         let margins = context.environment.contentMargins
         let stated = margins.isEmpty ? EdgeInsets() : margins.indicators
-        return stated.adding(context.environment.safeAreaContentMargins)
+        return Self.flooredAtNone(stated.adding(context.environment.safeAreaContentMargins))
+    }
+
+    /// `margins`, no edge below none: a margin is blank lines and columns
+    /// drawn, and a negative one, from `.safeAreaPadding(.vertical, -1)` over a
+    /// scroll view, was a negative count of them, which trapped (hunt 11-20,
+    /// with FMOD-2; the bars' margins, hunt 12-22).
+    private static func flooredAtNone(_ margins: EdgeInsets) -> EdgeInsets {
+        EdgeInsets(
+            top: max(0, margins.top), leading: max(0, margins.leading),
+            bottom: max(0, margins.bottom), trailing: max(0, margins.trailing))
     }
 
     /// The margins this view draws its content inside: its content margins
@@ -258,14 +268,7 @@ extension _ScrollViewCore {
         guard !isChrome else { return EdgeInsets() }
         let margins = environment.contentMargins
         let stated = margins.isEmpty ? EdgeInsets() : margins.content
-        let summed = stated.adding(environment.safeAreaContentMargins)
-        // Floored at none: a margin is blank lines and columns drawn around
-        // the content, and a negative one, from `.safeAreaPadding(.vertical,
-        // -1)` over a scroll view, was a negative count of lines, which
-        // trapped (hunt 11-20, with FMOD-2).
-        return EdgeInsets(
-            top: max(0, summed.top), leading: max(0, summed.leading),
-            bottom: max(0, summed.bottom), trailing: max(0, summed.trailing))
+        return Self.flooredAtNone(stated.adding(environment.safeAreaContentMargins))
     }
 
     /// The viewport width when ``hugsContentWidth`` is set: the content's ideal
