@@ -32,6 +32,10 @@ protocol ScrollFillColumn: AnyObject {
     /// the walk counts rows, not lines, so it progresses over one.
     func pitch(of ordinal: Int) -> Int
 
+    /// The gap in row `ordinal`'s pitch: the lines below it that are the
+    /// column's spacing. `0` unless a column says otherwise.
+    func gap(after ordinal: Int) -> Int
+
     /// Row `ordinal`'s stable key, read without building the row.
     func key(at ordinal: Int) -> String?
 
@@ -77,6 +81,47 @@ extension ScrollFillColumn {
     var walksJumps: Bool { false }
 
     func overlap(of ordinal: Int) -> Int { 0 }
+
+    func gap(after ordinal: Int) -> Int { 0 }
+
+    /// Whether row `ordinal` has no lines, and so no gap. Not its pitch
+    /// alone: a line and a gap of -1 make a pitch of 0 too.
+    private func hasNoLines(_ ordinal: Int) -> Bool { pitch(of: ordinal) == 0 && gap(after: ordinal) == 0 }
+
+    /// The first row with lines below row `ordinal`, or `nil` where every row
+    /// there has none, and the column ends at `ordinal` or above it.
+    func rowWithLines(below ordinal: Int) -> Int? {
+        var row = ordinal + 1
+        while row < rowCount, hasNoLines(row) { row += 1 }
+        return row < rowCount ? row : nil
+    }
+
+    /// The row the column ends at: its last with lines, or the first row where
+    /// none has any. The gap in that row's pitch is the column's to leave out:
+    /// a row's pitch knows only whether it is the last, and what comes after
+    /// this one draws nothing.
+    ///
+    /// Asked only by a walk that is at the end, as it measures the rows there.
+    private var endRow: Int {
+        var row = rowCount - 1
+        while row > 0, hasNoLines(row) { row -= 1 }
+        return row
+    }
+
+    /// The lines row `ordinal` and the rows below it take, measured until they
+    /// come to `needed` or the column ends: with no gap below the last row that
+    /// has lines, where the column ends there.
+    func lines(from ordinal: Int, until needed: Int = .max) -> Int {
+        var lines = 0
+        var gapBelow = 0
+        var row = ordinal
+        while row < rowCount, lines - gapBelow < needed {
+            lines += pitch(of: row)
+            if !hasNoLines(row) { gapBelow = gap(after: row) }
+            row += 1
+        }
+        return lines - gapBelow
+    }
 
     func estimatedLines(ofRows rows: Int) -> Int {
         Int.lines(ofRows: rows, pitch: estimatedPitch)
@@ -220,10 +265,17 @@ extension ScrollFillColumn {
                 within += pitch(of: anchor)
             }
             if within < 0 { within = 0 }
-            while anchor < count - 1, within >= pitch(of: anchor) {
+            while within >= pitch(of: anchor), let next = rowWithLines(below: anchor) {
                 within -= pitch(of: anchor)
-                anchor += 1
+                anchor = next
             }
+        }
+        // Past the column's end — a jump into rows of no lines there, or rows
+        // under the anchor that lost theirs — the anchor is the row it ends at.
+        if hasNoLines(anchor), rowWithLines(below: anchor) == nil {
+            let end = endRow
+            if end < anchor { within = within.saturatingAdding(pitch(of: end)) }
+            anchor = end
         }
         // Clamp against the CURRENT pitch unconditionally — not just on the
         // frames that scrolled. A width change re-wraps rows and shrinks
@@ -238,8 +290,17 @@ extension ScrollFillColumn {
         // the stack's end. Held to the viewport, the last row's last line rode
         // down with every line scrolled, the footer under it, whose end was
         // never reached.
-        let pastEnd = anchor != count - 1 ? 0 : pulled ? max(0, linesBelow) : max(0, linesBelow - viewportHeight + 1)
-        within = min(within, max(0, pitch(of: anchor) - 1 + pastEnd))
+        //
+        // That is the row the column ends at (`endRow`), and where only rows of
+        // no lines come after it the gap in its pitch is no line of the column:
+        // held in the gap, it showed blank lines past the end.
+        let lines = pitch(of: anchor) - gap(after: anchor)
+        if within >= lines, rowWithLines(below: anchor) == nil {
+            let pastEnd = pulled ? max(0, linesBelow) : max(0, linesBelow - viewportHeight + 1)
+            within = min(within, max(0, lines - 1 + pastEnd))
+        } else {
+            within = min(within, max(0, pitch(of: anchor) - 1))
+        }
         // A negative offset is a viewport whose top shows what the scroll
         // content draws above this stack — a section's header
         // (`ScrollContentWindow/linesAbove`) — so the first row sits that many
@@ -307,13 +368,20 @@ extension ScrollFillColumn {
     /// above the top (`line <= 0`, a footer taller than the viewport) that is
     /// the last row, wholly above it. O(the rows one viewport shows).
     func tailAnchor(endingAt line: Int) -> (ordinal: Int, within: Int) {
-        var ordinal = rowCount - 1
-        var covered = pitch(of: ordinal)
+        let tail = tail(covering: line)
+        return (tail.ordinal, max(0, tail.covered - line))
+    }
+
+    /// The rows from the column's end up that cover `line` lines, or all of
+    /// them: the topmost, and the lines they take, with no gap below the last.
+    private func tail(covering line: Int) -> (ordinal: Int, covered: Int) {
+        var ordinal = endRow
+        var covered = pitch(of: ordinal) - gap(after: ordinal)
         while covered < line, ordinal > 0 {
             ordinal -= 1
             covered += pitch(of: ordinal)
         }
-        return (ordinal, max(0, covered - line))
+        return (ordinal, covered)
     }
 
     /// Fills outward from the anchor: the anchor row sits exactly at
@@ -337,6 +405,25 @@ extension ScrollFillColumn {
         if ordinal < count {
             placed.append((ordinal, y))  // bottom margin row
             y += pitch(of: ordinal)
+            ordinal += 1
+            // And, near the end, the rows after it where none has lines, so
+            // that the column is seen to end here: priced as rows still below,
+            // they were lines to scroll to, and nothing there. A long run of
+            // them is not walked to its end at every frame.
+            if count - ordinal <= scrollWalkableDelta, rowWithLines(below: ordinal - 1) == nil {
+                while ordinal < count {
+                    placed.append((ordinal, y))
+                    ordinal += 1
+                }
+            }
+        }
+        // The gap in the pitch of the row the column ends at is not below it:
+        // neither the end nor the rows of no lines after it are a gap down.
+        if ordinal == count {
+            let end = endRow
+            let gap = gap(after: end)
+            y -= gap
+            for index in placed.indices where placed[index].ordinal > end { placed[index].y -= gap }
         }
         let last = placed.last?.ordinal ?? anchor
         // Fill upward from the anchor, covering the viewport top plus one
@@ -395,12 +482,7 @@ extension ScrollFillColumn {
             anchor.derivedOffset = 0
         case .end:
             let line = -window.offset
-            var ordinal = rowCount - 1
-            var covered = pitch(of: ordinal)
-            while covered < line, ordinal > 0 {
-                ordinal -= 1
-                covered += pitch(of: ordinal)
-            }
+            let (ordinal, covered) = tail(covering: line)
             anchor.ordinal = ordinal
             anchor.key = key(at: ordinal)
             if ordinal == 0, covered <= line {

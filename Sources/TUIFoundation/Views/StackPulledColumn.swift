@@ -393,12 +393,14 @@ private enum PulledPlace {
         let lastEnd = last.endLine ?? (last.zero.flatMap { zero in last.end.map { zero + $0 } } ?? last.top + last.buffer.height)
         var total = max(bandTop + result.height, lastEnd)
         if last.ordinal < children.count - 1 {
-            total += frame.gap(after: last.ordinal)
-            let after = (last.ordinal + 1)..<children.count
+            // The gap below the last row drawn with lines is above the next
+            // that has some, whatever rows of none lie between.
+            let row = drawn.last { frame.height(of: $0.ordinal) > 0 }?.ordinal ?? last.ordinal
             total = total.saturatingAdding(
                 overflow == .clip
-                    ? after.reduce(0) { $0 + frame.pitch(of: $1) }
-                    : frame.estimatedLines(ofRows: after.count))
+                    ? frame.lines(from: row) - frame.height(of: row)
+                    : frame.gap(after: row).saturatingAdding(
+                        frame.estimatedLines(ofRows: children.count - 1 - last.ordinal)))
         }
         drawOffBand(drawn, frame: frame, window: window, into: &result, bandTop: bandTop, width: width, context: childContext)
         state.pulledRequests = frame.handed
@@ -475,14 +477,25 @@ private enum PulledPlace {
             anchored, at: .anchored(within: frame.anchor.within, edge: anchoredEdge), seek: seek,
             frame: frame, window: window, width: width, context: context)
         var below: [PulledPiece] = []
-        var nextTop = anchorPiece.endLine.map { $0 + frame.gap(after: anchored) }
+        var lastEnd = anchorPiece.endLine
+        // The gap below the last row with lines, charged above the next one
+        // that has some, as an eager column charges it: rows of no lines at the
+        // column's end are not a gap below it.
+        var gap = frame.gap(after: anchored)
         var ordinal = anchored + 1
-        while let y = nextTop, ordinal < frame.rowCount {
+        while let end = lastEnd, ordinal < frame.rowCount {
+            let hasLines = frame.height(of: ordinal) > 0
+            let y = hasLines ? end + gap : end
             let isMargin = y >= bottom
             let piece = drawPulledRow(ordinal, at: .top(y), frame: frame, window: window, width: width, context: context)
             below.append(piece)
-            if isMargin { break }
-            nextTop = piece.endLine.map { $0 + frame.gap(after: ordinal) }
+            // Past the margin row only where nothing with lines is left, so that
+            // the column is seen to end here, as the engine's fill goes on.
+            if isMargin,
+                frame.rowCount - ordinal > scrollWalkableDelta || frame.rowWithLines(below: ordinal) != nil
+            { break }
+            lastEnd = piece.endLine
+            if hasLines { gap = frame.gap(after: ordinal) }
             ordinal += 1
         }
         var above: [PulledPiece] = []

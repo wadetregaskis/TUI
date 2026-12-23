@@ -122,6 +122,9 @@ private final class AnchoredWindowFrame {
         return heightCache[ordinal] ?? 0
     }
 
+    /// The lines of row `ordinal`'s pitch that are the stack's spacing.
+    func gap(after ordinal: Int) -> Int { pitch(of: ordinal) - height(of: ordinal) }
+
     func overlap(of row: Int) -> Int { row < children.count - 1 ? min(height(of: row), max(0, -spacing)) : 0 }
 
     /// The height an off-band row is drawn at, by a graft or by the focus
@@ -383,12 +386,7 @@ extension AnchoredWindowFrame: ScrollFillColumn {
         frame: AnchoredWindowFrame, state: StackWindowState, window: ScrollContentWindow
     ) {
         let needed = window.viewportHeight + frame.anchor.within
-        var below = window.linesBelow
-        var ordinal = frame.anchor.ordinal
-        while ordinal < frame.children.count, below < needed {
-            below += frame.pitch(of: ordinal)
-            ordinal += 1
-        }
+        let below = window.linesBelow + frame.lines(from: frame.anchor.ordinal, until: needed - window.linesBelow)
         if below < needed { frame.anchor.within = below - window.viewportHeight }
     }
 

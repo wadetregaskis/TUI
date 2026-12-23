@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A long lazy stack whose last rows show nothing ends at the last one that does.** Past 256 rows, it could be scrolled on
+to blank lines: the gap below that row, and a line for each row after it.
+
 **Borders and faint text show on a terminal of sixteen colours.** A palette's dim colours could each round to its page's:
 Homebrew's borders were black on black, and Silver Aerogel's accent the grey of its page. They take the nearest colour
 that shows.
