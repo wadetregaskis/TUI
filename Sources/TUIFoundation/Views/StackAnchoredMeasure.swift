@@ -112,7 +112,7 @@ import TUICore
             isNatural = reached.isNatural && exact == nil
         } else {
             (counted, height) = sampledRows(
-                sampleChildren, count: count, state: state, proposal: sampleProposal,
+                sampleChildren, of: children, state: state, proposal: sampleProposal,
                 heightLimit: heightLimit,
                 answersWhole: proposal.height == nil && pullsItsRows(context: context)
                     && isNaturalExtentBudget(heightLimit),
@@ -184,9 +184,10 @@ import TUICore
     /// (`LazyStackSemanticsTests`): one that is all a scroll view's content
     /// takes the climb, a sample a rung.
     private func sampledRows(
-        _ sample: [ChildView], count: Int, state: StackWindowState, proposal: ProposedViewSize,
-        heightLimit: Int, answersWhole: Bool, context: RenderContext
+        _ sample: [ChildView], of children: ChildViewCollection, state: StackWindowState,
+        proposal: ProposedViewSize, heightLimit: Int, answersWhole: Bool, context: RenderContext
     ) -> (counted: ArraySlice<ViewSize>, height: Int) {
+        let count = children.count
         var estimate = state.estimatedPitch(spacing: spacing)
         var sampleTotal = 0
         var sampled: [ViewSize] = []
@@ -205,6 +206,14 @@ import TUICore
             sampleTotal += max(1, size.height) + spacing
             sampled.append(size)
         }
+        // Not asked with no space, as a column asks a child its least height:
+        // there no row has lines, whatever it draws, and every one was
+        // measured to find that out.
+        if heightLimit > 0, (proposal.width ?? context.availableWidth) > 0, sampled.allSatisfy({ $0.height <= 0 }),
+            !holdsRowWithLines(children, from: sample.count, state: state, proposal: proposal, context: context)
+        {
+            return (sampled[...], 0)
+        }
         if state.measuredPitchCount < 1, !sample.isEmpty {
             estimate = max(1, sampleTotal / sample.count)
         }
@@ -221,6 +230,34 @@ import TUICore
             budget: heightLimit, pitch: estimate, spacing: spacing, count: count))
         let total = Int.lines(ofRows: count, pitch: estimate).saturatingSubtracting(spacing)
         return (sampled.prefix(prefix), answersWhole ? max(0, total) : min(total, max(0, heightLimit)))
+    }
+
+    /// Whether any row of `children` from `first` on has lines, asked where a
+    /// sample of the rows before it has none.
+    ///
+    /// An estimate prices a row at a line or more, so that a sample of rows
+    /// that draw nothing, as a filter leaves them, does not say the rest draw
+    /// nothing either. Where none does, though, the stack is no lines: priced
+    /// at one a row, a scroll view opening at its content's end stood hundreds
+    /// of lines past the end, over nothing.
+    ///
+    /// The row that answered last time is asked first, so a stack scrolled
+    /// past a long run of such rows does not walk them at every measure.
+    /// Where no row has lines each is measured, as the render measures them
+    /// looking for a screenful.
+    private func holdsRowWithLines(
+        _ children: ChildViewCollection, from first: Int, state: StackWindowState, proposal: ProposedViewSize,
+        context: RenderContext
+    ) -> Bool {
+        func hasLines(_ row: Int) -> Bool {
+            let child = children[row]
+            let size = child.measure(proposal: proposal, context: context)
+            context.renderCache?.markActive(child.identity(under: context))
+            return size.height > 0
+        }
+        if let known = state.rowSeenWithLines, known < children.count, hasLines(known) { return true }
+        state.rowSeenWithLines = (first..<children.count).first(where: hasLines)
+        return state.rowSeenWithLines != nil
     }
 
     // See "What ships" under §6b of Documentation/Layout and scrolling/Locating things without

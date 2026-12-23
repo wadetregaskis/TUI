@@ -405,6 +405,10 @@ final class StackWindowState {
             measuredPitchCount += 1
         }
 
+        /// A row with lines, below a sample of rows that had none: the first a
+        /// measure asks again (`_VStackCore.holdsRowWithLines`).
+        var rowSeenWithLines: Int?
+
         /// The count past which ``recordMeasuredPitch(_:)`` halves its running
         /// total and count: a million rows, far past any one pass, and far
         /// below the top of a 32-bit `Int`.

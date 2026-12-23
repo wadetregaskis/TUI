@@ -108,11 +108,13 @@ struct LazyStackEmptyTailTests {
         }
     }
 
-    @Test("Rows none of which has lines take none", arguments: Below.allCases)
-    func nothingButEmptyRows(below: Below) {
-        let drawn = screensAtTheEnd(app(rows: 300, empty: 300, below: below, anchor: nil))
-        let without = screensAtTheEnd(app(rows: 0, empty: 0, below: below, anchor: nil))
-        #expect(drawn == without)
+    @Test("Rows none of which has lines take none", arguments: Below.allCases, [nil, UnitPoint.bottom])
+    func nothingButEmptyRows(below: Below, anchor: UnitPoint?) {
+        let drawn = screensAtTheEnd(app(rows: 300, empty: 300, below: below, anchor: anchor))
+        let without = screensAtTheEnd(app(rows: 0, empty: 0, below: below, anchor: anchor))
+        for (step, screens) in zip(drawn, without).enumerated() {
+            #expect(screens.0 == screens.1, "step \(step)")
+        }
     }
 
     @Test("A long run of rows with no lines at the end is scrolled past to nothing")

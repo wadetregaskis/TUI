@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A long lazy stack in which no row shows anything takes no room.** Past 256 rows, it was a line tall for each, so a
+scroll view that opens at its end showed blank lines in place of what was above or below the stack.
+
 **A long lazy stack whose last rows show nothing ends at the last one that does.** Past 256 rows, it could be scrolled on
 to blank lines: the gap below that row, and a line for each row after it.
 
