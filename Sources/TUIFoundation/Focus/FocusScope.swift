@@ -404,6 +404,12 @@ final class PreferredFocusOffer {
     }
 }
 
+/// Compared by the namespace, as ``AssignedFocusID`` is by its id: the control
+/// that claims it is never kept.
+extension PreferredFocusOffer: _EnvironmentRenderComparing {
+    package var renderProjection: (any Equatable)? { namespace }
+}
+
 private struct PreferredFocusOfferKey: EnvironmentKey {
     static var defaultValue: PreferredFocusOffer? { nil }
 }

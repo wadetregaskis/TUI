@@ -72,6 +72,13 @@ package enum FocusRegistration {
         // The claimant's own id wins, and the binding follows it there: the
         // modifier maps its value to whatever this control registers under.
         if assigned != nil, let explicitFocusID { offer?.claimantDeclares(explicitFocusID) }
+        // A memo inside the offer that kept the claimant would serve it with no
+        // claim made, and the next control along would take its id. Said here as
+        // well as where a control registers (`register`), for one that claims an
+        // id and then registers nothing.
+        if assigned != nil, offer?.isPlanted(insideMemoAt: context) == false {
+            context.environment.volatileReadTracker?.recordRenderSideEffect()
+        }
         let declared = explicitFocusID ?? assigned
         let key = StateStorage.StateKey(identity: context.identity, propertyIndex: propertyIndex)
         // Written as an argument rather than a `let` on purpose: the default is

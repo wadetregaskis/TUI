@@ -127,6 +127,17 @@ final class FocusHandoffOffer {
     }
 }
 
+/// Compared by what it declares, as ``AssignedFocusID`` is by its id: the control
+/// that claims it is never kept.
+extension FocusHandoffOffer: _EnvironmentRenderComparing {
+    private struct Declared: Hashable {
+        let store: String
+        let value: AnyHashable
+    }
+
+    package var renderProjection: (any Equatable)? { Declared(store: storeID(), value: value) }
+}
+
 private struct FocusHandoffOfferKey: EnvironmentKey {
     static var defaultValue: FocusHandoffOffer? { nil }
 }

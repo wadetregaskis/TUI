@@ -20,6 +20,11 @@ now one run a row however wide it is, rather than a count kept for each pixel; a
 each colour it lies over, not once a pixel; and gradients, layers and pictures cost less a pixel. The painting of a
 full-window garden of curves, strokes and washes takes about a fifth of the time it did.
 
+**What's inside a `.focused(_:)` is no longer drawn again for every change beside it.** Each render handed the views
+inside it a new value to compare, so none of them was ever kept, `.equatable()` or not. The same goes for
+`.prefersDefaultFocus(_:in:)` and `.focusHandoff(_:_:)`. A game board inside a focused view, most of whose pieces stand
+still, now draws only the ones that move.
+
 **Keys typed right behind the key that opens a menu go to the menu.** F10, Down, Return typed quickly, or bunched
 into one read by ssh or a slow frame, lit the menu bar and then pressed the page's focused button. Likewise
 Shift-F10 then Return pressed the control under the context menu, Down then Return on a `Menu` with a

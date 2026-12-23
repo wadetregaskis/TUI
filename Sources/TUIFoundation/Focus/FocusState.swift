@@ -163,6 +163,25 @@ package final class AssignedFocusID {
     }
 }
 
+/// Offers of one id are alike to what is drawn below them, though each render
+/// makes its own. Compared as the objects they are, no view inside a
+/// `.focused(_:)` was ever kept, `.equatable()` or not: everything in it was
+/// drawn again at every change beside it.
+///
+/// Who has claimed the offer is left out, and safely: a control that claims one
+/// planted above a memo makes the memo decline
+/// (`FocusRegistration.persistFocusID`), so nothing kept holds a claim, and no
+/// control after it can take the id for want of one. Where it was planted is
+/// left out for the same reason; only the claimant asks.
+extension AssignedFocusID: _EnvironmentRenderComparing {
+    private struct Offered: Hashable {
+        let prefix: String
+        let place: ViewIdentity?
+    }
+
+    package var renderProjection: (any Equatable)? { Offered(prefix: prefix, place: place) }
+}
+
 private struct AssignedFocusIDKey: EnvironmentKey {
     static var defaultValue: AssignedFocusID? { nil }
 }
