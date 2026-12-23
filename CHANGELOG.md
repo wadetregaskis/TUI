@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Warp, Ghostty and iTerm2 are known over ssh by what they answer,** and drawn for as they are on the same machine. They
+were treated as unknown terminals, so rows with some symbols and emoji were out of line.
+
 **An app run over ssh from a tmux pane in iTerm2 no longer draws for iTerm2.** Rows with an emoji such as ❤️ were a cell
 out, and `requestAttention(_:)` did nothing.
 

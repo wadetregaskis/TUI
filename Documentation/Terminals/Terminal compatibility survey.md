@@ -105,7 +105,8 @@ another terminal (they are inherited by nested terminals and panes).
 | DA3 | DA1 reply | `iTrm` | silent | silent | `~VTE` | `00000000` | `00000000` |
 | XTGETTCAP `TN` | silent | `xterm-256color` | `xterm-ghostty` | silent | silent | silent | silent |
 
-- **Fingerprints** (`TerminalHost.nameFromDeviceAttributes`): Apple Terminal = XTVERSION silent + DA1 `?1;2c` + DA2
+- **Named by their XTVERSION text** (`TerminalHost.nameFromDeviceAttributes`): `iTerm2 …`, `ghostty …`, `Warp(…`.
+- **Fingerprints** (the same function): Apple Terminal = XTVERSION silent + DA1 `?1;2c` + DA2
   `>1;…;0c`; GNOME Terminal = DA1 `?61;` + DA2 `>61;…;1c`; Windows Terminal / conhost = DA2 `>0;10;1c`, DA1 attribute
   `4` (Sixel, WT) vs `1` (conhost); xterm.js = DA1 `?1;2c` + DA2 `>0;276;0c`.
 - Asked once, only when the environment named no host: `CSI c`, `CSI > c`, `CSI > 0 q`, fenced by `CSI 5 n`

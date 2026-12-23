@@ -119,7 +119,15 @@ extension TerminalHost {
     /// which is precisely the failure this whole path exists to end. The
     /// identifying fields are the terminal type (`1`) and the ROM cartridge
     /// (`0`).
+    ///
+    /// Before any of them, an XTVERSION answer that starts with the name of a
+    /// terminal TUI has measured is that terminal, which says so itself: Warp's,
+    /// Ghostty's and iTerm2's, whose Device Attributes are shared.
     package static func nameFromDeviceAttributes(_ identity: TerminalIdentity) -> String? {
+        if let version = identity.version {
+            let names = [("iTerm2 ", "iTerm.app"), ("ghostty ", "ghostty"), ("Warp(", "WarpTerminal")]
+            if let named = names.first(where: { version.hasPrefix($0.0) }) { return named.1 }
+        }
         if !identity.answeredVersion,
             identity.primaryAttributes == "\u{1B}[?1;2c",
             let secondary = identity.secondaryAttributes,

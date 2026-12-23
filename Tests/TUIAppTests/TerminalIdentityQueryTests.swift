@@ -82,19 +82,32 @@ struct TerminalIdentityQueryTests {
         #expect(Self.name("\u{1B}P>|VTE(9000)\u{1B}\\\u{1B}[?61;1;21;22;28c\u{1B}[>61;9000;1c" + Self.fence) == "gnome-terminal")
     }
 
-    // MARK: - The hosts it must not name
+    // MARK: - The hosts that say who they are
 
     @Test(
-        "No other terminal is mistaken for Apple Terminal",
+        "A terminal whose XTVERSION answer is its own name is named by it",
         arguments: [
             // Ghostty 1.3.1 — DA strings read from the shipped binary; answers
             // XTVERSION (Documentation/Terminals/Terminal compatibility survey.md).
             ("ghostty", "\u{1B}P>|ghostty 1.3.1\u{1B}\\\u{1B}[?62;22c\u{1B}[>1;10;0c"),
             // Warp — DA1 read from the shipped binary; answers XTVERSION.
-            ("warp", "\u{1B}P>|Warp(v0.2026.07)\u{1B}\\\u{1B}[?62c\u{1B}[>0;95;0c"),
+            ("WarpTerminal", "\u{1B}P>|Warp(v0.2026.07)\u{1B}\\\u{1B}[?62c\u{1B}[>0;95;0c"),
             // iTerm2 3.6.11 — answers XTVERSION; DA2 uses the `>%d;%d;0c`
             // format found in its binary.
-            ("iterm2", "\u{1B}P>|iTerm2 3.6.11\u{1B}\\\u{1B}[?62;4c\u{1B}[>0;95;0c"),
+            ("iTerm.app", "\u{1B}P>|iTerm2 3.6.11\u{1B}\\\u{1B}[?62;4c\u{1B}[>0;95;0c"),
+        ])
+    func namedByItsVersion(host: String, replies: String) {
+        #expect(Self.name(replies + Self.fence) == host)
+    }
+
+    // MARK: - The hosts it must not name
+
+    @Test(
+        "No other terminal is mistaken for one TUI has measured",
+        arguments: [
+            // Names of their own, which are none of those.
+            ("tmux", "\u{1B}P>|tmux 3.7c\u{1B}\\\u{1B}[?1;2;4c\u{1B}[>84;0;0c"),
+            ("kitty", "\u{1B}P>|kitty(0.43.1)\u{1B}\\\u{1B}[?62;52;c\u{1B}[>1;4000;43c"),
             // GNU screen: the real collision risk for the DA1 clause — it also
             // reports VT100+AVO — but identifies as terminal type 83 ('S').
             // Compensating inside a multiplexer would corrupt its grid.
@@ -105,7 +118,7 @@ struct TerminalIdentityQueryTests {
             ("silent", ""),
         ])
     func namesNoOneElse(host: String, replies: String) {
-        #expect(Self.name(replies + Self.fence) == nil, "\(host) must not be named Apple Terminal")
+        #expect(Self.name(replies + Self.fence) == nil, "\(host) must not be named")
     }
 
     @Test("Each clause of the fingerprint is load-bearing")
