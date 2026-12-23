@@ -42,6 +42,11 @@ import TUIFoundation
 /// menu item's is drawn on every desktop platform — see
 /// ``KeyboardShortcut/displayString``.
 ///
+/// An item's shortcut works while its menu is open, as in SwiftUI: a closed
+/// pop-up menu's items are not on the screen and hear no keys. An inline
+/// menu's items are always there, so theirs always work; for a key that
+/// should work from anywhere, use a button on the page or a command.
+///
 /// A ``Toggle`` is a row too, drawn as a menu item carrying its own on/off mark
 /// rather than as a checkbox sitting in a menu — SwiftUI's shape, and the one a
 /// pop-up's row model can hold. Pair it with

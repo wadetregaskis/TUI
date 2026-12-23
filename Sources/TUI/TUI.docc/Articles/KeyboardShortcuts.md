@@ -13,7 +13,8 @@ asked in this order:
 
 1. **The focused view.** The `onKeyPress` handlers on the way to it, outermost first, then the control itself: a
    text field's typing, a list's arrows and type-select.
-2. **Your shortcuts.** A `.keyboardShortcut` on a button, a menu item or a command, wherever the focus is.
+2. **Your shortcuts.** A `.keyboardShortcut` on a button or a command, wherever the focus is; and on an item of
+   a `Menu`, while that menu is open or drawn in place (below).
 3. **TUI's own keys.** Tab and F7 move the focus, F10 opens the menu bar, ⌃Q quits, and so on
    (<doc:KeyboardShortcuts#Default-Bindings>). A shortcut of yours on one of these keys comes first, and TUI says
    so where it matters: the status bar offers F7 while Tab is yours.
@@ -42,6 +43,8 @@ Button("OK") { confirm() }
 Button("Cancel") { cancel() }
     .keyboardShortcut(.cancelAction)            // Escape
 ```
+
+An item of a `Menu` is a button too, but it is only on the screen while its menu is open, and its shortcut works only then, as in SwiftUI: a closed pop-up menu's items hear no keys. For a key that should work from anywhere, give the shortcut to a button on the page, to a command in the menu bar (``Commands``), or to an item of a menu drawn in place with ``MenuStyle/inline``, whose items are always on the screen.
 
 The shortcut works wherever the focus is, as long as the button is on screen and enabled. If the focused control uses the same key, the control gets it first, with one exception: see <doc:KeyboardShortcuts#Your-Shortcuts-and-the-Editing-Chords>.
 

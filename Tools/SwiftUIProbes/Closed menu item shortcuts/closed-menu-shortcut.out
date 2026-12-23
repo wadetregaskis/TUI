@@ -1,0 +1,5 @@
+macOS Version 15.8.4 (Build 24H326)
+key window: false. Both menus closed, never opened:
+ Command-K: plain button K FIRED  (window.performKeyEquivalent took it)
+ Command-S: NOTHING FIRED  (no key equivalent; sent to the first responder)
+ Command-D: NOTHING FIRED  (no key equivalent; sent to the first responder)

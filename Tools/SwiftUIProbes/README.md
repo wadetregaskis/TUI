@@ -2523,3 +2523,15 @@ messages cite that path), and what cites it.
 - **Ran:** macOS 15.8.4, Xcode 26's `swiftc`, 2026-12-22.
 - **Cited by:** `Sources/TUIPickers/Focus/DatePickerHandler.swift`,
   `Tests/TUIPickersTests/DatePickerOutOfRangeTests.swift`.
+
+### Closed menu item shortcuts
+
+- **Asks:** whether `.keyboardShortcut` on a `Button` inside a `Menu` runs the item's action while the menu is
+  closed and has never been opened. A plain button's Command-K beside the menus is the control; then Command-S for
+  an item of a `Menu` in the window's content and Command-D for one in its toolbar. The keys take AppKit's route
+  for a key window by hand, as the table keys probe's do.
+- **Files:** `closed-menu-shortcut.swift` (`swiftc -parse-as-library`), `closed-menu-shortcut.out`.
+- **Answers:** the plain button's shortcut **fires**; neither closed menu's item does. A closed `Menu`'s items
+  hear no keys.
+- **Ran:** macOS 15.8.4, Xcode 26's `swiftc`, 2026-12-22.
+- **Cited by:** the Keyboard Shortcuts article and `Sources/TUIMenus/Views/Menu.swift`, which say so.
