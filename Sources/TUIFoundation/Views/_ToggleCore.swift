@@ -554,7 +554,7 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
         // shifting. Handing it to the run loop is what lets the focus indicator
         // breathe without re-rendering the page around it.
         if !context.isMeasuring, let animation = styledIndicator.animation {
-            buffer.animatedCells = [animation]
+            buffer.animatedCells.append(animation)
         }
         // The indicator opens the first row, so its claims need no shifting either.
         // Every indicator claims while it pulses too: its claims hold for every frame
@@ -606,7 +606,6 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
         }
         let parts = resolveChildViews(from: label, context: labelContext)
         let indent = Self.labelIndent(forIndicator: indicator)
-        let indentString = String.spaces(indent)
         // The label wraps in the width left beside the indicator, as a `Text`
         // does and as SwiftUI's checkbox label does: its first line on the
         // indicator's row, the rest under it at the label's column. Flattened
@@ -614,20 +613,24 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
         // ran past it and was cut off where the toggle ended, its last words
         // gone with no ellipsis to say so.
         let labelWidth = max(1, labelContext.availableWidth - indent)
-        func besideIndicator(_ labelLines: [String]) -> [String] {
-            labelLines.enumerated().map { $0.offset == 0 ? indicator + " " + $0.element : indentString + $0.element }
+        // What the label carries goes with its cells: a spinner's run, a link's
+        // region and its popover, a translucent ink's claims.
+        func besideIndicator(_ label: FrameBuffer) -> FrameBuffer {
+            var row = FrameBuffer(lines: [indicator + " "])
+            row.appendHorizontally(label)
+            return row
         }
 
         // Single-view label: the whole label beside the indicator.
         guard parts.count >= 2 else {
-            let labelLines = TUIView.renderToBuffer(label, context: labelContext.withAvailableWidth(labelWidth)).lines
-            let buffer = FrameBuffer(lines: besideIndicator(labelLines.isEmpty ? [""] : labelLines))
+            let buffer = besideIndicator(
+                TUIView.renderToBuffer(label, context: labelContext.withAvailableWidth(labelWidth)))
             return (buffer, buffer.width, buffer.height)
         }
 
         // Title = the first label view, beside the indicator.
-        let titleLines = besideIndicator(renderLabelPart(parts[0], maxWidth: labelWidth, context: labelContext).lines)
-        let titleWidth = FrameBuffer(lines: titleLines).width
+        var buffer = besideIndicator(renderLabelPart(parts[0], maxWidth: labelWidth, context: labelContext))
+        let (titleWidth, titleRows) = (buffer.width, buffer.height)
 
         let subtitleContext = Self.subtitleContext(restingLabelContext, isDisabled: isDisabled, palette: palette)
         // Wrap the subtitle to the width left after the indent. The enclosing
@@ -636,13 +639,13 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
         // and the render pass (it renders children at `availableWidth`), so
         // wrapping to this width is layout-consistent — exactly as a wrapping
         // `Text` is.
-        var lines = titleLines
         for index in 1..<parts.count {
-            for line in renderLabelPart(parts[index], maxWidth: labelWidth, context: subtitleContext).lines {
-                lines.append(indentString + line)
-            }
+            let part = renderLabelPart(parts[index], maxWidth: labelWidth, context: subtitleContext)
+            var row = FrameBuffer(lines: Array(repeating: String.spaces(indent), count: part.height))
+            row.appendHorizontally(part)
+            buffer.appendVertically(row)
         }
-        return (FrameBuffer(lines: lines), titleWidth, titleLines.count)
+        return (buffer, titleWidth, titleRows)
     }
 
     // Measured: Tools/SwiftUIProbes/Disabled editor ink and toggle subtitles (1119)/notes.md.
@@ -933,8 +936,9 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
         /// The column ``Toggle/toggleContent(_:)``'s controls start in.
         let contentIndent: Int
         let toggleStyle = context.environment.toggleStyle
-        if toggleStyle is DefaultToggleStyle || toggleStyle is CheckboxToggleStyle
-            || toggleStyle is SwitchToggleStyle {
+        let drawsBuiltInStyle =
+            toggleStyle is DefaultToggleStyle || toggleStyle is CheckboxToggleStyle || toggleStyle is SwitchToggleStyle
+        if drawsBuiltInStyle {
             let (labelContext, restingLabelContext) = labelContexts(
                 context, isDisabled: isDisabled, isHovered: isHovered)
             let built = builtInStyleBuffer(
@@ -994,8 +998,8 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
         if !isProxy {
             registerPointer(
                 on: &buffer, focusID: persistedFocusID, hoverBox: hoverBox,
-                clickWidth: clickWidth, clickHeight: clickHeight, isDisabled: isDisabled,
-                context: context)
+                clickWidth: clickWidth, clickHeight: clickHeight, isBeneathLabel: drawsBuiltInStyle,
+                isDisabled: isDisabled, context: context)
         }
 
         return buffer
@@ -1013,7 +1017,7 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
     @MainActor
     private func registerPointer(
         on buffer: inout FrameBuffer, focusID persistedFocusID: String,
-        hoverBox: StateBox<Bool>, clickWidth: Int, clickHeight: Int, isDisabled: Bool,
+        hoverBox: StateBox<Bool>, clickWidth: Int, clickHeight: Int, isBeneathLabel: Bool, isDisabled: Bool,
         context: RenderContext
     ) {
         guard !isDisabled, !context.isMeasuring,
@@ -1038,7 +1042,9 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
         }
         // A click: a release off it toggles nothing (decisions B89).
         mouseDispatcher.fileClickRecognizer(.plain, for: handlerID, in: context)
-        buffer.hitTestRegions.append(
+        // Beneath what the label has of its own, so a click on a link in it
+        // follows the link.
+        buffer.hitTestRegions.insert(
             HitTestRegion(
                 offsetX: 0,
                 offsetY: 0,
@@ -1046,8 +1052,8 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
                 height: clickHeight,
                 handlerID: handlerID,
                 focusID: persistedFocusID
-            )
-        )
+            ),
+            at: isBeneathLabel ? 0 : buffer.hitTestRegions.count)
         // A `.button` toggle is a button, and a drag held still over it under
         // `.enabled` flips it as a click would; a checkbox is not spring-loaded
         // under any behavior (both measured on macOS 15.8), and nor is a
