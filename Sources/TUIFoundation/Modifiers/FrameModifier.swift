@@ -799,10 +799,15 @@ extension FlexibleFrameView: Animatable {
     /// one, so the distinction is made here instead: a dimension is animated
     /// only where the view was built by pinning min, ideal and max to the same
     /// number. A genuinely flexible frame — `maxWidth: .infinity` — has no
-    /// number to move between, and `-1` is the sentinel that says so. A
-    /// dimension going from unconstrained to fixed therefore snaps, which is
-    /// the honest answer: there is no width it was previously at.
-    public var animatableData: AnimatablePair<Double, Double> {
+    /// number to move between, and nor has a dimension going from
+    /// unconstrained to fixed, which therefore snaps: there is no width it was
+    /// previously at.
+    ///
+    /// So each dimension is two numbers: how long it is, and whether it is
+    /// pinned, 1 or 0. Between two pinned lengths the second stays 1. On the
+    /// way from one that was not, it is something else, and the length is left
+    /// at the new one.
+    public var animatableData: AnimatablePair<AnimatablePair<Double, Double>, AnimatablePair<Double, Double>> {
         get {
             AnimatablePair(
                 Self.pinned(minWidth, idealWidth, maxWidth),
@@ -820,18 +825,22 @@ extension FlexibleFrameView: Animatable {
         }
     }
 
-    /// The number a dimension is pinned to, or `-1` when it is not pinned.
-    private static func pinned(_ min: Int?, _ ideal: Int?, _ max: FrameDimension?) -> Double {
-        guard let ideal, min == ideal, max == .fixed(ideal) else { return -1 }
-        return Double(ideal)
+    /// The number a dimension is pinned to and 1, or 0 and 0 when it is not
+    /// pinned.
+    private static func pinned(
+        _ min: Int?, _ ideal: Int?, _ max: FrameDimension?
+    ) -> AnimatablePair<Double, Double> {
+        guard let ideal, min == ideal, max == .fixed(ideal) else { return AnimatablePair(0, 0) }
+        return AnimatablePair(Double(ideal), 1)
     }
 
-    /// Moves a pinned dimension, leaving an unpinned one alone.
+    /// Moves a pinned dimension between pinned lengths, leaving any other
+    /// alone.
     private static func repin(
-        _ min: inout Int?, _ ideal: inout Int?, _ max: inout FrameDimension?, to value: Double
+        _ min: inout Int?, _ ideal: inout Int?, _ max: inout FrameDimension?, to value: AnimatablePair<Double, Double>
     ) {
-        guard value >= 0, pinned(min, ideal, max) >= 0 else { return }
-        let cells = Int(clamping: value.rounded())
+        guard value.second == 1, value.first >= 0, pinned(min, ideal, max).second == 1 else { return }
+        let cells = Int(clamping: value.first.rounded())
         min = cells
         ideal = cells
         max = .fixed(cells)

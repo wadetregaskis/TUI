@@ -133,28 +133,43 @@ struct AnimatableModifierTests {
         #expect(screen.draw(Text("ab").frame(width: 24), atMillis: 1000)[0].count == 24)
     }
 
+    @Test("A frame from no width to one, or back, is there at once, and its height still moves")
+    func fromNoWidthSnaps() {
+        let screen = Screen(.linear(duration: 1))
+        func frame(_ width: Int?, _ height: Int, atMillis millis: Int) -> [Int] {
+            let drawn = screen.draw(Text("ab").frame(width: width, height: height), atMillis: millis)
+            return [drawn.map(\.count).max() ?? 0, drawn.count]
+        }
+        #expect(frame(nil, 2, atMillis: 0) == [2, 2])
+        #expect(frame(24, 6, atMillis: 0) == [24, 2])
+        #expect(frame(24, 6, atMillis: 250) == [24, 3])
+        #expect(frame(24, 6, atMillis: 500) == [24, 4])
+        #expect(frame(24, 6, atMillis: 1000) == [24, 6])
+        #expect(frame(nil, 2, atMillis: 1000) == [2, 6])
+        #expect(frame(nil, 2, atMillis: 1500) == [2, 4])
+    }
+
     @Test("A flexible frame has no number to move between, so it snaps")
     func flexibleFrameDoesNotAnimate() {
         // `.frame(maxWidth: .infinity)` is not a width; there is nothing to
-        // interpolate, and pretending otherwise would animate from a sentinel.
-        // A `-1` in the animatable data is the sentinel that says so; a
-        // pinned dimension reports its width. (`.frame(…)` returns `some View`,
-        // so the frame view is built directly here to read it.)
+        // interpolate. (`.frame(…)` returns `some View`, so the frame view is
+        // built directly here to read it.)
         let flexible = FlexibleFrameView(
             content: Text("ab"), minWidth: 4, idealWidth: nil, maxWidth: .infinity,
             minHeight: nil, idealHeight: nil, maxHeight: nil, alignment: .center)
-        #expect(flexible.animatableData.first == -1)
-
         let fixed = FlexibleFrameView(
             content: Text("ab"), minWidth: 12, idealWidth: 12, maxWidth: .fixed(12),
             minHeight: nil, idealHeight: nil, maxHeight: nil, alignment: .center)
-        #expect(fixed.animatableData.first == 12)
-        #expect(fixed.animatableData.second == -1, "height was not pinned")
 
-        // And writing into an unpinned dimension leaves it alone.
+        // Writing into an unpinned dimension leaves it alone.
         var mutable = flexible
-        mutable.animatableData = AnimatablePair(30, 30)
-        #expect(mutable.animatableData.first == -1)
+        mutable.animatableData = fixed.animatableData
+        #expect(mutable.animatableData == flexible.animatableData)
+
+        // And so does writing an unpinned one into a pinned one.
+        mutable = fixed
+        mutable.animatableData = flexible.animatableData
+        #expect(mutable.animatableData == fixed.animatableData)
     }
 
     @Test("An app's own BufferModifier animates by declaring one property")

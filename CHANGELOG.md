@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `.frame(width:)` that goes from `nil` to a width, or back, inside an animation is there at once,** where the view
+shrank to nothing first and grew from there.
+
 **A text beside a `.safeAreaInset(edge: .leading)` or `.trailing` keeps its last line in a row,** where it was measured
 as wide as it would be without the inset.
 
