@@ -53,6 +53,24 @@ struct TextUndoAppWriteTests {
         #expect(dropped.count == 2)
     }
 
+    @Test("A write that answers an undo takes the steps undone with it")
+    func answeringAnUndo() {
+        var history = TextUndoHistory<String, Int>()
+        history.record(text: "", caret: 0)
+        history.noteWritten("ab")
+        history.record(text: "ab", caret: 2)
+        history.noteWritten("abcd")
+        #expect(history.undo(from: ("abcd", 4))?.text == "ab")
+        history.noteWritten("ab")
+        // The app's `onChange` quotes what the undo left.
+        history.followAppWrite(to: "> ab", drawnInPass: 1)
+        // It was "> cdab", which never was.
+        let redone = history.redo(from: ("> ab", 4))
+        #expect(redone == nil)
+        let undone = history.undo(from: ("> ab", 4))
+        #expect(undone?.text.isEmpty == true)
+    }
+
     @Test("Under preservesTextUndo, an edit between the steps leaves both, the older moved by it")
     func preservingEditBetween() {
         var history = typedTwice()

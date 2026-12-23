@@ -100,6 +100,10 @@ extension TextUndoHistory where Caret == Int {
     /// left `written`. Its undo gives back the text before it whole, whatever
     /// the app made of what it left; a step the app took all the way back is
     /// nothing to undo, and goes.
+    ///
+    /// Where what it left was an undo's text, the steps undone go too: each
+    /// redoes an edit of the text the app has now written over, and made in
+    /// the app's would make a text that never was.
     private mutating func fold(
         _ current: Text, into last: Int, leaving written: Text,
         run: (text: Text, caret: Int, mark: TextUndoMark?)?, caret: () -> Int
@@ -108,6 +112,8 @@ extension TextUndoHistory where Caret == Int {
             forget()
             return
         }
+        dropped += redoStates.map(\.mark)
+        redoStates.removeAll()
         if Text.sameContent(before, current) {
             dropped.append(states.removeLast().mark)
             return

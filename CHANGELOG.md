@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Redo no longer splices text into the wrong place** after an app's `onChange` rewrites what an undo left. There is then
+nothing to redo.
+
 **Text typed, pasted or dropped over a selection replaces it in one write.** It took two, and a binding that refuses
 the text between them, being empty or too short, kept the old text and took the new beside it: "5" typed over "12" in a
 `TextEditor` made "512". A binding that refuses the change now leaves the text selected as it was. And Left or Right with
