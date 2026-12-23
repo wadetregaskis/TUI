@@ -51,6 +51,17 @@ struct TextBufferValueTests {
         #expect(original != copy)
     }
 
+    @Test("A large paste is cut into chunks of about one length, whatever its scalars' lengths")
+    func evenChunks() {
+        for scalar in ["a", "é", "日", "😀"] {
+            for count in [4_097, 8_176, 24_529, 100_003] {
+                var buffer = TextBuffer()
+                buffer.append(contentsOf: String(repeating: scalar, count: count))
+                TextBufferChecks.expectSound(buffer, "\(count) of \(scalar)")
+            }
+        }
+    }
+
     @Test("An unshared buffer is edited in place")
     func unsharedInPlace() {
         var buffer = TextBuffer(Self.document(lines: 5_000))

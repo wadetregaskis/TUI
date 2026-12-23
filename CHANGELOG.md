@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A large paste of text that isn't ASCII no longer leaves a chunk of a few bytes at its end,** which made the next edits
+there a little slower.
+
 **A `.background` or an `.overlay` on a view that shows nothing draws nothing,** as on an `EmptyView` and as in SwiftUI.
 On a view whose body is an `if` that was false, a filling background covered the room left on the page.
 

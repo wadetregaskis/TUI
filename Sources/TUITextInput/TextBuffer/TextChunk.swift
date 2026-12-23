@@ -149,7 +149,11 @@ struct TextChunk: SummedTreeLeaf {
             var cuts: [Int] = []
             var start = 0
             while total - start > maximumLength {
-                let cut = unsafe TextBytes.cut(atOrBefore: start + size, in: UnsafeRawBufferPointer(bytes))
+                // Placed from the text's start, so the bytes a cut moves back
+                // are the next chunk's: placed from the cut before, they
+                // added up, and could leave a last chunk of a few bytes.
+                let place = size * (cuts.count + 1)
+                let cut = unsafe TextBytes.cut(atOrBefore: place, in: UnsafeRawBufferPointer(bytes))
                 cuts.append(cut)
                 start = cut
             }
