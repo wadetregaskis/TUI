@@ -46,6 +46,24 @@ struct ClampedOpacityRegionTests {
         let clipped = child.clamped(toWidth: 4, height: 1)
         #expect(clipped.opacityRegions == [OpacityRegion(offsetX: 2, offsetY: 0, width: 2, height: 1, opacity: 0.25)])
     }
+
+    @Test("A footprint cut to its space keeps the width it declares")
+    func footprintKeepsItsWidth() {
+        #expect(FrameBuffer(footprintWidth: 40, height: 1).clamped(toWidth: 20, height: 1).width == 20)
+        #expect(FrameBuffer(footprintWidth: 10, height: 5).clamped(toWidth: 20, height: 2).width == 10)
+    }
+
+    @Test("A label wider than its stack is laid out alike, moved or not", arguments: [0, 1])
+    func movedLabelLaysOutAlike(offset: Int) throws {
+        let stack = VStack(spacing: 0) {
+            Text(String(repeating: "x", count: 40)).offset(y: offset).fixedSize(horizontal: true, vertical: false)
+            Text("Done")
+        }
+        let buffer = renderToBuffer(stack, context: makeRenderContext(width: 20, height: 4))
+        #expect(buffer.width == 20)
+        let row = try #require(buffer.lines.last?.stripped)
+        #expect(row.hasPrefix("        Done"), "\(buffer.lines.map(\.stripped))")
+    }
 }
 
 /// The scroll window trimmed the region's ROWS and left its COLUMNS whole, so a

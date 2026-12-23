@@ -60,6 +60,11 @@ extension FrameBuffer {
                 clippedWidths.append(lineWidth)
             }
         }
+        // A width no line carries, as a displaced view's footprint declares one
+        // (`init(footprintWidth:height:)`), is kept as far as it fits: worked out
+        // from the lines it was none, and a stack placed what drew as if it had no
+        // width.
+        if resultWidth == 0, self.width > 0, lines.allSatisfy(\.isEmpty) { resultWidth = min(self.width, maxWidth) }
         let uniform = clippedWidths.allSatisfy { $0 == resultWidth }
         var result = FrameBuffer(
             lines: clippedLines, width: resultWidth,
