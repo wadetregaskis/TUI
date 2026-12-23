@@ -153,6 +153,18 @@ struct StrippedLengthFastPathTests {
         return "\u{10EEEE}" + marks.map { String($0) }.joined()
     }
 
+    // UCD EastAsianWidth.txt, W: the ends of each block past the first plane.
+    @Test(
+        "the wide scripts past the first plane take two cells",
+        arguments: [
+            0x16FE0, 0x17000, 0x187F7, 0x18800, 0x18D08, 0x1B000, 0x1B002, 0x1B122, 0x1B170, 0x1B2FB, 0x20000, 0x2A6DF,
+            0x30000, 0x31350, 0x323AF,
+        ] as [UInt32])
+    func wideScripts(value: UInt32) throws {
+        let scalar = try #require(Unicode.Scalar(value))
+        #expect(String(Character(scalar)).strippedLength == 2, "U+\(String(value, radix: 16, uppercase: true))")
+    }
+
     @Test("a row of a picture's cells is as wide as it has cells, whatever comes after them")
     func pictureRows() {
         let cells = (0..<144).map { Self.pictureCell(row: 5, column: $0) }.joined()

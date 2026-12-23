@@ -760,6 +760,11 @@ Ghostty 1.3.1, Warp v0.2026.09.30, tmux 3.7c; ink as in the table above, `â†© â†
 are East Asian Ambiguous; every Ambiguous glyph claims 1. Unmeasured: kitty, iTerm2 ambiguous-wide. `TUI_KEY_SYMBOLS=0` or
 `Scene.keyNotation(.spelledOut)` spells keys as names.
 
+### Wide scripts past the first plane
+
+Tangut, Khitan, Nushu, the kana supplement (hentaigana) and every ideograph in planes 2 and 3 claim 2 cells, as Unicode's
+East Asian Width gives them. Unmeasured on every host; one with an older table may advance 1.
+
 ### Ambiguous characters drawn wide: the startup probe
 
 Hosts with the setting (documented): iTerm2, Apple Terminal, GNOME Terminal, WezTerm, xterm, mintty; none on Ghostty,

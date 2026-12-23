@@ -187,7 +187,7 @@ extension Character {
             return true
         case 0xF900...0xFAFF, 0xFF01...0xFF60, 0xFFE0...0xFFE6:  // CJK compatibility, fullwidth
             return true
-        case 0x20000...0x3134F:  // CJK unified extensions B-G
+        case 0x20000...0x323AF:  // CJK unified extensions B-H
             return true
         case 0x100000...0x10FFFD:  // Plane-16 PUA — SF Symbols
             // …but NOT the image placeholder, which is the one codepoint in
@@ -711,7 +711,11 @@ extension Unicode.Scalar {
         // overlaps its neighbour and mangles the row, and these do not.
         if (0x1F000...0x1FBFF).contains(scalarValue) { return properties.isEmoji ? 2 : 1 }
         if (0x20000...0x2FA1F).contains(scalarValue) { return 2 }  // CJK unified extensions B-F, compatibility supplement
-        if (0x30000...0x3134F).contains(scalarValue) { return 2 }  // CJK unified extension G
+        if (0x30000...0x3FFFD).contains(scalarValue) { return 2 }  // CJK unified extension G on: the whole plane is Wide
+        // Wide by the Unicode tables, as the CJK above are; no terminal has
+        // been measured on them.
+        if (0x16FE0...0x18DF2).contains(scalarValue) { return 2 }  // Tangut, Khitan, and their marks
+        if (0x1AFF0...0x1B2FB).contains(scalarValue) { return 2 }  // older and extended kana, Nushu
 
         // SF Symbols occupy the Plane-16 Private Use Area (U+100000…U+10FFFD).
         // A terminal whose font carries the glyphs — Terminal.app with SF Mono,

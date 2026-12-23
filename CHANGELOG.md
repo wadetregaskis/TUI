@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Tangut, Khitan, Nushu, old kana and the newest CJK ideographs take two cells,** as Unicode gives them. They measured
+one, and pushed what followed them along the row.
+
 **Text after an escape sequence that ends in a doubled Escape is shown.** A stray Escape before a title's or a link's
 terminator hid the rest of the string.
 
