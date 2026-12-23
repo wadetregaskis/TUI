@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An app's own `\.openURL` no longer has everything below it drawn again every frame.** A handler can't be compared, so
+under one TUI kept nothing it had drawn: a window at rest cost up to 25 ms a frame, and now a few hundredths. A link
+still runs the latest handler.
+
 **Text over a clear or see-through background draws in about half the time.** A view measured by a `GeometryReader` behind it,
 or text over a translucent colour, had each word laid down by itself. A row's words now go down together.
 

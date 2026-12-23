@@ -91,9 +91,14 @@ extension RenderContext {
             modified.environmentApplicationDepth += 1
             return modified
         }
-        let uncomparable = noteEnvironmentChange(value, at: keyPath, context: self, paint: paint)
-        var modifiedEnvironment = environment.setting(keyPath, to: value)
-        if uncomparable { modifiedEnvironment.hasUncomparableEnvironmentValue = true }
+        var modifiedEnvironment: EnvironmentValues
+        switch noteEnvironmentChange(value, at: keyPath, context: self, paint: paint) {
+        case .comparable: modifiedEnvironment = environment.setting(keyPath, to: value)
+        case .handler(let latest): modifiedEnvironment = environment.setting(keyPath, to: latest)
+        case .uncomparable:
+            modifiedEnvironment = environment.setting(keyPath, to: value)
+            modifiedEnvironment.hasUncomparableEnvironmentValue = true
+        }
         // Derived from `environment` one line up, so the services are the same
         // two objects and the mirrors need no re-deriving.
         var modifiedContext = withDerivedEnvironment(modifiedEnvironment)
@@ -143,12 +148,12 @@ extension RenderContext {
 ///   - keyPath: Where it injects it — the slot it is noted under.
 ///   - context: The modifier's own context: its identity, its depth, and the
 ///     environment ABOVE it, whose tracker an uncomparable value trips.
-/// - Returns: `true` when the injected value is uncomparable, so the caller
-///   marks the environment it passes down.
+/// - Returns: What the caller passes down: the value, marking the environment
+///   where it is uncomparable, or the copy of a handler to pass instead.
 private func noteEnvironmentChange<V>(
     _ value: V, at keyPath: WritableKeyPath<EnvironmentValues, V>, context: RenderContext, paint: Bool = false
-) -> Bool {
-    guard let cache = context.renderCache else { return false }
+) -> NotedEnvironmentValue<V> {
+    guard let cache = context.renderCache else { return .comparable }
     // A palette is noted as every other keeper of one compares it —
     // `ComparablePalette`: by value where it is `Equatable`, through its
     // derivation for the framework's own wrappers, by its id otherwise, as
@@ -172,6 +177,15 @@ private func noteEnvironmentChange<V>(
         // `.foregroundStyle(_:)`'s own clear keeps them.
         cache.clearAffected(by: context.identity, keepingSizes: paint)
     case .incomparable:
+        // A handler only events call: the subtree gets one box a modifier, which
+        // compares equal to itself (`_LatestHandlerEnvironmentValue`). galley's own
+        // `\.openURL`, round its window, turned off every memo in it.
+        if let handler = value as? any _LatestHandlerEnvironmentValue,
+            let latest = cache.latestHandler(
+                handler, identity: context.identity, keyPath: keyPath, depth: context.environmentApplicationDepth) as? V
+        {
+            return .handler(latest)
+        }
         // Two routes, because a memoizing view can sit on either side of
         // this modifier. Below it: the tracker exists by then, and
         // `EquatableView` already declines to store when it is tripped.
@@ -182,11 +196,21 @@ private func noteEnvironmentChange<V>(
         // And with no memo below to serve a body, a measure's is kept for the
         // draw, so each runs once a frame rather than twice (`BodyKeep`).
         cache.bodyKeep.noteUnservableEnvironment()
-        return true
+        return .uncomparable
     case .first, .unchanged:
         break
     }
-    return false
+    return .comparable
+}
+
+/// What ``noteEnvironmentChange(_:at:context:paint:)`` found a value to be.
+private enum NotedEnvironmentValue<V> {
+    /// The caches below can tell when it changes.
+    case comparable
+    /// They can't.
+    case uncomparable
+    /// A handler, whose copy they can: what goes down in its place.
+    case handler(V)
 }
 
 // MARK: - Layoutable
@@ -302,8 +326,10 @@ nonisolated package struct TransformEnvironmentModifier<Content: View, V>: View 
         } else {
             value = applying(transform, to: &environment[keyPath: keyPath])
         }
-        if noteEnvironmentChange(value, at: keyPath, context: context) {
-            environment.hasUncomparableEnvironmentValue = true
+        switch noteEnvironmentChange(value, at: keyPath, context: context) {
+        case .comparable: break
+        case .uncomparable: environment.hasUncomparableEnvironmentValue = true
+        case .handler(let latest): environment[keyPath: keyPath] = latest
         }
         // Derived from `context.environment`, as `EnvironmentModifier`'s is.
         var modified = context.withDerivedEnvironment(environment)

@@ -42,6 +42,25 @@ extension RenderCache {
         /// but can be compared as a stamp compares it: an object by identity,
         /// an `Optional` set to `nil` as such.
         var byToken = false
+        /// For a handler (`_LatestHandlerEnvironmentValue`), the copy handed to the
+        /// subtree, the box it calls through, and the walk it was refreshed on.
+        var handler: (value: Any, box: AnyObject, refreshed: UInt64)?
+    }
+
+    /// The copy of `value`, a handler applied at a slot, to hand to the subtree:
+    /// one box for as long as the slot is kept, with this walk's handler in it.
+    /// `nil` where nothing is kept, in a throwaway render.
+    func latestHandler(
+        _ value: any _LatestHandlerEnvironmentValue, identity: ViewIdentity, keyPath: AnyKeyPath, depth: Int
+    ) -> Any? {
+        guard throwawayDepth == 0 else { return nil }
+        let slot = EnvironmentSlot(identity: identity, keyPath: keyPath, depth: depth)
+        guard let applied = appliedEnvironment[slot] else { return nil }
+        // The value can't change between the visits of one walk, as the slot's can't.
+        if let handler = applied.handler, handler.refreshed == frameCounter { return handler.value }
+        let latest = value.calling(through: applied.handler?.box)
+        appliedEnvironment[slot]?.handler = (latest.value, latest.box, frameCounter)
+        return latest.value
     }
 
     /// Records the environment value applied at a slot and reports whether it

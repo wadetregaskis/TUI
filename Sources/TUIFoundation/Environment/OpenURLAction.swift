@@ -5,6 +5,7 @@
 //  License: MIT
 
 import Foundation
+import Synchronization
 import TUICore
 
 // MARK: - Open URL Action
@@ -107,6 +108,10 @@ public struct OpenURLAction: Sendable {
     }
 
     private let handler: @Sendable (URL) -> Result
+
+    /// The box ``handler`` calls through, for the copy an environment modifier
+    /// hands down in place of the app's action.
+    private var latest: LatestHandler?
 
     /// This machine's opener, for a handler that defers to the system: the one
     /// the environment this action was read from carries
@@ -215,6 +220,45 @@ public struct OpenURLAction: Sendable {
             let opener = systemOpener ?? TerminalURLOpening.runLoopOpener
         else { return false }
         return opener.open(url)
+    }
+}
+
+// MARK: - Comparing
+
+extension OpenURLAction: _LatestHandlerEnvironmentValue {
+    /// The handler of the modifier's latest body, whatever frame the action was read
+    /// in: a link a memo kept opens its URL as the app says now. Locked, as an action
+    /// may be called from anywhere.
+    private final class LatestHandler: Sendable, Equatable {
+        private let handler: Mutex<@Sendable (URL) -> Result>
+
+        init(_ handler: @escaping @Sendable (URL) -> Result) {
+            self.handler = Mutex(handler)
+        }
+
+        func set(_ latest: @escaping @Sendable (URL) -> Result) {
+            handler.withLock { $0 = latest }
+        }
+
+        /// Called outside the lock: a handler may open another URL.
+        func callAsFunction(_ url: URL) -> Result {
+            let latest = handler.withLock { $0 }
+            return latest(url)
+        }
+
+        static func == (lhs: LatestHandler, rhs: LatestHandler) -> Bool { lhs === rhs }
+    }
+
+    package var renderProjection: (any Equatable)? { latest }
+
+    package func calling(through box: AnyObject?) -> (value: Self, box: AnyObject) {
+        // Handed back the copy itself, which would call through itself.
+        if let latest, latest === box { return (self, latest) }
+        let latest = box as? LatestHandler ?? LatestHandler(handler)
+        latest.set(handler)
+        var action = Self { url in latest(url) }
+        action.latest = latest
+        return (action, latest)
     }
 }
 

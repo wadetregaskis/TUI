@@ -78,6 +78,19 @@ package protocol _EnvironmentRenderComparing {
     var renderProjection: (any Equatable)? { get }
 }
 
+/// An environment value that is a handler the app gives, made anew by each body
+/// and called only from events. Compared, one closure is never another, and every
+/// memo below was off for good; so the modifier that writes one hands its subtree
+/// a copy that calls through a box of the modifier's own, the same one each frame,
+/// refreshed with the latest handler. What a memo kept calls that one too.
+package protocol _LatestHandlerEnvironmentValue: _EnvironmentRenderComparing {
+    /// A copy of this value that calls through `box`, once it is given this
+    /// value's handler: the box of the copy made here last, or `nil` for a new one.
+    ///
+    /// Its ``renderProjection`` is the box, compared by identity.
+    func calling(through box: AnyObject?) -> (value: Self, box: AnyObject)
+}
+
 // MARK: - Environment Values
 
 /// A collection of environment values propagated through the view hierarchy.

@@ -4,7 +4,8 @@
 //  Two of TUI's own modifiers wrote a closure into the environment —
 //  `.onMenuOpen`'s action, and the extra keys a disclosure header's button
 //  answers — and an environment value that cannot be compared turns every memo
-//  off beneath it. Each now writes one object for the modifier's life,
+//  off beneath it. An app's own `\.openURL` did the same, through the ordinary
+//  environment modifier. Each now writes one object for the modifier's life,
 //  refreshed with the closure each body and compared by identity (the shape
 //  `DismissAction`'s box and the searchable's dismissal take). These pin that
 //  the subtree's environment stays comparable, and that the object answers as
@@ -14,6 +15,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 import TUICore
 
@@ -27,6 +29,7 @@ private final class EnvironmentLog {
     var sawUncomparable: Bool?
     var menuOpen: MenuOpenAction?
     var keyExtras: ButtonKeyExtras?
+    var openURL: OpenURLAction?
 }
 
 /// A leaf that records the environment where it is drawn.
@@ -39,6 +42,7 @@ private struct EnvironmentSpy: View, Renderable {
         log.sawUncomparable = context.environment.hasUncomparableEnvironmentValue
         log.menuOpen = context.environment.menuOpenAction
         log.keyExtras = context.environment.buttonKeyExtras
+        log.openURL = context.environment.openURL
         return FrameBuffer(text: "spy")
     }
 }
@@ -75,6 +79,41 @@ struct ClosureEnvironmentComparabilityTests {
         // memo stored then would call it.
         first?()
         #expect(ran == ["second"], "an action read last frame ran \(ran), not this frame's closure")
+    }
+
+    @Test("Under an app's own openURL the environment is comparable, and an old action runs the latest handler")
+    func openURL() throws {
+        let log = EnvironmentLog()
+        let frames = Frames()
+        let url = try #require(URL(string: "https://example.com"))
+        func action(_ replacement: String) -> OpenURLAction {
+            OpenURLAction { _ in .systemAction(URL(string: replacement) ?? url) }
+        }
+        frames.render(EnvironmentSpy(log: log).environment(\.openURL, action("first:")))
+        #expect(log.sawUncomparable == false, "an app's openURL made the environment uncomparable")
+        let first = try #require(log.openURL)
+        #expect(first.result(for: url) == .systemAction(URL(string: "first:") ?? url))
+        frames.render(EnvironmentSpy(log: log).environment(\.openURL, action("second:")))
+        #expect(log.sawUncomparable == false)
+        #expect(first.result(for: url) == .systemAction(URL(string: "second:") ?? url), "last frame's action")
+
+        frames.render(EnvironmentSpy(log: log).transformEnvironment(\.openURL) { $0 = action("third:") })
+        #expect(log.sawUncomparable == false, "a transform's action made the environment uncomparable")
+        #expect(log.openURL?.result(for: url) == .systemAction(URL(string: "third:") ?? url))
+    }
+
+    @Test("Two openURLs, one inside the other, each keep their own handler")
+    func nestedOpenURL() throws {
+        let log = EnvironmentLog()
+        let frames = Frames()
+        let url = try #require(URL(string: "https://example.com"))
+        for _ in 0..<2 {
+            frames.render(
+                EnvironmentSpy(log: log)
+                    .environment(\.openURL, OpenURLAction { _ in .handled })
+                    .environment(\.openURL, OpenURLAction { _ in .discarded }))
+            #expect(log.openURL?.result(for: url) == .handled)
+        }
     }
 
     @Test("Under a disclosure header's key extras the environment is comparable, and current")

@@ -122,6 +122,14 @@ private func countOverASecond(_ app: TestApp) -> (bodies: Int, frames: Int) {
         #expect(canvasDraws == 0)
     }
 
+    /// galley has one round its whole window.
+    @Test func `an app's own openURL is no change, so nothing below runs again`() {
+        let counts = countOverASecond(
+            TestApp(width: 20, height: 4) { Ticking().environment(\.openURL, OpenURLAction { _ in .handled }) })
+        #expect(counts.frames > 30)
+        #expect(counts.bodies <= 2)
+    }
+
     @Test func `a value nothing can compare runs each body below it once a frame, not twice`() {
         let counts = countOverASecond(
             TestApp(width: 20, height: 4) { Ticking().environment(\.callback, Callback(run: {})) })
