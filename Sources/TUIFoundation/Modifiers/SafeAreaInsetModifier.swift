@@ -49,7 +49,7 @@ nonisolated struct SafeAreaInsetModifier<Base: View, Inset: View>: View {
     /// One function for both passes, so the measure and the render cannot
     /// disagree about what either child was offered.
     @MainActor private func plan(_ proposal: ProposedViewSize, context: RenderContext)
-        -> (inset: ViewSize, base: ViewSize, baseProposal: ProposedViewSize, gap: Int)
+        -> (inset: ViewSize, base: ViewSize, baseContext: RenderContext, gap: Int)
     {
         let insetProposal =
             stacksVertically
@@ -66,8 +66,17 @@ nonisolated struct SafeAreaInsetModifier<Base: View, Inset: View>: View {
             stacksVertically
             ? ProposedViewSize(width: proposal.width, height: proposal.height.map { max(0, $0 - along - gap) })
             : ProposedViewSize(width: proposal.width.map { max(0, $0 - along - gap) }, height: proposal.height)
-        let baseSize = measureChild(base, proposal: baseProposal, context: context)
-        return (insetSize, baseSize, baseProposal, gap)
+        // The room it has is less by the bar's too, which is what a view
+        // proposed no length is laid out in: a text beside a bar was measured
+        // at the whole width and drawn beside the bar, a line taller.
+        var baseContext = context
+        if stacksVertically {
+            baseContext.availableHeight = max(0, context.availableHeight - along - gap)
+        } else {
+            baseContext.availableWidth = max(0, context.availableWidth - along - gap)
+        }
+        let baseSize = measureChild(base, proposal: baseProposal, context: baseContext)
+        return (insetSize, baseSize, baseContext, gap)
     }
 }
 
@@ -98,13 +107,10 @@ nonisolated struct SafeAreaInsetModifier<Base: View, Inset: View>: View {
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         let proposal = ProposedViewSize(
             width: max(0, context.availableWidth), height: max(0, context.availableHeight))
-        let (insetSize, _, baseProposal, gap) = plan(proposal, context: context)
+        let (insetSize, _, baseContext, gap) = plan(proposal, context: context)
 
         // The view at the modifier's own identity, so adding a bar moves no
         // `@State`; the bar at the layer identity `.overlay` uses.
-        var baseContext = context
-        baseContext.availableWidth = baseProposal.width ?? context.availableWidth
-        baseContext.availableHeight = baseProposal.height ?? context.availableHeight
         let baseBuffer = TUIView.renderToBuffer(base, context: baseContext)
 
         var insetContext = layerContext(context, modifierType: Self.self)

@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A text beside a `.safeAreaInset(edge: .leading)` or `.trailing` keeps its last line in a row,** where it was measured
+as wide as it would be without the inset.
+
 **A popover opens on the other side of its control where the side it was asked for has no room,** where one with an
 `arrowEdge` of `.top`, `.leading` or `.trailing` was pushed back over the control. One attached to a `.point` opens at
 that point, not at the edge of the whole view.

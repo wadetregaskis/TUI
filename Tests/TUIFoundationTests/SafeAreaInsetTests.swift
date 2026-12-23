@@ -52,6 +52,22 @@ struct SafeAreaInsetTests {
         #expect(lines(Text("A").safeAreaInset(edge: .trailing, spacing: 1) { Text("B") }) == ["A B"])
     }
 
+    @Test("A text beside a bar is given the lines it takes there, in a row that proposes it no width")
+    func sideBarMeasuresWhatIsLeft() {
+        let words = (1...30).map { "word\($0)" }.joined(separator: " ")
+        let screen = lines(
+            VStack(spacing: 0) {
+                HStack {
+                    VStack {
+                        Text(words).safeAreaInset(edge: .leading) { Color.red.frame(width: 20) }
+                    }
+                }
+                Text("Footer")
+            }, width: 80, height: 20)
+        #expect(screen.contains { $0.contains("word30") }, "\(screen)")
+        #expect(screen.last?.contains("Footer") == true)
+    }
+
     @Test("Two bars on one edge stack outward")
     func twoBars() {
         let view = Text("A")
