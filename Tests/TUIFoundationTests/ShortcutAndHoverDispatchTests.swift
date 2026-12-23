@@ -31,6 +31,30 @@ struct ShortcutAndHoverDispatchTests {
         #expect(globalFired == 0)
     }
 
+    @Test("A modal's shortcut in a live pane is not shadowed by one the pane registers later", arguments: [false, true])
+    func sectionShortcutSurvivesLaterPaneRegistration(asDefault: Bool) {
+        let registry = KeyboardShortcutRegistry()
+        var fired: [String] = []
+        func register(_ section: String) {
+            if asDefault {
+                registry.registerDefault(.defaultAction, holdsFocus: section == "live", section: section) {
+                    fired.append(section)
+                }
+            } else {
+                registry.register(.defaultAction, section: section) { fired.append(section) }
+            }
+        }
+        registry.currentPane = "live"
+        register("modal")
+        register("live")
+        registry.currentPane = nil
+
+        let handled = registry.trigger(
+            for: KeyEvent(key: .enter), activePane: "live", reachesPage: false, modalSection: "modal")
+        #expect(handled)
+        #expect(fired == ["modal"])
+    }
+
     @Test("Hover entered, moved, and exited handlers run inside StateRegistration.dispatching with owner identity")
     func hoverHandlersRunWithDispatchingIdentity() throws {
         let dispatcher = MouseEventDispatcher()

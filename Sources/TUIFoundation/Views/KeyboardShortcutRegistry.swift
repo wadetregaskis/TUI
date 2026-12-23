@@ -240,7 +240,14 @@ package final class KeyboardShortcutRegistry {
     /// Puts `entry` on `trigger`, in the pane rendering now or on the page —
     /// unless the menu bar's commands are registering and something already
     /// holds the trigger (``registeringCommands(_:)``).
+    ///
+    /// And in its section's own table, in a pane as on the page: a sheet opened
+    /// from a live sheet draws inside it, and what the live sheet draws after
+    /// that would otherwise take the key from the sheet that has the keyboard.
     private func insert(_ entry: Entry, on trigger: KeyboardShortcut.Trigger) {
+        if let section = entry.scope.section, !registersCommands || sectionActions[section]?[trigger] == nil {
+            sectionActions[section, default: [:]][trigger] = entry
+        }
         if let currentPane {
             if registersCommands, let existing = paneActions[currentPane]?[trigger],
                 existing.scope.fires(under: entry.scope.section)
@@ -249,11 +256,6 @@ package final class KeyboardShortcutRegistry {
             }
             paneActions[currentPane, default: [:]][trigger] = entry
         } else {
-            if let section = entry.scope.section {
-                if !registersCommands || sectionActions[section]?[trigger] == nil {
-                    sectionActions[section, default: [:]][trigger] = entry
-                }
-            }
             if registersCommands, let existing = actions[trigger],
                 existing.scope.fires(under: entry.scope.section)
             {
@@ -455,18 +457,18 @@ package final class KeyboardShortcutRegistry {
         let trigger = shortcut.trigger
         let entry = Default(
             holdsFocus: holdsFocus, action: action, scope: Scope(section: section), name: name(title))
+        if let section {
+            let existing = sectionDefaults[section]?[trigger]
+            if existing == nil || (existing?.holdsFocus == false && holdsFocus) {
+                sectionDefaults[section, default: [:]][trigger] = entry
+            }
+        }
         if let currentPane {
             let existing = paneDefaults[currentPane]?[trigger]
             if let existing, existing.holdsFocus || !holdsFocus { return }
             registrationCount += 1
             paneDefaults[currentPane, default: [:]][trigger] = entry
         } else {
-            if let section {
-                let existingSection = sectionDefaults[section]?[trigger]
-                if existingSection == nil || (!existingSection!.holdsFocus && holdsFocus) {
-                    sectionDefaults[section, default: [:]][trigger] = entry
-                }
-            }
             let existing = defaults[trigger]
             if let existing, existing.holdsFocus || !holdsFocus { return }
             registrationCount += 1

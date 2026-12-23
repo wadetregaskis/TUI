@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Return presses the default button of a sheet opened from a sheet that leaves the page live.** The first sheet's own
+default button, drawn later, had taken the key.
+
 **Help and `.onHover` on a view and on another of the same size inside it no longer change places at each frame.** The
 tooltip shown was one or the other by the number of frames drawn, and a view could hear the pointer leave that hadn't.
 
