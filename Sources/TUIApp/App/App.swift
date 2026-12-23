@@ -963,9 +963,8 @@ extension AppRunner {
     /// settings are not flushed. The top-level action asks this app's render
     /// state (`TUIContext.exitAction`).
     private func runHasEnded() -> Bool {
-        if signals.shouldShutdown || appState.consumeShouldExit() {
-            isRunning = false
-        }
+        scenes?.quitIfNoWindowIsOpen()
+        if signals.shouldShutdown || appState.consumeShouldExit() { isRunning = false }
         return !isRunning
     }
 

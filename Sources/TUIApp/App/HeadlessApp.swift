@@ -450,6 +450,7 @@ package final class HeadlessApp {
     /// `requestExit()`. Read after each event and each frame, as the loop
     /// reads it, and by ``quitsRequested``, for a request made between them.
     private func noteExitRequest() {
+        renderer.scenes.quitIfNoWindowIsOpen()
         if tuiContext.appState.consumeShouldExit() { quits.count += 1 }
     }
 

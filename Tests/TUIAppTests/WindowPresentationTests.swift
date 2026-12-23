@@ -279,6 +279,19 @@ struct WindowPresentationTests {
         #expect(app.scenes.windows.isEmpty)
     }
 
+    @Test("An action that closes the only window and opens another leaves the app running")
+    mutating func onlyWindowHandsOver() {
+        let app = launched(WindowsApp())
+        app.scenes.dismiss(.current(app.scenes.windows[0].serial))
+        #expect(app.scenes.open(WindowTarget(id: "inspector")))
+        frame(app)
+        #expect(app.quitsRequested == 0)
+        #expect(app.scenes.windows.count == 1)
+        #expect(screen(app).contains("inspector"), "\(screen(app))")
+        app.scenes.dismiss(.current(app.scenes.windows[0].serial))
+        #expect(app.quitsRequested == 1, "the last to close still quits")
+    }
+
     @Test("The status bar names Escape \"close window\" in a window with another behind it, and not in the last")
     mutating func closeWindowHint() {
         let app = launched(HintsApp())

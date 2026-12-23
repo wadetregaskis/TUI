@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Closing the only window and opening another in the same action no longer quits the app,** as a welcome window does
+when it hands over to the main one.
+
 **On Linux and Windows, a document whose name is over 217 bytes long can be saved.** It opened, and every save failed.
 
 **Two running copies of an app no longer lose each other's settings.** Where settings are kept in a JSON file, two copies

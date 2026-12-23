@@ -221,7 +221,7 @@ package final class ScenePresenter {
                 windows.append(makeWindow(of: launch, isLaunchWindow: true))
             }
         }
-        if windows.isEmpty { quit() }
+        quitIfNoWindowIsOpen()
     }
 
     /// Where the policy places each open window, back to front.
@@ -368,7 +368,8 @@ package final class ScenePresenter {
     }
 
     /// Closes the windows `serials`; the window behind comes to the front, and
-    /// with none left the app quits. Their toasts are handed on to the window
+    /// with none left once the action is over the app quits
+    /// (``quitIfNoWindowIsOpen()``). Their toasts are handed on to the window
     /// in front (`NotificationService.handOnToasts(ofClosedWindows:)`): it is
     /// usual to post "Saved" and close.
     func close(_ serials: [Int]) {
@@ -378,7 +379,6 @@ package final class ScenePresenter {
         guard windows.count != before else { return }
         notificationService?.handOnToasts(ofClosedWindows: serials)
         requestFrame()
-        if windows.isEmpty { quit() }
     }
 
     /// A new window of `entry`, presenting `value` if its scene presents data.
@@ -409,9 +409,11 @@ package final class ScenePresenter {
         return ordinal > 1 && !entry.window.opensOneWindow ? "\(scene)#\(ordinal)." : "\(scene)."
     }
 
-    /// Asks the app to quit, once.
-    private func quit() {
-        guard !hasRequestedExit else { return }
+    /// Asks the app to quit, once, if every window has been closed. Asked once
+    /// an action is over and not as a window closes: one that closes the only
+    /// window may go on to open another.
+    func quitIfNoWindowIsOpen() {
+        guard hasLaunched, windows.isEmpty, !hasRequestedExit else { return }
         hasRequestedExit = true
         requestExit()
     }
