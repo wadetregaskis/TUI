@@ -77,6 +77,7 @@ extension _ScrollViewCore {
                 contentWidth: width, viewportHeight: height, horizontal: horizontal,
                 verticalScrollOffset: handler.scrollOffset, horizontalScrollOffset: handler.horizontal.scrollOffset,
                 slide: contentSlide(handler: handler, viewportHeight: height, context: context),
+                shiftAcross: handler.horizontalAlignmentShift,
                 contentAnchor: handler.contentAnchor, checkpoint: checkpoint, context: context,
                 topRowHold: redrawnTopRowHold(handler: handler, context: context))
             handler.contentHeight = redrawn.slice?.totalHeight ?? redrawn.buffer.height
@@ -120,12 +121,13 @@ extension _ScrollViewCore {
 
     /// Where the frame shows the content's top-left in the viewport: minus
     /// the offsets it settled on, slid as the window is
-    /// (``contentSlide(handler:viewportHeight:context:)``).
+    /// (``contentSlide(handler:viewportHeight:context:)``), with narrow content
+    /// at its alignment across.
     func settledPlacement(
         handler: ScrollViewHandler, viewportHeight: Int, horizontal: Bool, context: RenderContext
     ) -> CellPoint {
         CellPoint(
-            x: horizontal ? -handler.horizontal.scrollOffset : 0,
+            x: horizontal ? handler.horizontalAlignmentShift - handler.horizontal.scrollOffset : 0,
             y: -handler.scrollOffset - contentSlide(handler: handler, viewportHeight: viewportHeight, context: context))
     }
 

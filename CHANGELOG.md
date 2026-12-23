@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A bound scroll position names the top row as soon as Tab scrolls the view,** not at the next key. And a `GeometryReader`
+in narrow content aligned to the centre or the end of a sideways scroll view no longer has it drawn twice a frame.
+
 **A tinted picture stays on screen after a fade over it,** in a terminal that shows pictures. A longer fade could leave it
 blank.
 

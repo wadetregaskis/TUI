@@ -44,7 +44,7 @@ extension _ScrollViewCore {
     /// snap and undo the scroll anyway.
     /// - Returns: Whether the snap MOVED the offset this frame — the caller
     ///   stamps the pursuit with the frame's final, settled offset via
-    ///   ``settleRevealPursuit(armed:handler:context:)`` once coverage,
+    ///   ``settleRevealPursuit(armed:reportedAt:handler:context:)`` once coverage,
     ///   re-glue, and clamping have all had their say. Stamping here, with
     ///   the raw write, made the pursuit read its own clamped-next-frame
     ///   offset as a foreign scroll and cancel one hop in.
@@ -325,7 +325,7 @@ extension _ScrollViewCore {
             contentWidth: contentWidth, viewportHeight: viewportHeight, horizontal: horizontal,
             verticalScrollOffset: handler.scrollOffset, horizontalScrollOffset: handler.horizontal.scrollOffset,
             slide: contentSlide(handler: handler, viewportHeight: viewportHeight, context: context),
-            seek: reveal, edgeInset: edgeInset, handler: handler, contentAnchor: handler.contentAnchor,
+            shiftAcross: handler.horizontalAlignmentShift, seek: reveal, edgeInset: edgeInset, handler: handler, contentAnchor: handler.contentAnchor,
             checkpoint: checkpoint, context: context, settledExtents: settledExtents,
             topRowHold: redrawnTopRowHold(handler: handler, context: context))
         drawing = ScrollContentDrawing(
@@ -458,8 +458,13 @@ extension _ScrollViewCore {
     /// clamp — everything that legitimately adjusts the offset within the
     /// frame — so that next frame's "did anyone else scroll?" comparison sees
     /// the number that will actually still be there. See `ScrollViewHandler/revealPursuitOffset`.
-    func settleRevealPursuit(armed: Bool, handler: ScrollViewHandler, context: RenderContext) {
+    ///
+    /// `reported` is the offset the frame's first drawing was made at, which is
+    /// the one a bound scroll position was told of
+    /// (``askToReportPosition(reportedAt:handler:context:)``).
+    func settleRevealPursuit(armed: Bool, reportedAt reported: Int, handler: ScrollViewHandler, context: RenderContext) {
         guard !context.isMeasuring else { return }
+        defer { askToReportPosition(reportedAt: reported, handler: handler, context: context) }
         guard armed else {
             // The overwhelmingly common frame: no pursuit, nothing to record.
             // Touch nothing — the extra unconditional clamp this used to do
@@ -533,7 +538,7 @@ extension _ScrollViewCore {
             horizontal: horizontal, verticalScrollOffset: handler.scrollOffset,
             horizontalScrollOffset: handler.horizontal.scrollOffset,
             slide: contentSlide(handler: handler, viewportHeight: viewportHeight, context: context),
-            contentAnchor: handler.contentAnchor, checkpoint: checkpoint, context: context,
+            shiftAcross: handler.horizontalAlignmentShift, contentAnchor: handler.contentAnchor, checkpoint: checkpoint, context: context,
             topRowHold: redrawnTopRowHold(handler: handler, context: context))
         drawing = ScrollContentDrawing(
             buffer: recovered.buffer, slice: recovered.slice, drawnLines: recovered.drawnLines,

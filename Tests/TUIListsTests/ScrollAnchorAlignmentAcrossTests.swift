@@ -13,8 +13,10 @@
 import Testing
 
 @testable import TUIApp
+@testable import TUIAppTestSupport
 @testable import TUICore
 @testable import TUIFoundation
+import TUITesting
 @testable import TUITestSupport
 @testable import TUIView
 
@@ -57,6 +59,23 @@ struct ScrollAnchorAlignmentAcrossTests {
     func placedByX(anchor: UnitPoint?, column: Int) {
         let view = ScrollView(.horizontal) { cards }.defaultScrollAnchor(anchor, for: .alignment)
         #expect(firstCardColumn(render(view)) == column)
+    }
+
+    @Test("A reader in aligned content is told its place once, and drawn once")
+    func readerIsDrawnOnce() {
+        let app = TestApp(width: 30, height: 4) {
+            ScrollView(.horizontal) {
+                GeometryReader { proxy in Text("x\(proxy.frame(in: .scrollView).minX)") }.frame(width: 10, height: 1)
+            }
+            .defaultScrollAnchor(.trailing, for: .alignment)
+        }
+        for _ in 0..<3 { app.advance(by: .milliseconds(17)) }
+        let corrections = app.services.mouseEventDispatcher.geometry.corrections.total
+        for _ in 0..<5 {
+            app.advance(by: .milliseconds(17))
+            #expect(app.screen.location(of: "x20")?.x == 20, "\(app.screen)")
+        }
+        #expect(app.services.mouseEventDispatcher.geometry.corrections.total == corrections, "a still view is drawn once")
     }
 
     @Test("The unlabelled .bottom states the role too, and its x of 0.5 centres")

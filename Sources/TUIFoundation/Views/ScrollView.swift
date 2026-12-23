@@ -748,13 +748,13 @@ struct _ScrollViewCore<Content: View>: View, Renderable, Layoutable {
         // This view's space, open to the readers its content draws while it does.
         let scrollSpace = enterScrollSpace(
             viewport: CellSize(width: contentWidth, height: contentViewportHeight), context: context)
+        let offsetDrawnFirst = handler.scrollOffset
         let firstDrawing = renderedContent(
             contentWidth: contentWidth, viewportHeight: contentViewportHeight, horizontal: wantsHorizontal,
             verticalScrollOffset: handler.scrollOffset, horizontalScrollOffset: handler.horizontal.scrollOffset,
             slide: contentSlide(handler: handler, viewportHeight: contentViewportHeight, context: context),
-            seek: pendingSeek, edgeInset: chrome.edgeInset, handler: handler, contentAnchor: handler.contentAnchor,
-            checkpoint: checkpoint,
-            context: context, settledExtents: settledExtents,
+            shiftAcross: handler.horizontalAlignmentShift, seek: pendingSeek, edgeInset: chrome.edgeInset, handler: handler,
+            contentAnchor: handler.contentAnchor, checkpoint: checkpoint, context: context, settledExtents: settledExtents,
             topRowHold: topRowHold(handler: handler, glued: wasGluedToBottom, placed: requested || pendingSeek != nil, context: context))
         let (seekOffset, contentExtent) = (firstDrawing.seek?.offset, firstDrawing.extents)
         var drawing = ScrollContentDrawing(
@@ -837,7 +837,7 @@ struct _ScrollViewCore<Content: View>: View, Renderable, Layoutable {
         }
         // Settle the pursuit AFTER coverage/re-glue, when the frame's offset
         // is final — see the helper.
-        settleRevealPursuit(armed: pursuitArmed, handler: handler, context: context)
+        settleRevealPursuit(armed: pursuitArmed, reportedAt: seekOffset ?? offsetDrawnFirst, handler: handler, context: context)
 
         var visibleBuffer = ownedContentWindow(
             drawing: drawing, checkpoint: checkpoint, handler: handler, chrome: chrome,

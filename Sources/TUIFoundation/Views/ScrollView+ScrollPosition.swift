@@ -112,6 +112,17 @@ extension _ScrollViewCore {
             context: context)
     }
 
+    /// Asks for one more frame where the view moved after the drawing that told
+    /// a bound ``ScrollPosition`` its row, at `offset`: Tab brought a control
+    /// into view, or the view followed its end. The row at the anchor is
+    /// another now, and with nothing else to draw a frame the binding went on
+    /// naming the old one.
+    func askToReportPosition(reportedAt offset: Int, handler: ScrollViewHandler, context: RenderContext) {
+        guard !context.isMeasuring, handler.scrollOffset != offset, pageScrollPosition(context.environment) != nil
+        else { return }
+        context.requestAnimation(token: "scroll-position-\(context.identity.path)", frameTicks: 1)
+    }
+
     /// Tells a bound ``ScrollPosition`` that the user scrolled it since the last
     /// frame: its request is dropped and ``ScrollPosition/isPositionedByUser``
     /// set, as SwiftUI does on the user's first scroll.

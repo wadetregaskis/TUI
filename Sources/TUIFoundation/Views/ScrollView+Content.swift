@@ -385,9 +385,12 @@ extension _ScrollViewCore {
     ///   anchor's shift — which places the content for its readers too: `0`
     ///   where nothing carries an origin to read it
     ///   (``contentSlide(handler:viewportHeight:context:)``).
+    /// - Parameter shiftAcross: The columns narrow content is placed in by the
+    ///   alignment anchor (`ScrollViewHandler.horizontalAlignmentShift`).
     func renderedContent(
         contentWidth: Int, viewportHeight: Int, horizontal: Bool,
-        verticalScrollOffset: Int, horizontalScrollOffset: Int = 0, slide: Int = 0, seek: ScrollToRequest? = nil,
+        verticalScrollOffset: Int, horizontalScrollOffset: Int = 0, slide: Int = 0, shiftAcross: Int = 0,
+        seek: ScrollToRequest? = nil,
         edgeInset: Int = 0, handler: ScrollViewHandler? = nil, contentAnchor: ScrollContentAnchor?,
         checkpoint: RenderWalkCheckpoint? = nil, context: RenderContext, settledExtents: (width: Int, height: Int)? = nil,
         topRowHold: TopRowHold = .off, remeasured: Bool = false
@@ -507,7 +510,7 @@ extension _ScrollViewCore {
         // (design study A2, rung 2). The ramp a gradient runs down the content
         // stays put — it spans the content, not the viewport.
         let placement = CellPoint(
-            x: horizontal ? (handler?.horizontalAlignmentShift ?? 0) - horizontalScrollOffset : 0,
+            x: horizontal ? shiftAcross - horizontalScrollOffset : 0,
             y: -verticalScrollOffset - slide)
         measureContext = measureContext.placingChild(gradient: nil, x: placement.x, y: placement.y)
         let buffer = TUIView.renderToBuffer(content, context: measureContext)
@@ -527,7 +530,8 @@ extension _ScrollViewCore {
                 contentWidth: contentWidth, viewportHeight: viewportHeight,
                 horizontal: horizontal,
                 verticalScrollOffset: contentReply.seekResolvedOffset ?? verticalScrollOffset,
-                horizontalScrollOffset: horizontalScrollOffset, slide: slide, edgeInset: edgeInset,
+                horizontalScrollOffset: horizontalScrollOffset, slide: slide, shiftAcross: shiftAcross,
+                edgeInset: edgeInset,
                 handler: handler, contentAnchor: contentAnchor, checkpoint: checkpoint, context: context,
                 // The first drawing held what there was to hold; this one,
                 // at the offset that drawing settled on, only keeps track.
@@ -563,7 +567,7 @@ extension _ScrollViewCore {
                 var redrawn = renderedContent(
                     contentWidth: contentWidth, viewportHeight: viewportHeight, horizontal: horizontal,
                     verticalScrollOffset: contentReply.seekResolvedOffset ?? verticalScrollOffset,
-                    horizontalScrollOffset: target, slide: slide, edgeInset: edgeInset,
+                    horizontalScrollOffset: target, slide: slide, shiftAcross: shiftAcross, edgeInset: edgeInset,
                     handler: handler, contentAnchor: contentAnchor, checkpoint: checkpoint, context: context, settledExtents: extents,
                     topRowHold: topRowHold == .off ? .off : .tracking, remeasured: true)
                 redrawn.seek = redrawn.seek ?? contentReply.seekResolvedOffset.map { ($0, contentReply.resolvedOffsetIsHold) }
