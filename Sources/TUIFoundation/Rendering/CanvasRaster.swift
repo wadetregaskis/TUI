@@ -272,17 +272,21 @@ final class CanvasRaster {
         }
     }
 
-    /// Lays `layer`, a raster of this size, over this one at `opacity`.
+    // Measured in SwiftUI on macOS 15.8, for a layer and for a filtered fill.
+    /// Lays `layer`, a raster of this size, over this one at `opacity`: all of
+    /// it, so a mode that keeps only what the layer covers clears the rest, as
+    /// far as the clip goes.
     func paint(layer: CanvasRaster, opacity: Double, mode: GraphicsContext.BlendMode, clip: CanvasMask?) {
         guard layer.width == width, layer.height == height else { return }
-        touched.mark(layer.touched)
+        let clears = mode.clearsUnderClearPixels
+        if clears { touched.markAll() } else { touched.mark(layer.touched) }
         let kept = clip?.alpha
         layer.bytes.withUnsafeBytes { layer in
             bytes.withUnsafeMutableBytes { bytes in
                 for pixel in 0..<(width * height) {
                     let colour = unsafe CanvasRGBA(pattern: layer.loadUnaligned(fromByteOffset: pixel * 4, as: UInt32.self))
                     // Most of a layer is commonly clear.
-                    guard colour.alpha > 0 else { continue }
+                    guard colour.alpha > 0 || clears else { continue }
                     let share = opacity * Self.share(keptBy: kept, at: pixel)
                     unsafe bytes.lay(colour, at: pixel, share: share, mode: mode, isLinear: isLinear)
                 }

@@ -217,9 +217,13 @@ extension GraphicsContext {
     /// Takes off the glyphs older than `serial` (and newer than `newerThan`)
     /// that `drawing`, landing at this context's opacity through its clip,
     /// hides: by the rule a path's paint covers by, its mean alpha over the
-    /// cell, as strong as it lands.
+    /// cell, as strong as it lands. A mode that keeps what the drawing covers
+    /// and clears the rest hides the others, and one that keeps nothing of what
+    /// was there hides them all.
     private func coverGlyphs(by drawing: CanvasRaster, olderThan serial: Int, newerThan: Int = 0) {
-        guard !keepsWhatIsThere else { return }
+        guard blendMode != .destinationOver else { return }
+        let keepsCovered = blendMode == .destinationIn || blendMode == .destinationAtop
+        let hidesAll = blendMode.clearsUnderClearPixels && !keepsCovered
         let grid = surface.grid
         let opacity = opacity
         surface.coverGlyphs(olderThan: serial, newerThan: newerThan) { column, row in
@@ -229,7 +233,8 @@ extension GraphicsContext {
             for y in (row * grid.down)..<((row + 1) * grid.down) {
                 for x in (column * grid.across)..<((column + 1) * grid.across) { total += Int(drawing[x, y].alpha) }
             }
-            let hidden = Double(total) / Double(255 * grid.across * grid.down) * opacity
+            let covered = Double(total) / Double(255 * grid.across * grid.down)
+            let hidden = (hidesAll ? 1 : keepsCovered ? 1 - covered : covered) * opacity
             return hidden * clippedShare(column: column, row: row)
         }
     }

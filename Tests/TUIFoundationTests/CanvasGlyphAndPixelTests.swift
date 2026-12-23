@@ -159,6 +159,22 @@ struct CanvasGlyphAndPixelTests {
         #expect(regions.contains { $0.offsetX == 0 && $0.opacity == 0.5 })
     }
 
+    @Test("A layer that masks takes the glyphs outside it, and leaves those it covers")
+    func layerMasksGlyphs() {
+        func masked(_ mode: GraphicsContext.BlendMode) -> String {
+            let canvas = Canvas { context, _ in
+                context.draw(Text(verbatim: "abcd"), at: .zero, anchor: .topLeading)
+                context.blendMode = mode
+                context.drawLayer { $0.fill(Path(CGRect(x: 0, y: 0, width: 2, height: 2)), with: .color(red)) }
+            }
+            return canvasDrawn(canvas.canvasGrain(.cells), columns: 4, rows: 1).lines[0].stripped
+                .replacingOccurrences(of: " ", with: ".").padding(toLength: 4, withPad: ".", startingAt: 0)
+        }
+        #expect(masked(.destinationIn) == "ab..")
+        #expect(masked(.copy) == "....")
+        #expect(masked(.normal) == "..cd")
+    }
+
     @Test("A symbol is found by its tag, sized as its view, and drawn where it is asked")
     func symbols() {
         var size = CGSize.zero

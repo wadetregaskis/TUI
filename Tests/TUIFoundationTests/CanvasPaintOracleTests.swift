@@ -70,7 +70,8 @@ struct CanvasPaintOracleTests {
             let (new, old) = (backdrop(), backdrop())
             new.paint(layer: layer, opacity: paint.opacity, mode: paint.mode, clip: paint.clip)
             OldPaint.lay(on: old, mode: paint.mode, clip: paint.clip) { x, y in
-                layer[x, y].alpha > 0 ? (layer[x, y], paint.opacity) : nil
+                // The old paint skipped a clear pixel in every mode; some clear what is there by one.
+                layer[x, y].alpha > 0 || paint.mode.clearsUnderClearPixels ? (layer[x, y], paint.opacity) : nil
             }
             #expect(firstDifference(new, old) == nil)
         }

@@ -71,6 +71,12 @@ extension GraphicsContext.BlendMode {
         }
     }
 
+    /// Whether a clear pixel of a layer laid by this mode clears what is there:
+    /// the operators that weigh the backdrop by the source, or not at all.
+    var clearsUnderClearPixels: Bool {
+        porterDuffWeights(sa: 0, ba: 1).map { $0.1 == 0 } ?? false
+    }
+
     /// The mode a view blends by that mixes as this one does: the one blend
     /// table (`BlendMode.blended(_:over:)`), measured against macOS.
     private var viewMode: TUICore.BlendMode? {

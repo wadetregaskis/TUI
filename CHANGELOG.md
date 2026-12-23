@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A canvas layer drawn with `.destinationIn` cuts what is there to its shape,** as in SwiftUI. What lay outside the layer
+stayed, and so it did for `.copy`, `.sourceIn`, `.sourceOut`, `.destinationAtop` and `.clear`.
+
 **A character typed with Alt and the number pad is read on Windows.** The classic console gives it as Alt is let go of,
 and that was dropped.
 

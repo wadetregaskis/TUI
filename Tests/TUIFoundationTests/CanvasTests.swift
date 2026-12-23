@@ -422,6 +422,28 @@ struct CanvasTests {
         #expect(canvasLetters(drawn)[0] == "..RR")
     }
 
+    /// The usual way to cut a drawing to a shape.
+    @Test("A layer laid by a mode that keeps only what it covers clears the rest, as far as the clip")
+    func layerMasks() {
+        func masked(_ mode: GraphicsContext.BlendMode, clipped: Bool = false) -> String {
+            let drawn = canvasSurface(columns: 3, rows: 1) { context, _ in
+                context.fill(Path(CGRect(x: 0, y: 0, width: 3, height: 2)), with: .color(red))
+                if clipped { context.clip(to: Path(CGRect(x: 0, y: 0, width: 2, height: 2))) }
+                context.blendMode = mode
+                let left = Path(CGRect(x: 0, y: 0, width: 1, height: 2))
+                context.drawLayer { $0.fill(left, with: .color(blue)) }
+            }
+            return canvasLetters(drawn)[0]
+        }
+        #expect(masked(.destinationIn) == "RR....")
+        #expect(masked(.copy) == "BB....")
+        #expect(masked(.sourceIn) == "BB....")
+        #expect(masked(.destinationAtop) == "RR....")
+        #expect(masked(.destinationIn, clipped: true) == "RR..RR")
+        #expect(masked(.normal) == "BBRRRR")
+        #expect(masked(.destinationOut) == "..RRRR")
+    }
+
     @Test("A layer lands as one drawing: its overlap is not twice as strong")
     func layerIsAGroup() {
         let drawn = canvasSurface(columns: 3, rows: 1) { context, _ in
