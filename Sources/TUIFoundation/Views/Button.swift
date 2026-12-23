@@ -906,7 +906,7 @@ private struct _ButtonCore: View, Renderable, Layoutable {
                         // cadence until the release.
                         if let repeatTimer {
                             focusManager?.focus(id: captureFocusID)
-                            repeatTimer.start { captureAction() }
+                            repeatTimer.start(lost: { capturePressBox.value = false }, action: { captureAction() })
                         }
                         return true
                     }

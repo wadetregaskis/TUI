@@ -136,6 +136,10 @@ package final class MouseEventDispatcher {
     /// `.released`.
     var pressedHandlers: [MouseButton: PressCapture] = [:]
 
+    /// What the control holding the left button does if the release never
+    /// comes (``holdLeftPress(lost:)``).
+    var leftPressLost: (@MainActor () -> Void)?
+
     /// How many left presses have come, for ``leftPressHeld``.
     var leftPressCount: UInt64 = 0
 
@@ -315,7 +319,7 @@ package final class MouseEventDispatcher {
     /// Forgotten when the terminal's reporting stops covering motion (a
     /// frame-final support without it, ``setActiveSupport(_:isFrameFinal:)``)
     /// and when it stops reporting the pointer at all (a suspend,
-    /// ``forgetRestingPointer()``): the pointer can go anywhere unheard after
+    /// ``pointerLeft()``): the pointer can go anywhere unheard after
     /// either, and ``lastMotionPosition`` goes on naming the cell it left.
     /// A reshape enters only what it slides under a position known here
     /// (``reconciled(_:to:at:entering:)``). Found by the BUGS13 lane's review:
@@ -436,7 +440,7 @@ package final class MouseEventDispatcher {
     /// capture to route it, and the release has somewhere real to go: the menu
     /// the press opened. Everything else that reaches a release with no capture
     /// is a release whose press went somewhere this control never heard about.
-    private var handedOffPresses: Set<MouseButton> = []
+    var handedOffPresses: Set<MouseButton> = []
 
     /// The gestures attached this frame (``View/gesture(_:including:)`` and
     /// its siblings), by the handler id of the region each filed. Cleared with
@@ -665,6 +669,7 @@ extension MouseEventDispatcher {
     /// the AppRunner sets the frame-final effective (base ∪ per-frame feature
     /// requests) after the render — `isFrameFinal: true`, the value the
     /// terminal's reporting mode is actually switched to.
+    @MainActor
     package func setActiveSupport(_ support: MouseSupport, isFrameFinal: Bool = false) {
         // A frame-final downgrade below clicks turns the terminal's button
         // reporting off — mid-gesture (a page with `.mouseSupport(.disabled)`
@@ -681,26 +686,13 @@ extension MouseEventDispatcher {
         // gesture every frame whenever a dialog's per-frame request elevated
         // clicks above a click-less scene base (base → effective → base…).
         if isFrameFinal {
-            if frameFinalSupport.clicks, !support.clicks {
-                dragAndDropSession?.cancelForLostMouseReporting()
-                pressedHandlers.removeAll()
-                handedOffPresses.removeAll()
-            }
+            if frameFinalSupport.clicks, !support.clicks { cancelForLostReporting() }
             // Unreported from here, the pointer's moves leave its last report
             // behind (`restingPosition`).
             if !support.motion { restingPosition = nil }
             frameFinalSupport = support
         }
         activeSupport = support
-    }
-
-    /// Forgets where the pointer rests (``restingPosition``): the terminal has
-    /// stopped reporting it. Called by the run loop as it hands the terminal
-    /// back for a Ctrl-Z suspend, with the mouse reporting turned off, so the
-    /// first frames after the resume enter nothing at the cell the pointer
-    /// was on before it.
-    package func forgetRestingPointer() {
-        restingPosition = nil
     }
 
     /// Returns whether an event of the given phase should be
@@ -1097,7 +1089,8 @@ extension MouseEventDispatcher {
     ///
     /// Not for a carry, which the keyboard holds and a click does not end.
     @MainActor
-    private func supersedeLostDrag() {
+    func supersedeLostDrag() {
+        endLostLeftPress()
         guard let session = dragAndDropSession, session.active != nil, session.carry == nil else { return }
         session.supersedeLostRelease()
         pressedHandlers.removeValue(forKey: .left)?.recognizer?.cancel()
@@ -1196,7 +1189,7 @@ extension MouseEventDispatcher {
             }
         }
 
-        if event.phase == .pressed, event.button == .left { supersedeLostDrag() }
+        if event.button == .left { settleLostRelease(at: event.phase) }
 
         // Give the drag-and-drop session the absolute cursor before any
         // localisation (drop targeting hit-tests screen coordinates).

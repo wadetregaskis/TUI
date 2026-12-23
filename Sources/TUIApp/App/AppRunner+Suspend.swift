@@ -102,11 +102,19 @@ extension AppRunner {
     private func recoverFromExternalStop(renderer: RenderLoop<A>) {
         waitUntilForeground()
         terminal.applyMouseSupport(.disabled)
-        tuiContext.mouseEventDispatcher.forgetRestingPointer()
+        forgetPointer()
         let pictures = tuiContext.terminalImageStore.handBack()
         if !pictures.isEmpty { terminal.write(pictures) }
         terminal.disableRawMode()
         retakeTerminal(renderer: renderer)
+    }
+
+    /// Ends what the pointer was doing, as the terminal goes to another
+    /// program: it goes where it likes, and its button comes up, unreported,
+    /// until the mouse mode is back.
+    private func forgetPointer() {
+        tuiContext.mouseEventDispatcher.cancelForLostReporting()
+        tuiContext.mouseEventDispatcher.pointerLeft()
     }
 
     // Telling a host to let the pictures go: H-58.
@@ -130,8 +138,7 @@ extension AppRunner {
     /// scene wants.
     func handBackTerminal(renderer: RenderLoop<A>) {
         terminal.applyMouseSupport(.disabled)
-        // The pointer goes where it likes, unreported, until the mode is back.
-        tuiContext.mouseEventDispatcher.forgetRestingPointer()
+        forgetPointer()
         // The styling reset first: a frame may have ended with styling in
         // force, and leaving the alternate screen does not restore SGR. The
         // shell's window title back with it; the first frame after the resume

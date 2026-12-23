@@ -589,7 +589,7 @@ struct _SliderCore: View, Renderable, Layoutable {
                 handler.beginEditingIfNeeded()
                 if event.phase == .pressed {
                     stopArrowTimers()
-                    leftArrowTimer.start(action: decrementOnce)
+                    leftArrowTimer.start(lost: { handler.endEditingIfNeeded() }, action: decrementOnce)
                 } else {
                     // .dragged onto the arrow from elsewhere —
                     // stop any track dragging, don't restart
@@ -600,7 +600,7 @@ struct _SliderCore: View, Renderable, Layoutable {
                 handler.beginEditingIfNeeded()
                 if event.phase == .pressed {
                     stopArrowTimers()
-                    rightArrowTimer.start(action: incrementOnce)
+                    rightArrowTimer.start(lost: { handler.endEditingIfNeeded() }, action: incrementOnce)
                 } else {
                     stopArrowTimers()
                 }

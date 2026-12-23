@@ -91,6 +91,10 @@ package final class AutoRepeatTimer {
     /// way: one wait every 80 ms of a hold.
     private let clock: any Clock<Duration>
 
+    /// The dispatcher whose left press the timer repeats, told what to do if
+    /// that press's release is lost. None for a timer a test makes itself.
+    fileprivate weak var dispatcher: MouseEventDispatcher?
+
     /// Creates a timer in the stopped state.
     ///
     /// - Parameters:
@@ -118,9 +122,17 @@ package final class AutoRepeatTimer {
     ///
     /// `action` runs on the main actor.
     ///
-    /// - Parameter action: The closure to invoke on each tick.
-    public func start(action: @escaping @MainActor () -> Void) {
+    /// - Parameters:
+    ///   - lost: What to do, besides stopping, if the press's release never
+    ///     comes: a terminal loses one that happens outside its window, or
+    ///     behind a multiplexer.
+    ///   - action: The closure to invoke on each tick.
+    package func start(lost: @escaping @MainActor () -> Void = {}, action: @escaping @MainActor () -> Void) {
         stop()
+        dispatcher?.holdLeftPress { [weak self] in
+            self?.stop()
+            lost()
+        }
         let clock = clock
         let initialDelay = Duration.milliseconds(initialDelayMs)
         let repeatInterval = Duration.milliseconds(repeatIntervalMs)
@@ -231,6 +243,7 @@ extension StateStorage {
         let key = StateKey(identity: context.identity, propertyIndex: propertyIndex)
         let box: StateBox<AutoRepeatTimer> = storage(
             for: key, default: AutoRepeatTimer(clock: context.environment.autoRepeatClock))
+        box.value.dispatcher = context.environment.mouseEventDispatcher
         return box.value
     }
 

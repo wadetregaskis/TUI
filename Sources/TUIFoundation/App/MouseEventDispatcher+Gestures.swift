@@ -286,6 +286,21 @@ extension MouseEventDispatcher {
         return engaged
     }
 
+    /// Gives up every gesture whose button is still down, its release being
+    /// one that will never come. One waiting between clicks goes on waiting.
+    @MainActor
+    func cancelHeldGestures() {
+        let held = gestureArenas.filter(\.isButtonDown)
+        guard !held.isEmpty else { return }
+        for arena in held {
+            arena.cancel(allBut: [])
+            arena.leave()
+        }
+        gestureArenas.removeAll(where: \.isButtonDown)
+        feedOrphanedGestures()
+        settleGestureArenas()
+    }
+
     /// Lets what one arena decided reach the others, and drops the arenas
     /// with nothing left to decide.
     ///

@@ -32,4 +32,53 @@ extension MouseEventDispatcher {
         guard let capture = pressedHandlers[.left] else { return nil }
         return LeftPress(serial: leftPressCount, handlerID: capture.handlerID)
     }
+
+    // MARK: A release that never comes
+
+    /// Has `lost` run if the left press being dispatched is never released:
+    /// for a control that acts, or looks pressed, for as long as it is held.
+    /// Run by the next left press, wherever it lands, and by a terminal that
+    /// stops reporting the mouse. The release forgets it.
+    @MainActor
+    package func holdLeftPress(lost: @escaping @MainActor () -> Void) {
+        leftPressLost = lost
+    }
+
+    /// Ends what a left press whose release was lost had begun, as another
+    /// press shows it was; the release forgets there was anything to end.
+    @MainActor
+    func settleLostRelease(at phase: MousePhase) {
+        switch phase {
+        case .pressed: supersedeLostDrag()
+        case .released: leftPressLost = nil
+        default: break
+        }
+    }
+
+    /// Ends the left press before this one, if its release was lost: the
+    /// control holding it is told, and a click it was waiting to be is given
+    /// up. A capture with no recognizer stays, and is ended by the next
+    /// release unless another control takes the press.
+    @MainActor
+    func endLostLeftPress() {
+        let lost = leftPressLost
+        leftPressLost = nil
+        lost?()
+        guard let recognizer = pressedHandlers[.left]?.recognizer else { return }
+        pressedHandlers[.left] = nil
+        recognizer.cancel()
+    }
+
+    /// Ends whatever a held button was doing, its release being one that will
+    /// never be reported: a drag, a gesture, a repeating control, a click. For
+    /// a terminal whose mouse reporting is turned off mid-press, by a page that
+    /// takes no clicks or as the terminal is handed to the shell.
+    @MainActor
+    package func cancelForLostReporting() {
+        dragAndDropSession?.cancelForLostMouseReporting()
+        endLostLeftPress()
+        cancelHeldGestures()
+        pressedHandlers.removeAll()
+        handedOffPresses.removeAll()
+    }
 }

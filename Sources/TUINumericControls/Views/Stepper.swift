@@ -814,7 +814,7 @@ private struct _StepperCore: View, Renderable, Layoutable {
                 // decrement button" — that hold IS the edit, so it begins here
                 // and ends with the release, exactly as the auto-repeat does.
                 handler.beginEditingIfNeeded()
-                timer.start(action: action)
+                timer.start(lost: { handler.endEditingIfNeeded() }, action: action)
                 return true
             case .released, .dragged:
                 timer.stop()

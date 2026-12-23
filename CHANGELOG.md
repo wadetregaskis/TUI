@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A button held down lets go when the terminal never says it was released,** as happens when that is outside the window,
+or as the app is suspended. A repeating button, or a stepper's or slider's arrow, went on repeating for good; a plain one
+stayed drawn pressed, and a gesture stayed under way. The next click ends it now, and so does suspending the app or
+opening another program from it. Those also put out whatever the pointer was over, which stayed lit until it moved.
+
 **A slider's thumb goes all the way when you flick it past the end of the track.** It stopped at the last place on the
 track the terminal had reported. And a press that slips off an arrow onto the track no longer throws the value there.
 

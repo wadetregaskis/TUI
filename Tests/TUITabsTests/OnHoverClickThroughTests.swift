@@ -558,7 +558,7 @@ struct HoverReshapeTests {
         frame(viewAt: nil)
         _ = dispatcher.dispatch(MouseEvent(button: .none, phase: .moved, x: 2, y: 2))
         if suspends {
-            dispatcher.forgetRestingPointer()
+            dispatcher.pointerLeft()
         } else {
             // A drag on nothing from the cell it moved to, to two rows below.
             _ = dispatcher.dispatch(MouseEvent(button: .left, phase: .pressed, x: 2, y: 2))

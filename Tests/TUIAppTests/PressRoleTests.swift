@@ -23,6 +23,7 @@ final class HeardEvents: @unchecked Sendable {
 struct PressRoleTests {
     /// A dispatcher with a background region over 20×10 at (2, 1), and a
     /// control (no role) over 4×1 at (5, 3) inside it.
+    @MainActor
     struct Fixture {
         let dispatcher = MouseEventDispatcher()
         let background = HeardEvents()
@@ -47,7 +48,6 @@ struct PressRoleTests {
             ])
         }
 
-        @MainActor
         func left(_ phase: MousePhase, _ x: Int, _ y: Int) {
             dispatcher.dispatch(MouseEvent(button: .left, phase: phase, x: x, y: y))
         }
