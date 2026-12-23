@@ -142,6 +142,29 @@ final class _DatePickerCalendarHandler: PersistedFocusable {
         select(day.keepingTime(of: selection.wrappedValue, in: calendar))
     }
 
+    /// Takes this render's calendar, the month shown going with it.
+    ///
+    /// The month is kept as its first instant, which another calendar reads
+    /// otherwise: midnight on 1 December in UTC is 30 November in New York, so
+    /// a new time zone turned the calendar back a month. The selection's month
+    /// stays the selection's, and one turned to by hand keeps its year and
+    /// number; a calendar that numbers its months otherwise shows the one that
+    /// month began in.
+    func adopt(calendar new: Calendar) {
+        let old = calendar
+        calendar = new
+        guard new.identifier != old.identifier || new.timeZone != old.timeZone else { return }
+        if displayedMonth == Self.startOfMonth(lastSeenSelection ?? selection.wrappedValue, in: old) {
+            displayedMonth = Self.startOfMonth(selection.wrappedValue, in: new)
+        } else if new.identifier == old.identifier,
+            let month = new.date(from: old.dateComponents([.era, .year, .month], from: displayedMonth))
+        {
+            displayedMonth = Self.startOfMonth(month, in: new)
+        } else {
+            displayedMonth = Self.startOfMonth(displayedMonth, in: new)
+        }
+    }
+
     /// Shows the month `delta` months from the one shown.
     func turn(by delta: Int) {
         if let month = calendar.date(byAdding: .month, value: delta, to: displayedMonth) {
@@ -322,7 +345,7 @@ struct _DatePickerCalendarCore: View, Renderable, Layoutable {
         // one step, as the grids of a colour picker make them.
         handler.selection = context.undoable(selection, coalescing: true, propertyIndex: StateIndex.undo)
         handler.range = range
-        handler.calendar = calendar
+        handler.adopt(calendar: calendar)
         handler.onReturn = onReturn
         handler.followSelection()
         return handler

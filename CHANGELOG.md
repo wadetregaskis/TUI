@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A graphical `DatePicker` stays on its month when its time zone or calendar changes.** Moving to a time zone behind the
+last turned it back a month, away from the selected day.
+
 **Opening a folder in a file panel's list takes less time where there are many folders.** Each one opened cost some work
 for every folder listed.
 
