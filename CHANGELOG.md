@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Text after an escape sequence that ends in a doubled Escape is shown.** A stray Escape before a title's or a link's
+terminator hid the rest of the string.
+
 **⌃⇧, ⌘⇧ and ⌥⇧ shortcuts work on a Russian, Greek or other non-Latin layout,** in a terminal with the kitty keyboard
 protocol: ⌃⇧Я is ⌃⇧Z, as ⌃С is ⌃C.
 

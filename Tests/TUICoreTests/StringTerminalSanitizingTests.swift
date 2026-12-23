@@ -177,6 +177,8 @@ struct StringTerminalSanitizingTests {
             "\u{1B}]0;title\u{07}visible",  // OSC, BEL-terminated
             "\u{1B}]8;;https://example.com\u{1B}\\visible",  // OSC 8, ST-terminated
             "\u{1B}P+q544e\u{1B}\\visible",  // DCS
+            "\u{1B}]0;title\u{1B}\u{1B}\\visible",  // a stray ESC before the ST
+            "\u{1B}]0;title\u{1B}\u{07}visible",  // and before the BEL
             "\u{1B}(Bvisible",  // an nF escape and its final byte
         ] {
             #expect(escaped.sanitizedForTerminal == "visible")

@@ -1017,21 +1017,23 @@ extension String {
     ///
     /// A string family ends at `BEL` (xterm's older spelling, still the one
     /// several hosts prefer), at an 8-bit `ST`, or at `ESC \`; any other `ESC`
-    /// was inside the payload and the string continues. An nF escape's
+    /// was inside the payload and the string continues. What follows such an
+    /// `ESC` may still end it: a second `ESC` can begin the `ESC \`, and a `BEL`
+    /// or an `ST` is one wherever it stands. An nF escape's
     /// intermediates end at the first byte that is not one, and that byte is
     /// the sequence's final byte — part of it, not visible text.
     static func escapeBodyScan(_ state: EscapeScanState, on value: UInt32) -> EscapeScanState {
         switch state {
         case .escIntermediate:
             (0x20...0x2F).contains(value) ? .escIntermediate : .normal
-        case .string:
+        default:
             if value == 0x07 || value == 0x9C {  // BEL, or 8-bit ST
+                .normal
+            } else if value == 0x5C, state == .stringSawESC {  // `ESC \` is ST
                 .normal
             } else {
                 value == 0x1B ? .stringSawESC : .string
             }
-        default:
-            value == 0x5C ? .normal : .string  // `ESC \` is ST
         }
     }
 
