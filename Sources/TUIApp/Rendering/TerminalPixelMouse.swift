@@ -149,6 +149,16 @@ struct PixelMouseNegotiation {
     private var grid = (width: 0, height: 0)
     private var cellReading: TerminalCellPixels?
 
+    /// Whether the grid or the font has changed since the sizes were last asked
+    /// for: kept until they are, for a change that comes while a mode is being
+    /// turned on or off.
+    private var geometryMoved = false
+
+    /// The last cell size that could be trusted (``cellSize``): what reports are
+    /// read by between a resize and the replies that follow it, a resize by
+    /// itself leaving the cell alone.
+    private var trustedCell: CellSize?
+
     /// Whether replies may be on their way, for the input loop to ask of a CSI.
     var isListening: Bool { phase != .idle && phase != .unavailable }
 
@@ -207,7 +217,7 @@ struct PixelMouseNegotiation {
             phase = .off
             return "\u{1B}[?1016l"
         }
-        let moved = grid != self.grid || cellReading != self.cellReading
+        if grid != self.grid || cellReading != self.cellReading { geometryMoved = true }
         self.grid = grid
         self.cellReading = cellReading
         switch phase {
@@ -219,13 +229,13 @@ struct PixelMouseNegotiation {
                 return ""
             }
             phase = .asked
-            return Self.geometryQuestions + Self.modeQuestion(1016)
+            return geometryQuestionsIfMoved() + Self.modeQuestion(1016)
         case .off:
             guard wanted else { return "" }
-            return (moved ? Self.geometryQuestions : "") + turnOn()
+            return geometryQuestionsIfMoved() + turnOn()
         case .on:
             guard wanted else { return turnOff() }
-            return moved ? Self.geometryQuestions : ""
+            return geometryQuestionsIfMoved()
         case .asked, .turningOn, .turningOff, .unavailable:
             return ""
         }
@@ -263,6 +273,7 @@ struct PixelMouseNegotiation {
         case 4: areaReply = (width, height)
         default: return false
         }
+        if let cellSize { trustedCell = cellSize }
         return true
     }
 
@@ -270,10 +281,11 @@ struct PixelMouseNegotiation {
         guard let host else { return "" }
         switch phase {
         case .asked where mode == 1016:
-            guard state.isSupported || host.answersThroughSGRMode, cellSize != nil else {
+            guard state.isSupported || host.answersThroughSGRMode, let cellSize else {
                 phase = .unavailable
                 return ""
             }
+            trustedCell = cellSize
             phase = .off
             return wanted ? turnOn() : ""
         case .turningOn where mode == host.fenceMode:
@@ -328,7 +340,9 @@ struct PixelMouseNegotiation {
     /// - Returns: The event, or `nil` for a press that proved the size wrong; and
     ///   what to write to the terminal.
     mutating func convert(_ event: MouseEvent) -> (event: MouseEvent?, write: String) {
-        guard let host, let cell = cellSize, grid.width > 0, grid.height > 0 else { return (event, "") }
+        // Never the numbers as they are: read as cells, they are far off the grid
+        // or on the wrong control.
+        guard let host, let cell = cellSize ?? trustedCell, grid.width > 0, grid.height > 0 else { return (event, "") }
         let shift = host.countsFromZero ? 1 : 0
         // In `Double` from the start, and `Int(clamping:)` out of it: a report
         // carries any column up to `Int.max`, which `+ shift` overflowed and,
@@ -339,7 +353,8 @@ struct PixelMouseNegotiation {
             Int(clamping: across) >= grid.width + Self.offGridTolerance
                 || Int(clamping: down) >= grid.height + Self.offGridTolerance
         {
-            guard phase == .on else { return (nil, "") }
+            // By a size from before a resize, it proves nothing.
+            guard phase == .on, cellSize != nil else { return (nil, "") }
             distrusted = true
             return (nil, turnOff())
         }
@@ -356,6 +371,14 @@ struct PixelMouseNegotiation {
     }
 
     // MARK: - Questions
+
+    /// ``geometryQuestions``, where there is a change they have not been asked
+    /// about, or on the first asking.
+    private mutating func geometryQuestionsIfMoved() -> String {
+        guard geometryMoved || phase == .asked else { return "" }
+        geometryMoved = false
+        return Self.geometryQuestions
+    }
 
     /// The cell's size and the text area's: asked before any mode question so that
     /// their replies are in by the time its reply says what to do with them.

@@ -203,6 +203,31 @@ struct PixelMouseNegotiationTests {
         #expect(event?.y == pair.cell.1 - 1)
     }
 
+    @Test("A resize while the mode is being turned on is asked about once it is, and no pixel is read as a cell")
+    func resizedWhileTurningOn() throws {
+        let unmeasured = PixelMouseNegotiation.Host(cellSource: .agreement)
+        var negotiation = PixelMouseNegotiation()
+        _ = negotiation.frame(wanted: true, grid: (80, 24), host: unmeasured)
+        _ = negotiation.hear(bytes("\u{1B}[6;20;10t"))
+        _ = negotiation.hear(bytes("\u{1B}[4;480;800t"))
+        #expect(negotiation.hear(bytes("\u{1B}[?1016;2$y")) == "\u{1B}[?1016h\u{1B}[?1016$p")
+        #expect(negotiation.frame(wanted: true, grid: (100, 30), host: unmeasured).isEmpty)
+        _ = negotiation.hear(bytes("\u{1B}[?1016;1$y"))
+        #expect(negotiation.readsPixels)
+        #expect(negotiation.frame(wanted: true, grid: (100, 30), host: unmeasured) == PixelMouseNegotiation.geometryQuestions)
+        #expect(negotiation.frame(wanted: true, grid: (100, 30), host: unmeasured).isEmpty, "asked once")
+        // Before the answers: by the size it had.
+        let read = negotiation.read(400, 300)
+        let press = try #require(read)
+        #expect(press.x == 39 && press.y == 14, "\(press.x), \(press.y)")
+        #expect(negotiation.read(1_200, 300) == nil, "off the window")
+        #expect(negotiation.phase == .on, "which proves nothing yet")
+        // And after them.
+        _ = negotiation.hear(bytes("\u{1B}[6;20;10t"))
+        _ = negotiation.hear(bytes("\u{1B}[4;600;1000t"))
+        #expect(negotiation.read(990, 590)?.x == 98)
+    }
+
     @Test("What is left over is the fraction across the cell")
     func fractions() {
         var negotiation = PixelMouseNegotiation()

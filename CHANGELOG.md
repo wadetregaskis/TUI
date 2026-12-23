@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Clicks land where they are made after a resize, where the pointer's place is reported in pixels.** A resize at the
+wrong moment left pixels read as cells until the next one.
+
 **Pasting a large picture takes time in proportion to its size,** in a terminal with kitty's paste events. Everything
 received so far was copied again for each packet.
 
