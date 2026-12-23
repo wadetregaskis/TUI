@@ -466,7 +466,10 @@ package struct ChildView {
             zIndex: (wrapper as? ZIndexProviding)?.zIndexValue ?? zIndex,
             providesAlignmentGuide: providesAlignmentGuide,
             providesLayoutValues: providesLayoutValues || type(of: wrapped)._providesLayoutValues,
-            resolvedIdentity: resolvedIdentity, isDeparting: isDeparting)
+            // An `if`'s view fades itself in still, inside the wrapper: without
+            // the flag its stack faded it a second time, and it was at a
+            // quarter of its strength half-way.
+            resolvedIdentity: resolvedIdentity, isDefaultTransitioned: isDefaultTransitioned, isDeparting: isDeparting)
     }
 
     /// A copy that draws its view through an `if`'s default transition — see
@@ -505,7 +508,7 @@ package struct ChildView {
             spacerMinLength: spacerMinLength,
             zIndex: zIndex,
             providesAlignmentGuide: providesAlignmentGuide, providesLayoutValues: providesLayoutValues,
-            resolvedIdentity: resolvedIdentity, isDeparting: isDeparting)
+            resolvedIdentity: resolvedIdentity, isDefaultTransitioned: isDefaultTransitioned, isDeparting: isDeparting)
     }
 
     /// A copy whose positional identity is rebased to `index`, and whose

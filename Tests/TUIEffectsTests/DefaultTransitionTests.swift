@@ -52,6 +52,24 @@ private struct Nested: View {
     }
 }
 
+/// An `if` in a `Group` that a modifier is written on, below a row that stays:
+/// one the stack rewraps its member in, or one of the buffer's.
+private struct InModifiedGroup: View {
+    let showing: Bool
+    let styled: Bool
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text("----")
+            if styled {
+                Group { if showing { Text("XXXX") } }.foregroundStyle(.red)
+            } else {
+                Group { if showing { Text("XXXX") } }.padding(.leading, 1)
+            }
+        }
+    }
+}
+
 /// A view with a transition of its own, which the default stands aside for.
 private struct Explicit: View {
     let showing: Bool
@@ -223,6 +241,15 @@ struct DefaultTransitionTests {
     /// SwiftUI. An `if` that is a whole body draws its view at its own
     /// address, and it used to mark that address as in use on every frame it
     /// was empty — keeping the view's `@State` for when it came back.
+    @Test("An if in a group with a modifier on it fades its view in once", arguments: [true, false])
+    func modifiedGroupFadesOnce(styled: Bool) {
+        let frames = Screen()
+        _ = frames.draw(InModifiedGroup(showing: false, styled: styled), atMillis: 0, animated: false)
+        _ = frames.draw(InModifiedGroup(showing: true, styled: styled), atMillis: 1000, animated: true)
+        let half = frames.draw(InModifiedGroup(showing: true, styled: styled), atMillis: 1500, animated: false)
+        #expect(allFades(half) == [0.5], "\(allFades(half))")
+    }
+
     @Test("A view an if that is a whole body takes out loses its state")
     func directRemovalDropsState() {
         let screen = Screen()

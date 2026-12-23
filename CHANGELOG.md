@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A view an `if` shows inside a `Group` with a modifier fades in once.** It faded twice over, and was too faint part-way.
+
 **`withAnimation`'s completion waits for a view an `if` shows to fade in.** With nothing else moving it ran at once.
 
 **A spinner on a translucent panel over a picture keeps the picture behind it as it turns,** in a terminal that shows
