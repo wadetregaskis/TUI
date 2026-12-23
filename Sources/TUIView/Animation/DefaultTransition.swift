@@ -239,12 +239,15 @@ extension StateStorage {
         at scope: ViewIdentity, identity: ViewIdentity, picture: FrameBuffer, animation: Animation?,
         nowNanos: Int64
     ) -> Double {
-        let (phase, isArriving) = Self.present(
+        let (phase, isArriving, started) = Self.present(
             &optionalPresence[scope, default: OptionalPresence()], identity: identity, picture: picture,
             animation: animation, nowNanos: nowNanos, pass: currentPass,
             wasOnScreen: { self.wasOnScreenLastPass(writtenOn: $0, at: scope) },
             endingRemoval: { self.departures.endRemoval(at: identity, nowNanos: nowNanos) })
         if isArriving { optionalArrivalWalk = currentWalk }
+        // The change's completion waits for it, as for every other animation
+        // the change starts.
+        if started, let animation { animationCompletions.noteStarted(animation, at: nowNanos, key: nil) }
         return phase
     }
 
@@ -270,12 +273,13 @@ extension StateStorage {
     /// last written on, and is asked only of an `if` that held nothing;
     /// `endingRemoval` ends the removal of the view it held, if one is
     /// playing, and is asked only of an `if` its view has come back to.
-    /// Returns how far the view has arrived, and whether it is still
-    /// arriving.
+    /// Returns how far the view has arrived, whether it is still arriving,
+    /// and whether it started to on this render.
     private static func present(
         _ record: inout OptionalPresence, identity: ViewIdentity, picture: FrameBuffer, animation: Animation?,
         nowNanos: Int64, pass: UInt32, wasOnScreen: (UInt32) -> Bool, endingRemoval: () -> TransitionClock?
-    ) -> (phase: Double, isArriving: Bool) {
+    ) -> (phase: Double, isArriving: Bool, started: Bool) {
+        var started = false
         // Seen before and empty: the view has come back, and whatever removal
         // of it was playing ends. Put there by an animated change: arriving,
         // from wherever that removal had it (`TransitionClock`) — removed and
@@ -285,6 +289,7 @@ extension StateStorage {
             if let animation {
                 record.arrival = TransitionClock(animation: animation, startNanos: nowNanos)
                 record.returningFrom = interrupted
+                started = true
             }
         }
         record.picture = picture
@@ -292,15 +297,15 @@ extension StateStorage {
         record.pass = pass
         record.seen = true
         record.holds = true
-        guard let arrival = record.arrival else { return (1, false) }
+        guard let arrival = record.arrival else { return (1, false, false) }
         guard !arrival.animation.isFinished(at: Double(nowNanos - arrival.startNanos) / 1_000_000_000) else {
             record.arrival = nil
             record.returningFrom = nil
-            return (1, false)
+            return (1, false, started)
         }
         let phase = TransitionClock.presence(
             arriving: arrival.fraction(at: nowNanos), returningFrom: record.returningFrom, at: nowNanos)
-        return (phase, true)
+        return (phase, true, started)
     }
 
     /// Records that the `if` at `scope` is empty. If it held a view that drew

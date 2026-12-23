@@ -235,6 +235,23 @@ struct AnimationCompletionTests {
         #expect(fired.names == ["gone"])
     }
 
+    @Test("So does an if's view, until it has faded in")
+    func arrivalHoldsTheCompletion() {
+        let fired = Fired()
+        let frames = Frames()
+        func page(_ showing: Bool) -> some View {
+            Text("Page").overlay { if showing { Text("Saved") } }
+        }
+        frames.draw(page(false), atMillis: 0)
+        let (transaction, completions) = animated(.linear(duration: 1), "shown", into: fired)
+        frames.draw(page(true), atMillis: 100, under: transaction, placing: completions)
+        #expect(fired.names.isEmpty, "as it starts")
+        frames.draw(page(true), atMillis: 600)
+        #expect(fired.names.isEmpty, "half-way")
+        frames.draw(page(true), atMillis: 1150)
+        #expect(fired.names == ["shown"])
+    }
+
     // MARK: - Logical completion of an animation
 
     @Test("logicallyComplete(after:) brings logical completion forward, never past the end")

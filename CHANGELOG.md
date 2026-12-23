@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`withAnimation`'s completion waits for a view an `if` shows to fade in.** With nothing else moving it ran at once.
+
 **A spinner on a translucent panel over a picture keeps the picture behind it as it turns,** in a terminal that shows
 pictures. It flickered to the page's colour between frames.
 
