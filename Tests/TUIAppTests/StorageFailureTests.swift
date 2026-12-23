@@ -75,6 +75,64 @@ struct StorageFailureTests {
         return box.withLock { $0 }
     }
 
+    // Each in a process of its own, which a handler that waits for itself would end.
+    @Test("A failure handler may read a setting as the settings are first loaded")
+    func handlerMayReadTheDefaultStore() async {
+        await #expect(processExitsWith: .success) {
+            let root = FileManager.default.temporaryDirectory
+                .appendingPathComponent("tui-storage-\(UUID().uuidString)")
+            ProcessWideState.setEnvironment("TUI_CONFIG_DIR", to: root.path)
+            let folder = appConfigDirectory()
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: root) }
+            try Data("{ not json".utf8).write(to: folder.appendingPathComponent("settings.json"))
+            let told = Lock(initialState: 0)
+            StorageDiagnostics.onFailure = { _ in
+                told.withLock { $0 += 1 }
+                _ = StorageDefaults.backend.value(forKey: "showsErrors") as Bool?
+            }
+            _ = StorageDefaults.backend.value(forKey: "anything") as Bool?
+            #expect(told.withLock { $0 } == 1)
+        }
+    }
+
+    @Test("A failure handler may try the save again")
+    func handlerMaySaveAgain() async {
+        await #expect(processExitsWith: .success) {
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent("tui-storage-\(UUID().uuidString)")
+            // A file where the store's folder should be.
+            try Data().write(to: root)
+            defer { try? FileManager.default.removeItem(at: root) }
+            let store = JSONFileStorage(fileURL: root.appendingPathComponent("settings.json"))
+            let told = Lock(initialState: 0)
+            StorageDiagnostics.onFailure = { _ in
+                told.withLock { $0 += 1 }
+                store.synchronize()
+            }
+            store.setValue(1, forKey: "one")
+            store.synchronize()
+            #expect(told.withLock { $0 } >= 1)
+            #expect(StorageDiagnostics.failureCount >= 2, "the second attempt's is recorded")
+        }
+    }
+
+    @Test("A failure handler may open the file that failed")
+    func handlerMayOpenTheDamagedFile() async {
+        await #expect(processExitsWith: .success) {
+            let file = FileManager.default.temporaryDirectory
+                .appendingPathComponent("tui-storage-\(UUID().uuidString).json")
+            try Data("{ not json".utf8).write(to: file)
+            defer { try? FileManager.default.removeItem(at: file) }
+            let told = Lock(initialState: 0)
+            StorageDiagnostics.onFailure = { _ in
+                told.withLock { $0 += 1 }
+                _ = JSONFileStorage(fileURL: file).value(forKey: "a") as Int?
+            }
+            _ = JSONFileStorage(fileURL: file).value(forKey: "a") as Int?
+            #expect(told.withLock { $0 } >= 1)
+        }
+    }
+
     @Test("A failure handler may localize its own message")
     func handlerMayLocalize() {
         // Under `/dev/null`, so every write below it fails, and unique, so the

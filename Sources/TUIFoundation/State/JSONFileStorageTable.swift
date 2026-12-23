@@ -59,35 +59,42 @@ final class JSONFileStorageTable: Sendable {
     /// The backing for `fileURL`: the one every live store over that file
     /// stands on, or a new one, loaded from the file, if none is alive.
     ///
-    /// The new one is made outside the lock: loading the file can report a
-    /// failure to the app's handler (``StorageDiagnostics``), which may ask
-    /// for a store itself, and the lock cannot be taken twice. Two threads
+    /// The new one is made outside the lock, which guards nothing slow, and a
+    /// failure to load it is reported once it is in the table: the app's
+    /// handler (``StorageDiagnostics``) may ask for a store over the same file,
+    /// and is given this one rather than loading it, and failing, again. Two threads
     /// that both find none make one each, and the second to come back takes
     /// the first's; its own, which has nothing unsaved, goes without a write.
     ///
     /// - Parameters:
     ///   - fileURL: The file the backing reads and writes.
     ///   - prepare: What to do before a backing is made, such as making its
-    ///     folder; not run when one is found.
-    func store(at fileURL: URL, preparing prepare: () -> Void = {}) -> JSONFileBacking {
+    ///     folder, and the failure to report if it couldn't; not run when one
+    ///     is found.
+    func store(at fileURL: URL, preparing prepare: () -> StorageFailure? = { nil }) -> JSONFileBacking {
         store(at: fileURL, preparing: prepare, making: JSONFileBacking.init(fileURL:))
     }
 
     /// ``store(at:preparing:)``, making a backing, where none is alive, with
     /// `make`: a test's, to make one that saves on a queue it holds.
     func store(
-        at fileURL: URL, preparing prepare: () -> Void = {}, making make: (URL) -> JSONFileBacking
+        at fileURL: URL, preparing prepare: () -> StorageFailure? = { nil }, making make: (URL) -> JSONFileBacking
     ) -> JSONFileBacking {
         let key = Self.key(of: fileURL)
         if let found = held.withLock({ $0[key]?.store }) { return found }
-        prepare()
+        let unprepared = prepare()
         let made = make(fileURL)
-        return held.withLock { held in
+        let filed = held.withLock { held in
             if let found = held[key]?.store { return found }
             held = held.filter { $0.value.store != nil }
             held[key] = Held(store: made)
             return made
         }
+        // Another thread's got there first, and reported these.
+        guard filed === made else { return filed }
+        if let unprepared { StorageDiagnostics.report(unprepared) }
+        if let unread = made.takeLoadFailure() { StorageDiagnostics.report(unread) }
+        return made
     }
 
     /// How many files the table has an entry for, alive or not: for a test

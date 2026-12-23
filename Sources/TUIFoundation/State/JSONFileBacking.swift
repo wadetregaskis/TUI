@@ -49,6 +49,10 @@ final class JSONFileBacking: StorageBackend {
         /// write, not one per tick.
         var savePending = false
 
+        /// Why the file could not be loaded, until it has been reported
+        /// (``JSONFileBacking/takeLoadFailure()``).
+        var loadFailure: StorageFailure?
+
         /// The entry for `key`, made empty if there is none.
         mutating func entry(_ key: String) -> StoredEntry {
             if let entry = entries[key] { return entry }
@@ -140,7 +144,9 @@ final class JSONFileBacking: StorageBackend {
     /// store with nothing unsaved, as a store made for a frame and let go
     /// has.
     deinit {
-        if state.withLock({ !$0.dirtyKeys.isEmpty }) { flushToDisk() }
+        if state.withLock({ !$0.dirtyKeys.isEmpty }), let failure = flushToDisk() {
+            StorageDiagnostics.report(failure)
+        }
     }
 
     /// Where `@SceneStorage` keeps what it is given this store for: a file of
@@ -148,13 +154,26 @@ final class JSONFileBacking: StorageBackend {
     /// `settings.json`, so no key of this store can name a scene's value.
     var sceneStateStore: any StorageBackend {
         if isSceneState { return self }
-        return sceneState.withLock { made in
+        let store = sceneState.withLock { made in
             if let made { return made }
             let name = fileURL.deletingPathExtension().lastPathComponent + ".scenes.json"
             let store = JSONFileBacking(
                 fileURL: fileURL.deletingLastPathComponent().appendingPathComponent(name), isSceneState: true)
             made = store
             return store
+        }
+        // Outside the lock, which the app's handler may need.
+        if let failure = store.takeLoadFailure() { StorageDiagnostics.report(failure) }
+        return store
+    }
+
+    /// Why the file could not be loaded, the first time it is asked. Whoever
+    /// made the backing reports it, once the app's handler, asking for the
+    /// same store, would be given this one.
+    func takeLoadFailure() -> StorageFailure? {
+        state.withLock { state in
+            defer { state.loadFailure = nil }
+            return state.loadFailure
         }
     }
 }
@@ -237,12 +256,11 @@ extension JSONFileBacking {
         // asynchronous save runs first, then this flush writes whatever the
         // cache holds now — so "synchronize then exit" cannot lose a value.
         #if canImport(WASILibc)
-            flushToDisk()
+            let failure = flushToDisk()
         #else
-            saveQueue.sync {
-                self.flushToDisk()
-            }
+            let failure = saveQueue.sync { self.flushToDisk() }
         #endif
+        if let failure { tell(of: failure, elsewhere: false) }
         // And the scene state kept beside this store, which `@SceneStorage`
         // writes on a queue of its own: an app reaches that store only through
         // this one, and quitting flushed only this one, so a scene's last write
@@ -280,8 +298,8 @@ extension JSONFileBacking {
         } catch {
             // Starting fresh is the right recovery, but the app has just lost
             // every stored setting and should be able to say so.
-            StorageDiagnostics.report(
-                StorageFailure(operation: .load, path: fileURL.path, underlying: error))
+            let failure = StorageFailure(operation: .load, path: fileURL.path, underlying: error)
+            state.withLock { $0.loadFailure = failure }
         }
     }
 
@@ -299,14 +317,52 @@ extension JSONFileBacking {
             // holds (`savePending` is cleared by the flush), and a write that
             // cannot be deferred to another thread is better done now than not
             // at all.
-            flushToDisk()
+            if let failure = flushToDisk() { tell(of: failure, elsewhere: false) }
         #else
             // Weakly, so a queued save does not keep a store alive; one let go
             // first writes what is unsaved as it goes (`deinit`).
             saveQueue.async { [weak self] in
-                self?.flushToDisk()
+                guard let self, let failure = self.flushToDisk() else { return }
+                self.tell(of: failure, elsewhere: true)
             }
         #endif
+    }
+
+    /// The stores whose failures the app's handler is being told of here.
+    @TaskLocal private static var telling: Set<ObjectIdentifier> = []
+
+    /// Records a failed save, and tells the app's handler of it: `elsewhere`,
+    /// on another thread, from the save queue. A handler that tried the save
+    /// again there would wait for the queue it was on.
+    ///
+    /// Not of one the handler made itself by trying the save again, which would
+    /// go round until its stack was gone.
+    private func tell(of failure: StorageFailure, elsewhere: Bool) {
+        guard let handler = StorageDiagnostics.record(failure) else { return }
+        let store = ObjectIdentifier(self)
+        guard !Self.telling.contains(store) else { return }
+        let tell: @Sendable () -> Void = {
+            Self.$telling.withValue(Self.telling.union([store])) { handler(failure) }
+        }
+        #if !canImport(WASILibc)
+            if elsewhere {
+                DispatchQueue.global(qos: .utility).async(execute: tell)
+                return
+            }
+        #endif
+        tell()
+    }
+
+    /// Reads the value of `key` again from the file, for one another process
+    /// may have written since and this one is about to write over. Not one
+    /// this instance has yet to save.
+    func readAgain(_ key: String) {
+        guard case .settings(let onDisk) = fileOnDisk() else { return }
+        let data = (onDisk[key] as? String).flatMap { Data(base64Encoded: $0) }
+        state.withLock { state in
+            guard !state.dirtyKeys.contains(key) else { return }
+            state.entry(key).reload(data)
+        }
     }
 
     /// Runs only on `saveQueue`. Snapshots this instance's changes under the
@@ -314,15 +370,24 @@ extension JSONFileBacking {
     /// iterated the cache with no lock at all, racing `setValue`'s mutation on
     /// the main thread (a CoW dictionary read overlapping a mutation of the
     /// same reference).
-    fileprivate func flushToDisk() {
+    ///
+    /// - Returns: Why it failed, if it did, for the caller to report: nothing
+    ///   that runs on the save queue may call the app's handler.
+    fileprivate func flushToDisk() -> StorageFailure? {
         let changed = state.withLock { state in
             state.savePending = false
             let changed = state.dirtyKeys.map { ($0, state.entries[$0]?.data) }
             state.dirtyKeys.removeAll()
             return changed
         }
-        guard !changed.isEmpty else { return }
+        guard !changed.isEmpty else { return nil }
+        // No other copy of the app may write between the read and the write:
+        // the later would put back what it had read, without the other's keys.
+        return InterprocessLock.holding(for: fileURL) { write(changed) }
+    }
 
+    /// Writes `changed` over what is on disk, for ``flushToDisk()``.
+    private func write(_ changed: [(String, Data?)]) -> StorageFailure? {
         // Start from what is on disk NOW — another instance may have written
         // since this one loaded — and overlay only this instance's own
         // changes. See `dirtyKeys`. A fresh read each flush rather than a
@@ -349,9 +414,7 @@ extension JSONFileBacking {
                 state.withLock { state in
                     for (key, _) in changed { state.dirtyKeys.insert(key) }
                 }
-                StorageDiagnostics.report(
-                    StorageFailure(operation: .save, path: fileURL.path, underlying: error))
-                return
+                return StorageFailure(operation: .save, path: fileURL.path, underlying: error)
             }
             let held: [(String, Data)] = state.withLock { state in
                 state.entries.compactMap { held in held.value.data.map { (held.key, $0) } }
@@ -369,6 +432,7 @@ extension JSONFileBacking {
             // Atomically where the platform can: a half-written settings file
             // is worse than a stale one. Not on WASI, which has no atomic write.
             try data.writeAtomicallyWherePossible(to: fileURL)
+            return nil
         } catch {
             // Still this instance's to write: the next flush tries them again.
             state.withLock { state in
@@ -377,8 +441,7 @@ extension JSONFileBacking {
             // The write that just failed is the whole point of the API: without
             // this report the app shows a saved setting that will not survive
             // the next launch.
-            StorageDiagnostics.report(
-                StorageFailure(operation: .save, path: fileURL.path, underlying: error))
+            return StorageFailure(operation: .save, path: fileURL.path, underlying: error)
         }
     }
 

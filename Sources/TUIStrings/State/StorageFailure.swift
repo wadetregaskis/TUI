@@ -119,7 +119,12 @@ public enum StorageDiagnostics {
         var onFailure: (@Sendable (StorageFailure) -> Void)?
     }
 
-    /// Called for every storage failure, on whichever thread raised it.
+    /// Called for every storage failure, on whichever thread raised it; for a
+    /// save that failed in the background, on a background thread.
+    ///
+    /// It may use storage itself, to read a setting or to try the save again.
+    /// While it is being told of a failed save, another failure to save the
+    /// same file is recorded and not passed to it.
     ///
     /// Set to `nil` (the default) to rely on ``lastFailure`` alone.
     ///
@@ -156,12 +161,17 @@ public enum StorageDiagnostics {
         // do anything — including reading `lastFailure`, and this lock cannot be
         // taken twice. The same snapshot-then-act shape `flushToDisk` uses on the
         // cache.
-        let handler = state.withLock { state -> (@Sendable (StorageFailure) -> Void)? in
+        record(failure)?(failure)
+    }
+
+    /// Records a failure, and returns the handler to pass it to: for a store
+    /// that cannot call it where it stands.
+    package static func record(_ failure: StorageFailure) -> (@Sendable (StorageFailure) -> Void)? {
+        state.withLock { state in
             state.last = failure
             state.count &+= 1
             return state.onFailure
         }
-        handler?(failure)
     }
 
     /// Clears ``lastFailure`` and ``failureCount``.

@@ -72,12 +72,17 @@ enum SceneStorageSessions {
     ///
     /// Read and written past observation: no view reads the ledger.
     static func noteWrite(of key: String, session: String, in store: any StorageBackend, now: Date) {
-        var ledger = store.entry(forKey: ledgerKey, as: [String: Record].self).value ?? [:]
         let stamp = now.timeIntervalSince1970
+        let known = store.entry(forKey: ledgerKey, as: [String: Record].self).value?[session]
+        if let known, known.keys.contains(key), stamp - known.lastWritten < stampInterval { return }
+        // What another copy of the app has written since this one read it: a
+        // ledger as old as this copy's start drops the sessions begun since,
+        // and the values of any it last saw a lifetime ago.
+        (store as? JSONFileBacking)?.readAgain(ledgerKey)
+        var ledger = store.entry(forKey: ledgerKey, as: [String: Record].self).value ?? [:]
         var record = ledger[session] ?? Record(lastWritten: stamp, keys: [])
-        let isNewKey = !record.keys.contains(key)
-        guard ledger[session] == nil || isNewKey || stamp - record.lastWritten >= stampInterval else { return }
-        if isNewKey { record.keys.append(key) }
+        // This session's own, which may not have reached the file yet.
+        for own in (known?.keys ?? []) + [key] where !record.keys.contains(own) { record.keys.append(own) }
         record.lastWritten = stamp
         ledger[session] = record
 

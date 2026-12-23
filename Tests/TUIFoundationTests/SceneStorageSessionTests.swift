@@ -87,6 +87,40 @@ struct SceneStorageSessionTests {
         #expect(store.value(forKey: SceneStorageSessions.key("tab", session: "S99")) == Optional("S99"))
     }
 
+    @Test("A copy of the app left running keeps what another has written since it started")
+    func otherCopiesSessions() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("tui-ledger-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("settings.json")
+        // A table each, as a process each has.
+        func copy() -> any StorageBackend {
+            JSONFileStorage(fileURL: file, table: JSONFileStorageTable()).sceneStateStore
+        }
+        func write(_ session: String, _ name: String, in store: any StorageBackend, day: Double) {
+            let key = SceneStorageSessions.key(name, session: session)
+            store.setValue(name, forKey: key)
+            SceneStorageSessions.noteWrite(
+                of: key, session: session, in: store, now: Date(timeIntervalSince1970: 1_000_000 + day * 86_400))
+            store.synchronize()
+        }
+        let second = copy()
+        write("B", "tab", in: second, day: 0)
+        let first = copy()
+        write("B", "tab", in: second, day: 29)
+        write("C", "tab", in: second, day: 29)
+        write("A", "tab", in: first, day: 31)
+        write("A", "sort", in: first, day: 31)
+
+        let reader = copy()
+        let ledger: [String: SceneStorageSessions.Record]? = reader.value(forKey: SceneStorageSessions.ledgerKey)
+        #expect(ledger.map { Set($0.keys) } == ["A", "B", "C"])
+        #expect(ledger?["A"]?.keys.count == 2)
+        for session in ["A", "B", "C"] {
+            #expect(reader.value(forKey: SceneStorageSessions.key("tab", session: session)) == Optional("tab"), "\(session)")
+        }
+    }
+
     @Test("A session that wrote nothing for longer than its lifetime goes when another writes")
     func sessionLifetime() {
         let store = MockStorageBackend()

@@ -64,10 +64,9 @@ public final class JSONFileStorage: StorageBackend {
             // than dropped.
             do {
                 try FileManager.default.createDirectory(at: configDir, withIntermediateDirectories: true)
+                return nil
             } catch {
-                StorageDiagnostics.report(
-                    StorageFailure(
-                        operation: .createDirectory, path: configDir.path, underlying: error))
+                return StorageFailure(operation: .createDirectory, path: configDir.path, underlying: error)
             }
         }
     }

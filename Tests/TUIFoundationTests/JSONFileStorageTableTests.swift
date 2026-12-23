@@ -13,6 +13,7 @@
 
 import Foundation
 import Observation
+import Synchronization
 import Testing
 
 @testable import TUIFoundation
@@ -195,5 +196,102 @@ struct JSONFileStorageTableTests {
             defer { next.synchronize() }
             #expect(next.value(forKey: "count") == Optional(3), "the freed backing's write was lost")
         }
+    }
+
+    #if !os(Windows) && !canImport(WASILibc)
+        @Test("A save waits for another copy's that a busy disk holds up")
+        func saveWaitsForASlowOne() throws {
+            let folder = TestFiles.folder.appendingPathComponent("tui-slow-save-\(UUID().uuidString)")
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: folder) }
+            let file = folder.appendingPathComponent("settings.json")
+            // Another copy, in the middle of its save.
+            let other = unsafe open(folder.path, O_RDONLY)
+            #expect(flock(other, LOCK_EX | LOCK_NB) == 0)
+
+            let saved = DispatchSemaphore(value: 0)
+            DispatchQueue.global().async {
+                let store = JSONFileStorage(fileURL: file, table: JSONFileStorageTable())
+                store.setValue(1, forKey: "ours")
+                store.synchronize()
+                saved.signal()
+            }
+            #expect(saved.wait(timeout: .now() + 1) == .timedOut, "it saved over the other's")
+            let theirs = ["theirs": Data("2".utf8).base64EncodedString()]
+            try JSONSerialization.data(withJSONObject: theirs).write(to: file)
+            close(other)
+            #expect(saved.wait(timeout: .now() + 60) == .success)
+
+            let reader = JSONFileStorage(fileURL: file, table: JSONFileStorageTable())
+            #expect(reader.value(forKey: "ours") == Optional(1))
+            #expect(reader.value(forKey: "theirs") == Optional(2))
+        }
+
+        @Test("A copy that saves over and over does not keep another waiting")
+        func saveGetsInBetweenAnothers() throws {
+            let folder = TestFiles.folder.appendingPathComponent("tui-turns-\(UUID().uuidString)")
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: folder) }
+            // Another copy, with the lock again as soon as it has let it go.
+            let theirSaves = Mutex(0)
+            let isDone = Mutex(false)
+            let (started, ended) = (DispatchSemaphore(value: 0), DispatchSemaphore(value: 0))
+            let theirs = folder.appendingPathComponent("theirs.json")
+            let settings = Data(count: 1 << 22)
+            Thread.detachNewThread {
+                while !isDone.withLock({ $0 }) {
+                    let other = unsafe open(folder.path, O_RDONLY)
+                    while flock(other, LOCK_EX) != 0, errno == EINTR {}
+                    let saves = theirSaves.withLock { saves in
+                        saves += 1
+                        return saves
+                    }
+                    if saves == 3 { started.signal() }
+                    try? settings.write(to: theirs, options: .atomic)
+                    close(other)
+                }
+                ended.signal()
+            }
+            started.wait()
+
+            let store = JSONFileStorage(
+                fileURL: folder.appendingPathComponent("settings.json"), table: JSONFileStorageTable())
+            var waited = 0
+            for index in 0..<20 {
+                store.setValue(index, forKey: "ours")
+                let before = theirSaves.withLock { $0 }
+                store.synchronize()
+                waited += theirSaves.withLock { $0 } - before
+            }
+            isDone.withLock { $0 = true }
+            ended.wait()
+            // Counted in saves, not time, which is the machine's.
+            #expect(waited <= 80, "20 saves waited for \(waited) of the other's")
+        }
+    #endif
+
+    /// Two tables stand for two processes: neither knows of the other's stores.
+    @Test("Two copies of an app that save at once keep both their settings")
+    func copiesSavingAtOnce() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("tui-copies-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("settings.json")
+        await withTaskGroup(of: Void.self) { group in
+            for copy in ["a", "b"] {
+                group.addTask {
+                    let store = JSONFileStorage(fileURL: file, table: JSONFileStorageTable())
+                    for index in 0..<100 {
+                        store.setValue(index, forKey: "\(copy)\(index)")
+                        store.synchronize()
+                    }
+                }
+            }
+        }
+        let reader = JSONFileStorage(fileURL: file, table: JSONFileStorageTable())
+        let missing = ["a", "b"].flatMap { copy in (0..<100).map { "\(copy)\($0)" } }
+            .filter { reader.value(forKey: $0) as Int? == nil }
+        #expect(missing.isEmpty, "\(missing.count) of 200 were lost")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["settings.json"])
     }
 }

@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Two running copies of an app no longer lose each other's settings.** Where settings are kept in a JSON file, two copies
+saving at the same moment could lose one's, and one left running for a month dropped the scene state of every window
+opened since. And a `StorageDiagnostics.onFailure` handler may now read settings, open a store or try the save again: any
+of these could end the app.
+
 **Several controls can share one `@FocusState` value,** as two fields bound to one `Bool` do. The state is true while any
 of them has the focus, and setting it to false takes the focus from whichever has it. Only the last control counted. And
 a field whose focus the app took away with `focused = nil` no longer gets it back as a later sheet closes.

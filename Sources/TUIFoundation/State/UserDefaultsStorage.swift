@@ -636,10 +636,9 @@ import TUICore
                 do {
                     try FileManager.default.createDirectory(
                         at: appDir, withIntermediateDirectories: true)
+                    return nil
                 } catch {
-                    StorageDiagnostics.report(
-                        StorageFailure(
-                            operation: .createDirectory, path: appDir.path, underlying: error))
+                    return StorageFailure(operation: .createDirectory, path: appDir.path, underlying: error)
                 }
             }
         }

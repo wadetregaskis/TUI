@@ -42,14 +42,26 @@ public enum StorageDefaults {
     ///
     /// Override before creating any `@AppStorage` properties to use a custom backend.
     public static var backend: StorageBackend {
-        get { backendStore.withLock { $0 } }
+        get {
+            if let made = backendStore.withLock({ $0 }) { return made }
+            // Made outside the lock: loading it can report a failure to the
+            // app's handler, which may read a setting. That read finds this
+            // unset, makes a store over the backing already loaded, and it is
+            // the one kept.
+            let made = makeBackend()
+            return backendStore.withLock { store in
+                if let store { return store }
+                store = made
+                return made
+            }
+        }
         set { backendStore.withLock { $0 = newValue } }
     }
 
     /// ``backend``'s storage, made the first time it is asked for. Read each
     /// time an `@AppStorage` that names no store and has none from its view's
     /// environment is read or written.
-    private static let backendStore = Mutex<any StorageBackend>(makeBackend())
+    private static let backendStore = Mutex<(any StorageBackend)?>(nil)
 
     /// The store ``backend`` starts as.
     private static func makeBackend() -> any StorageBackend {
