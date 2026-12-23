@@ -12,7 +12,19 @@ extension FocusManager {
     /// getter behind `@FocusState`. `nil` (the empty value) when none does.
     func focusedValue(forStore store: String) -> AnyHashable? {
         guard let focused = currentFocusedID, let map = focusBindings[store] else { return nil }
-        return map.first { $0.value.contains(focused) }?.key
+        return map.first { entry in controlsShown(of: entry.value).contains { $0.focusID == focused } }?.key
+    }
+
+    /// The controls of `binding` that are on screen, as far as is known. Once
+    /// a pass has drawn everything, and an `onChange` or an `onAppear` runs,
+    /// that is those it drew: one it didn't has gone, though it still has the
+    /// focus until the pass ends, as when a window puts another list in place
+    /// of the one that had it. While the pass is drawing, one it hasn't come to
+    /// yet counts too.
+    func controlsShown(of binding: FocusBinding) -> [FocusBinding.Control] {
+        guard binding.controls.count > 1, stateStorage?.effectStage.isStaging != true else { return binding.controls }
+        let drawn = binding.controls.filter { $0.generation == focusRenderGeneration }
+        return drawn.isEmpty ? binding.controls : drawn
     }
 
     /// Moves focus to the control bound to `value` for a store, or — when
@@ -42,8 +54,8 @@ extension FocusManager {
     /// The control a value set, or a default, puts the focus on: one that has
     /// it already, else the first that can take it, else the first.
     func focusTarget(of binding: FocusBinding) -> String {
-        if let focused = currentFocusedID, binding.contains(focused) { return focused }
-        let controls = binding.controls
+        let controls = controlsShown(of: binding)
+        if let focused = currentFocusedID, controls.contains(where: { $0.focusID == focused }) { return focused }
         guard controls.count > 1 else { return controls[0].focusID }
         let able = controls.first { control in
             sections.contains { section in
