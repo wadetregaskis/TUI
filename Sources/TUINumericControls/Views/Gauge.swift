@@ -317,7 +317,7 @@ private struct _GaugeCore<Label: View, CurrentValueLabel: View, BoundsLabel: Vie
         }
         if case .linear = shape {
             let width = proposal.width ?? context.availableWidth
-            let height = visibleLabelLine(width: width, context: context) != nil ? 2 : 1
+            let height = labelLines(width: width, context: context).count + 1
             // Greedy, so no ideal width of its own (`fillingWidth(proposal:)`);
             // the label line is still laid out across the offer.
             return ViewSize(
@@ -344,10 +344,7 @@ private struct _GaugeCore<Label: View, CurrentValueLabel: View, BoundsLabel: Vie
             return renderCircularDial(capacity: capacity, palette: palette, context: context)
         case .linear(let trackStyle):
             let width = context.availableWidth
-            var lines: [String] = []
-            if let labelLine = visibleLabelLine(width: width, context: context) {
-                lines.append(labelLine)
-            }
+            var lines = labelLines(width: width, context: context)
             let barRow = lines.count
             let bar = renderBarLine(
                 width: width, trackStyle: trackStyle, palette: palette, context: context)
@@ -390,8 +387,8 @@ private struct _GaugeCore<Label: View, CurrentValueLabel: View, BoundsLabel: Vie
 
     // The collision class 778699f5 closed and 6ab904e7 carried to
     // ProgressView's two labels; these sites were missed instances.
-    /// Renders a label view to its first visible line, or `""` for an
-    /// `EmptyView` / absent label.
+    /// Renders a label view to its first line, or `""` for an `EmptyView` /
+    /// absent label.
     ///
     /// The render happens under the slot's OWN child identity, not the core's.
     /// The four labels are caller-supplied `@ViewBuilder` content, and at one
@@ -405,24 +402,30 @@ private struct _GaugeCore<Label: View, CurrentValueLabel: View, BoundsLabel: Vie
     private func inlineText<V: View>(
         _ view: V?, slot: GaugeLabelSlot, context: RenderContext
     ) -> String {
-        guard let view, !(view is EmptyView) else { return "" }
-        let slotContext = context.withChildIdentity(
-            erasedType: type(of: view), index: slot.rawValue)
-        return TUIView.renderToBuffer(view, context: slotContext).lines.first ?? ""
+        labelRows(view, slot: slot, context: context).first ?? ""
     }
 
-    /// The label line (label left, current-value right) if it has visible
-    /// content, else `nil` — so a blank label doesn't push the bar down.
-    private func visibleLabelLine(width: Int, context: RenderContext) -> String? {
+    /// Every line of a label view, under its slot's identity (``inlineText(_:slot:context:)``).
+    private func labelRows<V: View>(
+        _ view: V?, slot: GaugeLabelSlot, context: RenderContext
+    ) -> [String] {
+        guard let view, !(view is EmptyView) else { return [] }
+        let slotContext = context.withChildIdentity(
+            erasedType: type(of: view), index: slot.rawValue)
+        return TUIView.renderToBuffer(view, context: slotContext).lines
+    }
+
+    /// The label's lines (label left, current-value right of the first), none
+    /// where nothing shows — so a blank label doesn't push the bar down.
+    private func labelLines(width: Int, context: RenderContext) -> [String] {
         // The caption goes under `.labelsHidden()`; the bound and current-value
         // labels stay, being readouts of the value rather than names for it.
-        // See the same split in `ProgressView.renderLabelLine`.
-        let labelText =
-            context.environment.controlLabelsAreHidden ? "" : inlineText(label, slot: .label, context: context)
+        // See the same split in `ProgressView.labelLines`.
+        let caption =
+            context.environment.controlLabelsAreHidden
+            ? [] : labelRows(label, slot: .label, context: CaptionValueLine.context(context))
         let valueText = inlineText(currentValueLabel, slot: .currentValue, context: context)
-        guard !(labelText.strippedIsBlank && valueText.strippedIsBlank)
-        else { return nil }
-        return CaptionValueLine.line(caption: labelText, value: valueText, width: width)
+        return CaptionValueLine.lines(caption: caption, value: valueText, width: width)
     }
 
     // Hunt REST-4: the over-wide row cut the maximum label.

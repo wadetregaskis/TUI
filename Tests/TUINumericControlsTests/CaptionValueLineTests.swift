@@ -53,6 +53,38 @@ struct CaptionValueLineTests {
         #expect(progress[0].stripped == gauge[0].stripped)
     }
 
+    @Test("A long caption with no value beside it ends in an ellipsis")
+    func longCaption() {
+        let title = "Copying Holiday photographs 2026 to Backup"
+        for rows in [
+            lines(ProgressView(title, value: 3, total: 10), width: 24), lines(Gauge(value: 0.3) { Text(title) }, width: 24),
+        ] {
+            #expect(rows.count == 2)
+            #expect(rows[0].stripped.hasPrefix("Copying Holiday photo") && rows[0].stripped.contains("…"), "\(rows[0].stripped)")
+        }
+    }
+
+    @Test("A caption of two views keeps both, the value beside the first, and is measured with both")
+    func tallCaption() {
+        func caption() -> some View {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Copying")
+                Text("holiday.jpg")
+            }
+        }
+        func check(_ view: some View) {
+            let rows = lines(view, width: 20)
+            #expect(rows.count == 3)
+            #expect(rows[0].stripped == "Copying" + String(repeating: " ", count: 10) + "30%")
+            #expect(rows[1].stripped.hasPrefix("holiday.jpg"))
+            let size = measureChild(
+                view, proposal: ProposedViewSize(width: 20, height: nil), context: makeRenderContext(width: 40, height: 9))
+            #expect(size.height == 3)
+        }
+        check(ProgressView(value: 0.3) { caption() } currentValueLabel: { Text("30%") })
+        check(Gauge(value: 0.3) { caption() } currentValueLabel: { Text("30%") })
+    }
+
     @Test("A gauge's bound labels leave a narrow bar row rather than overflow it")
     func boundLabels() {
         let gauge = Gauge(value: 0.4) {

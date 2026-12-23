@@ -397,18 +397,16 @@ struct _ProgressViewCore<Label: View, CurrentValueLabel: View>: View, Renderable
     }
 
     /// The bar fills the available width; the height is one line for the bar plus
-    /// one for the optional label line. Reporting this directly avoids the
+    /// the label's, where there is one. Reporting this directly avoids the
     /// render-to-measure fallback — which rendered the whole bar (and, for an
     /// indeterminate bar, started its animation task) just to read back a size
     /// that is fully determined by the label's presence.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         let width = proposal.width ?? context.availableWidth
-        // 2 lines only when the label line is actually visible (a blank label
+        // The label's lines only where they show anything (a blank label
         // like `ProgressView("")` collapses to just the bar). Rendering the
         // label here is cheap and — unlike the bar — starts no animation.
-        let height =
-            visibleLabelLine(width: width, palette: context.environment.palette, context: context) != nil
-            ? 2 : 1
+        let height = labelLines(width: width, context: context).count + 1
         // Greedy, so no ideal width of its own (`fillingWidth(proposal:)`);
         // the label line is still laid out across the offer.
         return ViewSize(
@@ -422,14 +420,11 @@ struct _ProgressViewCore<Label: View, CurrentValueLabel: View>: View, Renderable
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         let palette = context.environment.palette
         let width = context.availableWidth
-        var lines: [String] = []
 
-        // Label line (optional): label left, currentValueLabel right. A blank
-        // label (e.g. `ProgressView("")`) collapses so the bar isn't pushed
-        // down by an empty line.
-        if let labelLine = visibleLabelLine(width: width, palette: palette, context: context) {
-            lines.append(labelLine)
-        }
+        // The label's lines (optional): label left, currentValueLabel right. A
+        // blank label (e.g. `ProgressView("")`) collapses so the bar isn't
+        // pushed down by an empty line.
+        var lines = labelLines(width: width, context: context)
 
         // Where the animation is now: the frame clock, the instant the loop's content
         // clock was shown before this render (§74), so the frame drawn here is the one
@@ -700,15 +695,18 @@ struct _ProgressViewCore<Label: View, CurrentValueLabel: View>: View, Renderable
 
     // MARK: - Label Line Rendering
 
-    /// Renders the label line with label left-aligned and currentValueLabel
-    /// right-aligned, the label giving way where the two do not fit
-    /// (``CaptionValueLine``).
-    private func renderLabelLine(width: Int, palette: any Palette, context: RenderContext) -> String {
+    /// The label's lines, with label left-aligned and currentValueLabel
+    /// right-aligned on the first, the label giving way where the two do not
+    /// fit (``CaptionValueLine``). None where nothing shows, so a blank label
+    /// (`ProgressView("")`) doesn't push the bar down by an empty row. Used by
+    /// both `sizeThatFits` and `renderToBuffer` so their heights agree.
+    private func labelLines(width: Int, context: RenderContext) -> [String] {
+        guard hasLabelLine else { return [] }
         let labelBuffer: FrameBuffer
         // `.labelsHidden()` takes the CAPTION, not the readout: the
         // `currentValueLabel` states the value the bar is showing, which is the
         // control's content rather than a name for it. With both gone the line
-        // is blank and `visibleLabelLine` drops it, so the bar moves up.
+        // is blank and goes, so the bar moves up.
         // Each label under its OWN child identity: they are caller-supplied
         // @ViewBuilder content, and rendered at the core's identity a
         // composite label's first @State landed on the core's cycle-cache
@@ -718,7 +716,8 @@ struct _ProgressViewCore<Label: View, CurrentValueLabel: View>: View, Renderable
             !context.environment.controlLabelsAreHidden {
             labelBuffer = TUIView.renderToBuffer(
                 labelView,
-                context: context.withChildIdentity(erasedType: type(of: labelView), index: 0))
+                context: CaptionValueLine.context(context)
+                    .withChildIdentity(erasedType: type(of: labelView), index: 0))
         } else {
             labelBuffer = FrameBuffer()
         }
@@ -732,17 +731,8 @@ struct _ProgressViewCore<Label: View, CurrentValueLabel: View>: View, Renderable
             valueBuffer = FrameBuffer()
         }
 
-        return CaptionValueLine.line(
-            caption: labelBuffer.lines.first ?? "", value: valueBuffer.lines.first ?? "", width: width)
-    }
-
-    /// The label line if it has visible content, else `nil` — so a blank label
-    /// (`ProgressView("")`) doesn't push the bar down by an empty row. Used by
-    /// both `sizeThatFits` and `renderToBuffer` so their heights agree.
-    private func visibleLabelLine(width: Int, palette: any Palette, context: RenderContext) -> String? {
-        guard hasLabelLine else { return nil }
-        let line = renderLabelLine(width: width, palette: palette, context: context)
-        return line.strippedIsBlank ? nil : line
+        return CaptionValueLine.lines(
+            caption: labelBuffer.lines, value: valueBuffer.lines.first ?? "", width: width)
     }
 
     // MARK: - Bar Line Rendering
