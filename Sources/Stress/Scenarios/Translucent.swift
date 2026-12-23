@@ -56,7 +56,51 @@ enum TranslucentScenario {
         ScenarioVariant(
             id: "material", summary: "each label on a thin material over a row of text that redraws every frame",
             axis: "layer", make: { config in AnyView(MaterialRowsView(config: config)) }),
+        ScenarioVariant(
+            id: "words-plain", summary: "a page of words that change every frame, with nothing behind it",
+            axis: "behind", make: { config in AnyView(WordsView(config: config, behind: .nothing)) }),
+        ScenarioVariant(
+            id: "words-clear", summary: "the same words over a reader's Color.clear, as an app measures a view",
+            axis: "behind", make: { config in AnyView(WordsView(config: config, behind: .clear)) }),
+        ScenarioVariant(
+            id: "words-tint", summary: "the same words over a faded colour in a .background { }",
+            axis: "behind", make: { config in AnyView(WordsView(config: config, behind: .tint)) }),
     ]
+}
+
+/// A page of words that all change every frame, laid as one layer over what is
+/// behind it: the words are laid where they draw, and the gaps between them
+/// show what is there. The three differ only in that, so either of the others
+/// less `words-plain` is the price of laying words over a claim.
+private struct WordsView: View {
+    enum Behind { case nothing, clear, tint }
+
+    let config: StressConfig
+    let behind: Behind
+
+    @Environment(StressClock.self) private var clock
+
+    var body: some View {
+        let rows = config.sized(120)
+        let tick = clock.tick
+        let words = VStack(alignment: .leading, spacing: 0) {
+            ForEach(0..<rows, id: \.self) { index in
+                Text(Self.words(seed: config.seed, row: index, tick: tick))
+            }
+        }
+        return ScrollView {
+            switch behind {
+            case .nothing: words
+            case .clear: words.background { GeometryReader { _ in Color.clear } }
+            case .tint: words.background { Color.rgb(60, 60, 120).opacity(0.3) }
+            }
+        }
+    }
+
+    /// Eight words, all of them another row's by the next tick.
+    private static func words(seed: UInt64, row: Int, tick: Int) -> String {
+        (0..<8).map { "word\(mix(seed, row &* 8 &+ $0 &+ tick) % 90 + 10)" }.joined(separator: " ")
+    }
 }
 
 /// Rows of text that change every frame, each with a label on a thin material
