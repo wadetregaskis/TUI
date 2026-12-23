@@ -3321,9 +3321,12 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
             // rendering it — far dearer than the Table twin's wrap, and needed
             // only to place a thumb. So the visible rows (already rendered,
             // free to read) are exact and the rest follow
-            // ``ScrollExtentPrecision``. A line-granularity top clip adds its
-            // hidden lines to the offset, so the thumb tracks fine wheel steps
-            // exactly at the top of the travel.
+            // ``ScrollExtentPrecision``, each asked its height alone
+            // (``LazyListRowContent/heightAlone``): one taller than the list
+            // is not drawn a second time, at its own height, to be counted. A
+            // line-granularity top clip adds its hidden lines to the offset,
+            // so the thumb tracks fine wheel steps exactly at the top of the
+            // travel.
             // DATA rows of the window only. A reorder decorates the window with a
             // landing slot carrying the sentinel index −1, and when that slot is
             // the last entry the upper bound came out `-1 + 1 == 0` against a
@@ -3360,7 +3363,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
                 visible: visible, count: source.count, topClip: origin.topClip,
                 precision: precision,
                 cached: cachedProfile,
-                height: { onScreen[$0] ?? source.content(at: $0).buffer.height })
+                height: { onScreen[$0] ?? source.content(at: $0).heightAlone })
             if !context.isMeasuring, let profile = metrics.profile {
                 handler.extentProfileCache = (signature: signature, rows: rows, profile: profile)
             }

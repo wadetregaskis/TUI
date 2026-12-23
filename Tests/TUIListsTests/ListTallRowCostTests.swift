@@ -9,6 +9,10 @@
 //  again, and a row taller than the list was never served from its memo. A
 //  row is measured when it is first drawn, and again when it changes.
 //
+//  And what a row costs that the list draws only for its height: the rows
+//  drawn for the scroll bar's extent, most of them out of sight. One taller
+//  than the list was drawn a second time, at its own height, to be counted.
+//
 //  Created by Wade Tregaskis
 //  License: MIT
 
@@ -127,6 +131,54 @@ struct ListTallRowCostTests {
         let cost = idleFrame(tall)
         #expect(cost.bodies <= short.bodies, "\(cost) against \(short)")
         #expect(cost.misses <= short.misses, "\(cost) against \(short)")
+    }
+
+    /// The rows composed and the bodies run from the app's first frame to the
+    /// one after its list takes the focus, and with it a scroll bar: the frame
+    /// that draws rows out of sight for the bar's extent.
+    private func untilTheBarIsDrawn(_ app: TestApp) -> (rendered: Int, bodies: Int) {
+        _ = app.screen
+        app.press(.tab)
+        #expect(app.screen.contains("▼"), "the list has its bar: \(app.screen)")
+        let work = app.headless.renderCache.rowWork
+        return (work.rendered, work.bodies)
+    }
+
+    /// Seen failing before: each of the 64 rows drawn for the bar was composed
+    /// twice, 134 rows and 410 bodies for 67 and 276.
+    @Test("A row taller than the list, drawn only for the scroll bar's extent, is not drawn again at its own height")
+    func rowsDrawnForTheBarAreDrawnOnce() {
+        // Three hundred rows, so the bar's extent is 64 of them: of fourteen
+        // lines each, offered twelve, and of twelve, which are as tall as the
+        // offer, so measured as well as drawn, and no more.
+        let taller = untilTheBarIsDrawn(app(Lines(Self.rows(300, lines: 14))))
+        let fitting = untilTheBarIsDrawn(app(Lines(Self.rows(300, lines: 12))))
+        #expect(fitting.rendered >= 64, "the rows for the bar are drawn: \(fitting)")
+        // The rows on the screen, and those the list's scrolling asks about,
+        // are drawn whole, a second drawing: four of them, 71 rows for 67.
+        #expect(taller.rendered <= fitting.rendered + 8, "\(taller) against \(fitting)")
+        #expect(taller.bodies <= fitting.bodies + 16, "\(taller) against \(fitting)")
+    }
+
+    @Test("The scroll bar counts a row out of sight at its own height, taller than the list or not")
+    func barCountsRowsAtTheirOwnHeight() {
+        // Ten lines on the screen, and forty more below them: in two rows of
+        // twenty, each taller than the list, and in four of ten, which fit.
+        let onScreen = [Line(id: 0, text: "first\nsecond")] + (1...8).map { Line(id: $0, text: "row \($0)") }
+        func below(_ count: Int, lines: Int) -> [Line] {
+            (0..<count).map { row in Line(id: 100 + row, text: (0..<lines).map { "below \($0)" }.joined(separator: "\n")) }
+        }
+        func screen(_ rows: [Line]) -> TestScreen {
+            let app = app(Lines(onScreen + rows))
+            _ = app.screen
+            app.press(.tab)
+            return app.screen
+        }
+        let taller = screen(below(2, lines: 20))
+        #expect(taller.contains("▼") && taller.contains("row 8"), "\(taller)")
+        #expect(taller == screen(below(4, lines: 10)), "\(taller)")
+        // And not at the list's height, which is what the row is drawn at.
+        #expect(taller != screen(below(2, lines: 10)), "\(taller)")
     }
 
     @Test("A row kept at its own height is drawn as it was first drawn, and scrolled to its end", arguments: [false, true])
