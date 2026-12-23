@@ -381,6 +381,41 @@ struct SliderArrowZoneTests {
         #expect(value == 43, "the ▶ cell itself still increments, got \(value)")
     }
 
+    @Test("A drag from the track reaches either end however far it goes, and one from an arrow or the read-out moves nothing")
+    func dragsPastTheTrack() async {
+        var value = 50.0
+        let binding = Binding(get: { value }, set: { value = $0 })
+        let context = makeRenderContext(width: 30, height: 1)
+        let dispatcher = context.environment.mouseEventDispatcher!
+        dispatcher.setActiveSupport(.full)
+        let buffer = renderToBuffer(Slider(value: binding, in: 0...100, step: 1), context: context)
+        dispatcher.setRegions(buffer.hitTestRegions)
+        let trackRight = 2 + (buffer.width - Self.chromeWidth)
+        func send(_ phase: MousePhase, _ x: Int) {
+            _ = dispatcher.dispatch(MouseEvent(button: .left, phase: phase, x: x, y: 0))
+        }
+        for (near, far, end) in [(trackRight - 4, buffer.width + 10, 100.0), (6, -10, 0)] {
+            send(.pressed, 10)
+            send(.dragged, near)
+            send(.dragged, far)
+            #expect(value == end, "dragged to \(far)")
+            send(.dragged, trackRight + 1)
+            #expect(value == 100, "over the arrow it is past the end")
+            send(.released, far)
+        }
+        // The read-out, then an arrow, whose own step is all it does.
+        value = 40
+        send(.pressed, buffer.width - 1)
+        send(.dragged, 5)
+        send(.released, 5)
+        #expect(value == 40)
+        send(.pressed, trackRight + 1)
+        await Self.settle(until: { value != 40 })
+        send(.dragged, trackRight - 1)
+        send(.released, trackRight - 1)
+        #expect(value == 41)
+    }
+
     @Test("At a control size with no gap the track starts at the cell after ◀, and its ▶ zone moves with it")
     func zonesFollowTheGap() async {
         var value = 50.0

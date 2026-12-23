@@ -557,7 +557,18 @@ struct _SliderCore: View, Renderable, Layoutable {
         focusID: String
     ) -> Bool {
         switch event.phase {
+        case .dragged where handler.dragsThumb != nil:
+            // The press says what a drag does, not where the pointer has got
+            // to: a flick past the end left the thumb at the last cell
+            // reported on the track, and a pointer that slipped off an arrow
+            // onto the track threw the value there.
+            stopArrowTimers()
+            guard handler.dragsThumb == true else { return true }
+            applyTrackValue(
+                eventX: event.x, value: value, bounds: bounds, selectable: selectable, step: step, track: track)
+            return true
         case .pressed, .dragged:
+            if event.phase == .pressed { handler.dragsThumb = (track.left..<track.right).contains(event.x) }
             // Each zone is the cells it DRAWS, not the half-plane on its side
             // of the track: the arrows are one glyph each, and the spaces
             // around them plus the value read-out belong to neither. Splitting
@@ -615,6 +626,7 @@ struct _SliderCore: View, Renderable, Layoutable {
             focusManager?.focus(id: focusID)
             return true
         case .released:
+            handler.dragsThumb = nil
             stopArrowTimers()
             handler.endEditingIfNeeded()
             return true

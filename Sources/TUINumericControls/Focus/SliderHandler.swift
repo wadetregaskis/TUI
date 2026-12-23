@@ -91,6 +91,11 @@ final class SliderHandler<V: BinaryFloatingPoint>: PersistedFocusable where V.St
     /// Whether the slider is currently being edited.
     private var isEditing = false
 
+    /// Whether the press under way landed on the track, so that a drag moves
+    /// the thumb wherever the pointer goes; `false` for one on an arrow or the
+    /// read-out, which moves nothing. `nil` with no press.
+    var dragsThumb: Bool?
+
     /// Creates a slider handler.
     ///
     /// - Parameters:

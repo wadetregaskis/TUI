@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A slider's thumb goes all the way when you flick it past the end of the track.** It stopped at the last place on the
+track the terminal had reported. And a press that slips off an arrow onto the track no longer throws the value there.
+
 **Closing the only window and opening another in the same action no longer quits the app,** as a welcome window does
 when it hands over to the main one.
 
