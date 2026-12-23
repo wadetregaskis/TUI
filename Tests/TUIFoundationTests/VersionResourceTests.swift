@@ -63,7 +63,7 @@ struct VersionResourceTests {
 
     @Test("The version is read from whichever bundle is found, trimmed")
     func readsTheFoundBundle() throws {
-        let directory = FileManager.default.temporaryDirectory
+        let directory = TestFiles.folder
             .appendingPathComponent("tui-version-\(UUID().uuidString)", isDirectory: true)
         let bundle = directory.appendingPathComponent("TUI_TUIStrings.resources", isDirectory: true)
         try FileManager.default.createDirectory(at: bundle, withIntermediateDirectories: true)

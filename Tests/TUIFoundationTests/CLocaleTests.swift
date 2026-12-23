@@ -16,6 +16,7 @@
 
 import Foundation
 import Testing
+import TUITestSupport
 
 @testable import TUIStrings
 
@@ -51,7 +52,7 @@ struct CLocaleTests {
 
     @Test("A service started under LC_ALL=C is English with no region")
     func service() {
-        let directory = NSTemporaryDirectory() + "tui-h54-c-\(UUID().uuidString)"
+        let directory = TestFiles.path + "tui-h54-c-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: directory) }
         let service = LocalizationService(
             configDirectoryPath: directory, environment: ["LC_ALL": "C", "LANG": "de_DE.UTF-8", "LANGUAGE": "de"])

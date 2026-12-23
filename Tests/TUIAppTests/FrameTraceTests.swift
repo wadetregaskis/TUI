@@ -6,6 +6,7 @@
 
 import Foundation
 import Testing
+import TUITestSupport
 
 @testable import TUIApp
 @testable import TUIView
@@ -15,7 +16,7 @@ import Testing
 struct FrameTraceTests {
     /// The lines written to a trace after `body` has used it, without the header.
     private func lines(_ body: (FrameTrace) throws -> Void) throws -> [[String]] {
-        let path = FileManager.default.temporaryDirectory
+        let path = TestFiles.folder
             .appendingPathComponent("frame-trace-\(UUID().uuidString).tsv").path
         defer { try? FileManager.default.removeItem(atPath: path) }
         let trace = try #require(FrameTrace(destination: path))

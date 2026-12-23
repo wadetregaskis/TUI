@@ -457,6 +457,22 @@ custom_rules:
       - identifier
     severity: error
 
+  # Files made there under a new name each run were mostly never removed:
+  # tens of thousands of them, on a machine that runs the tests all day.
+  temporary_directory_in_tests:
+    name: "Temporary folder in a test"
+    message: "Make files in TestFiles.folder (TUITestSupport, TUITestProcess), which goes when the run ends."
+    included:
+      - "Tests/.*\\.swift$"
+    excluded:
+      # Written as an app's tests are, without the support modules; they
+      # remove what they make.
+      - "Tests/TUITestingTests/.*\\.swift$"
+    regex: '\b(temporaryDirectory|NSTemporaryDirectory)\b'
+    match_kinds:
+      - identifier
+    severity: error
+
   # The standard library's SPI (`_forEachField`, `_forEachFieldWithKeyPath`,
   # `_EachFieldOptions`, `_MetadataKind`, …) is declared only in its PRIVATE
   # module interface. swift.org toolchains ship that — every local gate here,

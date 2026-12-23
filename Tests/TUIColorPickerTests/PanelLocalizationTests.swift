@@ -35,7 +35,7 @@ struct PanelLocalizationTests {
 
     @Test("The empty-list placeholder is translated")
     func emptyPlaceholderIsTranslated() throws {
-        let configDir = NSTemporaryDirectory() + "tui-loc-\(UUID().uuidString)"
+        let configDir = TestFiles.path + "tui-loc-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: configDir) }
         let service = LocalizationService(configDirectoryPath: configDir)
         service.setLanguage(.german)

@@ -19,6 +19,7 @@ import Testing
 @testable import TUIAppTestSupport
 @testable import TUIFoundation
 import TUITesting
+import TUITestSupport
 
 // MARK: - Fixtures
 
@@ -139,7 +140,7 @@ struct UserSettingsPrecedenceTests {
     }
 
     private func scratchFolder() -> URL {
-        FileManager.default.temporaryDirectory.appendingPathComponent("tui-layers-\(UUID().uuidString)", isDirectory: true)
+        TestFiles.folder.appendingPathComponent("tui-layers-\(UUID().uuidString)", isDirectory: true)
     }
 
     /// `app` with every layer `layers` names set for `preference`, as a

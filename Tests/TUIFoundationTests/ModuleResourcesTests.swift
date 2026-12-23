@@ -11,6 +11,7 @@
 
 import Foundation
 import Testing
+import TUITestSupport
 
 @testable import TUIStrings
 
@@ -19,7 +20,7 @@ struct ModuleResourcesTests {
 
     /// A fresh, empty directory of the test's own.
     private static func scratchDirectory() throws -> URL {
-        let url = FileManager.default.temporaryDirectory
+        let url = TestFiles.folder
             .appendingPathComponent("tui-module-resources-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url

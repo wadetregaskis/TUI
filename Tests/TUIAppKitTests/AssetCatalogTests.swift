@@ -29,7 +29,7 @@ private final class TemporaryBundle {
     let path: String
 
     init() throws {
-        path = NSTemporaryDirectory() + "tui-assets-\(UUID().uuidString)"
+        path = TestFiles.path + "tui-assets-\(UUID().uuidString)"
         try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
     }
 

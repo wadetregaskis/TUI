@@ -12,6 +12,7 @@
 
 import Foundation
 import Testing
+import TUITestSupport
 
 @testable import TUIFilePanels
 
@@ -22,7 +23,7 @@ struct FileWrapperTests {
         let root: URL
 
         init() throws {
-            root = FileManager.default.temporaryDirectory
+            root = TestFiles.folder
                 .appendingPathComponent("FileWrapperTests-\(UUID().uuidString)", isDirectory: true)
             try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         }

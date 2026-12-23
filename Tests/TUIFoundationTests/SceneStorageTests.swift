@@ -73,7 +73,7 @@ struct SceneStorageTests {
             #expect(scene.wrappedValue == "archive", "\(name): an app storage write reached the scene's")
         }
         check(MockStorageBackend(), "a store of the app's own")
-        let directory = FileManager.default.temporaryDirectory
+        let directory = TestFiles.folder
             .appendingPathComponent("tui.scene-state.\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -84,7 +84,7 @@ struct SceneStorageTests {
 
     @Test("The settings file's scene state is kept in a file beside it")
     func fileStoreKeepsSceneStateBeside() throws {
-        let directory = FileManager.default.temporaryDirectory
+        let directory = TestFiles.folder
             .appendingPathComponent("tui.scene-state.\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -106,7 +106,7 @@ struct SceneStorageTests {
     /// FENV-1, 2026-11-20).
     @Test("Flushing the settings file flushes its scene state, and makes no scene store to flush")
     func fileStoreFlushesItsSceneState() throws {
-        let directory = FileManager.default.temporaryDirectory
+        let directory = TestFiles.folder
             .appendingPathComponent("tui.scene-flush.\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }

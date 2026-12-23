@@ -6,6 +6,7 @@
 
 import Foundation
 import Testing
+import TUITestProcess
 
 @testable import TUIImage
 
@@ -28,7 +29,7 @@ struct ImageFileBytesTests {
 
     @Test("Reads a file whose directory and name are both outside ASCII")
     func readsNonASCIIPath() throws {
-        let directory = FileManager.default.temporaryDirectory
+        let directory = TestFiles.folder
             .appendingPathComponent("tui-café-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -42,7 +43,7 @@ struct ImageFileBytesTests {
 
     @Test("An unreadable path throws ImageLoadError, not a Foundation error")
     func unreadablePathThrowsImageLoadError() {
-        let absent = FileManager.default.temporaryDirectory
+        let absent = TestFiles.folder
             .appendingPathComponent("tui-absent-\(UUID().uuidString).png").path
 
         #expect(throws: ImageLoadError.self) {
@@ -57,7 +58,7 @@ struct ImageFileBytesTests {
         /// the fix this test hangs rather than fails.
         @Test("A named pipe is refused, not opened")
         func namedPipeRefused() throws {
-            let path = FileManager.default.temporaryDirectory
+            let path = TestFiles.folder
                 .appendingPathComponent("tui-fifo-\(UUID().uuidString).png").path
             unsafe #expect(mkfifo(path, 0o600) == 0)
             defer { try? FileManager.default.removeItem(atPath: path) }

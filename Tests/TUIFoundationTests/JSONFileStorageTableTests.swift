@@ -15,6 +15,7 @@ import Foundation
 import Observation
 import Synchronization
 import Testing
+import TUITestSupport
 
 @testable import TUIFoundation
 
@@ -23,7 +24,7 @@ struct JSONFileStorageTableTests {
 
     /// A folder of the test's own, removed afterwards.
     private static func withDirectory(_ body: (URL) throws -> Void) rethrows {
-        let directory = FileManager.default.temporaryDirectory
+        let directory = TestFiles.folder
             .appendingPathComponent("tui.tests.\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -273,7 +274,7 @@ struct JSONFileStorageTableTests {
     /// Two tables stand for two processes: neither knows of the other's stores.
     @Test("Two copies of an app that save at once keep both their settings")
     func copiesSavingAtOnce() async throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("tui-copies-\(UUID().uuidString)")
+        let folder = TestFiles.folder.appendingPathComponent("tui-copies-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let file = folder.appendingPathComponent("settings.json")

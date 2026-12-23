@@ -10,6 +10,7 @@
 
 import Foundation
 import Testing
+import TUITestSupport
 
 @testable import TUIStrings
 
@@ -33,7 +34,7 @@ struct UndoTitleTests {
     /// so nothing reads or writes a real language preference.
     private func service(_ locale: String) -> LocalizationService {
         LocalizationService(
-            configDirectoryPath: NSTemporaryDirectory() + "tui-undo-titles-\(UUID().uuidString)",
+            configDirectoryPath: TestFiles.path + "tui-undo-titles-\(UUID().uuidString)",
             environment: ["LANG": "\(locale).UTF-8"])
     }
 

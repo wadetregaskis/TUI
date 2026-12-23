@@ -24,7 +24,7 @@ final class LocalizationServiceTests {
     var sut: LocalizationService
 
     init() {
-        configDir = NSTemporaryDirectory() + "tui-loc-\(UUID().uuidString)"
+        configDir = TestFiles.path + "tui-loc-\(UUID().uuidString)"
         sut = LocalizationService(configDirectoryPath: configDir)
         sut.setLanguage(.english)
     }
@@ -237,7 +237,7 @@ final class LocalizationServiceTests {
 
     @Test("Saves language preference to config file")
     func savesLanguagePreference() throws {
-        let tempDir = NSTemporaryDirectory() + "tui-test-\(UUID().uuidString)"
+        let tempDir = TestFiles.path + "tui-test-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: tempDir) }
 
         let service = LocalizationService(configDirectoryPath: tempDir)
@@ -252,7 +252,7 @@ final class LocalizationServiceTests {
 
     @Test("Loads language preference from config file")
     func loadsLanguagePreference() throws {
-        let tempDir = NSTemporaryDirectory() + "tui-test-\(UUID().uuidString)"
+        let tempDir = TestFiles.path + "tui-test-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: tempDir) }
 
         try FileManager.default.createDirectory(
@@ -269,7 +269,7 @@ final class LocalizationServiceTests {
 
     @Test("Handles missing config file gracefully")
     func handlesMissingConfigFile() {
-        let tempDir = NSTemporaryDirectory() + "tui-test-\(UUID().uuidString)"
+        let tempDir = TestFiles.path + "tui-test-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: tempDir) }
 
         let service = LocalizationService(configDirectoryPath: tempDir)
@@ -278,7 +278,7 @@ final class LocalizationServiceTests {
 
     @Test("Handles invalid config file content gracefully")
     func handlesInvalidConfigFile() throws {
-        let tempDir = NSTemporaryDirectory() + "tui-test-\(UUID().uuidString)"
+        let tempDir = TestFiles.path + "tui-test-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: tempDir) }
 
         try FileManager.default.createDirectory(
@@ -408,7 +408,7 @@ final class LocalizationKeyTests {
     var service: LocalizationService
 
     init() {
-        configDir = NSTemporaryDirectory() + "tui-lockey-\(UUID().uuidString)"
+        configDir = TestFiles.path + "tui-lockey-\(UUID().uuidString)"
         service = LocalizationService(configDirectoryPath: configDir)
         service.setLanguage(.english)
     }

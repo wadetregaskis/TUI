@@ -754,7 +754,7 @@ struct PlatformDecoderParityTests {
 
     @Test("Decodes the same image identically from a file path")
     func decodesKnownCornersFromPath() throws {
-        let url = FileManager.default.temporaryDirectory
+        let url = TestFiles.folder
             .appendingPathComponent("tui-corner-\(UUID().uuidString).png")
         try Self.cornerPNGData().write(to: url)
         defer { try? FileManager.default.removeItem(at: url) }
@@ -771,7 +771,7 @@ struct PlatformDecoderParityTests {
     /// cannot run it until the umbrella builds there.
     @Test("Decodes the same image from a path outside ASCII")
     func decodesKnownCornersFromNonASCIIPath() throws {
-        let url = FileManager.default.temporaryDirectory
+        let url = TestFiles.folder
             .appendingPathComponent("tui-café-日本-\(UUID().uuidString).png")
         try Self.cornerPNGData().write(to: url)
         defer { try? FileManager.default.removeItem(at: url) }

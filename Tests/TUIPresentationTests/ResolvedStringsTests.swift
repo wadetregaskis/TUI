@@ -18,7 +18,7 @@ import Testing
 @Suite("Resolved localized strings")
 struct ResolvedStringsTests {
     private func service() -> (LocalizationService, String) {
-        let directory = NSTemporaryDirectory() + "tui-resolved-\(UUID().uuidString)"
+        let directory = TestFiles.path + "tui-resolved-\(UUID().uuidString)"
         let service = LocalizationService(configDirectoryPath: directory)
         service.pinLanguageForTesting(.english)
         return (service, directory)

@@ -12,6 +12,7 @@
 
 import Foundation
 import Testing
+import TUITestSupport
 import WinSDK
 
 @testable import TUIFilePanels
@@ -20,7 +21,7 @@ import WinSDK
 struct DirectoryListingWindowsTests {
     /// A folder of its own, removed after.
     private static func folder() throws -> URL {
-        let folder = FileManager.default.temporaryDirectory
+        let folder = TestFiles.folder
             .appendingPathComponent("tui-listing-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         return folder

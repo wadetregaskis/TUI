@@ -39,7 +39,7 @@ final class BitmapFixture {
     ) throws {
         self.width = width
         self.height = height
-        let directory = URL(fileURLWithPath: NSTemporaryDirectory())
+        let directory = URL(fileURLWithPath: TestFiles.path)
             .appendingPathComponent("tui-bitmap-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(
             at: directory, withIntermediateDirectories: true)

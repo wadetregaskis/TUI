@@ -16,6 +16,7 @@ import Testing
 @testable import TUIFilePanels
 @testable import TUIFoundation
 import TUITesting
+import TUITestSupport
 import TUIView
 
 #if canImport(Combine)
@@ -366,7 +367,7 @@ final class DocumentFolder {
     let root: URL
 
     init() throws {
-        let base = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+        let base = URL(fileURLWithPath: TestFiles.path, isDirectory: true)
             .appendingPathComponent("TUIDocuments-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         // Resolved, as the panel standardizes the paths it shows.

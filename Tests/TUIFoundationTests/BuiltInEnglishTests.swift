@@ -10,6 +10,7 @@
 
 import Foundation
 import Testing
+import TUITestSupport
 
 @testable import TUIStrings
 
@@ -26,7 +27,7 @@ struct BuiltInEnglishTests {
     /// A config directory of the test's own, so no service here reads or
     /// writes a real language preference.
     private static func scratchConfigDirectory() -> String {
-        NSTemporaryDirectory() + "tui-builtin-english-\(UUID().uuidString)"
+        TestFiles.path + "tui-builtin-english-\(UUID().uuidString)"
     }
 
     @Test("The compiled-in English is en.json, key for key")

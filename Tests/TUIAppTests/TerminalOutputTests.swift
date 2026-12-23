@@ -324,7 +324,7 @@ extension TerminalOutputTests {
     @Test("The frame dump's notice saves and restores the cursor with DECSC and DECRC")
     func frameDumpNoticeUsesDECSC() throws {
         let (terminal, output) = ScriptedTerminalOutput.terminal()
-        let directory = FileManager.default.temporaryDirectory
+        let directory = TestFiles.folder
             .appendingPathComponent("tui-frame-dump-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -359,7 +359,7 @@ extension TerminalOutputTests {
         let (terminal, output) = ScriptedTerminalOutput.terminal()
         terminal.enableRawMode()
         output.clear()
-        terminal.dumpLastFrame(inDirectory: FileManager.default.temporaryDirectory.path)
+        terminal.dumpLastFrame(inDirectory: TestFiles.folder.path)
         #expect(
             output.writes == [
                 "\u{1B}7\u{1B}[?7h\u{1B}[1;1H\u{1B}[7m[TUI] No frame data to dump\u{1B}[0m\u{1B}[?7l\u{1B}8"
@@ -368,7 +368,7 @@ extension TerminalOutputTests {
         let (apple, appleOutput) = ScriptedTerminalOutput.terminal(environment: ["TERM_PROGRAM": "Apple_Terminal"])
         apple.enableRawMode()
         appleOutput.clear()
-        apple.dumpLastFrame(inDirectory: FileManager.default.temporaryDirectory.path)
+        apple.dumpLastFrame(inDirectory: TestFiles.folder.path)
         #expect(
             appleOutput.writes == ["\u{1B}7\u{1B}[1;1H\u{1B}[7m[TUI] No frame data to dump\u{1B}[0m\u{1B}8"] as [String],
             "where autowrap stays on there is nothing to put back")

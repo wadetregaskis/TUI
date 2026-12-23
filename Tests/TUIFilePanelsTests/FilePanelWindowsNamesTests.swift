@@ -8,6 +8,7 @@
 
 import Foundation
 import Testing
+import TUITestSupport
 
 @testable import TUIFilePanels
 @testable import TUIFoundation
@@ -26,7 +27,7 @@ struct FilePanelWindowsNamesTests {
 
         @Test("A new folder's name Windows refuses is refused before anything is made")
         func newFolderNames() throws {
-            let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            let folder = TestFiles.folder.appendingPathComponent(UUID().uuidString)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             defer { try? FileManager.default.removeItem(at: folder) }
             #expect(throws: CocoaError.self) { try FilePanelNewFolderPrompt<EmptyView>.makeFolder(named: "a:b", in: folder) }

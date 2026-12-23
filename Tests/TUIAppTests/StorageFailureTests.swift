@@ -58,7 +58,7 @@ struct StorageFailureTests {
     /// storage work reaches this handler too, and counting it would make these
     /// assertions depend on unrelated tests.
     private func capturingFailures(_ body: (URL) throws -> Void) rethrows -> [StorageFailure] {
-        let root = URL(fileURLWithPath: NSTemporaryDirectory())
+        let root = URL(fileURLWithPath: TestFiles.path)
             .appendingPathComponent("tui-storage-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -79,7 +79,7 @@ struct StorageFailureTests {
     @Test("A failure handler may read a setting as the settings are first loaded")
     func handlerMayReadTheDefaultStore() async {
         await #expect(processExitsWith: .success) {
-            let root = FileManager.default.temporaryDirectory
+            let root = TestFiles.folder
                 .appendingPathComponent("tui-storage-\(UUID().uuidString)")
             ProcessWideState.setEnvironment("TUI_CONFIG_DIR", to: root.path)
             let folder = appConfigDirectory()
@@ -99,7 +99,7 @@ struct StorageFailureTests {
     @Test("A failure handler may try the save again")
     func handlerMaySaveAgain() async {
         await #expect(processExitsWith: .success) {
-            let root = FileManager.default.temporaryDirectory.appendingPathComponent("tui-storage-\(UUID().uuidString)")
+            let root = TestFiles.folder.appendingPathComponent("tui-storage-\(UUID().uuidString)")
             // A file where the store's folder should be.
             try Data().write(to: root)
             defer { try? FileManager.default.removeItem(at: root) }
@@ -119,7 +119,7 @@ struct StorageFailureTests {
     @Test("A failure handler may open the file that failed")
     func handlerMayOpenTheDamagedFile() async {
         await #expect(processExitsWith: .success) {
-            let file = FileManager.default.temporaryDirectory
+            let file = TestFiles.folder
                 .appendingPathComponent("tui-storage-\(UUID().uuidString).json")
             try Data("{ not json".utf8).write(to: file)
             defer { try? FileManager.default.removeItem(at: file) }
@@ -140,7 +140,7 @@ struct StorageFailureTests {
         // Windows `/dev/null` is an ordinary path (`C:\dev\null`) that can be
         // made, so the folder goes under a file instead, which no folder can be.
         #if os(Windows)
-            let file = NSTemporaryDirectory() + "tui-unwritable-\(UUID().uuidString)"
+            let file = TestFiles.path + "tui-unwritable-\(UUID().uuidString)"
             _ = FileManager.default.createFile(atPath: file, contents: Data())
             defer { try? FileManager.default.removeItem(atPath: file) }
             let directory = file + "/settings"
@@ -164,7 +164,7 @@ struct StorageFailureTests {
 
     @Test("A failure handler may read the backend that reported")
     func handlerMayReadBackend() {
-        let root = URL(fileURLWithPath: NSTemporaryDirectory())
+        let root = URL(fileURLWithPath: TestFiles.path)
             .appendingPathComponent("tui-storage-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -272,7 +272,7 @@ struct StorageFailureTests {
             await #expect(processExitsWith: .success) {
                 #expect(StorageDiagnostics.onFailure == nil, "the fixture: a child installs no handler")
 
-                let root = URL(fileURLWithPath: NSTemporaryDirectory())
+                let root = URL(fileURLWithPath: TestFiles.path)
                     .appendingPathComponent("tui-storage-\(UUID().uuidString)")
                 try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
                 defer { try? FileManager.default.removeItem(at: root) }

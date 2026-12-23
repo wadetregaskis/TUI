@@ -89,7 +89,7 @@ struct SceneStorageSessionTests {
 
     @Test("A copy of the app left running keeps what another has written since it started")
     func otherCopiesSessions() throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("tui-ledger-\(UUID().uuidString)")
+        let folder = TestFiles.folder.appendingPathComponent("tui-ledger-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let file = folder.appendingPathComponent("settings.json")

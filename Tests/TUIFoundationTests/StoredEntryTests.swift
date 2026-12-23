@@ -23,7 +23,7 @@ struct StoredEntryTests {
     }
 
     private static func withStorage(_ body: (JSONFileStorage) throws -> Void) rethrows {
-        let directory = FileManager.default.temporaryDirectory
+        let directory = TestFiles.folder
             .appendingPathComponent("tui.tests.\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }

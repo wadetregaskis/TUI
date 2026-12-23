@@ -241,7 +241,7 @@ struct DefaultAppStorageTests {
         private static func withSuite(
             holding value: String, forKey key: String, _ body: (String) throws -> Void
         ) rethrows {
-            let directory = FileManager.default.temporaryDirectory
+            let directory = TestFiles.folder
                 .appendingPathComponent("tui.tests.\(UUID().uuidString)", isDirectory: true)
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let suite = directory.appendingPathComponent("defaults").path

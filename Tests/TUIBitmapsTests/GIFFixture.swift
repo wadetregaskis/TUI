@@ -8,6 +8,7 @@
 //  License: MIT
 
 import Foundation
+import TUITestSupport
 
 /// A GIF of solid rectangles, in a palette of grey levels.
 struct GIFFixture {
@@ -82,7 +83,7 @@ struct GIFFixture {
 
     /// Writes the file somewhere only this test looks, returning its path.
     func write() throws -> String {
-        let path = FileManager.default.temporaryDirectory
+        let path = TestFiles.folder
             .appendingPathComponent("gif-fixture-\(UUID().uuidString).gif").path
         try data.write(to: URL(fileURLWithPath: path))
         return path

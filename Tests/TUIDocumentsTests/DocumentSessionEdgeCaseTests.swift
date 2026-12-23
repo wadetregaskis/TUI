@@ -16,6 +16,7 @@ import Testing
 
 @testable import TUIDocuments
 import TUIFilePanels
+import TUITestSupport
 
 @Observable
 private final class CountingReferenceDoc: ReferenceFileDocument, @unchecked Sendable {
@@ -61,7 +62,7 @@ struct DocumentSessionEdgeCaseTests {
         let store = ReferenceDocumentStore<CountingReferenceDoc>(make: { doc })
         let session = DocumentSession(store: store, isViewer: false)
 
-        let directory = FileManager.default.temporaryDirectory
+        let directory = TestFiles.folder
             .appendingPathComponent("tui-doc-sync-save-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }

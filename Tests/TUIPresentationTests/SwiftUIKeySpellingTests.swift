@@ -77,7 +77,7 @@ struct SwiftUIKeySpellingTests {
 
     // MARK: - Lookup
 
-    private let configDir = NSTemporaryDirectory() + "tui-t10-\(UUID().uuidString)"
+    private let configDir = TestFiles.path + "tui-t10-\(UUID().uuidString)"
 
     private func service(bundle: Bundle = .main) -> LocalizationService {
         let service = LocalizationService(configDirectoryPath: configDir, defaultBundle: bundle)

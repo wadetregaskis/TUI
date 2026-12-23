@@ -101,7 +101,7 @@ struct ImageCopyMenuTests {
 
     @Test("File-backed Copy Image reloads the full-resolution file when rendered reduced")
     func copyImageReloadsFullResolutionFile() throws {
-        let dir = FileManager.default.temporaryDirectory
+        let dir = TestFiles.folder
             .appendingPathComponent("tui-copy-full-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }

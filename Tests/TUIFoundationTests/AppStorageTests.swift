@@ -75,7 +75,7 @@ struct JSONFileStorageTests {
     /// Runs `body` against a fresh `JSONFileStorage` backed by a unique
     /// temp file, cleaning the file up afterwards.
     private func withTempStorage(_ body: (JSONFileStorage, URL) -> Void) {
-        let url = FileManager.default.temporaryDirectory
+        let url = TestFiles.folder
             .appendingPathComponent("tui-appstorage-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
         let storage = JSONFileStorage(fileURL: url)
@@ -179,7 +179,7 @@ struct JSONFileStorageTests {
 
     @Test("Values persist to disk and reload in a new instance after synchronize")
     func persistsAcrossInstances() {
-        let url = FileManager.default.temporaryDirectory
+        let url = TestFiles.folder
             .appendingPathComponent("tui-appstorage-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
 
@@ -205,7 +205,7 @@ struct JSONFileStorageTests {
         // silently clobbered each other: the second to write anything erased
         // everything the first had saved since launch. A flush now merges
         // only this instance's own dirty keys over what is on disk.
-        let url = FileManager.default.temporaryDirectory
+        let url = TestFiles.folder
             .appendingPathComponent("tui-appstorage-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
 
@@ -230,7 +230,7 @@ struct JSONFileStorageTests {
         // instance had EVER written, with the bytes it held for it — and the
         // instance never reads the disk back. A wrote x, B wrote a newer x, A
         // wrote y: A's flush put its stale x back over B's.
-        let url = FileManager.default.temporaryDirectory
+        let url = TestFiles.folder
             .appendingPathComponent("tui-appstorage-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
 
@@ -271,7 +271,7 @@ struct JSONFileStorageTests {
 
     @Test("synchronize flushes behind queued asynchronous saves, losing nothing")
     func synchronizeFlushesQueuedSaves() {
-        let url = FileManager.default.temporaryDirectory
+        let url = TestFiles.folder
             .appendingPathComponent("tui-appstorage-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
 
@@ -297,7 +297,7 @@ struct JSONFileStorageTests {
         /// run: what is in the file is what the store wrote as it went.
         @Test("A store let go with a save queued writes it as it goes")
         func releasedStoreWritesItsQueuedSave() {
-            let url = FileManager.default.temporaryDirectory
+            let url = TestFiles.folder
                 .appendingPathComponent("tui-appstorage-\(UUID().uuidString).json")
             defer { try? FileManager.default.removeItem(at: url) }
             let queue = DispatchQueue(label: "JSONFileStorageTests.held")
@@ -316,7 +316,7 @@ struct JSONFileStorageTests {
 
     @Test("A nonexistent backing file behaves as empty storage")
     func nonexistentFileIsEmpty() {
-        let url = FileManager.default.temporaryDirectory
+        let url = TestFiles.folder
             .appendingPathComponent("tui-appstorage-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
         // File is never created.
@@ -327,7 +327,7 @@ struct JSONFileStorageTests {
 
     @Test("A corrupt backing file is ignored and storage starts fresh")
     func corruptFileStartsFresh() {
-        let url = FileManager.default.temporaryDirectory
+        let url = TestFiles.folder
             .appendingPathComponent("tui-appstorage-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
         // And the file the first write sets the corrupt one aside as.

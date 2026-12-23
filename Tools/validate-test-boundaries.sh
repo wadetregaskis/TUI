@@ -45,13 +45,15 @@ cd "$(dirname "$0")/.."
 # `Color: View` moved into the module that owns `View` (see the comment on that
 # target), so a TUIView test may name a `Color`. TUIWidthCorpus is data
 # with no dependencies (the width corpus), so any layer's tests may read it.
+# TUITestProcess is every test target's: it pins the process's colour depth, and
+# holds the folder the tests' files go in.
 # Every other target's row is its `dependencies:` in Package.swift.
 allowed_for() {
     case "$1" in
-        TUICoreTests) echo "TUICore TUIWidthCorpus" ;;
-        TUIStylingTests) echo "TUIStyling" ;;
-        TUIViewTests) echo "TUIView TUICore TUIStyling" ;;
-        TUIImageTests) echo "TUIImage TUIStyling" ;;
+        TUICoreTests) echo "TUICore TUITestProcess TUIWidthCorpus" ;;
+        TUIStylingTests) echo "TUIStyling TUITestProcess" ;;
+        TUIViewTests) echo "TUIView TUICore TUIStyling TUITestProcess" ;;
+        TUIImageTests) echo "TUIImage TUIStyling TUITestProcess" ;;
         *)
             # Its entry's `dependencies: [...]` in Package.swift, a test target's or a
             # support target's: the quoted names from its `name:` line to the list's `]`.

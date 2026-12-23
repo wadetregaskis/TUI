@@ -11,6 +11,7 @@
 
 import Foundation
 import Testing
+import TUITestProcess
 
 @testable import TUIImage
 
@@ -87,7 +88,7 @@ struct WICDecoderTests {
         private static let blue: (UInt8, UInt8, UInt8) = (0, 0, 255)
 
         private func file(_ data: Data, _ name: String) throws -> String {
-            let url = FileManager.default.temporaryDirectory.appendingPathComponent("tui-wic-\(UUID().uuidString)-\(name)")
+            let url = TestFiles.folder.appendingPathComponent("tui-wic-\(UUID().uuidString)-\(name)")
             try data.write(to: url)
             return url.path
         }

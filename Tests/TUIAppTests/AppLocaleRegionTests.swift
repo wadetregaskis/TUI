@@ -92,7 +92,7 @@ struct AppLocaleRegionTests {
 
     // MARK: - The service
 
-    private let configDir = NSTemporaryDirectory() + "tui-e3-\(UUID().uuidString)"
+    private let configDir = TestFiles.path + "tui-e3-\(UUID().uuidString)"
 
     @Test("The service's locale is its language with the region, through a change of language")
     func serviceLocale() {
@@ -129,7 +129,7 @@ struct AppLocaleRegionTests {
 struct AppUserLocaleTests {
     private func service(_ environment: [String: String]) -> LocalizationService {
         LocalizationService(
-            configDirectoryPath: NSTemporaryDirectory() + "tui-userlocale-\(UUID().uuidString)",
+            configDirectoryPath: TestFiles.path + "tui-userlocale-\(UUID().uuidString)",
             environment: environment)
     }
 

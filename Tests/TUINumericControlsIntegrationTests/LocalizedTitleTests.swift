@@ -547,7 +547,7 @@ struct LocalizedTitleTests {
         // …and that default is worth having: an isolated service in another
         // language returns a different word for each. (Isolated, so the shared
         // service — which every other test reads — is never re-pointed.)
-        let directory = NSTemporaryDirectory() + "tui-alert-\(UUID().uuidString)"
+        let directory = TestFiles.path + "tui-alert-\(UUID().uuidString)"
         defer { try? FileManager.default.removeItem(atPath: directory) }
         let german = LocalizationService(configDirectoryPath: directory)
         german.setLanguage(.german)

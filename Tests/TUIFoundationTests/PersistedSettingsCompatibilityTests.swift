@@ -63,7 +63,7 @@ struct PersistedSettingsCompatibilityTests {
     /// `@AppStorage`'s but one that names them.
     @Test("The scene keys an earlier version left in settings.json are not read back as scene state")
     func earlierSceneKeysAreNotRead() throws {
-        let directory = FileManager.default.temporaryDirectory
+        let directory = TestFiles.folder
             .appendingPathComponent("tui.settings-earlier.\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -81,7 +81,7 @@ struct PersistedSettingsCompatibilityTests {
     @Test("Today's writer writes what today's settings.json holds")
     func todaysWriterWritesTheFixture() throws {
         try Fixtures.withStore("settings.json") { (_: JSONFileStorage, fixture: URL) in
-            let directory = FileManager.default.temporaryDirectory
+            let directory = TestFiles.folder
                 .appendingPathComponent("tui.settings-writer.\(UUID().uuidString)", isDirectory: true)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             defer { try? FileManager.default.removeItem(at: directory) }

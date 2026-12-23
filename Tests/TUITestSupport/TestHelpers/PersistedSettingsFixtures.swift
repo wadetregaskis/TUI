@@ -60,7 +60,7 @@ package enum PersistedSettingsFixtures {
     /// A scratch copy of fixture `name`, alone in a directory of its own for
     /// the caller to remove, so a write never reaches the committed file.
     package static func scratchCopy(_ name: String) throws -> URL {
-        let directory = FileManager.default.temporaryDirectory
+        let directory = TestFiles.folder
             .appendingPathComponent("tui.settings-fixture.\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let copy = directory.appendingPathComponent("settings.json")

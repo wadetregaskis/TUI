@@ -66,7 +66,7 @@ struct UserDefaultsStorageTests {
         // and deleting the file afterwards did not stick — measured, four of
         // the six tests' files came back (an old development machine had
         // collected 2,031 of them, the new one 868 in a day).
-        let directory = FileManager.default.temporaryDirectory
+        let directory = TestFiles.folder
             .appendingPathComponent("tui.tests.\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let suite = directory.appendingPathComponent("defaults").path

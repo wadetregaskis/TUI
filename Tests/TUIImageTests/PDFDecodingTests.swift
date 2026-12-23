@@ -11,6 +11,7 @@
     import CoreGraphics
     import Foundation
     import Testing
+    import TUITestProcess
 
     @testable import TUIImage
 
@@ -51,7 +52,7 @@
 
         @Test("A PDF file is read from its path, and a file that only looks like one by name is not")
         func readsAFile() throws {
-            let directory = FileManager.default.temporaryDirectory
+            let directory = TestFiles.folder
             let path = directory.appendingPathComponent("tui-pdf-\(UUID().uuidString).pdf").path
             try Self.pdf(width: 8, height: 4).write(to: URL(fileURLWithPath: path))
             defer { try? FileManager.default.removeItem(atPath: path) }

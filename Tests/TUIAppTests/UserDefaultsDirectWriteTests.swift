@@ -11,6 +11,7 @@ import Testing
 @testable import TUIAppTestSupport
 @testable import TUIFoundation
 import TUITesting
+import TUITestSupport
 @testable import TUIView
 
 /// An `@AppStorage` over a `UserDefaults` is redrawn by a write made to the
@@ -50,7 +51,7 @@ struct UserDefaultsDirectWriteTests {
     /// A suite of its own in a folder of its own, removed afterwards with
     /// everything the preferences daemon wrote (see `UserDefaultsStorageTests`).
     private static func withSuite(_ body: (String) async throws -> Void) async rethrows {
-        let directory = FileManager.default.temporaryDirectory
+        let directory = TestFiles.folder
             .appendingPathComponent("tui.tests.\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let suite = directory.appendingPathComponent("defaults").path

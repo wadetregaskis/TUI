@@ -70,6 +70,7 @@ struct TestAppLanguageTests {
                     let folder = FileManager.default.temporaryDirectory
                         .appendingPathComponent("TestAppLanguageTests-\(UUID().uuidString)")
                     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                    defer { try? FileManager.default.removeItem(at: folder) }
                     ChildProcessEnvironment.set("TUI_CONFIG_DIR", to: folder.path)
                     ChildProcessEnvironment.set("HOME", to: folder.path)
                     let app = TestApp(width: 30, height: 4) { GermanPicker() }

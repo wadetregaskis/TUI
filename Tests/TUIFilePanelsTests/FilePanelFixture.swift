@@ -8,6 +8,7 @@
 //  License: MIT
 
 import Foundation
+import TUITestSupport
 
 /// A temporary folder tree:
 ///
@@ -30,7 +31,7 @@ struct FilePanelFixture {
     let root: URL
 
     init() throws {
-        let base = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+        let base = URL(fileURLWithPath: TestFiles.path, isDirectory: true)
             .appendingPathComponent("TUIFilePanels-\(UUID().uuidString)", isDirectory: true)
         // The temporary directory is reached through a symbolic link on macOS
         // (/var → /private/var); the panel standardizes the paths it shows, so

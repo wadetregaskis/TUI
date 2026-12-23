@@ -17,6 +17,7 @@ import Testing
 import TUI
 @testable import TUIFoundation
 @testable import TUITesting
+import TUITestProcess
 
 @MainActor
 @Suite("The Example's menu bar", .serialized)
@@ -110,7 +111,7 @@ struct ExampleMenuBarTests {
     /// and these the app holds.
     @Test("The palette and control style chosen in View are the ones the next launch starts in")
     func paletteAndControlStyleKept() throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(
+        let folder = TestFiles.folder.appendingPathComponent(
             "example-kept-\(UUID().uuidString)", isDirectory: true)
         let store = JSONFileStorage(fileURL: folder.appendingPathComponent("settings.json"))
         func launchedKeeping() -> TestApp {

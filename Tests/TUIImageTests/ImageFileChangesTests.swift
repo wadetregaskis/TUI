@@ -9,6 +9,7 @@
 
 import Foundation
 import Testing
+import TUITestProcess
 
 @testable import TUIImage
 
@@ -16,7 +17,7 @@ import Testing
 struct ImageFileChangesTests {
     /// Runs `body` with a folder of its own, removed after.
     private func withFolder(_ body: (URL) throws -> Void) throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("image-changes-\(UUID().uuidString)")
+        let folder = TestFiles.folder.appendingPathComponent("image-changes-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         try body(folder)

@@ -12,6 +12,7 @@
 
 import Foundation
 import Testing
+import TUITestSupport
 
 @testable import TUIApp
 @testable import TUIFoundation
@@ -21,7 +22,7 @@ import Testing
 struct AllProgramsSettingsFileTests {
     /// A file in a folder of its own, which does not exist yet.
     private func scratchFile() -> URL {
-        FileManager.default.temporaryDirectory
+        TestFiles.folder
             .appendingPathComponent("tui-all-programs-\(UUID().uuidString)", isDirectory: true)
             .appendingPathComponent("TUI", isDirectory: true)
             .appendingPathComponent("defaults.json")

@@ -19,6 +19,7 @@ import Testing
 @testable import TUIFoundation
 @testable import TUIScenes
 import TUITesting
+import TUITestSupport
 
 // MARK: - Fixtures
 
@@ -99,7 +100,7 @@ struct SettingsAllProgramsTests {
 
     @Test("For this program: a change ticks the box and is kept; unticking gives it back")
     mutating func thisProgram() throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("tui-panel-\(UUID().uuidString)")
+        let folder = TestFiles.folder.appendingPathComponent("tui-panel-\(UUID().uuidString)")
         let store = JSONFileStorage(fileURL: folder.appendingPathComponent("settings.json"))
         let probe = Probe()
         let app = TestApp(PlainApp(probe: probe), width: 80, height: 30)
@@ -131,7 +132,7 @@ struct SettingsAllProgramsTests {
 
     @Test("Settings for All Programs… shows them with their boxes; a change ticks, unticking gives back, Done returns")
     mutating func allPrograms() throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("tui-panel-\(UUID().uuidString)")
+        let folder = TestFiles.folder.appendingPathComponent("tui-panel-\(UUID().uuidString)")
         let url = folder.appendingPathComponent("TUI/defaults.json")
         let file = AllProgramsSettingsFile(url: url)
         let probe = Probe()

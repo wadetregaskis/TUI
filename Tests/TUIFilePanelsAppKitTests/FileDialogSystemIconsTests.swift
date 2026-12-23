@@ -60,7 +60,7 @@ import TUICore
             #expect(first === second)
             let size = Double(FileDialogSystemIcons.pointSize)
             #expect(first.size == NSSize(width: size, height: size))
-            let folder = icons.nsImage(for: URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true), type: .folder)
+            let folder = icons.nsImage(for: TestFiles.folder, type: .folder)
             #expect(folder !== first)
         }
 

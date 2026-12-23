@@ -6,6 +6,7 @@
 
 import Foundation
 import Testing
+import TUITestSupport
 
 @testable import TUIFoundation
 
@@ -14,7 +15,7 @@ struct JSONFileStorageEmptyFlushTests {
 
     @Test("Untouched JSONFileStorage synchronize does not create a file on disk")
     func untouchedSynchronizeDoesNotCreateFile() {
-        let directory = FileManager.default.temporaryDirectory
+        let directory = TestFiles.folder
             .appendingPathComponent("tui-empty-flush-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -30,7 +31,7 @@ struct JSONFileStorageEmptyFlushTests {
 
     @Test("Malformed file bytes survive load and synchronize without writes")
     func malformedFilePreservedAcrossSynchronize() throws {
-        let directory = FileManager.default.temporaryDirectory
+        let directory = TestFiles.folder
             .appendingPathComponent("tui-malformed-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -52,7 +53,7 @@ struct JSONFileStorageEmptyFlushTests {
 
     /// A folder of a test's own, with the settings file's place in it.
     private func settingsFolder() throws -> (folder: URL, file: URL) {
-        let directory = FileManager.default.temporaryDirectory
+        let directory = TestFiles.folder
             .appendingPathComponent("tui-damaged-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return (directory, directory.appendingPathComponent("settings.json"))

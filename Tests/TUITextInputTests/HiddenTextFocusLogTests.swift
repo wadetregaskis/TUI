@@ -53,7 +53,7 @@ private struct Page: View {
 struct HiddenTextFocusLogTests {
     @Test("What is typed into a hidden field is logged as a fixed word", arguments: FocusLogHiding.allCases)
     func typedTextIsHidden(kind: FocusLogHiding) throws {
-        let path = FileManager.default.temporaryDirectory
+        let path = TestFiles.folder
             .appendingPathComponent("tui-focus-log-\(UUID().uuidString).log").path
         defer { try? FileManager.default.removeItem(atPath: path) }
         let harness = InputChainHarness(width: 30, height: 3)

@@ -26,7 +26,7 @@ struct LocalizedStringKeyTests {
     /// writes the developer's real language preference.
     private func isolatedService() -> LocalizationService {
         LocalizationService(
-            configDirectoryPath: FileManager.default.temporaryDirectory
+            configDirectoryPath: TestFiles.folder
                 .appendingPathComponent("tui-lsk-tests").path)
     }
 

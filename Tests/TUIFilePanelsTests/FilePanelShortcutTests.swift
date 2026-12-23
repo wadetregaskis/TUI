@@ -12,6 +12,7 @@ import Testing
 
 #if os(Windows)
 import TUICore
+import TUITestSupport
 import WinSDK
 #endif
 
@@ -69,7 +70,7 @@ struct FilePanelShortcutTests {
 
         @Test("A listed shortcut to a folder is a folder that opens at its target; to a file, the file's type")
         func listedShortcuts() async throws {
-            let root = FileManager.default.temporaryDirectory.appendingPathComponent("tui-lnk-\(UUID().uuidString)")
+            let root = TestFiles.folder.appendingPathComponent("tui-lnk-\(UUID().uuidString)")
             let target = root.appendingPathComponent("Target", isDirectory: true)
             try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
             defer { try? FileManager.default.removeItem(at: root) }

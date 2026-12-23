@@ -309,7 +309,7 @@ struct DepthLimitTests {
         func reportReachesTheDiagnosticsFile() async {
             let result = await #expect(processExitsWith: .success, observing: [\.standardErrorContent]) {
                 let contents = await MainActor.run {
-                    let url = FileManager.default.temporaryDirectory
+                    let url = TestFiles.folder
                         .appendingPathComponent("depth-limit-\(UUID().uuidString).log")
                     ProcessWideState.setEnvironment("TUI_DIAGNOSTICS_FILE", to: url.path)
                     let app = TestApp(width: 80, height: 24) { BareNest(level: 0, depth: farPastTheLimit) }
