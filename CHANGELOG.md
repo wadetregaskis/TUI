@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A large paste into an app that has stalled no longer takes a whole core,** and ⌃\ after it still quits the app. The
+watch for the quit key stopped reading at 64 KiB and went round without a pause.
+
 **Clicks land where they are made after a resize, where the pointer's place is reported in pixels.** A resize at the
 wrong moment left pixels read as cells until the next one.
 

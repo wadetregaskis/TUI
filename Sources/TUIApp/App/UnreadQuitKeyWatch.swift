@@ -50,10 +50,10 @@ final class SharedStandardInput: Sendable {
 
     private let state = Mutex(State())
 
-    /// The most the watch holds: far more than a terminal's input queue, so it
-    /// takes a long stall with keys held down to get here, and past it the
-    /// driver's own limit applies to what is left in its queue.
-    private static let holdLimit = 65_536
+    /// The most the watch holds: more than keys held down through a long stall
+    /// or a large paste of text bring, and past it the driver's own limit
+    /// applies to what is left in its queue.
+    static let holdLimit = 1 << 20
 
     init(descriptor: Int32 = STDIN_FILENO) {
         self.descriptor = descriptor
@@ -101,9 +101,11 @@ final class SharedStandardInput: Sendable {
 
     /// Reads what the descriptor has waiting into ``held``, up to the limit.
     ///
-    /// - Returns: All that is held, oldest first.
-    func holdWaitingInput() -> [UInt8] {
+    /// - Returns: All that is held, oldest first, or `nil` where this added
+    ///   nothing to it: the hold is full, or the loop read first.
+    func holdWaitingInput() -> [UInt8]? {
         state.withLock { state in
+            let before = state.held.count
             var chunk = [UInt8](repeating: 0, count: 4096)
             while state.held.count < Self.holdLimit {
                 let count = chunk.withUnsafeMutableBytes { unsafe readDescriptor(descriptor, $0.baseAddress, $0.count) }
@@ -111,7 +113,7 @@ final class SharedStandardInput: Sendable {
                 guard count > 0 else { break }
                 state.held.append(contentsOf: chunk[..<count])
             }
-            return state.held
+            return state.held.count > before ? state.held : nil
         }
     }
 }
@@ -439,7 +441,13 @@ private struct QuitKeyWatchLoop<C: WatchThreadClock>: Sendable {
                 readsSeen = input.readCount
                 waitingSince = clock.now
             } else if clock.now >= waitingSince.addingTimeInterval(grace) {
-                let unread = input.holdWaitingInput()
+                guard let unread = input.holdWaitingInput() else {
+                    // Full, with input still waiting, which `poll` answers at
+                    // once: looked at again after a while, not flat out.
+                    let check = clock.now.addingTimeInterval(checkInterval)
+                    while !gate.stopped, gate.armedByte != nil, clock.wait(on: condition, until: check) {}
+                    return gate.stopped
+                }
                 heldAtReads = input.readCount
                 if UnreadQuitKey.isIn(unread, byte: byte) {
                     quit()
