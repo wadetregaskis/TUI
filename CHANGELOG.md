@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Frosted glass over a picture and Chinese, Japanese or Korean text has no gaps in it.** Each character's second cell
+was blurred as bare page.
+
 **Pictures with clear parts look right under other views.** A blur no longer gives them a dark rim, text over a clear
 part stands on the page and not on black, and a translucent colour or material covers the clear parts as it does the page
 beside them. Behind a sheet, the background to the right of a picture is dimmed as the background to its left is.

@@ -65,7 +65,14 @@ extension FrameBuffer {
         for (rowIndex, row) in read.rows.enumerated() {
             let cells = parsed[row] ?? []
             for (columnIndex, column) in read.columns.enumerated() {
-                let cell = cells.indices.contains(column) ? cells[column] : nil
+                var cell = cells.indices.contains(column) ? cells[column] : nil
+                // A wide glyph's second column is the glyph's: `cells(in:)`
+                // leaves it nil, as it leaves the columns past the line's end.
+                if cell == nil, cells.indices.contains(column - 1), let glyph = cells[column - 1],
+                    glyph.character.terminalWidth == 2
+                {
+                    cell = glyph
+                }
                 let block = Self.backdropPixels(
                     of: cell, across: across, down: down, surface: surfaceRGB, surfaceColour: surface,
                     defaultForeground: defaultForeground, images: images)

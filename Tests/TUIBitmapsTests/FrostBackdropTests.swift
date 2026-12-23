@@ -42,6 +42,32 @@ struct FrostBackdropTests {
         return FrameBuffer(lines: zip(left, right).map { $0 + " " + $1 })
     }
 
+    @Test("Both columns of a two-cell character beside a picture are the character's")
+    func wideGlyphBesideAPicture() throws {
+        func pixels(beside text: String) throws -> [[UInt8]] {
+            let store = TerminalImageStore()
+            let picture = try #require(
+                store.placeholderRows(
+                    token: "a", signature: signature("a"), columns: 3, rows: 1,
+                    pixels: { ([UInt8](repeating: 0x40, count: 8 * 8 * 4), .rgba, 8, 8) }))
+            let (ink, surface) = (Color.rgb(255, 255, 255), Color.rgb(0, 0, 0))
+            let cells = FrameBuffer.cells(
+                in: picture[0] + "\u{1B}[48;2;255;255;255m" + text + "\u{1B}[0m", through: 5, defaultForeground: ink,
+                surface: surface)
+            let area = (columns: 0..<5, rows: 0..<1)
+            let rows = FrameBuffer.frostBackdrop(
+                parsed: [0: cells], boxes: [area], covered: area, read: area, reach: (1, 1), surface: surface,
+                defaultForeground: ink, images: store)
+            return try [3, 4].map { column in
+                let cell = try #require(rows[0]?[column])
+                let ink = try #require(cell.foreground?.rgbComponents)
+                let picture = try #require(KittyGraphics.placeholderCell(cell.character, foreground: ink))
+                return try #require(store.cellPixels(of: picture, across: 2, down: 2))
+            }
+        }
+        #expect(try pixels(beside: "漢") == pixels(beside: "  "))
+    }
+
     /// A page as ``page(_:)``'s, of two pictures of its own: no other `number`'s
     /// pixels, so what a glass makes of it is no other page's either.
     private func page(_ store: TerminalImageStore, number: Int) -> FrameBuffer {
