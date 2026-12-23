@@ -133,6 +133,21 @@ struct AnimatedImagePlaybackTests {
         #expect(second != first)
     }
 
+    @Test("An AsyncImage of a file plays, with a cache to keep its picture and without", arguments: [true, false])
+    func playsAsyncImage(cached: Bool) async throws {
+        let url = URL(fileURLWithPath: try threeFrames().write())
+        let cache = URLImageCache(byteLimit: cached ? 1 << 20 : 0)
+        let app = HeadlessApp(
+            PageApp { AsyncImage(url: url).frame(width: 8, height: 4).environment(\.urlImageCache, cache) },
+            width: 20, height: 10)
+        try await untilPlaying(app, at: 0)
+
+        let first = app.screen
+        let due = try #require(app.nextWake(after: 0))
+        app.frame(atNanos: due)
+        #expect(app.screen != first)
+    }
+
     /// The frame a picture is first shown in starts its frames decoding, and
     /// that start waits for the drawing to be kept. One drawn again in that
     /// frame, its first drawing thrown away, must start them all the same: it

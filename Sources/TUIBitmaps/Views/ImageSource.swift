@@ -134,7 +134,8 @@ struct CachedPicture: Sendable {
     }
 
     /// The key `source`'s picture is cached under, as the loader files it: a
-    /// URL's address, or a file's path, size and modification time.
+    /// URL's address, or a file's path, size and modification time, whether
+    /// its path names it or a `file:` URL does.
     static func key(of source: ImageSource) -> String? {
         key(of: source, reducedBy: 1)
     }
@@ -144,7 +145,14 @@ struct CachedPicture: Sendable {
     /// a URL's picture is only ever whole.
     static func key(of source: ImageSource, reducedBy reduction: Int) -> String? {
         switch source {
-        case .url(let address): reduction > 1 ? nil : address
+        case .url(let address):
+            if reduction > 1 {
+                nil
+            } else if let path = PlatformImageLoader.filePath(ofURL: address) {
+                PlatformImageLoader.cacheKey(forFile: path)
+            } else {
+                address
+            }
         case .file(let path): PlatformImageLoader.cacheKey(forFile: path, reducedBy: reduction)
         }
     }

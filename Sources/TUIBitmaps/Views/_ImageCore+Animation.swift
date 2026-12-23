@@ -226,7 +226,7 @@ extension _ImageCore {
     /// a `CGImage` or an `NSImage` are drawn at their own size, and the file's
     /// frames, at the file's, would draw a corner of the picture instead.
     private var animationFilePath: String? {
-        if let decoded, decoded.cachedPicture == nil || decoded.pointSizing != .scale(1) { return nil }
+        if let decoded, !decoded.isLoad || decoded.pointSizing != .scale(1) { return nil }
         switch source {
         case .file(let path): return path
         case .url(let string):

@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An `AsyncImage` of a local animated picture plays,** as `Image` of the same file does. And the image cache keeps the
+pixels of a `file:` URL's picture, where each view that had shown one kept its own.
+
 **A GIF's first frame is clear where it draws nothing, on Linux and Windows too.** Those pixels had the file's background
 colour, with its red and blue exchanged.
 

@@ -100,8 +100,15 @@ package final class _DecodedImage: @unchecked Sendable {  // swiftlint:disable:t
     /// the image was made with another.
     package let pointSizing: PointSizing
 
-    /// Pixels already decoded, at `scale` pixels per point.
-    init(_ pixels: RGBAImage, scale: Double = 1) {
+    /// Whether these are the pixels of what the image's source names, loaded
+    /// from it by an ``AsyncImage``, so that a file's frames can play in their
+    /// place. Pixels an app hands over have a source that is only a name.
+    let isLoad: Bool
+
+    /// Pixels already decoded, at `scale` pixels per point: an app's, or an
+    /// ``AsyncImage``'s load that the cache doesn't keep (`isLoad`).
+    init(_ pixels: RGBAImage, scale: Double = 1, isLoad: Bool = false) {
+        self.isLoad = isLoad
         self.owner = nil
         self.drawn = Mutex(pixels)
         self.landedPixels = Mutex(nil)
@@ -118,6 +125,7 @@ package final class _DecodedImage: @unchecked Sendable {  // swiftlint:disable:t
     /// - Parameter landedPixels: The pixels the load decoded, held here until
     ///   the view has drawn them.
     init(cached picture: CachedPicture, in cache: URLImageCache?, scale: Double = 1, landedPixels: RGBAImage? = nil) {
+        self.isLoad = true
         self.owner = picture.decode
         self.drawn = Mutex(nil)
         self.landedPixels = Mutex(landedPixels)
@@ -132,6 +140,7 @@ package final class _DecodedImage: @unchecked Sendable {  // swiftlint:disable:t
     /// Pixels drawn out of `owner` by `draw`, the first time they are wanted,
     /// sized in points as `pointSizing` says.
     package init(owner: AnyObject, pointSizing: PointSizing = .scale(1), draw: @escaping () -> RGBAImage) {
+        self.isLoad = false
         self.owner = owner
         self.drawn = Mutex(nil)
         self.landedPixels = Mutex(nil)
@@ -187,7 +196,7 @@ package final class _DecodedImage: @unchecked Sendable {  // swiftlint:disable:t
             return _DecodedImage(
                 cached: cachedPicture, in: cache, scale: scale, landedPixels: landedPixels.withLock { $0 })
         }
-        return _DecodedImage(pixels, scale: scale)
+        return _DecodedImage(pixels, scale: scale, isLoad: isLoad)
     }
 
     /// A scale that is finite and positive, or 1. SwiftUI's own is a
@@ -465,8 +474,9 @@ private struct _AsyncImageCore<Content: View>: View, Renderable, Layoutable {
                 guard !Task.isCancelled else { return }
                 let next: Stored
                 switch loaded.phase {
-                case .success(let pixels): next = .loaded(_DecodedImage(pixels, scale: scale), address)
-                case .reduced(let picture): next = .loaded(_DecodedImage(picture.image, scale: scale), address)
+                case .success(let pixels): next = .loaded(_DecodedImage(pixels, scale: scale, isLoad: true), address)
+                case .reduced(let picture):
+                    next = .loaded(_DecodedImage(picture.image, scale: scale, isLoad: true), address)
                 case .cached(let picture):
                     next = .loaded(
                         _DecodedImage(cached: picture, in: settings.urlCache, scale: scale, landedPixels: loaded.pixels),

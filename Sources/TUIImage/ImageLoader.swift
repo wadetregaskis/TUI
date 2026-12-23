@@ -861,7 +861,7 @@ extension PlatformImageLoader {
     /// WebAssembly has no `URLSession` at all, and either way the file's own
     /// cache key (``cacheKey(forFile:)``) notices an edit, where a URL's key
     /// would hand back the picture as it was first read for good.
-    static func filePath(ofURL urlString: String) -> String? {
+    package static func filePath(ofURL urlString: String) -> String? {
         guard let url = URL(string: urlString), url.isFileURL else { return nil }
         return url.path
     }
