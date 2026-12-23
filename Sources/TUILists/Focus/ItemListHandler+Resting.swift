@@ -221,6 +221,8 @@ extension ItemListHandler {
         // was between the top row and the cursor, or a sort.
         let checkedCursor = followCursorRow(from: cursorBefore, ownMovePending: ownMovePending)
         let checkedAnchor = followAnchorRow(ownMovePending: ownMovePending)
+        // And the rows in hand, which a move knows by their offsets.
+        followHeldRows()
         keepCursorOnTheRows()
         followSwipeReveal(checkedCursor: checkedCursor)
         placeStartingCursor()
@@ -237,6 +239,7 @@ extension ItemListHandler {
         rememberTopRow()
         rememberCursorRow(checked: checkedCursor)
         rememberAnchorRow(checked: checkedAnchor)
+        rememberHeldRows(ownMovePending: ownMovePending)
     }
 
     // Scroll anchoring §1.5: overscroll and underscroll.

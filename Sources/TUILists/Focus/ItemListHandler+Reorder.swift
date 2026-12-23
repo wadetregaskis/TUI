@@ -431,7 +431,7 @@ extension ItemListHandler {
         ensureFocusedItemVisible()
     }
 
-    private func endKeyboardMove() {
+    func endKeyboardMove() {
         reorder = nil
         isKeyboardMove = false
     }

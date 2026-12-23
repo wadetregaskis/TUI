@@ -66,6 +66,12 @@ screen it named leaves the path.
 Escape twice and a click on a crumb, all read before the next frame was drawn, popped the stack past the crumb's
 screen and then asked it to pop a negative number of screens, which is a crash. A crumb now pops to its screen's
 depth, and does nothing when the stack is already there or nearer the root.
+**The rows in hand stay in hand when the rows change under them.** With a row picked up (⌃R, or a drag) in a list or
+table whose data also changes by itself (a queue, a feed, a list synced in the background), a row arriving or leaving
+above it left the move on whichever row came to its place: the faint copy in the slot became another row's, and Return
+moved that row. The rows in hand are now followed by their ids, as the cursor is, with the slot and the place they
+came from. If a row in hand is removed, the move ends and nothing is moved.
+
 **Holding Delete in a list deletes a row a frame, and never a locked row.** Several Deletes read before one redraw
 (key repeat over a slow frame or a slow link, a pasted burst) each acted on the rows as the last frame numbered them:
 with a `.deleteDisabled()` row under the row deleted, the second Delete deleted the locked row, and after the last

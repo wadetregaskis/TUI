@@ -1134,6 +1134,11 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// in the accessor, and those reads became calls.
     package var reorder: RowReorder?
 
+    /// The names the rows in hand were known by on the last frame, which the
+    /// next finds them by when the rows have changed under the move
+    /// (``followHeldRows()``); `nil` with nothing in hand.
+    var heldRowsMemory: HeldRowsMemory?
+
     /// The coalescing mark shared by every intermediate `onMove` step of one
     /// in-flight `.live` reorder drag.
     var liveReorderMark: TextUndoMark?

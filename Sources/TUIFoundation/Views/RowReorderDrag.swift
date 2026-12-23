@@ -69,6 +69,35 @@ package struct RowReorder: Equatable {
         self.primaryRank =
             held.contains(grabbedOffset) ? held.count(where: { $0 < grabbedOffset }) : 0
     }
+
+    /// This move with its rows numbered again, where the rows changed under
+    /// it and the rows in hand were found at other offsets: the same gesture,
+    /// as far along as it was.
+    ///
+    /// - Parameters:
+    ///   - held: The rows in hand, where they are now.
+    ///   - primaryRank: Where the row picked up sits among them now.
+    ///   - grabbedOffset: Where the place the rows came from is now.
+    ///   - currentOffset: Where the row picked up is now.
+    ///   - targetOffset: The landing slot, numbered among the rows as they are.
+    package func renumbered(
+        held: IndexSet, primaryRank: Int, grabbedOffset: Int, currentOffset: Int, targetOffset: Int?
+    ) -> Self {
+        Self(
+            grabbedOffset: grabbedOffset, currentOffset: currentOffset, active: active, targetOffset: targetOffset,
+            held: held, primaryRank: primaryRank)
+    }
+
+    private init(
+        grabbedOffset: Int, currentOffset: Int, active: Bool, targetOffset: Int?, held: IndexSet, primaryRank: Int
+    ) {
+        self.grabbedOffset = grabbedOffset
+        self.currentOffset = currentOffset
+        self.active = active
+        self.targetOffset = targetOffset
+        self.held = held
+        self.primaryRank = primaryRank
+    }
 }
 
 /// A control that can hold a row reorder — ``List`` and ``Table``, through
