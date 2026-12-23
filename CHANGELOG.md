@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`requestAttention` reads its message in the view's own `\.locale`,** as a `Text` there does.
+
 **A `TestApp` draws after a mouse event only when a running app would:** when something took it or asked for a frame. A
 test could pass on a change that the app itself never shows.
 

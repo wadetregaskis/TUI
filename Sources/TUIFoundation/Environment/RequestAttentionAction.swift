@@ -7,6 +7,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import TUICore
 
 // MARK: - Request Attention Action
@@ -51,10 +52,17 @@ public struct RequestAttentionAction {
     /// Where the request is queued for the next frame: the running app's
     /// bell, or `nil` outside a running app, where nothing could hear it.
     private let bell: TerminalBell?
+    /// The language and locale a view's `\.locale` asks for, or `nil` for the
+    /// app's.
+    private let language: String?
+    private let locale: Locale?
 
-    /// The action that queues its requests on `bell`.
-    package init(bell: TerminalBell?) {
+    /// The action that queues its requests on `bell`, its messages read in
+    /// `language` where there is one, with numbers as `locale` writes them.
+    package init(bell: TerminalBell?, language: String? = nil, locale: Locale? = nil) {
         self.bell = bell
+        self.language = language
+        self.locale = locale
     }
 
     /// Asks for the person's attention with `message`, a key looked up in the
@@ -69,7 +77,8 @@ public struct RequestAttentionAction {
     /// report).
     @MainActor
     public func callAsFunction(_ message: LocalizedStringKey) {
-        bell?.requestAttention(message.localized)
+        let words = _LocalizedPlainText(message)
+        bell?.requestAttention(words.source?.relocalizedWords(language: language, locale: locale) ?? words.text)
     }
 
     /// Asks for the person's attention with `message`, as it is.
@@ -90,6 +99,6 @@ extension EnvironmentValues {
     /// Read-only: the running app's own, which reaches every view it draws.
     /// Outside a running app — a test, a snapshot — it does nothing.
     public var requestAttention: RequestAttentionAction {
-        RequestAttentionAction(bell: terminalBell)
+        RequestAttentionAction(bell: terminalBell, language: stringLanguage, locale: locale)
     }
 }

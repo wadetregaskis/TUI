@@ -10,11 +10,13 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 
 @testable import TUIApp
 @testable import TUIAppTestSupport
 @testable import TUIFoundation
+@testable import TUIStrings
 import TUITesting
 
 // MARK: - Fixtures
@@ -82,6 +84,23 @@ struct TerminalAttentionTests {
         #expect(app.hostWrites.count == 1, "once")
     }
 
+    @Test("The message is read in the language of the view that sends it")
+    mutating func readsInTheSubtreesLanguage() {
+        // A key of this suite's own, so no other suite reads it.
+        LocalizationService.shared.registerWithoutRendering(translations: [
+            "en": ["test.attention.finished": "Build finished"], "de": ["test.attention.finished": "Fertig gebaut"],
+        ])
+        let box = ActionBox()
+        let app = TestApp(width: 30, height: 6) {
+            AttentionReader(box: box).environment(\.locale, Locale(identifier: "de"))
+        }
+        app.services.terminalFeatures = TerminalFeatures(showsProgress: false, postsNotifications: true)
+        frame(app)
+        box.requestAttention?("test.attention.finished")
+        frame(app)
+        #expect(app.hostWrites == [Self.notification("Fertig gebaut")] as [String])
+    }
+
     @Test("Any other terminal is rung its bell")
     mutating func ringsElsewhere() {
         let (app, requestAttention) = launched(postsNotifications: false)
@@ -126,7 +145,8 @@ struct TerminalAttentionTests {
         frame(app)
         requestAttention("4;1;50 files copied")
         frame(app)
-        #expect(app.hostWrites == [Self.notification("Done]0;pwned\\ next"), Self.notification(" 4;1;50 files copied")])
+        // The backslash that ends a line is Markdown's line break, as in a `Text`.
+        #expect(app.hostWrites == [Self.notification("Done]0;pwned next"), Self.notification(" 4;1;50 files copied")])
     }
 
     @Test("The notification's spelling: a leading digit is sent after a space; nothing but spaces is none")
