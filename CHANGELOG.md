@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `Text` that counts to a date can be given one at an infinity**, as an estimate of `remaining / rate` is with a rate of
+0. `.durationOffset(to:)`, `.dateRange(endingAt:)`, `.dateRange(startingAt:)` and `.reference(to:)` ended the app. So did
+a curve with a coordinate over about 1e37, a negative `safeAreaPadding` round a view that scrolls both ways, and a very
+large `\.lineSpacing` in the environment.
+
 **An animation keeps time on a Mac.** The system wakes a sleeping program late, to save power, and TUI's wait for the
 next frame was up to half as long again as it asked for. Frames due sixty times a second came about fifty times. They're
 now drawn when they're due.

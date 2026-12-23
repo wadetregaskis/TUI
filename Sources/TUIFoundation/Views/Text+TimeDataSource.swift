@@ -146,6 +146,9 @@ where Format.FormatInput == Value {
         guard let next = source.risesWithTime ? styled.discreteInput(after: value) : styled.discreteInput(before: value)
         else { return nil }
         let instant = source.instant(next)
+        // Counted from a date at an infinity, it never changes: not a wake a
+        // second for ever.
+        guard instant.timeIntervalSinceReferenceDate.isFinite else { return nil }
         return instant > date ? instant : date.addingTimeInterval(1)
     }
 

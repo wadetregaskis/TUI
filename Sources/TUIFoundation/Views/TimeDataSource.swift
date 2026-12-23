@@ -57,7 +57,11 @@ extension TimeDataSource where Value == Range<Date> {
     /// - Parameter date: The end of the range.
     public static func dateRange(endingAt date: Date) -> TimeDataSource<Range<Date>> {
         TimeDataSource(
-            kind: .dateRangeEnding(at: date), read: { min(date, $0)..<date },
+            kind: .dateRangeEnding(at: date),
+            read: { now in
+                let end = date.orIfNoNumber(now)
+                return min(end, now)..<end
+            },
             instant: { date.addingTimeInterval(-$0.upperBound.timeIntervalSince($0.lowerBound)) },
             risesWithTime: false)
     }
@@ -68,7 +72,11 @@ extension TimeDataSource where Value == Range<Date> {
     /// - Parameter date: The start of the range.
     public static func dateRange(startingAt date: Date) -> TimeDataSource<Range<Date>> {
         TimeDataSource(
-            kind: .dateRangeStarting(at: date), read: { date..<max(date, $0) },
+            kind: .dateRangeStarting(at: date),
+            read: { now in
+                let start = date.orIfNoNumber(now)
+                return start..<max(start, now)
+            },
             instant: { date.addingTimeInterval($0.upperBound.timeIntervalSince($0.lowerBound)) },
             risesWithTime: true)
     }
@@ -81,11 +89,27 @@ extension TimeDataSource where Value == Duration {
     /// - Parameter date: The date the offset is measured from.
     public static func durationOffset(to date: Date) -> TimeDataSource<Duration> {
         TimeDataSource(
-            kind: .durationOffset(to: date), read: { .seconds($0.timeIntervalSince(date)) },
+            kind: .durationOffset(to: date), read: { Self.duration($0.timeIntervalSince(date)) },
             instant: { offset in
                 let parts = offset.components
                 return date.addingTimeInterval(Double(parts.seconds) + Double(parts.attoseconds) / 1e18)
             },
             risesWithTime: true)
+    }
+
+    /// `seconds` as a `Duration`, held to what one can carry and a format can
+    /// spell: an estimate of `remaining / rate` with a rate of 0 is a date at
+    /// an infinity, or no number at all, and `Duration` traps on either. No
+    /// number is no time.
+    private static func duration(_ seconds: TimeInterval) -> Duration {
+        let longest = 9e15  // 285 million years, as long as `TimeSpan` spells.
+        return .seconds(seconds.isNaN ? 0 : min(max(seconds, -longest), longest))
+    }
+}
+
+extension Date {
+    /// This date, or `now` where it is no number, which no range can end at.
+    fileprivate func orIfNoNumber(_ now: Date) -> Date {
+        timeIntervalSinceReferenceDate.isNaN ? now : self
     }
 }

@@ -60,7 +60,7 @@ extension SystemFormatStyle {
             to date: Date, allowedFields: Set<Date.RelativeFormatStyle.Field> = [.year, .month, .day, .hour, .minute],
             maxFieldCount: Int = 2, thresholdField: Date.RelativeFormatStyle.Field = .day
         ) {
-            self.date = date
+            self.date = date.heldToCalendar
             self.allowedFields = allowedFields
             self.maxFieldCount = maxFieldCount
             self.thresholdField = thresholdField
@@ -171,7 +171,8 @@ extension SystemFormatStyle {
 
         /// Creates a `FormatOutput` instance from `value`.
         public func format(_ referenceDate: Date) -> AttributedString {
-            AttributedString(isRelative(referenceDate) ? relative(referenceDate) : absolute(referenceDate))
+            let referenceDate = referenceDate.heldToCalendar
+            return AttributedString(isRelative(referenceDate) ? relative(referenceDate) : absolute(referenceDate))
         }
 
         /// This style in `locale`.
@@ -220,6 +221,7 @@ extension SystemFormatStyle {
 
         /// The next discretization boundary after the given input.
         public func discreteInput(after referenceDate: Date) -> Date? {
+            guard referenceDate.timeIntervalSinceReferenceDate.isFinite else { return nil }
             let turn = turns(around: referenceDate).next.flatMap { $0 > referenceDate ? $0 : nil }
             guard isRelative(referenceDate), let change = relativeStyle.discreteInput(after: referenceDate) else {
                 return turn
@@ -229,6 +231,7 @@ extension SystemFormatStyle {
 
         /// The next discretization boundary before the given input.
         public func discreteInput(before referenceDate: Date) -> Date? {
+            guard referenceDate.timeIntervalSinceReferenceDate.isFinite else { return nil }
             let turn = turns(around: referenceDate).last.flatMap { $0 < referenceDate ? $0 : nil }
             guard isRelative(referenceDate), let change = relativeStyle.discreteInput(before: referenceDate) else {
                 return turn
@@ -246,6 +249,18 @@ extension SystemFormatStyle {
         public func input(before referenceDate: Date) -> Date? {
             referenceDate.justBefore
         }
+    }
+}
+
+extension Date {
+    /// This date, or, where it is at an infinity or is no number, one a
+    /// calendar can read: the distant past, or the distant future. An estimate
+    /// of `remaining / rate` with a rate of 0 is such a date, and the calendar
+    /// was asked for the year of it.
+    fileprivate var heldToCalendar: Date {
+        let seconds = timeIntervalSinceReferenceDate
+        guard !seconds.isFinite else { return self }
+        return seconds == -.infinity ? .distantPast : .distantFuture
     }
 }
 
