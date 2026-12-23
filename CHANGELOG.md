@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An aspect ratio on a stack leaves the pictures in it alone,** as in SwiftUI. `.scaledToFit()` on a card also kept every
+resizable image inside it from filling its own frame.
+
 **A `TimelineView` on a schedule of your own shows every entry in turn.** One that counts from the date it is given
 started again at each draw, so it never got past its second entry, and never stopped.
 

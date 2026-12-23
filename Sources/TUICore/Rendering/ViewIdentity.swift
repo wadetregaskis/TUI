@@ -222,6 +222,25 @@ extension ViewIdentity {
         return IdentityNode.structurallyEqual(candidate, ancestor.node)
     }
 
+    /// Whether this identity descends from `ancestor` through single-child
+    /// steps only (``isDirectDescent(from:)``), none of them into a view of a
+    /// type `isContainer` picks out.
+    ///
+    /// A container of ONE view takes no sibling step to it, so the steps'
+    /// shape alone cannot tell a stack round a view from the view's own body.
+    /// The types can. Neither end is asked about: only the views between.
+    package func isDirectDescent(
+        from ancestor: ViewIdentity, withoutEntering isContainer: (Any.Type) -> Bool
+    ) -> Bool {
+        guard isDirectDescent(from: ancestor) else { return false }
+        var cursor = node.parent
+        while let step = cursor, step.depth > ancestor.node.depth {
+            if case .typed(let type, _) = step.step, isContainer(type) { return false }
+            cursor = step.parent
+        }
+        return true
+    }
+
     /// ``isDirectDescent(from:)`` for an ancestor known only by its DEPTH:
     /// whether every step from that depth down to this identity is a
     /// single-child descent.

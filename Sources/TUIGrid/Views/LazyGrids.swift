@@ -377,7 +377,7 @@ nonisolated public struct LazyVGrid<Content: View>: View {
 /// so the views outside any section form implicit sections of their own, and
 /// is drawn under a step of its own, so a grid that gains or loses its sections
 /// does not hand one form's state to the other.
-private struct _LazyGridSections<Content: View>: View, Renderable, Layoutable {
+private struct _LazyGridSections<Content: View>: View, Renderable, Layoutable, ImageAspectEnding {
     let layout: _LazyGridLayout
     let pinnedViews: PinnedScrollableViews
     let content: Content

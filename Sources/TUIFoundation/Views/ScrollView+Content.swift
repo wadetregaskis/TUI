@@ -133,6 +133,8 @@ extension _ScrollViewCore {
         {
             contentContext.environment.enclosingScrollToRegistry = registry
         }
+        // An aspect ratio on this view is its own, not an image's in it.
+        contentContext.endImageAspect()
         return contentContext.markingScrollContentOrigin()
     }
 

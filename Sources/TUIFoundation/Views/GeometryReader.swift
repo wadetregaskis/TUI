@@ -300,7 +300,7 @@ nonisolated public struct GeometryReader<Content: View>: View {
 // MARK: - Core
 
 /// Resolves the geometry and renders the content against it.
-private struct _GeometryReaderCore<Content: View>: View, Renderable, Layoutable {
+private struct _GeometryReaderCore<Content: View>: View, Renderable, Layoutable, ImageAspectEnding {
     let content: (GeometryProxy) -> Content
 
     var body: Never { fatalError("_GeometryReaderCore renders via Renderable") }

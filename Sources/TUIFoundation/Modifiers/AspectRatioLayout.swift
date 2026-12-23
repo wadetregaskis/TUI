@@ -99,6 +99,7 @@ nonisolated struct _AspectRatioView<Content: View>: View {
     /// the offer binds. A column deals such a view a share of its height, and
     /// a fitted view whose width binds does not fill the column's height.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+        let context = context.owningImageAspect()
         let offered = (
             width: proposal.width ?? context.availableWidth, height: proposal.height ?? context.availableHeight
         )
@@ -124,6 +125,7 @@ nonisolated struct _AspectRatioView<Content: View>: View {
 
 @MainActor extension _AspectRatioView: Renderable {
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
+        let context = context.owningImageAspect()
         let offered = (width: context.availableWidth, height: context.availableHeight)
         guard let ratio = cellRatio(context: context),
             let target = target(width: offered.width, height: offered.height, ratio: ratio)

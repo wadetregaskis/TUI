@@ -100,6 +100,7 @@ struct _ImageCore: View, Renderable, Layoutable {
     // MARK: - Layoutable
 
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+        let context = context.keepingOwnImageAspect()
         let environment = context.environment
         // Already finite, positive and bounded: the environment's setter is
         // the one place that rule lives. Any positive zoom is honoured; the
@@ -245,6 +246,7 @@ struct _ImageCore: View, Renderable, Layoutable {
     // MARK: - Renderable
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
+        let context = context.keepingOwnImageAspect()
         let stateStorage = context.stateStorage!
         let lifecycle = context.environment.lifecycle!
         let identity = context.identity

@@ -45,6 +45,7 @@ extension _ScrollViewCore {
         if !forwarded.environment.scrollObservers.isEmpty { forwarded.environment.scrollObservers = ScrollObservers() }
         if forwarded.environment.scrollPositionBinding != nil { forwarded.environment.scrollPositionBinding = nil }
         if forwarded.environment.isScrollTargetLayout { forwarded.environment.isScrollTargetLayout = false }
+        forwarded.endImageAspect()
         return forwarded
     }
 

@@ -18,6 +18,11 @@ private struct ImageAspectRatioKey: EnvironmentKey {
     static let defaultValue: Double? = nil
 }
 
+/// Environment key for the view the aspect ratio in force is written on.
+private struct ImageAspectOwnerKey: EnvironmentKey {
+    static let defaultValue: ViewIdentity? = nil
+}
+
 // MARK: - EnvironmentValues
 
 extension EnvironmentValues {
@@ -42,7 +47,67 @@ extension EnvironmentValues {
         get { self[ImageAspectRatioKey.self] }
         set { self[ImageAspectRatioKey.self] = newValue }
     }
+
+    /// The view ``imageContentMode`` and ``imageAspectRatio`` are written on,
+    /// noted by the modifier as it lays that view out, or `nil` where none
+    /// was. They are for the image that view is, and for no other below it
+    /// (``RenderContext/keepingOwnImageAspect()``).
+    fileprivate(set) var imageAspectOwner: ViewIdentity? {
+        get { self[ImageAspectOwnerKey.self] }
+        set { self[ImageAspectOwnerKey.self] = newValue }
+    }
 }
+
+extension RenderContext {
+    /// This context for the content of an `aspectRatio(_:contentMode:)`
+    /// written here: what it says of an image is for the one written here.
+    func owningImageAspect() -> RenderContext {
+        var own = self
+        own.environment.imageAspectOwner = identity
+        return own
+    }
+
+    /// This context for an image to lay itself out and draw in: with the
+    /// aspect ratio in force only where it is written on the image, or on a
+    /// view that is nothing but the image, such as an app's own whose body it
+    /// is. One written on a stack, a background's or an overlay's view shapes
+    /// that view, and an image inside is laid out as if there were none, as
+    /// SwiftUI's is, though it be the only view the stack holds.
+    package func keepingOwnImageAspect() -> RenderContext {
+        guard let owner = environment.imageAspectOwner,
+            !identity.isDirectDescent(from: owner, withoutEntering: { $0 is any ImageAspectEnding.Type })
+        else { return self }
+        var own = self
+        own.endImageAspect()
+        return own
+    }
+
+    /// Ends the aspect ratio in force for the images below, in the context a
+    /// container gives its content. For one that is not always a step of its
+    /// own on the way to them, and so cannot be an ``ImageAspectEnding``.
+    ///
+    /// Writes only what is set, which is seldom.
+    mutating func endImageAspect() {
+        guard environment.imageAspectOwner != nil else { return }
+        environment[ImageContentModeKey.self] = nil
+        environment[ImageAspectRatioKey.self] = nil
+        environment[ImageAspectOwnerKey.self] = nil
+    }
+}
+
+/// The core of a container that an `aspectRatio(_:contentMode:)` shapes as a
+/// whole: written on it, the ratio is no image's inside.
+///
+/// A container of one view takes no sibling step to it, so the identity's
+/// steps alone do not tell a stack round an image from an app's view whose
+/// body is one. Only for a core that is always its public view's whole body,
+/// and so always a step of its own: asked of the steps, it costs the
+/// containers nothing. Any other calls ``RenderContext/endImageAspect()``.
+package protocol ImageAspectEnding {}
+
+extension _VStackCore: ImageAspectEnding {}
+extension _HStackCore: ImageAspectEnding {}
+extension _ZStackCore: ImageAspectEnding {}
 
 // MARK: - View Modifiers
 

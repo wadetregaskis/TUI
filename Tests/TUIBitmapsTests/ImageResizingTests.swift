@@ -34,6 +34,12 @@ struct ImageResizingTests {
 
     /// The box `view` draws in, offered `width` × `height` at a cell aspect of 2.
     private func box(_ view: some View, width: Int, height: Int) -> (width: Int, height: Int) {
+        let buffer = draw(view, width: width, height: height)
+        return (buffer.width, buffer.height)
+    }
+
+    /// `view` drawn, offered `width` × `height` at a cell aspect of 2.
+    private func draw(_ view: some View, width: Int, height: Int) -> FrameBuffer {
         let tui = TUIContext(
             lifecycle: LifecycleManager(firesEffects: false), keyEventDispatcher: KeyEventDispatcher(),
             preferences: PreferenceStorage(), stateStorage: StateStorage())
@@ -45,8 +51,7 @@ struct ImageResizingTests {
             availableWidth: width, availableHeight: height, environment: environment, tuiContext: tui)
         tui.stateStorage.beginRenderPass()
         defer { tui.stateStorage.endRenderPass() }
-        let buffer = renderToBuffer(view, context: context)
-        return (buffer.width, buffer.height)
+        return renderToBuffer(view, context: context)
     }
 
     @Test("An image fits its frame; a resizable one fills it; a content mode keeps the aspect")
@@ -54,6 +59,64 @@ struct ImageResizingTests {
         #expect(box(square(), width: 20, height: 4) == (8, 4))
         #expect(box(square().resizable(), width: 20, height: 4) == (20, 4))
         #expect(box(square().resizable().scaledToFit(), width: 20, height: 4) == (8, 4))
+    }
+
+    /// An app's own view that is an image and nothing else.
+    private struct Portrait: View {
+        let image: Image
+        var body: some View { image.resizable() }
+    }
+
+    /// One whose body is a modifier's view round the image.
+    private struct DisabledPortrait: View {
+        let image: Image
+        var body: some View { image.resizable().disabled(true) }
+    }
+
+    /// One whose image is in an `if`, and in a modifier or two.
+    private struct TouchedUpPortrait: View {
+        let image: Image
+        var isShown = true
+        var body: some View {
+            if isShown { image.resizable().disabled(false).onAppear {} }
+        }
+    }
+
+    @Test("An aspect ratio on a container leaves the images inside it alone, and one on an image's own view does not")
+    func containersAspectIsItsOwn() {
+        /// The cells of the widest line that show the picture. It is solid, so
+        /// they are spaces on its colour.
+        func pictureWidth(_ view: some View) -> Int {
+            draw(view, width: 40, height: 20).lines.map { line in
+                paintedCells(line).filter { !$0.background.isEmpty }.count
+            }.max() ?? 0
+        }
+        let banner = square().resizable().frame(width: 40, height: 4)
+        #expect(pictureWidth(VStack { banner }.aspectRatio(1, contentMode: .fit)) == 40)
+        #expect(pictureWidth(VStack { banner; Text("a") }.scaledToFit()) == 40)
+        #expect(pictureWidth(Color.clear.frame(width: 40, height: 4).background { square().resizable() }.scaledToFit()) == 40)
+        #expect(pictureWidth(Color.clear.frame(width: 40, height: 4).overlay { square().resizable() }.scaledToFit()) == 40)
+        // A container of one view is a container still, however the view is
+        // written in it.
+        let isShown = true
+        #expect(pictureWidth(HStack { banner }.aspectRatio(1, contentMode: .fit)) == 40)
+        #expect(pictureWidth(ZStack { banner }.aspectRatio(1, contentMode: .fit)) == 40)
+        #expect(pictureWidth(AnyView(VStack { banner }).aspectRatio(1, contentMode: .fit)) == 40)
+        #expect(pictureWidth(VStack { AnyView(banner) }.aspectRatio(1, contentMode: .fit)) == 40)
+        #expect(pictureWidth(VStack { if isShown { banner } }.aspectRatio(1, contentMode: .fit)) == 40)
+        #expect(pictureWidth(ScrollView { banner }.aspectRatio(1, contentMode: .fit)) == 40)
+        #expect(pictureWidth(ScrollView { ScrollView { banner } }.aspectRatio(1, contentMode: .fit)) == 40)
+        #expect(pictureWidth(HStackLayout().callAsFunction { banner }.aspectRatio(1, contentMode: .fit)) == 40)
+        #expect(pictureWidth(LazyVStack { banner }.aspectRatio(1, contentMode: .fit)) == 40)
+        #expect(pictureWidth(GeometryReader { _ in banner }.aspectRatio(1, contentMode: .fit)) == 40)
+        // One on the image's own view still keeps its shape, and an image in a
+        // shaped stack still takes its own.
+        #expect(box(Portrait(image: square()).scaledToFit(), width: 20, height: 4) == (8, 4))
+        #expect(box(TouchedUpPortrait(image: square()).scaledToFit(), width: 20, height: 4) == (8, 4))
+        #expect(box(DisabledPortrait(image: square()).scaledToFit(), width: 20, height: 4) == (8, 4))
+        #expect(box(AnyView(square().resizable()).scaledToFit(), width: 20, height: 4) == (8, 4))
+        #expect(box(Group { if isShown { square().resizable() } }.scaledToFit(), width: 20, height: 4) == (8, 4))
+        #expect(pictureWidth(VStack { square().resizable().scaledToFit().frame(width: 40, height: 4) }.scaledToFill()) == 8)
     }
 
     @Test("On an axis with no frame to fill, a resizable image takes the extent its aspect gives it")

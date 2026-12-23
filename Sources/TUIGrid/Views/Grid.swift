@@ -248,7 +248,7 @@ nonisolated public struct Grid<Content: View>: View {
 
 /// Measures every cell, derives the column widths and row heights, then places
 /// the cells into that lattice.
-struct _GridCore<Content: View>: View, Renderable, Layoutable {
+struct _GridCore<Content: View>: View, Renderable, Layoutable, ImageAspectEnding {
     let alignment: Alignment
     let horizontalSpacing: Int
     let verticalSpacing: Int

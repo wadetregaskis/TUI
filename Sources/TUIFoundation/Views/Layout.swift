@@ -418,7 +418,11 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
     /// along the width or holds statically one view, as SwiftUI's stack
     /// layouts do (`HStackLayout` passes an unspecified width on,
     /// `VStackLayout` and `ZStackLayout` of several do not).
+    ///
+    /// An aspect ratio on the layout is its own, and not an image's in it.
     @MainActor private func publishingChildAxis(_ context: RenderContext) -> RenderContext {
+        var context = context
+        context.endImageAspect()
         guard
             let axis = L.layoutProperties.stackOrientation
                 ?? (layout as? any AxisPublishingLayout)?.containerAxis
