@@ -55,6 +55,9 @@ extension GraphicsContext {
     public func draw(_ image: ResolvedImage, in rect: CGRect, style: FillStyle = FillStyle()) {
         let rect = rect.standardized
         guard let pixels = image.pixels else {
+            // A picture that is loading has no size, and at its own size it
+            // draws nothing: a cell is not a size either.
+            if case .raster = image.image.content, rect.width <= 0 || rect.height <= 0 { return }
             let (views, width, height) = (surface.views, cellLength(rect.width), cellLength(rect.height / surface.unitsPerRow))
             let picture = image.image
             let cells = MainActor.assumeIsolated { views.cells(of: picture, width: width, height: height) }

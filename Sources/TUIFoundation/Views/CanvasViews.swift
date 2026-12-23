@@ -31,6 +31,10 @@ final class CanvasViews {
     /// How many images have been asked for: each keeps its loading state at
     /// its own place among them.
     private var imageCount = 0
+    /// How many times images have been drawn in cells: each drawing keeps its
+    /// state at a place of its own, apart from the images', or one that draws
+    /// so while it loads moved every later image's place as it landed.
+    private var imageCellsCount = 0
     /// How many texts have been drawn: each keeps its state (a dissolve, a
     /// strikethrough's sweep) at its own place among them, as an image does.
     private var textCount = 0
@@ -95,9 +99,12 @@ final class CanvasViews {
         return CGSize(width: CGFloat(columns), height: CGFloat(rows) * unitsPerRow)
     }
 
-    /// A symbol image as the cells it draws in.
+    /// A symbol image as the cells it draws in, or what stands for a picture
+    /// that has not loaded.
     func cells(of image: Image, width: Int, height: Int) -> FrameBuffer {
-        renderChild(image, width: max(1, width), height: max(1, height), context: nextImageContext())
+        imageCellsCount += 1
+        let place = context.withChildIdentity(erasedType: CanvasViews.self, key: "canvas-image-cells-\(imageCellsCount)")
+        return renderChild(image, width: max(1, width), height: max(1, height), context: place)
     }
 
     // MARK: Text

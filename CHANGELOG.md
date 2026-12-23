@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A picture that finishes loading in a `Canvas` leaves the ones after it as they were,** where they went back to loading.
+And one still loading, drawn at its own size, draws nothing, as the documentation says.
+
 **A text cut at its head or middle keeps its styles, links and custom attributes on the right words.** In
 `…report.txt`, letters could take the look of the folder that was cut, and a `TextRenderer` found no attributes at all.
 

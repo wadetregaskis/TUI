@@ -14,6 +14,7 @@ import Foundation
 import Testing
 
 @testable import TUIApp
+@testable import TUIAppTestSupport
 @testable import TUIBitmaps
 @testable import TUIFoundation
 import TUIImage
@@ -86,6 +87,37 @@ struct CanvasImageTests {
         }
         _ = fields(canvas, columns: 4, rows: 2)
         #expect(size.width > 0 && size.height > 0)
+    }
+
+    @Test("A picture that has not loaded has no size, and draws nothing at it")
+    func unloadedAtItsOwnSize() {
+        let missing = Image(.url("tui-test://canvas-never"))
+        let canvas = Canvas { context, _ in context.draw(missing, at: CGPoint(x: 1, y: 1), anchor: .topLeading) }
+        #expect(renderToBuffer(canvas, context: makeRenderContext(width: 4, height: 2)).lines.allSatisfy { $0.stripped.allSatisfy { $0 == " " } })
+    }
+
+    @Test("One picture landing leaves the next as it was, not loading again")
+    func landingLeavesTheNextAlone() async throws {
+        let fixture = try BitmapFixture(width: 8, height: 8, left: (255, 0, 0), right: (255, 0, 0))
+        let harness = InputChainHarness(width: 4, height: 1)
+        func page(landed: Bool) -> some View {
+            let first = landed ? Self.picture : Image(.file("/nonexistent/tui-canvas.png"))
+            return Canvas { context, _ in
+                context.draw(first, in: CGRect(x: 0, y: 0, width: 2, height: 2))
+                context.draw(Image(.file(fixture.path)), in: CGRect(x: 2, y: 0, width: 2, height: 2))
+            }
+            // Nor a cache that would hand the picture back at any place.
+            .canvasGrain(.cells).imageSynchronousDecodeLimit(0).environment(\.urlImageCache, URLImageCache(byteLimit: 0))
+        }
+        func isRed(_ buffer: FrameBuffer) -> Bool {
+            paintedCells(buffer.lines[0]).dropFirst(2).allSatisfy { $0.state.backgroundColour == .rgb(255, 0, 0) }
+        }
+        await ColorDepth.withCurrent(.truecolor) {
+            harness.frame(page(landed: false))
+            await settle(until: { isRed(harness.frame(page(landed: false))) })
+        }
+        try #require(ColorDepth.withCurrent(.truecolor) { isRed(harness.frame(page(landed: false))) }, "precondition: it has loaded")
+        #expect(ColorDepth.withCurrent(.truecolor) { isRed(harness.frame(page(landed: true))) })
     }
 
     @Test("A template image draws its shape in the shading")
