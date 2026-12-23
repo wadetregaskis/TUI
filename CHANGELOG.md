@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A long styled paragraph draws several times faster.** A wrapped `Text` of an attributed string, or of Markdown, took the
+square of its length to draw: 2,000 characters now take 1.8 ms where they took 13.6.
+
 **New: `@Environment(\.eventClock)`, the clock an app's input arrives on.** An app that times the pause between two keys, as
 type select does, reads `eventClock.now` at each. A `TestApp` moves it only with `advance(by:)`, so such a test no longer
 depends on how fast its machine draws.

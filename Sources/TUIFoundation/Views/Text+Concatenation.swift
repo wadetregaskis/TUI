@@ -128,6 +128,19 @@ extension TextStyle {
 /// random strings and widths, so if the wrap ever stops holding to it, the
 /// failure is a test rather than mis-coloured text.
 enum TextRunAttribution {
+    /// A place in the source the runs' texts are, laid end to end.
+    ///
+    /// An index and not a count of characters, which would have to be counted
+    /// again from the run's start for every character of a line: four times the
+    /// work for a run twice as long.
+    struct Cursor: Equatable {
+        /// The run, or the number of runs at the end of them all.
+        var run = 0
+        /// Where in that run's text, or `nil` at its start: the text is not at
+        /// hand where a cursor moves on to it.
+        var index: String.Index?
+    }
+
     /// Splits `line` into `(text, runIndex)` fragments by walking a cursor
     /// through the source the runs describe.
     ///
@@ -138,21 +151,20 @@ enum TextRunAttribution {
     ///     past what the line consumed.
     /// - Returns: The line in fragments, each tagged with its run.
     static func fragments(
-        of line: String, runTexts: [String], cursor: inout (run: Int, offset: Int)
+        of line: String, runTexts: [String], cursor: inout Cursor
     ) -> [(text: String, run: Int)] {
         // The commonest line by far — a one-line concatenation or Markdown
         // literal, drawn unwrapped and uncut — IS the runs end to end. The
         // walk below would match every character at the cursor, skip and
-        // resync nothing, and hand back each non-empty run whole; for that it
-        // pays two `index(offsetBy:)` from the run's start, a `count` and an
-        // append per character (~0.7 µs a Text on the `markdown` page). So
+        // resync nothing, and hand back each non-empty run whole, a character
+        // at a time (~0.7 µs a Text on the `markdown` page). So
         // that line is recognised from its bytes first, and anything else —
         // a later line, a wrapped, cut or padded one — is walked as before.
-        if cursor.run == 0, cursor.offset == 0, let whole = wholeRuns(of: line, runTexts: runTexts) {
+        if cursor == Cursor(), let whole = wholeRuns(of: line, runTexts: runTexts) {
             // Where the walk leaves it: just past the last run it consumed.
             // (It does not step over trailing empty runs; with no character
             // left it never looks at them.)
-            if let last = whole.last { cursor = (last.run + 1, 0) }
+            if let last = whole.last { cursor = Cursor(run: last.run + 1) }
             return whole
         }
         return walkedFragments(of: line, runTexts: runTexts, cursor: &cursor)
@@ -196,7 +208,7 @@ enum TextRunAttribution {
     /// ``fragments(of:runTexts:cursor:)`` by walking: every line, from
     /// wherever `cursor` stands.
     static func walkedFragments(
-        of line: String, runTexts: [String], cursor: inout (run: Int, offset: Int)
+        of line: String, runTexts: [String], cursor: inout Cursor
     ) -> [(text: String, run: Int)] {
         var result: [(text: String, run: Int)] = []
         var current = ""
@@ -215,15 +227,14 @@ enum TextRunAttribution {
             // whole runs that were entirely whitespace.
             while cursor.run < runTexts.count {
                 let text = runTexts[cursor.run]
-                let index = text.index(text.startIndex, offsetBy: cursor.offset)
+                let index = cursor.index ?? text.startIndex
                 if index == text.endIndex {
-                    cursor.run += 1
-                    cursor.offset = 0
+                    cursor = Cursor(run: cursor.run + 1)
                     continue
                 }
                 if text[index] == character { break }
                 guard text[index].isWhitespace else { break }
-                cursor.offset += 1
+                cursor.index = text.index(after: index)
             }
             guard cursor.run < runTexts.count else {
                 // Past the end of the source: anything left is chrome the wrap
@@ -233,18 +244,14 @@ enum TextRunAttribution {
                 continue
             }
             let text = runTexts[cursor.run]
-            let index = text.index(text.startIndex, offsetBy: cursor.offset)
+            let index = cursor.index ?? text.startIndex
             if index < text.endIndex, text[index] == character {
                 if cursor.run != currentRun {
                     flush()
                     currentRun = cursor.run
                 }
                 current.append(character)
-                cursor.offset += 1
-                if cursor.offset == text.count {
-                    cursor.run += 1
-                    cursor.offset = 0
-                }
+                cursor = Self.cursor(after: index, inRun: cursor.run, of: runTexts)
             } else if character == "…" {
                 // The ellipsis of a cut, whose place in the text is after what
                 // it left out: what follows it here is the text's own end, so
@@ -257,7 +264,7 @@ enum TextRunAttribution {
                 }
                 current.append(character)
             } else if !character.isWhitespace,
-                let resynced = Self.scanAhead(for: character, in: runTexts, from: cursor)
+                let (run, index) = Self.scanAhead(for: character, in: runTexts, from: cursor)
             {
                 // The source between the cursor and here was DROPPED by a
                 // truncation: an over-wide word cut mid-line leaves the
@@ -270,17 +277,12 @@ enum TextRunAttribution {
                 // fragment boundary a character, not the resync. Whitespace
                 // never triggers it: an inserted alignment space must not eat
                 // real source hunting for a space to match.
-                cursor = resynced
-                if cursor.run != currentRun {
+                if run != currentRun {
                     flush()
-                    currentRun = cursor.run
+                    currentRun = run
                 }
                 current.append(character)
-                cursor.offset += 1
-                if cursor.offset == runTexts[cursor.run].count {
-                    cursor.run += 1
-                    cursor.offset = 0
-                }
+                cursor = Self.cursor(after: index, inRun: run, of: runTexts)
             } else {
                 // Not in the source at all: an inserted ellipsis, or
                 // alignment padding. Keep it with the run in hand rather
@@ -292,14 +294,22 @@ enum TextRunAttribution {
         return result
     }
 
+    /// The place after the character at `index` of `run`: the next run's start,
+    /// after a run's last.
+    private static func cursor(after index: String.Index, inRun run: Int, of runTexts: [String]) -> Cursor {
+        let text = runTexts[run]
+        let next = text.index(after: index)
+        return next == text.endIndex ? Cursor(run: run + 1) : Cursor(run: run, index: next)
+    }
+
     /// Where `tail`, the words a cut kept after its ellipsis, starts in the
     /// source, at or after `cursor`: a cut at the head or in the middle keeps
     /// the very end of the text. Matched backwards from there, blanks apart,
     /// which the wrap and the alignment change; `nil` where it is not the end
     /// of the text, or is empty, as after a cut at the tail.
     private static func start(
-        ofKept tail: Substring, in runTexts: [String], from cursor: (run: Int, offset: Int)
-    ) -> (run: Int, offset: Int)? {
+        ofKept tail: Substring, in runTexts: [String], from cursor: Cursor
+    ) -> Cursor? {
         var run = runTexts.count - 1
         var index = runTexts[run].endIndex
         var hasMatched = false
@@ -316,28 +326,19 @@ enum TextRunAttribution {
             hasMatched = true
         }
         guard hasMatched else { return nil }
-        let offset = runTexts[run].distance(from: runTexts[run].startIndex, to: index)
-        return run > cursor.run || offset >= cursor.offset ? (run, offset) : nil
+        return run > cursor.run || index >= (cursor.index ?? index) ? Cursor(run: run, index: index) : nil
     }
 
     /// The next occurrence of `character` at or after `cursor`, across run
     /// boundaries, or `nil` when the remaining source never contains it.
     private static func scanAhead(
-        for character: Character, in runTexts: [String],
-        from cursor: (run: Int, offset: Int)
-    ) -> (run: Int, offset: Int)? {
-        var run = cursor.run
-        var offset = cursor.offset
-        while run < runTexts.count {
+        for character: Character, in runTexts: [String], from cursor: Cursor
+    ) -> (run: Int, index: String.Index)? {
+        var from = cursor.index
+        for run in cursor.run..<runTexts.count {
             let text = runTexts[run]
-            var index = text.index(text.startIndex, offsetBy: offset)
-            while index < text.endIndex {
-                if text[index] == character { return (run, offset) }
-                offset += 1
-                index = text.index(after: index)
-            }
-            run += 1
-            offset = 0
+            if let index = text[(from ?? text.startIndex)...].firstIndex(of: character) { return (run, index) }
+            from = nil
         }
         return nil
     }

@@ -54,7 +54,7 @@ final class TextLinkSpans {
         byLink.removeAll(keepingCapacity: true)
         self.gaps = gaps
         let starts = Text.linkStarts(in: runs)
-        var cursor = (run: 0, offset: 0)
+        var cursor = TextRunAttribution.Cursor()
         let attributed = lines.map { TextRunAttribution.fragments(of: $0, runTexts: runTexts, cursor: &cursor) }
         for (row, line) in attributed.enumerated() {
             var column = 0

@@ -1518,7 +1518,7 @@ package struct TextStyle: Sendable, Equatable {
                 runStyle.fittingLines(to: context.environment.lineStyleSupport).resolved(with: palette))
         }
 
-        var cursor = (run: 0, offset: 0)
+        var cursor = TextRunAttribution.Cursor()
         let fragments = plainLines.map { line in
             TextRunAttribution.fragments(of: line, runTexts: runTexts, cursor: &cursor)
         }

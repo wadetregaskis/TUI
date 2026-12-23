@@ -240,7 +240,7 @@ struct TextConcatenationTests {
 
     @Test("Attribution splits a line at fragment boundaries")
     func attributionSplits() {
-        var cursor = (run: 0, offset: 0)
+        var cursor = TextRunAttribution.Cursor()
         let parts = TextRunAttribution.fragments(
             of: "abcdef", runTexts: ["abc", "def"], cursor: &cursor)
         #expect(parts.map(\.text) == ["abc", "def"])
@@ -250,7 +250,7 @@ struct TextConcatenationTests {
     @Test("Attribution carries its cursor across lines")
     func attributionAcrossLines() {
         // Each line resumes where the last left off, including mid-fragment.
-        var cursor = (run: 0, offset: 0)
+        var cursor = TextRunAttribution.Cursor()
         let first = TextRunAttribution.fragments(
             of: "aa", runTexts: ["aaaa", "bb"], cursor: &cursor)
         #expect(first.map(\.run) == [0] as [Int])
@@ -264,7 +264,7 @@ struct TextConcatenationTests {
     func attributionSkipsDroppedWhitespace() {
         // The break ate the space between the words; the cursor has to step
         // over it or every later fragment lands one character out.
-        var cursor = (run: 0, offset: 0)
+        var cursor = TextRunAttribution.Cursor()
         _ = TextRunAttribution.fragments(of: "aa", runTexts: ["aa bb", "cc"], cursor: &cursor)
         let next = TextRunAttribution.fragments(
             of: "bbcc", runTexts: ["aa bb", "cc"], cursor: &cursor)
@@ -277,7 +277,7 @@ struct TextConcatenationTests {
         // The other insertion branch: here the ellipsis arrives when the source
         // is already spent, so there is no run left to compare against. Dropping
         // it would silently eat the one mark that says the text was cut.
-        var cursor = (run: 0, offset: 0)
+        var cursor = TextRunAttribution.Cursor()
         let parts = TextRunAttribution.fragments(
             of: "abcd…", runTexts: ["abcd"], cursor: &cursor)
         #expect(parts.map(\.text).joined() == "abcd…")
@@ -289,15 +289,15 @@ struct TextConcatenationTests {
         // skips the walk. Where it does, the fragments AND the cursor it
         // leaves must be the walk's — and where a run edge falls inside a
         // grapheme, it must decline and leave the line to the walk.
-        func walked(_ line: String, _ runs: [String]) -> ([String], [Int], Int, Int) {
-            var cursor = (run: 0, offset: 0)
+        func walked(_ line: String, _ runs: [String]) -> ([String], [Int], TextRunAttribution.Cursor) {
+            var cursor = TextRunAttribution.Cursor()
             let parts = TextRunAttribution.walkedFragments(of: line, runTexts: runs, cursor: &cursor)
-            return (parts.map(\.text), parts.map(\.run), cursor.run, cursor.offset)
+            return (parts.map(\.text), parts.map(\.run), cursor)
         }
-        func answered(_ line: String, _ runs: [String]) -> ([String], [Int], Int, Int) {
-            var cursor = (run: 0, offset: 0)
+        func answered(_ line: String, _ runs: [String]) -> ([String], [Int], TextRunAttribution.Cursor) {
+            var cursor = TextRunAttribution.Cursor()
             let parts = TextRunAttribution.fragments(of: line, runTexts: runs, cursor: &cursor)
-            return (parts.map(\.text), parts.map(\.run), cursor.run, cursor.offset)
+            return (parts.map(\.text), parts.map(\.run), cursor)
         }
 
         // Edges inside a grapheme: a combining mark opening a run, a Prepend
@@ -351,7 +351,7 @@ struct TextConcatenationTests {
     func attributionKeepsTheEllipsis() {
         // The ellipsis is not in the source; it must not be dropped, and it
         // belongs to whatever was being truncated.
-        var cursor = (run: 0, offset: 0)
+        var cursor = TextRunAttribution.Cursor()
         let parts = TextRunAttribution.fragments(
             of: "ab…", runTexts: ["abcd", "efgh"], cursor: &cursor)
         #expect(parts.map(\.text).joined() == "ab…")
@@ -372,7 +372,7 @@ struct RunAttributionResyncTests {
         // Line 1 truncates inside "supercalifragilistic"; line 2 must still
         // attribute "OK" to the bold run, not the red one.
         let runs = ["supercalifragilistic done ", "OK"]
-        var cursor = (run: 0, offset: 0)
+        var cursor = TextRunAttribution.Cursor()
         _ = TextRunAttribution.fragments(of: "supercali…", runTexts: runs, cursor: &cursor)
         let second = TextRunAttribution.fragments(of: "done OK", runTexts: runs, cursor: &cursor)
         #expect(second.count == 2, "\(second)")
@@ -385,7 +385,7 @@ struct RunAttributionResyncTests {
         // "…" + the tail of run 1: the ellipsis is chrome (kept with the run
         // in hand); the tail's characters belong to run 1.
         let runs = ["path/to/some/", "filename.txt"]
-        var cursor = (run: 0, offset: 0)
+        var cursor = TextRunAttribution.Cursor()
         let fragments = TextRunAttribution.fragments(
             of: "…name.txt", runTexts: runs, cursor: &cursor)
         #expect(fragments.last?.run == 1, "\(fragments)")
@@ -396,7 +396,7 @@ struct RunAttributionResyncTests {
     func keptEndIsTheEnds() {
         let runs = ["/Users/robot/Documents/", "report.txt"]
         func parts(_ line: String, _ runs: [String]) -> [String] {
-            var cursor = (run: 0, offset: 0)
+            var cursor = TextRunAttribution.Cursor()
             return TextRunAttribution.fragments(of: line, runTexts: runs, cursor: &cursor).map { "\($0.run) \($0.text)" }
         }
         #expect(parts("…report.txt", runs) == ["1 …report.txt"])

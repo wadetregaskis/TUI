@@ -4,6 +4,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import TUI
 
 // MARK: - Control Rows
@@ -94,6 +95,15 @@ enum ControlRowsMatrix {
         variant("markdown", "Text literals holding Markdown around two interpolations") { config in
             rows(config, "markdown") { _, h in Text("**\(Synth.name(h))** in `\(Synth.status(h))`") }
         },
+        variant("paragraphs-500", "Markdown paragraphs of 500 characters, wrapped") { config in
+            rows(config, "paragraphs") { _, h in Text(StyledParagraph.of(500, h)) }
+        },
+        variant("paragraphs-1000", "Markdown paragraphs of 1,000 characters, wrapped") { config in
+            rows(config, "paragraphs") { _, h in Text(StyledParagraph.of(1_000, h)) }
+        },
+        variant("paragraphs-2000", "Markdown paragraphs of 2,000 characters, wrapped") { config in
+            rows(config, "paragraphs") { _, h in Text(StyledParagraph.of(2_000, h)) }
+        },
         variant("progress", "determinate ProgressView rows") { config in
             rows(config, "progress") { _, h in ProgressView(value: Double(h % 100) / 100) }
         },
@@ -119,6 +129,16 @@ enum ControlRowsMatrix {
             AnyView(FocusedFields(config: config))
         },
     ]
+}
+
+/// A paragraph with one word of it bold, so all the rest is one long run.
+private enum StyledParagraph {
+    static func of(_ length: Int, _ h: UInt64) -> AttributedString {
+        var bold = AttributedString(Synth.name(h))
+        bold.font = .body.bold()
+        let words = String(repeating: "the quick brown fox jumps over it ", count: length / 34 + 1).prefix(length)
+        return bold + AttributedString(" " + words)
+    }
 }
 
 /// The rows, under a heading, in a scroll view as an app lists them.
