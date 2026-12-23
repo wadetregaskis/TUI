@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Widening the window near the end of a long wrapped page keeps your place in it.** It threw the view up to half way
+back, where the page came out shorter than you had scrolled.
+
 **A `.userResizable` view answers an arrow or a drag at once when its size is past the room it has**, after End with a
 limit wider than the terminal, or in a terminal made smaller. Each step came off the size it had asked for, so nothing
 moved until that was back within the room.

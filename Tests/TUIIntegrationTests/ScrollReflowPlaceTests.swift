@@ -69,4 +69,25 @@ struct ScrollReflowPlaceTests {
         let after = try #require(topSection(app), "\(app.screen.styledLines)")
         #expect(abs(after - before) <= 1, "section \(before) was at the top; now \(after) is: \(app.screen.styledLines)")
     }
+
+    @Test("Widened near its end, where the page is shorter than the reader had scrolled, it keeps its place too")
+    func wideningKeepsThePlace() throws {
+        let app = TestApp(ReflowingPage(), width: 24, height: 10)
+        var now: Int64 = 0
+        app.frame(atNanos: now)
+        while (topSection(app) ?? 99) < 34, now < 400 * Self.frameNanos {
+            _ = app.send(MouseEvent(button: .scrollDown, phase: .scrolled, x: 5, y: 5))
+            now += Self.frameNanos
+            app.frame(atNanos: now)
+        }
+        let before = try #require(topSection(app), "\(app.screen.styledLines)")
+        #expect(before >= 34, "precondition: near the end: \(app.screen.styledLines)")
+        app.setSize(width: 60, height: 10)
+        for _ in 0..<2 {
+            now += Self.frameNanos
+            app.frame(atNanos: now)
+        }
+        let after = try #require(topSection(app), "\(app.screen.styledLines)")
+        #expect(abs(after - before) <= 1, "section \(before) was at the top; now \(after) is: \(app.screen.styledLines)")
+    }
 }

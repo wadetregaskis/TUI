@@ -308,7 +308,9 @@ extension _ScrollViewCore {
         of drawing: ScrollContentDrawing, handler: ScrollViewHandler, contentWidth: Int, placed: Bool,
         context: RenderContext
     ) {
-        let heightBefore = handler.contentHeight
+        // Both read first: a shorter height takes the offset down with it, to
+        // its last line, and that is not where the reader was.
+        let (heightBefore, offsetBefore) = (handler.contentHeight, handler.scrollOffset)
         handler.contentHeight = drawing.slice?.totalHeight ?? drawing.buffer.height
         handler.contentHeightIsEstimate = drawing.slice?.totalIsEstimate ?? false
         guard !context.isMeasuring else { return }
@@ -319,7 +321,7 @@ extension _ScrollViewCore {
             handler.scrollOffset > 0, pageWindowHold(context.environment) == .topRow,
             !context.environment.transaction.disablesScrollContentOffsetAdjustment
         else { return }
-        let scaled = Double(handler.scrollOffset) * Double(handler.contentHeight) / Double(heightBefore)
+        let scaled = Double(offsetBefore) * Double(handler.contentHeight) / Double(heightBefore)
         handler.scrollOffset = Int(clamping: scaled.rounded())
     }
 
