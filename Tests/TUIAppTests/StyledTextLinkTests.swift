@@ -30,7 +30,7 @@ struct StyledTextLinkTests {
     private let text: Text = {
         var link = AttributedString("Read the docs")
         link.link = URL(string: "https://swift.org/")
-        if let the = link.range(of: "the") { link[the].inlinePresentationIntent = .stronglyEmphasized }
+        if let the = link.range(of: "the") { link[the].font = .body.bold() }
         return Text(AttributedString("See ") + link + AttributedString(" now"))
     }()
 
