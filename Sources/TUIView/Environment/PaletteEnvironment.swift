@@ -89,6 +89,11 @@ extension EnvironmentValues {
 /// and a fade would drop its glyph. An ink at alpha 0 is the page, as nothing of
 /// anything is.
 ///
+/// **Sixteen colours.** Each ink is rounded to a slot by itself as it is drawn, and a
+/// dim border, tier or accent could round to the page's own, so boxes had no lines and
+/// text couldn't be read. There such a role is the nearest slot that shows
+/// (`Color.told16(from:)`).
+///
 /// **The two derived surfaces.** `focusBackground` and `fieldBackground` default to
 /// derivations from the other roles (`derivedFocusBackground()`,
 /// `derivedFieldBackground()`). Where the base's value is its own derived default, it is
@@ -119,6 +124,9 @@ package struct GroundedPalette: DerivedPalette {
     /// derived from besides the base.
     package let terminal: TerminalColors
 
+    /// Whether the roles were made for a terminal of sixteen colours.
+    private let isSixteenColours: Bool
+
     /// The base's own reading, kept rather than recomputed.
     ///
     /// Grounding re-spells the page; it does not change which one it is. And a palette
@@ -126,16 +134,19 @@ package struct GroundedPalette: DerivedPalette {
     /// otherwise lose it here, since `Palette`'s defaults are collapsing.
     package let colorScheme: ColorScheme
 
-    /// Grounded under the same terminal colours. Under different ones the roots and
+    /// Grounded under the same terminal colours, and as many of them. Under different ones the roots and
     /// inks spend over a different page, so they are different palettes. The render
     /// cache also clears when the process's colours change; this comparison is what
     /// tells apart two groundings under different task-local pins.
-    package func hasSameDerivation(as other: Self) -> Bool { terminal == other.terminal }
+    package func hasSameDerivation(as other: Self) -> Bool {
+        terminal == other.terminal && isSixteenColours == other.isSixteenColours
+    }
 
     /// `palette` as the environment should hold it.
     ///
     /// Unchanged unless a root ground is translucent or one of the fifteen stated roles
-    /// is spelled `Color.default`, and no bundled palette has either. So the common case
+    /// is spelled `Color.default`, and no bundled palette has either (or an ink is lost at
+    /// sixteen colours). So the common case
     /// pays three alpha compares and fifteen reads at the WRITE and nothing on the hot
     /// reads, where a wrapper around every palette would have added a forwarding hop to
     /// every colour every view asks for. `focusBackground` and `fieldBackground` are not
@@ -164,6 +175,17 @@ package struct GroundedPalette: DerivedPalette {
             || isDefault(palette.warning) || isDefault(palette.error)
             || isDefault(palette.info) || isDefault(palette.border)
             || isDefault(palette.cursorColor)
+            || (ColorDepth.current == .basic16 && hidesAnInk(palette))
+    }
+
+    /// Whether, at sixteen colours, an ink of `palette` rounds to its page.
+    private static func hidesAnInk(_ palette: any Palette) -> Bool {
+        let page = palette.background
+        return [
+            palette.foreground, palette.foregroundSecondary, palette.foregroundTertiary, palette.foregroundQuaternary,
+            palette.accent, palette.success, palette.warning, palette.error, palette.info, palette.border,
+            palette.cursorColor,
+        ].contains { $0 != $0.told16(from: page) }
     }
 
     /// Whether `colour` is spelled `Color.default`, at any alpha.
@@ -213,24 +235,30 @@ package struct GroundedPalette: DerivedPalette {
         colorScheme = base.colorScheme
         let page = Self.grounded(root: base.background)
         background = page
+        let isSixteenColours = ColorDepth.current == .basic16
+        self.isSixteenColours = isSixteenColours
+        func ink(_ role: Color) -> Color {
+            let ink = Self.grounded(ink: role, over: page)
+            return isSixteenColours ? ink.told16(from: page) : ink
+        }
         statusBarBackground = Self.grounded(root: base.statusBarBackground)
         appHeaderBackground = Self.grounded(root: base.appHeaderBackground)
         overlayBackground = Self.respelled(base.overlayBackground, as: .terminalBackground)
 
-        foreground = Self.grounded(ink: base.foreground, over: page)
-        foregroundSecondary = Self.grounded(ink: base.foregroundSecondary, over: page)
-        foregroundTertiary = Self.grounded(ink: base.foregroundTertiary, over: page)
-        foregroundQuaternary = Self.grounded(ink: base.foregroundQuaternary, over: page)
+        foreground = ink(base.foreground)
+        foregroundSecondary = ink(base.foregroundSecondary)
+        foregroundTertiary = ink(base.foregroundTertiary)
+        foregroundQuaternary = ink(base.foregroundQuaternary)
 
-        accent = Self.grounded(ink: base.accent, over: page)
-        success = Self.grounded(ink: base.success, over: page)
-        warning = Self.grounded(ink: base.warning, over: page)
-        error = Self.grounded(ink: base.error, over: page)
-        info = Self.grounded(ink: base.info, over: page)
+        accent = ink(base.accent)
+        success = ink(base.success)
+        warning = ink(base.warning)
+        error = ink(base.error)
+        info = ink(base.info)
 
         border = Self.visible(
-            border: Self.grounded(ink: base.border, over: page), over: page, orElse: foregroundQuaternary)
-        cursorColor = Self.grounded(ink: base.cursorColor, over: page)
+            border: ink(base.border), over: page, orElse: foregroundQuaternary)
+        cursorColor = ink(base.cursorColor)
 
         // The base's own values first, so every stored property is set before the two
         // derivations below read this palette's grounded roles. Neither derivation reads

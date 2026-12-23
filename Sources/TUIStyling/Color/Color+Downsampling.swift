@@ -691,7 +691,12 @@ extension Color {
     ///
     /// Not memoised, and the terminal's colours are read once per call: the
     /// answer depends on them, and a memo would have to be keyed on them too.
-    fileprivate static func rgbToNearestANSI16(red: UInt8, green: UInt8, blue: UInt8) -> Color {
+    ///
+    /// - Parameter avoided: A colour no slot of which is taken: the ground's, for
+    ///   ``told16(from:)``.
+    fileprivate static func rgbToNearestANSI16(
+        red: UInt8, green: UInt8, blue: UInt8, avoiding avoided: (red: UInt8, green: UInt8, blue: UInt8)? = nil
+    ) -> Color {
         let reported = TerminalColors.current.slots
         var bestColor = Self.ansi(.white)
         var bestDistance = Int.max
@@ -708,11 +713,46 @@ extension Color {
             }
             let distance = rgbDistanceSquared((red, green, blue), candidate)
             if distance < bestDistance {
+                if let avoided, avoided == candidate { continue }
                 bestDistance = distance
                 bestColor = entry.color
             }
         }
 
         return bestColor
+    }
+}
+
+// MARK: - Told from its ground
+
+extension Color {
+    /// This ink as sixteen colours can show it on `ground`: itself, unless the
+    /// two are different colours that round to one slot, which would leave
+    /// nothing of the ink to see. Then it is the colour of the nearest slot that
+    /// is not the ground's, which rounds to that slot.
+    ///
+    /// A colour and not the slot, so that what is mixed from it still mixes.
+    /// Only for a colour the app or a palette states: one the terminal decides,
+    /// and an ink with an alpha (`legibleFaintInk` is its rule), are left alone.
+    package func told16(from ground: Color) -> Color {
+        guard isOpaque, !isTerminalDefined, self != ground,
+            let ink = rgbComponents, let slot = Self.paint16(of: ground), let own = Self.paint16(of: self), own == slot,
+            let nearest = Self.paint16(
+                of: Self.rgbToNearestANSI16(red: ink.red, green: ink.green, blue: ink.blue, avoiding: slot))
+        else { return self }
+        return .rgb(nearest.red, nearest.green, nearest.blue)
+    }
+
+    /// What the slot this colour rounds to paints: the terminal's reported
+    /// colour for it, or else xterm's; `nil` for the terminal's own page and
+    /// foreground.
+    private static func paint16(of colour: Color) -> (red: UInt8, green: UInt8, blue: UInt8)? {
+        guard case .ansi(let slot) = colour.downsampledToANSI16().value else { return nil }
+        if let reported = TerminalColors.current.slots {
+            let paint = reported[Int(slot.rawValue)]
+            return (paint.red, paint.green, paint.blue)
+        }
+        let paint = slot.xtermRGB
+        return (paint.red, paint.green, paint.blue)
     }
 }

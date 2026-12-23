@@ -212,8 +212,8 @@ extension _ButtonStyleBody {
     /// lines from their resting ink to the accent, and a plain label that breathes from
     /// its own colour dimmed. A plain button's ● says the focus without colour.
     ///
-    /// Silver Aerogel's accent is its page at 16 colours, as its face is, so a focused
-    /// view-label button, a prominent one and a `.button` toggle drew as at rest.
+    /// Where the accent rounds to the face, as an app's can at 16 colours, a focused
+    /// view-label button, a prominent one and a `.button` toggle draw as at rest.
     func focusDrawsAsResting(context: RenderContext) -> Bool {
         let ink = viewLabelInk(context: context)
         let accent = ink.palette.accent.spendingAlpha(over: ink.face)

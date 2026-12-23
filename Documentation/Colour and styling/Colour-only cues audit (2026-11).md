@@ -32,8 +32,8 @@ test, so every control turns on together. Off by default, since it changes the l
 
 ## At the terminal's depth (2026-11-10)
 
-A cue that is a colour is only as good as the colours the terminal has. Rounded to sixteen, Silver Aerogel's accent is
-its page, so ten controls' focus drew as their rest; and six palettes' disabled grey is a resting button's label. The
+A cue that is a colour is only as good as the colours the terminal has. Rounded to sixteen, Silver Aerogel's accent was
+its page (until 2026-12-23: `Color.told16(from:)`), so ten controls' focus drew as their rest; and six palettes' disabled grey is a resting button's label. The
 owner ruled (THEME-16 (b)) that where a state's colour draws as the resting colour at the terminal's depth, the
 control falls back to its colour-free cue automatically: reverse video for the focus, faint for disabled. Each control
 compares the colours it draws the state in with the ones it rests in, as the depth draws them

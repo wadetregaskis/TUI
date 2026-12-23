@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Borders and faint text show on a terminal of sixteen colours.** A palette's dim colours could each round to its page's:
+Homebrew's borders were black on black, and Silver Aerogel's accent the grey of its page. They take the nearest colour
+that shows.
+
 **An aspect ratio on a stack leaves the pictures in it alone,** as in SwiftUI. `.scaledToFit()` on a card also kept every
 resizable image inside it from filling its own frame.
 
