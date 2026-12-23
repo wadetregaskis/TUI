@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A navigation bar's breadcrumbs no longer name screens from an earlier visit.** After a `NavigationStack`'s path
+was replaced, popped to the root and set to another or one screen swapped for another at the same depth, the trail
+showed the titles of the screens that had stood at those depths before. The trail now forgets a title when the
+screen it named leaves the path.
+
 **Clicking a breadcrumb just after Escape no longer crashes the app.** In a `NavigationStack` three screens deep,
 Escape twice and a click on a crumb, all read before the next frame was drawn, popped the stack past the crumb's
 screen and then asked it to pop a negative number of screens, which is a crash. A crumb now pops to its screen's

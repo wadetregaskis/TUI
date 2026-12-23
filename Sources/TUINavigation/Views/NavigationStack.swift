@@ -324,8 +324,11 @@ private struct _NavigationStackCore<Root: View>: View, Renderable, Layoutable {
             // and the ones that did not are swept at its end — after the
             // screens have rendered, against the path as it then stands.
             coordinator.beginRegistrationPass()
-            // What popped screens declared goes with them.
-            coordinator.forgetDestinations(above: read().count)
+            // What popped screens declared goes with them, and so do the
+            // names the bar's trail had for them.
+            let standing = read()
+            coordinator.forgetDestinations(above: standing.count)
+            coordinator.forgetTitles(offPath: standing)
         }
         defer { if !context.isMeasuring { coordinator.endRegistrationPass() } }
 

@@ -149,6 +149,11 @@ final class NavigationCoordinator {
     /// right answer anyway, since it names the screen you would return to.
     private var titlesByDepth: [String] = []
 
+    /// The path ``titlesByDepth`` was recorded along, as the stack last drew
+    /// it: the value at index `depth - 1` is the one whose screen showed the
+    /// title at `depth`. See ``forgetTitles(offPath:)``.
+    private var titledPath: [AnyHashable] = []
+
     /// What the stack keeps to zoom a screen in and out
     /// (``ZoomNavigationTransition``, `NavigationZoom.swift`).
     var zoom = NavigationZoomState()
@@ -237,6 +242,31 @@ extension NavigationCoordinator {
         }
         while titlesByDepth.count < depth { titlesByDepth.append("") }
         titlesByDepth.append(title)
+    }
+
+    /// Forgets the titles of the screens that are no longer on `path`, the
+    /// stack's path this pass: every depth from the first whose value is not
+    /// the one its title was recorded for.
+    ///
+    /// The middle of the trail is remembered, not reported
+    /// (``recordTitle(_:atDepth:buried:)``), and a title was dropped only
+    /// when the screen on top reported another at its own depth. So a path
+    /// that was replaced kept the names of the screens it had held: back at
+    /// the root after Inbox › Work › Budget, a jump to `[home, holiday]`
+    /// drew Inbox › Work › Holiday, and its Work crumb went to Home. A depth
+    /// with no title is drawn as `…`, which is all that is known of a screen
+    /// that has not been seen.
+    ///
+    /// Only the stack calls it, once a pass, with the path it is about to
+    /// draw. A value replaced where it stands is the same screen
+    /// (`NavigationScreen`), which reports its title again when it is drawn.
+    func forgetTitles(offPath path: [AnyHashable]) {
+        defer { titledPath = path }
+        var kept = 0
+        while kept < path.count, kept < titledPath.count, path[kept] == titledPath[kept] { kept += 1 }
+        // The root's title, and those of the first `kept` screens over it.
+        guard titlesByDepth.count > kept + 1 else { return }
+        titlesByDepth.removeSubrange((kept + 1)...)
     }
 
     /// The remembered titles from the root up to (and including) `depth`.
