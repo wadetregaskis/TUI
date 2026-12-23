@@ -81,10 +81,8 @@ enum CaseKnownIssues {
         "nsplit-collapse": (["open listed", "open bodies", "open misses"], "PERFCASE-F6, until the split collapses"),
         "nsplit-three": (["listed", "built", "bodies", "misses"], "PERFCASE-F6, in both leading columns"),
         "nsplit-storm": (
-            ["listed", "bodies", "misses", "cells", "resize:-9x-3 built", "resize:+9x+3 built"],
-            "PERFCASE-F6 at every resize the split is not collapsed, and PERFCASE-F5's .fit reread at each resize; "
-                + "and the rows a resize finds taller than the list are built again, 14 and 7 more of them at 10n "
-                + "(PERFCASE-F16)"
+            ["listed", "bodies", "misses", "cells"],
+            "PERFCASE-F6 at every resize the split is not collapsed, and PERFCASE-F5's .fit reread at each resize"
         ),
         "form-narrow": (
             ["built", "served", "bodies", "misses"],
@@ -119,27 +117,28 @@ enum CaseKnownIssues {
             "PERFCASE-F12: the wrapped table behind reads 10 more cell values as it opens at 10n than at n = 1,000"
         ),
         "list-tiny": (
-            ["open built", "open bodies", "open misses"],
+            ["open bodies", "open misses"],
             "PERFCASE-F16: of the 64 rows the list draws for its scroll bar as it opens in 20x6, 16 are taller than the "
-                + "list at n and none at 10n, each measured and drawn again at its own height; and PERFCASE-F12's 4 "
-                + "measure misses"
+                + "list at n and none at 10n, each measured as well as drawn: 2 bodies and 4 measure misses a row; and "
+                + "PERFCASE-F12's 4 measure misses"
         ),
         "sheet-tiny": (
-            ["open built", "open bodies", "open misses", "present built", "present bodies", "present misses"],
+            ["open bodies", "open misses", "present bodies", "present misses"],
             "PERFCASE-F16: of the 64 rows a list draws for its scroll bar, as the case opens and again as the sheet "
-                + "comes up, 8 are taller than the list at n and 16 at 10n"
+                + "comes up, 8 are taller than the list at n and 16 at 10n, each measured as well as drawn, as a row "
+                + "exactly as tall as the list is"
         ),
         "sheet-tiny-compact": (
-            ["open built", "open bodies", "open misses", "present built", "present bodies", "present misses"],
+            ["open bodies", "open misses", "present bodies", "present misses"],
             "PERFCASE-F16, as sheet-tiny"
         ),
         "split-tiny": (["resize:40x12 misses"], "PERFCASE-F12: 4 fewer measure misses at the resize at 10n"),
         "nsplit-storm-compact": (
-            ["resize:-9x-3 built", "resize:-9x-3 bodies", "resize:-9x-3 misses", "resize:+9x+3 misses"],
+            ["resize:-9x-3 bodies", "resize:-9x-3 misses", "resize:+9x+3 misses"],
             "PERFCASE-F12: at 42 columns and fewer the list measures 64 evenly spaced rows for its scroll extent, "
                 + "and at 10n those places hold other rows' text: as many rows, a few more measures of their titles; "
-                + "and at 10 columns 54 of the 64 are taller than the list at n and 60 at 10n, each measured and "
-                + "drawn again (PERFCASE-F16)"
+                + "and at 10 columns 54 of the 64 are taller than the list at n and 60 at 10n, each measured as well "
+                + "as drawn, as a row exactly as tall as the list is (PERFCASE-F16)"
         ),
     ]
 }

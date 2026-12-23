@@ -1097,8 +1097,33 @@ and an editor now, `flat`; the forms are 5 and 10 rows, the splits 300 to 500.
   again as the sheet comes up; `nsplit-storm-compact` 54 at 1,000 and 60 at 10,000, in rows 10 columns wide offered 5
   lines. `split-tiny` builds 62 rows more as it opens at both sizes, and `nsplit-storm` 14 and 7 more at 10n in its
   two resizes: their rows were not printed. The extent the sample gives is the rows' own heights, where it was
-  their heights cut to the list's. Not tried: asking a sampled row its height without the second drawing, which
-  nothing shows.
+  their heights cut to the list's.
+  **The sample's second drawing is gone (2026-12-22).** The second drawing of a sampled row told only a height the
+  measure had given, and nothing shows it. The sample now asks each row its height alone
+  (`LazyListRowContent.heightAlone`): a row the list's height cut is measured and not drawn again, its cut drawing
+  dropped; a row the screen will show is drawn whole as before. `built` is back where it was before rows took their
+  own height, and flat again, in every case above (`split-tiny` and `nsplit-storm` 2 more, their rows on screen
+  drawn whole). What stays is the measure, 2 bodies and 4 or 5 measure misses for each sampled row taller than the
+  list: about half of what the two cost in bodies (`split-tiny` `open` 453 → 333, 195 before; `list-tiny` 226 → 194,
+  162 before) and a little more than half in misses (1085 → 725, 445 before; 503 → 423, 359 before). So `bodies`
+  and `misses` are still another number at 10n in `list-tiny`, `sheet-tiny`, `sheet-tiny-compact` and
+  `nsplit-storm-compact`, by the count of rows the sample falls on that are as tall as the list or taller, which
+  are the rows measured, 2 bodies each. `sheet-tiny` runs 20 bodies over the 174 before at n and 32 at 10n, and
+  `nsplit-storm-compact` 116 over 613 and 120: with the taller rows printed before (8 and 16; 54 and 60), that
+  fits 2 rows exactly as tall as the list at n in the first and 4 in the second, and none at 10n. A reading of
+  the counts: those rows were not printed. The measure cannot be spared while the
+  row is drawn first: only a drawing as tall as the list says the row may be taller. Measuring every sampled row
+  and drawing none would cost each row the same, tall or not, and be flat; it would not know a rule a row asks for
+  below itself, which only its drawing reports, and a list of 256 rows or fewer, which reads every row's height as
+  it opens, would no longer have those rows drawn to serve as they scroll into sight. Not tried.
+  **Rows with no memo are left as they were.** Keeping "found not taller, at this width and offer" by the row's
+  identity, to be dropped when the render cache clears below it, is not sound. A row with no memo is drawn afresh
+  on every frame because nothing can say its value is unchanged, and a write from a cousin changes the row and
+  clears nothing (the hole `_MemoizedRow` documents for captured data, which is all of such a row's data): a row
+  that grew past the list would stay cut. Kept by the built row's value (`RevalidationState.equality(ofRowsOf:)`)
+  it would be sound, for the rows whose views can be compared, and would buy little: a row as tall as the list
+  fills it, so at most two such rows are on the screen, a measure each a frame and a second drawing for one that
+  is taller, beside a drawing a frame for every row with no memo as it is.
 
 Known already and named for the new cases: a `.fit` column reads every row as its table opens (PERFCASE-F5's class,
 `alert-table`, `table-fit-tiny`, and `nsplit-storm`'s resizes), and the bottom-anchored lazy stack's PERFCASE-F3
