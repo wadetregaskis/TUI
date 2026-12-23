@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An app no longer ends because a warning of TUI's can't be written**, to a full disk or a pipe nobody reads. It ended
+while quitting, before it had saved its settings.
+
 **A `Text` that counts to a date can be given one at an infinity**, as an estimate of `remaining / rate` is with a rate of
 0. `.durationOffset(to:)`, `.dateRange(endingAt:)`, `.dateRange(startingAt:)` and `.reference(to:)` ended the app. So did
 a curve with a coordinate over about 1e37, a negative `safeAreaPadding` round a view that scrolls both ways, and a very

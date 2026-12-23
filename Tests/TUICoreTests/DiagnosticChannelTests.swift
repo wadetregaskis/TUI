@@ -28,4 +28,24 @@ struct DiagnosticChannelTests {
         let written = try String(contentsOfFile: path, encoding: .utf8)
         #expect(written == "first\nsecond\n")
     }
+
+    #if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
+        @Test("A report that can't be written is dropped, and the app goes on")
+        func unwritableReport() async {
+            await #expect(processExitsWith: .success) {
+                signal(SIGPIPE, SIG_IGN)  // As it is while an app runs.
+                var ends: [Int32] = [0, 0]
+                precondition(unsafe pipe(&ends) == 0)
+                close(ends[0])
+                dup2(ends[1], 2)
+                // To a pipe nobody reads, then to a descriptor that isn't open.
+                StandardError.write("dropped\n")
+                close(2)
+                StandardError.write("dropped\n")
+                #if os(Linux)
+                    DiagnosticChannel.emit("dropped\n", to: "/dev/full")
+                #endif
+            }
+        }
+    #endif
 }

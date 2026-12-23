@@ -39,7 +39,12 @@ package enum StandardError {
     package static let lock = Mutex<Void>(())
 
     /// Writes `text` to standard error, after any redirect of it has ended.
+    ///
+    /// Where it can't be written (a full disk, a pipe nobody reads any more),
+    /// it's dropped. `write(contentsOf:)` throws where `write(_:)` raises an
+    /// Objective-C exception, which Swift can't catch, so it ended the app,
+    /// often as it was quitting and had its state still to save.
     package static func write(_ text: String) {
-        lock.withLock { _ in FileHandle.standardError.write(Data(text.utf8)) }
+        lock.withLock { _ in try? FileHandle.standardError.write(contentsOf: Data(text.utf8)) }
     }
 }

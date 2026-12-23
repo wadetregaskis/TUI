@@ -44,8 +44,10 @@ package enum DiagnosticChannel {
             return
         }
         if let handle = FileHandle(forWritingAtPath: destination) {
-            handle.seekToEndOfFile()
-            handle.write(Data(text.utf8))
+            // Dropped where it can't be written, as on standard error
+            // (``StandardError/write(_:)``). A FIFO can't seek, and is written.
+            _ = try? handle.seekToEnd()
+            try? handle.write(contentsOf: Data(text.utf8))
             try? handle.close()
         } else {
             try? Data(text.utf8).writeAtomicallyWherePossible(to: URL(fileURLWithPath: destination))
