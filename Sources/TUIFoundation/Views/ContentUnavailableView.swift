@@ -303,10 +303,14 @@ private struct _ContentUnavailableViewCore<Label: View, Description: View, Actio
     /// layout). It is *not* flexible in the contract sense (it does not fill to
     /// the edge — only the left pad grows), so it reports `.fixed`.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureFixedByRendering(self, proposal: proposal, context: context)
+        let drawn = slots(in: fixedMeasureContext(proposal: proposal, context: context))
+        guard !drawn.isEmpty else { return ViewSize.fixed(drawn.width, drawn.height) }
+        return ViewSize(
+            width: max(drawn.width, proposal.width ?? 0), height: drawn.height, isWidthFlexible: true, isHeightFlexible: false)
     }
 
-    func renderToBuffer(context: RenderContext) -> FrameBuffer {
+    /// The label, the description and the actions, one above another.
+    private func slots(in context: RenderContext) -> FrameBuffer {
         let palette = context.environment.palette
 
         // Each slot renders under its OWN child identity, not the core's.
@@ -350,6 +354,11 @@ private struct _ContentUnavailableViewCore<Label: View, Description: View, Actio
         if !actionsBuffer.isBlank {
             result.appendVertically(actionsBuffer, spacing: 1)
         }
+        return result
+    }
+
+    func renderToBuffer(context: RenderContext) -> FrameBuffer {
+        let result = slots(in: context)
 
         // Centre the assembled buffer as one block, applying a
         // single uniform horizontal shift to every line.
@@ -374,10 +383,16 @@ private struct _ContentUnavailableViewCore<Label: View, Description: View, Actio
         guard !result.isEmpty else { return result }
 
         let targetWidth = context.availableWidth
-        let leftPad = max(0, (targetWidth - result.width) / 2)
+        guard targetWidth > result.width else { return result }
+        // Blank on both sides, for the whole of the width: padded on the left
+        // alone, a frame or a stack that centres its content centred the
+        // blanks with it.
+        let leftPad = (targetWidth - result.width) / 2
         let padding = String.spaces(leftPad)
-        let centeredLines = result.lines.map { padding + $0 }
+        let centeredLines = result.lines.map { line in
+            padding + line + String.spaces(targetWidth - leftPad - line.strippedLength)
+        }
 
-        return result.replacingLines(centeredLines, overlayShiftX: leftPad)
+        return result.replacingLines(centeredLines, width: targetWidth, uniformWidth: true, overlayShiftX: leftPad)
     }
 }

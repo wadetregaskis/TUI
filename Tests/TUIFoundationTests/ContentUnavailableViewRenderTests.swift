@@ -41,6 +41,31 @@ struct ContentUnavailableViewRenderTests {
         #expect(lines[0].trimmingCharacters(in: .whitespaces) == "Empty")
     }
 
+    @Test("It is centred in a frame and in a stack that centre what they hold, too")
+    func centredOnce() throws {
+        let alone = strippedLines(ContentUnavailableView("Empty"), width: 80)
+        #expect(alone == [String(repeating: " ", count: 37) + "Empty" + String(repeating: " ", count: 38)])
+        #expect(strippedLines(ContentUnavailableView("Empty").frame(maxWidth: .infinity), width: 80) == alone)
+        let stacked = strippedLines(
+            VStack(spacing: 0) {
+                Text(String(repeating: "x", count: 60))
+                ContentUnavailableView("Empty")
+            }.frame(width: 60), width: 80)
+        let line = try #require(stacked.last)
+        #expect(line.prefix { $0 == " " }.count == 27, "\(line)")
+    }
+
+    @Test("At its ideal width it is as wide as what it says")
+    func idealWidth() {
+        #expect(strippedLines(ContentUnavailableView("Empty").fixedSize(), width: 80) == ["Empty"])
+        let row = strippedLines(
+            HStack(spacing: 1) {
+                ContentUnavailableView("Empty").fixedSize()
+                Text("|")
+            }, width: 80)
+        #expect(row == ["Empty |"])
+    }
+
     // MARK: Label + description
 
     @Test("Title and description stack with a single blank spacer between them")

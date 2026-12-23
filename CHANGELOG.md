@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `ContentUnavailableView` fills the width it is offered, as in SwiftUI,** so it is centred in a frame or a stack that
+centres what it holds, where it was drawn right of the centre.
+
 **A plain list's title is cut to the list,** where a longer one ran out of it and pushed what is beside the list to the
 right on that row.
 
