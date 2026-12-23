@@ -106,6 +106,33 @@ struct ScrollbarWidthTests {
         #expect(single.width == double.width, "\(site): the view is no wider")
     }
 
+    /// Content larger than its window both ways, its bars beside it.
+    private var bothWays: some View {
+        ScrollView([.horizontal, .vertical]) {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Self.items, id: \.self) { Text(String(repeating: $0, count: 10)) }
+            }
+        }
+        .scrollIndicators(.visible)
+        .scrollIndicatorPlacement(.besideContent)
+    }
+
+    @Test("With a bar each way, the corner is as wide as the vertical one", arguments: [1, 2])
+    func corner(width: Int) {
+        let buffer = renderToBuffer(bothWays.scrollbarWidth(width), context: makeRenderContext(width: 30, height: 10))
+        #expect(buffer.width == 30)
+        #expect(buffer.lines.map(\.strippedLength).allSatisfy { $0 == 30 }, "\(buffer.lines.map(\.strippedLength))")
+    }
+
+    @Test("What is drawn past the window keeps off both of its columns")
+    func pastTheWindow() {
+        let view = bothWays.scrollClipDisabled().scrollbarWidth(2)
+        let buffer = renderToBuffer(view, context: makeRenderContext(width: 30, height: 10))
+        for layer in buffer.overlays where layer.offsetY >= 0 && layer.offsetY < 10 {
+            #expect(layer.offsetX >= 30 || layer.offsetX + layer.content.width <= 28, "\(layer.offsetX)")
+        }
+    }
+
     @Test("The width is one or two, whatever is asked")
     func clamped() {
         let three = renderToBuffer(

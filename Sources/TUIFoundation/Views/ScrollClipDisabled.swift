@@ -127,9 +127,10 @@ extension _ScrollViewCore {
         // lines sit above and below the window, the bars beside and below it.
         // Cut first, so only the overflow's lines are read for what they paint.
         let reserved = chrome.reservesIndicatorLines ? 1 : 0
+        let bar = context.environment.scrollbarWidth
         return layer.excluding(
             x: 0, y: -reserved,
-            width: width + (chrome.verticalBar ? 1 + chrome.indicatorMargins.trailing : 0),
+            width: width + (chrome.verticalBar ? bar + chrome.indicatorMargins.trailing : 0),
             height: height + 2 * reserved + (chrome.horizontalBar ? 1 + chrome.indicatorMargins.bottom : 0)
         ).flatMap { $0.drawnParts() }
     }

@@ -480,7 +480,9 @@ extension _ScrollViewCore {
         row.append(contentsOf: memo.bar)
         row.skip(cells: contentWidth - span.leading - length)
         if hasVerticalBar {
-            row.append(" ", cells: 1, ink: nil, field: ScrollbarColors.track(in: palette))
+            // As wide as the vertical bar above it.
+            let corner = context.environment.scrollbarWidth
+            row.append(String.spaces(corner), cells: corner, ink: nil, field: ScrollbarColors.track(in: palette))
             row.skip(cells: margins.trailing)
         }
         let width = row.cells

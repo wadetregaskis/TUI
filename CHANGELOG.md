@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**The corner between two scrollbars is as wide as the vertical one under `.scrollbarWidth(2)`,** where a cell of what is
+behind showed in it.
+
 **A `.frame(width:)` that goes from `nil` to a width, or back, inside an animation is there at once,** where the view
 shrank to nothing first and grew from there.
 
