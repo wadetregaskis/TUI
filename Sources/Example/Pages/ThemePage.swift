@@ -422,13 +422,26 @@ struct ThemePage: View {
             vertical: first(borderV, else: "|"))
     }
 
+    /// The character a border field holds after `typed` was entered over
+    /// `current`: the last of what is new, wherever in the field it was typed.
+    ///
+    /// Only a character one cell wide is taken, a border being a cell thick: an
+    /// ideograph or an emoji for `│` would make every bordered row in the app
+    /// two cells wider than its box.
+    private static func borderCharacter(from typed: String, over current: String) -> String {
+        guard !typed.isEmpty else { return "" }
+        var new = typed
+        if let old = current.first, let index = new.firstIndex(of: old) { new.remove(at: index) }
+        return new.last { String($0).strippedLength == 1 }.map(String.init) ?? current
+    }
+
     /// A labelled single-character field (clamped to one character) for one
     /// border glyph.
     @ViewBuilder
     private func borderCharField(_ label: String, _ text: Binding<String>) -> some View {
         let clamped = Binding(
             get: { text.wrappedValue },
-            set: { text.wrappedValue = String($0.suffix(1)) })
+            set: { text.wrappedValue = Self.borderCharacter(from: $0, over: text.wrappedValue) })
         VStack(spacing: 0) {
             Text(label).foregroundStyle(.palette.foregroundTertiary)
             TextField("", text: clamped).frame(width: 3)
