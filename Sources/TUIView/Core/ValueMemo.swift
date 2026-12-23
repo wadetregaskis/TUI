@@ -523,20 +523,7 @@ func measureValueMemoized<Key: Equatable, Row>(
     measure: (Row, RenderContext) -> ViewSize
 ) -> ViewSize {
     guard let cache = context.renderCache else { return measure(build(), context) }
-    // The generation is in the key for the same reason `measureChild`'s is (see
-    // `measureIdentityHash`), and it has to be in BOTH or the pair is worse than
-    // useless. A container that changed an environment value its subtree's size
-    // depends on says so with `invalidatingMeasureMemo()`; the outer key then
-    // misses and this wrapper is re-entered — and without the generation here
-    // this probe answered the post-change ask with the pre-change size and never
-    // measured the subtree at all. From the CROSS-frame table, so it stood until
-    // the memoized value itself changed.
-    let sizeKey = RenderCache.SizeKey(
-        identityHash: context.identity.structuralHash ^ slot,
-        proposalWidth: proposal.width, proposalHeight: proposal.height,
-        availableWidth: context.availableWidth, availableHeight: context.availableHeight,
-        hasExplicitWidth: context.hasExplicitWidth, hasExplicitHeight: context.hasExplicitHeight,
-        measureGeneration: context.measureGeneration)
+    let sizeKey = valueMemoSizeKey(proposal: proposal, context: context, slot: slot)
     // As the buffer half's lookup: a suspect is re-checked by its rebuilt row.
     if let cached = cache.lookupHeldSize(
         key: sizeKey, view: key, rebuild: rebuild, builder: builder, recheckingUnder: context.environment,
@@ -601,6 +588,60 @@ func measureValueMemoized<Key: Equatable, Row>(
             revalidation: built.flatMap { cache.revalidationRecord(for: $0, context: context, builder: builder()) })
     }
     return size
+}
+
+/// The key the size half files a size under.
+///
+/// The generation is in the key for the same reason `measureChild`'s is (see
+/// `measureIdentityHash`), and it has to be in BOTH or the pair is worse than
+/// useless. A container that changed an environment value its subtree's size
+/// depends on says so with `invalidatingMeasureMemo()`; the outer key then
+/// misses and this wrapper is re-entered — and without the generation here
+/// this probe answered the post-change ask with the pre-change size and never
+/// measured the subtree at all. From the CROSS-frame table, so it stood until
+/// the memoized value itself changed.
+@inline(__always)
+@MainActor
+private func valueMemoSizeKey(proposal: ProposedViewSize, context: RenderContext, slot: Int) -> RenderCache.SizeKey {
+    RenderCache.SizeKey(
+        identityHash: context.identity.structuralHash ^ slot,
+        proposalWidth: proposal.width, proposalHeight: proposal.height,
+        availableWidth: context.availableWidth, availableHeight: context.availableHeight,
+        hasExplicitWidth: context.hasExplicitWidth, hasExplicitHeight: context.hasExplicitHeight,
+        measureGeneration: context.measureGeneration)
+}
+
+/// The size half's lookup alone: the size
+/// ``measureValueMemoized(key:proposal:context:slot:comparesBytes:build:rebuild:builder:measure:)``
+/// would serve for `key`, or `nil` where it would measure, which this never
+/// does.
+///
+/// For a caller that can use a kept answer and do without a fresh one: a list
+/// asks it of each row it is about to draw, most of which no frame has
+/// measured (`drawingRowAtItsOwnHeight` in TUIFoundation). So finding
+/// nothing is not counted as a miss, which is a size measured again: nothing
+/// is measured for it.
+///
+/// A suspect is re-checked as the measure re-checks it, and a served size
+/// verified as the measure verifies it.
+@MainActor
+func keptValueMemoizedSize<Key: Equatable, Row>(
+    key: Key, proposal: ProposedViewSize, context: RenderContext, build: () -> Row, rebuild: () -> Row,
+    builder: () -> PureRowBuilder?, measure: (Row, RenderContext) -> ViewSize
+) -> ViewSize? {
+    guard let cache = context.renderCache else { return nil }
+    let missesBefore = cache.stats.misses
+    guard
+        let kept = cache.lookupHeldSize(
+            key: valueMemoSizeKey(proposal: proposal, context: context, slot: 0), view: key, rebuild: rebuild,
+            builder: builder, recheckingUnder: context.environment, depth: context.environmentApplicationDepth)?.size
+    else {
+        cache.stats.misses = missesBefore
+        return nil
+    }
+    guard RenderCache.verifiesMeasureMemo else { return kept }
+    return verifyServedSize(
+        kept, label: "\(Key.self)", proposal: proposal, context: context, measure: { measure(build(), $0) })
 }
 
 /// The identity a memoized row's builder reports its reads to, softly — the

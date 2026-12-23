@@ -202,6 +202,17 @@ nonisolated package struct _MemoizedRow<Element: Equatable, Source, Content: Vie
             measure: { measureChild($0, proposal: proposal, context: $1) })
     }
 
+    /// The size ``sizeThatFits(proposal:context:)`` would serve from the memo,
+    /// or `nil` where it would build the row and measure it, which this never
+    /// does: for a caller that can use a kept answer and do without a fresh
+    /// one.
+    @MainActor package func keptSize(proposal: ProposedViewSize, context: RenderContext) -> ViewSize? {
+        keptValueMemoizedSize(
+            key: element, proposal: proposal, context: context, build: { content },
+            rebuild: { rebuiltContent(at: context) }, builder: { pureBuilder },
+            measure: { measureChild($0, proposal: proposal, context: $1) })
+    }
+
     // CHAT-SHAPES-2.
     /// The builder, when it captures nothing and builds the row from its key
     /// itself (``PureRowBuilder``): a `ForEach` row's, whose source is its
