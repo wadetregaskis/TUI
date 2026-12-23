@@ -13,7 +13,7 @@ import Testing
 
 @testable import TUIApp
 
-#if !os(Windows)
+#if !canImport(WASILibc) && !os(Windows)  // neither has the watch thread, nor the shared input it reads
 @Suite("The quit key's watch, with more input than a terminal queues")
 struct QuitKeyWatchFullHoldTests {
     /// A pipe neither end of which waits.
