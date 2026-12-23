@@ -88,7 +88,7 @@ package enum AnimatedImageDecoder {
     /// decoder here reads it, it is larger than ``fileByteLimit``, or the
     /// calling task was cancelled.
     package static func decode(atPath path: String, maxPixelCount: Int?) -> AnimatedImage? {
-        guard let size = (try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? Int,
+        guard let size = PlatformImageLoader.byteCount(ofFileAt: path),
             size <= fileByteLimit, let data = try? PlatformImageLoader.fileBytes(atPath: path)
         else { return nil }
         return decode(data, maxPixelCount: maxPixelCount)

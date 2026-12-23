@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A picture shown through a symbolic link follows the file it leads to.** The link's own size and date were asked for, so
+the old picture stayed after the file was written again. And a file written while it is being decoded no longer leaves its
+old pixels in the image cache as the new file's.
+
 **`.preference(key:value:)` replaces what the views inside it set for the same key**, and so does
 `.anchorPreference(key:value:transform:)`, as in SwiftUI. The value inside won, or the two were added together; so with
 two `.navigationTitle(_:)`s on a pushed screen, the bar now shows the outer one, as the window's title does.

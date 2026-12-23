@@ -161,9 +161,7 @@ public struct PlatformImageLoader: ImageLoader {
         guard FileManager.default.fileExists(atPath: path) else {
             throw ImageLoadError.fileNotFound(path)
         }
-        let target = URL(fileURLWithPath: path).resolvingSymlinksInPath().path
-        guard (try? FileManager.default.attributesOfItem(atPath: target))?[.type] as? FileAttributeType == .typeRegular
-        else {
+        guard file(atPath: path)?.attributes[.type] as? FileAttributeType == .typeRegular else {
             throw ImageLoadError.decodingFailed("\(path) is not a regular file")
         }
     }
@@ -905,26 +903,31 @@ extension PlatformImageLoader {
     /// - Returns: The decoded image.
     /// - Throws: `ImageLoadError` if the file cannot be read, decoded, or exceeds the limit.
     public func loadImage(from path: String, cache: URLImageCache?, maxPixelCount: Int?) throws -> RGBAImage {
-        if let cached = try cachedImage(fromFile: path, cache: cache, maxPixelCount: maxPixelCount) {
-            return cached
+        // The key of the file as it is before it is read. One written while it
+        // is decoded has another key after, and these pixels aren't its.
+        guard let cache, let key = Self.cacheKey(forFile: path) else {
+            return try loadImage(from: path, maxPixelCount: maxPixelCount)
         }
-        let image = try loadImage(from: path, maxPixelCount: maxPixelCount)
+        if let cached = try Self.clearingLimit(cache.get(key), maxPixelCount: maxPixelCount) { return cached }
         // What another load of the file filed while this one decoded, if one
         // did, so the two views draw one picture (``URLImageCache/keep(_:image:)``).
-        guard let cache, let key = Self.cacheKey(forFile: path) else { return image }
-        return cache.keep(key, image: image)
+        return cache.keep(key, image: try loadImage(from: path, maxPixelCount: maxPixelCount))
     }
 
     /// The key a file's picture is cached under: its path, size and
     /// modification time, so an edited file is decoded again rather than
     /// served as it was. `nil` for a file whose attributes cannot be read.
+    ///
+    /// A symbolic link's are those of the file it leads to, with its path: the
+    /// link can be pointed at another of the same size and moment.
     package static func cacheKey(forFile path: String) -> String? {
-        guard let attributes = try? FileManager.default.attributesOfItem(atPath: path),
-            let size = attributes[.size] as? NSNumber,
-            let modified = attributes[.modificationDate] as? Date
+        guard let file = file(atPath: path),
+            let size = file.attributes[.size] as? NSNumber,
+            let modified = file.attributes[.modificationDate] as? Date
         else { return nil }
+        let link = file.linkedPath.map { ">" + $0 } ?? ""
         // A file URL, which no download's key can be.
-        return "file://\(path)#\(size.int64Value)@\(modified.timeIntervalSinceReferenceDate)"
+        return "file://\(path)\(link)#\(size.int64Value)@\(modified.timeIntervalSinceReferenceDate)"
     }
 
     /// `image`, if it clears the caller's limit.

@@ -205,9 +205,7 @@ extension _ImageCore {
     /// decodes rather than a task (``smallFilePhase(path:settings:)``); never
     /// for a limit of 0.
     static func isSmallFile(path: String, limit: Int) -> Bool {
-        guard limit > 0, let size = (try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? Int else {
-            return false
-        }
+        guard limit > 0, let size = PlatformImageLoader.byteCount(ofFileAt: path) else { return false }
         return size <= limit
     }
 

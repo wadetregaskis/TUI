@@ -193,11 +193,12 @@ extension _ImageCore {
                 from: path, cache: settings.urlCache, maxPixelCount: settings.maxPixelCount)
             return FinishedLoad(phase: .loaded(image, from: source, cache: settings.urlCache), pixels: image)
         }
+        // The file's as it is before it is read, as
+        // `PlatformImageLoader.loadImage(from:cache:maxPixelCount:)` has it.
+        let key = CachedPicture.key(of: source, reducedBy: settings.reduction)
         // A picture the cache holds at this size, whose size the view read from
         // the header within the limit: no decode.
-        if let size = settings.pictureSize, let key = CachedPicture.key(of: source, reducedBy: settings.reduction),
-            let held = settings.urlCache?.get(key)
-        {
+        if let size = settings.pictureSize, let key, let held = settings.urlCache?.get(key) {
             return FinishedLoad(
                 phase: .loaded(held, from: source, cache: settings.urlCache, size: size, reduction: settings.reduction),
                 pixels: held)
@@ -205,7 +206,7 @@ extension _ImageCore {
         let picture = try PlatformImageLoader().loadImage(
             from: path, maxPixelCount: settings.maxPixelCount, reducedBy: settings.reduction)
         var image = picture.image
-        if let cache = settings.urlCache, let key = CachedPicture.key(of: source, reducedBy: settings.reduction) {
+        if let cache = settings.urlCache, let key {
             // Another load's, if one filed it while this one decoded.
             image = cache.keep(key, image: image)
         }
