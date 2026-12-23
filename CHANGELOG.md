@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A subview that a custom `Layout` places twice is drawn once, where it was placed last,** as in SwiftUI. It was drawn in
+both places.
+
 **A canvas layer drawn with `.destinationIn` cuts what is there to its shape,** as in SwiftUI. What lay outside the layer
 stayed, and so it did for `.copy`, `.sourceIn`, `.sourceOut`, `.destinationAtop` and `.clear`.
 

@@ -55,6 +55,20 @@ private struct AnchorAt: Layout {
     }
 }
 
+/// Places every subview at the start, then the first again, further along.
+private struct PlacedAgain: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> ViewSize {
+        ViewSize(width: 8, height: 1)
+    }
+
+    func placeSubviews(
+        in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) {
+        for subview in subviews { subview.place(at: CellPoint(x: bounds.x, y: bounds.y), proposal: .unspecified) }
+        subviews.first?.place(at: CellPoint(x: bounds.x + 5, y: bounds.y), proposal: .unspecified)
+    }
+}
+
 /// Counts how many times its cache is built, to pin the documented per-pass
 /// lifetime rather than leave it to chance.
 private final class CacheLog: @unchecked Sendable {
@@ -506,6 +520,12 @@ struct LayoutProtocolTests {
         _ = frame()  // re-render between gestures, as the live loop does
         click(one)
         #expect(log.fired == ["two", "one"] as [String], "\(log.fired)")
+    }
+
+    @Test("A subview placed again is drawn once, where it was placed last")
+    func placedAgain() {
+        let buffer = renderToBuffer(PlacedAgain { Text("a") }, context: makeRenderContext(width: 20, height: 4))
+        #expect(buffer.lines.map(\.stripped) == ["     a  "])
     }
 
     @Test("An empty layout renders nothing and does not crash")

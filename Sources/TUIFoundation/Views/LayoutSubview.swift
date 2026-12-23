@@ -17,11 +17,23 @@ import TUIView
 /// somewhere: one instance per render pass, owned by `_LayoutCore`.
 @MainActor
 final class LayoutPlacements {
+    // Measured in SwiftUI on macOS 15.8: a subview placed again is drawn once,
+    // at its last place.
     /// The placement recorded for a subview index, in the order placed —
     /// placement order is draw order, so a layout can deliberately overlap.
+    /// One each: a subview placed again is moved, and keeps its turn.
     private(set) var entries: [(index: Int, x: Int, y: Int, proposal: ProposedViewSize)] = []
 
+    /// Where in ``entries`` each subview's is, by its index; -1 for none.
+    private var slots: [Int] = []
+
     func record(index: Int, x: Int, y: Int, proposal: ProposedViewSize) {
+        while slots.count <= index { slots.append(-1) }
+        guard slots[index] < 0 else {
+            entries[slots[index]] = (index, x, y, proposal)
+            return
+        }
+        slots[index] = entries.count
         entries.append((index, x, y, proposal))
     }
 }
@@ -317,8 +329,7 @@ public struct LayoutSubviews: RandomAccessCollection, Equatable, Sendable {
     /// The explicit values the placed subviews give `query`'s guide, each
     /// moved by where it was placed, merged by the guide's rule — the default
     /// ``Layout/explicitAlignment(of:in:proposal:subviews:cache:)-(HorizontalAlignment,_,_,_,_)``.
-    /// A subview placed twice counts twice; one never placed is not drawn and
-    /// counts not at all.
+    /// A subview never placed is not drawn and counts not at all.
     @MainActor
     package func mergedExplicitGuide(_ query: AlignmentGuideQuery) -> Double? {
         let entries = placements.entries
