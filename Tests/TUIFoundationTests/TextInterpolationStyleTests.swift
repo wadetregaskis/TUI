@@ -124,4 +124,21 @@ struct TextInterpolationStyleTests {
         #expect(!parameters("c").contains(1) && !parameters("c").contains(2), "\(lines)")
         #expect(!parameters("a").contains(2) && !parameters("d").contains(2), "\(lines)")
     }
+
+    @Test("A secondary scale reaches every part of a text that holds styled words or a font of its own")
+    func scaleOfAStyledText() {
+        let context = RenderContext(availableWidth: 40, availableHeight: 1, tuiContext: TUIContext())
+            .isolatingRenderCache()
+        func isFaint(_ word: String, in text: Text) -> Bool {
+            let lines = renderToBuffer(text, context: context).lines
+            let parameters = (sgrState(of: word, in: lines)?.parameters ?? "").split(separator: ";").compactMap { Int($0) }
+            return parameters.prefix { ![38, 48, 58].contains($0) }.contains(2)
+        }
+        let inner = Text("Total: \(Text("\(Text("x").italic()) files").textScale(.secondary))")
+        #expect(isFaint("x", in: inner) && isFaint("files", in: inner) && !isFaint("Total", in: inner))
+        let outer = Text("Name \(Text("y").font(.body))").textScale(.secondary)
+        #expect(isFaint("Name", in: outer) && isFaint("y", in: outer))
+        let joined = Text("\(Text("one \(Text("two").italic())").textScale(.secondary)) three")
+        #expect(isFaint("one", in: joined) && isFaint("two", in: joined) && !isFaint("three", in: joined))
+    }
 }

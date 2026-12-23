@@ -107,6 +107,7 @@ extension TextStyle {
         result.weightIsFonts = weightIsFonts || (base.weightIsFonts && isDim == nil)
         result.isBlink = isBlink || base.isBlink
         result.isInverted = isInverted || base.isInverted
+        result.textScale = textScale ?? base.textScale
         result.truncationMode = truncationMode ?? base.truncationMode
         result.truncatesAtWordBoundary = truncatesAtWordBoundary || base.truncatesAtWordBoundary
         result.lineLimit = lineLimit ?? base.lineLimit

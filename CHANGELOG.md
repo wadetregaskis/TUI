@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`.textScale(.secondary)` reaches every word of a text that holds styled ones,** where words with a style or a font of
+their own were drawn at full strength.
+
 **A focus section's status bar items stay, and their keys work, while the focus is in a section inside it,** such as a
 group of buttons in a split view's column. And `.statusBarItems` written after `.focusSection`, as the guide writes it,
 declares the section's items, where it declared the page's.
