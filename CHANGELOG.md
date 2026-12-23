@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A view follows a model that only the `App`'s own body reads.** With `.environment(session.document)` in the app's
+body, rows went on showing the old document after `session.document` was given another, and a closure that captured a
+model's value in the app's body went on returning the old one.
+
 **`dismiss()` in a button on a screen that `NavigationLink { … }` pushed goes back,** where it could close the window.
 
 **A tap on a view that can be dragged is a tap.** `.onTapGesture` beside `.draggable(_:)` never ran, and neither did a

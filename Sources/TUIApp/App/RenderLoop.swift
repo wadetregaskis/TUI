@@ -867,9 +867,10 @@ extension RenderLoop {
         environment.installVolatileReadTracker(VolatileReadTracker())
         cursorTimer?.beginFrameReadTracking()
 
-        // The app's body reads nothing a walk keeps; a change to what it read
-        // asks for a frame (`observingFrameReads`, FrameObservation.swift).
-        let scene = observingFrameReads(cache: tuiContext.renderCache, identity: rootIdentity) {
+        // A change to what the app's body read asks for a frame, and has what
+        // is kept compared with what the new body makes
+        // (`observingAppBody`, FrameObservation.swift).
+        let scene = observingAppBody(cache: tuiContext.renderCache, identity: rootIdentity) {
             evaluateAppBody(environment: environment)
         }
         // The app's scenes, gathered in one walk of its body, and the windows
