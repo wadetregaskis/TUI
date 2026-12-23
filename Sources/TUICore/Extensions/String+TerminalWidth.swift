@@ -1258,8 +1258,16 @@ extension String {
     /// (Stress `table-multiline`). Where every scalar stands alone,
     /// the runs' widths are the scalars' widths summed, wherever the escapes
     /// split them.
+    ///
+    /// A picture's cells are counted here too: a placeholder and the marks after
+    /// it are one cell, and what follows is a cluster of its own where it's
+    /// ASCII, another placeholder or an escape
+    /// (``Swift/String/pictureCellEnd(from:)``). A row of them went the
+    /// run-by-run way, a `Character` for each cell.
     private func standaloneStrippedLength() -> Int? {
         var width = 0
+        // Whether the last visible scalar was a placeholder, or a mark on one.
+        var inPictureCell = false
         var state = EscapeScanState.normal
         for scalar in unicodeScalars {
             let value = scalar.value
@@ -1274,25 +1282,43 @@ extension String {
             case .escIntermediate, .string, .stringSawESC:
                 state = Self.escapeBodyScan(state, on: value)
             case .csi:
-                if Self.isCSIBodyByte(value) { break }
-                if Self.isCSIFinalByte(value) {
-                    state = .normal
-                } else if value == 0x1B {
-                    state = .sawESC
-                } else {
-                    visible = true
-                    state = .normal
-                }
+                let seen = Self.csiScan(on: value)
+                state = seen.state
+                visible = seen.visible
             }
-            guard visible else { continue }
+            guard visible else {
+                // An escape ends the run, and the cell with it.
+                inPictureCell = false
+                continue
+            }
             if value >= 0x20, value <= 0x7E {
                 width += 1
+                inPictureCell = false
                 continue
+            }
+            if value == Unicode.Scalar.terminalImagePlaceholder.value {
+                width += 1
+                inPictureCell = true
+                continue
+            }
+            if inPictureCell {
+                if KittyGraphics.isRowColumnDiacritic(scalar) { continue }
+                guard scalar.isASCII else { return nil }
+                inPictureCell = false
             }
             guard Character.isStandaloneClusterScalar(value) else { return nil }
             width += scalar.loneTerminalWidth
         }
         return width
+    }
+
+    /// What a scalar inside a CSI sequence does to the scan: the state after it,
+    /// and whether it shows, as one no sequence holds does.
+    @inline(__always)
+    private static func csiScan(on value: UInt32) -> (state: EscapeScanState, visible: Bool) {
+        if isCSIBodyByte(value) { return (.csi, false) }
+        if isCSIFinalByte(value) { return (.normal, false) }
+        return value == 0x1B ? (.sawESC, false) : (.normal, true)
     }
 
     /// The string with all ANSI escape codes removed — CSI and the

@@ -147,6 +147,33 @@ struct StrippedLengthFastPathTests {
         #expect(text.strippedLength == oracle(text))
     }
 
+    /// A picture's cell, as a frame carries it.
+    private static func pictureCell(row: Int, column: Int) -> String {
+        let marks = [row, column].compactMap { Unicode.Scalar(KittyGraphics.rowColumnDiacritics[$0]) }
+        return "\u{10EEEE}" + marks.map { String($0) }.joined()
+    }
+
+    @Test("a row of a picture's cells is as wide as it has cells, whatever comes after them")
+    func pictureRows() {
+        let cells = (0..<144).map { Self.pictureCell(row: 5, column: $0) }.joined()
+        #expect(cells.strippedLength == 144)
+        #expect("\u{1B}[38;2;0;2;51m\(cells)\u{1B}[0m│  Score".strippedLength == 144 + 8)
+        // What could join the last cell's cluster is measured the exact way.
+        for tail in ["│", "\u{0301}", "\u{200D}", "\u{1F3FB}", "\u{FE0F}", "日", "\n"] {
+            #expect((cells + tail).strippedLength == oracle(cells + tail), "\(tail.debugDescription)")
+        }
+    }
+
+    @Test("a mark is one of the protocol's row and column marks, and nothing else is")
+    func rowAndColumnMarks() {
+        let marks = Set(KittyGraphics.rowColumnDiacritics)
+        let wrong = (UInt32(0)...0x20000).compactMap(Unicode.Scalar.init).filter {
+            KittyGraphics.isRowColumnDiacritic($0) != marks.contains($0.value)
+        }
+        #expect(wrong.isEmpty)
+        #expect(!KittyGraphics.isRowColumnDiacritic("\u{10FFFF}"))
+    }
+
     /// Lines put together from the pieces above at random, so the fused
     /// escape-and-width pass (`standaloneStrippedLength`) meets every order
     /// of escape, chrome, wide text and cluster, not only the listed ones.
@@ -156,6 +183,9 @@ struct StrippedLengthFastPathTests {
             "a", " ", "word", "│", "──", "▎", "日本", "ｆ", "■", "…", "\u{1B}[31m", "\u{1B}[0m",
             "\u{1B}[1;38;2;1;2;3m", "\u{1B}[", "\u{1B}", "\u{1B}(B", "\u{1B}]8;;u\u{1B}\\", "🤙🏽", "e\u{0301}",
             "\u{0301}", "\u{1F3FB}", "🇬🇧", "\u{FE0F}", "\u{7F}", "\t",
+            // Pictures' cells: whole, bare, two together, and a mark on its own.
+            Self.pictureCell(row: 0, column: 3), "\u{10EEEE}", Self.pictureCell(row: 7, column: 296) + "\u{10EEEE}",
+            "\u{0305}",
         ]
         var generator = SystemRandomNumberGenerator()
         for _ in 0..<3_000 {

@@ -239,8 +239,18 @@ extension KittyGraphics {
     /// its column and its id's high byte with: what a picture cell is made of,
     /// after its placeholder.
     package static func isRowColumnDiacritic(_ scalar: Unicode.Scalar) -> Bool {
-        diacriticIndex[scalar.value] != nil
+        let word = Int(scalar.value >> 6)
+        return word < diacriticBits.count && diacriticBits[word] >> UInt64(scalar.value & 63) & 1 == 1
     }
+
+    /// A bit for each scalar up to the last of the row and column marks, set
+    /// where it's one (15 KB). Asked of every scalar of a picture's rows,
+    /// several times a frame, which is too often to hash it.
+    private static let diacriticBits: [UInt64] = {
+        var bits = [UInt64](repeating: 0, count: Int((rowColumnDiacritics.max() ?? 0) >> 6) + 1)
+        for mark in rowColumnDiacritics { bits[Int(mark >> 6)] |= 1 << UInt64(mark & 63) }
+        return bits
+    }()
 
     /// Each row/column diacritic's index, for reading a cell back. A table of
     /// the protocol's constants, built once: the inverse of a fixed list.
