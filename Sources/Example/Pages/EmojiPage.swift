@@ -312,31 +312,31 @@ struct EmojiPage: View {
         // Literal emoji match — if the filter contains a non-ASCII
         // character, treat the entire filter as a literal cluster and
         // look for entries whose cluster matches by prefix.  Lets users
-        // paste 🤙 and see only that emoji (and any variants).
+        // paste 🤙 and see only that emoji.  By scalar, not by character:
+        // 👍🏽 is one character, and the list holds the 👍 it starts with.
         if needle.unicodeScalars.contains(where: { !$0.isASCII }) {
             return Self.allEmoji.filter { entry in
-                entry.cluster.hasPrefix(needle) || needle.hasPrefix(entry.cluster)
+                needle.unicodeScalars.starts(with: entry.cluster.unicodeScalars)
             }
         }
 
         // Hex codepoint match — accept "1F600", "U+1F600", "0x1F600".
-        let hexCandidate = needle
-            .uppercased()
-            .replacingOccurrences(of: "U+", with: "")
-            .replacingOccurrences(of: "0X", with: "")
-        if !hexCandidate.isEmpty,
-           hexCandidate.allSatisfy({ $0.isHexDigit }),
-           let value = UInt32(hexCandidate, radix: 16)
-        {
-            return Self.allEmoji.filter { $0.codepoint == value }
+        // Only the last two say outright that they are hex: "face", "bee"
+        // and "bed" are hex digits throughout, and names as well.
+        let typed = needle.uppercased()
+        let isMarkedHex = typed.hasPrefix("U+") || typed.hasPrefix("0X")
+        let digits = isMarkedHex ? typed.dropFirst(2) : typed[...]
+        let codepoint = digits.allSatisfy(\.isHexDigit) ? UInt32(digits, radix: 16) : nil
+        if isMarkedHex, let codepoint {
+            return Self.allEmoji.filter { $0.codepoint == codepoint }
         }
 
         // Name match — case-insensitive substring against the Unicode
         // name.  Splits the needle on whitespace so "smiling face"
         // matches "SMILING FACE WITH HEART-EYES" etc.
-        let words = needle.uppercased().split(whereSeparator: { $0.isWhitespace })
+        let words = typed.split(whereSeparator: { $0.isWhitespace })
         return Self.allEmoji.filter { entry in
-            words.allSatisfy { entry.name.contains($0) }
+            entry.codepoint == codepoint || words.allSatisfy { entry.name.contains($0) }
         }
     }
 
