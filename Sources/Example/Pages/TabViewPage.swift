@@ -46,7 +46,10 @@ struct TabViewPage: View {
     @State private var online = true
     /// The page the paging demo shows.
     @State private var pageSelection = 0
+    /// The hidden-strip demo's tab, and its own Notifications switch: `notify`
+    /// is the compact demo's.
     @State private var libraryTab = 0
+    @State private var libraryNotify = true
 
     // The nested demo: an outer strip whose tabs carry strips of their own.
     @State private var nestedOuter = 0
@@ -175,7 +178,7 @@ struct TabViewPage: View {
                         .frame(height: 4, alignment: .topLeading)
                     }
                     Tab("page.tabView.settings", value: 1) {
-                        Toggle("page.tabView.notifications", isOn: $notify)
+                        Toggle("page.tabView.notifications", isOn: $libraryNotify)
                     }
                 }
                 .tabViewStyle(.compact)
