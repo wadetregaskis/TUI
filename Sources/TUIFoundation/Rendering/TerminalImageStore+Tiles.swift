@@ -93,8 +93,9 @@ extension TerminalImageStore {
     }
 
     /// The cells of the picture `wanted` as tiles, or `nil` where it can't
-    /// be tiled: it fits in one tile, or its pixels don't divide into its
-    /// cells. `payload` is the picture's pixels, made at most once.
+    /// be tiled: it fits in one tile and hasn't changed since it was sent whole
+    /// (``changesInOneTile(token:signature:columns:rows:)``), or its pixels don't
+    /// divide into its cells. `payload` is the picture's pixels, made at most once.
     func tiledRows(
         token: String, signature wanted: AnyImageSignature, columns: Int, rows: Int, keepsOwnPixels: Bool,
         payload: () -> TilePixels
@@ -102,7 +103,8 @@ extension TerminalImageStore {
         if let picture = tiled[token], picture.signature == wanted, picture.columns == columns, picture.rows == rows {
             return picture.cells
         }
-        guard rows > Self.tileRows else { return nil }
+        guard rows > Self.tileRows || changesInOneTile(token: token, signature: wanted, columns: columns, rows: rows)
+        else { return nil }
         let pixels = payload()
         let stride = pixels.width * pixels.format.stride
         // Pixels that don't divide into the cells, or fewer bytes than they say: drawn whole, where the
@@ -189,6 +191,19 @@ extension TerminalImageStore {
             signature: wanted, columns: columns, rows: rows, tileTokens: tokens, cells: lines,
             payload: pixels, tileCells: tileCells)
         return lines
+    }
+
+    /// Whether a picture that fits in one tile is one that changes where it stands: `token` drew another in the
+    /// same box last, and the terminal can be sent only what differs, which takes a tile, named by its pixels
+    /// (``editedRows(token:as:in:keepsOwnPixels:)``).
+    ///
+    /// Its first draw goes whole, as does one that never changes: two such views with one signature then share an
+    /// image, and the second doesn't make its pixels to learn that.
+    private func changesInOneTile(token: String, signature wanted: AnyImageSignature, columns: Int, rows: Int) -> Bool {
+        guard KittyGraphics.editsPictures, !KittyGraphics.drawsPicturesByClassicPlacement else { return false }
+        if let picture = tiled[token] { return picture.columns == columns && picture.rows == rows }
+        guard let id = entries[token], let image = images[id] else { return false }
+        return image.slot.columns == columns && image.slot.rows == rows && image.signature != wanted
     }
 
     /// Whether the bytes of `slice` are the same in `new` as in `old`, two pictures of the same size and format.

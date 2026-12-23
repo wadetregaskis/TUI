@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A short picture that changes sends only what changed.** A picture, canvas or track up to four rows tall was sent whole at
+every change, where a terminal edits pictures in place, as Ghostty does. A board drawn in bands that short sends a
+fifteenth of the bytes.
+
 **A long styled paragraph draws several times faster.** A wrapped `Text` of an attributed string, or of Markdown, took the
 square of its length to draw: 2,000 characters now take 1.8 ms where they took 13.6.
 

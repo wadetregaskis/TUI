@@ -19,6 +19,9 @@ tracks (`TrackRenderer`: block progress bars, sliders). Those are the pictures t
 - A picture taller than one tile (`tileRows`, 4 rows of cells) whose pixels divide exactly into its cells is cut into
   tiles, each as wide as the picture. Each tile goes through the ordinary path under its own token, `"<token>#<index>"`, with a
   `TileSignature`: its own bytes, hashed.
+- A shorter picture is sent whole at first, so that equal ones (a list of the same gradient) share an image without
+  their pixels being made or hashed. Where the terminal edits pictures, its first change makes it one tile, and each
+  change after that is [edited in place](#edited-in-place): a board drawn in bands, a progress bar, a slider's track.
 - So, per tile:
   - An unchanged tile costs no bytes, and next to no time. `tiled[token]` keeps the last frame's pixels and each
     tile's cells, so a tile whose pixels compare equal (`memcmp`, row by row, in place) is its cells again: not

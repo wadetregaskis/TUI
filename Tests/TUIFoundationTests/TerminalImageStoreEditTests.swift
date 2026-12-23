@@ -85,6 +85,49 @@ struct TerminalImageStoreEditTests {
         }
     }
 
+    /// A board drawn in bands, a progress bar, a slider's track: four rows of cells or fewer.
+    @Test("A picture that fits in one tile is edited too, from its second change", arguments: [1, 3, 4])
+    func shortPictures(height: Int) {
+        KittyGraphics.withEditsPictures(true) {
+            let screen = Screen()
+            let picture = EditedPicture(columns: 6, rows: height)
+            screen.frame(picture)
+            #expect(screen.newImages == 1)
+            // The first change makes it a tile, which says what its pixels are.
+            let first = picture.setting(3, 1)
+            let rows = screen.frame(first)
+            #expect(screen.newImages == 1 && screen.editCount == 0)
+            #expect(screen.shows(rows, first))
+            let second = first.setting(1, 0)
+            #expect(screen.frame(second) == rows)
+            #expect(screen.newImages == 0 && screen.editCount == 1, "\(screen.sent) \(screen.edits)")
+            #expect(screen.shows(rows, second))
+            #expect(screen.store.imageCount == 1)
+            // The same again costs nothing.
+            #expect(screen.frame(second) == rows)
+            #expect(screen.sent.isEmpty && screen.edits.isEmpty)
+        }
+    }
+
+    @Test("Short pictures with one signature share an image, the second's pixels never made")
+    func shortPicturesShare() {
+        KittyGraphics.withEditsPictures(true) {
+            let screen = Screen()
+            let picture = EditedPicture(columns: 6, rows: 2)
+            let rows = screen.draw(picture)
+            var made = 0
+            let other = screen.store.placeholderRows(
+                token: "b", signature: picture, columns: 6, rows: 2, tiles: true,
+                pixels: {
+                    made += 1
+                    return (picture.bytes, .rgba, picture.width, picture.height)
+                })
+            screen.endFrame()
+            #expect(other == rows && made == 0)
+            #expect(screen.newImages == 1 && screen.store.imageCount == 1)
+        }
+    }
+
     @Test("A clear pixel is drawn over what was there, not blended with it")
     func clearPixels() {
         editing { screen, rows in

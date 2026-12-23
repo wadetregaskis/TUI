@@ -359,7 +359,7 @@ package enum TrackRenderer {
             terminalColors: TerminalColors.current)
         return graphics.store.placeholderRows(
             token: graphics.token, signature: signature, columns: width, rows: 1,
-            // A track's value moves a few cells at a time: those cells' tiles are sent.
+            // A track's value moves a few cells at a time: only those pixels are sent, where the terminal edits pictures.
             tiles: true,
             pixels: { (source.pixels(), .rgb, source.width, source.height) }
         )?.first
