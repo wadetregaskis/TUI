@@ -158,8 +158,7 @@ extension FrameBuffer {
     }
 
     /// `regions` with every overlay's cells punched out, as one composite after
-    /// another punches them: each region, in its place, cut by the overlays on
-    /// its rows in their order, every piece by each later one.
+    /// another punches them: the same pieces, in the same order.
     private static func punching(_ regions: [OpacityRegion], by overlays: [RowOverlay]) -> [OpacityRegion] {
         guard !regions.isEmpty else { return [] }
         // The overlays on each row, in their order: a region asks only its rows'.
@@ -167,24 +166,59 @@ extension FrameBuffer {
         for overlay in overlays { onRow[overlay.row, default: []].append(overlay.column..<(overlay.column + overlay.width)) }
         var punched: [OpacityRegion] = []
         punched.reserveCapacity(regions.count)
-        for region in regions {
-            var pieces = [region]
-            var cut = false
-            for row in region.offsetY..<(region.offsetY + region.height) {
-                guard let spans = onRow[row] else { continue }
-                for columns in spans {
-                    let band = row..<(row + 1)
-                    func reaches(_ piece: OpacityRegion) -> Bool {
-                        piece.offsetY < band.upperBound && band.lowerBound < piece.offsetY + piece.height
-                            && piece.offsetX < columns.upperBound && columns.lowerBound < piece.offsetX + piece.width
-                    }
-                    guard pieces.contains(where: reaches) else { continue }
-                    cut = true
-                    pieces = pieces.flatMap { reaches($0) ? $0.subtracting(columns: columns, rows: band) : [$0] }
-                }
-            }
-            if cut { punched += pieces } else { punched.append(region) }
-        }
+        for region in regions { appendPieces(of: region, around: onRow, to: &punched) }
         return punched
+    }
+
+    /// `region` less the cells of `onRow`, each row's left to right and apart, onto `pieces`.
+    ///
+    /// A cut leaves what is above the overlay, then what is below, then what is
+    /// left of it and right (``OpacityRegion/subtracting(columns:rows:)``), and a
+    /// later overlay meets only one of those: on the same row the piece to the
+    /// right, on a later one the piece below. So the pieces above go in order,
+    /// then the last piece below, then each row's gaps, the last row's first.
+    /// Going through every piece for each overlay took their product: for a page of
+    /// words over one claim, three times as long as laying the words one at a time.
+    private static func appendPieces(
+        of region: OpacityRegion, around onRow: [Int: [Range<Int>]], to pieces: inout [OpacityRegion]
+    ) {
+        let rows = region.offsetY..<(region.offsetY + region.height)
+        let columns = region.offsetX..<(region.offsetX + region.width)
+        func piece(_ itsColumns: Range<Int>, _ itsRows: Range<Int>) -> OpacityRegion {
+            var piece = region
+            (piece.offsetX, piece.width) = (itsColumns.lowerBound, itsColumns.count)
+            (piece.offsetY, piece.height) = (itsRows.lowerBound, itsRows.count)
+            return piece
+        }
+        var gaps: [OpacityRegion] = []
+        // Where each cut row's gaps start in `gaps`.
+        var starts: [Int] = []
+        var below = rows.lowerBound
+        for row in rows {
+            guard let spans = onRow[row], !columns.isEmpty else { continue }
+            var right = columns.lowerBound
+            var isCut = false
+            for span in spans where span.overlaps(columns) {
+                if !isCut {
+                    isCut = true
+                    starts.append(gaps.count)
+                    if below < row { pieces.append(piece(columns, below..<row)) }
+                    below = row + 1
+                }
+                if right < span.lowerBound { gaps.append(piece(right..<span.lowerBound, row..<(row + 1))) }
+                right = span.upperBound
+            }
+            if isCut, right < columns.upperBound { gaps.append(piece(right..<columns.upperBound, row..<(row + 1))) }
+        }
+        guard !starts.isEmpty else {
+            pieces.append(region)
+            return
+        }
+        if below < rows.upperBound { pieces.append(piece(columns, below..<rows.upperBound)) }
+        var end = gaps.count
+        for start in starts.reversed() {
+            pieces += gaps[start..<end]
+            end = start
+        }
     }
 }
