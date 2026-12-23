@@ -287,11 +287,10 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         )
         let handler = handlerBox.value
         handler.selection = erasedSelection
-        handler.itemValues = itemValues
+        handler.adopt(itemValues: itemValues)
         handler.canBeFocused = !isDisabled
         handler.shiftStepMultiplier = context.environment.shiftStepMultiplier
         handler.syncTypeSelect(with: context.environment)
-        handler.highlight.adopt(count: itemValues.count)
         // Open means drawn: the dispatcher asks it of a press that opened the
         // drop-down (`MouseEventDispatcher.pressOpenedPopup`), to know whether
         // anything is on screen to take the rest of that gesture. With no

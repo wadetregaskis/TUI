@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**The highlight in an open `Picker` stays on its option when the options change.** If one was added above it, Return chose
+its neighbour.
+
 **A half-typed year no longer changes the date.** Typing "20" into a `DatePicker`'s year and moving on left the year 20.
 The digits show as they're typed, and the date changes once, when the year is whole.
 

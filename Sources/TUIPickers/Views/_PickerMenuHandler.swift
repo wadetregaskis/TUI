@@ -26,7 +26,10 @@ final class _PickerMenuHandler: PersistedFocusable {
     func repoint(focusID: String) { self.focusID = focusID }
 
     var selection: Binding<AnyHashable>
-    var itemValues: [AnyHashable]
+
+    /// The options' values, in order (``adopt(itemValues:)``).
+    private(set) var itemValues: [AnyHashable]
+
     var canBeFocused: Bool
 
     /// Whether the drop-down list is currently expanded — drawn, which is what
@@ -101,6 +104,23 @@ final class _PickerMenuHandler: PersistedFocusable {
         highlight.move(to: itemValues.firstIndex(of: selection.wrappedValue) ?? 0)
     }
 
+    /// Takes this render's options, the highlight going with its option: to
+    /// the option's new place, or, its option gone, to the one now there. The
+    /// highlight was a place alone, so an option that arrived above the
+    /// highlighted one put Return on its neighbour.
+    func adopt(itemValues newValues: [AnyHashable]) {
+        guard newValues != itemValues else { return }
+        let place = highlightedIndex
+        let value = itemValues.indices.contains(place) ? itemValues[place] : nil
+        itemValues = newValues
+        highlight.adopt(count: newValues.count)
+        // In its own place still, for options that repeat a value.
+        guard let value, !newValues.indices.contains(place) || newValues[place] != value,
+            let moved = newValues.firstIndex(of: value)
+        else { return }
+        highlight.move(to: moved)
+    }
+
     func onFocusLost() {
         // Closing on focus loss keeps the drop-down from lingering over
         // unrelated content once the user tabs away.
@@ -112,7 +132,6 @@ final class _PickerMenuHandler: PersistedFocusable {
 
     func handleKeyEvent(_ event: KeyEvent) -> Bool {
         guard !itemValues.isEmpty else { return false }
-        highlight.adopt(count: itemValues.count)
 
         guard isOpen else {
             // Closed: only Enter/Space (or a click) open the drop-down —
