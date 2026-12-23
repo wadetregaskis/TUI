@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A plain list's title is cut to the list,** where a longer one ran out of it and pushed what is beside the list to the
+right on that row.
+
 **`.textScale(.secondary)` reaches every word of a text that holds styled ones,** where words with a style or a font of
 their own were drawn at full strength.
 

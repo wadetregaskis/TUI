@@ -80,4 +80,12 @@ struct ListTitleHeightTests {
             rowCount(titled) == rowCount(untitled) - 1,
             "\(rowCount(titled)) rows vs \(rowCount(untitled))")
     }
+
+    @Test("A borderless title wider than the list is cut to it, and pushes nothing beside it")
+    func longBorderlessTitle() {
+        let titled = lines(title: "Every document opened recently on this machine", style: .plain)
+        #expect(titled.allSatisfy { $0.count <= 30 }, "\(titled.map(\.count))")
+        #expect(titled.first?.hasPrefix("Every document opened") == true)
+        #expect(rowCount(titled) == rowCount(lines(title: "Files", style: .plain)))
+    }
 }

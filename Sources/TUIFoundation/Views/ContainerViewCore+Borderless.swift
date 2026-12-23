@@ -41,7 +41,12 @@ extension _ContainerViewCore {
         // alpha (§65).
         var titleRows = 0
         var chromeClaims: [OpacityRegion] = []
-        if let titleText = title {
+        if let title {
+            // Cut to the width, as a border's title is: the lines are declared
+            // that wide, so a longer one pushed what stands beside them. One
+            // that comes to nothing still has its row, as the list counts it.
+            let titleText =
+                title.strippedLength(atMost: innerWidth) == nil ? title.ansiAwarePrefix(visibleCount: innerWidth) : title
             var drawn = ClaimingRow()
             drawn.append(
                 titleText, cells: titleText.strippedLength,
