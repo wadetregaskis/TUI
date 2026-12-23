@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A faded word or a spinner in a view that slides in or out is faded, and spins, where it is,** rather than where it will
+land.
+
 **An `AsyncImage` of a local animated picture plays,** as `Image` of the same file does. And the image cache keeps the
 pixels of a `file:` URL's picture, where each view that had shown one kept its own.
 

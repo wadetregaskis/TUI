@@ -286,12 +286,21 @@ extension AnyTransition.Effect {
     private static func translated(_ buffer: FrameBuffer, dx: Int, dy: Int) -> FrameBuffer {
         guard dx != 0 || dy != 0 else { return buffer }
         let width = buffer.width
-        // Only the layers move with it: they are drawn past the frame anyway,
-        // and the hit regions they carry ride inside them. The frame's own
-        // payloads stay as they were.
+        // Its layers move with it, drawn past the frame anyway, and the hit
+        // regions they carry ride inside them. So does what is said of its
+        // cells: the runs a spinner's steps are drawn from between two
+        // renders, and the regions `.opacity(_:)` leaves to fade by, cut to
+        // the frame as the lines are. Where the view is clicked and measured
+        // stays its slot.
         func withLayersMoved(_ lines: [String]) -> FrameBuffer {
             var result = buffer.replacingLines(lines, width: width)
             result.overlays = buffer.shiftedOverlays(byX: dx, y: dy)
+            result.animatedCells = buffer.animatedCells.compactMap {
+                $0.shifted(byX: dx, y: dy).clipped(toCanvasColumns: width, rows: lines.count)
+            }
+            result.opacityRegions = buffer.opacityRegions.compactMap {
+                $0.shifted(byX: dx, y: dy).clipped(toColumns: 0..<max(0, width), rows: 0..<lines.count)
+            }
             return result
         }
         if buffer.lines.allSatisfy(\.isEmpty) { return withLayersMoved(buffer.lines) }
@@ -360,6 +369,14 @@ extension AnyTransition.Effect {
             revealed.append(
                 (String.spaces(originX) + kept).padToVisibleWidth(width))
         }
-        return buffer.replacingLines(revealed, width: width)
+        var result = buffer.replacingLines(revealed, width: width)
+        // Nothing is said of cells it hasn't uncovered, as in `translated`.
+        let columns = originX..<(originX + max(0, shownWidth))
+        let rows = originY..<(originY + max(0, shownHeight))
+        result.animatedCells = buffer.animatedCells.compactMap {
+            rows.contains($0.offsetY) ? $0.clipped(toColumns: columns) : nil
+        }
+        result.opacityRegions = buffer.opacityRegions.compactMap { $0.clipped(toColumns: columns, rows: rows) }
+        return result
     }
 }
