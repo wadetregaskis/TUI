@@ -135,7 +135,14 @@ enum TerminalIdentityQuery {
     ) -> Int? {
         var end = index + 2
         while end < bytes.endIndex, String.isCSIBodyByte(UInt32(bytes[end])) { end += 1 }
-        guard end < bytes.endIndex, String.isCSIFinalByte(UInt32(bytes[end])) else { return nil }
+        guard end < bytes.endIndex else { return nil }
+        guard String.isCSIFinalByte(UInt32(bytes[end])) else {
+            // Cut short by another sequence, not waiting for its tail: Option-[
+            // typed ahead of the replies is `ESC [`. Its ESC is handed back, as
+            // the bytes after it are, and the walk goes on to what cut it.
+            identity.unconsumed.append(bytes[index])
+            return index + 1
+        }
         // The first parameter byte is what tells a DA1 reply (`?`) from a DA2
         // reply (`>`); `end > index + 2` guards a parameterless `ESC[c`, where
         // that byte IS the final one.

@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Option-[ typed while an app starts leaves the terminal's answers readable.** The terminal went unidentified for the
+session, without its corrections.
+
 **A key read by the quit-key watch at the wrong moment is no longer taken for the end of input.** From then on the app
 heard a key only when something else woke it.
 

@@ -138,6 +138,14 @@ struct TerminalIdentityQueryTests {
         #expect(identity.unconsumed == Array("q\u{1B}[B".utf8))
     }
 
+    @Test("Option-[ typed ahead of the replies is handed back, and they are read")
+    func cutShortSequenceDuringExchange() {
+        let identity = Self.parse("\u{1B}[" + "\u{1B}[?1;2c" + "\u{1B}[>1;95;0c" + Self.fence)
+        #expect(identity.sawFence)
+        #expect(TerminalHost.nameFromDeviceAttributes(identity) == "Apple_Terminal")
+        #expect(identity.unconsumed == Array("\u{1B}[".utf8))
+    }
+
     /// A terminal can send a focus report (`ESC[O`, `ESC[I`) the moment focus
     /// reporting is enabled, which is before this exchange runs. The walk is
     /// not the place to read it: it hands it back, like any CSI it did not ask
