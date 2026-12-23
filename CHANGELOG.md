@@ -28,6 +28,9 @@ still, now draws only the ones that move.
 **A picture that changes is compressed two to three times faster.** What replaces the last frame's picture is now
 compressed for speed, and only a picture's first showing for size. It's up to 1.7 times the bytes in the games measured.
 
+**A layer that's partly see-through is laid over a page in less time.** Laying one with many separate pieces, such as a
+burst of emoji over the whole window, cut each piece out of every row below it as well as its own.
+
 **A key typed right behind one that focuses a control not yet on screen goes to that control.** A handler that shows a
 field and focuses it (`isAdding = true; focus = .name`), or focuses a row of a lazy stack that's out of view, moved the
 focus with the next frame, and a key read in the same batch went to whatever had it before: the first letters of a name
