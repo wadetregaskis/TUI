@@ -103,21 +103,26 @@ enum FileBrowser {
                     url: parent, size: "", modified: ""))
         }
 
-        let keys: [URLResourceKey] = [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey]
-        let contents =
-            (try? FileManager.default.contentsOfDirectory(
-                at: url, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])) ?? []
+        // By path, not by URL: only that reads a folder through a link to it.
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: url.path)) ?? []
 
-        let keySet = Set(keys)
+        let keys: Set<URLResourceKey> = [
+            .isDirectoryKey, .isSymbolicLinkKey, .isHiddenKey, .fileSizeKey, .contentModificationDateKey,
+        ]
         let dateFormatter = DateFormatter()
         dateFormatter.dateFormat = "yyyy-MM-dd"
 
-        let mapped: [BrowserEntry] = contents.map { child in
-            let values = try? child.resourceValues(forKeys: keySet)
-            let isDir = values?.isDirectory ?? false
+        let mapped: [BrowserEntry] = names.compactMap { name in
+            let child = url.appendingPathComponent(name)
+            let values = try? child.resourceValues(forKeys: keys)
+            guard !name.hasPrefix("."), values?.isHidden != true else { return nil }
+            // What is asked of a link is answered about the link itself, so
+            // where one leads is asked apart.
+            let isLink = values?.isSymbolicLink ?? false
+            let isDir = isLink ? leadsToDirectory(child) : values?.isDirectory ?? false
             return BrowserEntry(
                 id: child.path,
-                name: child.lastPathComponent,
+                name: name,
                 kind: isDir ? .directory : .file,
                 url: child,
                 size: isDir ? "" : formatSize(values?.fileSize),
@@ -130,6 +135,13 @@ enum FileBrowser {
                 return lhs.name.lowercased() < rhs.name.lowercased()
             })
         return rows
+    }
+
+    /// Whether the link at `url` leads to a folder.
+    private static func leadsToDirectory(_ url: URL) -> Bool {
+        var isDirectory: ObjCBool = false
+        return unsafe FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory)
+            && isDirectory.boolValue
     }
 
     private static func formatSize(_ bytes: Int?) -> String {
