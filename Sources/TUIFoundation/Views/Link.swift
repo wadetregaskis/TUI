@@ -402,7 +402,7 @@ private struct _Link<Label: View>: View {
     /// (``LinkActivationGate``): the machine's in a running app, and a
     /// `TestApp`'s own, so two presses a test makes with `advance(by:)`
     /// between them are two.
-    @Environment(\.eventClock) private var eventClock
+    @Environment(\.eventClockNanos) private var eventClockNanos
 
     var body: some View {
         // Resolve the action and destination NOW, during render, and capture the
@@ -471,7 +471,7 @@ private struct _Link<Label: View>: View {
                     keyboardRoute: .contentStops))
         }
         let activation = self.activation
-        let clock = eventClock ?? { MonotonicClock.nowNanoseconds }
+        let clock = eventClockNanos ?? { MonotonicClock.nowNanoseconds }
         // Activating opens or copies, as `.linkActivation(_:)` says, and
         // either way raises the popover, which shows what was copied.
         let activate = {
@@ -575,6 +575,6 @@ extension _Link: ResolvesOwnEnvironment {
         _terminalHyperlinks.resolveEnvironment(environment)
         _focusIndicator.resolveEnvironment(environment)
         _display.resolveEnvironment(environment)
-        _eventClock.resolveEnvironment(environment)
+        _eventClockNanos.resolveEnvironment(environment)
     }
 }

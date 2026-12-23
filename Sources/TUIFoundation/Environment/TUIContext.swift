@@ -416,7 +416,7 @@ package final class TUIContext {
     /// delay, the wheel's edge grace (`WheelEdgeHold`), a link's key-repeat
     /// window (`LinkActivationGate`), the scroll phase's quiet
     /// (`onScrollPhaseChange`) and type select's pause, the last three through
-    /// ``EnvironmentValues/eventClock``. (The clipboard's line in the status
+    /// ``EnvironmentValues/eventClockNanos``. (The clipboard's line in the status
     /// bar needs none: it is counted on the frames' clock, from the first
     /// frame that shows it, `ClipboardWriter.statusNote(atNanos:)`.)
     ///

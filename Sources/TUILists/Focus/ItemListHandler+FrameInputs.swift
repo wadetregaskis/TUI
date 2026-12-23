@@ -107,7 +107,7 @@ extension ItemListHandler {
         // clock ticks arrive on (`WheelEdgeHold.adopt(_:)`).
         wheelEdgeHold.adopt(environment)
         // The scroll phase's quiet, on the same clock (``phaseNow``).
-        if let clock = environment.eventClock { phaseNow = clock }
+        if let clock = environment.eventClockNanos { phaseNow = clock }
         // The page keys' glide (`scrollKeyboardAnimation(_:)`), for event time:
         // one lookup, and the motion rule only for a list that sets it.
         let keyAnimation = environment.scrollKeyboardAnimation

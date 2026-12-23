@@ -472,7 +472,7 @@ struct _ScrollViewCore<Content: View>: View, Renderable, Layoutable {
         handler.wheelEdgeHold.adopt(context.environment)
         handler.horizontal.wheelEdgeHold.adopt(context.environment)
         // The scroll phase's quiet, timed on the clock a scroll arrives on.
-        if let clock = context.environment.eventClock { handler.phaseNow = clock }
+        if let clock = context.environment.eventClockNanos { handler.phaseNow = clock }
         // One lookup a frame, and the motion rule only for a view that sets it.
         // A framework scroller's keys never glide: it takes none of the page's
         // scroll settings.

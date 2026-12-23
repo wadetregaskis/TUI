@@ -66,7 +66,7 @@ package struct TypeSelectBuffer {
     private static let timeoutNanos: UInt64 = 1_000_000_000
 
     /// The clock the pause is measured on, in nanoseconds: the one input
-    /// arrives on (``EnvironmentValues/eventClock``), set where the control
+    /// arrives on (``EnvironmentValues/eventClockNanos``), set where the control
     /// is drawn (``sync(with:)``). In a running app that is the monotonic
     /// clock; a `TestApp`'s moves only as the test moves it, so a test's
     /// `advance(by:)` between two characters is the pause that parts them.
@@ -89,7 +89,7 @@ package struct TypeSelectBuffer {
     /// select: whether it is on, and the clock a pause is measured on.
     package mutating func sync(with environment: EnvironmentValues) {
         isEnabled = environment.isTypeSelectEnabled
-        clock = environment.eventClock ?? { MonotonicClock.nowNanoseconds }
+        clock = environment.eventClockNanos ?? { MonotonicClock.nowNanoseconds }
     }
 
     /// Forgets what was typed: the next character starts a new prefix.

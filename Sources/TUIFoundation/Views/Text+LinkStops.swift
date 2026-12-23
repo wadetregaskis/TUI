@@ -238,7 +238,7 @@ private struct _TextLinks: View {
     @Environment(\.linkActivation) private var activation
     /// The app's event clock, which a held Return's repeats are timed on
     /// (``LinkActivationGate``).
-    @Environment(\.eventClock) private var eventClock
+    @Environment(\.eventClockNanos) private var eventClockNanos
 
     var body: some View {
         // Resolved now, in the render, and captured: a closure that ran later
@@ -246,7 +246,7 @@ private struct _TextLinks: View {
         let open = openURL
         let clipboard = self.clipboard
         let activation = self.activation
-        let clock = eventClock ?? { MonotonicClock.nowNanoseconds }
+        let clock = eventClockNanos ?? { MonotonicClock.nowNanoseconds }
         let stops = self.stops
         let showing = $shown
         // As `Link`'s activation: opens or copies, as `.linkActivation(_:)`
@@ -289,7 +289,7 @@ extension _TextLinks: ResolvesOwnEnvironment {
         _openURL.resolveEnvironment(environment)
         _clipboard.resolveEnvironment(environment)
         _activation.resolveEnvironment(environment)
-        _eventClock.resolveEnvironment(environment)
+        _eventClockNanos.resolveEnvironment(environment)
     }
 }
 

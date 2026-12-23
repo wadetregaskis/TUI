@@ -201,7 +201,7 @@ extension EnvironmentValues {
     /// (``TypeSelectBuffer``), a link's key-repeat window, and the scroll
     /// phase's quiet. `nil` where no dispatcher reached the environment: the
     /// reader's own clock then.
-    package var eventClock: (() -> UInt64)? {
+    package var eventClockNanos: (() -> UInt64)? {
         guard let dispatcher = mouseEventDispatcher else { return nil }
         return { [weak dispatcher] in dispatcher?.nowNanos() ?? 0 }
     }
