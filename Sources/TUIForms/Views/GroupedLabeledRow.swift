@@ -14,6 +14,9 @@ import TUIFoundation
 /// label where the label is longer, to the trailing edge. The content's text
 /// is drawn in the secondary style, as SwiftUI's is.
 ///
+/// A label too long for the row wraps in what the content leaves it, and
+/// neither takes less than a quarter of the row for the other's sake.
+///
 /// Both a grouped `Form`'s own labelled rows and a `LabeledContent` drawn in
 /// one (``LabeledContentPlacement/groupedFormRow``) are drawn by this.
 struct _GroupedLabeledRow: View {
@@ -57,17 +60,37 @@ private struct _GroupedLabeledRowCore: View, Renderable, Layoutable {
         context.withChildIdentity(type: _GroupedLabeledRowProbe.self, index: part.rawValue)
     }
 
+    /// The least of a row a filling content keeps beside a long label: a
+    /// field's caps and a word, or a short track.
+    static let leastFlexible = 10
+
     /// Where the content starts in a row `width` wide, whether it fills, and
     /// the least the row needs: the label and what the content needs at least.
+    ///
+    /// The content is kept on the row. The label had all it asked for, so in a
+    /// narrow form a long one left a toggle's box or a value a cell or none.
+    /// Now a filling content keeps ``leastFlexible`` cells (or half a narrower
+    /// row), a fixed one what it needs in the room beside the label or, where
+    /// that is under a quarter of the row, in that quarter; and the label
+    /// wraps in the rest. A row of fewer cells than ``leastFlexible`` has no
+    /// room for words beside a control, and its label keeps what it asks for.
     private func arrangement(width: Int, context: RenderContext) -> (start: Int, fills: Bool, least: Int) {
         let labelWidth = measureChild(collapsingLabel, proposal: .unspecified, context: probe(.label, context)).width
         let rest = max(0, width - labelWidth)
+        let isShared = width >= Self.leastFlexible
+        let floor = isShared ? width / 4 : 0
         let contentSize = measureChild(
-            content, proposal: ProposedViewSize(width: rest, height: nil), context: probe(.content, context))
+            content, proposal: ProposedViewSize(width: max(rest, floor), height: nil),
+            context: probe(.content, context))
         let least = labelWidth + contentSize.width
-        guard contentSize.isWidthFlexible else { return (labelWidth, false, least) }
+        guard contentSize.isWidthFlexible else {
+            guard isShared else { return (labelWidth, false, least) }
+            let start = min(labelWidth, max(0, width - contentSize.width))
+            return (max(start, min(labelWidth, floor)), false, least)
+        }
         let share = Int(clamping: (Double(width) * Self.flexibleStart).rounded())
-        return (min(width, max(labelWidth, share)), true, least)
+        let latest = isShared ? width - min(Self.leastFlexible, width / 2) : width
+        return (min(latest, max(labelWidth, share)), true, least)
     }
 
     /// The row as drawn: the same structure whichever way the content goes, so

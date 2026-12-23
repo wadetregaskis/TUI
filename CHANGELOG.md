@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A long label in a grouped form no longer pushes its control off the row.** In a narrow window, a toggle's box, a value
+or a text field beside one was cut off or missing. The label now wraps, and the control keeps the room it needs.
+
 **The gradient editor's recents keep each stop's opacity**, and a gradient applied again moves to the front instead of
 being listed twice. A gradient whose stops weren't at round positions, such as four even ones, was added on every Done.
 
