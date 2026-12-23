@@ -42,6 +42,8 @@ struct EnvironmentClassAuditTests {
         "TypedClipboard": "service: read at event time",
         "KeysAfterFrame": "service: keys queued for after the frame",
         "ButtonKeyExtras": "provider-kept (@State); its key closures are used at event time, nothing is drawn from it",
+        "UndoStepOwner":
+            "provider-kept (@State); the target the steps a person's edits make are filed under, at event time, and nothing is drawn from it",
         "MenuOpenAction": "provider-kept (@State); called at event time to open a menu",
         "DismissalGate": "provider-kept (state storage); asked at event time whether a dismissal may proceed",
         "FocusStopHelp": "mailbox: helps drawn inside a focused .focusable() post into it, declaring a render side effect; nothing draws from it",

@@ -97,6 +97,9 @@ public struct ToneCurveEditorPanel {
     /// button a step, each press-and-drag one.
     @Environment(\.undoManager) private var undoManager
 
+    /// Whose those steps are, for Cancel to take out.
+    @State private var undoSteps = UndoStepOwner()
+
     /// The language a subtree's `\.locale` names, which the default title is
     /// read in.
     @Environment(\.stringLanguage) private var language
@@ -200,7 +203,9 @@ public struct ToneCurveEditorPanel {
     /// The content and behavior of this view.
     @MainActor @ViewBuilder public var body: some View {
         let panelTitle = titleSource?.relocalizedWords(language: language, locale: locale) ?? title
-        _EditorPanelChrome(title: panelTitle ?? defaultTitle, edited: stops, isPresented: isPresented) {
+        _EditorPanelChrome(
+            title: panelTitle ?? defaultTitle, edited: stops, isPresented: isPresented, undoSteps: undoSteps
+        ) {
             VStack(alignment: .center, spacing: 0) {
                 mappingDiagram
                 Text(verbatim: "")
@@ -257,7 +262,7 @@ public struct ToneCurveEditorPanel {
                     if case .idle = grab {
                         // The press and the drag after it are one step, back
                         // to the stops as they were before the press.
-                        if x >= Self.gutter { undoManager?.registerRestoring(stops, to: stops.wrappedValue) }
+                        if x >= Self.gutter { undoManager?.registerRestoring(stops, to: stops.wrappedValue, owner: undoSteps) }
                         // Grab the stop under the pointer, or put one there —
                         // coloured with what the curve already produces at that
                         // tone, exactly as "+" does, so a press adds a stop
@@ -366,14 +371,14 @@ public struct ToneCurveEditorPanel {
             Button("+") {
                 let (updated, selected) = Self.adding(to: list, after: selection)
                 stops.wrappedValue = updated
-                undoManager?.registerRestoring(stops, to: list)
+                undoManager?.registerRestoring(stops, to: list, owner: undoSteps)
                 selectedStop = selected
             }
             Button("−") {
                 var updated = list
                 updated.remove(at: selection)
                 stops.wrappedValue = updated
-                undoManager?.registerRestoring(stops, to: list)
+                undoManager?.registerRestoring(stops, to: list, owner: undoSteps)
                 selectedStop = max(0, selection - 1)
             }
             .disabled(list.count <= 2)

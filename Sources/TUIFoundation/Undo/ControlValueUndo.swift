@@ -40,13 +40,14 @@ package final class ControlValueUndo {
     /// `binding`, but a person's write to it is a step in `manager` — a run
     /// with the writes before it where `coalescing` and its step is still the
     /// newest. `nil` manager (none in the environment, as under a test that
-    /// gives none): the binding as it is.
+    /// gives none): the binding as it is. The step is `owner`'s, where there
+    /// is one (``UndoStepOwner``).
     ///
     /// Handed to the control's input — its key and pointer handlers — never to
     /// a write the control makes itself while drawing (a value clamped into its
     /// range), which no person made.
     package func binding<Value>(
-        _ binding: Binding<Value>, coalescing: Bool, manager: UndoManager?
+        _ binding: Binding<Value>, coalescing: Bool, manager: UndoManager?, owner: UndoStepOwner? = nil
     ) -> Binding<Value> {
         guard let manager else { return binding }
         return Binding(
@@ -56,12 +57,14 @@ package final class ControlValueUndo {
                 binding.wrappedValue = newValue
                 // A write of the value it already has changes nothing: no step.
                 if let before = old as? AnyHashable, let after = newValue as? AnyHashable, before == after { return }
-                self?.note(binding, from: old, coalescing: coalescing, manager: manager)
+                self?.note(binding, from: old, coalescing: coalescing, manager: manager, owner: owner)
             })
     }
 
     /// Registers the change of `binding` from `old`, or folds it into the run.
-    private func note<Value>(_ binding: Binding<Value>, from old: Value, coalescing: Bool, manager: UndoManager) {
+    private func note<Value>(
+        _ binding: Binding<Value>, from old: Value, coalescing: Bool, manager: UndoManager, owner: UndoStepOwner?
+    ) {
         if coalescing, let run, TextUndoBridge.mayJoin(run, on: manager) { return }
         let mark = TextUndoMark()
         // Inside a group of its own where the manager does not group by event:
@@ -69,7 +72,7 @@ package final class ControlValueUndo {
         // open around both (`registerRestoring` opens and closes one alone).
         let needsGroup = !manager.groupsByEvent && manager.groupingLevel == 0
         if needsGroup { manager.beginUndoGrouping() }
-        manager.registerRestoring(binding, to: old)
+        manager.registerRestoring(binding, to: old, owner: owner)
         TextUndoBridge.label(manager, with: mark)
         if needsGroup { manager.endUndoGrouping() }
         run = coalescing ? mark : nil
@@ -90,6 +93,7 @@ extension RenderContext {
             for: StateStorage.StateKey(identity: identity, propertyIndex: propertyIndex),
             default: ControlValueUndo()
         ).value
-        return undo.binding(binding, coalescing: coalescing, manager: environment.undoManager)
+        return undo.binding(
+            binding, coalescing: coalescing, manager: environment.undoManager, owner: environment.undoStepOwner)
     }
 }

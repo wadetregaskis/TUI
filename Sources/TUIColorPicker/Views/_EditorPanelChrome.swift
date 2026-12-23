@@ -30,6 +30,11 @@ import TUIPresentation
 /// presenting page going away all have to mean the same thing. Only Done says
 /// otherwise, and it says so by setting a flag first.
 ///
+/// The edits are steps in the app's undo manager while the panel is up, and
+/// Done leaves them there. Anything else takes them out, undone ones too: an
+/// edit that never happened has nothing to undo, and the next Undo used to
+/// bring a cancelled one back.
+///
 /// `package`: ``ColorPickerPanel`` and ``GradientEditorPanel`` are here, and
 /// the two curve editors are TUICurveEditors'.
 package struct _EditorPanelChrome<Value, Content: View> {
@@ -50,15 +55,23 @@ package struct _EditorPanelChrome<Value, Content: View> {
     /// ``onDone(_:)``.
     private var doneAction: () -> Void = {}
 
+    /// Whose the panel's own undo steps are, where it registers any itself
+    /// rather than through a control; its content's are filed under it too.
+    private let undoSteps: UndoStepOwner?
+
+    @Environment(\.undoManager) private var undoManager
+
     package init(
         title: String,
         edited: Binding<Value>,
         isPresented: Binding<Bool>,
+        undoSteps: UndoStepOwner? = nil,
         @ViewBuilder content: () -> Content
     ) {
         self.title = title
         self.edited = edited
         self.isPresented = isPresented
+        self.undoSteps = undoSteps
         self.content = content()
     }
 
@@ -85,11 +98,14 @@ package struct _EditorPanelChrome<Value, Content: View> {
     private final class Session {
         var original: Value?
         var applied = false
+        let undoSteps = UndoStepOwner()
     }
 
     @MainActor @ViewBuilder package var body: some View {
+        let undoSteps = undoSteps ?? session.undoSteps
         Dialog(title: title, titleColor: .palette.accent, footerAlignment: .center) {
             content
+                .environment(\.undoStepOwner, undoSteps)
                 .onAppear {
                     session.original = edited.wrappedValue
                     session.applied = false
@@ -100,6 +116,7 @@ package struct _EditorPanelChrome<Value, Content: View> {
                     // edits already wrote through the binding; this is the undo.
                     if !session.applied, let original = session.original {
                         edited.wrappedValue = original
+                        undoSteps.takeOut(of: undoManager)
                     }
                 }
         } footer: {

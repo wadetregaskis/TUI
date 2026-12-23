@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Undo no longer brings back an edit that was cancelled.** Cancel in the colour, gradient, tone curve and channel curve
+editors restored the value, but left the edits to be undone. They now go with it. After Done they can be undone as
+before.
+
 **`.selectionDisabled()` disables an option of a `Picker`**, in every style, as in SwiftUI. It only dimmed the option, which
 could still be chosen. The arrows and typing now pass over it, and a click on it does nothing.
 

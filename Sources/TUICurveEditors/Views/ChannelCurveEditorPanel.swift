@@ -89,6 +89,9 @@ public struct ChannelCurveEditorPanel {
     /// button a step, each press-and-drag one.
     @Environment(\.undoManager) private var undoManager
 
+    /// Whose those steps are, for Cancel to take out.
+    @State private var undoSteps = UndoStepOwner()
+
     /// The language a subtree's `\.locale` names, which the default title is
     /// read in.
     @Environment(\.stringLanguage) private var language
@@ -234,7 +237,9 @@ public struct ChannelCurveEditorPanel {
     /// The content and behavior of this view.
     @MainActor @ViewBuilder public var body: some View {
         let panelTitle = titleSource?.relocalizedWords(language: language, locale: locale) ?? title
-        _EditorPanelChrome(title: panelTitle ?? defaultTitle, edited: channels, isPresented: isPresented) {
+        _EditorPanelChrome(
+            title: panelTitle ?? defaultTitle, edited: channels, isPresented: isPresented, undoSteps: undoSteps
+        ) {
             VStack(alignment: .center, spacing: 0) {
                 channelPicker
                 Text(verbatim: "")
@@ -281,7 +286,7 @@ public struct ChannelCurveEditorPanel {
                     if case .idle = grab {
                         // The press and the drag after it are one step, back
                         // to the curves as they were before the press.
-                        undoManager?.registerRestoring(channels, to: channels.wrappedValue)
+                        undoManager?.registerRestoring(channels, to: channels.wrappedValue, owner: undoSteps)
                         // Grab what is under the pointer, or put a point there.
                         // Adding on a press into empty chart is what a curve
                         // editor does, and it is what makes "click the tone you
@@ -355,7 +360,7 @@ public struct ChannelCurveEditorPanel {
                     // you.
                     if case .idle = grab {
                         let hit = Self.point(in: ramp.points, near: column)
-                        if hit != nil { undoManager?.registerRestoring(channels, to: channels.wrappedValue) }
+                        if hit != nil { undoManager?.registerRestoring(channels, to: channels.wrappedValue, owner: undoSteps) }
                         grab = .holding(hit)
                     }
                     guard case .holding(let held?) = grab else { return }
@@ -384,7 +389,7 @@ public struct ChannelCurveEditorPanel {
                 let before = channels.wrappedValue
                 let (updated, index) = Self.adding(to: points, after: selection)
                 write(ASCIIToneCurve.Ramp(updated))
-                undoManager?.registerRestoring(channels, to: before)
+                undoManager?.registerRestoring(channels, to: before, owner: undoSteps)
                 selectedPoint = index
             }
             Button("−") {
@@ -392,7 +397,7 @@ public struct ChannelCurveEditorPanel {
                 var updated = points
                 updated.remove(at: selection)
                 write(ASCIIToneCurve.Ramp(updated))
-                undoManager?.registerRestoring(channels, to: before)
+                undoManager?.registerRestoring(channels, to: before, owner: undoSteps)
                 selectedPoint = max(0, selection - 1)
             }
             .disabled(points.count <= 2)

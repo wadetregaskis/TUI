@@ -53,14 +53,27 @@ extension UndoManager {
     ///     leaves the step's name as it is.
     @MainActor
     public func registerRestoring<Value>(_ binding: Binding<Value>, to value: Value, actionName: String? = nil) {
+        registerRestoring(binding, to: value, actionName: actionName, owner: nil)
+    }
+
+    /// ``registerRestoring(_:to:actionName:)`` for a step of `owner`'s, whose
+    /// redo is too: taken out with the rest of them
+    /// (``UndoStepOwner/takeOut(of:)``).
+    @MainActor
+    package func registerRestoring<Value>(
+        _ binding: Binding<Value>, to value: Value, actionName: String? = nil, owner: UndoStepOwner?
+    ) {
         // Without grouping by event a registration needs a group around it,
         // or Foundation's `UndoManager` raises (as `TextUndoBridge` does).
         let needsGroup = !groupsByEvent && groupingLevel == 0
         if needsGroup { beginUndoGrouping() }
-        let step = RestoringUndoStep(binding: binding, value: value, actionName: actionName, manager: self)
+        let step = RestoringUndoStep(
+            binding: binding, value: value, actionName: actionName, owner: owner, manager: self)
         // The step is captured as well as passed: the manager keeps its
-        // target unowned, and the closure is what keeps the step alive.
-        registerUndo(withTarget: step) { [step] _ in step.run() }
+        // target unowned, and the closure is what keeps the step alive, and
+        // through it its owner.
+        let target: AnyObject = owner ?? step
+        registerUndo(withTarget: target) { [step] _ in step.run() }
         if let actionName { setActionName(actionName) }
         if needsGroup { endUndoGrouping() }
     }
@@ -74,12 +87,16 @@ private final class RestoringUndoStep<Value> {
     let binding: Binding<Value>
     let value: Value
     let actionName: String?
+    let owner: UndoStepOwner?
     weak var manager: UndoManager?
 
-    init(binding: Binding<Value>, value: Value, actionName: String?, manager: UndoManager) {
+    init(
+        binding: Binding<Value>, value: Value, actionName: String?, owner: UndoStepOwner?, manager: UndoManager
+    ) {
         self.binding = binding
         self.value = value
         self.actionName = actionName
+        self.owner = owner
         self.manager = manager
     }
 
@@ -89,6 +106,6 @@ private final class RestoringUndoStep<Value> {
     func run() {
         let replaced = binding.wrappedValue
         binding.wrappedValue = value
-        manager?.registerRestoring(binding, to: replaced, actionName: actionName)
+        manager?.registerRestoring(binding, to: replaced, actionName: actionName, owner: owner)
     }
 }
