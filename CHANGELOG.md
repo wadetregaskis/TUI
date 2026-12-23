@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A tinted picture stays on screen after a fade over it,** in a terminal that shows pictures. A longer fade could leave it
+blank.
+
 **A container that shows a changing subview in one place forgets those it no longer shows.** One showing the last entry of
 a log remembered every entry, and grew slower at each change.
 

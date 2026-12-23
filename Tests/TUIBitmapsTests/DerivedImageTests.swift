@@ -176,6 +176,21 @@ struct DerivedImageTests {
         #expect(store.derived(picture, by: kept) == first)
     }
 
+    @Test("A copy that is itself faded a step a frame is not pushed out by the fade's copies")
+    func fadedCopyStays() throws {
+        let (store, lines) = storeWithPicture()
+        let cell = try #require(pictureCells(lines[0]).compactMap { $0 }.first)
+        let tint = ImageTransform(blurs: false, toward: (0, 0, 0), fraction: 0.25)
+        let tinted = try #require(store.derived(cell, by: tint))
+        for step in 1...20 {
+            _ = store.takePending()
+            let fade = ImageTransform(blurs: false, toward: (255, 255, 255), fraction: Double(step) / 64)
+            let faded = store.derived(tinted, by: fade)
+            #expect(faded != nil, "step \(step)")
+            #expect(!names(store.takeDeletes(), tinted.id), "step \(step)")
+        }
+    }
+
     @Test("Letting a picture go deletes its copies")
     func releaseDeletesCopies() throws {
         let (store, rows) = storeWithPicture()

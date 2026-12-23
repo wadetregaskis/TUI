@@ -469,6 +469,10 @@ package final class TerminalImageStore {
         // A copy's cell — a faded picture under a veil — is copied again from the
         // picture itself, by its transform and then this one.
         if images[cell.id] == nil, let origin = derivedImages.origin(of: cell.id) {
+            // The copy asked about is one the cells on screen name, though what
+            // is drawn is another: used, so that a fade over it, which asks for
+            // a copy a step, does not push it out from under them.
+            _ = derivedImages.existingCopy(of: origin.source, by: origin.transform, inFrame: frame)
             return derived(
                 KittyGraphics.PlaceholderCell(id: origin.source, row: cell.row, column: cell.column),
                 by: origin.transform.followed(by: transform))
