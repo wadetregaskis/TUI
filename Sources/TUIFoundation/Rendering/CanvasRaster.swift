@@ -116,7 +116,7 @@ final class CanvasRaster {
         touched = TouchedTiles(width: self.width, height: self.height)
         guard fill != .clear else { return }
         touched.markAll()
-        store(fill, pixels: 0..<(self.width * self.height))
+        bytes.withUnsafeMutableBytes { unsafe $0.fill(0..<(self.width * self.height), with: fill) }
     }
 
     /// The pixel at (`x`, `y`), or clear outside the grid.
@@ -206,16 +206,6 @@ final class CanvasRaster {
         bytes[index + 3] = colour.alpha
     }
 
-    /// Stores `colour` in each of `pixels`, four bytes at a time.
-    private func store(_ colour: CanvasRGBA, pixels: Range<Int>) {
-        // The value whose bytes in memory are red, green, blue, alpha.
-        let rgba = UInt32(colour.red) | UInt32(colour.green) << 8 | UInt32(colour.blue) << 16 | UInt32(colour.alpha) << 24
-        let pattern = UInt32(littleEndian: rgba)
-        bytes.withUnsafeMutableBytes { raw in
-            for pixel in pixels { unsafe raw.storeBytes(of: pattern, toByteOffset: pixel * 4, as: UInt32.self) }
-        }
-    }
-
     // MARK: Painting
 
     /// Paints `polygons`, in pixel coordinates, with `source`.
@@ -241,22 +231,29 @@ final class CanvasRaster {
             let share = Double(count) / whole
             return (antialiased ? share : share >= 0.5 ? 1 : 0) * opacity
         }
-        // Where an opaque flat colour, laid normally and unclipped, lands at
-        // full strength, `composite` would store it as it is: a run of such
-        // pixels is stored whole, without asking.
-        var opaque: CanvasRGBA?
-        if case .flat(let colour) = source, colour.alpha == 255, mode == .normal, clip == nil { opaque = colour }
-        // Painted as the runs are found, so no pixel's count is kept.
+        // The runs are painted as they are found, so no pixel's count is kept.
+        if case .flat(let colour) = source {
+            // Laid normally in encoded sRGB, a clear colour changes nothing.
+            guard mode != .normal || colour.alpha > 0 || isLinear else { return }
+            var paint = CanvasFlatPaint(colour, strengths: strengths, mode: mode, isLinear: isLinear)
+            let kept = clip?.alpha
+            bytes.withUnsafeMutableBytes { bytes in
+                CoverageScan.rows(of: shifted, evenOdd: evenOdd, width: boxWidth, height: boxHeight, samples: samples) { row, runs in
+                    let start = (box.minY + row) * width + box.minX
+                    for run in runs {
+                        let pixels = (start + run.pixels.lowerBound)..<(start + run.pixels.upperBound)
+                        unsafe paint.lay(over: pixels, count: run.count, of: bytes, kept: kept)
+                    }
+                }
+            }
+            return
+        }
         CoverageScan.rows(of: shifted, evenOdd: evenOdd, width: boxWidth, height: boxHeight, samples: samples) { row, runs in
             let y = box.minY + row
             for run in runs where strengths[run.count] > 0 {
-                let strength = strengths[run.count]
-                let xs = (box.minX + run.pixels.lowerBound)..<(box.minX + run.pixels.upperBound)
-                if let opaque, strength >= 1 {
-                    store(opaque, pixels: (y * width + xs.lowerBound)..<(y * width + xs.upperBound))
-                    continue
+                for x in (box.minX + run.pixels.lowerBound)..<(box.minX + run.pixels.upperBound) {
+                    composite(at: y * width + x, source: source, x: x, y: y, share: strengths[run.count], mode: mode, clip: clip)
                 }
-                for x in xs { composite(at: y * width + x, source: source, x: x, y: y, share: strength, mode: mode, clip: clip) }
             }
         }
     }
