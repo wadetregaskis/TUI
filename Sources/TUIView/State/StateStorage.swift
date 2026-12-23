@@ -1383,7 +1383,7 @@ extension StateBox {
     func setStateValue(_ newValue: Value) {
         invalidationSink?.willInvalidateRender()
         storeStateValue(newValue)
-        snapshotPass = 0
+        dropSnapshot()
         reportChange()
     }
 
@@ -1392,7 +1392,19 @@ extension StateBox {
     /// thread may already have read.
     func reportStoredWrite() {
         invalidationSink?.willInvalidateRender()
+        // Not in a pass, whose reads go on agreeing with its first.
+        if StateRegistration.renderPass == 0 { dropSnapshot() }
         reportChange()
+    }
+
+    /// Forgets the last pass's snapshot, and lets go of the value: kept until
+    /// the next read in a pass, an object a `@State` no longer held lived on
+    /// for as long as no body read the state.
+    private func dropSnapshot() {
+        snapshotPass = 0
+        // Taken out first, so that the value's `deinit`, which may read this
+        // very state, runs with the box in order.
+        _ = renderSnapshot.take()
     }
 }
 

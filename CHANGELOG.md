@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An object a `@State` held goes as soon as the state is given another value,** where it lived on until some body read
+the state again, which may be never once the state is `nil`.
+
 **A view follows a model that only the `App`'s own body reads.** With `.environment(session.document)` in the app's
 body, rows went on showing the old document after `session.document` was given another, and a closure that captured a
 model's value in the app's body went on returning the old one.
