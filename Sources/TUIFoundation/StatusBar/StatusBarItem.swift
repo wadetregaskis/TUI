@@ -140,6 +140,12 @@ public protocol StatusBarItemProtocol {
     /// Items are sorted by order (ascending). Lower values appear first.
     var order: StatusBarItemOrder { get }
 
+    /// Whether the item does something: its key and a click on it call
+    /// ``execute()``.
+    ///
+    /// By default, an item with a ``triggerKey`` does.
+    var hasAction: Bool { get }
+
     /// Whether this item matches a given key event.
     ///
     /// Override this for complex matching (e.g., arrow keys).
@@ -166,6 +172,9 @@ public protocol StatusBarItemProtocol {
 extension StatusBarItemProtocol {
     /// Default order for user-defined items.
     public var order: StatusBarItemOrder { .default }
+
+    /// An item with a trigger key does something when it is pressed.
+    public var hasAction: Bool { triggerKey != nil }
 
     /// Whether this item's trigger key matches the given key event.
     ///

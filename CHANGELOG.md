@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A status bar item of an app's own type runs.** Its key and a click on it call `execute()`, as `StatusBarItemProtocol`
+says; only a `StatusBarItem`'s did. Whether it does anything is its `hasAction`, by default whether it has a `triggerKey`.
+
 **A change made after an undo is a step of its own.** One that joined the run before it left the undone step's redo in
 place, and Redo then brought back a value from before the change.
 

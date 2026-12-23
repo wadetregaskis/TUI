@@ -663,7 +663,7 @@ public final class StatusBarState {
     /// Whether `item` is a user item that binds a key type select takes: one
     /// with an action, as only such an item fires at layer 1.
     private static func bindsTypedKey(_ item: any StatusBarItemProtocol) -> Bool {
-        guard let item = item as? StatusBarItem, item.hasAction, item.matchesKeys else { return false }
+        guard item.hasAction, (item as? StatusBarItem)?.matchesKeys ?? true else { return false }
         return typeSelectTakes(item.triggerKey)
     }
 
@@ -822,7 +822,7 @@ extension StatusBarState {
         // A held key's repeat, for an item that does not repeat, runs nothing
         // and is still taken: it reaches nothing below either
         // (`KeyboardShortcutRegistry.trigger(for:)`).
-        if event.phase == .repeat, !item.repeats { return true }
+        if event.phase == .repeat, (item as? StatusBarItem)?.repeats != true { return true }
         item.execute()
         return true
     }
@@ -833,10 +833,10 @@ extension StatusBarState {
     /// (`InputHandler.quitKeyBindings(byte:hostAliases:)`).
     ///
     /// Asked only about the quit key's Control chords, it does not gather
-    /// the items at all: only a ``StatusBarItem`` runs (``item(taking:among:)``),
-    /// and none takes a Control or Option chord
+    /// the items at all: no ``StatusBarItem`` takes a Control or Option chord
     /// (``StatusBarItem/mayMatch(_:)``) but the app's quit key's, for an item
-    /// named by it. Gathering them — sets, sorts and filters of every item —
+    /// named by it, and an item of the app's own type that takes one is not
+    /// asked. Gathering them — sets, sorts and filters of every item —
     /// after every frame cost each app something for an answer that could
     /// only be no.
     package func takesAny(of events: [KeyEvent]) -> Bool {
@@ -848,7 +848,7 @@ extension StatusBarState {
     }
 
     /// The item ``handleKeyEvent(_:)`` runs for `event`: Layer 1's rule.
-    private func item(taking event: KeyEvent, among items: [any StatusBarItemProtocol]? = nil) -> StatusBarItem? {
+    private func item(taking event: KeyEvent, among items: [any StatusBarItemProtocol]? = nil) -> (any StatusBarItemProtocol)? {
         // An open sectionless surface holds the keyboard: nothing on the bar
         // is its own, so nothing on the bar may fire. See
         // ``itemActionsSuppressed``; ESC still works via the pre-route.
@@ -874,9 +874,7 @@ extension StatusBarState {
             if escapeIsClaimedByModal {
                 continue
             }
-            if let statusBarItem = item as? StatusBarItem, statusBarItem.hasAction {
-                return statusBarItem
-            }
+            if item.hasAction { return item }
         }
         return nil
     }

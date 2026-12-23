@@ -741,9 +741,7 @@ private struct _StatusBarCore: View, Renderable {
                     // click on "back" runs whatever the ESC
                     // handler runs, including page pops the
                     // page system installs.
-                    if let concrete = captureItem as? StatusBarItem,
-                       concrete.hasAction
-                    {
+                    if captureItem.hasAction {
                         captureItem.execute()
                     } else if let triggerKey = captureItem.triggerKey {
                         captureSynthesizeKey?(KeyEvent(key: triggerKey))
@@ -789,11 +787,7 @@ private struct _StatusBarCore: View, Renderable {
     /// ⌃Q no trigger key carries: a click on it sends the quit
     /// shortcut's own event (`StatusBarState.quitShortcut`).
     private func itemIsClickable(_ item: any StatusBarItemProtocol) -> Bool {
-        if item.order == .quit { return true }
-        if let concrete = item as? StatusBarItem {
-            return concrete.hasAction || concrete.triggerKey != nil
-        }
-        return item.triggerKey != nil
+        item.order == .quit || item.hasAction || item.triggerKey != nil
     }
 
     /// The columns between items where the row has room for them, and the
