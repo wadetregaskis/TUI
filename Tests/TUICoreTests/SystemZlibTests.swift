@@ -85,15 +85,16 @@ struct SystemZlibTests {
     }
 
     #if !canImport(WASILibc) && !os(Windows)  // no zlib there: see `noZlibOnWASI`
-    @Test("The level is honoured: the default deflates a repetitive payload at least as tightly as the fastest")
-    func levelsAreDistinguishable() throws {
+    @Test("The effort is honoured: a thorough payload is no larger than a quick one, and both inflate back")
+    func effortsAreDistinguishable() throws {
         try #require(SystemZlib.isAvailable)
         let input: [UInt8] = (0..<(1280 * 68)).map { (index: Int) -> UInt8 in UInt8((index / 68) % 251) }
-        let fastest = try #require(SystemZlib.compress(input, level: 1))
-        let normal = try #require(SystemZlib.compress(input))
-        #expect(normal.count <= fastest.count)
-        #expect(Self.inflate(fastest, expecting: input.count) == input)
-        #expect(Self.inflate(normal, expecting: input.count) == input)
+        let quick = try #require(SystemZlib.compress(input, effort: .quick))
+        let thorough = try #require(SystemZlib.compress(input))
+        #expect(thorough.count <= quick.count)
+        #expect(quick != thorough, "RFC 1950 has the second byte say which")
+        #expect(Self.inflate(quick, expecting: input.count) == input)
+        #expect(Self.inflate(thorough, expecting: input.count) == input)
     }
     #endif
 }

@@ -42,13 +42,14 @@ extension KittyGraphics {
     /// `r=1` is the picture as it was sent, its only frame. `X=1` puts the pixels there as
     /// they are: the protocol blends them over what is there by default, where a clear
     /// pixel would leave the old one showing. The change shows as the terminal reads it,
-    /// so the escapes belong with a frame's cells and not ahead of them.
+    /// so the escapes belong with a frame's cells and not ahead of them. Compressed quickly:
+    /// what changes at one frame may well change at the next.
     package static func edit(
         pixels: [UInt8], format: PixelFormat, x: Int, y: Int, width: Int, height: Int, id: ImageID, compressed: Bool
     ) -> String {
         guard x >= 0, y >= 0 else { return "" }
         return transmission(
             action: "a=f,r=1,X=1,x=\(x),y=\(y)", continuation: "a=f,", pixels: pixels, format: format, width: width,
-            height: height, id: id, compressed: compressed)
+            height: height, id: id, compressed: compressed, effort: .quick)
     }
 }

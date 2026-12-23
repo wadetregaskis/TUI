@@ -290,6 +290,39 @@ struct TerminalImageStoreEditTests {
         }
     }
 
+    #if !canImport(WASILibc) && !os(Windows)  // no zlib there, so nothing is compressed
+    @Test("A first picture is compressed for its size, and what takes its place quickly", arguments: [true, false])
+    func effort(edits: Bool) throws {
+        try #require(SystemZlib.isAvailable)
+        // zlib's second byte says how hard it tried: a stream from its default level is `eJ` in base64, and
+        // one from a quick level `eF`.
+        let (thorough, quick) = (",o=z;eJ", ",o=z;eF")
+        /// Two tiles of 6 cells by 4, each all of one shade.
+        func picture(_ upper: UInt8, _ lower: UInt8) -> EditedPicture {
+            var picture = EditedPicture(columns: 6, rows: 8)
+            let tile = picture.bytes.count / 2
+            picture.bytes = Array(repeating: upper, count: tile) + Array(repeating: lower, count: tile)
+            return picture
+        }
+        KittyGraphics.withSupport(true, compression: true) {
+            KittyGraphics.withEditsPictures(edits) {
+                let store = TerminalImageStore()
+                func sends(_ picture: EditedPicture) -> String {
+                    _ = store.placeholderRows(
+                        token: "a", signature: picture, columns: picture.columns, rows: picture.rows, tiles: true,
+                        pixels: { (picture.bytes, .rgba, picture.width, picture.height) })
+                    return store.takePending() + store.takeEdits() + store.takeDeletes()
+                }
+                let first = sends(picture(10, 20))
+                #expect(first.components(separatedBy: thorough).count == 3 && !first.contains(quick), "\(first)")
+                let second = sends(picture(10, 30))
+                #expect(second.components(separatedBy: quick).count == 2 && !second.contains(thorough), "\(second)")
+                #expect(second.contains("a=f,r=1,") == edits)
+            }
+        }
+    }
+    #endif
+
     @Test("The box of what differs", arguments: [(0, 0), (11, 7), (5, 3), (0, 7), (11, 0)])
     func box(x: Int, y: Int) throws {
         let tile = EditedPicture(columns: 6, rows: 4)

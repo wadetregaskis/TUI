@@ -81,6 +81,19 @@ sends. So where the terminal can draw over a picture it holds (`a=f,r=1,X=1`, wi
 its cells, and only the pixels that changed are sent: the smallest box that holds every one of them, deflated
 (`TerminalImageStore+Edits.swift`).
 
+**Compressed quickly** (2026-12-23). What takes the last frame's place, as an edit or under a new id, is deflated at
+zlib's level 3; a picture sent for the first time at 6 (`SystemZlib.Effort`). Three of fun's games at 193 × 66 cells
+in Ghostty, 160 strips each, zlib alone, for one strip:
+
+| Game | Raw | Level 6 | Level 3 | Level 1 |
+|---|---|---|---|---|
+| Lightfoot | 66 KB | 0.9 KB, 0.20 ms | 1.1 KB, 0.06 ms | 1.3 KB, 0.06 ms |
+| Flower Defence | 138 KB | 1.5 KB, 0.39 ms | 2.0 KB, 0.12 ms | 2.1 KB, 0.14 ms |
+| Watchfire | 307 KB | 2.1 KB, 0.68 ms | 3.6 KB, 0.30 ms | 3.8 KB, 0.28 ms |
+
+So level 1 is no quicker and larger. What it costs is bytes: at most 1.7 times as many (Watchfire), which matters only
+over a slow connection.
+
 **When.** An image named by a cell anywhere shows the edit, and nothing that was made from it does. So an image is edited
 only if one strip's own cells are all it has to do with. The strip takes a new image, as before, if:
 

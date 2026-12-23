@@ -140,9 +140,20 @@ public enum KittyGraphics {
         pixels: [UInt8], format: PixelFormat = .rgba, width: Int, height: Int, id: ImageID,
         compressed: Bool = false
     ) -> String {
+        transmit(
+            pixels: pixels, format: format, width: width, height: height, id: id, compressed: compressed,
+            effort: .thorough)
+    }
+
+    /// ``transmit(pixels:format:width:height:id:compressed:)``, trying as hard
+    /// as `effort` says to make the pixels small where they are compressed.
+    package static func transmit(
+        pixels: [UInt8], format: PixelFormat, width: Int, height: Int, id: ImageID, compressed: Bool,
+        effort: SystemZlib.Effort
+    ) -> String {
         transmission(
             action: "a=t", continuation: "", pixels: pixels, format: format, width: width, height: height, id: id,
-            compressed: compressed)
+            compressed: compressed, effort: effort)
     }
 
     /// ``transmit(pixels:format:width:height:id:compressed:)``'s escapes for a
@@ -150,7 +161,7 @@ public enum KittyGraphics {
     /// `continuation`.
     static func transmission(
         action: String, continuation: String, pixels: [UInt8], format: PixelFormat, width: Int, height: Int, id: ImageID,
-        compressed: Bool
+        compressed: Bool, effort: SystemZlib.Effort = .thorough
     ) -> String {
         guard width > 0, height > 0, id > 0, id <= maximumImageID else { return "" }
         let (pixelCount, pixelOverflow) = width.multipliedReportingOverflow(by: height)
@@ -159,7 +170,7 @@ public enum KittyGraphics {
 
         var payload = pixels
         var deflated = false
-        if compressed, let smaller = SystemZlib.compress(pixels), smaller.count < pixels.count {
+        if compressed, let smaller = SystemZlib.compress(pixels, effort: effort), smaller.count < pixels.count {
             payload = smaller
             deflated = true
         }

@@ -415,7 +415,12 @@ package final class TerminalImageStore {
         // the new bytes travel. Never re-transmitted over the old id, either,
         // which is documented to replace it but measured on one terminal of
         // five; a fresh id never has to find out.
+        //
+        // One that takes the last one's place may be one of many, so it is
+        // compressed quickly; a first picture, for its size.
+        var effort = SystemZlib.Effort.thorough
         if let previous = entries[token], images[previous] != nil {
+            effort = .quick
             letGo(of: previous, by: token)
             entries.removeValue(forKey: token)
         }
@@ -432,7 +437,7 @@ package final class TerminalImageStore {
             let transmit = KittyGraphics.transmit(
                 pixels: payload.bytes, format: payload.format,
                 width: payload.width, height: payload.height, id: id,
-                compressed: KittyGraphics.isCompressionSupported)
+                compressed: KittyGraphics.isCompressionSupported, effort: effort)
             guard !transmit.isEmpty else { return nil }
             pending += transmit
             unsent.insert(id)

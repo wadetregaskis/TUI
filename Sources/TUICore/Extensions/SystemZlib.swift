@@ -46,6 +46,19 @@
 /// no header at all.
 package enum SystemZlib {
 
+    // zlib's own numbers. Measured 2026-12-23 on strips of fun's games at 193 x 66, up to 310 KB raw each: level 6 took
+    // 0.20 to 0.68 ms a strip and level 3 0.06 to 0.30, for 0.9 to 2.1 KB and 1.1 to 3.6 KB. Level 1 is no quicker.
+    /// How hard to try to make a payload small.
+    public enum Effort: Int32 {
+        /// Several times quicker, for a payload somewhat larger: for a picture
+        /// that takes the place of the last frame's, and that the next frame's
+        /// may take the place of.
+        case quick = 3
+        /// zlib's default, which on a smooth ramp compresses three times
+        /// better than its quickest: for a picture sent once.
+        case thorough = 6
+    }
+
     /// Whether the host's zlib was found and both entry points resolved.
     public static var isAvailable: Bool { unsafe library != nil }
 
@@ -55,17 +68,15 @@ package enum SystemZlib {
     ///
     /// - Parameters:
     ///   - bytes: The raw payload.
-    ///   - level: zlib's own 0–9. The default is zlib's default (6), which on
-    ///     a smooth ramp compresses three times better than level 1 for a cost
-    ///     that is invisible next to transmitting the result.
-    public static func compress(_ bytes: [UInt8], level: Int32 = 6) -> [UInt8]? {
+    ///   - effort: How hard to try to make it small.
+    public static func compress(_ bytes: [UInt8], effort: Effort = .thorough) -> [UInt8]? {
         guard let library = unsafe library, !bytes.isEmpty else { return nil }
         let bound = unsafe Int(library.bound(CUnsignedLong(bytes.count)))
         guard bound > 0 else { return nil }
         var written = CUnsignedLong(bound)
         let out = unsafe [UInt8](unsafeUninitializedCapacity: bound) { buffer, initialized in
             let status = bytes.withUnsafeBufferPointer { source in
-                unsafe library.compress(buffer.baseAddress, &written, source.baseAddress, CUnsignedLong(bytes.count), level)
+                unsafe library.compress(buffer.baseAddress, &written, source.baseAddress, CUnsignedLong(bytes.count), effort.rawValue)
             }
             initialized = status == 0 ? Int(written) : 0
         }

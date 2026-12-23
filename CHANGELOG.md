@@ -25,6 +25,9 @@ inside it a new value to compare, so none of them was ever kept, `.equatable()` 
 `.prefersDefaultFocus(_:in:)` and `.focusHandoff(_:_:)`. A game board inside a focused view, most of whose pieces stand
 still, now draws only the ones that move.
 
+**A picture that changes is compressed two to three times faster.** What replaces the last frame's picture is now
+compressed for speed, and only a picture's first showing for size. It's up to 1.7 times the bytes in the games measured.
+
 **Keys typed right behind the key that opens a menu go to the menu.** F10, Down, Return typed quickly, or bunched
 into one read by ssh or a slow frame, lit the menu bar and then pressed the page's focused button. Likewise
 Shift-F10 then Return pressed the control under the context menu, Down then Return on a `Menu` with a
