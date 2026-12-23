@@ -218,17 +218,22 @@ struct AnimationForeverSection: View, Equatable {
                 Text("page.animation.forever.hint")
                     .foregroundStyle(.palette.foregroundSecondary)
                 Toggle("page.animation.breathe", isOn: $breathes)
-                    .onChange(of: breathes) { _, isOn in
-                        withAnimation(
-                            isOn ? animation.repeatForever(autoreverses: true) : nil
-                        ) {
-                            breathingOpacity = isOn ? 0.2 : 1
-                        }
-                    }
+                    .onChange(of: breathes) { _, isOn in breathe(isOn) }
                 Text("page.animation.breathingText")
                     .foregroundStyle(.palette.accent)
                     .opacity(breathingOpacity)
             }
+        }
+        // The page keeps its state while another is shown, but an animation
+        // ends with the view it was moving: rest while away, and start again
+        // on coming back.
+        .onAppear { if breathes { breathe(true) } }
+        .onDisappear { breathingOpacity = 1 }
+    }
+
+    private func breathe(_ isOn: Bool) {
+        withAnimation(isOn ? animation.repeatForever(autoreverses: true) : nil) {
+            breathingOpacity = isOn ? 0.2 : 1
         }
     }
 }

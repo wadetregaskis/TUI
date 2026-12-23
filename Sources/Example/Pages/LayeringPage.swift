@@ -312,14 +312,7 @@ struct LayeringPage: View {
                 Text("page.layering.forever.hint")
                     .foregroundStyle(.palette.foregroundSecondary)
                 Toggle("page.layering.forever.toggle", isOn: $breathes)
-                    .onChange(of: breathes) { _, isOn in
-                        withAnimation(
-                            isOn
-                                ? .linear(duration: 0.6).repeatForever(autoreverses: true) : nil
-                        ) {
-                            breathingOpacity = isOn ? 0.5 : 1
-                        }
-                    }
+                    .onChange(of: breathes) { _, isOn in breathe(isOn) }
                 ZStack(alignment: .leading) {
                     block(.rgb(30, 70, 70), width: 34, height: 1)
                     Text("page.layering.forever.text")
@@ -327,6 +320,17 @@ struct LayeringPage: View {
                         .opacity(breathingOpacity)
                 }
             }
+        }
+        // The page keeps its state while another is shown, but an animation
+        // ends with the view it was moving: rest while away, and start again
+        // on coming back.
+        .onAppear { if breathes { breathe(true) } }
+        .onDisappear { breathingOpacity = 1 }
+    }
+
+    private func breathe(_ isOn: Bool) {
+        withAnimation(isOn ? .linear(duration: 0.6).repeatForever(autoreverses: true) : nil) {
+            breathingOpacity = isOn ? 0.5 : 1
         }
     }
 }
