@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`.mask` by emoji, or by Chinese, Japanese or Korean text, keeps the whole of each character.** Every other column was
+cut out.
+
 **Frosted glass over a picture and Chinese, Japanese or Korean text has no gaps in it.** Each character's second cell
 was blurred as bare page.
 

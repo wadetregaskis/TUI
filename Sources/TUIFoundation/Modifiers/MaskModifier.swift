@@ -145,11 +145,17 @@ private struct MaskCoverage {
                 if runAlpha < 1 { translucent.append((row, start..<column, runAlpha)) }
                 runStart = nil
             }
+            // What a wide glyph keeps, for its second column, which `cells`
+            // leaves nil as it leaves the columns past the line's end.
+            var wideAlpha: Double?
             for column in 0..<columns {
                 let maskColumn = column - offset.x
                 var alpha: Double?
+                if maskColumn >= 0, maskColumn < cells.count, cells[maskColumn] == nil { alpha = wideAlpha }
+                wideAlpha = nil
                 if maskColumn >= 0, maskColumn < cells.count, let cell = cells[maskColumn] {
                     alpha = Self.alpha(of: cell, at: (maskColumn, maskRow), in: mask)
+                    if cell.character.terminalWidth == 2 { wideAlpha = alpha }
                     if alpha != nil, cell.character != " ", Self.field(of: cell) == nil {
                         glyphs.append((row, column, cell))
                     }

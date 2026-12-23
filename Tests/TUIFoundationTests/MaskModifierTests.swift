@@ -35,6 +35,24 @@ struct MaskModifierTests {
         #expect(screen(masked, width: 6, height: 1).lines[0].stripped == "  cd  ")
     }
 
+    @Test("A two-cell character keeps both its cells")
+    func wideGlyphsKeep() {
+        func text(_ masked: some View) -> String { screen(masked, width: 6, height: 1).lines[0].stripped }
+        #expect(text(Text("abcdef").mask { Text("日本語") }) == "abcdef")
+        #expect(text(Text("日本語").mask { Text("日本語") }) == "日本語")
+        #expect(text(Text("abcdef").mask { Text("日") }) == "  cd  ")
+        #expect(text(Text("abcdef").mask { Text("日本語").background(.black) }) == "abcdef")
+    }
+
+    @Test("A colour masked by two-cell characters is the characters in the colour")
+    func fillMaskedByWideText() {
+        let masked = screen(Color.green.frame(width: 6, height: 1).mask { Text("日本") }, width: 6, height: 1).lines[0]
+        #expect(masked.stripped == " 日本 ", "\(masked.debugDescription)")
+        let painted = paintedCells(masked)
+        // The characters; the cells beside them are cleared to the page.
+        #expect(painted[1...4].allSatisfy { $0.visibleState.backgroundColour == nil }, "\(masked.debugDescription)")
+    }
+
     @Test("The alignment places the mask in the frame")
     func alignment() {
         let leading = Text("abcdef").mask(alignment: .leading) { Text("xx") }
