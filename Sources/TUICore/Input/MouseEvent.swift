@@ -255,13 +255,20 @@ extension MouseEvent {
         return MouseEvent(
             button: button,
             phase: phase,
-            x: max(0, column - 1),
-            y: max(0, row - 1),
+            x: min(max(0, column - 1), furthestCoordinate),
+            y: min(max(0, row - 1), furthestCoordinate),
             shift: (buttonCode & 4) != 0,
             ctrl: (buttonCode & 16) != 0,
             meta: (buttonCode & 8) != 0
         )
     }
+
+    /// The furthest a report's column or row is taken to be, in cells or in
+    /// pixels: past every screen, so a drag beyond an edge still reads as
+    /// beyond it, and small enough that a view's origin can be taken from it.
+    /// A stream that has gone wrong can say any number, and `Int.max` less a
+    /// negative origin ended the app.
+    private static let furthestCoordinate = 1 << 20
 
     /// Decodes the packed SGR button code into the
     /// `(MouseButton, MousePhase)` pair it describes. Returns
