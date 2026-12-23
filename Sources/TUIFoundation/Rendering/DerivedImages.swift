@@ -526,43 +526,57 @@ struct DerivedImages {
     /// by its amount.
     private static func apply(_ mix: ImageTransform.Mix, to out: inout [UInt8]) {
         if let recolour = mix.recolour {
-            for at in stride(from: 0, to: out.count, by: 4) {
+            changeColours(of: &out) { red, green, blue in
                 // A pixel's colour, as the effect's arithmetic takes it: not ink.
                 // swiftlint:disable:next framework_colour_literal
-                let moved = recolour.applied(to: .rgb(out[at], out[at + 1], out[at + 2]))
-                guard let rgb = moved.rgbComponents else { continue }
-                (out[at], out[at + 1], out[at + 2]) = (rgb.red, rgb.green, rgb.blue)
+                recolour.applied(to: .rgb(red, green, blue)).rgbComponents ?? (red, green, blue)
             }
             return
         }
         let fraction = Double(mix.amount) / 64
         if mix.greys {
-            for at in stride(from: 0, to: out.count, by: 4) {
-                let moved = Color.saturated(
-                    red: out[at], green: out[at + 1], blue: out[at + 2], keeping: 1 - fraction)
-                (out[at], out[at + 1], out[at + 2]) = moved
+            changeColours(of: &out) { red, green, blue in
+                Color.saturated(red: red, green: green, blue: blue, keeping: 1 - fraction)
             }
             return
         }
-        // One channel of the colour, by its shift: a function rather than three
-        // shifts in one array literal, which the type-check guard times out on.
-        func channel(_ shift: UInt32) -> UInt8 { UInt8((mix.toward >> shift) & 0xFF) }
-        let toward: [UInt8] = [channel(16), channel(8), channel(0)]
-        if mix.linearLight {
-            let towardLinear = toward.map(Color.linearChannel)
-            for at in stride(from: 0, to: out.count, by: 4) {
-                for channel in 0..<3 {
-                    let mixed = Color.linearChannel(out[at + channel]) * (1 - fraction) + towardLinear[channel] * fraction
-                    out[at + channel] = Color.encodedChannel(mixed)
-                }
-            }
-            return
-        }
+        let red = mixed(toward: UInt8((mix.toward >> 16) & 0xFF), by: fraction, linearLight: mix.linearLight)
+        let green = mixed(toward: UInt8((mix.toward >> 8) & 0xFF), by: fraction, linearLight: mix.linearLight)
+        let blue = mixed(toward: UInt8(mix.toward & 0xFF), by: fraction, linearLight: mix.linearLight)
         for at in stride(from: 0, to: out.count, by: 4) {
-            for channel in 0..<3 {
-                let mixed = Double(out[at + channel]) * (1 - fraction) + Double(toward[channel]) * fraction
-                out[at + channel] = UInt8.clampedByte(mixed)
+            out[at] = red[Int(out[at])]
+            out[at + 1] = green[Int(out[at + 1])]
+            out[at + 2] = blue[Int(out[at + 2])]
+        }
+    }
+
+    /// What each value of a channel is once `fraction` of `toward` is mixed into it. A mix changes a channel by
+    /// that channel alone, so 256 answers do for every pixel of a picture; encoding linear light back takes a `pow`.
+    private static func mixed(toward: UInt8, by fraction: Double, linearLight: Bool) -> [UInt8] {
+        (0...255).map { value in
+            guard linearLight else {
+                return UInt8.clampedByte(Double(value) * (1 - fraction) + Double(toward) * fraction)
             }
+            return Color.encodedChannel(
+                Color.linearChannel(UInt8(value)) * (1 - fraction) + Color.linearChannel(toward) * fraction)
+        }
+    }
+
+    /// Each pixel's colour in `out` (RGBA) changed by `change`, asked once for a run of pixels of one colour: a
+    /// chart and a drawn board are mostly those.
+    private static func changeColours(
+        of out: inout [UInt8],
+        by change: (UInt8, UInt8, UInt8) -> (red: UInt8, green: UInt8, blue: UInt8)
+    ) {
+        var last: (red: UInt8, green: UInt8, blue: UInt8) = (0, 0, 0)
+        var changed = change(0, 0, 0)
+        for at in stride(from: 0, to: out.count, by: 4) {
+            let pixel = (red: out[at], green: out[at + 1], blue: out[at + 2])
+            if pixel != last {
+                last = pixel
+                changed = change(pixel.red, pixel.green, pixel.blue)
+            }
+            (out[at], out[at + 1], out[at + 2]) = changed
         }
     }
 
