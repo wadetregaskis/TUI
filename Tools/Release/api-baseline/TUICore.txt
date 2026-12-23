@@ -670,8 +670,6 @@ String.withWarpCursorCompensation() | func withWarpCursorCompensation() -> Strin
 String.withWindowsConsoleCursorCompensation() | func withWindowsConsoleCursorCompensation() -> String
 String.withWindowsTerminalCursorCompensation() | func withWindowsTerminalCursorCompensation() -> String
 String.withXtermJSCursorCompensation() | func withXtermJSCursorCompensation() -> String
-SystemZlib.compress(_:level:) | static func compress(_ bytes: [UInt8], level: Int32 = 6) -> [UInt8]?
-SystemZlib.isAvailable | static var isAvailable: Bool { get }
 TerminalHyperlink.closing | static let closing: String
 TerminalHyperlink.destination | let destination: String
 TerminalHyperlink.id | let id: String?
