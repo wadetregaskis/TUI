@@ -66,6 +66,13 @@ screen it named leaves the path.
 Escape twice and a click on a crumb, all read before the next frame was drawn, popped the stack past the crumb's
 screen and then asked it to pop a negative number of screens, which is a crash. A crumb now pops to its screen's
 depth, and does nothing when the stack is already there or nearer the root.
+**A list sized to fit keeps room for its scrollbar.** A sidebar under `.navigationSplitViewStyle(.sizeToFitFromLeft)`,
+or a `List` under `.fixedSize(horizontal: true, vertical: false)`, was made as wide as its widest row. With more rows
+than lines it then took the scrollbar's cells out of that row: the widest name in the sidebar wrapped to a second
+line, or was cut to "…" beside a badge, and `scrollbarWidth(2)` or `scrollbarSpacing(3)` took more. The width now
+counts the bar and the cell kept clear of it while the list overflows, whether or not it holds the focus, and a list
+whose rows fit, or whose indicators are hidden or text, is as wide as before.
+
 **The rows in hand stay in hand when the rows change under them.** With a row picked up (⌃R, or a drag) in a list or
 table whose data also changes by itself (a queue, a feed, a list synced in the background), a row arriving or leaving
 above it left the move on whichever row came to its place: the faint copy in the slot became another row's, and Return

@@ -1104,6 +1104,10 @@ Table(files) { ... }
     .scrollbarSpacing(0)
 ```
 
+A list sized to fit its rows (under `.fixedSize(horizontal: true, vertical: false)`,
+or as a split view's column sized to fit) counts the bar and that cell in its
+width once it has more rows than lines, so its widest row is still shown whole.
+
 To say how many rows are out of view instead of showing a bar, ask for the text style. It takes a row at each edge that has rows beyond it, rather than a column:
 
 ```swift

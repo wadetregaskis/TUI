@@ -724,6 +724,20 @@ private enum StateIndex {
     /// compared by (`_ListCore.widestRowMemoKey`): kept here, where the writes
     /// that sweep that entry do not reach it.
     static let rowsVersion = -84
+    /// Whether the list, sized to fit, is as wide as its rows and a
+    /// scrollbar beside them (``ListHugBar``).
+    static let hugBar = -85
+}
+
+/// Whether a list sized to fit keeps the cells a scrollbar beside its rows
+/// takes: what its measure added to the widest row, for its drawing to add
+/// the same, and for the frame that finds the rows have come to overflow, or
+/// to fit, to change.
+@MainActor
+final class ListHugBar {
+    var reserved: Bool
+
+    init(reserved: Bool) { self.reserved = reserved }
 }
 
 /// Internal core view that handles list rendering inside a
@@ -883,6 +897,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         }
         rowContext.environment.listRowEditRestrictions = restrictions
         let widest: Int
+        var rowCount: Int?
         if let signed = content as? any _ListRowsSigning, let signature = signed.rowsSignature,
             let served = servedWidestRow(signature: signature, context: rowContext)
         {
@@ -891,6 +906,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
             widest = served
         } else {
             let source = extractRows(from: content, context: rowContext)
+            rowCount = source.count
             // And row by row, once the rows are known, as the drawing asks: a
             // row the list cannot choose, a static row with no tag its
             // selection can hold, draws its link as a button, and was measured
@@ -902,7 +918,66 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         // The widest row still gets its gutters when composed, so the hugged
         // width must include them or the row's trailing cells are clipped — and
         // the style's border and row padding around them, for the same reason.
-        return max(widest + listRowGutter, titleWidth) + context.environment.listStyle.horizontalChrome
+        // And the cells a scrollbar beside the rows takes from them, where the
+        // list draws one (``hugReservesBar(rowCount:context:)``).
+        let barCells = Self.cellsForBar(hugReservesBar(rowCount: rowCount, context: context), in: context.environment)
+        return max(widest + listRowGutter + barCells, titleWidth) + context.environment.listStyle.horizontalChrome
+    }
+
+    /// Whether the list, sized to fit, is to be as wide as its rows and a
+    /// scrollbar beside them.
+    ///
+    /// The widest row was all the hug counted. A list with more rows than
+    /// lines then took the bar's cells out of that row: in a split view's
+    /// column sized to fit, which draws its list filling the width it
+    /// measured, the widest name wrapped or was cut, and under
+    /// `.fixedSize(horizontal:)` a badged row lost a cell of its title.
+    ///
+    /// The answer is kept (``ListHugBar``), so that the drawing adds what the
+    /// measure did, and changes only on a frame whose rows have come to
+    /// overflow or to fit (``settleHugBar(_:context:)``). It is the bar
+    /// beside the rows whether or not the list holds the focus
+    /// (``ItemListHandler/showsScrollbarBesideContent``): a column that
+    /// changed width as the focus came and went would move everything beside
+    /// it. First asked, it is what the list last drew, or for a list not
+    /// drawn yet, whether it has more rows than the lines it is offered,
+    /// which a frame puts right if the rows are taller.
+    private func hugReservesBar(rowCount: Int?, context: RenderContext) -> Bool {
+        guard let storage = context.stateStorage else { return false }
+        let key = StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.hugBar)
+        if let kept: StateBox<ListHugBar> = storage.existingStorage(for: key) { return kept.value.reserved }
+        let handlerKey = StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.handler)
+        let handler: StateBox<ItemListHandler<SelectionValue>>? = storage.existingStorage(for: handlerKey)
+        let overflows = (rowCount ?? 0) > context.availableHeight
+        let reserved =
+            handler?.value.showsScrollbarBesideContent
+            ?? context.environment.verticalScrollIndicatorsBesideContent(overflowing: overflows).bar
+        _ = storage.storage(for: key, default: ListHugBar(reserved: reserved))
+        return reserved
+    }
+
+    /// Brings what a list sized to fit keeps for a scrollbar
+    /// (``hugReservesBar(rowCount:context:)``) to what this frame draws, and
+    /// asks for the next frame when the two differ: this frame was measured
+    /// for the old answer, so it is drawn for it too, and the sizes measured
+    /// above the list from it are dropped.
+    ///
+    /// It does not go back and forth: a list sized to fit lays its rows out
+    /// at their own widths with the bar's cells or without, so they are no
+    /// taller either way.
+    ///
+    /// - Returns: What this frame's measure kept, or `nil` for a list that
+    ///   has not been sized to fit.
+    private func settleHugBar(_ drawn: Bool, context: RenderContext) -> Bool? {
+        guard !context.isMeasuring, let storage = context.stateStorage else { return nil }
+        let key = StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.hugBar)
+        guard let kept: StateBox<ListHugBar> = storage.existingStorage(for: key) else { return nil }
+        let measured = kept.value.reserved
+        guard measured != drawn else { return measured }
+        kept.value.reserved = drawn
+        context.renderCache?.clearAffected(by: context.identity, includingDescendants: false)
+        context.requestWake(token: "list-hug-bar-\(context.identity.path)", afterSeconds: 0)
+        return measured
     }
 
     /// The widest row's cells, badge included — the answer a hug needs, from
@@ -1754,6 +1829,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
             source: source, persistedFocusID: persistedFocusID, stateStorage: stateStorage,
             context: context, contentHeight: targetContentHeight, pulled: pulled, editRestrictions: editRestrictions)
         settleScrollbarPrediction(predictedBar, wantsScrollbar, context: context)
+        let hugBar = settleHugBar(handler.showsScrollbarBesideContent, context: context)
         // The slot is drawn among the rows and takes a line of the same content
         // area, so the rows get one less to walk. Reserved HERE, once, rather
         // than inside each window rule: the two rules disagree about indicator
@@ -1835,7 +1911,9 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         visibleRows = pinningSectionHeader(
             over: visibleRows, source: source, origin: origin.offset, handler: handler, style: style, pulled: pulled)
 
-        let rowWidth = rowWidth(source: source, visibleRows: visibleRows, style: style, context: context)
+        let rowWidth = rowWidth(
+            source: source, visibleRows: visibleRows, style: style,
+            hugsBar: hugBar ?? handler.showsScrollbarBesideContent, context: context)
 
         let lines: [String]
         let visibleRowYRanges: [VisibleRowRange]
@@ -5294,6 +5372,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         source: RowSource<SelectionValue>,
         visibleRows: [(index: Int, row: SelectableListRow<SelectionValue>)],
         style: any ListStyle,
+        hugsBar: Bool,
         context: RenderContext
     ) -> Int {
         if context.environment.fixedSizeWidth {
@@ -5304,7 +5383,11 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
             // badged line fits its content to this width less the gutters and
             // the badge, so without them a badged row narrower than the widest
             // lost two cells of its title to an ellipsis it had room for.
-            return widestRowWidth(source: source, context: context) + listRowGutter
+            // And with the cells a bar beside the rows takes, as the hug
+            // measured them (`hugsBar`): the composer takes the bar out of
+            // this width, which left the widest row a cell short.
+            let barCells = Self.cellsForBar(hugsBar, in: context.environment)
+            return widestRowWidth(source: source, context: context) + listRowGutter + barCells
         }
         // Fill the interior: full available width when borderless (`.plain`),
         // minus the two border columns when bordered, and minus the style's row
