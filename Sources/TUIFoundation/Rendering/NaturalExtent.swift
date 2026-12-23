@@ -107,6 +107,19 @@ func naturalExtent<V: View>(
     context: RenderContext,
     startingBudget: Int
 ) -> NaturalExtentAnswer {
+    naturalExtent(along: axis, context: context, startingBudget: startingBudget) {
+        measureChild(view, proposal: proposal, context: $0)
+    }
+}
+
+/// The ladder of ``naturalExtent(_:along:proposal:context:startingBudget:)``
+/// for content measured by `measure`, which is handed the context of each
+/// rung and measures under a proposal with no extent along `axis`: what is
+/// measured need not be a view its caller holds.
+@MainActor
+func naturalExtent(
+    along axis: Axis, context: RenderContext, startingBudget: Int, measure: (RenderContext) -> ViewSize
+) -> NaturalExtentAnswer {
     /// How much bigger each rung of the ladder is than the last. Every doubling
     /// costs one more full measure of the content, and the resolved budget can
     /// overshoot the true extent by up to this factor — a budget nothing fills
@@ -120,18 +133,14 @@ func naturalExtent<V: View>(
     // ``RenderContext/asksIdealWidth``.
     let context = context.askingIdealWidth(axis == .horizontal)
 
-    func measure(at budget: Int) -> ViewSize {
+    var budget = max(1, startingBudget)
+    while true {
         var probe = context
         switch axis {
         case .vertical: probe.availableHeight = budget
         case .horizontal: probe.availableWidth = budget
         }
-        return measureChild(view, proposal: proposal, context: probe)
-    }
-
-    var budget = max(1, startingBudget)
-    while true {
-        let size = measure(at: budget)
+        let size = measure(probe)
         let extent = axis == .vertical ? size.height : size.width
         let fills = axis == .vertical ? size.isHeightFlexible : size.isWidthFlexible
 
