@@ -50,7 +50,8 @@ nonisolated struct FocusSectionModifier<Content: View>: View {
 @MainActor extension FocusSectionModifier: Renderable {
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         let focusManager = context.environment.focusManager
-        let sectionID = declaredSectionID ?? "section-\(context.identity.path)"
+        let sectionID = self.sectionID(in: context)
+        let enclosing = context.environment.activeFocusSectionID
 
         // Register the section with the focus manager (idempotent, skip during
         // measurement). Only with a focus manager present, because without one
@@ -76,7 +77,7 @@ nonisolated struct FocusSectionModifier<Content: View>: View {
         // Asked after registering rather than before: the first section
         // registered on an empty manager becomes the active one.
         if !context.isMeasuring, let focusManager {
-            FocusSectionRegistrar.register(sectionID: sectionID, context: context)
+            FocusSectionRegistrar.register(sectionID: sectionID, inside: enclosing, context: context)
             if focusManager.isActiveSection(sectionID) {
                 context.environment.volatileReadTracker?.recordRenderSideEffect()
             } else {
@@ -89,7 +90,7 @@ nonisolated struct FocusSectionModifier<Content: View>: View {
                             kind: FocusSectionRegistrar.kind,
                             channelToken: context.environment.keyChannelToken
                         ) { replay in
-                            FocusSectionRegistrar.register(sectionID: sectionID, context: replay)
+                            FocusSectionRegistrar.register(sectionID: sectionID, inside: enclosing, context: replay)
                         })
                 }
             }
@@ -122,6 +123,22 @@ nonisolated struct FocusSectionModifier<Content: View>: View {
     }
 }
 
+// MARK: - Naming the section
+
+/// A view that is a focus section, for what is written on it to find: a
+/// `.statusBarItems` after a `.focusSection` is the section's.
+@MainActor
+package protocol FocusSectionDeclaring {
+    /// The section's id, for the view drawn in `context`.
+    func sectionID(in context: RenderContext) -> String
+}
+
+@MainActor extension FocusSectionModifier: FocusSectionDeclaring {
+    func sectionID(in context: RenderContext) -> String {
+        declaredSectionID ?? "section-\(context.identity.path)"
+    }
+}
+
 // MARK: - Registration
 
 /// The one registration `.focusSection` makes, shared by the live render and by
@@ -130,13 +147,14 @@ enum FocusSectionRegistrar {
     /// The journal kind of a focus-section registration.
     static let kind = EffectJournal.Kind("focusSection")
 
-    /// Registers `sectionID` with `context`'s focus manager.
+    /// Registers `sectionID`, drawn inside the section `enclosing`, with
+    /// `context`'s focus manager.
     ///
     /// It looks the manager up in `context` rather than taking one, so a replay
     /// registers into the ring of the frame that serves it.
     @MainActor
-    static func register(sectionID: String, context: RenderContext) {
-        context.environment.focusManager?.registerSection(id: sectionID)
+    static func register(sectionID: String, inside enclosing: String?, context: RenderContext) {
+        context.environment.focusManager?.registerSection(id: sectionID, inside: enclosing)
     }
 }
 

@@ -333,7 +333,7 @@ extension NavigationCoordinator {
         // value-memoizing ancestor, as `.focusSection` declares its own: a
         // navigation served from the cache registers no section at all.
         context.environment.volatileReadTracker?.recordRenderSideEffect()
-        focusManager.registerSection(id: id)
+        focusManager.registerSection(id: id, inside: context.environment.activeFocusSectionID)
         // Activation is NOT. It is a transition — it remembers the section it
         // leaves, drops the focus, and restores this one's memory — so calling
         // it every frame while something else is active (an alert or sheet

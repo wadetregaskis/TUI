@@ -371,7 +371,7 @@ struct _NavigationSplitViewCore<Sidebar: View, Content: View, Detail: View>: Vie
             // Register focus section for this column (skip during measurement)
             let sectionID = focusSectionID(for: column, context: context)
             if !columnContext.isMeasuring {
-                focusManager?.registerSection(id: sectionID)
+                focusManager?.registerSection(id: sectionID, inside: columnContext.environment.activeFocusSectionID)
             }
 
             let sectionContext = columnFocusContext(columnContext, sectionID: sectionID, focusManager: focusManager)
@@ -803,7 +803,7 @@ extension _NavigationSplitViewCore {
                 isActive: false, isHovered: false, mouseHandlerID: nil, isInteractive: false,
                 togglesColumn: togglesColumn)
         }
-        focusManager.registerSection(id: sectionID)
+        focusManager.registerSection(id: sectionID, inside: context.environment.activeFocusSectionID)
 
         // Persist one handler per column so its drag anchor survives renders
         // (see `SplitViewStateIndex`).

@@ -83,7 +83,10 @@ nonisolated struct StatusBarItemsModifier<Content: View>: View {
         // replaces the ones before it.
         renderContext.environment.volatileReadTracker?.recordReplayableEffect()
 
-        let sectionID = renderContext.environment.activeFocusSectionID
+        // Written after a `.focusSection`, they are that section's.
+        let sectionID =
+            (content as? any FocusSectionDeclaring).map { StatusBarState.around($0.sectionID(in: renderContext)) }
+            ?? renderContext.environment.activeFocusSectionID
         StatusBarItemsRegistrar.register(
             items: items, composition: composition, contextName: context,
             sectionID: sectionID, context: renderContext)

@@ -615,21 +615,10 @@ public final class StatusBarState {
         // window takes no key of the page's (decisions A-MODALS-1, 2026-10-27;
         // this undoes the merge of 2026-08-22). The system items still show.
         if let modal = focusManager?.activeModalSectionID {
-            let modalItems = sectionItems.first { $0.sectionID == modal }?.items ?? []
-            if let active = activeFocusSectionID, active != modal,
-                focusManager?.presentationRoot(of: active) == modal,
-                let entry = sectionItems.first(where: { $0.sectionID == active })
-            {
-                let subShortcuts = Set(entry.items.map { $0.shortcut })
-                switch entry.composition {
-                case .merge:
-                    return entry.items + modalItems.filter { !subShortcuts.contains($0.shortcut) }
-                case .replace:
-                    return entry.items
-                        + modalItems.filter { $0.shortcut == Shortcut.escape && !subShortcuts.contains($0.shortcut) }
-                }
+            guard let active = activeFocusSectionID, focusManager?.presentationRoot(of: active) == modal else {
+                return resolvedSectionItems(for: modal, inModal: modal)
             }
-            return modalItems
+            return resolvedSectionItems(for: active, inModal: modal)
         }
         if !sectionItems.isEmpty, let activeSectionID = activeFocusSectionID {
             return resolvedSectionItems(for: activeSectionID)
@@ -966,6 +955,11 @@ extension StatusBarState {
         keepPresentationItem(SystemStatusBarItem.heldEscape, inSection: sectionID)
     }
 
+    /// The name the items written after a section's `.focusSection` are
+    /// registered under: the section's, and kept beside those declared inside
+    /// it, which stand over them.
+    package static func around(_ sectionID: String) -> String { "around \(sectionID)" }
+
     /// Drops everything the view tree declared last pass, at the start of the
     /// next one.
     ///
@@ -1015,20 +1009,50 @@ extension StatusBarState {
 // MARK: - Private Helpers
 
 extension StatusBarState {
-    /// Resolves items for a given section using its composition strategy.
-    fileprivate func resolvedSectionItems(for sectionID: String) -> [any StatusBarItemProtocol] {
-        guard let entry = sectionItems.first(where: { $0.sectionID == sectionID }) else {
-            return globalItems
+    /// The items shown while `sectionID` has the focus: its own, those of the
+    /// sections round it, and the global ones, an inner item standing over an
+    /// outer one on the same shortcut, out to the first section whose items
+    /// replace those round it.
+    ///
+    /// In the modal `modal`, out to the modal's own and no further, whose
+    /// Escape shows whatever replaces the rest.
+    fileprivate func resolvedSectionItems(
+        for sectionID: String, inModal modal: String? = nil
+    ) -> [any StatusBarItemProtocol] {
+        var shown: [any StatusBarItemProtocol] = []
+        func add(_ items: [any StatusBarItemProtocol]) {
+            let taken = Set(shown.map(\.shortcut))
+            shown += items.filter { !taken.contains($0.shortcut) }
         }
+        for section in sectionsOutward(from: sectionID, to: modal) {
+            for name in [section, Self.around(section)] {
+                guard let entry = sectionItems.first(where: { $0.sectionID == name }) else { continue }
+                add(entry.items)
+                guard entry.composition == .replace else { continue }
+                if let modal, section != modal {
+                    let modalItems = sectionItems.first { $0.sectionID == modal }?.items ?? []
+                    add(modalItems.filter { $0.shortcut == Shortcut.escape })
+                }
+                return shown
+            }
+        }
+        if modal == nil { add(globalItems) }
+        return shown
+    }
 
-        switch entry.composition {
-        case .replace:
-            return entry.items
-        case .merge:
-            let sectionShortcuts = Set(entry.items.map { $0.shortcut })
-            let filteredGlobal = globalItems.filter { !sectionShortcuts.contains($0.shortcut) }
-            return entry.items + filteredGlobal
+    /// `sectionID` and the sections round it, innermost first: out to `modal`,
+    /// the last of them, where one is given.
+    private func sectionsOutward(from sectionID: String, to modal: String?) -> [String] {
+        var sections = [sectionID]
+        // Checked for a section already met: an app that gives two sections one
+        // id can put each inside the other.
+        while sections.last != modal, let last = sections.last,
+            let next = focusManager?.enclosingSections[last], !sections.contains(next)
+        {
+            sections.append(next)
         }
+        guard let modal, sections.last != modal else { return sections }
+        return [sectionID, modal]
     }
 }
 

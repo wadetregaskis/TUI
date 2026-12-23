@@ -340,7 +340,7 @@ extension _NavigationSplitViewCore {
         }
 
         let sectionID = edgeSectionID(context: context)
-        focusManager.registerSection(id: sectionID)
+        focusManager.registerSection(id: sectionID, inside: context.environment.activeFocusSectionID)
         let handler = stateStorage.storage(
             for: StateStorage.StateKey(identity: context.identity, propertyIndex: SplitViewStateIndex.edge),
             default: _SplitEdgeHandler(focusID: sectionID)

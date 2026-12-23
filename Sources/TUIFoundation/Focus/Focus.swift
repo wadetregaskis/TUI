@@ -242,6 +242,11 @@ public final class FocusManager {
     /// sheet. Rebuilt every walk. See ``presentationRoot(of:)``.
     var sectionPresenters: [String: String] = [:]
 
+    /// The section each section was drawn inside, where it was: what its
+    /// status bar items are added to. A presentation's own section is inside
+    /// none. Rebuilt every walk.
+    package private(set) var enclosingSections: [String: String] = [:]
+
     /// ``sectionPresenters`` as the previous frame left them, for a presenter
     /// asking before this frame's content has registered.
     var previousSectionPresenters: [String: String] = [:]
@@ -872,6 +877,7 @@ extension FocusManager {
         sectionRevertTarget.removeAll()
         modalSectionIDs.removeAll()
         sectionPresenters.removeAll()
+        enclosingSections.removeAll()
         previousSectionPresenters.removeAll()
         presentedContentStack.removeAll()
         menuSectionIDs.removeAll()
@@ -1277,8 +1283,12 @@ extension FocusManager {
     /// If a section with the same ID already exists, it is reused (not duplicated).
     /// The first registered section becomes the active section automatically.
     ///
-    /// - Parameter id: The unique section identifier.
-    package func registerSection(id: String) {
+    /// - Parameters:
+    ///   - id: The unique section identifier.
+    ///   - enclosing: The section it is drawn inside, for one that is part of
+    ///     the page round it.
+    package func registerSection(id: String, inside enclosing: String? = nil) {
+        if let enclosing, enclosing != id { enclosingSections[id] = enclosing }
         guard sectionsByID[id] == nil else { return }
         if let presenter = presentedContentStack.last, presenter != id { sectionPresenters[id] = presenter }
         let section = FocusSection(id: id)
@@ -1582,6 +1592,7 @@ extension FocusManager {
         // longer re-marks) stops grabbing input on the very next frame.
         modalSectionIDs.removeAll()
         sectionPresenters.removeAll()
+        enclosingSections.removeAll()
         presentedContentStack.removeAll()
         menuSectionIDs.removeAll()
         presentationDismissals.removeAll()

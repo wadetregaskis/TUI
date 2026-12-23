@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A focus section's status bar items stay, and their keys work, while the focus is in a section inside it,** such as a
+group of buttons in a split view's column. And `.statusBarItems` written after `.focusSection`, as the guide writes it,
+declares the section's items, where it declared the page's.
+
 **`onScrollGeometryChange`, `onScrollPhaseChange` and `onScrollTargetVisibilityChange` follow a scroll view put in
 another's place,** where they could stop for good on a page with a live timeline.
 
