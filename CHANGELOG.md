@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An animation keeps time on a Mac.** The system wakes a sleeping program late, to save power, and TUI's wait for the
+next frame was up to half as long again as it asked for. Frames due sixty times a second came about fifty times. They're
+now drawn when they're due.
+
 **A page of moving pictures takes less of the processor.** A row with a picture in it is measured with
 less work, and the small copy that fades and frosted glass are made from is only made for a picture that has one. A game
 drawn in pictures, its board scrolling, takes about an eighth less.

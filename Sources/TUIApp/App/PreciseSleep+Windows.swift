@@ -10,7 +10,6 @@
 
 #if os(Windows)
 
-import Synchronization
 import WinSDK
 
 // Measured 2026-11-18.
@@ -37,7 +36,7 @@ import WinSDK
 /// (measured the same day: 16.7 ms for 16, 5.5 for 5). Cancelling the task
 /// ends the sleep at once, as `Task.sleep`'s cancellation does (0.2 ms for one
 /// of 2 s), without its error: the caller asks `Task.isCancelled`.
-enum PreciseSleep {
+extension PreciseSleep {
     /// Sleeps `nanoseconds`, or until the task is cancelled. Where a timer
     /// cannot be made, `Task.sleep`, late as it is.
     static func sleep(nanoseconds: UInt64) async {
@@ -106,37 +105,6 @@ enum PreciseSleep {
     private static let callback: WAITORTIMERCALLBACK = { context, _ in
         guard let context = unsafe context else { return }
         unsafe Unmanaged<Signal>.fromOpaque(context).takeUnretainedValue().finish()
-    }
-
-    /// Who is waiting, and whether the wait is over: the timer fired, or the
-    /// task was cancelled, whichever came first, resumes the waiter once.
-    private final class Signal: Sendable {
-        private struct State: ~Copyable {
-            var continuation: CheckedContinuation<Void, Never>?
-            var finished = false
-        }
-
-        private let state = Mutex(State())
-
-        /// Holds `continuation` until the wait is over; resumes it at once
-        /// where it is over already.
-        func hold(_ continuation: CheckedContinuation<Void, Never>) {
-            let finished = state.withLock { state in
-                if !state.finished { state.continuation = continuation }
-                return state.finished
-            }
-            if finished { continuation.resume() }
-        }
-
-        /// The wait is over: resumes the waiter, if one is held, once.
-        func finish() {
-            let continuation = state.withLock { state -> CheckedContinuation<Void, Never>? in
-                state.finished = true
-                defer { state.continuation = nil }
-                return state.continuation
-            }
-            continuation?.resume()
-        }
     }
 }
 

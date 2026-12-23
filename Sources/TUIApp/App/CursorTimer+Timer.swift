@@ -21,16 +21,11 @@ extension CursorTimer {
                 // Read per iteration: `creditWake(atNanos:)` planned it at the previous
                 // wake — or, for the first pass, a render set it through `advance(by:)`.
                 let seconds = self?.sleepSeconds ?? Self.standardFrameSeconds
-                do {
-                    try await Task.sleep(nanoseconds: Self.sleepNanoseconds(seconds))
-                } catch {
-                    return  // cancelled
-                }
+                await PreciseSleep.sleep(nanoseconds: Self.sleepNanoseconds(seconds))
                 // The sleep returning is NOT proof the task still wants this
-                // wake: `Task.sleep` throws only when the cancel beats the
-                // wake, so one whose deadline passed while the main actor was
-                // busy resumes normally even though `cancel()` has since been
-                // called. Taking it then would fix the cursor clock's new zero
+                // wake: a cancel ends it, and one whose deadline passed while
+                // the main actor was busy resumes though `cancel()` has since
+                // been called. Taking it then would fix the cursor clock's new zero
                 // at this stale wake instead of the render the restart left it
                 // to, and would carry on looping beside the task that render
                 // starts — two timers, twice the wakes.
