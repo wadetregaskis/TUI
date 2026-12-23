@@ -54,6 +54,17 @@ struct ImageDemoSettings: Equatable {
     /// nothing at all.
     var terminalGraphics = true
 
+    /// Whether the picture is being drawn out of CHARACTERS at all, rather than
+    /// in the terminal's own pixels.
+    var drawsGlyphs: Bool { !(terminalGraphics && KittyGraphics.isSupported) }
+
+    /// Draws the picture in `charset`: choosing a charset draws glyphs again,
+    /// from the terminal's own pixels too.
+    mutating func draw(in charset: ImageDemoHelpers.Charset) {
+        self.charset = charset
+        terminalGraphics = false
+    }
+
     /// Whether shape-aware cells may draw directional line glyphs at edges.
     var edgeLines = false
 

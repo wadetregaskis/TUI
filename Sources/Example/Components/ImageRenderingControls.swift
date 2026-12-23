@@ -106,9 +106,7 @@ struct ImageRenderingControls: View {
     /// pixels are being drawn is not a lie, it is simply unused — and throwing
     /// it away would lose the user's choice every time they compared the two
     /// renderings, which is the one thing this page is for.
-    var drawsGlyphs: Bool {
-        !(settings.terminalGraphics && KittyGraphics.isSupported)
-    }
+    var drawsGlyphs: Bool { settings.drawsGlyphs }
 
     /// How the picture is drawn: out of one of the charsets, or in the
     /// terminal's own pixels.
@@ -126,8 +124,7 @@ struct ImageRenderingControls: View {
             set: { style in
                 switch style {
                 case .glyphs(let charset):
-                    settings.wrappedValue.charset = charset
-                    settings.wrappedValue.terminalGraphics = false
+                    settings.wrappedValue.draw(in: charset)
                 case .pixels:
                     settings.wrappedValue.terminalGraphics = true
                 }

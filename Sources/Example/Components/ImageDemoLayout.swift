@@ -66,34 +66,50 @@ enum ImageDemoStatusBar {
     static func items(
         settings: Binding<ImageDemoSettings>, zoom: Binding<Double>, back: LocalizedStringKey
     ) -> [any StatusBarItemProtocol] {
-        [
+        var items: [any StatusBarItemProtocol] = [
             StatusBarItem(shortcut: Shortcut.escape, label: back),
             // c|C — lowercase cycles forward, uppercase cycles backward. The
             // "C" item is hidden so the bar shows a single entry with the
-            // dual-key indicator.
+            // dual-key indicator. Either draws the picture in the charset it
+            // reaches, as choosing one in the pane does.
             StatusBarItem(
                 shortcut: "c|C",
                 label: ImageDemoHelpers.charsetLabel(settings.wrappedValue.charset),
                 key: .character("c")
             ) {
-                settings.wrappedValue.charset = ImageDemoSettings.cycled(
-                    settings.wrappedValue.charset, by: 1)
+                settings.wrappedValue.draw(
+                    in: ImageDemoSettings.cycled(settings.wrappedValue.charset, by: 1))
             },
             StatusBarItem(
                 shortcut: "C", label: "", key: .character("C"), displayInStatusBar: false
             ) {
-                settings.wrappedValue.charset = ImageDemoSettings.cycled(
-                    settings.wrappedValue.charset, by: -1)
+                settings.wrappedValue.draw(
+                    in: ImageDemoSettings.cycled(settings.wrappedValue.charset, by: -1))
             },
-            // s toggles shape-aware glyph matching (no-op for custom ramps,
-            // which carry no shape calibration).
-            StatusBarItem(
-                shortcut: "s", label: settings.wrappedValue.shapeAware ? "shape:on" : "shape:off"
-            ) {
-                if ImageDemoHelpers.usesShape(settings.wrappedValue.charset) {
-                    settings.wrappedValue.shapeAware.toggle()
-                }
-            },
+        ]
+        // s toggles shape-aware glyph matching (no-op for custom ramps, which
+        // carry no shape calibration). Not there while the terminal draws
+        // pixels: there are no glyphs to match.
+        if settings.wrappedValue.drawsGlyphs {
+            items.append(
+                StatusBarItem(
+                    shortcut: "s", label: settings.wrappedValue.shapeAware ? "shape:on" : "shape:off"
+                ) {
+                    if ImageDemoHelpers.usesShape(settings.wrappedValue.charset) {
+                        settings.wrappedValue.shapeAware.toggle()
+                    }
+                })
+        }
+        return items + pictureItems(settings: settings, zoom: zoom)
+    }
+
+    /// The knobs that shape the picture itself, glyphs or pixels: its colours,
+    /// tones, dithering and zoom.
+    @MainActor
+    private static func pictureItems(
+        settings: Binding<ImageDemoSettings>, zoom: Binding<Double>
+    ) -> [any StatusBarItemProtocol] {
+        [
             StatusBarItem(
                 shortcut: "m|M", label: settings.wrappedValue.colourLabel, key: .character("m")
             ) {
