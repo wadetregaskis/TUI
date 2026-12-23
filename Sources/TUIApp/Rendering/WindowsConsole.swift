@@ -427,12 +427,17 @@ final class ConsoleInput: @unchecked Sendable {  // swiftlint:disable:this concu
 /// the byte. So is a record with no character (a modifier pressed alone, a
 /// dead key), with one exception: ⌃Space and ⌃@, whose character is NUL, which
 /// is what a POSIX terminal sends for them.
+///
+/// One key-up record is read: Alt's, with a character. That is how the console
+/// gives the character of an Alt code (Alt held, and its number typed on the
+/// number pad), which has no key-down of its own. Alt let go of otherwise has
+/// no character.
 struct KeyRecordDecoder {
     /// The first half of a surrogate pair, waiting for its second.
     private var highSurrogate: UInt16?
 
     mutating func decode(_ key: KEY_EVENT_RECORD, into bytes: inout [UInt8]) {
-        guard key.bKeyDown.boolValue else { return }
+        guard key.bKeyDown.boolValue || key.wVirtualKeyCode == WORD(VK_MENU) else { return }
         let unit = unsafe key.uChar.UnicodeChar
         let control = key.dwControlKeyState & DWORD(LEFT_CTRL_PRESSED | RIGHT_CTRL_PRESSED) != 0
         let isNull = unit == 0 && control && (key.wVirtualKeyCode == WORD(VK_SPACE) || key.wVirtualKeyCode == 0x32)

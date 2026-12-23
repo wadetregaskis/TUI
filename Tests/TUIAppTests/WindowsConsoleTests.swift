@@ -79,6 +79,13 @@ struct WindowsConsoleTests {
         return bytes
     }
 
+    @Test("An Alt code's character comes as Alt goes up; Alt alone is nothing")
+    func altCode() {
+        let alt = WORD(VK_MENU)
+        #expect(Self.decoded([Self.key(0, virtualKey: alt), Self.key(0xE9, down: false, virtualKey: alt)]) == [0xC3, 0xA9])
+        #expect(Self.decoded([Self.key(0, virtualKey: alt), Self.key(0, down: false, virtualKey: alt)]).isEmpty)
+    }
+
     @Test("A sequence's records are its bytes: the key-downs, in order")
     func sequence() {
         // An up arrow, as a console in virtual-terminal input mode sends it:

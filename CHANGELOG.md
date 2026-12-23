@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A character typed with Alt and the number pad is read on Windows.** The classic console gives it as Alt is let go of,
+and that was dropped.
+
 **Warp, Ghostty and iTerm2 are known over ssh by what they answer,** and drawn for as they are on the same machine. They
 were treated as unknown terminals, so rows with some symbols and emoji were out of line.
 
