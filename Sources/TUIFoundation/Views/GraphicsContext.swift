@@ -178,7 +178,8 @@ public struct GraphicsContext {
     func writeGlyph(
         _ character: String, width: Int, style: SGRState, column: Int, row: Int, claims: [OpacityRegion] = []
     ) {
-        guard !suppressesGlyphs, clipKeeps(column: column, row: row) else { return }
+        // Every cell of a wide glyph, or half of it would be outside the clip.
+        guard !suppressesGlyphs, (0..<max(1, width)).allSatisfy({ clipKeeps(column: column &+ $0, row: row) }) else { return }
         surface.write(
             Surface.Cell(
                 character: character, width: width, style: textAttributes.applied(to: filtered(style, for: character)),

@@ -244,7 +244,7 @@ extension GraphicsContext {
             return (columns, (box.minY / grid.down)..<((box.maxY + grid.down - 1) / grid.down))
         }
 
-        /// Whether a glyph lies in `cells`.
+        /// Whether a glyph lies in `cells`, or a wide one reaches into them.
         func hasGlyphs(in cells: CellBox) -> Bool {
             guard !rows.isEmpty, !cells.columns.isEmpty else { return false }
             for row in cells.rows {
@@ -252,13 +252,20 @@ extension GraphicsContext {
                 let found =
                     line.count < cells.columns.count
                     ? line.keys.contains { cells.columns.contains($0) } : cells.columns.contains { line[$0] != nil }
-                if found { return true }
+                if found || Self.wideGlyph(before: cells.columns.lowerBound, in: line) { return true }
             }
             return false
         }
 
+        /// Whether a glyph that starts in the column before `column` takes
+        /// that one too.
+        private static func wideGlyph(before column: Int, in line: [Int: Cell]) -> Bool {
+            (line[column - 1]?.width ?? 1) > 1
+        }
+
         /// Removes the glyphs older than `serial` whose cell `share` says the
-        /// paint hides at least ``coveringShare`` of. A glyph and pixels cannot
+        /// paint hides at least ``coveringShare`` of: either cell, of a wide
+        /// one, as half of it cannot be drawn. A glyph and pixels cannot
         /// share a cell, so a paint that hides most of one takes it.
         ///
         /// Only the glyphs in `cells` are asked, or every glyph where it is
@@ -290,18 +297,20 @@ extension GraphicsContext {
             if let line = rows[row] {
                 func asks(_ cell: Cell, at column: Int) -> Bool {
                     guard cell.serial > newerThan, cell.serial < serial else { return false }
+                    var taken = column..<(column + max(1, cell.width))
+                    if let columns { taken = taken.clamped(to: columns) }
+                    guard !taken.isEmpty else { return false }
                     glyphsAsked += 1
-                    return share(column, row) >= Self.coveringShare
+                    return taken.contains { share($0, row) >= Self.coveringShare }
                 }
                 if let columns, columns.count < line.count {
-                    // Fewer columns than glyphs: look each up.
-                    for column in columns {
+                    // Fewer columns than glyphs: look each up, and the one
+                    // before them, whose glyph may be wide.
+                    for column in (columns.lowerBound - 1)..<columns.upperBound {
                         if let cell = line[column], asks(cell, at: column) { covered.append(column) }
                     }
                 } else {
-                    for (column, cell) in line where columns?.contains(column) ?? true && asks(cell, at: column) {
-                        covered.append(column)
-                    }
+                    for (column, cell) in line where asks(cell, at: column) { covered.append(column) }
                 }
             }
             // Out of the walk, so the row is not shared and is changed in place.

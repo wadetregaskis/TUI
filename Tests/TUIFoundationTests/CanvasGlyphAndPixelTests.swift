@@ -116,6 +116,33 @@ struct CanvasGlyphAndPixelTests {
         #expect(canvasDrawn(canvas, columns: 3, rows: 1).lines[0].stripped == "ab ")
     }
 
+    @Test("A clip keeps a character two cells wide only where it keeps both")
+    func clipAcrossAWideGlyph() {
+        func drawn(from start: CGFloat, to end: CGFloat) -> String {
+            let canvas = Canvas { context, _ in
+                context.clip(to: Path(CGRect(x: start, y: 0, width: end - start, height: 2)))
+                context.draw(Text(verbatim: "ab漢c"), at: .zero, anchor: .topLeading)
+            }
+            return canvasDrawn(canvas, columns: 5, rows: 1).lines[0].stripped
+        }
+        #expect(drawn(from: 0, to: 5) == "ab漢c")
+        #expect(drawn(from: 0, to: 4) == "ab漢 ")
+        #expect(drawn(from: 0, to: 3) == "ab   ")
+        #expect(drawn(from: 3, to: 5) == "    c")
+    }
+
+    @Test("A fill over either half of a character two cells wide takes it")
+    func fillAcrossAWideGlyph() {
+        for column in 2...3 {
+            let canvas = Canvas { context, _ in
+                context.draw(Text(verbatim: "ab漢c"), at: .zero, anchor: .topLeading)
+                context.fill(Path(CGRect(x: column, y: 0, width: 1, height: 2)), with: .color(red))
+            }
+            let line = canvasDrawn(canvas, columns: 5, rows: 1).lines[0].stripped
+            #expect(!line.contains("漢") && line.hasPrefix("ab") && line.hasSuffix("c"), "\(line)")
+        }
+    }
+
     @Test("A glyph drawn in a layer takes the opacity the layer lands at, and stays on top of it")
     func glyphInALayer() {
         var regions: [OpacityRegion] = []

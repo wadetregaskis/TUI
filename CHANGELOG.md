@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A character two cells wide in a `Canvas` stays inside a clip, and goes when either half of it is painted over.** Only
+its first cell counted.
+
 **A picture that finishes loading in a `Canvas` leaves the ones after it as they were,** where they went back to loading.
 And one still loading, drawn at its own size, draws nothing, as the documentation says.
 

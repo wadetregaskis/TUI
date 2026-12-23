@@ -141,13 +141,16 @@ private struct OldWalk {
     private mutating func cover(alpha: UInt8, opacity: Double, share: (Int, Int) -> Double) {
         for (row, line) in cells {
             var kept = line
-            for (column, _) in line {
-                var hidden = share(column, row) * opacity
-                if hidden >= 0.5 {
-                    let onRaster = column >= 0 && row >= 0 && column < columns && row < rows
-                    hidden *= onRaster ? Double(alpha) / 255 : 0
+            // Each cell of a wide glyph: half of one can't be drawn.
+            for (start, glyph) in line {
+                for column in start..<(start + glyph.width) {
+                    var hidden = share(column, row) * opacity
+                    if hidden >= 0.5 {
+                        let onRaster = column >= 0 && row >= 0 && column < columns && row < rows
+                        hidden *= onRaster ? Double(alpha) / 255 : 0
+                    }
+                    if hidden >= 0.5 { kept[start] = nil }
                 }
-                if hidden >= 0.5 { kept[column] = nil }
             }
             cells[row] = kept
         }
