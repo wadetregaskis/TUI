@@ -328,6 +328,10 @@ struct SearchTokenRow {
     /// Whether the token collection currently holds at least one token.
     let hasTokens: Bool
 
+    /// The same, read from the binding when asked: for what happens between
+    /// frames, as the field losing the focus does.
+    let holdsTokens: () -> Bool
+
     /// Removes the last token, if there is one; whether it did.
     let removeLast: () -> Bool
 
@@ -356,6 +360,7 @@ struct SearchTokenRow {
                     ForEach(current) { element in SearchTokenChip(label: token(element)) }
                 }),
             hasTokens: !current.isEmpty,
+            holdsTokens: { !tokens.wrappedValue.isEmpty },
             removeLast: removingLast(tokens),
             clearAll: clearingAll(tokens),
             // Each label keyed by its token's id, as a `ForEach` row is: the
@@ -379,6 +384,7 @@ struct SearchTokenRow {
                     }
                 }),
             hasTokens: !current.isEmpty,
+            holdsTokens: { !tokens.wrappedValue.isEmpty },
             removeLast: removingLast(tokens),
             clearAll: clearingAll(tokens),
             suggestions: [],

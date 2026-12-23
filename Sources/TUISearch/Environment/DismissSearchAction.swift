@@ -79,6 +79,11 @@ final class SearchDismissal: Equatable {
 
     var text: Binding<String>?
     var clearTokens: (() -> Bool)?
+
+    /// Whether the field holds a token now, read from the app's binding: a
+    /// token can be chosen and the field left before another frame is drawn.
+    /// `nil` for a searchable without tokens.
+    var hasTokens: (() -> Bool)?
     weak var focusManager: FocusManager?
 
     /// Whether search is presented, as the modifier's last body saw it, and
@@ -198,7 +203,9 @@ final class SearchDismissal: Equatable {
 extension SearchDismissal: SearchActivating {
     func activateSearch() { focusField() }
 
-    var hasEmptyQuery: Bool { text?.wrappedValue.isEmpty ?? true }
+    /// A token is part of the query, as the text is: a field that holds only
+    /// tokens is showing their results.
+    var hasEmptyQuery: Bool { (text?.wrappedValue.isEmpty ?? true) && hasTokens?() != true }
 }
 
 // MARK: - Environment Keys
@@ -219,10 +226,11 @@ extension EnvironmentValues {
     /// ``View/searchable(text:placement:prompt:)-(_,_,LocalizedStringKey)`` is
     /// under way: from the moment its field takes the focus, and on while the
     /// focus moves to the results or the scopes, as long as the query is not
-    /// empty. Escape in the field, its ✗, ``dismissSearch``, or leaving the
-    /// field with nothing typed ends it. As in SwiftUI it is readable only from
-    /// that modifier's *content*, which is what lets results distinguish an
-    /// empty query from a search nobody has started.
+    /// empty; a token counts as much as text does. Escape in the field, its ✗,
+    /// ``dismissSearch``, or leaving the field with nothing in it ends it.
+    /// As in SwiftUI it is readable only from that modifier's *content*, which
+    /// is what lets results distinguish an empty query from a search nobody
+    /// has started.
     ///
     /// ```swift
     /// @Environment(\.isSearching) private var isSearching

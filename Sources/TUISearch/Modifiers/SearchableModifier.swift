@@ -31,10 +31,10 @@ struct SearchableModifier<Content: View> {
     ///
     /// As on macOS, the search starts as the field takes the focus and stays
     /// while the focus is in the results or the scopes, as long as the query
-    /// is not empty. It ends with Escape in the field, the ✗, `dismissSearch`,
-    /// the app writing `isPresented = false`, or the focus leaving the field
-    /// with nothing typed. Its writes go through ``SearchDismissal``, which
-    /// keeps the app's binding in step.
+    /// is not empty, tokens counted. It ends with Escape in the field, the ✗,
+    /// `dismissSearch`, the app writing `isPresented = false`, or the focus
+    /// leaving the field with nothing in it. Its writes go through
+    /// ``SearchDismissal``, which keeps the app's binding in step.
     ///
     /// `onEditingChanged` is precisely the field's focus transition
     /// (``TextFieldHandler`` fires it from `onFocusReceived`/`onFocusLost`),
@@ -93,6 +93,7 @@ struct SearchableModifier<Content: View> {
         // as it stands now.
         dismissal.text = text
         dismissal.clearTokens = tokens?.clearAll
+        dismissal.hasTokens = tokens?.holdsTokens
         dismissal.focusManager = focusManager
         dismissal.isSearching = isSearching
         dismissal.presentation = $isSearching
@@ -306,8 +307,8 @@ struct SearchableModifier<Content: View> {
         let field = baseField(prompt: prompt ?? defaultPrompt)
             .onEditingChanged { began in
                 // Taking the focus starts the search; leaving with nothing
-                // typed ends it, and leaving with a query is going to its
-                // results, which keeps it.
+                // typed and no token ends it, and leaving with a query is
+                // going to its results, which keeps it.
                 if began {
                     dismissal.setPresented(true)
                 } else if dismissal.hasEmptyQuery {

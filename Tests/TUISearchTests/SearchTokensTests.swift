@@ -15,6 +15,7 @@ import TUIApp
 @testable import TUIAppTestSupport
 @testable import TUIFoundation
 import TUISearch
+import TUITesting
 @testable import TUITestSupport
 import TUITextInput
 
@@ -38,6 +39,19 @@ private final class Model {
     var tokenBinding: Binding<[Fruit]> { Binding(get: { self.tokens }, set: { self.tokens = $0 }) }
     var suggestedBinding: Binding<[Fruit]> {
         Binding(get: { self.suggested }, set: { self.suggested = $0 })
+    }
+}
+
+/// What the searchable's content reads of the search, drawn, over a control
+/// for Tab to go to.
+private struct SearchStatus: View {
+    @Environment(\.isSearching) private var isSearching
+
+    var body: some View {
+        VStack {
+            Text(isSearching ? "SEARCHING" : "IDLE")
+            Button("Result") {}
+        }
     }
 }
 
@@ -249,5 +263,50 @@ struct SearchTokensTests {
         harness.press(KeyEvent(key: .escape))
         harness.frame(page())
         #expect(escaped, "Escape was swallowed instead of bubbling past the token field")
+    }
+
+    // MARK: - A token is part of the query
+
+    /// A page whose content shows whether a search is under way.
+    private func statusPage(_ model: Model) -> some View {
+        SearchStatus()
+            .searchable(text: model.text, tokens: model.tokenBinding) { Text($0.id) }
+    }
+
+    @Test("Tab from a field that holds only tokens goes to their results, and the search goes on")
+    func leavingAFieldOfTokensKeepsTheSearch() {
+        let model = Model()
+        model.tokens = [Fruit(id: "Apple")]
+        let app = TestApp(width: 50, height: 12) { statusPage(model) }
+        app.press(.character("f"), modifiers: .control)
+        #expect(app.screen.contains("SEARCHING"), "sanity: Find put the keys in the field")
+        app.press(.tab)
+        #expect(model.query.isEmpty && model.tokens.count == 1, "sanity: nothing was typed, and the token is there")
+        #expect(app.screen.contains("SEARCHING"), "leaving a field that holds a token ended its search")
+    }
+
+    @Test("A token chosen since the last frame keeps the search too")
+    func aTokenChosenBetweenFramesKeepsTheSearch() {
+        let model = Model()
+        model.tokens = []
+        let app = TestApp(width: 50, height: 12) { statusPage(model) }
+        app.press(.character("f"), modifiers: .control)
+        #expect(app.screen.contains("SEARCHING"), "sanity: Find put the keys in the field")
+        // As a suggested token chosen and Tab pressed in one read of the
+        // keyboard: no frame has drawn the token yet.
+        model.tokens = [Fruit(id: "Fig")]
+        app.press(.tab)
+        #expect(app.screen.contains("SEARCHING"), "the field was left holding a token the last frame had not drawn")
+    }
+
+    @Test("Tab from a field with no text and no token still ends the search")
+    func leavingAFieldOfNothingEndsTheSearch() {
+        let model = Model()
+        model.tokens = []
+        let app = TestApp(width: 50, height: 12) { statusPage(model) }
+        app.press(.character("f"), modifiers: .control)
+        #expect(app.screen.contains("SEARCHING"), "sanity: Find put the keys in the field")
+        app.press(.tab)
+        #expect(app.screen.contains("IDLE"), "the focus left a field with nothing in it")
     }
 }

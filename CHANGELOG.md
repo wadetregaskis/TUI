@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Tab from a search field that holds only tokens keeps the search.** With `.searchable(text:tokens:)`, choosing a
+token and pressing Tab to go to its results ended the search: `isSearching` and `isPresented` turned false and the
+results went, though the token was still in the field. A token is part of the query, as it already was for the ✗
+and `dismissSearch`.
+
 **A tab keeps its own state when the tabs before it come and go.** In a `TabView` built without a selection, each
 tab's `@State`, focus and scroll position were kept by the tab's place, so closing the first of three documents'
 tabs showed the third with the second's draft, and an `if` around a leading tab did the same when it went away or
