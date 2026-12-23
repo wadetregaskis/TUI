@@ -135,6 +135,23 @@ struct TextRendererTests {
         #expect(probe.layout?.isTruncated == true)
     }
 
+    @Test("A text cut at its head or middle keeps each glyph's attributes and place", arguments: [
+        Text.TruncationMode.head, .middle,
+    ])
+    func cutBeforeTheEnd(mode: Text.TruncationMode) throws {
+        let probe = LayoutProbe()
+        let text = Text("/Users/robot/\(Text(verbatim: "report.txt").customAttribute(Emphasis()))")
+        _ = rendered(text.lineLimit(1).truncationMode(mode).textRenderer(Recording(probe: probe)), width: 11)
+        let layout = try #require(probe.layout)
+        let line = try #require(layout.first)
+        #expect(layout.isTruncated)
+        let marked = line.filter { $0[Emphasis.self] != nil }.flatMap(\.glyphs)
+        let words = marked.map(\.character).joined()
+        #expect(words == (mode == .head ? "…report.txt" : "t.txt"), "\(words)")
+        // Counted from the first: "/Users/robot/" is 13, "report.txt" 10.
+        #expect(marked.suffix(5).map(\.characterIndex.offset) == [18, 19, 20, 21, 22])
+    }
+
     @Test("A glyph drawn as another character keeps its place")
     func replacedGlyph() {
         let drawn = screen(

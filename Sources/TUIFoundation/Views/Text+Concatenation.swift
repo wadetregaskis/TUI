@@ -209,7 +209,8 @@ enum TextRunAttribution {
             }
         }
 
-        for character in line {
+        for position in line.indices {
+            let character = line[position]
             // Skip source the wrap dropped: whitespace at a break point, and
             // whole runs that were entirely whitespace.
             while cursor.run < runTexts.count {
@@ -244,6 +245,17 @@ enum TextRunAttribution {
                     cursor.run += 1
                     cursor.offset = 0
                 }
+            } else if character == "…" {
+                // The ellipsis of a cut, whose place in the text is after what
+                // it left out: what follows it here is the text's own end, so
+                // the walk goes on from there. A letter at a time it took the
+                // nearest "r" for the first of "report.txt". It is drawn as the
+                // words before it on the line, or, first on it, those after.
+                if let kept = Self.start(ofKept: line[position...].dropFirst(), in: runTexts, from: cursor) {
+                    cursor = kept
+                    if current.isEmpty, result.isEmpty { currentRun = kept.run }
+                }
+                current.append(character)
             } else if !character.isWhitespace,
                 let resynced = Self.scanAhead(for: character, in: runTexts, from: cursor)
             {
@@ -278,6 +290,34 @@ enum TextRunAttribution {
         }
         flush()
         return result
+    }
+
+    /// Where `tail`, the words a cut kept after its ellipsis, starts in the
+    /// source, at or after `cursor`: a cut at the head or in the middle keeps
+    /// the very end of the text. Matched backwards from there, blanks apart,
+    /// which the wrap and the alignment change; `nil` where it is not the end
+    /// of the text, or is empty, as after a cut at the tail.
+    private static func start(
+        ofKept tail: Substring, in runTexts: [String], from cursor: (run: Int, offset: Int)
+    ) -> (run: Int, offset: Int)? {
+        var run = runTexts.count - 1
+        var index = runTexts[run].endIndex
+        var hasMatched = false
+        for character in tail.reversed() where !character.isWhitespace {
+            repeat {
+                while index == runTexts[run].startIndex {
+                    guard run > cursor.run else { return nil }
+                    run -= 1
+                    index = runTexts[run].endIndex
+                }
+                index = runTexts[run].index(before: index)
+            } while runTexts[run][index].isWhitespace
+            guard runTexts[run][index] == character else { return nil }
+            hasMatched = true
+        }
+        guard hasMatched else { return nil }
+        let offset = runTexts[run].distance(from: runTexts[run].startIndex, to: index)
+        return run > cursor.run || offset >= cursor.offset ? (run, offset) : nil
     }
 
     /// The next occurrence of `character` at or after `cursor`, across run

@@ -24,8 +24,9 @@ import TUICore
     /// custom attributes it carries. A drawn blank the words do not have
     /// there is alignment's padding, not a glyph; a word's space the drawing
     /// does not have was dropped at a wrap; a drawn character the words do not
-    /// have (a truncation's ellipsis) is a glyph of the run before it. Words
-    /// left over at the end mean the text was cut short.
+    /// have (a truncation's ellipsis) is a glyph of the run before it, or of
+    /// the one after where a line starts with it. Words left over, at the end
+    /// or where an ellipsis stands, mean the text was cut short.
     func layout(of drawn: FrameBuffer, context: RenderContext) -> Layout {
         // A text that draws another in its place — relocalized, or a live
         // text's reading at this frame (`drawn(context:…)`) — is laid out from
@@ -40,6 +41,7 @@ import TUICore
         }
         let words = laidOutWords(context: context)
         var next = 0
+        var leftOut = false
         var lines: [Layout.Line] = []
         for (row, line) in drawn.lines.enumerated() {
             var runs: [Layout.Run] = []
@@ -49,6 +51,7 @@ import TUICore
             var state = SGRState()
             var column = 0
             var firstColumn: Int?
+            var seen = 0
             func closeRun() {
                 if !glyphs.isEmpty { runs.append(Layout.Run(glyphs: glyphs, style: runStyle, attributes: runAttributes)) }
                 glyphs = []
@@ -62,12 +65,8 @@ import TUICore
                     if isSGR { state.apply(sequence) }
                 case .visible(let character):
                     let width = character.terminalWidth
-                    // Skip the words' blanks the drawing dropped at a wrap.
-                    while next < words.count, words[next].character != character,
-                        words[next].character.isWhitespace
-                    {
-                        next += 1
-                    }
+                    seen += 1
+                    next = Self.skippingBlanks(before: character, in: words, from: next)
                     // A zero-width grapheme of its own (a zero-width space, a
                     // bidi mark) takes no cell: it is part of the glyph before
                     // it, or dropped where there is none, and still counts
@@ -93,6 +92,16 @@ import TUICore
                         next += 1
                     } else if character.isWhitespace {
                         return true  // alignment's padding
+                    } else if character == "…",
+                        let kept = Self.start(ofKept: line.stripped.dropFirst(seen), in: words, from: next)
+                    {
+                        // A cut at the head or in the middle: the words go on
+                        // from what it kept of the end.
+                        let startsLine = glyphs.isEmpty && runs.isEmpty
+                        index = startsLine ? kept : max(0, next - 1)
+                        attributes = startsLine ? words[kept].attributes : words[safe: next - 1]?.attributes
+                        leftOut = leftOut || words[next..<kept].contains { !$0.character.isWhitespace }
+                        next = kept
                     } else {
                         index = max(0, next - 1)
                         attributes = glyphs.last.map { _ in runAttributes } ?? words[safe: next - 1]?.attributes
@@ -119,8 +128,35 @@ import TUICore
                     origin: CGPoint(x: CGFloat(start), y: CGFloat(row)), runs: runs,
                     width: (runs.last?.glyphs.last).map { $0.column + $0.width - start } ?? 0))
         }
-        let cutShort = words[next...].contains { !$0.character.isWhitespace }
+        let cutShort = leftOut || words[next...].contains { !$0.character.isWhitespace }
         return Layout(lines: lines, isTruncated: cutShort)
+    }
+
+    /// `next` past the words' blanks the drawing dropped at a wrap, before
+    /// `character`.
+    private static func skippingBlanks(
+        before character: Character, in words: [(character: Character, attributes: TextAttributes?)], from next: Int
+    ) -> Int {
+        var next = next
+        while next < words.count, words[next].character != character, words[next].character.isWhitespace { next += 1 }
+        return next
+    }
+
+    /// Where `tail`, the words a cut kept after its ellipsis, starts in
+    /// `words`, at or after `next`, or `nil` where it is not their end: as
+    /// `TextRunAttribution` finds it for the runs' styles.
+    private static func start(
+        ofKept tail: Substring, in words: [(character: Character, attributes: TextAttributes?)], from next: Int
+    ) -> Int? {
+        var index = words.count
+        for character in tail.reversed() where !character.isWhitespace {
+            repeat {
+                index -= 1
+                guard index >= next else { return nil }
+            } while words[index].character.isWhitespace
+            guard words[index].character == character else { return nil }
+        }
+        return index < words.count ? index : nil
     }
 
     /// The claims of `regions` over the `width` cells from (`column`, `row`),

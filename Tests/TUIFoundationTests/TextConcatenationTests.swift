@@ -391,4 +391,20 @@ struct RunAttributionResyncTests {
         #expect(fragments.last?.run == 1, "\(fragments)")
         #expect(fragments.last?.text.hasSuffix("name.txt") == true, "\(fragments)")
     }
+
+    @Test("What a head or middle cut keeps of the end is the end's, whatever letters come before")
+    func keptEndIsTheEnds() {
+        let runs = ["/Users/robot/Documents/", "report.txt"]
+        func parts(_ line: String, _ runs: [String]) -> [String] {
+            var cursor = (run: 0, offset: 0)
+            return TextRunAttribution.fragments(of: line, runTexts: runs, cursor: &cursor).map { "\($0.run) \($0.text)" }
+        }
+        #expect(parts("…report.txt", runs) == ["1 …report.txt"])
+        #expect(parts("/Us…ort.txt", runs) == ["0 /Us…", "1 ort.txt"])
+        #expect(parts("…ts/report.txt", runs) == ["0 …ts/", "1 report.txt"])
+        // Over a wrap: the line's blanks are not the text's.
+        #expect(parts("…new report  ", ["old notes\nand a new\n", "report"]) == ["0 …new ", "1 report  "])
+        // A later "…" of the text's own is not the cut's.
+        #expect(parts("ab…", ["abcd ", "e…"]) == ["0 ab…"])
+    }
 }

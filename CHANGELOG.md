@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A text cut at its head or middle keeps its styles, links and custom attributes on the right words.** In
+`…report.txt`, letters could take the look of the folder that was cut, and a `TextRenderer` found no attributes at all.
+
 **A link of several styles is one link,** as in an `AttributedString` with a bold word in a link's. Tab stops on it once,
 all its words breathe, its menu copies them all, and `.linkDisplay` writes its URL once. It was a link for each style.
 
