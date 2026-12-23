@@ -92,6 +92,29 @@ extension MouseEventDispatcher {
     /// The journal kind of a click recognizer's filing.
     static let clickRecognizerKind = EffectJournal.Kind("clickRecognizer")
 
+    /// Files the region whose handler `id` names as one a drag starts from, for
+    /// the frame: in a gesture arena its press is undecided until the pointer
+    /// moves, and a release without a move leaves the click to what is behind
+    /// it, a tap gesture on the same view included.
+    ///
+    /// Recorded for a value memo, as a click recognizer is.
+    @MainActor
+    func fileDragHandle(_ id: HitTestRegion.HandlerID, in context: RenderContext) {
+        guard !context.isMeasuring else { return }
+        dragHandles.insert(id)
+        context.environment.volatileReadTracker?.recordReplayableEffect()
+        guard let journal = context.recordingEffectJournal else { return }
+        journal.append(
+            EffectJournal.Entry(
+                kind: Self.dragHandleKind, channelToken: context.environment.keyChannelToken
+            ) { replay in
+                replay.environment.mouseEventDispatcher?.dragHandles.insert(id)
+            })
+    }
+
+    /// The journal kind of a drag handle's filing.
+    static let dragHandleKind = EffectJournal.Kind("dragHandle")
+
     /// Whether `event`'s position is over a region the frame on screen filed
     /// under `id`.
     func isOver(_ event: MouseEvent, _ id: HitTestRegion.HandlerID) -> Bool {

@@ -42,27 +42,10 @@ package enum _DragHandle {
         // (a consumed press requests a re-render), so a child that stopped
         // rendering would leave an id resolving to nothing at delivery time.
         // Same reasoning as the dispatcher's own press capture.
-        let children: [(region: HitTestRegion, handler: (MouseEvent) -> Bool)] =
-            buffer.hitTestRegions.compactMap { region in
+        let children = DragHandleChildren(
+            all: buffer.hitTestRegions.compactMap { region in
                 dispatcher.handler(for: region.handlerID).map { (region, $0) }
-            }
-        // Innermost child at a point (in the buffer's space, which is also
-        // the space of the events this handler receives — its region sits at
-        // the buffer's origin). Last-registered = innermost, as dispatched.
-        func innermostChild(atX x: Int, y: Int) -> (region: HitTestRegion, handler: (MouseEvent) -> Bool)? {
-            children.last { $0.region.contains(x: x, y: y) }
-        }
-        func forward(
-            _ event: MouseEvent, phase: MousePhase,
-            to child: (region: HitTestRegion, handler: (MouseEvent) -> Bool)
-        ) {
-            let localized = MouseEvent(
-                button: event.button, phase: phase,
-                x: event.x - child.region.offsetX, y: event.y - child.region.offsetY,
-                shift: event.shift, ctrl: event.ctrl, meta: event.meta,
-                clickCount: event.clickCount)
-            _ = child.handler(localized)
-        }
+            })
 
         let scratch = DragScratch()
         // Weak: the dispatcher holds this handler (see `Button`'s).
@@ -73,19 +56,16 @@ package enum _DragHandle {
             // replaces this closure (and its scratch) before the matching
             // .exited arrives, so remembering "which child is hovered" in
             // the closure loses the exit and strands the child hovered —
-            // the gradient chips' stuck hover bullet. Entering targets the
-            // child under the cursor; exiting broadcasts to every child (a
-            // child that isn't hovered treats it as a no-op).
+            // the gradient chips' stuck hover bullet. The dispatcher
+            // remembers it.
             switch event.phase {
             case .entered:
-                if let child = innermostChild(atX: event.x, y: event.y) {
-                    forward(event, phase: .entered, to: child)
-                }
+                _ = children.hover(event, from: [], in: dispatcher)
                 return true
+            case .moved:
+                return children.hover(event, from: dispatcher?.hoveredInDragHandle ?? [], in: dispatcher)
             case .exited:
-                for child in children {
-                    forward(event, phase: .exited, to: child)
-                }
+                children.unhover(event, in: dispatcher)
                 return true
             default:
                 break
@@ -113,14 +93,12 @@ package enum _DragHandle {
                 if scratch.isDragging {
                     onDragEnd(event)
                     scratch.isDragging = false
-                } else if let child = innermostChild(atX: event.x, y: event.y) {
+                } else if children.click(event) {
                     // A press released without movement is a CLICK. The
                     // press itself was claimed (as a potential drag), so
                     // deliver the whole click — synthetic press, then the
                     // release — to the interactive child under the cursor:
                     // a Button inside a drag handle still clicks.
-                    forward(event, phase: .pressed, to: child)
-                    forward(event, phase: .released, to: child)
                 } else if let handlerID = scratch.handlerID {
                     // Nothing interactive INSIDE wanted it, so the click was
                     // never this handle's: hand it to whatever the handle is
@@ -136,6 +114,7 @@ package enum _DragHandle {
             }
         }
         scratch.handlerID = id
+        dispatcher.fileDragHandle(id, in: context)
         // Where text selection is enabled — around this handle, or by a scope
         // already filed this walk (one inside its content, a table's cells) —
         // a press on selectable text that no control's label is passes the
@@ -164,4 +143,78 @@ private final class DragScratch {
     /// to). A click the handle turns out not to want is passed through from
     /// here to the region behind it.
     var handlerID: HitTestRegion.HandlerID?
+}
+
+/// What a drag handle's content holds that hears the pointer: its regions,
+/// each with its handler, in the space of the handle's own events, whose
+/// region sits at the buffer's origin.
+private struct DragHandleChildren {
+    typealias Child = (region: HitTestRegion, handler: (MouseEvent) -> Bool)
+
+    let all: [Child]
+
+    /// The children at a point, innermost first: last registered, as
+    /// dispatched.
+    private func at(_ event: MouseEvent) -> [Child] {
+        all.reversed().filter { $0.region.contains(x: event.x, y: event.y) }
+    }
+
+    @discardableResult
+    private func forward(_ event: MouseEvent, phase: MousePhase, to child: Child) -> Bool {
+        child.handler(
+            MouseEvent(
+                button: event.button, phase: phase,
+                x: event.x - child.region.offsetX, y: event.y - child.region.offsetY,
+                shift: event.shift, ctrl: event.ctrl, meta: event.meta,
+                clickCount: event.clickCount))
+    }
+
+    /// Gives a whole click to the first child under it to take the press. One
+    /// that declines it, as a hover's region does, is passed over.
+    ///
+    /// - Returns: Whether any took it.
+    func click(_ event: MouseEvent) -> Bool {
+        guard let taker = at(event).first(where: { forward(event, phase: .pressed, to: $0) }) else { return false }
+        forward(event, phase: .released, to: taker)
+        return true
+    }
+
+    /// Tells the children the pointer came to, left or moved over: the control
+    /// under it, and the hover observers in front of that.
+    ///
+    /// - Parameter before: What it was over until now.
+    /// - Returns: Whether that changed, or a child says it wants drawing.
+    @MainActor
+    func hover(
+        _ event: MouseEvent, from before: Set<HitTestRegion.HandlerID>, in dispatcher: MouseEventDispatcher?
+    ) -> Bool {
+        guard let dispatcher else { return false }
+        var under: [Child] = []
+        for child in at(event) {
+            under.append(child)
+            if !dispatcher.hoverObserverIDs.contains(child.region.handlerID) { break }
+        }
+        let now = Set(under.map(\.region.handlerID))
+        dispatcher.hoveredInDragHandle = now
+        let left = before.subtracting(now)
+        for child in all where left.contains(child.region.handlerID) {
+            forward(event, phase: .exited, to: child)
+        }
+        var changed = before != now
+        for child in under.reversed() {
+            let wasIn = before.contains(child.region.handlerID)
+            if forward(event, phase: wasIn ? .moved : .entered, to: child) { changed = true }
+        }
+        return changed
+    }
+
+    /// Tells the children the pointer was over that it has left: every child
+    /// where it isn't known which those are.
+    @MainActor
+    func unhover(_ event: MouseEvent, in dispatcher: MouseEventDispatcher?) {
+        let before = dispatcher?.hoveredInDragHandle ?? []
+        dispatcher?.hoveredInDragHandle = []
+        let left = all.filter { before.contains($0.region.handlerID) }
+        for child in left.isEmpty && !before.isEmpty ? all : left { forward(event, phase: .exited, to: child) }
+    }
 }

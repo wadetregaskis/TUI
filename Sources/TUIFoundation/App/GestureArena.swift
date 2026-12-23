@@ -137,6 +137,12 @@ final class GestureArena {
         var heldRelease: MouseEvent?
     }
 
+    /// The drag handle holding the press while it waits to see whether the
+    /// pointer moves (``MouseEventDispatcher/fileDragHandle(_:in:)``). Its
+    /// capture is kept here: a button inside it that is given the press too
+    /// takes the dispatcher's place for one.
+    private var undecidedDragHandle: Recognizing?
+
     /// A control whose press is a recognizer recognized: its release over
     /// it was given to it, and everything after it was cancelled.
     private var controlRecognized = false
@@ -250,6 +256,7 @@ final class GestureArena {
             self.recognizing = nil
             recognizing.capture.recognizer?.cancel()
         }
+        undecidedDragHandle = nil
         for index in ranked.indices where heldHere[index] {
             heldHere[index] = false
             ranked[index].contender?.holdCount -= 1
@@ -303,7 +310,7 @@ final class GestureArena {
     }
 
     /// What one entry did with an input, for the entries ranked after it.
-    private enum Step {
+    private enum Step: Equatable {
         /// Out of the running: it holds nothing up.
         case passed
 
@@ -403,7 +410,11 @@ final class GestureArena {
         {
             return takeAtOnce(region, at: index, dispatcher: dispatcher)
         }
+        if undecidedDragHandle?.index == index { return advanceDragHandle(at: index, by: input, dispatcher: dispatcher) }
         guard released else { return .waiting }
+        if case .pointer(let event, _)? = input, event.phase == .pressed, dispatcher.dragHandles.contains(region.handlerID) {
+            return takeForDrag(region, at: index, dispatcher: dispatcher)
+        }
         // Released without an event of its own — by a clock tick or a
         // cancellation — after the button came up: the release it missed is
         // still owed, so the click is given whole. Another press may be under
@@ -417,7 +428,8 @@ final class GestureArena {
 
     /// Offers the press to a control, and the release after it if given.
     private func give(
-        _ region: HitTestRegion, at index: Int, release: MouseEvent?, dispatcher: MouseEventDispatcher
+        _ region: HitTestRegion, at index: Int, release: MouseEvent?, dispatcher: MouseEventDispatcher,
+        cancelsTheRest: Bool = true
     ) -> Step {
         switch dispatcher.offer(press, to: region) {
         case .declined:
@@ -425,7 +437,7 @@ final class GestureArena {
             return .passed
         case .captured:
             controlTookPress = true
-            cancel(after: index, dispatcher: dispatcher)
+            if cancelsTheRest { cancel(after: index, dispatcher: dispatcher) }
             if let release { _ = dispatcher.routeAgainstItsPress(release) }
             return .decided
         case .handedOff:
@@ -453,6 +465,40 @@ final class GestureArena {
             handedOff = true
             cancel(after: -1, dispatcher: dispatcher)
             return .decided
+        }
+    }
+
+    /// Offers the press to a drag handle, which holds back what is ranked
+    /// after it, a tap on the same view say, until the pointer moves.
+    private func takeForDrag(_ region: HitTestRegion, at index: Int, dispatcher: MouseEventDispatcher) -> Step {
+        let step = give(region, at: index, release: nil, dispatcher: dispatcher, cancelsTheRest: false)
+        guard step == .decided, controlTookPress, let capture = dispatcher.pressedHandlers[.left] else { return step }
+        controlTookPress = false
+        undecidedDragHandle = Recognizing(index: index, capture: capture)
+        return .holding
+    }
+
+    /// One turn of the drag handle holding the press: moved to another cell,
+    /// it is a drag, and everything after it is cancelled; released first, it
+    /// was a click, which is never the handle's.
+    private func advanceDragHandle(at index: Int, by input: Input?, dispatcher: MouseEventDispatcher) -> Step {
+        guard let held = undecidedDragHandle, case .pointer(let event, _)? = input else { return .holding }
+        switch event.phase {
+        case .dragged where event.x != press.x || event.y != press.y:
+            // The dispatcher routes this event to the handle next.
+            undecidedDragHandle = nil
+            controlTookPress = true
+            cancel(after: index, dispatcher: dispatcher)
+            dispatcher.pressedHandlers[.left] = held.capture
+            return .decided
+        case .released:
+            undecidedDragHandle = nil
+            // Unless a control inside it has the press now.
+            if recognizing == nil { dispatcher.pressedHandlers[.left] = nil }
+            controlsOut.insert(index)
+            return .passed
+        default:
+            return .holding
         }
     }
 
@@ -572,6 +618,10 @@ final class GestureArena {
                 cancel(contender)
             case .control(let region):
                 controlsOut.insert(later)
+                if undecidedDragHandle?.index == later {
+                    undecidedDragHandle = nil
+                    dispatcher.pressedHandlers[.left] = nil
+                }
                 // A control whose press its recognizer took is cancelled.
                 if let recognizing, recognizing.index == later {
                     self.recognizing = nil

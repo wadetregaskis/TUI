@@ -464,6 +464,16 @@ package final class MouseEventDispatcher {
     /// walk (and every memo replay) that registers them.
     var clickRecognizers: [HitTestRegion.HandlerID: ClickRecognizer] = [:]
 
+    /// The surfaces a drag starts from, by handler id: each takes a press to
+    /// learn whether it becomes a drag (``fileDragHandle(_:in:)``). Cleared
+    /// and refiled as ``clickRecognizers`` is.
+    var dragHandles: Set<HitTestRegion.HandlerID> = []
+
+    /// What is hovered inside the drag handle under the pointer, which is one
+    /// region to the hover lanes. Kept here, as the handle's closure is made
+    /// again by the very frame that draws a child lit.
+    var hoveredInDragHandle: Set<HitTestRegion.HandlerID> = []
+
     /// The selection scopes on screen — a ``View/textSelection(_:)``'s, and a
     /// bordered container's interior — by the handler id of the region each
     /// filed. Cleared with the handler table.
@@ -571,6 +581,7 @@ extension MouseEventDispatcher {
         disabledGestureParticipants.removeAll(keepingCapacity: true)
         pressRoles.removeAll(keepingCapacity: true)
         clickRecognizers.removeAll(keepingCapacity: true)
+        dragHandles.removeAll(keepingCapacity: true)
         selectionScopes.removeAll(keepingCapacity: true)
         _enabledSelectionScopeCount = 0
         gestureFilingsUnread = true
