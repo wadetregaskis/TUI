@@ -75,6 +75,11 @@ sight, Up and Down scroll a line of it and Page Up and Page Down a page before t
 would pass such a row stops on it. A row that fills its height (a `Spacer` in a column, a `Color`, a `TextEditor`) is
 as tall as before.
 
+**An arrow key or the wheel in a wrapped table no longer wraps its rows again.** A `Table` whose rows wrap to more
+than one line worked out a row's height afresh each time a key or the wheel asked for it, reading every cell of the
+row and wrapping it, though the frame on screen had already laid the row out. It now uses that frame's heights: in a
+narrow table of five columns a step of the wheel reads half the cell values it did.
+
 **A list sized to fit keeps room for its scrollbar.** A sidebar under `.navigationSplitViewStyle(.sizeToFitFromLeft)`,
 or a `List` under `.fixedSize(horizontal: true, vertical: false)`, was made as wide as its widest row. With more rows
 than lines it then took the scrollbar's cells out of that row: the widest name in the sidebar wrapped to a second

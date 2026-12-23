@@ -2223,10 +2223,14 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         //
         // `rowHeight` — the reveal-on-focus arithmetic runs between renders, on
         // key events, and answers heights lazily from this frame's data and
-        // column widths.
+        // column widths: from the rows this frame lays out where it asks
+        // about one of them (`heightOf`), which the cursor's row and the one
+        // an arrow moves it to mostly are. An arrow asks about both, to
+        // scroll within a row taller than the table, and measured afresh
+        // each cost a read of every cell in the row.
         handler.syncFrameInputs(
             environment: context.environment, reorderFeedback: .live, keyboardMoveIsLive: true,
-            rowHeight: { entryHeight($0, columnWidths: columnWidths, context: context, headers: headers) })
+            rowHeight: { heightOf($0) })
         handler.idAt = { data[$0].id }
         handler.itemIDs = []
         // `viewportHeight` is set once the window is cut, below. It used to be
