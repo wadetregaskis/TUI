@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**In tmux, attaching a terminal that shows no progress bar redraws at once,** so an app that draws its own there brings it
+back.
+
 **A filled button or a selected row on a material over a picture keeps its fill,** in a terminal that shows pictures; the
 picture showed through instead. And where one translucent panel is on another, both tint the picture.
 

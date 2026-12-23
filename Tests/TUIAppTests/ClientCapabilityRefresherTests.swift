@@ -126,6 +126,25 @@ struct ClientCapabilityRefresherTests {
         #expect(refresher.resolve().emojiChrome, "frames after the change draw the new answer")
     }
 
+    @Test("A change of whether the terminal shows progress bars alone fires onChange")
+    func progressBarChangeFiresOnChange() async throws {
+        let answer = Mutable(true)
+        nonisolated(unsafe) var changes = 0
+        let refresher = ClientCapabilityRefresher(
+            isRefreshable: true,
+            probe: {
+                ClientCapabilities(
+                    emojiChrome: true, skinTonesSafe: true, blockElementsFillTheLine: true, cornerTrianglesFillTheCell: true,
+                    drawsProgressBars: answer.value, mayImproveShortly: false)
+            },
+            onChange: { unsafe changes += 1 })
+        #expect(refresher.resolve().drawsProgressBars)
+        answer.value = false
+        refresher.refresh()
+        try await waitUntilSettled(refresher)
+        unsafe #expect(changes == 1)
+    }
+
     @Test("A change of font alone, its quadrants come or gone, fires onChange")
     func fontChangeFiresOnChange() async throws {
         let hasQuadrants = Mutable(false)

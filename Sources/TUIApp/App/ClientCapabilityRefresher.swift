@@ -194,6 +194,9 @@ internal final class ClientCapabilityRefresher {
                 || reading.fontHasQuadrants != current?.fontHasQuadrants
                 || reading.glyphStandIns != current?.glyphStandIns
                 || reading.tmuxWidensVariationSelectors != current?.tmuxWidensVariationSelectors
+                // An app draws its own progress where the terminal shows none
+                // (`\.terminalFeatures`).
+                || reading.drawsProgressBars != current?.drawsProgressBars
             current = reading
             if drawsDifferently {
                 onChange()
