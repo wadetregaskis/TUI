@@ -4,6 +4,9 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import TUIFoundation
+import TUIView
+
 // SwiftUI's behaviour, measured on macOS 15.8:
 // `Tools/SwiftUIProbes/Disabled between queued events`.
 /// Keeps the input behind a control's action unread until a frame has drawn the
