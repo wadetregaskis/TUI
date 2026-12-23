@@ -538,10 +538,13 @@ extension PlatformImageLoader {
         /// `draw` runs under ``StandardError/lock`` with stderr swallowed, so it
         /// must not write to stderr, nor rasterize anything itself.
         package func rasterized(width: Int, height: Int, _ draw: (CGContext) -> Void) throws -> RGBAImage {
-            // Render into a known RGBA8, premultiplied-last, top-left-origin buffer.
+            // Drawn as RGBA8, premultiplied, from the top left: the pixels' own
+            // layout, so straight into them, where a buffer of its own was as
+            // much memory again. All a drawing leaves alone stays clear.
+            assert(MemoryLayout<RGBA>.stride == 4 && MemoryLayout<RGBA>.offset(of: \.a) == 3, "RGBA is not four bytes")
             let bytesPerRow = width * 4
-            var premultiplied = [UInt8](repeating: 0, count: height * bytesPerRow)
-            let drew: Bool = premultiplied.withUnsafeMutableBytes { raw in
+            var pixels = [RGBA](repeating: RGBA(r: 0, g: 0, b: 0, a: 0), count: width * height)
+            let drew: Bool = pixels.withUnsafeMutableBytes { raw in
                 guard let context = unsafe CGContext(
                     data: raw.baseAddress,
                     width: width,
@@ -564,40 +567,23 @@ extension PlatformImageLoader {
                 throw ImageLoadError.decodingFailed("Could not create RGBA bitmap context")
             }
 
-            return RGBAImage(
-                width: width,
-                height: height,
-                pixels: Self.straightAlphaPixels(from: premultiplied, count: width * height)
-            )
+            Self.unpremultiply(&pixels)
+            return RGBAImage(width: width, height: height, pixels: pixels)
         }
 
-        /// Converts a premultiplied-last RGBA byte buffer to straight-alpha pixels.
-        private static func straightAlphaPixels(from buffer: [UInt8], count: Int) -> [RGBA] {
-            var pixels = [RGBA](repeating: RGBA(r: 0, g: 0, b: 0), count: count)
-            for index in 0..<count {
-                let offset = index * 4
-                let alpha = buffer[offset + 3]
-                switch alpha {
-                case 0:
-                    pixels[index] = RGBA(r: 0, g: 0, b: 0, a: 0)
-                case 255:
-                    pixels[index] = RGBA(
-                        r: buffer[offset],
-                        g: buffer[offset + 1],
-                        b: buffer[offset + 2],
-                        a: 255
-                    )
+        /// Turns premultiplied pixels into straight ones, in place.
+        private static func unpremultiply(_ pixels: inout [RGBA]) {
+            for index in pixels.indices {
+                let pixel = pixels[index]
+                switch pixel.a {
+                case 255: continue
+                case 0: pixels[index] = RGBA(r: 0, g: 0, b: 0, a: 0)
                 default:
-                    let a = Int(alpha)
-                    pixels[index] = RGBA(
-                        r: UInt8(min(255, (Int(buffer[offset]) * 255 + a / 2) / a)),
-                        g: UInt8(min(255, (Int(buffer[offset + 1]) * 255 + a / 2) / a)),
-                        b: UInt8(min(255, (Int(buffer[offset + 2]) * 255 + a / 2) / a)),
-                        a: alpha
-                    )
+                    let a = Int(pixel.a)
+                    func straight(_ channel: UInt8) -> UInt8 { UInt8(min(255, (Int(channel) * 255 + a / 2) / a)) }
+                    pixels[index] = RGBA(r: straight(pixel.r), g: straight(pixel.g), b: straight(pixel.b), a: pixel.a)
                 }
             }
-            return pixels
         }
 
         /// Runs `body` with stderr (fd 2) temporarily redirected to `/dev/null`.

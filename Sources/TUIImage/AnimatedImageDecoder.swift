@@ -112,11 +112,19 @@ package enum AnimatedImageDecoder {
         #endif
     }
 
+    /// The largest canvas, in pixels, whose frames are decoded: an 8K
+    /// screen's. A larger picture stays still.
+    ///
+    /// Every frame is drawn at the canvas's size before it is scaled to what
+    /// is kept (``FramePlan``), and a file of a few bytes can declare a canvas
+    /// of gigabytes.
+    static let canvasPixelLimit = 1 << 25
+
     /// Whether a picture of `width` × `height` is one to decode at all.
     static func fits(width: Int, height: Int, maxPixelCount: Int?) -> Bool {
         guard width > 0, height > 0 else { return false }
         let (pixels, overflowed) = width.multipliedReportingOverflow(by: height)
-        return !overflowed && (maxPixelCount.map { pixels <= $0 } ?? true)
+        return !overflowed && pixels <= min(canvasPixelLimit, maxPixelCount ?? .max)
     }
 }
 

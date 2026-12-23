@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A tiny image file that declares a huge canvas can't take gigabytes to play.** An animation larger than an 8K screen
+stays a still picture. And decoding any picture on a Mac takes half the memory at its peak.
+
 **A picture shown through a symbolic link follows the file it leads to.** The link's own size and date were asked for, so
 the old picture stayed after the file was written again. And a file written while it is being decoded no longer leaves its
 old pixels in the image cache as the new file's.

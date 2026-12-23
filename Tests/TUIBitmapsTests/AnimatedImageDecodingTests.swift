@@ -48,6 +48,18 @@ struct AnimatedImageDecodingTests {
 
     // MARK: - Both decoders
 
+    @Test("A small file that declares a huge canvas is not decoded to play")
+    func hugeCanvas() {
+        let fixture = GIFFixture(
+            width: 6_000, height: 6_000,
+            frames: [.init(grey: 100, rect: (0, 0, 4, 4)), .init(grey: 20, rect: (0, 0, 4, 4))])
+        #expect(
+            AnimatedImageDecoder.decodeGIF(
+                fixture.data, maxPixelCount: nil, byteBudget: Self.budget, frameLimit: Self.limit) == nil)
+        #expect(AnimatedImageDecoder.decode(fixture.data, maxPixelCount: nil) == nil)
+        #expect(AnimatedImageDecoder.fits(width: 7_680, height: 4_320, maxPixelCount: nil), "an 8K screen's")
+    }
+
     /// The frames of a file that composites: a rectangle left, one taken back,
     /// and one painted after it.
     private var compositing: GIFFixture {
