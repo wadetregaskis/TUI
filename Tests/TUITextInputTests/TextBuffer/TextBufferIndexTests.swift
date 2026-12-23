@@ -31,6 +31,22 @@ struct TextBufferIndexTests {
         #expect(edited.string == "a€|🎉e\u{301}")
     }
 
+    #if !os(WASI)  // An exit test needs a child process: the first of these stopped the program.
+        @Test("A closed range ending inside a scalar takes in the whole of it")
+        func closedRangeInsideAScalar() async {
+            await #expect(processExitsWith: .success) {
+                let foreign = TextBuffer("abcde").index(atUTF8Offset: 2)
+                for (text, scalar) in [("aé", "é"), ("a😀b", "😀"), ("a€", "€")] {
+                    var buffer = TextBuffer(text)
+                    precondition(buffer[foreign...foreign] == scalar)
+                    precondition(buffer[...foreign] == "a" + scalar)
+                    buffer.removeSubrange(foreign...foreign)
+                    precondition(!buffer.string.contains(scalar))
+                }
+            }
+        }
+    #endif
+
     @Test("A change leaves the indices before it where they were")
     func keptBeforeAChange() {
         var buffer = TextBuffer(String(repeating: "ünïcödé text\n", count: 2_000))

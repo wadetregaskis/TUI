@@ -113,9 +113,12 @@ struct ScalarIndices: BidirectionalCollection {
     subscript(position: TextBuffer.Index) -> TextBuffer.Index { position }
 
     func index(after index: TextBuffer.Index) -> TextBuffer.Index {
-        let lead = buffer.byte(at: index.offset)
+        // From the scalar's start: an index made for another text, or before a
+        // change, can be inside one, whose byte there is no scalar's first.
+        let start = buffer.scalarStart(atOrBefore: index.offset)
+        let lead = buffer.byte(at: start)
         let length = lead < 0x80 ? 1 : lead < 0xE0 ? 2 : lead < 0xF0 ? 3 : 4
-        return TextBuffer.Index(index.offset + length)
+        return TextBuffer.Index(start + length)
     }
 
     func index(before index: TextBuffer.Index) -> TextBuffer.Index {
