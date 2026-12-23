@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A terminal started from kitty's shell is no longer taken for kitty when text is copied.** The app could say "Copied"
+where the terminal had ignored it.
+
 **Up on the first line of an editor that doesn't wrap goes to the start of the text, and Down on the last to its end,** as
 in one that does. Neither did anything, so ⇧↓ couldn't select the rest of the last line.
 

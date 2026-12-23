@@ -417,13 +417,20 @@ extension TerminalClient {
     /// `TERM` is the variable that crosses ssh (it travels in the pty request),
     /// which is where OSC 52 matters most; kitty and foot set one that names
     /// them. The others are set only on the machine the terminal runs on.
+    ///
+    /// Every program started from kitty's shell inherits `KITTY_WINDOW_ID`,
+    /// another terminal among them, so it counts only where nothing names one:
+    /// taken for kitty, an xterm that ignores OSC 52 was said to have copied
+    /// what it had not.
     package static func namesClipboardWritingTerminal(_ environment: [String: String]) -> Bool {
         let term = environment["TERM"] ?? ""
         if term == "xterm-kitty" || term == "wezterm" || term == "foot" || term.hasPrefix("foot-") {
             return true
         }
-        if environment["KITTY_WINDOW_ID"]?.isEmpty == false { return true }
-        return environment["TERM_PROGRAM"] == "WezTerm"
+        if environment["TERM_PROGRAM"] == "WezTerm" { return true }
+        guard environment["KITTY_WINDOW_ID"]?.isEmpty == false else { return false }
+        let others = ["TERM_PROGRAM", "XTERM_VERSION", "KONSOLE_VERSION", "ALACRITTY_WINDOW_ID", "VTE_VERSION"]
+        return !term.hasPrefix("alacritty") && others.allSatisfy { environment[$0]?.isEmpty ?? true }
     }
 
     /// Whether a Primary Device Attributes reply (`ESC[?…c`) lists `52`, the

@@ -151,6 +151,10 @@ struct ClipboardTerminalSupportTests {
                 name: "kitty, by its window id", environment: ["KITTY_WINDOW_ID": "1"],
                 program: .unidentified, deviceAttributes: nil, tmuxSetClipboard: nil, expected: .honoured),
             Self(
+                name: "xterm started from kitty, with its window id",
+                environment: ["KITTY_WINDOW_ID": "1", "TERM": "xterm-256color", "XTERM_VERSION": "XTerm(390)"],
+                program: .unidentified, deviceAttributes: nil, tmuxSetClipboard: nil, expected: .unsupported),
+            Self(
                 name: "WezTerm", environment: ["TERM_PROGRAM": "WezTerm"], program: .unidentified,
                 deviceAttributes: nil, tmuxSetClipboard: nil, expected: .honoured),
             Self(
