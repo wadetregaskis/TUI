@@ -131,21 +131,10 @@ struct _MenuPopupCore: View, Renderable, Layoutable {
         guard state.isOpen, !context.isMeasuring else {
             // Tear down a section left over from a just-dismissed menu so the
             // page's focus is restored rather than stranded.
-            if !context.isMeasuring {
-                if state.needsSectionTeardown {
-                    context.environment.volatileReadTracker?.recordRenderSideEffect()
-                    context.environment.focusManager?.deactivateSection(id: sectionID)
-                    state.needsSectionTeardown = false
-                }
-                // In a render for its key equivalents alone — a menu bar's
-                // closed menu, a closed submenu — the items register theirs
-                // too, as a submenu's do in SwiftUI's menus.
-                if context.environment.rendersForRegistrationsOnly {
-                    registerMenuItemShortcuts(
-                        content,
-                        context: context.withChildIdentity(
-                            erasedType: MenuStyleConfiguration.Content.self, index: ChildIndex.items))
-                }
+            if !context.isMeasuring, state.needsSectionTeardown {
+                context.environment.volatileReadTracker?.recordRenderSideEffect()
+                context.environment.focusManager?.deactivateSection(id: sectionID)
+                state.needsSectionTeardown = false
             }
             return buffer
         }
