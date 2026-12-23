@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Up, Page Up or the wheel pressed straight after End counts.** Where both came before the next frame, the view went to
+the end regardless.
+
 **Widening the window near the end of a long wrapped page keeps your place in it.** It threw the view up to half way
 back, where the page came out shorter than you had scrolled.
 

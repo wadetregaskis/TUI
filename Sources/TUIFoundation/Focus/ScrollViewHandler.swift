@@ -194,6 +194,9 @@ package final class ScrollViewHandler: PersistedFocusable, ScrollableOffsetState
     /// The extent a scrollbar drag grabbed the thumb at (``ScrollbarDragExtentHolding``).
     package var scrollbarDragExtent: Int?
 
+    /// Where a scrollbar drag took hold of the thumb (``ScrollbarDragExtentHolding``).
+    package var scrollbarDragStart: ScrollbarDragStart?
+
     /// Held arrow/track auto-repeat action (`ScrollableOffsetState`).
     package var scrollbarRepeat: ScrollbarRepeat?
 
@@ -431,6 +434,9 @@ package final class ScrollViewHandler: PersistedFocusable, ScrollableOffsetState
     /// the user taking the view over.
     package func noteUserScroll() {
         userScrolledSinceRender = true
+        // Moved up again before the frame that End waited for: End is undone.
+        // A push at the bottom, or a scroll across, leaves it to pin the tail.
+        if scrollOffset < maxOffset { seekingTail = false }
         glide = nil
         horizontal.glide = nil
         phase = .interacting
