@@ -300,7 +300,7 @@ extension TUIEnvironmentVariables {
         TUIEnvironmentVariable(
             "XDG_CONFIG_HOME", .endUser, .files,
             values: "A folder",
-            effect: "Not on macOS or Windows: where the program's saved settings go, in a folder named after it, and your settings for all programs, in its `tui` folder. Unset, `.config` in your home folder. `TUI_CONFIG_DIR` wins over it.",
+            effect: "Not on macOS or Windows: where the program's saved settings go, in a folder named after it, and your settings for all programs, in its `tui` folder. Unset, or not a full path, `.config` in your home folder. `TUI_CONFIG_DIR` wins over it.",
             code: .overrides("`StorageDefaults.backend`, or `.defaultAppStorage(_:)` for part of an app."),
             reading: .eachUse),
         TUIEnvironmentVariable(

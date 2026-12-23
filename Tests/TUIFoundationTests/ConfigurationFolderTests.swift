@@ -49,6 +49,13 @@ struct ConfigurationFolderTests {
         #expect(file(.other, ["TUI_CONFIG_DIR": ""]) == "/home/someone/.config/tui/defaults.json")
     }
 
+    /// The XDG Base Directory Specification has a relative path ignored; taken,
+    /// the settings followed whichever folder the app was started in.
+    @Test("An XDG_CONFIG_HOME that isn't a full path is no setting", arguments: ["config", "./config", "~/config", ""])
+    func relativeConfigHome(_ path: String) {
+        #expect(file(.other, ["XDG_CONFIG_HOME": path]) == "/home/someone/.config/tui/defaults.json")
+    }
+
     @Test("An app's own folder is beside TUI's, in Foundation's Application Support on macOS")
     func appFolder() {
         let support = URL(fileURLWithPath: "/sandbox/Application Support", isDirectory: true)

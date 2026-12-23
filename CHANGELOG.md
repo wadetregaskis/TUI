@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Settings are kept in one place when `XDG_CONFIG_HOME` isn't a full path.** On Linux, a value such as `config` was
+followed from the folder the app was started in, which gave it different settings in each. It's now ignored, as the
+XDG specification asks, and `~/.config` used.
+
 **A timer or stopwatch with a precision between a tenth of a second and a second shows whole seconds**, as SwiftUI's
 does. With a `maxPrecision` of `.milliseconds(250)` it showed a tenths digit that skipped about. A precision such as
 50 ms, which shows tenths, now goes through every one of them.

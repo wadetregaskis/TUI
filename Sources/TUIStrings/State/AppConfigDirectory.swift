@@ -123,7 +123,10 @@ package enum ConfigurationFolder {
     /// - macOS: `<applicationSupport>/<name>`, Foundation's Application
     ///   Support folder, else `~/Library/Application Support/<name>`.
     /// - Windows: `%APPDATA%\<name>`, else `<home>\AppData\Roaming\<name>`.
-    /// - Elsewhere: `$XDG_CONFIG_HOME/<name>`, else `~/.config/<name>`.
+    /// - Elsewhere: `$XDG_CONFIG_HOME/<name>` if that is a full path, else
+    ///   `~/.config/<name>`. The XDG Base Directory Specification has a
+    ///   relative path ignored: followed, it kept the settings in whichever
+    ///   folder the app was started in, another set in each.
     package static func folder(
         named name: String, for system: System, environment: [String: String], home: URL,
         applicationSupport: URL? = nil
@@ -142,7 +145,7 @@ package enum ConfigurationFolder {
                 base = home.appendingPathComponent("AppData/Roaming", isDirectory: true)
             }
         case .other:
-            if let xdgConfig = environment["XDG_CONFIG_HOME"], !xdgConfig.isEmpty {
+            if let xdgConfig = environment["XDG_CONFIG_HOME"], xdgConfig.hasPrefix("/") {
                 base = URL(fileURLWithPath: xdgConfig, isDirectory: true)
             } else {
                 base = home.appendingPathComponent(".config", isDirectory: true)

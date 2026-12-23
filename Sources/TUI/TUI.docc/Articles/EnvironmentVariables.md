@@ -185,7 +185,7 @@ These tables are generated from the same text an app's man page gets, so the pag
 | Variable | Values | Effect |
 |---|---|---|
 | `TUI_CONFIG_DIR` | A folder | Keeps the program's saved settings in a folder named after it inside this one, on every system, instead of the usual place, and your settings for all programs in its `TUI` folder. A way to try something without touching your real settings: `TUI_CONFIG_DIR=/tmp/try myapp`. |
-| `XDG_CONFIG_HOME` | A folder | Not on macOS or Windows: where the program's saved settings go, in a folder named after it, and your settings for all programs, in its `tui` folder. Unset, `.config` in your home folder. `TUI_CONFIG_DIR` wins over it. |
+| `XDG_CONFIG_HOME` | A folder | Not on macOS or Windows: where the program's saved settings go, in a folder named after it, and your settings for all programs, in its `tui` folder. Unset, or not a full path, `.config` in your home folder. `TUI_CONFIG_DIR` wins over it. |
 | `APPDATA` | A folder | Windows only, which sets it itself: where the program's saved settings go, in a folder named after it, and your settings for all programs, in its `TUI` folder. Unset, `AppData\Roaming` in your home folder. `TUI_CONFIG_DIR` wins over it. |
 
 ### Troubleshooting
