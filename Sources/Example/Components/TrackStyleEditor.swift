@@ -29,6 +29,10 @@ struct TrackStyleEditor: View {
 
     let preview: PreviewControl
 
+    /// How far the preview bar has got (0→1 over 50 s), stepped by
+    /// ``runPreviewProgress()``. Not private, so that a test can say how far.
+    @State var previewClock = DemoProgressClock()  // swiftlint:disable:this private_swiftui_state
+
     // The edited style itself persists app-wide (and across sessions, like
     // the recents): leaving the page and coming back — or relaunching —
     // resumes the same custom style. Shared between the Slider and
@@ -168,23 +172,14 @@ struct TrackStyleEditor: View {
             backgroundGradient: backgroundColoured ? backgroundStops : nil)
     }
 
-    /// A slowly-advancing fraction (0→1 over 50 s) for the preview bar.
-    ///
-    /// State advanced by ``runPreviewProgress()``, not a wall-clock read at
-    /// render time — which is what this was, and which only ever moved because
-    /// something else on the page was forcing renders. See the same note on
-    /// `ProgressViewPage.demoFraction`.
-    @State private var animatedFraction: Double = 0
-
-    /// Advances the preview on its own. Cancelled when the editor goes away.
+    /// Advances the preview on its own, by state rather than by a wall clock
+    /// read at render time, which only moves while something else on the page
+    /// forces renders. Cancelled when the editor goes away.
     private func runPreviewProgress() async {
         while !Task.isCancelled {
-            // 1% every half-second — the data's rate, not a frame rate. See
-            // `DemoProgress` on the ProgressView page.
-            try? await Task.sleep(for: .milliseconds(500))
+            try? await Task.sleep(for: DemoProgress.interval)
             guard !Task.isCancelled else { return }
-            animatedFraction += 0.01
-            if animatedFraction > 1 { animatedFraction = 0 }
+            previewClock.advance()
         }
     }
 
@@ -242,7 +237,7 @@ struct TrackStyleEditor: View {
             // more to show at 80 cells than at 36.
             switch preview {
             case .progress:
-                ProgressView(value: animatedFraction)
+                ProgressView(value: previewClock.fraction)
                     .trackStyle(.custom(configuration))
                     .frame(maxWidth: .infinity)
                     .trackGradientScaling(
