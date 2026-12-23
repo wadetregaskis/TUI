@@ -39,6 +39,16 @@ struct FontResolvedTests {
         #expect(resolve(.body.weight(.semibold)).isBold)
     }
 
+    @Test("A light or medium weight round a bold is what the text draws, and what this says")
+    func weightOverBold() {
+        for (weight, drawn) in [(Font.Weight.light, Font.Weight.light), (.medium, .regular)] {
+            let cascade = StyleCascade().appending(.text, weight.styleAttributes)
+                .appending(.text, StyleAttributes(bold: true))
+            let resolved = resolve(.body, cascade: cascade)
+            #expect(!resolved.isBold && resolved.weight == drawn, "\(weight): \(resolved.weight)")
+        }
+    }
+
     @Test("A theme's cascade entry for the style wins, as it does for a Text")
     func cascadeWins() {
         var plain = StyleAttributes()

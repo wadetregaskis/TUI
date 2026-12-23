@@ -78,8 +78,11 @@ extension Font {
             attributes = context.cascade.resolve(for: [.all, .text])
         }
         let weight = font?.weight
-        let isBold = attributes.bold == true
-        let isFaint = attributes.dim == true
+        // As a `Text` draws them: a light or medium weight gives way to no
+        // bold round it.
+        let emphasis = attributes.emphasis(ownBold: nil)
+        let isBold = emphasis.bold == true
+        let isFaint = (emphasis.faint ?? attributes.dim) == true
         // The weight the font named, while the cascade left it drawn as that
         // weight draws; else what the drawing reads as.
         let named = weight.flatMap { named in

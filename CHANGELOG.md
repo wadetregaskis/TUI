@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`Font.resolve(in:)` says what the text draws where a light or medium weight is set round a bold,** where it said
+bold.
+
 **A character two cells wide in a `Canvas` stays inside a clip, and goes when either half of it is painted over.** Only
 its first cell counted.
 
