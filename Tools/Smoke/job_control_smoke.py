@@ -2,7 +2,8 @@
 """The suspend key, ⌃⌥Z, where the app is not a job-control shell's own job, in a real PTY.
 
 Runs `IdleProbe` (its `text` mode) and checks the two places a stop of the app's
-process alone stranded the terminal (H-59, APPRUN-2):
+process alone stranded the terminal (H-59, APPRUN-2), and a stop of the app's
+process after `bg`:
 
   1. Under a wrapper that waits for the app without seeing stops, as `sh -c`,
      `make run` and `git` running `$EDITOR` do, itself a job of a job-control
@@ -16,6 +17,13 @@ process alone stranded the terminal (H-59, APPRUN-2):
      continue it, and the kernel discards the key's stop there. The app takes
      the terminal back at once and runs on. A stop by `SIGSTOP`, which that
      rule does not cover, stopped it for good.
+  3. The app as a job-control shell's own job, suspended by the key and sent on
+     by `bg`: it may not touch the terminal, so it stops again, and `fg` brings
+     it back. A `kill -STOP` and `fg` after that, in the same run, brings it
+     back too. An app that took that later `SIGCONT` for the first `fg`'s would
+     run on with what the shell printed on its screen, in the shell's terminal
+     modes: it once noted that the next one was its own, which held only where
+     the source watching for it was armed in time.
 
 Each run ends with ⌃Q, which quits with status 0.
 
@@ -67,8 +75,8 @@ atexit.register(shutil.rmtree, SCRATCH, ignore_errors=True)
 # must NOT happen ("and is not stopped") stays short.
 EVENT_WAIT = 600.0
 
-# Past both cases' worst: one failed wait each, and the rest passing.
-faulthandler.dump_traceback_later(2 * EVENT_WAIT + 300, exit=True)
+# Past the cases' worst: one failed wait each, and the rest passing.
+faulthandler.dump_traceback_later(3 * EVENT_WAIT + 300, exit=True)
 
 
 def check(condition, label):
@@ -268,12 +276,93 @@ def as_session_leader():
         app.close()
 
 
+def after_the_background():
+    print("── 3. sent on by bg, brought back, then stopped by SIGSTOP ──", flush=True)
+    bash = shutil.which("bash")
+    if bash is None:
+        check(False, "bash is installed, to be the job-control shell")
+        return
+    shell = Session([bash, "--norc", "--noprofile", "-i"],
+                    {"PS1": PROMPT.decode(), "HISTFILE": "/dev/null"})
+    pid_file = os.path.join(SCRATCH, "job")
+
+    def brought_back():
+        mark = len(shell.out)
+        os.write(shell.master, b"fg\r")
+        if not check(shell.wait_for(ENTER_ALT, EVENT_WAIT, mark), "fg: the app takes the terminal back"):
+            return False
+        back = shell.out.find(ENTER_ALT, mark)
+        if not check(shell.wait_for(b"idle probe", EVENT_WAIT, back), "and draws again"):
+            return False
+        shell.pump(0.5)
+        return True
+
+    try:
+        if not check(shell.wait_for(PROMPT, EVENT_WAIT), "the shell prints its prompt"):
+            return
+        mark = len(shell.out)
+        os.write(shell.master, BINARY.encode() + b"\r")
+        if not check(shell.wait_for(b"idle probe", EVENT_WAIT, mark), "the app draws its first frame"):
+            return
+        shell.pump(0.5)
+
+        mark = len(shell.out)
+        os.write(shell.master, SUSPEND_KEY)
+        if not check(shell.wait_for(EXIT_ALT, EVENT_WAIT, mark), "the key hands the terminal back"):
+            return
+        handed = shell.out.find(EXIT_ALT, mark)
+        if not check(shell.wait_for(PROMPT, EVENT_WAIT, handed), "the shell sees its job stop"):
+            return
+        # The shell's one job: the only process signalled below.
+        mark = len(shell.out)
+        os.write(shell.master, b"jobs -p > '%s'\r" % pid_file.encode())
+        if not check(shell.wait_for(PROMPT, EVENT_WAIT, mark), "the shell names its job"):
+            return
+        with open(pid_file) as handle:
+            job = int(handle.read())
+
+        # Stopped before and after, so the shell is asked: it says a job
+        # stopped anew before a prompt.
+        mark = len(shell.out)
+        os.write(shell.master, b"bg\r")
+        deadline = time.time() + EVENT_WAIT
+        while time.time() < deadline and b"Stopped" not in shell.out[mark:]:
+            shell.pump(0.2)
+            os.write(shell.master, b"\r")
+        if not check(b"Stopped" in shell.out[mark:], "bg: the app stops again rather than draw over the shell"):
+            return
+        shell.pump(0.5)
+        if not check(ENTER_ALT not in shell.out[mark:], "and has written nothing to the terminal"):
+            return
+        if not brought_back():
+            return
+
+        mark = len(shell.out)
+        os.kill(job, signal.SIGSTOP)
+        if not check(shell.wait_for(PROMPT, EVENT_WAIT, mark), "kill -STOP: the shell sees its job stop"):
+            return
+        if not brought_back():
+            return
+
+        mark = len(shell.out)
+        os.write(shell.master, b"\x11")
+        if not check(shell.wait_for(PROMPT, EVENT_WAIT, mark), "⌃Q quits, and the shell prompts again"):
+            return
+        os.write(shell.master, b"exit\r")
+        deadline = time.time() + 5.0
+        while time.time() < deadline and shell.running():
+            shell.pump(0.05)
+    finally:
+        shell.close()
+
+
 def main():
     if not os.path.exists(BINARY):
         print("no binary at %s" % BINARY)
         sys.exit(2)
     under_a_wrapper()
     as_session_leader()
+    after_the_background()
     if failures:
         print("\n%d check(s) failed" % len(failures))
         sys.exit(1)

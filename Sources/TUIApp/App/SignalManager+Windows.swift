@@ -74,9 +74,6 @@ final class SignalManager {
     /// Never true: no job control.
     func consumeContinueFlag() -> Bool { false }
 
-    /// A no-op: no job control.
-    func expectSelfResume() {}
-
     /// Whether the console is handed to another program
     /// (``beginHandOff()``): read by the console's handlers, on threads of
     /// their own, so process-wide, as their route is.

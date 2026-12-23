@@ -162,22 +162,10 @@ final class SignalManager {
     /// `SIGSTOP`, which cannot be caught — nothing was handed back, the shell
     /// had the terminal in our raw mode while the process slept and may have
     /// changed it, so the loop takes it back as a Ctrl-Z resume does and
-    /// repaints (`AppRunner.recoverFromExternalStop`). (A suspend's own stop
-    /// pauses this source, and a re-stop after `bg` arms
-    /// ``expectSelfResume()``, so the SIGCONT their `fg` raises doesn't
-    /// double-repaint through here.)
+    /// repaints (`AppRunner.recoverFromExternalStop`). (A suspend's own stop,
+    /// and one after `bg`, pause this source, so the SIGCONT their `fg` raises
+    /// doesn't double-repaint through here: ``stopForSuspend(_:)``.)
     private var continueReceived = false
-
-    /// Armed just before a self-`SIGSTOP` made while the SIGCONT source is
-    /// watching (`AppRunner.waitUntilForeground`, re-stopping after `bg`): the
-    /// next SIGCONT is OURS (the `fg` that resumes us) and its repaint happens
-    /// inline, so the source swallows it instead of setting
-    /// ``continueReceived``. One-shot. A consume-after-resume can't do this
-    /// job: the source runs on the main QUEUE, which cannot fire until the
-    /// synchronous resume path has finished — the flag it would consume isn't
-    /// set yet. (A suspend's own stop and a hand-off need none: they pause
-    /// the source instead, ``stopForSuspend(_:)`` and ``beginHandOff()``.)
-    private var swallowNextContinue = false
 
     /// Wakes the demand-driven run loop when a signal lands while it is
     /// idle-blocked with nothing to render.
@@ -213,12 +201,6 @@ final class SignalManager {
     func consumeContinueFlag() -> Bool {
         defer { continueReceived = false }
         return continueReceived
-    }
-
-    /// Arms the one-shot swallow for the suspend path's own resume — see
-    /// ``swallowNextContinue``. Call immediately before the self-`SIGSTOP`.
-    func expectSelfResume() {
-        swallowNextContinue = true
     }
 
     /// Installs signal sources for SIGINT, SIGTERM, SIGWINCH, SIGTSTP and
@@ -308,13 +290,7 @@ final class SignalManager {
                 case .resize: self.terminalResized = true
                 case .shutdown: self.needsShutdown = true
                 case .suspend: self.suspendRequested = self.suspendRequested ?? .signal
-                case .resumed:
-                    // The `fg` of our own re-stop — repainted inline.
-                    if self.swallowNextContinue {
-                        self.swallowNextContinue = false
-                    } else {
-                        self.continueReceived = true
-                    }
+                case .resumed: self.continueReceived = true
                 }
                 // Set the flag THEN wake, so the resumed loop sees it already set.
                 self.wake?()
@@ -441,7 +417,9 @@ final class SignalManager {
     // H-59, APPRUN-2: stopping the app alone left its wrapper waiting.
     /// Stops the process for a suspend, the terminal handed back already, and
     /// returns once it runs again: after `fg` (or `bg`), or at once where
-    /// nothing could continue it.
+    /// nothing could continue it. Also the stop of an app sent on by `bg`,
+    /// which may not touch the terminal (`AppRunner.waitUntilForeground`), as
+    /// a ``SuspendRequest/signal``'s: the app alone.
     ///
     /// For the suspend key, the stop is the one the terminal's own ⌃Z sends:
     /// `SIGTSTP` at its default action, to the whole process group. So a
@@ -668,9 +646,6 @@ final class SignalManager {
 
     /// Never true: nothing can send a continue where nothing can stop.
     func consumeContinueFlag() -> Bool { false }
-
-    /// A no-op: the suspend path it guards cannot run here.
-    func expectSelfResume() {}
 
     /// A no-op: there is no foreground group to share signals with.
     func beginHandOff() {}

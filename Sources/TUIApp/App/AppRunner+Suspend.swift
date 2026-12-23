@@ -171,9 +171,12 @@ extension AppRunner {
         // reports stopped again, and finishes its resume when foregrounded.
         // The `>= 0` guards a failed query (not a tty): never loop on an
         // answer that cannot change.
+        //
+        // The stop is a suspend's own, of this process alone, its `SIGCONT`
+        // source paused across it: the `fg` that ends it leaves nothing
+        // pending, as the caller takes the terminal back.
         while tcgetpgrp(STDIN_FILENO) >= 0, tcgetpgrp(STDIN_FILENO) != getpgrp() {
-            signals.expectSelfResume()
-            raise(SIGSTOP)
+            signals.stopForSuspend(.signal)
         }
         #endif
     }
