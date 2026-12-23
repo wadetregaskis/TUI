@@ -321,6 +321,8 @@ def wasm_build_gate():
 
 
 def linux_build_gate():
+    """Build everything but the tests for Linux: the static SDK has no Testing module. The WebAssembly gate builds them,
+    with the same Foundation as Linux's."""
     swift64 = find_toolchain_swift("swift-6.4")
     if not swift64:
         return "skip", "no swift-6.4*.xctoolchain installed"
@@ -335,7 +337,7 @@ def linux_build_gate():
         [
             swift64, "build",
             "--swift-sdk", sdks[-1],
-            "--build-tests",
+            "--triple", "aarch64-swift-linux-musl",  # an SDK for both architectures asks which
             "-j", jobs_count(),
             "--scratch-path", scratch,
         ],
@@ -422,7 +424,7 @@ def build_plan(opts, base, changes):
         gates.append(("Swift 6.4 strict-safety & benchmarks warnings", lambda: swift64_warnings_gate(changes)))
         gates.append(("WebAssembly (wasm32) --build-tests", wasm_build_gate))
         if opts["full"] or opts["linux"]:
-            gates.append(("Static Linux --build-tests", linux_build_gate))
+            gates.append(("Static Linux build (no tests)", linux_build_gate))
         if opts["full"] or changes["swift_sources"]:
             gates.append(("solver-scope budget (6.2 @ 2000)", solver_scope_gate))
         if platform.system() == "Darwin" and (opts["full"] or changes["parity"]):

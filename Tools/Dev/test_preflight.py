@@ -220,7 +220,7 @@ class TestRunGatesAndPlan(unittest.TestCase):
         opts = {"fast": False, "full": True, "no_tests": False, "linux": False}
         changes = preflight.classify_changes(["README.md"])
         labels = [label for label, _ in preflight.build_plan(opts, "origin/main", changes)]
-        self.assertIn("Static Linux --build-tests", labels)
+        self.assertIn("Static Linux build (no tests)", labels)
         self.assertIn("BodyKeep suites (TUI_KEEP_BODIES=all)", labels)
         self.assertIn("Stress --selfcheck (render memo verified)", labels)
         self.assertIn("release + Span + DedupCheck + PTY smoke", labels)
