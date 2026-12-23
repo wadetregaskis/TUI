@@ -104,13 +104,18 @@ struct SettingsAndAlignmentRow: View, Equatable {
 ///   owns (so the button beside it moves the same state), and a nested one
 ///   that owns its own
 struct ContainersPage: View {
+    /// Go to the next and the previous border style, for the whole app:
+    /// `b` / `B` here — this being the page whose whole subject is bordered
+    /// containers, and the only one where seeing the styles in turn is the
+    /// point rather than a side effect.
+    let nextBorder: () -> Void
+    let previousBorder: () -> Void
+
     @State private var showDetails: Bool = false
 
-    /// The app-wide appearance, which is what decides every border's style.
-    /// Cycled here by `b` / `B` — this being the page whose whole subject is
-    /// bordered containers, and the only one where seeing the six styles in
-    /// turn is the point rather than a side effect.
-    @Environment(\.appearanceManager) private var appearanceManager
+    /// The appearance in force, which is what decides every border's style:
+    /// a built-in one, or the Theme page's custom border laid over it.
+    @Environment(\.appearance) private var appearance
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
@@ -181,7 +186,7 @@ struct ContainersPage: View {
                 HStack(spacing: 1) {
                     Text("page.containers.currentBorderStyle")
                         .foregroundStyle(.palette.foregroundSecondary)
-                    Text(verbatim: appearanceManager?.currentName ?? "—")
+                    Text(verbatim: appearance.name)
                         .bold()
                         .foregroundStyle(.palette.accent)
                 }
@@ -215,19 +220,15 @@ struct ContainersPage: View {
             StatusBarItem(shortcut: Shortcut.escape, label: "status.back"),
             StatusBarItem(
                 shortcut: "b|B",
-                label: "border:" + (appearanceManager?.currentAppearance?.id ?? "?"),
-                key: .character("b")
-            ) {
-                appearanceManager?.cycleNext()
-            },
+                label: "border:" + appearance.id,
+                key: .character("b"),
+                action: nextBorder),
             StatusBarItem(
                 shortcut: "B",
                 label: "",
                 key: .character("B"),
-                displayInStatusBar: false
-            ) {
-                appearanceManager?.cyclePrevious()
-            },
+                displayInStatusBar: false,
+                action: previousBorder),
         ]
     }
 }

@@ -303,11 +303,23 @@ struct ContentView: View {
         palette = CustomizablePalette(from: PaletteRegistry.all[presetIndex])
     }
 
-    /// Cycles the border appearance globally: F3, and the top bar's Next
-    /// Border Style button (View ▸ Border Style picks one by name).
-    /// `@Environment` resolves correctly inside the handlers that call it.
+    /// Cycles the border appearance globally: F3, `b` on the Containers page,
+    /// and the top bar's Next Border Style button (View ▸ Border Style picks
+    /// one by name). `@Environment` resolves correctly inside the handlers
+    /// that call it.
+    ///
+    /// The Theme page's custom border is laid over the built-in ones, so it
+    /// goes, as it does when that page's picker chooses one: under it a press
+    /// changed nothing on the screen.
     private func nextBorder() {
+        styling.customBorder = nil
         appearanceManager?.cycleNext()
+    }
+
+    /// Cycles the border appearance the other way: `B` on the Containers page.
+    private func previousBorder() {
+        styling.customBorder = nil
+        appearanceManager?.cyclePrevious()
     }
 
     @ViewBuilder
@@ -334,7 +346,7 @@ struct ContentView: View {
             ColorsPage().statusBarItems(subPageItems(pageSetter: pageSetter))
         case .containers:
             // Its own footer: it carries the b / B border-style cycling.
-            ContainersPage()
+            ContainersPage(nextBorder: nextBorder, previousBorder: previousBorder)
         case .overlays:
             OverlaysPage(onBack: { pageSetter.wrappedValue = .menu })
         case .layout:
