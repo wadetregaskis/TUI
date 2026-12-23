@@ -373,7 +373,7 @@ extension InputHandler {
         {
             return true
         }
-        return dispatchPress(event)
+        return dispatchPress(event, appHasHeard: true)
     }
 
     // Decisions D1K, B-D1K-1: a ⌘ chord is kept from every bare-key layer here.
@@ -407,15 +407,18 @@ extension InputHandler {
 
     /// The five-layer chain for a key going down or repeating — everything
     /// ``handle(_:)`` does but the release and the legacy fallback.
+    ///
+    /// - Parameter appHasHeard: Whether the app's key handlers and shortcuts
+    ///   were offered `event` already, and left it: they aren't offered it again.
     @MainActor
-    private func dispatchPress(_ event: KeyEvent) -> Bool {
+    private func dispatchPress(_ event: KeyEvent, appHasHeard: Bool = false) -> Bool {
         // The focus path: SwiftUI's `onKeyPress` handlers on the way to the
         // focused view, outermost first, BEFORE the focused control has the
         // key — a text input included, so a `.handled` letter is never typed.
         // That is SwiftUI's order (macOS 15), and it is safe here only because
         // these handlers are focus-gated: one cannot take typing from a field
         // it does not contain, as a focus-blind `onKeyEvent` at Layer 2 could.
-        if focusPathHearsKeys, let focused = focusManager.focusedIdentity,
+        if !appHasHeard, focusPathHearsKeys, let focused = focusManager.focusedIdentity,
             keyEventDispatcher.dispatchFocusPath(event, focusedIdentity: focused, stage: .keyPress)
         {
             // Taken on its way to the focused control: input all the same, so
@@ -502,7 +505,7 @@ extension InputHandler {
         // list's type select is asked at layer 3: after the menu's own keys,
         // and by the same rule — it takes every character type select takes,
         // and no bare-key binding below hears one (B77-KEYTIME).
-        if keyEventDispatcher.dispatch(event) || openMenuTypeSelect(event) {
+        if !appHasHeard && keyEventDispatcher.dispatch(event) || openMenuTypeSelect(event) {
             return true
         }
 
@@ -528,7 +531,7 @@ extension InputHandler {
         // Button firing itself all consumed it earlier (macOS responder-
         // chain semantics); a TextField without `onSubmit` deliberately
         // lets Return through so the dialog's default button fires.
-        if keyboardShortcuts.trigger(
+        if !appHasHeard, keyboardShortcuts.trigger(
             for: event, activePane: focusManager.activePaneID, reachesPage: !focusManager.activeSectionIsModal,
             modalSection: focusManager.activeModalSectionID)
         {

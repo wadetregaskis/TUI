@@ -106,6 +106,24 @@ struct ControlReturnTests {
         #expect(heard.log.isEmpty)
     }
 
+    @Test("A handler that ignores it hears it once")
+    func handlersHearItOnce() {
+        let heard = Heard()
+        let app = TestApp(width: 40, height: 8) {
+            Button("Target") {}
+                .onKeyPress { press in
+                    if press.key == .return { heard.log.append("press") }
+                    return .ignored
+                }
+                .onKeyEvent { event in
+                    if event.key == .enter { heard.log.append("event") }
+                    return false
+                }
+        }
+        #expect(!app.press(controlReturn))
+        #expect(heard.log == ["press", "event"])
+    }
+
     @Test("A legacy terminal's plain Return is not Ctrl-Return")
     func plainReturnIsNotTheChord() {
         #expect(!KeyEvent(key: .enter).isControlReturn)
