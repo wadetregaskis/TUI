@@ -161,7 +161,7 @@ extension GraphicsContext {
         // A layer covers what is older when it lands, not as it is drawn;
         // inside a layer, a paint covers only glyphs drawn earlier in the same
         // layer (`serial > layerStart`), and a `clipToLayer` mask covers none.
-        guard !suppressesGlyphs else { return }
+        guard !suppressesGlyphs, !keepsWhatIsThere else { return }
         let opacity = opacity
         surface.coverGlyphs(olderThan: Int.max, newerThan: layer == nil ? 0 : layerStart, in: cells) { column, row in
             // How much of the cell the paint hides: its share of the cell, as
@@ -203,6 +203,10 @@ extension GraphicsContext {
         return clipMask.meanShare(column: column, row: row, across: grid.across, down: grid.down)
     }
 
+    /// Whether a paint goes beneath what is there, or keeps it: a glyph under
+    /// one stays, as the pixels do.
+    private var keepsWhatIsThere: Bool { blendMode == .destinationOver || blendMode == .destinationIn }
+
     /// Takes glyphs under `drawing`'s pixels off the surface: those older than
     /// this context's layer, or any at all with no layer.
     func coverGlyphs(by drawing: CanvasRaster) {
@@ -215,6 +219,7 @@ extension GraphicsContext {
     /// hides: by the rule a path's paint covers by, its mean alpha over the
     /// cell, as strong as it lands.
     private func coverGlyphs(by drawing: CanvasRaster, olderThan serial: Int, newerThan: Int = 0) {
+        guard !keepsWhatIsThere else { return }
         let grid = surface.grid
         let opacity = opacity
         surface.coverGlyphs(olderThan: serial, newerThan: newerThan) { column, row in
@@ -349,7 +354,11 @@ extension GraphicsContext {
         }
         raster.paint(layer: landed, opacity: opacity, mode: blendMode, clip: clipMask)
         // Covered as it lands: a glyph the layer itself drew is on top of it.
-        if layer == nil { coverGlyphs(by: landed, olderThan: start) }
+        // Landing in another layer it covers that layer's own older glyphs; those
+        // before the outer one wait for it to land.
+        if !suppressesGlyphs {
+            coverGlyphs(by: landed, olderThan: start, newerThan: layer == nil ? 0 : layerStart)
+        }
     }
 
     /// What `content` draws, in a raster of its own.

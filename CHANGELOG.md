@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `Canvas` layer inside another covers the text the outer one drew before it,** and painting with the
+`destinationOver` or `destinationIn` blend mode leaves the text it goes beneath.
+
 **In a stack too small for its views, the one with the highest `layoutPriority` stays.** It was the first to go, and
 where the gaps alone filled the stack, nothing was drawn at all.
 

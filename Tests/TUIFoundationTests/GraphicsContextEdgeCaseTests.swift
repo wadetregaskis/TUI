@@ -90,6 +90,62 @@ struct GraphicsContextEdgeCaseTests {
         #expect(text.contains("NEW"), "glyph drawn after fill inside drawLayer must stay visible: \(text)")
     }
 
+    /// The text `draw` leaves on a 16 by 2 canvas.
+    private func text(_ draw: @escaping (inout GraphicsContext, CGSize) -> Void) -> String {
+        var context = RenderContext(availableWidth: 16, availableHeight: 2)
+        var environment = context.environment
+        environment.stateStorage = StateStorage()
+        context = context.withEnvironment(environment)
+        return TUIView.renderToBuffer(Canvas { draw(&$0, $1) }, context: context).lines.map(\.stripped)
+            .joined(separator: "\n")
+    }
+
+    @Test("A layer landing in another covers the outer one's earlier glyphs, and no others")
+    func nestedLayerCoversTheOuterLayersGlyphs() {
+        let nested = text { context, _ in
+            context.draw(Text(verbatim: "PAGE"), at: CGPoint(x: 8, y: 0), anchor: .topLeading)
+            context.drawLayer { outer in
+                outer.draw(Text(verbatim: "OLD"), at: .zero, anchor: .topLeading)
+                outer.drawLayer { inner in
+                    inner.fill(Path(CGRect(x: 0, y: 0, width: 4, height: 2)), with: .color(.rgb(255, 0, 0)))
+                    inner.draw(Text(verbatim: "NEW"), at: CGPoint(x: 4, y: 0), anchor: .topLeading)
+                }
+            }
+        }
+        #expect(!nested.contains("OLD"), "\(nested)")
+        #expect(nested.contains("NEW") && nested.contains("PAGE"), "\(nested)")
+        // A mask's drawing covers nothing, a layer in it included.
+        let masked = text { context, size in
+            context.draw(Text(verbatim: "PAGE"), at: .zero, anchor: .topLeading)
+            context.clipToLayer { mask in
+                mask.drawLayer { $0.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.rgb(0, 0, 0))) }
+            }
+        }
+        #expect(masked.contains("PAGE"), "\(masked)")
+    }
+
+    @Test("A paint that goes beneath what is there, or keeps it, leaves the text")
+    func destinationModesKeepText() {
+        func total(_ mode: GraphicsContext.BlendMode, layer: Bool) -> String {
+            text { context, size in
+                context.draw(Text(verbatim: "Total"), at: .zero, anchor: .topLeading)
+                context.blendMode = mode
+                let all = Path(CGRect(origin: .zero, size: size))
+                if layer {
+                    context.drawLayer { $0.fill(all, with: .color(.rgb(0, 0, 255))) }
+                } else {
+                    context.fill(all, with: .color(.rgb(0, 0, 255)))
+                }
+            }
+        }
+        for layer in [false, true] {
+            #expect(total(.destinationOver, layer: layer).contains("Total"))
+            #expect(total(.destinationIn, layer: layer).contains("Total"))
+            #expect(!total(.clear, layer: layer).contains("Total"))
+            #expect(!total(.normal, layer: layer).contains("Total"))
+        }
+    }
+
     @Test("draw(Text, in:) with negative-extent CGRect stamps from minX/minY")
     func drawTextInNegativeExtentRect() {
         let canvas = Canvas { context, _ in
