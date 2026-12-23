@@ -29,11 +29,13 @@
 ///   clears the redo stack.
 /// - **`undo()` closes the event's open group** before undoing it, so an undo
 ///   in the same event as the edit undoes that edit.
+/// - **A target is not kept alive** by what is registered against it.
 ///
 /// Where `NSUndoManager` raises (an unbalanced `endUndoGrouping`, an undo
 /// inside an explicit group, a registration at the top level with grouping by
 /// event off), this does the least surprising thing instead: nothing, nothing,
-/// and a group of its own for the one action. A terminal app that raised there
+/// and a group of its own for the one action. Where it reads a target that has
+/// gone, and crashes, this leaves the action out. A terminal app that raised there
 /// would die holding the terminal in raw mode. Inside an undo or redo's
 /// handler, an unbalanced end does nothing, and an unbalanced begin is closed
 /// when the undo or redo ends (see ``run(_:as:)``); `removeAllActions()`
@@ -43,7 +45,9 @@ final class UndoStack {
     /// One registered action: what to run, and the object it was registered
     /// against, so ``removeAllActions(withTarget:)`` can find it.
     private struct Action {
-        let target: ObjectIdentifier
+        /// Held weakly: a document that registered against itself was kept by
+        /// its own window's undo manager for good.
+        weak var target: AnyObject?
         let perform: @MainActor () -> Void
     }
 
@@ -55,10 +59,30 @@ final class UndoStack {
         /// The step's user info (``setActionUserInfoValue(_:forKey:)``), by
         /// key.
         var userInfo: [String: Any] = [:]
+
+        /// Whether running it would do anything: whether an action's target
+        /// is still there.
+        var isLive: Bool { actions.contains { $0.target != nil } }
     }
 
     private var undoGroups: [Group] = []
     private var redoGroups: [Group] = []
+
+    /// The step ``undo()`` would undo, of those closed. The steps after it
+    /// whose targets have all gone are dropped.
+    private var latestUndo: Group? {
+        while let last = undoGroups.last, !last.isLive { undoGroups.removeLast() }
+        return undoGroups.last
+    }
+
+    /// The step ``redo()`` would redo, found as ``latestUndo`` is.
+    private var latestRedo: Group? {
+        while let last = redoGroups.last, !last.isLive { redoGroups.removeLast() }
+        return redoGroups.last
+    }
+
+    /// The outermost open group with something to undo.
+    private var latestOpen: Group? { open.first(where: \.isLive) }
 
     /// The groups being built, outermost first.
     private var open: [Group] = []
@@ -141,7 +165,7 @@ final class UndoStack {
             open[parent].userInfo.merge(group.userInfo) { parent, _ in parent }
             return
         }
-        guard !group.actions.isEmpty else { return }
+        guard group.isLive else { return }
         if mode == .undoing {
             redoGroups.append(group)
         } else {
@@ -176,7 +200,9 @@ final class UndoStack {
         withTarget target: TargetType, handler: @escaping @MainActor (TargetType) -> Void
     ) {
         guard isUndoRegistrationEnabled else { return }
-        let action = Action(target: ObjectIdentifier(target)) { handler(target) }
+        let action = Action(target: target) { [weak target] in
+            if let target { handler(target) }
+        }
         if mode == .normal { redoGroups.removeAll() }
         if open.isEmpty {
             guard groupsByEvent, mode == .normal else {
@@ -218,14 +244,13 @@ final class UndoStack {
     /// Forgets every action registered against `target`, and any step left
     /// with nothing to do.
     func removeAllActions(withTarget target: AnyObject) {
-        let identifier = ObjectIdentifier(target)
         func without(_ group: Group) -> Group {
             var group = group
-            group.actions.removeAll { $0.target == identifier }
+            group.actions.removeAll { $0.target === target }
             return group
         }
-        undoGroups = undoGroups.map(without).filter { !$0.actions.isEmpty }
-        redoGroups = redoGroups.map(without).filter { !$0.actions.isEmpty }
+        undoGroups = undoGroups.map(without).filter(\.isLive)
+        redoGroups = redoGroups.map(without).filter(\.isLive)
         open = open.map(without)
     }
 
@@ -233,19 +258,19 @@ final class UndoStack {
 
     /// Whether there is anything to undo, the event's open group included.
     var canUndo: Bool {
-        !undoGroups.isEmpty || open.contains { !$0.actions.isEmpty }
+        latestUndo != nil || latestOpen != nil
     }
 
     /// Whether there is anything to redo.
-    var canRedo: Bool { !redoGroups.isEmpty }
+    var canRedo: Bool { latestRedo != nil }
 
     /// The undo steps there are, the event's open group included.
     var undoCount: Int {
-        undoGroups.count + (open.contains { !$0.actions.isEmpty } ? 1 : 0)
+        undoGroups.count(where: \.isLive) + (latestOpen != nil ? 1 : 0)
     }
 
     /// The redo steps there are.
-    var redoCount: Int { redoGroups.count }
+    var redoCount: Int { redoGroups.count(where: \.isLive) }
 
     /// Whether an undo is running.
     var isUndoing: Bool { mode == .undoing }
@@ -258,14 +283,14 @@ final class UndoStack {
     /// `NSUndoManager` raises.
     func undo() {
         if eventGroupIsOpen, open.count == 1 { endUndoGrouping() }
-        guard open.isEmpty, mode == .normal, let group = undoGroups.popLast() else { return }
+        guard open.isEmpty, mode == .normal, latestUndo != nil, let group = undoGroups.popLast() else { return }
         run(group, as: .undoing)
     }
 
     /// Redoes the latest undone step.
     func redo() {
         if eventGroupIsOpen, open.count == 1 { endUndoGrouping() }
-        guard open.isEmpty, mode == .normal, let group = redoGroups.popLast() else { return }
+        guard open.isEmpty, mode == .normal, latestRedo != nil, let group = redoGroups.popLast() else { return }
         run(group, as: .redoing)
     }
 
@@ -294,7 +319,7 @@ final class UndoStack {
         while open.count > 1 { endUndoGrouping() }
         let inverse = open.removeLast()
         mode = .normal
-        guard !inverse.actions.isEmpty else { return }
+        guard inverse.isLive else { return }
         if running == .undoing {
             redoGroups.append(inverse)
         } else {
@@ -309,35 +334,35 @@ final class UndoStack {
     func setActionName(_ name: String) {
         if !open.isEmpty {
             open[0].name = name
-        } else if !undoGroups.isEmpty {
+        } else if latestUndo != nil {
             undoGroups[undoGroups.count - 1].name = name
         }
     }
 
     /// The name of the step ``undo()`` would undo.
     var undoActionName: String {
-        open.first { !$0.actions.isEmpty }?.name ?? undoGroups.last?.name ?? ""
+        (latestOpen ?? latestUndo)?.name ?? ""
     }
 
     /// The name of the step ``redo()`` would redo.
-    var redoActionName: String { redoGroups.last?.name ?? "" }
+    var redoActionName: String { latestRedo?.name ?? "" }
 
     /// Marks the step being built as one an app may drop without losing work.
     func setActionIsDiscardable(_ discardable: Bool) {
         if !open.isEmpty {
             open[0].isDiscardable = discardable
-        } else if !undoGroups.isEmpty {
+        } else if latestUndo != nil {
             undoGroups[undoGroups.count - 1].isDiscardable = discardable
         }
     }
 
     /// Whether the step ``undo()`` would undo is discardable.
     var undoActionIsDiscardable: Bool {
-        (open.first { !$0.actions.isEmpty } ?? undoGroups.last)?.isDiscardable ?? false
+        (latestOpen ?? latestUndo)?.isDiscardable ?? false
     }
 
     /// Whether the step ``redo()`` would redo is discardable.
-    var redoActionIsDiscardable: Bool { redoGroups.last?.isDiscardable ?? false }
+    var redoActionIsDiscardable: Bool { latestRedo?.isDiscardable ?? false }
 
     // MARK: User info
 
@@ -354,11 +379,11 @@ final class UndoStack {
     /// A value from the user info of the step ``undo()`` would undo — the one
     /// being built, once it has an action, as with its name.
     func undoActionUserInfoValue(forKey key: String) -> Any? {
-        (open.first { !$0.actions.isEmpty } ?? undoGroups.last)?.userInfo[key]
+        (latestOpen ?? latestUndo)?.userInfo[key]
     }
 
     /// A value from the user info of the step ``redo()`` would redo.
     func redoActionUserInfoValue(forKey key: String) -> Any? {
-        redoGroups.last?.userInfo[key]
+        latestRedo?.userInfo[key]
     }
 }

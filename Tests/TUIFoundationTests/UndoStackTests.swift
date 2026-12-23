@@ -47,6 +47,27 @@ struct UndoStackTests {
         stack.registerUndo(withTarget: model) { [self] model in self.set(model, to: old, on: stack) }
     }
 
+    @Test("A target is not kept alive, and a step whose targets have gone goes with them")
+    func targetsAreNotKept() {
+        let (stack, endEvent) = makeStack()
+        let kept = Model()
+        set(kept, to: 1, on: stack)
+        endEvent()
+        var closed: Model? = Model()
+        weak let watched = closed
+        set(closed!, to: 5, on: stack)
+        stack.setActionName("Rename")
+        endEvent()
+        #expect(stack.undoCount == 2)
+        closed = nil
+        #expect(watched == nil, "the stack does not keep it")
+        #expect(stack.undoCount == 1)
+        #expect(stack.undoActionName.isEmpty)
+        stack.undo()
+        #expect(kept.value == 0, "the step before it is the one undone")
+        #expect(!stack.canUndo)
+    }
+
     @Test("Each event is one step, closed when the event ends")
     func groupsByEvent() {
         let (stack, endEvent) = makeStack()

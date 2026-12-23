@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**On Linux and Windows an undo step doesn't keep its target alive,** as on a Mac, so a closed document goes, and its steps
+with it. On a Mac, undoing a change made to a list's row as it is edited can't read a target that has gone.
+
 **A bound scroll position names the top row as soon as Tab scrolls the view,** not at the next key. And a `GeometryReader`
 in narrow content aligned to the centre or the end of a sideways scroll view no longer has it drawn twice a frame.
 

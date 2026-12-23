@@ -261,7 +261,12 @@ package enum RowEditUndo {
             let needsGroup = !manager.groupsByEvent && manager.groupingLevel == 0
             if needsGroup { manager.beginUndoGrouping() }
             let step = LiveRowEditUndoStep(binding: binding, value: old, manager: manager)
-            manager.registerUndo(withTarget: mark) { [step] (_: TextUndoMark) in step.run() }
+            // The mark is captured as well as passed: the manager doesn't keep
+            // its target alive, and Foundation's undoes one that has gone by
+            // reading freed memory.
+            manager.registerUndo(withTarget: mark) { [step, mark] (_: TextUndoMark) in
+                withExtendedLifetime(mark) { step.run() }
+            }
             TextUndoBridge.label(manager, with: mark)
             if needsGroup { manager.endUndoGrouping() }
             return

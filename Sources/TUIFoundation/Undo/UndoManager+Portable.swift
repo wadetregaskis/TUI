@@ -77,6 +77,9 @@ open class UndoManager {
 
     /// Registers a handler to run, with `target`, when the operation it
     /// records is undone. A registration made while undoing records the redo.
+    ///
+    /// The manager doesn't keep `target` alive. What is registered against one
+    /// that has gone is left out.
     public func registerUndo<TargetType: AnyObject>(
         withTarget target: TargetType, handler: @escaping @MainActor (TargetType) -> Void
     ) {
