@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `TestApp` draws after a mouse event only when a running app would:** when something took it or asked for a frame. A
+test could pass on a change that the app itself never shows.
+
 **A toast posted as its window goes is shown when the window goes because the app stopped declaring it,** as it is when
 the window is closed.
 

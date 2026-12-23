@@ -94,6 +94,28 @@ struct TestAppLoopParityTests {
         #expect(app.screen.contains("Releases: 0"), "drawn as no running app draws it: \(app.screen)")
     }
 
+    @Test("Nor does a click or a turn of the wheel that nothing takes")
+    func untakenMouseDrawsNothing() throws {
+        let count = Count()
+        let app = TestApp(width: 20, height: 3) {
+            Text("Events: \(count.value)").onMouseEvent { _ in
+                count.value += 1
+                return false
+            }
+        }
+        // The first click of all draws: the app has gone from the keyboard to
+        // the pointer. The right button: the page holds the left one's press,
+        // which may start a selection.
+        try app.click("Events", button: .right)
+        app.advance(by: .seconds(1))
+        let (drawn, clicks) = (app.screen.lines, count.value)
+        try app.click("Events", button: .right)
+        #expect(count.value > clicks, "the handler heard it")
+        #expect(app.screen.lines == drawn, "\(app.screen)")
+        try app.scroll(.down, over: "Events")
+        #expect(app.screen.lines == drawn, "\(app.screen)")
+    }
+
     @Test("A key sends the pointer's tooltip away, as in a running app")
     func keySendsThePointerTooltipAway() throws {
         let app = TestApp(width: 40, height: 6) {

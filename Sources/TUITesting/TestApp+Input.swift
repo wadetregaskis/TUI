@@ -156,10 +156,12 @@ extension TestApp {
         case .right: button = .scrollRight
         }
         // A wheel's ticks arrive in bursts, and a frame shows them together.
+        var drawsFrame = false
         for _ in 0..<max(0, ticks) {
-            headless.send(MouseEvent(button: button, phase: .scrolled, x: point.x, y: point.y))
+            let event = MouseEvent(button: button, phase: .scrolled, x: point.x, y: point.y)
+            drawsFrame = deliver(event).drawsFrame || drawsFrame
         }
-        drawFrames()
+        if drawsFrame { drawFrames() }
     }
 
     /// Turns the wheel by `ticks` over `text`, where it first shows.
@@ -218,14 +220,27 @@ extension TestApp {
     /// above cannot say: a button held down while the clock moves, say, which
     /// is how a long press is tested.
     ///
+    /// A frame is drawn when a running app's loop would draw one: for an event
+    /// something took, or one that asked for a frame.
+    ///
     /// - Returns: Whether something took it.
     @discardableResult
     public func mouse(_ event: MouseEvent) -> Bool {
         start()
         drawAskedFrames()
-        let taken = headless.send(event)
-        drawFrames()
+        let (taken, drawsFrame) = deliver(event)
+        if drawsFrame { drawFrames() }
         return taken
+    }
+
+    /// Delivers `event`, and says whether something took it and whether a
+    /// running app would draw a frame for it, as ``press(_:times:)`` does for
+    /// a key. Drawn after every event, a handler that changed a plain property
+    /// and let the event pass showed its change here and nowhere in the app.
+    private func deliver(_ event: MouseEvent) -> (taken: Bool, drawsFrame: Bool) {
+        let asked = headless.framesAsked
+        let taken = headless.send(event)
+        return (taken, taken || headless.takeFrameRequest() || headless.framesAsked != asked)
     }
 
     /// The most frames a drag draws on its way, however long it is.
