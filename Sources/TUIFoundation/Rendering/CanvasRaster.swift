@@ -181,7 +181,19 @@ final class CanvasRaster {
     var isOpaque: Bool {
         // A tile nothing wrote to is clear.
         guard touched.everywhere || touched.tiles.count == touched.count else { return false }
-        return stride(from: 3, to: bytes.count, by: 4).allSatisfy { bytes[$0] == 255 }
+        // A row's pixels all at once, as most pictures are opaque and then
+        // every pixel is read. What a row's bytes have in common has every bit
+        // of an alpha where each of its alphas is 255.
+        let colours = CanvasRGBA(red: 255, green: 255, blue: 255, alpha: 0).pattern
+        return bytes.withUnsafeBytes { bytes in
+            (0..<height).allSatisfy { row in
+                let start = row * width * 4
+                guard let pixels = unsafe UnsafeRawBufferPointer(rebasing: bytes[start..<(start + width * 4)]).baseAddress else { return true }
+                var common = UInt32.max
+                for pixel in 0..<width { unsafe common &= pixels.loadUnaligned(fromByteOffset: pixel &* 4, as: UInt32.self) }
+                return common | colours == .max
+            }
+        }
     }
 
     /// Replaces the pixels, `transform` asked for each — what a filter does.

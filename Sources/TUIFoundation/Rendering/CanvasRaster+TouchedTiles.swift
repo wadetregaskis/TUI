@@ -30,8 +30,9 @@ extension CanvasRaster {
         private var marked: [Bool]
         /// The tiles marked, by their index, in the order they were.
         private(set) var tiles: [Int] = []
-        /// Whether the raster as a whole may have been written to: a fill, a
-        /// filter, a transform of every pixel. ``tiles`` is then not kept.
+        /// Whether the raster as a whole may have been written to: a fill or
+        /// paint of it all, a filter, a transform of every pixel. ``tiles`` is
+        /// then not kept.
         private(set) var everywhere = false
 
         init(width: Int, height: Int) {
@@ -56,6 +57,11 @@ extension CanvasRaster {
         /// Marks the tiles under the pixels `x` × `y`, which lie in the raster.
         mutating func mark(x: Range<Int>, y: Range<Int>) {
             guard !everywhere, !x.isEmpty, !y.isEmpty else { return }
+            // A board's ground, laid first, spares every paint on it the marking.
+            guard x != 0..<width || y != 0..<height else {
+                markAll()
+                return
+            }
             for row in (y.lowerBound / Self.side)...((y.upperBound - 1) / Self.side) {
                 for column in (x.lowerBound / Self.side)...((x.upperBound - 1) / Self.side) {
                     let tile = row * across + column
