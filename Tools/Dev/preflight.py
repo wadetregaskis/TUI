@@ -236,6 +236,13 @@ def fast_gates(base, full=False):
     return gates
 
 
+# A warning, so a failure here, for an expression that takes over five seconds to type-check. The solver-scope
+# budget can't cover the tests (`#expect`'s expansions go over it), and one in a test once took 43 s unseen.
+SLOW_EXPRESSION_FLAGS = [
+    "-Xswiftc", "-Xfrontend", "-Xswiftc", "-warn-long-expression-type-checking=5000",
+]
+
+
 def swift64_warnings_gate(changes):
     """Build with Swift 6.4 into `.build-preflight-64` and verify zero TUI compiler warnings."""
     swift64 = find_toolchain_swift("swift-6.4")
@@ -254,7 +261,9 @@ def swift64_warnings_gate(changes):
         with tempfile.NamedTemporaryFile(prefix="tui-preflight-64-", suffix=".log", delete=False) as tf:
             build_log = tf.name
         logs.append(build_log)
-        code, out = quick.run([swift64, "build", "--build-tests", "-j", jobs_count(), "--scratch-path", scratch])
+        code, out = quick.run(
+            [swift64, "build", "--build-tests", "-j", jobs_count(), "--scratch-path", scratch, *SLOW_EXPRESSION_FLAGS]
+        )
         outputs.append(out)
         with open(build_log, "w", encoding="utf-8") as handle:
             handle.write(out)
@@ -270,7 +279,12 @@ def swift64_warnings_gate(changes):
             bench_env = dict(quick.env())
             bench_env["TUI_BENCHMARKS"] = "1"
             bcode, bout = quick.run(
-                [swift64, "build", "--target", "TUIBenchmarks", "-j", jobs_count(), "--scratch-path", scratch],
+                [
+                    swift64, "build", "--target", "TUIBenchmarks",
+                    "-j", jobs_count(),
+                    "--scratch-path", scratch,
+                    *SLOW_EXPRESSION_FLAGS,
+                ],
                 bench_env,
             )
             outputs.append(bout)
