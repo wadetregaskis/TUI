@@ -203,6 +203,24 @@ struct StdinArrivalNotifierTests {
             #expect(!notifier.isWatching, "at end of file the source must go, or it fires forever")
         }
 
+        @Test("A byte another thread takes between the two questions is not an end of file")
+        func byteTakenBetweenTheQuestions() throws {
+            var fds: [Int32] = [-1, -1]
+            try unsafe #require(pipe(&fds) == 0)
+            defer {
+                close(fds[0])
+                close(fds[1])
+            }
+            _ = unsafe write(fds[1], "a", 1)
+            #expect(
+                !StdinArrivalNotifier.isAtEndOfInput(
+                    fds[0],
+                    betweenCalls: {
+                        var byte: UInt8 = 0
+                        _ = unsafe read(fds[0], &byte, 1)
+                    }))
+        }
+
         /// CI run 105, Linux 6.3 arm64: on a descriptor at end of file the
         /// source was still watching after 188 s, with `isAtEndOfInput` true —
         /// and the run starved the main actor that long, the signature of a

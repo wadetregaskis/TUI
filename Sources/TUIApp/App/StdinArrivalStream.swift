@@ -237,23 +237,35 @@ final class StdinArrivalNotifier {
     /// how much it holds (`/dev/null`, which answers no `FIONREAD`) is taken
     /// to be at the end, since a descriptor stdin can sensibly be that never
     /// counts its bytes is not one a person types into.
-    nonisolated static func isAtEndOfInput(_ descriptor: Int32) -> Bool {
+    ///
+    /// Asked twice before it is believed: ``UnreadQuitKeyWatch`` reads the
+    /// descriptor too, on a thread of its own, and a byte it takes between the
+    /// two calls leaves the count at 0. The second time there is nothing to
+    /// read, where an end of file answers as it did.
+    ///
+    /// - Parameter betweenCalls: Run between the two calls, for a test to take
+    ///   the byte there.
+    nonisolated static func isAtEndOfInput(_ descriptor: Int32, betweenCalls: () -> Void = {}) -> Bool {
         #if os(Windows)
             // No source is armed on Windows (``start(descriptor:)``), so nothing
             // asks.
             return false
         #else
-        var probe = pollfd(fd: descriptor, events: Int16(POLLIN), revents: 0)
-        guard unsafe poll(&probe, 1, 0) == 1 else { return false }
-        var available: Int32 = 0
-        #if canImport(Glibc) || canImport(Musl)
-            let result = unsafe ioctl(descriptor, UInt(FIONREAD), &available)
-        #else
-            // Darwin's `FIONREAD` is `_IOR('f', 127, int)`, a function-like
-            // macro Swift does not import; this is its value.
-            let result = unsafe ioctl(descriptor, 0x4004_667F, &available)
-        #endif
-        return result != 0 || available == 0
+        for _ in 0..<2 {
+            var probe = pollfd(fd: descriptor, events: Int16(POLLIN), revents: 0)
+            guard unsafe poll(&probe, 1, 0) == 1 else { return false }
+            betweenCalls()
+            var available: Int32 = 0
+            #if canImport(Glibc) || canImport(Musl)
+                let result = unsafe ioctl(descriptor, UInt(FIONREAD), &available)
+            #else
+                // Darwin's `FIONREAD` is `_IOR('f', 127, int)`, a function-like
+                // macro Swift does not import; this is its value.
+                let result = unsafe ioctl(descriptor, 0x4004_667F, &available)
+            #endif
+            if result == 0, available > 0 { return false }
+        }
+        return true
         #endif
     }
 

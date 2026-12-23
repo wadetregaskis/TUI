@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A key read by the quit-key watch at the wrong moment is no longer taken for the end of input.** From then on the app
+heard a key only when something else woke it.
+
 **A palette or a border style chosen with its key stays when another program changes a different setting for all
 programs.** It went back to the default.
 
