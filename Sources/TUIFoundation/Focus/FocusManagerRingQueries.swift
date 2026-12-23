@@ -13,6 +13,18 @@ extension FocusManager {
     /// How many sections are registered so far this frame.
     package var sectionCount: Int { sections.count }
 
+    /// Whether the focus is where the manager put it by itself (the first
+    /// control of a section, or what was left when the focus was dropped) with
+    /// nothing having happened to it since: no key, no click, no move. Already
+    /// `true` when that control is told it has the focus.
+    ///
+    /// A search field asks, to tell being handed the keyboard back, where
+    /// there is nothing else to focus, from being asked for.
+    package var focusIsOwnChoice: Bool {
+        guard let focused = currentFocusedID else { return false }
+        return focused == focusScopes.autoFocusedID
+    }
+
     // The per-frame enumeration: "Locating things without drawing them" §5d.
     /// The active section's registered focus IDs in ring order — the
     /// per-frame enumeration. Internal: tests assert exactly what the last

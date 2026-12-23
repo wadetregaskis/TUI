@@ -96,6 +96,15 @@ final class SearchDismissal: Equatable {
     /// The app's binding to the presentation, for the `isPresented:` forms.
     var isPresented: Binding<Bool>?
 
+    /// Whether the search was ended on purpose, by Escape, the ✗,
+    /// `dismissSearch` or the app's `isPresented`, and not started since.
+    ///
+    /// Where the content has nothing to focus, the field is all the keyboard
+    /// can go to, so the focus manager hands it straight back after such an
+    /// ending. That is not the person asking to search again
+    /// (``fieldTookFocus()``).
+    private var wasDismissed = false
+
     /// Where the search field last rendered — recorded by `_SearchFieldFocus`,
     /// so the field can be found to give it the focus.
     var fieldIdentity: ViewIdentity?
@@ -124,12 +133,50 @@ final class SearchDismissal: Equatable {
     /// `\.isSearching` reads, and the app's `isPresented`, kept equal.
     func setPresented(_ presented: Bool) {
         isSearching = presented
+        if presented { wasDismissed = false }
         if let presentation, presentation.wrappedValue != presented {
             presentation.wrappedValue = presented
         }
         if let isPresented, isPresented.wrappedValue != presented {
             isPresented.wrappedValue = presented
         }
+    }
+
+    /// The field took the focus, which starts the search: by Find, Tab, a
+    /// click, the app's `searchFocused`, or because the page opened with
+    /// nothing else to focus.
+    ///
+    /// Not where the search was ended on purpose and the focus manager,
+    /// finding nothing else to focus, gave the field the keyboard back by
+    /// itself: the search stays ended, as on macOS, until the field is typed
+    /// into (``fieldText``) or the app presents it.
+    func fieldTookFocus() {
+        if wasDismissed, focusManager?.focusIsOwnChoice == true { return }
+        setPresented(true)
+    }
+
+    /// The query as the field edits it: every write is an edit the person
+    /// made, since the app writes its own binding and ``dismiss()`` writes
+    /// ``text``.
+    ///
+    /// An edit starts the search where none is under way and the field holds
+    /// the keyboard: a field that kept the keys after its search was ended,
+    /// because the content has nothing to focus, gets no focus transition to
+    /// start one by.
+    ///
+    /// Both closures hold this object alone, so the binding is the same to a
+    /// memo from one evaluation of the modifier to the next.
+    var fieldText: Binding<String> {
+        Binding(get: { [self] in text?.wrappedValue ?? "" }, set: { [self] in fieldWrote($0) })
+    }
+
+    /// Writes the field's edit to the query, and starts the search if the
+    /// edit changed it while none was under way.
+    private func fieldWrote(_ newText: String) {
+        guard let text else { return }
+        let before = text.wrappedValue
+        text.wrappedValue = newText
+        if !isSearching, text.wrappedValue != before, focusIsInField { setPresented(true) }
     }
 
     /// Moves the focus to the search field: what setting a searchable's
@@ -151,6 +198,7 @@ final class SearchDismissal: Equatable {
     func endPresentation() {
         let fieldHadFocus = focusIsInField
         setPresented(false)
+        wasDismissed = true
         if fieldHadFocus { giveKeyboardBack() }
     }
 
@@ -168,12 +216,14 @@ final class SearchDismissal: Equatable {
         let hadQuery = hadText || hadTokens
         let fieldHadFocus = focusIsInField
         setPresented(false)
+        wasDismissed = true
         guard fieldHadFocus, let focusManager else { return }
         giveKeyboardBack()
         // When clearing a query is what restores filtered-out content, focus
         // wraps straight back onto the search field before the next pass.
         // Relinquishing lets `endRenderPass()` focus the first restored result
-        // (or fall back to the search field when no content controls appear).
+        // (or fall back to the search field when no content controls appear,
+        // which does not start the search again: `fieldTookFocus()`).
         if hadQuery, focusIsInField {
             focusManager.relinquishFocus()
         }
@@ -228,6 +278,8 @@ extension EnvironmentValues {
     /// focus moves to the results or the scopes, as long as the query is not
     /// empty; a token counts as much as text does. Escape in the field, its ✗,
     /// ``dismissSearch``, or leaving the field with nothing in it ends it.
+    /// Where the content has nothing to focus, the field keeps the keyboard
+    /// after Escape, and the search starts again with the next thing typed.
     /// As in SwiftUI it is readable only from that modifier's *content*, which
     /// is what lets results distinguish an empty query from a search nobody
     /// has started.

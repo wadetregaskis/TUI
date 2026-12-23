@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Escape ends the search where the search field is the only control.** On a `.searchable` page with nothing else to
+focus, Escape emptied the field but `isSearching` was true again by the end of the frame; a second Escape ended the
+search for good, and nothing typed afterwards started another. The search now ends at the first Escape, the field
+keeps the keyboard, and the next thing typed into it starts a search, as it does after the app sets `isPresented`
+to false.
+
 **Tab from a search field that holds only tokens keeps the search.** With `.searchable(text:tokens:)`, choosing a
 token and pressing Tab to go to its results ended the search: `isSearching` and `isPresented` turned false and the
 results went, though the token was still in the field. A token is part of the query, as it already was for the ✗

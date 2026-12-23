@@ -36,6 +36,10 @@ struct SearchableModifier<Content: View> {
     /// leaving the field with nothing in it. Its writes go through
     /// ``SearchDismissal``, which keeps the app's binding in step.
     ///
+    /// Where the content has nothing to focus, the field keeps the keyboard
+    /// when the search is ended, and gets no focus transition to start the
+    /// next one by: typing into it does (``SearchDismissal/fieldText``).
+    ///
     /// `onEditingChanged` is precisely the field's focus transition
     /// (``TextFieldHandler`` fires it from `onFocusReceived`/`onFocusLost`),
     /// which is where a search starts and, with an empty query, ends.
@@ -306,11 +310,12 @@ struct SearchableModifier<Content: View> {
         let dismissal = dismissal
         let field = baseField(prompt: prompt ?? defaultPrompt)
             .onEditingChanged { began in
-                // Taking the focus starts the search; leaving with nothing
-                // typed and no token ends it, and leaving with a query is
-                // going to its results, which keeps it.
+                // Taking the focus starts the search, unless it was only
+                // handed back after the search was ended; leaving with
+                // nothing typed and no token ends it, and leaving with a
+                // query is going to its results, which keeps it.
                 if began {
-                    dismissal.setPresented(true)
+                    dismissal.fieldTookFocus()
                 } else if dismissal.hasEmptyQuery {
                     dismissal.setPresented(false)
                 }
@@ -326,7 +331,11 @@ struct SearchableModifier<Content: View> {
     /// The query field, its selection bound where a `searchSelection` around
     /// the searchable asked — the same field either way, so binding one does
     /// not make the field a different view.
+    ///
+    /// It edits the query through the search (``SearchDismissal/fieldText``),
+    /// which is how typing into a field whose search was ended starts one.
     @MainActor private func baseField(prompt: Text) -> TextField<Text> {
+        let text = dismissal.fieldText
         if let binding = selection?.binding as? Binding<TextSelection?> {
             return TextField("", text: text, selection: binding, prompt: prompt)
         }
