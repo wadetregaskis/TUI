@@ -252,7 +252,6 @@ AutoRepeatTimer.init(initialDelayMs:repeatIntervalMs:clock:) | @MainActor init(i
 AutoRepeatTimer.initialDelayMs | @MainActor let initialDelayMs: Int
 AutoRepeatTimer.isRunning | @MainActor var isRunning: Bool { get }
 AutoRepeatTimer.repeatIntervalMs | @MainActor let repeatIntervalMs: Int
-AutoRepeatTimer.start(action:) | @MainActor func start(action: @escaping @MainActor () -> Void)
 AutoRepeatTimer.stop() | @MainActor func stop()
 AutomaticDisclosureGroupStyle | conforms to DisclosureGroupStyle
 AutomaticDisclosureGroupStyle | conforms to Swift.Equatable
@@ -1311,7 +1310,7 @@ FixedTextVariant | conforms to TextVariantPreference
 FixedTextVariant | struct FixedTextVariant
 FlexibleFrameView._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get } [extension where Content : View]
 FlexibleFrameView._providesLayoutValues | @MainActor static var _providesLayoutValues: Bool { get } [extension where Content : View]
-FlexibleFrameView.animatableData | var animatableData: AnimatablePair<Double, Double> { get set } [extension where Content : View]
+FlexibleFrameView.animatableData | var animatableData: AnimatablePair<AnimatablePair<Double, Double>, AnimatablePair<Double, Double>> { get set } [extension where Content : View]
 FlexibleFrameView.body | @MainActor var body: Never { get }
 FlexibleFrameView.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View]
 FlexibleFrameView.rewrapping(_:) | @MainActor func rewrapping<V>(_ view: V) -> any View where V : View [extension where Content : View]
@@ -3858,6 +3857,8 @@ StatusBarItemProtocol.displayInStatusBar | var displayInStatusBar: Bool { get }
 StatusBarItemProtocol.displayInStatusBar | var displayInStatusBar: Bool { get }
 StatusBarItemProtocol.execute() | func execute()
 StatusBarItemProtocol.execute() | func execute()
+StatusBarItemProtocol.hasAction | var hasAction: Bool { get }
+StatusBarItemProtocol.hasAction | var hasAction: Bool { get }
 StatusBarItemProtocol.id | var id: String { get }
 StatusBarItemProtocol.label | var label: String { get }
 StatusBarItemProtocol.matches(_:) | func matches(_ event: KeyEvent) -> Bool
@@ -3893,11 +3894,11 @@ StatusBarState.quitBehavior | var quitBehavior: QuitBehavior
 StatusBarState.quitShortcut | var quitShortcut: QuitShortcut
 StatusBarState.setItems(_:) | func setItems(@StatusBarItemBuilder _ builder: () -> [any StatusBarItemProtocol])
 StatusBarState.setItems(_:) | func setItems(_ items: [any StatusBarItemProtocol])
-StatusBarState.showAppearanceItem | var showAppearanceItem: Bool
-StatusBarState.showEscapeItem | var showEscapeItem: Bool
-StatusBarState.showReturnItem | var showReturnItem: Bool
+StatusBarState.showAppearanceItem | var showAppearanceItem: Bool { get set }
+StatusBarState.showEscapeItem | var showEscapeItem: Bool { get set }
+StatusBarState.showReturnItem | var showReturnItem: Bool { get set }
 StatusBarState.showSystemItems | var showSystemItems: Bool
-StatusBarState.showThemeItem | var showThemeItem: Bool
+StatusBarState.showThemeItem | var showThemeItem: Bool { get set }
 StatusBarState.showUndoItems | var showUndoItems: Bool
 StatusBarState.tooltipLines | var tooltipLines: [String] { get }
 StorageBackend | conforms to Swift.Sendable
