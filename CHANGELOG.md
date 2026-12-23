@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Text with `.textKeepsEscapeSequences()` that holds Chinese, Japanese or emoji wraps where its letters do,** where each
+colour code took the room of its own letters.
+
 **A `ContentUnavailableView` fills the width it is offered, as in SwiftUI,** so it is centred in a frame or a stack that
 centres what it holds, where it was drawn right of the centre.
 

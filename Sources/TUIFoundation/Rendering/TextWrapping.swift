@@ -513,6 +513,12 @@ package enum TextWrapping {
         var lineWidth = 0
         var pendingSpaces = 0
         var brokeAWord = false
+        // Kept escape sequences take no room, and are no word that could be
+        // alone on a line. One written against a word goes with it. Those after
+        // a space wait here, in what is pending with the spaces, until it is
+        // known whether those are the break.
+        let holdsEscapes = text.utf8.contains(0x1B)
+        var pending = ""
 
         func commitLine() {
             lines.append(line)
@@ -523,17 +529,26 @@ package enum TextWrapping {
             budget = width
         }
 
+        /// What is pending, or its sequences alone where the spaces are the
+        /// break.
+        func takePending(withSpaces: Bool) -> String {
+            defer { pending = "" }
+            guard holdsEscapes, !pending.isEmpty else { return withSpaces ? String.spaces(pendingSpaces) : "" }
+            return withSpaces ? pending : pending.filter { $0 != " " }
+        }
+
         /// Places one unit, gluing any pending interior spaces.
         func place(_ unit: String, unitWidth: Int) {
             defer { pendingSpaces = 0 }
             if !line.isEmpty {
                 if lineWidth + pendingSpaces + unitWidth <= budget {
-                    line += String.spaces(pendingSpaces) + unit
+                    line += takePending(withSpaces: true) + unit
                     lineWidth += pendingSpaces + unitWidth
                     return
                 }
                 commitLine()
             }
+            let unit = takePending(withSpaces: false) + unit
             // A narrow run no line can hold breaks between its characters, as
             // the space walk's over-long word does. A single wide character
             // wider than the line has nothing to break, and goes on its own
@@ -557,7 +572,12 @@ package enum TextWrapping {
         var narrowRunWidth = 0
         func flushNarrowRun() {
             guard !narrowRun.isEmpty else { return }
-            place(narrowRun, unitWidth: narrowRunWidth)
+            if holdsEscapes { narrowRunWidth = narrowRun.strippedLength }
+            if holdsEscapes, narrowRunWidth == 0 {
+                if pendingSpaces == 0, !line.isEmpty { line += narrowRun } else { pending += narrowRun }
+            } else {
+                place(narrowRun, unitWidth: narrowRunWidth)
+            }
             narrowRun = ""
             narrowRunWidth = 0
         }
@@ -566,6 +586,7 @@ package enum TextWrapping {
             if character == " " {
                 flushNarrowRun()
                 pendingSpaces += 1
+                if holdsEscapes { pending += " " }
             } else if character.terminalWidth >= 2 {
                 flushNarrowRun()
                 place(String(character), unitWidth: character.terminalWidth)
@@ -577,9 +598,11 @@ package enum TextWrapping {
         flushNarrowRun()
         // Trailing spaces are content when they fit (the space walk preserves
         // them the same way); at a break they'd be consumed anyway.
-        if pendingSpaces > 0, !line.isEmpty, lineWidth + pendingSpaces <= budget {
-            line += String.spaces(pendingSpaces)
+        if !line.isEmpty, lineWidth + pendingSpaces <= budget {
+            line += takePending(withSpaces: true)
             lineWidth += pendingSpaces
+        } else {
+            line += takePending(withSpaces: false)
         }
         if !line.isEmpty {
             commitLine()
