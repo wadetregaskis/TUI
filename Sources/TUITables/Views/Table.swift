@@ -5198,11 +5198,10 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             LocalizationKey.Label.hideColumn.rawValue, in: context.environment.stringLanguage
         ).text
         let hide = target.flatMap { id in declaredColumns.first { $0.customizationID == id } }.map { column in
-            (
+            _TableColumnMenu.Hide(
                 title: hideFormat.replacingOccurrences(of: "%@", with: title(column)),
                 action: column.allows(.visibility) && canHideOne && shown.contains(column.declarationIndex)
-                    ? { binding.wrappedValue[visibility: column.customizationID ?? ""] = .hidden } : nil
-            )
+                    ? { binding.wrappedValue[visibility: column.customizationID ?? ""] = .hidden } : nil)
         }
         return _TableColumnMenu(hide: hide, entries: entries, copy: copy)
     }
@@ -8514,62 +8513,6 @@ private struct _TableColumnResizer {
     let bounds: ClosedRange<Int>
     let width: () -> Int?
     let set: (Int) -> Void
-}
-
-/// A table's column menu: "Hide" for the column it was opened on, then every
-/// column with a mark while it is shown, then Copy and Copy As where the table
-/// offers them.
-private struct _TableColumnMenu: View {
-    /// One column's row: its title, whether it is shown, and what choosing it
-    /// does — `nil` for a column whose visibility may not change.
-    struct Entry {
-        let title: String
-        let isShown: Bool
-        let toggle: (() -> Void)?
-    }
-
-    /// The "Hide" row, when the menu was opened on a column; its action is
-    /// `nil` when that column may not be hidden.
-    let hide: (title: String, action: (() -> Void)?)?
-
-    let entries: [Entry]
-
-    /// Copy and Copy As, or `nil` where the table does not offer them.
-    let copy: _TableCopyMenuItems?
-
-    var body: some View {
-        if let hide {
-            Button(hide.title) { hide.action?() }
-                .disabled(hide.action == nil)
-            Divider()
-        }
-        ForEach(entries.indices, id: \.self) { index in
-            let entry = entries[index]
-            Toggle(entry.title, isOn: Binding(get: { entry.isShown }, set: { _ in entry.toggle?() }))
-                .disabled(entry.toggle == nil)
-        }
-        if let copy {
-            if !entries.isEmpty { Divider() }
-            copy
-        }
-    }
-}
-
-/// A table's row menu where the table offers Copy: the menu of the row or the
-/// selection, when there is one, then Copy and Copy As.
-private struct _TableRowMenu: View {
-    /// The selection menu's items or the row's own, or `nil` for neither.
-    let own: AnyView?
-
-    let copy: _TableCopyMenuItems
-
-    var body: some View {
-        if let own {
-            own
-            Divider()
-        }
-        copy
-    }
 }
 
 extension _TableCore {
