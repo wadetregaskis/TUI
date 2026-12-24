@@ -41,7 +41,7 @@ extension FilePanelRequest {
     /// What the panel's type pop-up offers, or `nil` where the panel shows
     /// none: an open panel's lists the types together (where there are
     /// several), each of them, and All Files; a save panel's, each of the
-    /// types it saves as. Shown where there is more than one type, unless the
+    /// types it saves as that has a file name extension. Shown where there is more than one type, unless the
     /// app says otherwise (`fileDialogContentTypePicker(_:)`); never where
     /// there is nothing to filter — a panel that takes every type, or no file
     /// at all (a mover's, or one choosing a folder to save into).
@@ -55,12 +55,15 @@ extension FilePanelRequest {
             types = contentTypes
         }
         guard !types.isEmpty else { return nil }
+        // Saving, a choice is made by giving the name the type's extension, so
+        // a type with none (`UTType.data`) can't be chosen.
+        let offered = saveContentTypes == nil ? types : types.filter { $0.preferredFilenameExtension != nil }
         switch contentTypePicker {
         case .hidden: return nil
-        case .automatic: guard types.count > 1 else { return nil }
+        case .automatic: guard offered.count > 1 else { return nil }
         case .visible: break
         }
-        if saveContentTypes != nil { return types.map(FileTypeChoice.type) }
+        if saveContentTypes != nil { return (offered.isEmpty ? types : offered).map(FileTypeChoice.type) }
         return (types.count > 1 ? [.supported] : []) + types.map(FileTypeChoice.type) + [.allFiles]
     }
 

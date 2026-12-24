@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A save panel's Format menu offers only the types a file name can say.** `UTType.data` has no extension, so choosing it did nothing.
+Where that leaves one type, there's no menu.
+
 **Typing works where a text binding opens a transaction.** With a `withAnimation` or `withTransaction` in the setter, a `TextEditor`'s
 caret jumped ahead, so "abc" typed at the start of "First" read "aFbic…", and Backspace in a `TextField` took the wrong characters.
 

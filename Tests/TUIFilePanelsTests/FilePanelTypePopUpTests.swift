@@ -64,6 +64,24 @@ struct FilePanelTypePopUpTests {
         #expect(request.typeChoices == [.type(.plainText), .type(Self.markdown)] as [FileTypeChoice]?)
     }
 
+    // Choosing Data closed the menu and left Format as it was.
+    @Test("A save panel offers no type a name can't say, unless there's no other")
+    func saveOffersTypesWithAnExtension() {
+        func choices(_ types: [UTType], picker: Visibility = .automatic) -> [FileTypeChoice]? {
+            var request = FilePanelRequest(
+                purpose: .save(contentTypes: types), rule: FileChoiceRule(), title: "Save",
+                confirmationLabel: "Save", startDirectory: URL(fileURLWithPath: "/"))
+            request.contentTypePicker = picker
+            return request.typeChoices
+        }
+        #expect(choices([.plainText, Self.markdown, .data]) == [.type(.plainText), .type(Self.markdown)])
+        #expect(choices([Self.markdown, .data]) == nil)
+        #expect(choices([Self.markdown, .data], picker: .visible) == [.type(Self.markdown)])
+        #expect(choices([.data], picker: .visible) == [.type(.data)])
+        // Opening is a filter, which any type can be.
+        #expect(openRequest([.pdf, .data]).typeChoices?.contains(.type(.data)) == true)
+    }
+
     @Test("The customization reaches the request")
     func customizationApplies() {
         var customization = FileDialogCustomization()

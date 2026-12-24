@@ -234,9 +234,13 @@ struct FilePanel: View {
             pathRow(showsPreview: showsPreview)
             rows(showsPreview: showsPreview, width: width)
             if let choices = request.typeChoices {
+                let saves = request.saveContentTypes != nil
+                let selection = saves ? formatChoice : filterChoice
+                // With what the name says now, where that is a type it can't
+                // be given: `README` is data.
+                let named = selection.wrappedValue
                 FilePanelTypePopUp(
-                    choices: choices, selection: request.saveContentTypes != nil ? formatChoice : filterChoice,
-                    saves: request.saveContentTypes != nil)
+                    choices: choices.contains(named) ? choices : choices + [named], selection: selection, saves: saves)
             }
         }
         // The focus starts in the name field to save and in the folder to
