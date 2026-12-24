@@ -96,8 +96,7 @@ struct HairlineLayerTests {
         #expect(sent.before.hasPrefix("\u{1B}_Ga=t,q=2,f=24,t=d,s=640,v=2,i=\(strip)"))
         #expect(sent.moves.map(\.row) == [2] as [Int])
         #expect(sent.moves.map(\.column) == [2] as [Int])
-        let placement = HairlineLayer.placementID(row: 1, index: 0)
-        #expect(sent.hold.contains("a=p,i=\(strip),p=\(placement),x=0,y=0,w=352,h=2,C=1,z=1,q=2"))
+        #expect(sent.hold.contains("a=p,i=\(strip),p=1,x=0,y=0,w=352,h=2,C=1,z=1,q=2"))
     }
 
     @Test("An unchanged frame sends nothing at all")
@@ -116,7 +115,7 @@ struct HairlineLayerTests {
         let moved = frame(layer, [[run(3, 10)]])
         #expect(moved.before.isEmpty)
         #expect(!moved.hold.contains("a=d"))
-        #expect(moved.hold.contains("p=\(HairlineLayer.placementID(row: 0, index: 0)),x=0,y=0,w=160,"))
+        #expect(moved.hold.contains("p=1,x=0,y=0,w=160,"))
     }
 
     @Test("A run that goes is deleted by its id, and a strip left with no line goes with it")
@@ -124,7 +123,7 @@ struct HairlineLayerTests {
         let layer = HairlineLayer(z: 1)
         _ = frame(layer, [[run(1, 22)], [run(1, 22)]])
         let one = frame(layer, [[run(1, 22)]])
-        #expect(one.hold.contains("a=d,d=i,i=\(strip),p=\(HairlineLayer.placementID(row: 1, index: 0))"))
+        #expect(one.hold.contains("a=d,d=i,i=\(strip),p=2,"))
         #expect(!one.hold.contains("d=I"))
         let none = frame(layer, [])
         #expect(none.hold.contains("a=d,d=I,q=2,i=\(strip)"))
@@ -197,6 +196,10 @@ struct HairlineLayerTests {
         terminal.disableRawMode()
     }
 
+    /// What the line after ``pastTheStrips``' missing one is placed by: the id
+    /// after the first row's sixteen.
+    private let lineBesideTheHole = HairlineLayer.maximumStrips + 1
+
     /// Sixteen colours take every strip on the first row; the second row opens
     /// with a seventeenth, which draws no line, before one of the sixteen.
     private var pastTheStrips: [[HairlineMarker.Run]] {
@@ -210,7 +213,7 @@ struct HairlineLayerTests {
     func pastTheStripsIdle() {
         let layer = HairlineLayer(z: 1)
         let first = frame(layer, pastTheStrips)
-        #expect(first.hold.contains("a=p,i=\(strip),p=\(HairlineLayer.placementID(row: 1, index: 1)),"))
+        #expect(first.hold.contains("a=p,i=\(strip),p=\(lineBesideTheHole),"))
         let again = frame(layer, pastTheStrips)
         #expect(again.before.isEmpty)
         #expect(again.hold.isEmpty)
@@ -223,8 +226,8 @@ struct HairlineLayerTests {
         var rows = pastTheStrips
         rows[1].removeLast()
         let gone = frame(layer, rows)
-        #expect(gone.hold.contains("a=d,d=i,i=\(strip),p=\(HairlineLayer.placementID(row: 1, index: 1)),"))
-        #expect(!gone.hold.contains("p=\(HairlineLayer.placementID(row: 1, index: 0)),"))
+        #expect(gone.hold.contains("a=d,d=i,i=\(strip),p=\(lineBesideTheHole),"))
+        #expect(gone.hold.components(separatedBy: "a=d").count == 2, "that one and no other")
         #expect(!gone.hold.contains("a=p"))
     }
 

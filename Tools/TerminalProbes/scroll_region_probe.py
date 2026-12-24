@@ -265,6 +265,7 @@ class Card:
             after = self.cursor()
             self.say({"test": name, "cols": cols, "rows": rows, "cursor": after, "hypotheses": hypotheses})
         self.placements(cols, rows)
+        self.rows_of_placements(cols, rows)
         self.placeholders(cols, rows)
         self.compensated(cols, rows)
         self.say({"test": "done", "cols": cols, "rows": rows, "modes": modes, "done": True,
@@ -297,6 +298,40 @@ class Card:
                 "the picture went": moved,
             }})
             self.out.write(b"\x1b_Ga=d,d=I,i=4242,q=2\x1b\\")
+
+    def rows_of_placements(self, cols, rows):
+        """One-row placements, as HairlineLayer's are: on the band's first two rows, its last two and the rows either
+        side of it, then moved by two. Which move, which stay, and what becomes of one that leaves the band."""
+        base = baseline_grid(cols, rows)
+        if os.environ.get("TERM_PROGRAM") == "Apple_Terminal":
+            return
+        starts = [TOP - 1, TOP, TOP + 1, BOTTOM - 1, BOTTOM, BOTTOM + 1]
+        for name, sequence, by in (("one-row placements at the band's edges, SU 2", "\x1b[2S", 2),
+                                   ("one-row placements at the band's edges, SD 2", "\x1b[2T", -2)):
+            paint(self.out, base)
+            self.out.write(b"\x1b_Ga=t,f=24,s=1,v=1,i=4243,q=2;AAAA\x1b\\")
+            for index, row in enumerate(starts):
+                self.out.write(f"\x1b[{row};21H\x1b_Ga=p,i=4243,p={index + 1},c=10,r=1,C=1,z=1,q=2\x1b\\".encode())
+            self.out.write((bg(EXPOSED) + f"\x1b[{TOP};{BOTTOM}r" + sequence + "\x1b[r\x1b[0m").encode())
+            moved = shifted(base, TOP - 1, BOTTOM - 1, 0, cols - 1, by, EXPOSED)
+            def painted(shown):
+                grid = [list(r) for r in moved]
+                for row in shown:
+                    for col in range(20, 30):
+                        grid[row - 1][col] = "black"
+                return grid
+            inside = [row for row in starts if TOP <= row <= BOTTOM]
+            outside = [row for row in starts if row not in inside]
+            kept = [row - by for row in inside if TOP <= row - by <= BOTTOM]
+            edge = TOP if by > 0 else BOTTOM
+            self.say({"test": name, "cols": cols, "rows": rows, "cursor": None, "hypotheses": {
+                "those inside moved, those that left the band went": painted(outside + kept),
+                "those inside moved, those that left the band wait at its edge": painted(outside + kept + [edge]),
+                "those inside moved, those that left the band show outside it":
+                    painted(outside + [row - by for row in inside]),
+                "all stayed": painted(starts),
+            }})
+            self.out.write(b"\x1b_Ga=d,d=I,i=4243,q=2\x1b\\")
 
     def placeholders(self, cols, rows):
         """A Kitty Unicode placeholder: the picture is text, so it should ride."""

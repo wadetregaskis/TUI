@@ -303,10 +303,11 @@ final class FrameDiffWriter {
     /// takes (`HeadlessHost.plainTextEnvironment`).
     var sendsPlainText = PlainTerminalText.isNeeded(in: ProcessInfo.processInfo.environment)
 
-    /// Whether the frame on screen has marks a terminal keeps apart from its
-    /// cells (``RowMarks``): a placement some hosts move with a band and some
-    /// do not, measured, so a band declines to move while one is up.
-    private var marksOnScreen = false
+    /// The marks of the frame on screen a terminal keeps apart from its cells
+    /// (``RowMarks``): a placement some hosts move with a band and some do not,
+    /// measured, so a band declines to move while one is up, but for hairlines
+    /// on a host that moves them (``bandLevel(moving:)``).
+    private var marksOnScreen = MarkKinds()
 
     init(program: TerminalClient.Program = TerminalClient.current.program) {
         self.detectedProgram = program
@@ -840,6 +841,9 @@ extension FrameDiffWriter {
 
     /// Compares new content lines with the previous frame and writes only changed lines.
     ///
+    /// - Parameter hairlines: The layer holding the frame's lines, prepared for
+    ///   this frame and to be placed after it, so that a band may move with
+    ///   lines in it. Without one no band moves while a line is up.
     /// - Returns: Whether it wrote anything, and so moved the cursor.
     @discardableResult
     func writeContentDiff(
@@ -848,12 +852,13 @@ extension FrameDiffWriter {
         startRow: Int,
         terminalWidth: Int,
         bgCode: String,
-        reset: String
+        reset: String,
+        hairlines: HairlineLayer? = nil
     ) -> Bool {
         movedCursor = false
         rowsWrittenInLastDiff = writeDiff(
             newLines: newLines, previousLines: previousContentLines, terminal: terminal,
-            startRow: startRow, terminalWidth: terminalWidth, bgCode: bgCode)
+            startRow: startRow, terminalWidth: terminalWidth, bgCode: bgCode, hairlines: hairlines)
         repaintRightEdge(
             changedRows: rowsWrittenInLastDiff,
             in: newLines,
@@ -938,7 +943,7 @@ extension FrameDiffWriter {
     @discardableResult
     fileprivate func writeDiff(
         newLines: [String], previousLines: [String], terminal: any TerminalProtocol,
-        startRow: Int, terminalWidth: Int, bgCode: String
+        startRow: Int, terminalWidth: Int, bgCode: String, hairlines: HairlineLayer?
     ) -> [Int] {
         var previousLines = previousLines
         var changedRows = Self.computeChangedRows(newLines: newLines, previousLines: previousLines)
@@ -966,7 +971,8 @@ extension FrameDiffWriter {
         if changedRows.count >= ScrollPlanner.minimumChangedRows, scrollCensus != nil || hostScrollLevel > .off {
             newCells = movingBand(
                 newLines: newLines, previousLines: &previousLines, changedRows: &changedRows,
-                onto: BandTarget(terminal: terminal, startRow: startRow, width: terminalWidth, bgCode: bgCode),
+                onto: BandTarget(
+                    terminal: terminal, startRow: startRow, width: terminalWidth, bgCode: bgCode, hairlines: hairlines),
                 cache: &cache, emitted: &emitted)
         }
 
@@ -1035,6 +1041,14 @@ extension FrameDiffWriter {
         let startRow: Int
         let width: Int
         let bgCode: String
+        /// The layer whose lines are to move with the band, if they can.
+        let hairlines: HairlineLayer?
+    }
+
+    /// The kinds of mark on a frame.
+    private struct MarkKinds {
+        var hairlines = false
+        var pictures = false
     }
 
     /// How far the host in force lets ``scrollOutput`` go. A hand-built set of
@@ -1045,9 +1059,30 @@ extension FrameDiffWriter {
         return ScrollOutput.level(scrollOutput, on: program, holds: framesAreHeld)
     }
 
-    /// Whether a row of the frame last built carries a mark.
-    private var marksOnBuiltRows: Bool {
-        markRows.contains { !$0.hairlines.isEmpty || !$0.pictures.isEmpty || !$0.placeholders.isEmpty }
+    /// The marks the rows of the frame last built carry.
+    private var marksOnBuiltRows: MarkKinds {
+        var kinds = MarkKinds()
+        for row in markRows {
+            if !row.hairlines.isEmpty { kinds.hairlines = true }
+            if !row.pictures.isEmpty || !row.placeholders.isEmpty { kinds.pictures = true }
+        }
+        return kinds
+    }
+
+    // Measured on Ghostty 1.4.0 with `Tools/TerminalProbes/scroll_region_probe.py`.
+    /// How far a band may go with the marks on the old frame and the new.
+    ///
+    /// Hairlines go with a whole-width band on Ghostty, which moves a placement
+    /// with the cells it lies on, if `hairlines` is there to keep its model in
+    /// step. iTerm2 and Warp leave them where they were, and pictures have
+    /// models of their own that nothing moves: there, no band.
+    private func bandLevel(moving hairlines: HairlineLayer?) -> ScrollOutput {
+        let built = marksOnBuiltRows
+        if marksOnScreen.pictures || built.pictures { return .off }
+        let level = writesSpans ? hostScrollLevel : min(hostScrollLevel, .exact)
+        guard marksOnScreen.hairlines || built.hairlines else { return level }
+        guard hairlines != nil, case .program(.ghostty) = model else { return .off }
+        return min(level, .residue)
     }
 
     /// Moves a band of rows if that is cheaper than writing them, and leaves
@@ -1078,11 +1113,8 @@ extension FrameDiffWriter {
                     !line.containsStringFamilyEscape && !(apple && line.containsTerminalAppCursorAdvanceQuirk)
                 })
         }
-        let hostLevel = hostScrollLevel
-        let level: ScrollOutput =
-            marksOnScreen || marksOnBuiltRows ? .off : writesSpans ? hostLevel : min(hostLevel, .exact)
         var planner = make()
-        let plan = planner.plan(at: level)
+        let plan = planner.plan(at: bandLevel(moving: target.hairlines))
         if let scrollCensus {
             var exact = make()
             var residue = make()
@@ -1092,10 +1124,12 @@ extension FrameDiffWriter {
                 rows: newLines.count, width: width, changed: changed, findings: margins.findings,
                 exact: plans.0, residue: plans.1, margins: plans.2)
         }
-        guard let plan else { return planner.newCells }
+        guard let plan, plan.saving > target.hairlines?.extraBytes(moving: plan) ?? 0 else { return planner.newCells }
 
-        // The page's background, so that a host which shows the exposed rows
+        // The lines that would leave with their rows go first. Then the page's
+        // background, so that a host which shows the exposed rows
         // before they are written shows nothing worse than the page.
+        if let leaving = target.hairlines?.follow(plan), !leaving.isEmpty { target.terminal.write(leaving) }
         moveCursor(on: target.terminal, toRow: target.startRow + plan.top, column: 1)
         if emitted?.isDefault != true { target.terminal.write("\u{1B}[0m") }
         target.terminal.write(target.bgCode + plan.sequences(startRow: target.startRow))

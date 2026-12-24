@@ -1507,10 +1507,10 @@ extension RenderLoop {
         let wrote = diffWriter.writeContentDiff(
             newLines: outputLines,
             terminal: terminal,
-            startRow: 1,
-            terminalWidth: terminalWidth,
+            startRow: 1, terminalWidth: terminalWidth,
             bgCode: backgroundCodes.content,
-            reset: reset
+            reset: reset,
+            hairlines: hairlinesPrepared ? hairlines : nil
         )
         // The lines, after the cells they run along, inside the same hold.
         let placedHairlines = hairlinesPrepared && hairlines.place(on: terminal, startRow: 1)

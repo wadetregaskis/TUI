@@ -315,8 +315,11 @@ only those measured. An unknown terminal got `exact` as written, on the grounds 
 - **Kitty images and placeholders in the band.** Placeholders are text, so they ride, measured on Ghostty and iTerm2. A
   *classic placement* (TUI's hairlines and pictures under text: `HairlineLayer`, `PictureUnderTextLayer`) moves on Ghostty
   and stays on iTerm2. The layers keep a model of what the terminal holds, so a move behind their back breaks it in a
-  host-dependent way. So the prototype will not move anything while a frame on screen or the new one carries a mark. A page
-  with `.hairline` separators therefore does not scroll in hardware. Telling the layers would lift that; not done.
+  host-dependent way. So the prototype would not move anything while a frame on screen or the new one carried a mark. Since
+  2026-12-23 hairlines follow a whole-width band on Ghostty: the writer tells the layer of the plan (`HairlineLayer.follow`),
+  which deletes the lines that would leave with their rows, moves its model, and then sends what is different. The planner reads cells alone, so the lines' own bytes are weighed
+  against the plan's saving (`HairlineLayer.extraBytes`): rows of a few words may cost less to write again. A picture
+  under text, or one placed whole, still stops a band, as does a hairline on any other host.
 - **Rows that carry more than cells.** A hyperlink's OSC 8 or an image's payload: `rowMayRide` refuses them. Not measured
   whether a link moves correctly; refused rather than assumed.
 - **Apple Terminal's quirks.** It keeps three facts per row (`dsr-lies-paint-is-truth`). A marker written after a scroll over
@@ -483,7 +486,8 @@ the environment switch, which stays as the way out as `TUI_SYNCHRONIZED_OUTPUT` 
 3. **Stop holding under tmux**, separately and first? Done 2026-11-01 (`TUI_SYNCHRONIZED_OUTPUT=1` asks for it anyway). A soak over
    ssh is still to come.
 4. **Hairlines.** A page with `.hairline` list separators does not scroll in hardware at all, in the prototype. Making
-   `HairlineLayer` follow a band is a known piece of work, if you use them often enough to care.
+   `HairlineLayer` follow a band is a known piece of work, if you use them often enough to care. Done for Ghostty on
+   2026-12-23, where every list draws them unasked, so none scrolled in hardware.
 
 ## The prototype
 

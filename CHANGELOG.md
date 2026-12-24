@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Lists scroll with far less output in Ghostty.** There a list draws a thin line between its rows, and while one showed, no
+rows on the screen could be moved by the terminal: every row was sent again. The lines now move with their rows.
+
 **An app's own `\.openURL` no longer has everything below it drawn again every frame.** A handler can't be compared, so
 under one TUI kept nothing it had drawn: a window at rest cost up to 25 ms a frame, and now a few hundredths. A link
 still runs the latest handler.

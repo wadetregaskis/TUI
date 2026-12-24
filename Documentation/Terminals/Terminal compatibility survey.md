@@ -1681,12 +1681,14 @@ output.md`; probe `scroll_region_probe.py` (pixel comparison, `data/*-scroll.jso
 | DECRQM `?69` | not asked (prints) | 2 | 2 | no reply |
 | DECCRA | ignored | **destination row/column swapped** | ignored | ignored |
 | Kitty classic placement in the band | — | stays | **moves** | stays |
+| One-row placements at the band's edges (2026-12-23) | — | unmeasured | inside: move; leaving: deleted; beside: stay | unmeasured |
 | Kitty Unicode placeholder | — | moves | moves | inconclusive |
 
 - `CSI r` homes the cursor on all four; a treated VS-16 / flag row scrolled, then written at column 40, lands at 40; the
   pixel differential (`drive --replay`) found no difference.
 - SU/SD on all four; DECSLRM only to iTerm2 and Ghostty; DECCRA never. No band moves while a graphics mark is on screen
-  (`HairlineLayer`, `PicturePlacementLayer`). The signal debt (`Terminal.outputModesOff`) owes `ESC 7`, `CSI r`,
+  (`PicturePlacementLayer`, `HairlineLayer`), but for hairlines on Ghostty, which go with a whole-width band
+  (`HairlineLayer.follow`). The signal debt (`Terminal.outputModesOff`) owes `ESC 7`, `CSI r`,
   `CSI ? 69 l`, `ESC 8`.
 
 Levels (`ScrollOutput.level`; unasked → maximum with `TUI_SCROLL_OUTPUT`): Apple Terminal `exact`; iTerm2, Ghostty
