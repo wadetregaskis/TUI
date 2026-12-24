@@ -135,14 +135,11 @@ extension ASCIIConverter {
     /// before `adjustments`) whenever `adjustments` is non-identity so shifting
     /// exposure or black point moves tones across the split rather than scaling
     /// the split in lockstep and cancelling the adjustment out.
-    func automaticMonoThreshold(from unadjusted: RGBAImage, adjusted: RGBAImage) -> Double {
-        guard !adjustments.isIdentity else {
+    func automaticMonoThreshold(from unadjusted: RGBAImage?, adjusted: RGBAImage) -> Double {
+        guard !adjustments.isIdentity, var baseline = unadjusted else {
             return Self.monoInkThreshold(for: adjusted)
         }
-        var baseline = unadjusted
-        if let toneCurve, !toneCurve.isIdentity {
-            baseline.mapPixels(toneCurve.apply(to:))
-        }
+        toneCurve?.apply(to: &baseline)
         return Self.monoInkThreshold(for: posterized(baseline))
     }
 
@@ -191,9 +188,7 @@ extension ASCIIConverter {
                     to: max(1, Int(clamping: Double(frame.width) * scale)),
                     max(1, Int(clamping: Double(frame.height) * scale)))
                 : frame
-            if let toneCurve, !toneCurve.isIdentity {
-                tones.mapPixels(toneCurve.apply(to:))
-            }
+            toneCurve?.apply(to: &tones)
             Self.addToInkHistogram(posterized(tones), &histogram, &total)
         }
         return Self.inkThreshold(histogram: histogram, total: total) / 255

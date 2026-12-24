@@ -686,11 +686,10 @@ extension ASCIIConverter {
         // Keep a copy-on-write snapshot before `adjustments` so an automatic
         // monochrome Otsu split stays anchored when the user shifts exposure or
         // black point (otherwise Otsu scales with exposure and cancels it out).
-        let unadjusted = scaled
+        let unadjusted: RGBAImage? =
+            (!adjustments.isIdentity && statedInkThreshold == nil && effectiveMode.isMono) ? scaled : nil
         adjustments.apply(to: &scaled)
-        if let toneCurve, !toneCurve.isIdentity {
-            scaled.mapPixels(toneCurve.apply(to:))
-        }
+        toneCurve?.apply(to: &scaled)
 
         // …and the local lift after it, for the same reason in the other
         // direction: a curve says what a TONE becomes and this says how far a

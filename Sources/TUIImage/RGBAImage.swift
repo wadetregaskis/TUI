@@ -153,11 +153,18 @@ extension RGBAImage {
     /// An image of `width` × `height` pixels from the straight-alpha RGBA bytes
     /// at `bytes`, row by row: what stb_image hands back.
     init(rgbaBytes bytes: UnsafePointer<UInt8>, width: Int, height: Int) {
+        assert(
+            MemoryLayout<RGBA>.stride == 4 && MemoryLayout<RGBA>.offset(of: \.r) == 0
+                && MemoryLayout<RGBA>.offset(of: \.a) == 3, "RGBA is not four bytes")
         let count = width * height
-        var pixels = [RGBA](repeating: RGBA(r: 0, g: 0, b: 0), count: count)
-        for index in 0..<count {
-            let offset = index * 4
-            pixels[index] = unsafe RGBA(r: bytes[offset], g: bytes[offset + 1], b: bytes[offset + 2], a: bytes[offset + 3])
+        guard count > 0 else {
+            self.init(width: width, height: height, pixels: [])
+            return
+        }
+        let pixels = unsafe [RGBA](unsafeUninitializedCapacity: count) { destination, initialized in
+            unsafe UnsafeMutableRawBufferPointer(destination).copyMemory(
+                from: UnsafeRawBufferPointer(start: bytes, count: count * 4))
+            initialized = count
         }
         self.init(width: width, height: height, pixels: pixels)
     }
@@ -177,6 +184,26 @@ extension RGBAImage {
     public func scaled(to targetWidth: Int, _ targetHeight: Int) -> RGBAImage {
         guard targetWidth > 0, targetHeight > 0, width > 0, height > 0 else {
             return RGBAImage(width: 0, height: 0, pixels: [])
+        }
+        if targetWidth == width && targetHeight == height {
+            let hasDirtyClear = pixels.withUnsafeBufferPointer { source in
+                for index in 0..<source.count {
+                    let pixel = unsafe source[index]
+                    if pixel.a == 0 && (pixel.r != 0 || pixel.g != 0 || pixel.b != 0) { return true }
+                }
+                return false
+            }
+            guard hasDirtyClear else { return self }
+            let cleaned = unsafe [RGBA](unsafeUninitializedCapacity: pixels.count) { destination, initialized in
+                pixels.withUnsafeBufferPointer { source in
+                    for index in 0..<source.count {
+                        let pixel = unsafe source[index]
+                        unsafe destination[index] = pixel.a == 0 ? RGBA(r: 0, g: 0, b: 0, a: 0) : pixel
+                    }
+                }
+                initialized = pixels.count
+            }
+            return RGBAImage(width: width, height: height, pixels: cleaned)
         }
 
         var result = [RGBA](repeating: RGBA(r: 0, g: 0, b: 0), count: targetWidth * targetHeight)
@@ -232,6 +259,26 @@ extension RGBAImage {
     ) -> RGBAImage {
         guard targetWidth > 0, targetHeight > 0, width > 0, height > 0 else {
             return RGBAImage(width: 0, height: 0, pixels: [])
+        }
+        if targetWidth == width && targetHeight == height {
+            let hasDirtyClear = pixels.withUnsafeBufferPointer { source in
+                for index in 0..<source.count {
+                    let pixel = unsafe source[index]
+                    if pixel.a == 0 && (pixel.r != 0 || pixel.g != 0 || pixel.b != 0) { return true }
+                }
+                return false
+            }
+            guard hasDirtyClear else { return self }
+            let cleaned = unsafe [RGBA](unsafeUninitializedCapacity: pixels.count) { destination, initialized in
+                pixels.withUnsafeBufferPointer { source in
+                    for index in 0..<source.count {
+                        let pixel = unsafe source[index]
+                        unsafe destination[index] = pixel.a == 0 ? RGBA(r: 0, g: 0, b: 0, a: 0) : pixel
+                    }
+                }
+                initialized = pixels.count
+            }
+            return RGBAImage(width: width, height: height, pixels: cleaned)
         }
         // The resampler reads and writes RGBA as bytes, four to a pixel in the order
         // `r, g, b, a`: what `RGBA`'s four stored `UInt8`s are laid out as.
@@ -292,7 +339,6 @@ extension RGBAImage {
         let spanX = max(1, radiusX)
         let spanY = max(1, radiusY)
         let rowBlur = horizontallyAveraged(span: spanX)
-        var result = pixels
         // Three scalars, not a three-element array. The arithmetic below is
         // unchanged and the output is byte-identical; what is gone is two heap
         // allocations PER PIXEL — `[here.r, here.g, here.b]` and its copy —
@@ -320,10 +366,10 @@ extension RGBAImage {
         // reassociated sum would, and `.rounded()` turns a last-bit difference
         // into a different pixel. `SharpeningEquivalenceTests` checks it.
         var running = [Double](repeating: 0, count: width * 3)
-        pixels.withUnsafeBufferPointer { source in
-            rowBlur.withUnsafeBufferPointer { blur in
-                running.withUnsafeMutableBufferPointer { sums in
-                    result.withUnsafeMutableBufferPointer { out in
+        let result = unsafe [RGBA](unsafeUninitializedCapacity: pixels.count) { out, initialized in
+            pixels.withUnsafeBufferPointer { source in
+                rowBlur.withUnsafeBufferPointer { blur in
+                    running.withUnsafeMutableBufferPointer { sums in
                         for y in 0...min(height - 1, spanY) {
                             let row = y * width
                             for x in 0..<width {
@@ -370,6 +416,7 @@ extension RGBAImage {
                     }
                 }
             }
+            initialized = pixels.count
         }
         return RGBAImage(width: width, height: height, pixels: result)
     }
@@ -401,32 +448,36 @@ extension RGBAImage {
     /// pixels that exist keeps the outermost column from being pulled toward a
     /// value counted twice.
     private func horizontallyAveraged(span: Int) -> [Double] {
-        var blurred = [Double](repeating: 0, count: pixels.count * 3)
-        for y in 0..<height {
-            let row = y * width
-            var running = (r: 0.0, g: 0.0, b: 0.0)
-            func take(_ index: Int, _ sign: Double) {
-                let p = pixels[index]
-                // `Double(Int(byte))`, not `Double(byte)`, and not a typo — the
-                // reason is at `lifted(_:blurred:amount:)`. Three per pixel
-                // here too, and the window calls it twice over: once for the
-                // column it takes in, once for the one it lets go.
-                running.r += sign * Double(Int(p.r))
-                running.g += sign * Double(Int(p.g))
-                running.b += sign * Double(Int(p.b))
+        let total = pixels.count * 3
+        return unsafe [Double](unsafeUninitializedCapacity: total) { blurred, initialized in
+            pixels.withUnsafeBufferPointer { source in
+                for y in 0..<height {
+                    let row = y * width
+                    var running = (r: 0.0, g: 0.0, b: 0.0)
+                    func take(_ index: Int, _ sign: Double) {
+                        let p = unsafe source[index]
+                        // `Double(Int(byte))`, not `Double(byte)`, and not a typo — the
+                        // reason is at `lifted(_:blurred:amount:)`. Three per pixel
+                        // here too, and the window calls it twice over: once for the
+                        // column it takes in, once for the one it lets go.
+                        running.r += sign * Double(Int(p.r))
+                        running.g += sign * Double(Int(p.g))
+                        running.b += sign * Double(Int(p.b))
+                    }
+                    // Prime the window on the first column, then slide it across.
+                    for x in 0...min(width - 1, span) { take(row + x, 1) }
+                    for x in 0..<width {
+                        let count = Double(min(width - 1, x + span) - max(0, x - span) + 1)
+                        let slot = (row + x) * 3
+                        unsafe blurred[slot] = running.r / count
+                        unsafe blurred[slot + 1] = running.g / count
+                        unsafe blurred[slot + 2] = running.b / count
+                        if x - span >= 0 { take(row + x - span, -1) }
+                        if x + span + 1 < width { take(row + x + span + 1, 1) }
+                    }
+                }
             }
-            // Prime the window on the first column, then slide it across.
-            for x in 0...min(width - 1, span) { take(row + x, 1) }
-            for x in 0..<width {
-                let count = Double(min(width - 1, x + span) - max(0, x - span) + 1)
-                let slot = (row + x) * 3
-                blurred[slot] = running.r / count
-                blurred[slot + 1] = running.g / count
-                blurred[slot + 2] = running.b / count
-                if x - span >= 0 { take(row + x - span, -1) }
-                if x + span + 1 < width { take(row + x + span + 1, 1) }
-            }
+            initialized = total
         }
-        return blurred
     }
 }

@@ -168,4 +168,24 @@ struct AreaResamplingTests {
             }
         }
     }
+
+    @Test("Resampling to the same size zeroes RGB on transparent pixels and keeps opaque ones exact")
+    func sameSizeMatchesResampler() {
+        let dirty = RGBAImage(
+            width: 3, height: 1,
+            pixels: [
+                RGBA(r: 200, g: 150, b: 100, a: 0),
+                RGBA(r: 12, g: 34, b: 56, a: 1),
+                RGBA(r: 255, g: 128, b: 64, a: 255),
+            ])
+        let resampled = dirty.resampled(to: 3, 1)
+        #expect(resampled.pixels[0] == RGBA(r: 0, g: 0, b: 0, a: 0))
+        #expect(resampled.pixels[1] == RGBA(r: 12, g: 34, b: 56, a: 1))
+        #expect(resampled.pixels[2] == RGBA(r: 255, g: 128, b: 64, a: 255))
+
+        let clean = RGBAImage(
+            width: 2, height: 1,
+            pixels: [RGBA(r: 0, g: 0, b: 0, a: 0), RGBA(r: 42, g: 84, b: 126, a: 200)])
+        #expect(clean.resampled(to: 2, 1).pixels == clean.pixels)
+    }
 }

@@ -318,19 +318,65 @@ public struct ASCIIToneCurve: Sendable, Equatable, ExpressibleByArrayLiteral {
             // Each channel through its own ramp, in the same gamma-encoded sRGB
             // the tone branch works in — see below for why that consistency is
             // the whole design.
-            // `Int(clamping:)`, not `Int(_:)`: a `Ramp.Point` is public and
-            // unvalidated, so an output of `1e308` or NaN reaches this
-            // conversion, and `UInt8(clamping:)` is on the far side of it —
-            // it can clamp an `Int`, not an infinity that never became one.
-            func level(_ value: UInt8, _ ramp: Ramp) -> UInt8 {
-                UInt8(clamping: Int(clamping: (ramp.value(at: Double(value) / 255) * 255).rounded()))
-            }
             return RGBA(
-                r: level(pixel.r, channels.red),
-                g: level(pixel.g, channels.green),
-                b: level(pixel.b, channels.blue),
+                r: Self.level(pixel.r, channels.red),
+                g: Self.level(pixel.g, channels.green),
+                b: Self.level(pixel.b, channels.blue),
                 a: pixel.a)
         }
+        return toned(pixel)
+    }
+
+    /// Every pixel of `image` recoloured by this curve, exactly as
+    /// ``apply(to:)-(RGBA)`` recolours each.
+    ///
+    /// A curve of channels maps each channel's 256 levels through a table built
+    /// once from the same ``level(_:_:)`` the per-pixel form calls: three ramp
+    /// evaluations per LEVEL rather than per pixel, so a megapixel picture asks
+    /// its ramps 768 times rather than three million, with every byte the
+    /// same. A tone curve stays continuous — a pixel's luminance is a `Double`,
+    /// and a table of 256 tones would round it — and only its identity check
+    /// is taken out of the loop.
+    func apply(to image: inout RGBAImage) {
+        guard !isIdentity else { return }
+        guard let channels else {
+            image.mapPixels(toned(_:))
+            return
+        }
+        let red = Self.levels(channels.red)
+        let green = Self.levels(channels.green)
+        let blue = Self.levels(channels.blue)
+        red.withUnsafeBufferPointer { red in
+            green.withUnsafeBufferPointer { green in
+                blue.withUnsafeBufferPointer { blue in
+                    image.mapPixels { pixel in
+                        unsafe RGBA(
+                            r: red[Int(pixel.r)], g: green[Int(pixel.g)], b: blue[Int(pixel.b)], a: pixel.a)
+                    }
+                }
+            }
+        }
+    }
+
+    /// One channel's level through its ramp.
+    ///
+    /// `Int(clamping:)`, not `Int(_:)`: a `Ramp.Point` is public and
+    /// unvalidated, so an output of `1e308` or NaN reaches this conversion,
+    /// and `UInt8(clamping:)` is on the far side of it — it can clamp an
+    /// `Int`, not an infinity that never became one.
+    private static func level(_ value: UInt8, _ ramp: Ramp) -> UInt8 {
+        UInt8(clamping: Int(clamping: (ramp.value(at: Double(value) / 255) * 255).rounded()))
+    }
+
+    /// What each of the 256 levels becomes through `ramp`, by ``level(_:_:)``.
+    private static func levels(_ ramp: Ramp) -> [UInt8] {
+        (0...255).map { level(UInt8($0), ramp) }
+    }
+
+    /// `pixel` recoloured by this tone curve's knots: the tone branch of
+    /// ``apply(to:)-(RGBA)``, which has already checked it is not the
+    /// identity.
+    private func toned(_ pixel: RGBA) -> RGBA {
         let tone = pixel.luminance
         // Below the first knot and above the last, the curve holds its end
         // value rather than extrapolating into colours nobody named.

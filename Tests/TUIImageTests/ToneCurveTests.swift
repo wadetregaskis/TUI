@@ -103,4 +103,34 @@ struct ToneCurveTests {
         #expect(!ASCIIToneCurve.inverted.isIdentity)
         #expect(ASCIIToneCurve.identity.apply(to: red) == red)
     }
+
+    @Test("Applying a curve to an image matches applying it pixel by pixel")
+    func applyToImageMatchesPerPixel() {
+        let pixels: [RGBA] = (0..<256).map { index in
+            let r = UInt8(index)
+            let g = UInt8((index &* 73) & 0xFF)
+            let b = UInt8(255 - index)
+            let a = UInt8((index &* 19) & 0xFF)
+            return RGBA(r: r, g: g, b: b, a: a)
+        }
+        let curves: [ASCIIToneCurve] = [
+            .identity,
+            .inverted,
+            .channels(
+                red: [(0, 0.1), (0.5, 0.7), (1, 1)],
+                green: [(0, 0), (1, 0.85)],
+                blue: [(0, 0.2), (0.4, 0.2), (1, 0.9)]),
+            ASCIIToneCurve([
+                (Color.rgb(0, 0, 0), Color.rgb(20, 20, 60)),
+                (Color.rgb(255, 255, 255), Color.rgb(255, 215, 130)),
+            ]),
+        ]
+        for curve in curves {
+            var whole = RGBAImage(width: 16, height: 16, pixels: pixels)
+            curve.apply(to: &whole)
+            var perPixel = RGBAImage(width: 16, height: 16, pixels: pixels)
+            perPixel.mapPixels(curve.apply(to:))
+            #expect(whole.pixels == perPixel.pixels)
+        }
+    }
 }
