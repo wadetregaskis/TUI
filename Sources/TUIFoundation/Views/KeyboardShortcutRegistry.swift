@@ -181,8 +181,34 @@ package final class KeyboardShortcutRegistry {
     /// Notes a contextual menu ⇧F10 opens while `answers` says so.
     package func noteContextMenu(_ answers: @escaping @MainActor () -> Bool) { contextMenuAnswers.append(answers) }
 
+    /// The shortcuts ``appHeldLastFrame(_:)`` has been asked about, and
+    /// whether an app shortcut had each in the last frame.
+    private var heldLastFrame: [KeyboardShortcut.Trigger: Bool] = [:]
+
+    /// Whether an app shortcut of the page's, a sheet's or the menus' had `event` when the
+    /// last frame was drawn: for what is made before this frame's shortcuts
+    /// register, such as a menu item TUI adds, whose hint must not name a key
+    /// that is the app's. `false` the first time it is asked.
+    package func appHeldLastFrame(_ event: KeyEvent) -> Bool {
+        guard let trigger = KeyboardShortcut.trigger(for: event) else { return false }
+        if let held = heldLastFrame[trigger] { return held }
+        heldLastFrame[trigger] = false
+        return false
+    }
+
     /// Clears the frame's registrations (called from the render loop).
     package func beginRenderPass() {
+        // Not when nothing has registered since the last call: a frame calls
+        // this as it begins and again before its walk, and the second time
+        // would forget what the first noted.
+        if registrationCount > 0 {
+            for trigger in heldLastFrame.keys {
+                // An open menu's items, and every other menu's while it is
+                // open, are in its section.
+                heldLastFrame[trigger] =
+                    actions[trigger] != nil || sectionActions.values.contains { $0[trigger] != nil }
+            }
+        }
         if !contextMenuAnswers.isEmpty { contextMenuAnswers.removeAll(keepingCapacity: true) }
         actions.removeAll(keepingCapacity: true)
         if !sectionActions.isEmpty { sectionActions.removeAll() }

@@ -209,8 +209,9 @@ struct SceneOwnCommands {
     /// the app's, and the item still redraws. None outside a running app.
     private func redrawItems(_ environment: EnvironmentValues) -> CommandItems? {
         guard let keys = environment.keysAfterFrame else { return nil }
-        let appHasKey =
-            environment.keyboardShortcutRegistry?.hasAppShortcut(for: KeyEvent(key: ScreenRedraw.key)) ?? false
+        // Asked of the last frame, as F1 is below: these items are made before
+        // the app's register their keys.
+        let appHasKey = environment.keyboardShortcutRegistry?.appHeldLastFrame(KeyEvent(key: ScreenRedraw.key)) ?? false
         return Self.items("redraw") {
             Button(LocalizationService.shared.string(for: LocalizationKey.Menu.redraw)) { keys.redraw() }
                 .keyboardShortcutHint(appHasKey ? nil : ScreenRedraw.shortcut)
@@ -325,7 +326,7 @@ struct SceneOwnCommands {
         let keys = environment.keysAfterFrame
         let showsList = !environment.keyboardShortcutOverlayDisabled && keys != nil
         let f1 = KeyboardShortcut(KeyEquivalent("\u{F704}"), modifiers: [])
-        let f1IsTheApps = environment.keyboardShortcutRegistry?.hasAppShortcut(for: KeyEvent(key: .f1)) ?? false
+        let f1IsTheApps = environment.keyboardShortcutRegistry?.appHeldLastFrame(KeyEvent(key: .f1)) ?? false
         let offersTooltips = tooltips.offersMenuItems
         // No row at all: no group, and so no Help menu with nothing in it.
         guard showsList || offersTooltips else { return nil }

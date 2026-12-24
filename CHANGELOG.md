@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**The menus no longer name F1 or F5 for TUI's own items where the app has the key.** An app with its own help on F1 saw F1 twice in its
+Help menu, once beside Keyboard Shortcuts.
+
 **A focused button toggle that is on is one colour throughout.** Its face is already the accent, so the focus shows in reverse video, which
 lit the blank cells round its words and left the words dark. A file panel's Hide Preview button was one, and so was any focused button
 whose label isn't in the page's text colour, wherever focus is shown without colour.
