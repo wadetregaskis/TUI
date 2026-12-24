@@ -17,6 +17,7 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 **A `List` under `.fixedSize` is as tall as its rows.** It took one line for each, so with a row of two lines it scrolled, its last row
 out of view.
+
 **An app can add items to a table's menus for the column that was clicked.** `.tableColumnMenu(forSelectionType:menu:)` puts them in a
 title's menu, between Hide and the list of columns, and in a row's menu, after the app's own. The closure gets the rows and the column's
 `customizationID`. A table with no `columnCustomization` opens a menu of these items alone.
@@ -24,6 +25,7 @@ title's menu, between Hide and the list of columns, and in a row's menu, after t
 **A menu item can copy a picture.** `\.copyToClipboard` takes an `RGBAImage` as well as text, and copies it as PNG, with text to stand
 in for it if you give some. Few terminals take a picture, so `copiesPictures` says whether this one does: hide or disable the item where it's
 `false`. In a test, `TestApp.copiedPicture` is what was copied.
+
 **An edit to one row of a `LazyVStack` no longer draws the others again.** With the focus beside a stack of rows that
 have nothing to focus, every change to its data drew all of them, to look for one Tab could stop at. Now only the rows that changed are
 looked at, a log that drops its oldest line for each new one included.
@@ -57,6 +59,7 @@ shown a view with `.help(_:)`, and stay. While tooltips are off, the switch to t
 
 **View ▸ Output… is now View ▸ Message Log….** The old name could be read as something the menu would do. The sheet's
 title and the notification's Show Log button follow.
+
 **The settings panel has many more settings.** The text cursor's shape, animation and speed; how fast the focus breathes; when scroll bars
 show, how wide they are, what a click in one does, and their arrows; how far the mouse wheel scrolls; the double-click and
 spring-loading times; when and where tooltips show; pictures, links, the alert sound and desktop notifications. Each takes
@@ -564,6 +567,7 @@ screen it named leaves the path.
 Escape twice and a click on a crumb, all read before the next frame was drawn, popped the stack past the crumb's
 screen and then asked it to pop a negative number of screens, which is a crash. A crumb now pops to its screen's
 depth, and does nothing when the stack is already there or nearer the root.
+
 **A list row taller than the list is drawn whole, and can be read to its end.** `List { ForEach(messages) {
 Text($0.body) } }` with a message that wraps to more lines than the list has drew that row cut to the list's height,
 its last line ending in "…", and scrolled on to the next row: the lines past the cut were shown at no offset. The row
@@ -5106,10 +5110,12 @@ costly setting (`imageShapeAware`, a dither) made every frame of the first loop 
 Its frames are now converted in a background task, in the order they will show: after a change the old frames go on
 playing until every new one is ready, and the first time round each is kept as soon as it is converted. A
 shape-aware frame of the Example's bouncing ball costs 5 to 8 ms in a release build and 200 to 300 ms in a debug one.
+
 **In mono, an animated picture's frames share one ink threshold.** Measured from each frame, Otsu's split moved
 with what moved in the picture, and a part that held still could cross it: the Example's old bouncing ball drew its
 ground white in some frames and black in others. The split is now measured once across every frame, for the glyphs
 and for real pixels alike, unless `imageInkThreshold(_:)` states one.
+
 **The Example's animated picture shows what real pixels draw.** The bouncing ball is now a shaded, lit, chequered
 ball at 320 × 200 over a floor running off to a hazy horizon, with a soft shadow, drawn by
 `Tools/ExampleImages/make_bouncing_ball.py`; the old one was 80 × 40 pixel art, which looked the same in glyphs and
@@ -5157,6 +5163,7 @@ changes without the variable.
 **A dialog no longer jumps when a tooltip appears in the status bar.** A sheet, alert or other dialog centred over
 the page stays where it is as help shows and goes in the status bar, and moves up only where the tooltip's rows
 would cover it. A page laid out in the middle of the window does the same.
+
 **The settings panel and the View menu offer the same settings, and the panel has a border.** The panel (F2)
 is drawn as a titled dialog. Its View tab now holds Breathing Focus, Spell Out Keys, Focus Follows Pointer and the
 new Arrows Follow Layout after the palette, border style and control style, and its Accessibility tab the four
@@ -5165,6 +5172,7 @@ Control Style included, so an app with a menu bar and no panel, or a panel and n
 `DisplayCommands` moves the three submenus to the top of the View menu in place of TUI's own. An app that states its
 palette, border or control style at the scene and hands its state to `DisplayCommands` has the panel choose into
 that state too; one that hands none has the panel say why the choice is disabled, under it.
+
 **Arrows Follow Layout turns the geometric arrow keys on and off while the app runs.** It is
 `TUI_ARROW_FOCUS=geometric`, an experiment, as a check in the settings panel and the View menu; the choice wins over
 the variable until the app quits. It is off unless you turn it on.
