@@ -83,7 +83,16 @@ public struct PreferenceValues {
         /// Applied parent-first, which is the order `reduce` is specified in:
         /// `value` is what has been collected so far and `nextValue()` is the
         /// child arriving now.
-        let fold: (Any, Any) -> Any
+        ///
+        /// In place: what was collected is held only by the value `reduce` is
+        /// given, so a key that collects an array adds to it, and doesn't copy
+        /// all of it for each child.
+        let fold: (_ accumulated: inout Any, _ next: Any) -> Void
+
+        /// Folds `next`, the same key's value in the scope arriving now, in.
+        mutating func combine(_ next: Self) {
+            next.fold(&value, next.value)
+        }
     }
 
     /// Storage for preference values.
@@ -103,8 +112,9 @@ public struct PreferenceValues {
         set {
             storage[ObjectIdentifier(key)] = Entry(value: newValue) { accumulated, next in
                 var value = (accumulated as? K.Value) ?? K.defaultValue
+                accumulated = ()  // Not held twice while it's reduced: see `fold`.
                 K.reduce(value: &value) { (next as? K.Value) ?? K.defaultValue }
-                return value
+                accumulated = value
             }
         }
     }
@@ -145,11 +155,8 @@ extension PreferenceValues {
     /// - Parameter other: The other preference values to merge.
     public mutating func merge(_ other: Self) {
         for (key, entry) in other.storage {
-            guard let mine = storage[key] else {
-                storage[key] = entry
-                continue
-            }
-            storage[key] = Entry(value: entry.fold(mine.value, entry.value), fold: entry.fold)
+            guard storage[key]?.combine(entry) == nil else { continue }
+            storage[key] = entry
         }
     }
 }
