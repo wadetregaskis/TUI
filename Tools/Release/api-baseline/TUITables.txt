@@ -422,6 +422,7 @@ TupleTableRowContent._appendRows(_:to:) | @MainActor static func _appendRows(_ c
 TupleTableRowContent.tableRowBody | @MainActor var tableRowBody: Never { get }
 TupleTableRowContent.value | @MainActor var value: T
 View.tableColumnHeaders(_:) | nonisolated func tableColumnHeaders(_ visibility: Visibility) -> some View
+View.tableColumnMenu(forSelectionType:menu:) | nonisolated func tableColumnMenu<I, M>(forSelectionType itemType: I.Type = I.self, @ViewBuilder menu: @escaping (Set<I>, String?) -> M) -> some View where I : Hashable, M : View
 View.tableColumnSpacing(_:) | nonisolated func tableColumnSpacing(_ spacing: Int) -> some View
 View.tableCopyCommands(_:) | nonisolated func tableCopyCommands(_ visibility: Visibility) -> some View
 View.tableEmptyPlaceholder(_:) | nonisolated func tableEmptyPlaceholder(_ placeholderKey: LocalizedStringKey) -> some View

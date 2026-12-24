@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An app can add items to a table's menus for the column that was clicked.** `.tableColumnMenu(forSelectionType:menu:)` puts them in a
+title's menu, between Hide and the list of columns, and in a row's menu, after the app's own. The closure gets the rows and the column's
+`customizationID`. A table with no `columnCustomization` opens a menu of these items alone.
+
 **The search field's ✗ has a blank cell after it,** and no longer sits against the edge of the window.
 
 **An empty search field keeps its scopes while a menu is open.** Opening a menu, or a sheet, ended the search behind it, so the scopes went

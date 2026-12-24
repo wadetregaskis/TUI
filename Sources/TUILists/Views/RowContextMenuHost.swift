@@ -42,8 +42,14 @@ package final class RowMenuState {
     /// `nil` for every other menu.
     package var copyImage: (@MainActor () -> Void)? { get { _copyImage } set { _copyImage = newValue } }
 
+    /// The `customizationID` of the table column the menu was opened in, or
+    /// `nil` for none, for the items `tableColumnMenu(forSelectionType:menu:)`
+    /// adds. A list's menu has none.
+    package var column: String? { get { _column } set { _column = newValue } }
+
     // The storage under the `package` accessors: private (CONTRIBUTING.md,
     // "Crossing a module boundary").
+    private var _column: String?
     private var _target: RowMenuTarget = .selection([])
     private var _copyImage: (@MainActor () -> Void)?
 }
@@ -326,7 +332,7 @@ package enum RowContextMenuHost {
     /// held its shortcut for this question, and the menu's own measure found
     /// none, so the menu was as wide as its titles alone and cut each row's
     /// title to fit its key (``EnvironmentValues/claimsKeyboardShortcuts``).
-    private static func drawsAnything(_ items: AnyView, context: RenderContext) -> Bool {
+    package static func drawsAnything(_ items: AnyView, context: RenderContext) -> Bool {
         var probe = context
         probe.isMeasuring = true
         probe.environment.claimsKeyboardShortcuts = false
@@ -349,14 +355,18 @@ package enum RowContextMenuHost {
 /// wide as the screen, and their sections were not seen: a table's selection
 /// menu with a `Divider` was as wide as the terminal, and its sections drew no
 /// rule (bonsai's feedback, Milestone 2 item 2).
-private struct _RowMenuItems: View {
-    let items: AnyView
+///
+/// A table wraps each group of its menus' items in one, for the same reason.
+package struct _RowMenuItems: View {
+    private let items: AnyView
 
-    var body: some View { items }
+    package init(items: AnyView) { self.items = items }
+
+    package var body: some View { items }
 }
 
 @MainActor extension _RowMenuItems: ChildViewProvider {
-    func childViews(context: RenderContext) -> [ChildView] {
+    package func childViews(context: RenderContext) -> [ChildView] {
         // Seen through the erasure as a `Form` sees its rows through one:
         // the items are a view of the app's own, more often than not, whose
         // body is several views — which an `AnyView` hands over only when it
