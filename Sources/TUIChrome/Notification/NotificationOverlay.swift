@@ -93,20 +93,21 @@ enum NotificationOverlay {
             service: service, context: context, now: now, entries: activeEntries, covered: covered,
             overPresentation: coverage.presentation != nil)
         // A stack per placement, each its own channel; a layer per toast in it.
+        var stacking = NotificationStacking(
+            areaWidth: areaWidth, areaHeight: areaHeight, order: service.stackOrder())
+        let admitted = admit(toasts, width: width, into: &stacking)
         var waiting: Set<NotificationID> = []
         var shown: [NotificationEntry] = []
         var layers: [OverlayLayer] = []
         for placement in NotificationPlacement.allCases {
             let channel = toasts.entries.filter { $0.placement == placement }
             guard !channel.isEmpty else { continue }
-            let drawn = stack(channel, placement: placement, width: width, maxHeight: areaHeight - 2, toasts: toasts)
+            waiting.formUnion(channel.map(\.id))
+            let drawn = stack(
+                channel.filter { admitted.contains($0.id) }, placement: placement, width: width, toasts: toasts)
             guard !drawn.isEmpty else { continue }
             shown += drawn.map(\.entry)
-            waiting.formUnion(channel.map(\.id))
-            let stackHeight = drawn.reduce(0) { $0 + $1.buffer.height }
-            let stackWidth = drawn.map(\.buffer.width).max() ?? 0
-            let origin = placement.origin(
-                width: stackWidth, height: stackHeight, areaWidth: areaWidth, areaHeight: areaHeight)
+            let origin = stacking.origin(of: placement)
             var y = origin.y
             for toast in drawn {
                 let isCovered = covered.contains(toast.entry.id)
@@ -294,53 +295,85 @@ enum NotificationOverlay {
     }
 
     // CHROME-6: newest first, a burst's older toasts expired unseen.
-    /// The toasts of one channel's `entries`, `width` cells wide, stacked
-    /// with the newest nearest `placement`'s edge: first on the top edge, last
-    /// on the bottom.
+    /// The toasts there is room for, let into `stacking` oldest first: as many
+    /// as fit, clear of each other.
     ///
-    /// As many as fit in `maxHeight` rows, oldest first, and always the oldest:
-    /// the newer ones wait off screen for room, rather than being cut in half
-    /// at the area's edge, and their clocks wait with them (`layers` covers
-    /// them), so each is shown for its whole duration once there is room.
+    /// The newer ones wait off screen for room, rather than being cut in half
+    /// at the area's edge or drawn over another placement's, and their clocks
+    /// wait with them (`layers` covers them), so each is shown for its whole
+    /// duration once there is room.
     ///
     /// Oldest first because the waiting is fair that way. Newest first, the
     /// older toasts of a burst aged unseen and expired before any room came;
     /// with their clocks stopped they would instead have waited
     /// for as long as new posts kept coming, and a toast drawn and then pushed
     /// off by a newer one would come back half way through its life. Oldest
-    /// first, a toast once drawn stays drawn until it goes, and each waits only
-    /// for those posted before it.
+    /// first, a toast once drawn stays drawn until it goes. In a channel each
+    /// waits for all those posted before it.
     ///
-    /// Each toast is drawn at an identity of its own, keyed by its
-    /// notification, so what it holds keeps its state for its whole life
-    /// whatever comes and goes around it. Measured before it is drawn, so one
-    /// that does not fit registers no buttons the focus could reach.
+    /// Measured before any is drawn, so one that does not fit registers no
+    /// buttons the focus could reach.
+    @MainActor
+    private static func admit(
+        _ toasts: ToastContext, width: Int, into stacking: inout NotificationStacking
+    ) -> Set<NotificationID> {
+        var admitted: Set<NotificationID> = []
+        var full: Set<NotificationPlacement> = []
+        for entry in toasts.entries where !full.contains(entry.placement) {
+            let (toast, context) = toast(entry, width: width, toasts: toasts)
+            let size = measureChild(toast, proposal: ProposedViewSize(width: width, height: nil), context: context)
+            if stacking.admit(.init(width: size.width, height: size.height), at: entry.placement) {
+                admitted.insert(entry.id)
+            } else {
+                full.insert(entry.placement)
+            }
+        }
+        return admitted
+    }
+
+    /// The toast that draws `entry`, `width` cells wide, and the context it is
+    /// measured and drawn in.
+    ///
+    /// Each is drawn at an identity of its own, keyed by its notification, so
+    /// what it holds keeps its state for its whole life whatever comes and
+    /// goes around it.
+    @MainActor
+    private static func toast(
+        _ entry: NotificationEntry, width: Int, toasts context: ToastContext
+    ) -> (NotificationToast, RenderContext) {
+        let base = context.covered.contains(entry.id) ? context.coveredContext : context.context
+        var toastContext = base.withChildIdentity(
+            erasedType: NotificationToast.self, key: entry.id.rawValue.uuidString)
+        toastContext.availableWidth = width
+        let toast = NotificationToast(
+            entry: entry, width: width, opacity: opacity(of: entry, toasts: context),
+            choose: context.choose(entry.id), onHover: context.hover(entry.id))
+        return (toast, toastContext)
+    }
+
+    /// How far `entry`'s fade has got.
+    @MainActor
+    private static func opacity(of entry: NotificationEntry, toasts context: ToastContext) -> Double {
+        let fade = NotificationTiming.opacity(
+            elapsed: entry.age(atNanos: context.now), visibleDuration: entry.duration)
+        return min(max(fade, 0), 1)
+    }
+
+    /// The toasts of one channel's `entries`, `width` cells wide, stacked
+    /// with the newest nearest `placement`'s edge: first on the top edge, last
+    /// on the bottom.
     ///
     /// - Returns: The toasts drawn, top to bottom, each with its notification
     ///   and the opacity its layer is faded to.
     @MainActor
     private static func stack(
-        _ entries: [NotificationEntry], placement: NotificationPlacement, width: Int, maxHeight: Int,
-        toasts context: ToastContext
+        _ entries: [NotificationEntry], placement: NotificationPlacement, width: Int, toasts context: ToastContext
     ) -> [DrawnToast] {
-        var drawn: [DrawnToast] = []
-        var height = 0
-        for entry in entries {
-            let fade = NotificationTiming.opacity(
-                elapsed: entry.age(atNanos: context.now), visibleDuration: entry.duration)
-            let opacity = min(max(fade, 0), 1)
-            let base = context.covered.contains(entry.id) ? context.coveredContext : context.context
-            var toastContext = base.withChildIdentity(
-                erasedType: NotificationToast.self, key: entry.id.rawValue.uuidString)
-            toastContext.availableWidth = width
-            let toast = NotificationToast(
-                entry: entry, width: width, opacity: opacity, choose: context.choose(entry.id),
-                onHover: context.hover(entry.id))
-            let size = measureChild(toast, proposal: ProposedViewSize(width: width, height: nil), context: toastContext)
-            guard drawn.isEmpty || height + size.height <= maxHeight else { break }
-            let buffer = TUIView.renderToBuffer(toast, context: toastContext)
-            height += buffer.height
-            drawn.append(DrawnToast(buffer: buffer, entry: entry, opacity: opacity))
+        let drawn = entries.map { entry in
+            let (toast, toastContext) = toast(entry, width: width, toasts: context)
+            return DrawnToast(
+                buffer: TUIView.renderToBuffer(toast, context: toastContext), entry: entry,
+                opacity: opacity(of: entry, toasts: context))
         }
         // Walked oldest first: the newest goes nearest the edge.
         return placement.isTop ? drawn.reversed() : drawn

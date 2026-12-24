@@ -21,6 +21,10 @@
 /// NotificationService.current.post("Disk full", style: .error, placement: .topTrailing)
 /// ```
 ///
+/// In all but a wide window, a toast in the middle of an edge and one in its
+/// corner need the same cells. The stack that came first keeps its place, and
+/// the other starts beyond it, or waits for room.
+///
 /// A post that names none goes to the service's
 /// ``NotificationService/defaultPlacement``, ``topTrailing`` unless the app
 /// sets another. Toasts sit one cell in from a side and one row in from the

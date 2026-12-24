@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Two notifications no longer cover each other.** In a window under 122 columns, one in the middle of an edge and one in its corner
+overlapped, and the second hid the first's words and buttons. Now the one posted first keeps its place, and the other goes beyond it or
+waits for room.
+
 **A `TabView` without a `selection:` stays on its tab when one before it is closed.** It kept the choice as a place, so with A, B and C,
 and B shown, closing A showed C.
 
