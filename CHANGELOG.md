@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A table of styled cells draws faster.** The place of a cell's row was worked out again for each of its cells, which was slow for
+a row whose `id` is an enum or a struct. It's now worked out once a row: a process list of forty rows and eight styled columns
+costs 30% less to draw.
+
 **A view that fades in and out for ever costs far less.** The frames of its fade were made afresh each time anything on the
 page was drawn, such as a clock beside it. They're now kept while the view is the same, and take a third less time to
 make when it isn't.

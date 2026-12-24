@@ -2448,12 +2448,13 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         var payload = _TableRowPayload()
         // See `rowCells`: made for the row's first view cell.
         var report: ListRowBackgroundReport?
+        var row: RenderContext?
         for (index, (column, width)) in zip(columns, columnWidths).enumerated() {
             let wrapped: [String]
             if case .view = column.cell, !context.isMeasuring {
                 let rowReport = report ?? ListRowBackgroundReport()
                 report = rowReport
-                let buffer = viewCell(column, for: item, width: width, context: context, report: rowReport)
+                let buffer = viewCell(column, for: item, width: width, context: context, in: &row, report: rowReport)
                 wrapped = Self.cellLines(buffer, limit: column.lineLimit)
                     .split(separator: "\n", omittingEmptySubsequences: false)
                     .prefix(column.lineLimit).map(String.init)
@@ -2461,7 +2462,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                     of: buffer, column: index, columnWidths: columnWidths, context: context,
                     into: &payload)
             } else {
-                wrapped = cellLines(column, for: item, width: width, context: context)
+                wrapped = cellLines(column, for: item, width: width, context: context, in: &row)
             }
             height = max(height, wrapped.count)
             cells.append(wrapped)
@@ -2472,7 +2473,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// One cell's lines on a multi-line row: a string wrapped into its column
     /// with `TextWrapping`, or a view's own lines, clipped to the column.
     private func cellLines(
-        _ column: _TableColumnSpec<Value>, for item: Value, width: Int, context: RenderContext
+        _ column: _TableColumnSpec<Value>, for item: Value, width: Int, context: RenderContext,
+        in row: inout RenderContext?
     ) -> [String] {
         // A plain `Text`'s lines go straight to the row: through
         // ``cellValue(_:for:width:context:)`` they were joined into one string
@@ -2480,7 +2482,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // what that path cost.
         if let text = cascadedTextCell(column, for: item, context: context) {
             context.renderCache?.rowWork.cellValues &+= 1
-            return renderedCell(text, column, for: item, width: width, context: context)
+            return renderedCell(text, column, for: item, width: width, context: context, in: &row)
                 .split(separator: "\n", omittingEmptySubsequences: false)
                 .prefix(column.lineLimit).map(String.init)
         }
@@ -2492,11 +2494,11 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             {
                 return lines
             }
-            return renderedCell(text, column, for: item, width: width, context: context)
+            return renderedCell(text, column, for: item, width: width, context: context, in: &row)
                 .split(separator: "\n", omittingEmptySubsequences: false)
                 .prefix(column.lineLimit).map(String.init)
         }
-        let value = cellValue(column, for: item, width: width, context: context)
+        let value = cellValue(column, for: item, width: width, context: context, in: &row)
         guard column.laysOutItsOwnLines else {
             return TextWrapping.fit(
                 value, width: max(1, width), maxLines: column.lineLimit,
@@ -2709,11 +2711,15 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         var height = 1
         // A height is a measurement, asked of rows that are not drawn too.
         let probe = Self.probing(context)
+        // The row's place under each of the two.
+        var row: RenderContext?
+        var probedRow: RenderContext?
         for (column, width) in zip(columns, columnWidths) {
-            let lineCount = cellLines(column, for: item, width: width,
-                context: column.laysOutItsOwnLines ? probe : context
-            ).count
-            height = max(height, lineCount)
+            let lines =
+                column.laysOutItsOwnLines
+                ? cellLines(column, for: item, width: width, context: probe, in: &probedRow)
+                : cellLines(column, for: item, width: width, context: context, in: &row)
+            height = max(height, lines.count)
         }
         return height
     }
@@ -3442,7 +3448,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         case .text(let make):
             cell = make(item, probe).copiedCharacters(in: probe)
         case .view(let render):
-            var lines = render(item, cellContext(column, for: item, width: width, context: probe)).lines
+            var row: RenderContext?
+            var lines = render(item, cellContext(column, for: item, width: width, context: probe, in: &row)).lines
                 .prefix(column.lineLimit).map { Substring($0.stripped) }
             // The tree's prefix starts a view cell's first line, and as many
             // blanks start each line after it.
@@ -6330,9 +6337,19 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     private func cellValue(
         _ column: _TableColumnSpec<Value>, for item: Value, width: Int, context: RenderContext
     ) -> String {
+        var row: RenderContext?
+        return cellValue(column, for: item, width: width, context: context, in: &row)
+    }
+
+    /// ``cellValue(_:for:width:context:)`` for one cell of several of a row, which
+    /// share `row` (``cellContext(_:for:width:context:in:report:)``).
+    private func cellValue(
+        _ column: _TableColumnSpec<Value>, for item: Value, width: Int, context: RenderContext,
+        in row: inout RenderContext?
+    ) -> String {
         context.renderCache?.rowWork.cellValues &+= 1
         if let text = cascadedTextCell(column, for: item, context: context) {
-            return renderedCell(text, column, for: item, width: width, context: context)
+            return renderedCell(text, column, for: item, width: width, context: context, in: &row)
         }
         switch column.cell {
         // A plain string is spelled in ASCII here where the context says so
@@ -6354,12 +6371,12 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             {
                 return lines.joined(separator: "\n")
             }
-            return renderedCell(text, column, for: item, width: width, context: context)
+            return renderedCell(text, column, for: item, width: width, context: context, in: &row)
         case .view(let render):
             return Self.cellLines(
                 render(
                     item,
-                    cellContext(column, for: item, width: width, context: context)),
+                    cellContext(column, for: item, width: width, context: context, in: &row)),
                 limit: column.lineLimit)
         }
     }
@@ -6464,11 +6481,11 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// A `Text` cell rendered as the view it is, its lines joined by newlines.
     private func renderedCell(
         _ text: Text, _ column: _TableColumnSpec<Value>, for item: Value, width: Int,
-        context: RenderContext
+        context: RenderContext, in row: inout RenderContext?
     ) -> String {
         Self.cellLines(
             TUIView.renderToBuffer(
-                text, context: cellContext(column, for: item, width: width, context: context)),
+                text, context: cellContext(column, for: item, width: width, context: context, in: &row)),
             limit: column.lineLimit)
     }
 
@@ -6582,7 +6599,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     }
 
     /// The identity `item`'s row renders at, below this table's (`context`'s):
-    /// every view cell of the row renders below it (``cellContext(_:for:width:context:)``).
+    /// every view cell of the row renders below it (``cellContext(_:for:width:context:in:report:)``).
     private func rowIdentity(of item: Value, context: RenderContext) -> ViewIdentity {
         rowContext(of: item, context: context).identity
     }
@@ -6617,31 +6634,65 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// And `.listRowBackground(_:)` taken from the cell to the row
     /// (``ListRowBackgroundReceiver``): into `report` for a cell of a row
     /// being drawn, and nowhere for one measured, but never drawn in the cell.
+    ///
+    /// `row` is the row's own context, made by its first cell that needs it and
+    /// used by the rest: spelling the row's id for its identity is the dearest part of
+    /// this. Pass `nil` for a new row, or for another `context`.
     private func cellContext(
         _ column: _TableColumnSpec<Value>, for item: Value, width: Int, context: RenderContext,
-        report: ListRowBackgroundReport? = nil
+        in row: inout RenderContext?, report: ListRowBackgroundReport? = nil
     ) -> RenderContext {
+        let place = row ?? rowContext(of: item, context: context)
+        row = place
         var cellContext =
-            rowContext(of: item, context: context)
+            place
             .withChildIdentity(erasedType: _TableColumnSpec<Value>.self, key: column.place)
             .withAvailableSize(width: max(1, width), height: column.lineLimit)
-        cellContext.environment.lineLimit = .lines(column.lineLimit)
-        cellContext.environment.truncationMode = column.truncationMode
-        cellContext.environment.listRowBackgroundReceiver = report.map { .collecting($0) } ?? .ignoring
+        cellContext.environment = cellEnvironment(of: column, context: context)
+        if let report { cellContext.environment.listRowBackgroundReceiver = .collecting(report) }
         if cellContext.carriesGeometryOrigin { cellContext.geometryOrigin = nil }
         Self.castingNoShadows(&cellContext)
-        RowContextMenuHost.yieldSecondaryClicks(in: &cellContext.environment, rowsIdentifiedBy: Value.ID.self)
-        // The table's focus placed its own indicators (`placingScrollIndicators`),
-        // not a scroll view's in a cell.
-        cellContext.environment.restoreStatedScrollIndicatorPlacement()
         return cellContext
+    }
+
+    // Profiled (Stress session/case:styled-table, release): a cell's context was 33% of a frame, 28% of it
+    // spelling the row's id again (now once a row) and 4% the rest, these writes among it.
+    /// The environment of `column`'s cells, but for a view cell's report and the
+    /// shadows taken off: one for the cells of a pass whose columns limit their
+    /// lines alike, where each cell's writes copied the table's whole environment.
+    private func cellEnvironment(of column: _TableColumnSpec<Value>, context: RenderContext) -> EnvironmentValues {
+        func write(_ environment: inout EnvironmentValues) {
+            environment.lineLimit = .lines(column.lineLimit)
+            environment.truncationMode = column.truncationMode
+            environment.listRowBackgroundReceiver = .ignoring
+            RowContextMenuHost.yieldSecondaryClicks(in: &environment, rowsIdentifiedBy: Value.ID.self)
+            // The table's focus placed its own indicators (`placingScrollIndicators`),
+            // not a scroll view's in a cell.
+            environment.restoreStatedScrollIndicatorPlacement()
+        }
+        guard let derivations = context.renderCache?.revalidation.derivedEnvironments else {
+            var environment = context.environment
+            write(&environment)
+            return environment
+        }
+        // What the writes say, spelled whole: they read nothing else but the environment and
+        // the table's type, which is the key.
+        let mode: UInt64 =
+            switch column.truncationMode {
+            case .tail: 0
+            case .head: 1
+            case .middle: 2
+            }
+        return derivations.deriving(
+            from: context.environment, key: ObjectIdentifier(Self.self),
+            tag: UInt64(column.lineLimit) << 2 | mode, write: write)
     }
 
     /// `context` as the table reads it for its indicators: under
     /// `.scrollIndicatorPlacement(.overContent)`, beside the rows while the
     /// table holds the focus (`RenderContext.placingScrollIndicators`). Asked
     /// at the top of the measure and the render, before the bar is decided,
-    /// and given back to the cells (``cellContext(_:for:width:context:)``).
+    /// and given back to the cells (``cellContext(_:for:width:context:in:report:)``).
     private static func placingScrollIndicators(_ context: RenderContext, focusID: String?) -> RenderContext {
         context.placingScrollIndicators(explicitFocusID: focusID, focusIDIndex: StateIndex.focusID)
     }
@@ -6663,7 +6714,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// reason: the raise reaches the row's view cells through their
     /// environment, which no memo below the row compares, so the frame the
     /// raised row changes clears both rows' cached renders — the row's
-    /// identity, which every cell of it renders below (``cellContext(_:for:width:context:)``).
+    /// identity, which every cell of it renders below (``cellContext(_:for:width:context:in:report:)``).
     @discardableResult
     private func raiseBackgroundProminence(
         handler: ItemListHandler<Value.ID>, tableHasFocus: Bool, context: RenderContext
@@ -7700,17 +7751,18 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         cells.reserveCapacity(count)
         // Made for the row's first view cell, so a row of text columns makes none.
         var report: ListRowBackgroundReport?
+        var row: RenderContext?
         for index in 0..<count {
             let column = columns[index]
             guard case .view = column.cell, !context.isMeasuring else {
                 cells.append(
-                    cellValue(column, for: item, width: columnWidths[index], context: context))
+                    cellValue(column, for: item, width: columnWidths[index], context: context, in: &row))
                 continue
             }
             let rowReport = report ?? ListRowBackgroundReport()
             report = rowReport
             let buffer = viewCell(
-                column, for: item, width: columnWidths[index], context: context, report: rowReport)
+                column, for: item, width: columnWidths[index], context: context, in: &row, report: rowReport)
             cells.append(Self.cellLines(buffer, limit: column.lineLimit))
             absorbPayload(
                 of: buffer, column: index, columnWidths: columnWidths, context: context,
@@ -7727,11 +7779,11 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// goes into `report`.
     private func viewCell(
         _ column: _TableColumnSpec<Value>, for item: Value, width: Int, context: RenderContext,
-        report: ListRowBackgroundReport
+        in row: inout RenderContext?, report: ListRowBackgroundReport
     ) -> FrameBuffer {
         guard case .view(let render) = column.cell else { return FrameBuffer() }
         context.renderCache?.rowWork.cellValues &+= 1
-        return render(item, cellContext(column, for: item, width: width, context: context, report: report))
+        return render(item, cellContext(column, for: item, width: width, context: context, in: &row, report: report))
     }
 
     /// Places a drawn view cell's payload in its row: at the column's start,
