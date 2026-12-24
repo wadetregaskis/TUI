@@ -257,14 +257,16 @@ private struct OverlaySplitScan {
         let notesPrefixLink = prefixOpen && !isSGR
         if prefixOpen { prefixEnd = end }
         guard nets || notesPrefixLink else { return }
-        let text = unsafe Self.text(bytes, start..<end)
-        if notesPrefixLink { prefixLink.note(text) }
-        guard nets else { return }
+        // A string only for a link's scan, which is of an escape that isn't an
+        // SGR: a true-colour one is past what a string holds in place, so each
+        // was an allocation.
         guard isSGR else {
-            suffixLink.note(text)
+            let text = unsafe Self.text(bytes, start..<end)
+            if notesPrefixLink { prefixLink.note(text) }
+            if nets { suffixLink.note(text) }
             return
         }
-        switch style.applyReportingBackground(text) {
+        switch unsafe style.applyReportingBackground(utf8: UnsafeBufferPointer(rebasing: bytes[start..<end])) {
         case .reset: field = nil
         case .terminalDefault: field = SGRState.Colour.statedTerminalField
         case .colour: field = style.backgroundColour
