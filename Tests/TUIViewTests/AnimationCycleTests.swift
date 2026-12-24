@@ -42,6 +42,24 @@ struct AnimationCycleTests {
         #expect(cycle == nil, "a delayed forever fade must not pre-render")
     }
 
+    @Test("A cycle is the same cycle whenever in a step a frame is drawn, and begins at its start", arguments: [0, 17, 49])
+    func sameCycleThroughoutAStep(startMilliseconds: Int64) {
+        let animation = Animation.linear(duration: 0.4).repeatForever(autoreverses: false)
+        /// The cycle as a frame `milliseconds` past ten seconds lays it out.
+        func cycle(at milliseconds: Int64) -> AnimationCycle<Double>? {
+            let now = 10_000_000_000 + milliseconds * 1_000_000
+            return AnimationCycle<Double>(
+                animation: animation, from: 0, to: 1, startNanos: 10_000_000_000 + startMilliseconds * 1_000_000,
+                nowNanos: now, step: Int(now / 50_000_000), clock: .content)
+        }
+        let first = cycle(at: startMilliseconds)
+        // Not the end of a pass, which the step before the first is.
+        #expect(first?.current == 0)
+        for milliseconds in stride(from: startMilliseconds, to: 1200, by: 7) {
+            #expect(cycle(at: milliseconds)?.values == first?.values, "at \(milliseconds) ms")
+        }
+    }
+
     @Test("Extreme startNanos-to-nowNanos deltas do not overflow or trap")
     func hugeElapsedDoesNotTrap() {
         let animation = Animation.linear(duration: 0.4).repeatForever(autoreverses: true)

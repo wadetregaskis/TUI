@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A repeating fade holds each of its steps.** Part way through a step it could show the next one's value, if something else on
+the page was drawn then.
+
 **Lists scroll with far less output in Ghostty.** There a list draws a thin line between its rows, and while one showed, no
 rows on the screen could be moved by the terminal: every row was sent again. The lines now move with their rows.
 

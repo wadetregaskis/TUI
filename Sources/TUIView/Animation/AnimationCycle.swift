@@ -87,14 +87,20 @@ package struct AnimationCycle<Value: VectorArithmetic>: Sendable where Value: Se
         guard steps >= 2, steps <= Double(Self.maximumSteps) else { return nil }
         let count = Int(steps)
 
-        // Which step the animation began on. The current step is `step` and the
-        // animation has been running `nowNanos - startNanos`, so counting back
-        // gives the start — and every value below is then a function of the
-        // step alone, which is what makes them replayable.
-        let elapsed = (Double(nowNanos) - Double(startNanos)) / 1_000_000_000
-        let wholeSteps = (elapsed / frame).rounded()
-        let phase = wholeSteps.isFinite ? wholeSteps.truncatingRemainder(dividingBy: Double(count)) : 0
-        let startStep = (step.modulo(count) - Int(clamping: phase)).modulo(count)
+        // Which step the animation began on. The current step is `step`, so
+        // counting back the steps since the start gives it — and every value
+        // below is then a function of the step alone, which is what makes them
+        // replayable.
+        //
+        // Steps on both clocks begin at whole multiples of 50 ms (the cursor's
+        // epoch is floored to one, `CursorTimer/focusEpochNanos`), so the steps
+        // counted are those that begin after the start and by now: the same
+        // however far into its step this frame is. Counted from the time
+        // elapsed, rounded, the count went up part way through every step, and
+        // each step drew two values, one before that and one after.
+        let stepNanos = AnimationClock.nanoseconds(atTick: Int64(AnimationClock.standardFrameTicks))
+        let stepsSinceStart = Self.step(at: nowNanos, of: stepNanos) - Self.step(at: startNanos, of: stepNanos)
+        let startStep = (step.modulo(count) - Int(stepsSinceStart % Int64(count))).modulo(count)
 
         var values: [Value] = []
         values.reserveCapacity(count)
@@ -108,6 +114,12 @@ package struct AnimationCycle<Value: VectorArithmetic>: Sendable where Value: Se
         self.values = values
         self.currentIndex = step.modulo(count)
         self.clock = clock
+    }
+
+    /// The step of `length` nanoseconds that `nanos` is in, counted from zero.
+    private static func step(at nanos: Int64, of length: Int64) -> Int64 {
+        let (steps, remainder) = nanos.quotientAndRemainder(dividingBy: length)
+        return remainder < 0 ? steps - 1 : steps
     }
 }
 
