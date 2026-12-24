@@ -160,6 +160,19 @@ final class NavigationCoordinator {
     /// title at `depth`. See ``forgetTitles(offPath:)``.
     private var titledPath: [AnyHashable] = []
 
+    /// The pushed screens as they were last made, by depth: see
+    /// ``screen(for:atDepth:at:)``.
+    var madeScreens: [Int: MadeScreen] = [:]
+
+    /// A pushed screen, as it was last made.
+    struct MadeScreen {
+        let view: AnyView
+        /// Which declaration made it: ``nextDeclaration()``.
+        let declaration: UInt64
+        /// The path it was made on: ``pathSerial``.
+        let path: UInt64
+    }
+
     /// Moves whenever the path does: which path a covered screen was rendered
     /// under (`RenderContext.keepingCoveredScreen`). See ``forgetTitles(offPath:)``.
     private(set) var pathSerial: UInt64 = 0
@@ -273,7 +286,10 @@ extension NavigationCoordinator {
         defer { titledPath = path }
         var kept = 0
         while kept < path.count, kept < titledPath.count, path[kept] == titledPath[kept] { kept += 1 }
-        if kept < max(path.count, titledPath.count) { pathSerial &+= 1 }
+        if kept < max(path.count, titledPath.count) {
+            pathSerial &+= 1
+            madeScreens = madeScreens.filter { $0.key <= path.count }
+        }
         // The root's title, and those of the first `kept` screens over it.
         guard titlesByDepth.count > kept + 1 else { return }
         titlesByDepth.removeSubrange((kept + 1)...)

@@ -15,6 +15,32 @@ extension NavigationCoordinator {
     /// The journal kind of what a covered screen published.
     private static var publishedKind: EffectJournal.Kind { EffectJournal.Kind("navigation.coveredScreen") }
 
+    /// The screen for `value`, pushed at `depth`, and which declaration made
+    /// it; `nil` when nothing claims the value's type.
+    ///
+    /// What was kept of the screen is let go first, where what makes it now
+    /// is not what made it last and the two screens are not the same
+    /// (`RenderContext.noteScreenRemade`).
+    ///
+    /// - Parameters:
+    ///   - value: The value on the path.
+    ///   - depth: The screen's place on the path, the root's being `0`.
+    ///   - place: The screen's own context.
+    func screen(
+        for value: AnyHashable, atDepth depth: Int, at place: RenderContext
+    ) -> (view: AnyView, declaration: UInt64)? {
+        let made = observingBodyClosure(of: NavigationCoordinator.self, context: place) {
+            declared(for: value, atDepth: depth)
+        }
+        guard !place.isMeasuring else { return made }
+        let last = madeScreens[depth]
+        madeScreens[depth] = made.map { MadeScreen(view: $0.view, declaration: $0.declaration, path: pathSerial) }
+        if let last, let made, last.declaration != made.declaration || last.path != pathSerial {
+            place.noteScreenRemade(from: last.view, to: made.view)
+        }
+        return made
+    }
+
     /// Renders the covered screen at `depth` off-screen, for its body and
     /// nothing it draws, unless nothing it was rendered from has changed since
     /// it last was (`RenderContext.keepingCoveredScreen`).
@@ -37,7 +63,7 @@ extension NavigationCoordinator {
     ///
     /// - Parameters:
     ///   - view: The screen's view.
-    ///   - declaration: Which declaration made it (``declared(for:atDepth:)``),
+    ///   - declaration: Which declaration made it (``screen(for:atDepth:at:)``),
     ///     or `nil` for the root.
     ///   - depth: The screen's place on the path, the root's being `0`.
     ///   - place: The screen's own context: where it is, and what it is drawn

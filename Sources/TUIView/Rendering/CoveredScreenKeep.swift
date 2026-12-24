@@ -39,13 +39,11 @@ extension CoveredScreenKey: Equatable {
     /// The path and the environment first, then the view by its fields.
     ///
     /// Closures in it are passed over, as the plain memo passes over a view's
-    /// (`PlainKey`), only where the same declaration made both views: it built
-    /// the same ones. A root's are the view around the stack's, whose every
-    /// change drops the entry or makes it a suspect, compared strictly
-    /// (``CoveredScreenRow``). A pushed screen's are not made above it but
-    /// beside it, by a `navigationDestination(for:)` or a link on another
-    /// screen, which reaches this one by declaring itself again: then a closure
-    /// counts as changed, since it may have captured what did.
+    /// (`PlainKey`), by the same argument: nothing that makes the view wrote,
+    /// so it made the same ones. What makes a root is above it, whose every
+    /// write drops the entry or makes it a suspect, compared strictly
+    /// (``CoveredScreenRow``). What makes a pushed screen is on another screen,
+    /// and says so itself (``RenderContext/noteScreenRemade(from:to:)``).
     ///
     /// A view nothing can compare (an existential in it, say) is the same only
     /// where the same declaration made it of the same path; a root like that is
@@ -54,9 +52,8 @@ extension CoveredScreenKey: Equatable {
         guard lhs.path == rhs.path, let left = lhs.stamp, let right = rhs.stamp,
             left === right || left.isEquivalent(to: right)
         else { return false }
-        let sameDeclaration = lhs.declaration == rhs.declaration
-        if AnyView.valuesEqual(lhs.view, rhs.view, strict: !sameDeclaration, plans: lhs.plans) { return true }
-        return sameDeclaration && lhs.declaration != nil
+        if AnyView.valuesEqual(lhs.view, rhs.view, strict: false, plans: lhs.plans) { return true }
+        return lhs.declaration != nil && lhs.declaration == rhs.declaration
             && lhs.view.erasedViewType == rhs.view.erasedViewType
             && lhs.plans.comparison(for: lhs.view.erasedViewType) == nil
     }
@@ -74,6 +71,22 @@ private struct CoveredScreenRow: Equatable {
 }
 
 extension RenderContext {
+    /// Says that the pushed screen at this context's identity, last drawn as
+    /// `old`, was made again as `new` by something that is not above it: a
+    /// `navigationDestination(for:)` or a link on another screen of its stack.
+    ///
+    /// Every memo below takes it that whatever made a view with other closures
+    /// in it wrote above it, which made it a suspect (`PlainKey`). Here nothing
+    /// did, so a screen whose new values are all in its closures was served as
+    /// it was. Where the two differ, closures counting as changed, what is kept
+    /// of the screen is treated as a write at it would have it.
+    @MainActor
+    package func noteScreenRemade(from old: AnyView, to new: AnyView) {
+        guard let cache = renderCache, !AnyView.valuesEqual(old, new, strict: true, plans: cache.valueHashPlans)
+        else { return }
+        cache.clearAffected(softlyBy: identity)
+    }
+
     /// Runs `render`, a covered navigation screen's hidden render at this
     /// context's identity, unless the last one still stands: the screen's
     /// `view`, this environment and the stack's `path` are the same, and nothing

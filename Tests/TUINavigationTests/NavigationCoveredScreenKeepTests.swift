@@ -63,8 +63,11 @@ struct NavigationCoveredScreenKeepTests {
                 .navigationDestination(for: Int.self) { level in
                     if level < 10 {
                         Screen(level: level, log: log)
-                    } else {
+                    } else if level < 20 {
                         Captioned(caption: "caption \(model.caption)", log: log)
+                    } else {
+                        // What it shows is in a closure and nothing else.
+                        Held(log: log) { "held \(writes)" }
                     }
                 }
         }
@@ -104,6 +107,17 @@ struct NavigationCoveredScreenKeepTests {
             log.ran(10)
             let caption = caption
             return Text(caption).navigationDestination(for: String.self) { Text("\($0) over \(caption)") }
+        }
+    }
+
+    struct Held: View {
+        let log: Log
+        let text: () -> String
+
+        var body: some View {
+            log.ran(20)
+            let shown = text()
+            return Text(shown).navigationDestination(for: String.self) { Text("\($0) over \(shown)") }
         }
     }
 
@@ -190,6 +204,26 @@ struct NavigationCoveredScreenKeepTests {
         fixture.frame()
         let shown = fixture.frame()
         #expect(shown.contains("top over caption second"), "\(shown)")
+    }
+
+    @Test("A covered screen that differs only in a closure is built again when its declaration was")
+    func closureOnlyScreenFollows() {
+        let fixture = fixture([20], top: ["top"])
+        #expect(fixture.settle().contains("top over held 0"))
+        fixture.model.rootOnly = 7
+        fixture.frame()
+        let shown = fixture.frame()
+        #expect(shown.contains("top over held 7"), "\(shown)")
+    }
+
+    @Test("A screen on top that differs only in a closure follows too")
+    func closureOnlyTopFollows() {
+        let fixture = fixture([20])
+        #expect(fixture.settle().contains("held 0"))
+        fixture.model.rootOnly = 7
+        fixture.frame()
+        let shown = fixture.frame()
+        #expect(shown.contains("held 7"), "\(shown)")
     }
 
     @Test("A covered screen follows its own state")

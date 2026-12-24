@@ -68,16 +68,13 @@ extension _NavigationStackCore {
             let screen = contextOfScreen(depth: depth, in: context)
                 .withChildIdentity(type: NavigationScreen.self, index: depth)
             // Asked on every frame, for a value: it runs no body.
-            let declared = observingBodyClosure(of: Self.self, context: screen) {
-                coordinator.declared(for: elements[depth - 1], atDepth: depth)
-            }
-            guard let declared else {
+            guard let made = coordinator.screen(for: elements[depth - 1], atDepth: depth, at: screen) else {
                 coordinator.recordTitle("", atDepth: depth, buried: true)
                 continue
             }
             coordinator.renderCovered(
-                declared.view, declaration: declared.declaration, depth: depth, at: screen
-            ) { hidden in _ = TUIView.renderToBuffer(declared.view, context: hidden) }
+                made.view, declaration: made.declaration, depth: depth, at: screen
+            ) { hidden in _ = TUIView.renderToBuffer(made.view, context: hidden) }
         }
     }
 }

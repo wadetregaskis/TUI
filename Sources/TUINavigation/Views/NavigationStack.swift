@@ -491,11 +491,8 @@ struct _NavigationStackCore<Root: View>: View, Renderable, Layoutable {
             addressing: screenChildContext.identity)
         if let relay { screenChildContext = relay.contentContext(screenChildContext) }
         var content =
-            observingBodyClosure(of: Self.self, context: screenChildContext) {
-                coordinator.destination(for: top, atDepth: depth)
-            }.map {
-                TUIView.renderToBuffer(
-                    $0, context: screenChildContext)
+            coordinator.screen(for: top, atDepth: depth, at: screenChildContext).map {
+                TUIView.renderToBuffer($0.view, context: screenChildContext)
             } ?? FrameBuffer()
         // The screen's transition is this stack's alone: merged up, it was
         // the transition of the screen of a stack this one is in, which

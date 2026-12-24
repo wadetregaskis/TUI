@@ -327,10 +327,8 @@ extension _NavigationSplitViewCore {
         }
         let column =
             if let link {
-                observingBodyClosure(of: Self.self, context: screenContext) {
-                    coordinator.destination(for: link, atDepth: stackDepth)
-                }.map {
-                    TUIView.renderToBuffer($0, context: screenContext)
+                coordinator.screen(for: link, atDepth: stackDepth, at: screenContext).map {
+                    TUIView.renderToBuffer($0.view, context: screenContext)
                 } ?? FrameBuffer()
             } else {
                 renderColumn(top, context: columnContext, toggleState: toggleState)
@@ -400,13 +398,10 @@ extension _NavigationSplitViewCore {
             // descendants.
             screen.stateStorage?.markActive(screen.identity)
             screen.stateStorage?.retainSubtree(screen.identity)
-            let declared = observingBodyClosure(of: Self.self, context: screen) {
-                coordinator.declared(for: link, atDepth: column + index)
-            }
-            guard let declared else { continue }
+            guard let made = coordinator.screen(for: link, atDepth: column + index, at: screen) else { continue }
             coordinator.renderCovered(
-                declared.view, declaration: declared.declaration, depth: column + index, at: screen
-            ) { hidden in _ = TUIView.renderToBuffer(declared.view, context: hidden) }
+                made.view, declaration: made.declaration, depth: column + index, at: screen
+            ) { hidden in _ = TUIView.renderToBuffer(made.view, context: hidden) }
         }
     }
 
