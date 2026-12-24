@@ -26,6 +26,19 @@ extension View {
     ///     .textEditorWrapsLines(false)
     /// ```
     ///
+    /// An editor that doesn't wrap has a horizontal scroll bar along its last
+    /// row while a line is wider than it. Click it or drag it, or turn the
+    /// wheel sideways or with Shift held; the caret stays where it is until the
+    /// next key. The bar is shown, hidden and placed as a ``ScrollView``'s is,
+    /// by ``View/scrollIndicators(_:axes:)`` and
+    /// ``View/scrollIndicatorPlacement(_:)``. In an editor one row tall, the
+    /// text keeps the row. An editor as tall as its text inside a vertical
+    /// ``ScrollView`` has no bar of its own.
+    ///
+    /// The bar goes by the widest line shown so far, so a long file opens as
+    /// quickly as a short one. As a wider line comes into view, the bar appears
+    /// or its thumb gets shorter.
+    ///
     /// - Parameter wraps: Whether long lines wrap.
     /// - Returns: A view whose editors wrap, or scroll sideways.
     nonisolated public func textEditorWrapsLines(_ wraps: Bool = true) -> some View {

@@ -250,3 +250,109 @@ extension ScrollbarMemo where Bar == ClaimingColumn {
         return memo
     }
 }
+
+// MARK: - A horizontal bar, drawn again only when its inputs move
+
+extension ScrollbarMemo where Bar == ClaimingRow {
+    /// The horizontal bar of a view that holds the focus, and the run that
+    /// breathes it while it does: ``vertical(remembered:hits:length:extent:viewport:offset:arrows:proportional:isFocused:hoveredCell:flash:context:)``
+    /// along the other axis, for a scroll view's bar and a text editor's.
+    ///
+    /// - Parameters:
+    ///   - remembered: The memo the view's handler keeps; replaced on a miss.
+    ///   - hits: Counts the frames `remembered` answered, for the tests that
+    ///     pin it answering.
+    ///   - length: The bar's width, in cells.
+    ///   - axis: What the bar shows: the columns there are, the columns on
+    ///     screen, the first of them, and the cell under the pointer.
+    ///   - isFocused: Whether the bar indicates the focus: it breathes.
+    ///   - flash: How strongly a `scrollIndicatorsFlash` lights the bar this
+    ///     frame, or `nil`; a flashing bar is still, as the vertical one is.
+    ///   - context: The view's context.
+    /// - Returns: The bar, in its own coordinates, and its runs: none when
+    ///   nothing about it moves.
+    @MainActor
+    package static func horizontal(
+        remembered: inout Self?, hits: inout Int,
+        length: Int, axis: ScrollAxis, isFocused: Bool, flash: Double?, context: RenderContext
+    ) -> Self {
+        let environment = context.environment
+        let palette = environment.palette
+        let pulse =
+            flash == nil
+            ? ScrollbarColors.focusPulse(isFocused: isFocused, hoveredCell: axis.hoveredBarCell, context: context) : nil
+        let shown = cycleKey(isFocused: isFocused, breathes: pulse != nil, context: context)
+        let key = Key(
+            length: length, extent: axis.extent, viewport: axis.viewportHeight,
+            offset: axis.scrollOffset, arrows: environment.scrollbarArrows,
+            proportional: environment.scrollbarProportionalThumb,
+            isFocused: isFocused, isScrollEnabled: environment.isScrollEnabled,
+            isEnabled: environment.isEnabled, hoveredCell: axis.hoveredBarCell, palette: ComparablePalette(palette),
+            depth: ColorDepth.current, terminalColors: TerminalColors.current,
+            cycle: shown.cycle, frame: shown.frame, flash: flash)
+        let step = pulse?.cycle.step ?? 0
+        if let remembered, remembered.key == key {
+            hits &+= 1
+            return remembered.showing(step: step)
+        }
+        func drawn(_ colors: ScrollbarColors) -> ClaimingRow {
+            ScrollbarRenderer.horizontalScrollbar(
+                width: length, extent: axis.extent, viewport: axis.viewportHeight, offset: axis.scrollOffset,
+                arrows: environment.scrollbarArrows, proportional: environment.scrollbarProportionalThumb, colors: colors)
+        }
+        let memo: Self
+        if let pulse {
+            // The frame of its breath the clock is on, as the vertical bar.
+            let frames = pulse.frames.map(drawn)
+            let run = ScrollbarRenderer.horizontalScrollbarRun(frames: frames, pulse: pulse)
+            memo = Self(key: key, bar: frames[step % frames.count], frames: frames, runs: run.map { [$0] } ?? [])
+        } else {
+            let colors = ScrollbarColors.focusIndicating(
+                isFocused: isFocused, hoveredCell: axis.hoveredBarCell, context: context)
+            memo = Self(key: key, bar: drawn(flash.map { colors.flashing($0, in: palette) } ?? colors), runs: [])
+        }
+        remembered = memo
+        return memo
+    }
+}
+
+extension FrameBuffer {
+    /// This buffer with a horizontal bar on a row of its own below it, and
+    /// the bar's claims and runs with it: a scroll view's bar and a text
+    /// editor's.
+    ///
+    /// - Parameters:
+    ///   - memo: The bar and its runs, in the bar's own coordinates.
+    ///   - leading: The column the bar starts at.
+    ///   - contentWidth: The columns the bar scrolls: up to the vertical bar.
+    ///   - margins: The blank cells past the corner and below the bar.
+    ///   - hasVerticalBar: Whether a vertical bar takes the columns after
+    ///     `contentWidth`, the two meeting at a corner of blank track.
+    ///   - context: The view's context.
+    @MainActor
+    package func appendingHorizontalScrollbar(
+        _ memo: ScrollbarMemo<ClaimingRow>, from leading: Int = 0, contentWidth: Int,
+        margins: EdgeInsets = EdgeInsets(), hasVerticalBar: Bool, in context: RenderContext
+    ) -> FrameBuffer {
+        var row = ClaimingRow()
+        row.skip(cells: leading)
+        row.append(contentsOf: memo.bar)
+        row.skip(cells: contentWidth - leading - memo.bar.cells)
+        if hasVerticalBar {
+            ScrollbarRenderer.appendCorner(to: &row, in: context.environment)
+            row.skip(cells: margins.trailing)
+        }
+        let width = row.cells
+        var lines = self.lines
+        let barRow = lines.count
+        lines.append(row.text)
+        lines.append(contentsOf: repeatElement(String.spaces(width), count: margins.bottom))
+        var result = replacingLines(lines, width: width, uniformWidth: true)
+        result.opacityRegions += row.claims.map { $0.shifted(byX: 0, y: barRow) }
+        // The bar occupies the row just appended. A still bar has no runs.
+        if !context.isMeasuring {
+            result.animatedCells += memo.runs.map { $0.shifted(byX: leading, y: barRow) }
+        }
+        return result
+    }
+}

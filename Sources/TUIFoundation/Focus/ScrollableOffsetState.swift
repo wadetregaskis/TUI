@@ -330,8 +330,9 @@ package final class ScrollAxis: ScrollableOffsetState, ScrollbarDragExtentHoldin
 
     /// Who hears this axis's user scrolls: the owning `ScrollViewHandler`,
     /// whose own user-scroll record (``noteUserScroll()``) covers both of its
-    /// axes. Weakly held by the closure the handler installs.
-    var onUserScroll: (() -> Void)?
+    /// axes, or a text editor's handler, which stops following its caret. Weakly
+    /// held by the closure the handler installs.
+    package var onUserScroll: (() -> Void)?
 
     /// Passes a user scroll of this axis on to the owning handler.
     package func noteUserScroll() { onUserScroll?() }

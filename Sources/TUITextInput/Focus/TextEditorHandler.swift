@@ -250,8 +250,13 @@ final class TextEditorHandler: PersistedFocusable {
     /// line height puts them there (``WrappedRows``, ``SidewaysRows``). Set
     /// with ``scroll(toRow:in:)`` and ``scrollSideways(toRow:in:)``.
     var scrollBlankRows = 0
-    /// Left visible column — advanced to follow the cursor horizontally.
-    var scrollColumn = 0
+    /// Where an editor that scrolls sideways is across its text
+    /// (``scrollColumn``), as its horizontal scroll bar reads and drives it
+    /// (``fitSidewaysAxis(widest:width:overflows:)``).
+    let sidewaysAxis = ScrollAxis()
+    /// The horizontal scroll bar drawn last time, and the frames it answered.
+    var horizontalScrollbarMemo: ScrollbarMemo<ClaimingRow>?
+    var horizontalScrollbarMemoHits = 0
     /// The caret offset in ``scrollLine`` that the top row starts at, as the
     /// last frame drew it: what names the top row whatever the width wraps the
     /// line at (``scrollChoice``).
@@ -261,11 +266,13 @@ final class TextEditorHandler: PersistedFocusable {
     /// caret through a smaller size forced it, so a terminal shrunk and grown
     /// again shows it again (``resumeChosenScroll(width:height:in:)``).
     var chosenScroll = ChosenPosition<EditorScrollChoice, CellSize>()
-    /// Whether the wheel has scrolled the text since the caret last moved:
-    /// the view then stays where the wheel left it rather than following the
-    /// caret, until a key or a click (``scrollByWheel(_:height:)``).
+    /// Whether the wheel, or the horizontal scroll bar, has scrolled the text
+    /// since the caret last moved: the view then stays where that left it
+    /// rather than following the caret, until a key or a click
+    /// (``scrollByWheel(_:height:)``).
     var isWheelScrolled = false
-    /// The visible row count, set by the core each render so Page Up / Page Down
+    /// The rows of text on screen, a horizontal scroll bar's not among them,
+    /// set by the core each render so Page Up / Page Down
     /// (and Ctrl-V) can move the cursor by a screenful.
     var viewportHeight = 1
 
@@ -660,7 +667,8 @@ final class TextEditorHandler: PersistedFocusable {
         // indents, so before the selection is typed over.
         if handleIndentationKey(event) { return true }
         // A selection, however it was made, is consumed by the next edit
-        // (deleted or replaced) and cleared by any other key.
+        // (deleted or replaced), and dropped by any other key the editor has a
+        // use for (``droppingSelection(for:_:)``).
         if let span = selectionRange {
             // Typed over, it gives what replaces it its first character's
             // attributes (B-ATTRED-16).
@@ -673,7 +681,6 @@ final class TextEditorHandler: PersistedFocusable {
                 deleteSelection(span)
                 return true
             }
-            clearSelection()
         }
         // A block, likewise: its columns go from every row, and what is typed
         // goes in once, where its top-left corner was.
@@ -685,9 +692,14 @@ final class TextEditorHandler: PersistedFocusable {
                 deleteBlock(block)
                 return true
             }
-            clearSelection()
         }
+        return droppingSelection(for: event) { handleKeyAtCaret(event) }
+    }
 
+    /// Every key that is neither the selection's nor typed over it: the
+    /// chords, the motions and the edits at the caret, and `false` for a key
+    /// that is none of them.
+    private func handleKeyAtCaret(_ event: KeyEvent) -> Bool {
         // Ctrl-modified keys map to the macOS/Emacs text-editing bindings (the
         // Cocoa `StandardKeyBinding.dict`), and Option-B / Option-F to
         // readline's word motions. Ctrl+letter arrives as

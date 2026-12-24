@@ -6269,8 +6269,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                 colors: .resting(in: palette, flash: flash)))
         if let barColumn, barColumn > row.cells {
             row.skip(cells: barColumn - row.cells)
-            let corner = environment.scrollbarWidth
-            row.append(String.spaces(corner), cells: corner, ink: nil, field: ScrollbarColors.track(in: palette))
+            ScrollbarRenderer.appendCorner(to: &row, in: environment)
         }
         if width > row.cells { row.skip(cells: width - row.cells) }
         return (row.text, row.claims, row.cells)

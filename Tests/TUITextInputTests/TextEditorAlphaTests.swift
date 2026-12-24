@@ -242,7 +242,8 @@ struct TextEditorAlphaTests {
         // Cells: the tab 0..<4, the x's 4..<24, 😀 24..<26, the tab 26..<28, the y's
         // 28..<44, and the caret at 44. Twenty cells wide, the window is 25..<45.
         let long = "\t" + String(repeating: "x", count: 20) + "😀\t" + String(repeating: "y", count: 16)
-        let drawn = try focused(long + "\nshort", palette: palette, height: 2, wraps: false) {
+        // Two rows of text, and the horizontal bar's below them.
+        let drawn = try focused(long + "\nshort", palette: palette, height: 3, wraps: false) {
             $0.moveCursor(toLine: 0, column: long.count)
         }
         #expect(drawn.lines[0].stripped.first == " ", "row 0: '\(drawn.lines[0].stripped)'")

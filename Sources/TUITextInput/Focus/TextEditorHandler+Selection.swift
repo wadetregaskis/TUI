@@ -52,6 +52,28 @@ extension TextEditorHandler {
         block = nil
     }
 
+    /// Carries out `act`, which handles `event` at the caret, with the
+    /// selection and any block dropped, and puts them back where the key did
+    /// nothing with them: one the editor passes on — F10, which opens the menu
+    /// bar, Escape, Tab, a chord bound to nothing — or an editing command with
+    /// nothing to do, as Ctrl-Y with nothing killed. An `NSTextView`'s
+    /// selection stays through those too: only a command that moves or edits
+    /// touches it. A motion drops it even where the caret has nowhere to go.
+    ///
+    /// - Returns: What `act` returns: whether the key was the editor's.
+    func droppingSelection(for event: KeyEvent, _ act: () -> Bool) -> Bool {
+        guard selectionAnchor != nil || block != nil else { return act() }
+        let kept = (anchor: selectionAnchor, block: block)
+        let before = (text: text.storage, caret: cursor)
+        clearSelection()
+        let handled = act()
+        let editsNothing =
+            editingCommand(for: event)?.editsAtCaret == true && cursor == before.caret
+            && text.storage.hasSameBytes(as: before.text)
+        if !handled || editsNothing { (selectionAnchor, block) = kept }
+        return handled
+    }
+
     /// Anchors a selection at `start` — a drag's press (``pressAnchor``) — or
     /// at the cursor if none exists (drag / Shift-click), leaving an existing
     /// anchor in place.

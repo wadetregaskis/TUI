@@ -218,8 +218,9 @@ struct TextEditorSidewaysRowTests {
             (0..<3_000).map { _ in Self.pieces.randomElement(using: &random)! }.joined()
         }
         let (width, height) = (30, 6)
-        let harness = InputChainHarness(width: width, height: height)
-        let page = Page(text: .init(lines.joined(separator: "\n")), width: width, height: height)
+        // A row more than the text's, for the horizontal bar.
+        let harness = InputChainHarness(width: width, height: height + 1)
+        let page = Page(text: .init(lines.joined(separator: "\n")), width: width, height: height + 1)
         harness.frame(page)
         harness.frame(page)
         let handler = try #require(harness.focusManager.currentFocused as? TextEditorHandler)

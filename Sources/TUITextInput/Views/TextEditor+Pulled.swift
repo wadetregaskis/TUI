@@ -112,24 +112,18 @@ extension _TextEditorCore {
         wraps: Bool, follows: Bool
     ) -> Window {
         guard wraps else {
-            // A layout has a line at least.
-            let lineIndex = min(handler.cursorLine, layout.lines.count - 1)
-            let line = layout.lines[lineIndex]
-            let caretColumn = layout.cells(ofLine: lineIndex, tabWidth: tabWidth).column(of: handler.cursorColumn, in: line)
+            let (caretColumn, caretCells) = sidewaysCaret(handler, layout: layout, tabWidth: tabWidth)
             if follows {
                 handler.wrapWidth = nil
                 handler.sidewaysWidth = width
-                let caretCells =
-                    handler.cursorColumn >= 0 && handler.cursorColumn < line.count
-                    ? (line[handler.cursorColumn] == "\t" ? 1 : max(1, line[handler.cursorColumn].terminalWidth)) : 1
                 followCursor(
                     handler, cursorDisplayColumn: caretColumn, caretCells: caretCells, width: width, height: height)
                 let spaced = handler.sidewaysRows()
                 handler.scrollSideways(toRow: min(top, max(0, spaced.rowCount - 1)), in: spaced)
             }
             return Window(
-                contentWidth: width, hasVerticalOverflow: false, extent: handler.sidewaysRows().rowCount, offset: top,
-                caretColumn: caretColumn, rows: nil)
+                contentWidth: width, height: height, hasVerticalOverflow: false, hasHorizontalOverflow: false,
+                extent: handler.sidewaysRows().rowCount, offset: top, caretColumn: caretColumn, rows: nil)
         }
         let rows = handler.wrappedRows(width: width, tabWidth: tabWidth)
         if follows {
@@ -139,8 +133,8 @@ extension _TextEditorCore {
             handler.scrollColumn = 0
         }
         return Window(
-            contentWidth: width, hasVerticalOverflow: false, extent: rows.rowCount, offset: top,
-            caretColumn: handler.caretColumnInRow(in: rows), rows: rows)
+            contentWidth: width, height: height, hasVerticalOverflow: false, hasHorizontalOverflow: false,
+            extent: rows.rowCount, offset: top, caretColumn: handler.caretColumnInRow(in: rows), rows: rows)
     }
 
     /// The row the caret is on, among the editor's rows at `width`.

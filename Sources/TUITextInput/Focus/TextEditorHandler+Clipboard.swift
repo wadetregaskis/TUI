@@ -97,8 +97,9 @@ extension TextEditorHandler {
     /// never takes the line break before it, as readline's never reaches past
     /// the line it is on.
     func killToStartOfLine() {
-        clearSelection()
+        // Nothing to kill leaves the selection too.
         guard cursorColumn > 0 else { return }
+        clearSelection()
         if !isSecure { killRing = readLines()[cursorLine].string(in: 0..<cursorColumn) }
         let end = cursorColumn
         cursorColumn = 0
@@ -110,7 +111,6 @@ extension TextEditorHandler {
     /// (``StandInEditingCommand/wordRuboutStart(in:before:lineStart:)``),
     /// staying on the cursor's line as Ctrl-U does.
     func killWordBackward() {
-        clearSelection()
         let lines = readLines()
         // Hidden text's "word" is one character, and none of it is kept.
         let start =
@@ -118,6 +118,7 @@ extension TextEditorHandler {
             ? max(0, cursorColumn - 1)
             : StandInEditingCommand.wordRuboutStart(in: lines[cursorLine], before: cursorColumn)
         guard start < cursorColumn else { return }
+        clearSelection()
         if !isSecure { killRing = lines[cursorLine].string(in: start..<cursorColumn) }
         let end = cursorColumn
         cursorColumn = start
@@ -132,7 +133,6 @@ extension TextEditorHandler {
     /// nothing to undo it does nothing, and the key is still the editor's.
     @MainActor
     func undo() {
-        block = nil
         if let undoManager {
             _ = UndoCommand.undo.perform(on: undoManager)
         } else {
@@ -144,7 +144,6 @@ extension TextEditorHandler {
     /// Ctrl-Z: redoes, as ``undo()`` undoes.
     @MainActor
     func redo() {
-        block = nil
         if let undoManager {
             _ = UndoCommand.redo.perform(on: undoManager)
         } else {
@@ -251,7 +250,7 @@ extension TextEditorHandler {
         // An undo from the status bar or a button of the app's is no key of
         // the editor's: the view follows the caret to what it restored.
         isWheelScrolled = false
-        selectionAnchor = nil
+        clearSelection()
         cursor = layout().positions(ofUTF8: [state.caret])[0]
         clampCursor()
         syncDesiredColumn()

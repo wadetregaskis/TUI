@@ -147,6 +147,37 @@ extension EditorLayout {
         return made
     }
 
+    /// The widest line seen so far (``EditorLayout/widestLine``), in cells: 0
+    /// before one is drawn, or where the tab stops are not `tabWidth`'s.
+    func widestCells(tabWidth: TabWidth) -> Int {
+        widestLine.map { $0.tabWidth == tabWidth ? $0.cells : 0 } ?? 0
+    }
+
+    /// Notes how wide `span`'s lines are, for ``widestLine``: lines a frame
+    /// draws, whose cells it reads anyway.
+    func noteWidth(ofLines span: ClosedRange<Int>, tabWidth: TabWidth) {
+        for line in span.clamped(to: 0...(lines.count - 1)) {
+            let cells = cells(ofLine: line, tabWidth: tabWidth).total
+            if cells > widestCells(tabWidth: tabWidth) { widestLine = WidestLine(line: line, cells: cells, tabWidth: tabWidth) }
+        }
+    }
+
+    /// The widest line seen, after `edit`: under its index then, or, where
+    /// the edit replaced it, the widest of the lines whose cells are kept —
+    /// those on screen — until the frame notes what took its place.
+    func widestLine(through edit: Edit) -> WidestLine? {
+        guard var widest = widestLine else { return nil }
+        let shift = edit.replacement.count - edit.replaced.count
+        guard edit.replaced.contains(widest.line) else {
+            if widest.line >= edit.replaced.upperBound { widest.line += shift }
+            return widest
+        }
+        return cellsKept(through: edit)
+            .filter { $0.value.cells.tabWidth == widest.tabWidth }
+            .max { $0.value.cells.total < $1.value.cells.total }
+            .map { WidestLine(line: $0.key, cells: $0.value.cells.total, tabWidth: widest.tabWidth) }
+    }
+
     /// The kept cells of the lines `edit` left as they were, each under its
     /// line's index after the edit: those of the lines it replaced dropped.
     func cellsKept(through edit: Edit) -> [Int: (cells: LineCells, frame: UInt)] {

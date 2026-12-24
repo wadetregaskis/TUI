@@ -420,83 +420,20 @@ extension _ScrollViewCore {
         hasVerticalBar: Bool, handler: ScrollViewHandler, isFocused: Bool, flash: Double? = nil,
         context: RenderContext
     ) -> FrameBuffer {
-        let palette = context.environment.palette
         let axis = handler.horizontal
         // Under indicator margins the bar is shorter than the row it sits in,
         // and the row is lifted above the bottom margin's blank rows.
         let span = horizontalBarSpan(contentWidth: contentWidth, margins: margins)
         let length = span.length
-        // Kept as the vertical bar is kept, and for its reason: a focused bar
-        // pulses, and the run that pulses it is one bar render per frame of the
-        // pulse cycle. Drawn afresh every frame, the horizontal bar was 35.6% of
-        // a keystroke in a two-axis editor (`Stress --session editor`).
-        // Still while it flashes, as the vertical bar is.
-        let pulse =
-            flash == nil
-            ? ScrollbarColors.focusPulse(
-                isFocused: isFocused, hoveredCell: axis.hoveredBarCell, context: context) : nil
-        // Keyed by the breath's frames, not its clock, as the vertical bar is
-        // (`ScrollbarMemo.Key.cycle`).
-        let shown = ScrollbarMemo<ClaimingRow>.cycleKey(isFocused: isFocused, breathes: pulse != nil, context: context)
-        let key = ScrollbarMemo<ClaimingRow>.Key(
-            length: length, extent: axis.extent, viewport: axis.viewportHeight,
-            offset: axis.scrollOffset, arrows: context.environment.scrollbarArrows,
-            proportional: context.environment.scrollbarProportionalThumb,
-            isFocused: isFocused, isScrollEnabled: context.environment.isScrollEnabled,
-            isEnabled: context.environment.isEnabled, hoveredCell: axis.hoveredBarCell, palette: ComparablePalette(palette),
-            depth: ColorDepth.current, terminalColors: TerminalColors.current,
-            cycle: shown.cycle, frame: shown.frame, flash: flash)
-        let step = pulse?.cycle.step ?? 0
-        let memo: ScrollbarMemo<ClaimingRow>
-        if let remembered = handler.horizontalScrollbarMemo, remembered.key == key {
-            handler.horizontalScrollbarMemoHits &+= 1
-            memo = remembered.showing(step: step)
-        } else {
-            func drawn(_ colors: ScrollbarColors) -> ClaimingRow {
-                ScrollbarRenderer.horizontalScrollbar(
-                    width: length,
-                    extent: axis.extent,
-                    viewport: axis.viewportHeight,
-                    offset: axis.scrollOffset,
-                    arrows: context.environment.scrollbarArrows,
-                    proportional: context.environment.scrollbarProportionalThumb,
-                    colors: colors)
-            }
-            if let pulse {
-                // The frame of its breath the clock is on, as the vertical bar.
-                let frames = pulse.frames.map(drawn)
-                let run = ScrollbarRenderer.horizontalScrollbarRun(frames: frames, pulse: pulse)
-                memo = ScrollbarMemo(
-                    key: key, bar: frames[step % frames.count], frames: frames, runs: run.map { [$0] } ?? [])
-            } else {
-                let colors = ScrollbarColors.focusIndicating(
-                    isFocused: isFocused, hoveredCell: axis.hoveredBarCell, context: context)
-                memo = ScrollbarMemo(key: key, bar: drawn(flash.map { colors.flashing($0, in: palette) } ?? colors), runs: [])
-            }
-            handler.horizontalScrollbarMemo = memo
-        }
-        var row = ClaimingRow()
-        row.skip(cells: span.leading)
-        row.append(contentsOf: memo.bar)
-        row.skip(cells: contentWidth - span.leading - length)
-        if hasVerticalBar {
-            // As wide as the vertical bar above it.
-            let corner = context.environment.scrollbarWidth
-            row.append(String.spaces(corner), cells: corner, ink: nil, field: ScrollbarColors.track(in: palette))
-            row.skip(cells: margins.trailing)
-        }
-        let width = row.cells
-        var lines = buffer.lines
-        lines.append(row.text)
-        let barRow = lines.count - 1
-        lines.append(contentsOf: repeatElement(String.spaces(width), count: margins.bottom))
-        var result = buffer.replacingLines(lines, width: width, uniformWidth: true)
-        result.opacityRegions += row.claims.map { $0.shifted(byX: 0, y: barRow) }
-        // The bar occupies the row just appended, from its leading margin.
-        if !context.isMeasuring, pulse != nil {
-            result.animatedCells += memo.runs.map { $0.shifted(byX: span.leading, y: barRow) }
-        }
-        return result
+        // Kept on the handler as the vertical bar is, and for its reason: drawn
+        // afresh every frame, the horizontal bar was 35.6% of a keystroke in a
+        // two-axis editor (`Stress --session editor`).
+        let memo = ScrollbarMemo.horizontal(
+            remembered: &handler.horizontalScrollbarMemo, hits: &handler.horizontalScrollbarMemoHits,
+            length: length, axis: axis, isFocused: isFocused, flash: flash, context: context)
+        return buffer.appendingHorizontalScrollbar(
+            memo, from: span.leading, contentWidth: contentWidth, margins: margins, hasVerticalBar: hasVerticalBar,
+            in: context)
     }
 
     /// Where a vertical bar sits in a column of `rows` under `margins`: below
