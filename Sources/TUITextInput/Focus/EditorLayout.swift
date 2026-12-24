@@ -120,7 +120,7 @@ final class EditorLayout {
         self.hasOneLineEnding = breaks.isUniform
         self.characterStarts =
             Self.asciiCharacterStarts(of: text, breaks: breaks, lineCount: self.lines.count)
-            ?? Self.characterStarts(of: self.lines)
+            ?? Self.characterStarts(of: self.lines, in: text)
     }
 
     /// Where each line of `text` starts in characters, read from `breaks`,
@@ -135,9 +135,7 @@ final class EditorLayout {
     private static func asciiCharacterStarts(
         of text: String, breaks: (starts: [Int], ending: String, isUniform: Bool), lineCount: Int
     ) -> [Int]? {
-        // ASCII, as a native string knows from its flags: its UTF-16 is as
-        // long as its UTF-8 only where every scalar is one byte.
-        guard breaks.isUniform, breaks.starts.count == lineCount, text.utf16.count == text.utf8.count else {
+        guard breaks.isUniform, breaks.starts.count == lineCount, TextBytes.isASCII(text) else {
             return nil
         }
         guard breaks.ending == "\r\n" else { return breaks.starts }
@@ -195,15 +193,34 @@ final class EditorLayout {
         self.hasOneLineEnding = hasOneLineEnding
     }
 
-    /// Where each of `lines` starts, in characters, a line break between each
-    /// and the next.
-    private static func characterStarts(of lines: EditorLines) -> [Int] {
+    /// Where each of `lines`, `text`'s, starts, in characters, a line break
+    /// between each and the next.
+    ///
+    /// A line holds no break, so one of ASCII has a character a byte, and only
+    /// the others are made to be counted: one dash in a long document was
+    /// enough to have every line of it made.
+    private static func characterStarts(of lines: EditorLines, in text: String) -> [Int] {
         var starts: [Int] = []
         starts.reserveCapacity(lines.count)
+        text.utf8.withContiguousStorageIfAvailable { utf8 in
+            let bytes = UnsafeRawBufferPointer(utf8)
+            var next = 0
+            // The first byte at or after the line's start that isn't ASCII.
+            var nonASCII = unsafe TextBytes.firstNonASCII(in: bytes, from: 0)
+            for index in 0..<lines.count {
+                starts.append(next)
+                let line = lines.bytes(ofLine: index)
+                if nonASCII < line.lowerBound {
+                    nonASCII = unsafe TextBytes.firstNonASCII(in: bytes, from: line.lowerBound)
+                }
+                next += (nonASCII < line.upperBound ? lines.uncached(index).count : line.count) + 1
+            }
+        }
+        guard starts.isEmpty else { return starts }
         var next = 0
-        for line in lines {
+        for index in 0..<lines.count {
             starts.append(next)
-            next += line.count + 1
+            next += lines.uncached(index).count + 1
         }
         return starts
     }

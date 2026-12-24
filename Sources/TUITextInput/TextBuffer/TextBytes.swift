@@ -118,6 +118,41 @@ enum TextBytes {
             carriageReturns: carriageReturns, nonASCII: nonASCII)
     }
 
+    /// The offset of the first byte of `bytes`, at `start` or after it, that
+    /// isn't ASCII: their count where there is none.
+    static func firstNonASCII(in bytes: UnsafeRawBufferPointer, from start: Int) -> Int {
+        var offset = start
+        func word(at offset: Int) -> UInt64 {
+            UInt64(littleEndian: unsafe bytes.loadUnaligned(fromByteOffset: offset, as: UInt64.self))
+        }
+        // Four words at a time while there is nothing in them to find.
+        while offset + 32 <= bytes.count {
+            let words = word(at: offset) | word(at: offset + 8) | word(at: offset + 16) | word(at: offset + 24)
+            guard words & highBits == 0 else { break }
+            offset += 32
+        }
+        while offset + 8 <= bytes.count {
+            let high = word(at: offset) & highBits
+            if high != 0 { return offset + high.trailingZeroBitCount / 8 }
+            offset += 8
+        }
+        while offset < bytes.count, unsafe bytes[offset] < 0x80 { offset += 1 }
+        return offset
+    }
+
+    /// Whether `text` is all ASCII, or the bytes `range` of it are.
+    ///
+    /// Its bytes are read. Its UTF-16 being as long as its UTF-8 says the same,
+    /// and at once of a native string that is ASCII; but of one that isn't,
+    /// Swift counts the UTF-16 by indexing the whole text, which was three
+    /// quarters of an editor's first frame on 100 MB with one dash in it.
+    static func isASCII(_ text: String, bytes range: Range<Int>? = nil) -> Bool {
+        text.utf8.withContiguousStorageIfAvailable { bytes in
+            let asked = unsafe UnsafeRawBufferPointer(UnsafeBufferPointer(rebasing: bytes[range ?? 0..<bytes.count]))
+            return unsafe firstNonASCII(in: asked, from: 0) == asked.count
+        } ?? (text.utf16.count == text.utf8.count)
+    }
+
     /// The offset just after the `nth` line break of `bytes` (from 1), where
     /// the next line starts, or `nil` where they have fewer.
     static func end(ofBreak nth: Int, in bytes: UnsafeRawBufferPointer) -> Int? {

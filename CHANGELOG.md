@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A text editor shows a long document with an accent or a dash in it as quickly as one without.** One character that isn't ASCII made
+it index the whole text, and make every line of it, before the first frame. Its find bar no longer does the first either.
+
 **A file panel shows a large folder sooner.** It wrote out the size and date of every file before it showed the first; now it does the
 rows on screen.
 

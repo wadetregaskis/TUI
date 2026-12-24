@@ -42,11 +42,11 @@ extension FindMatchSet {
         guard let wanted = ASCIIQuery(searchingFor: query, options: options) else { return nil }
         var text = text
         text.makeContiguousUTF8()
-        // A text all of ASCII, as a native string knows from its flags (its
-        // UTF-16 as long as its UTF-8), is searched whole, or the run of
-        // lines asked for whole (``searchingOn(bytes:)``): no match
-        // takes in a line feed, so its lines need no telling apart.
-        let isASCII = text.utf16.count == text.utf8.count
+        // Lines all of ASCII, the text's or the run asked for
+        // (``searchingOn(bytes:)``), are searched whole: no match takes in a
+        // line feed, so they need no telling apart. Only the run's bytes are
+        // looked at, as a long text is searched a run at a time.
+        let isASCII = TextBytes.isASCII(text, bytes: bytes)
         return asciiSearch(for: wanted, query, options: options, in: text, bytes: bytes, isASCII: isASCII)
     }
 
