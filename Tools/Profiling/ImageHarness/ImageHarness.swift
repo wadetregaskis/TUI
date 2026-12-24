@@ -219,16 +219,21 @@ struct ImageHarness {
             checksum &+= first.width &* first.height
             for _ in 0..<max(1, iterations) {
                 let start = clock.now
-                let others = DispatchGroup()
-                for _ in 1..<atOnce {
-                    others.enter()
-                    Thread {
-                        _ = try? loader.loadImage(from: file, maxPixelCount: nil, reducedBy: reduction)
-                        others.leave()
-                    }.start()
-                }
+                // WebAssembly has no threads, so there it is one at a time.
+                #if !os(WASI)
+                    let others = DispatchGroup()
+                    for _ in 1..<atOnce {
+                        others.enter()
+                        Thread {
+                            _ = try? loader.loadImage(from: file, maxPixelCount: nil, reducedBy: reduction)
+                            others.leave()
+                        }.start()
+                    }
+                #endif
                 let image = try decode()
-                others.wait()
+                #if !os(WASI)
+                    others.wait()
+                #endif
                 times.append(milliseconds(clock.now - start))
                 checksum &+= Int(image.pixels[image.pixels.count / 2].g)
             }
