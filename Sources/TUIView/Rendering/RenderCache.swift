@@ -982,7 +982,7 @@ extension RenderCache {
         // shows its controls unfocused, which the live page's may not.
         guard entry.effects.isEmpty || entry.effectScope == scope() else {
             stats.misses &+= 1
-            logDebug("MISS (focus section or backdrop changed) \(identity.path)")
+            logDebug("MISS (focus section, backdrop or suppression changed) \(identity.path)")
             return nil
         }
         // A registration a hit could not make again: a view that left the

@@ -19,8 +19,8 @@ extension RenderCache {
     /// replaying them has to be too — or the served buffer and the replayed
     /// registrations describe a render that did not happen there.
     ///
-    /// Neither half is in the memo's key, because both are written straight
-    /// into the environment and nothing notices them change. So they are
+    /// No part of it is in the memo's key, because each is written straight
+    /// into the environment and nothing notices it change. So they are
     /// compared here, for an entry that has registrations, and only there: a
     /// subtree that registers nothing draws no control and no focus.
     package struct EffectScope: Equatable {
@@ -38,12 +38,19 @@ extension RenderCache {
         /// pushed screen, was drawn afresh on every frame it was up.
         package var isBackdrop: Bool
 
-        /// No registrations, or a lookup made without a scope.
-        package static let none = Self(section: nil, isBackdrop: false)
+        /// Whether the whole subtree was kept from the focus
+        /// (`EnvironmentValues.isFocusSuppressed`), by a `.hidden()` or a
+        /// `.focusable(false)` round it. Its controls then registered nothing,
+        /// and shown again they have to.
+        package var isFocusSuppressed: Bool
 
-        package init(section: String?, isBackdrop: Bool) {
+        /// No registrations, or a lookup made without a scope.
+        package static let none = Self(section: nil, isBackdrop: false, isFocusSuppressed: false)
+
+        package init(section: String?, isBackdrop: Bool, isFocusSuppressed: Bool) {
             self.section = section
             self.isBackdrop = isBackdrop
+            self.isFocusSuppressed = isFocusSuppressed
         }
     }
 

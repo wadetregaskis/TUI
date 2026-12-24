@@ -324,7 +324,8 @@ extension RenderContext {
     /// `RenderCache.EffectScope`.
     fileprivate var effectScope: RenderCache.EffectScope {
         RenderCache.EffectScope(
-            section: environment.activeFocusSectionID, isBackdrop: environment.drawsBackdrop)
+            section: environment.activeFocusSectionID, isBackdrop: environment.drawsBackdrop,
+            isFocusSuppressed: environment.isFocusSuppressed)
     }
 }
 

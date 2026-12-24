@@ -122,9 +122,16 @@ package enum FocusRegistration {
     /// serves files the control in the same place.
     @MainActor
     package static func reservePlace(context: RenderContext, handler: Focusable, focusID: String) {
-        guard !context.isMeasuring, !context.environment.isFocusSuppressed,
-            let manager = context.environment.focusManager
-        else { return }
+        guard !context.isMeasuring, let manager = context.environment.focusManager else { return }
+        guard !context.environment.isFocusSuppressed else {
+            // Nothing to make again, but an entry of the journal's all the same
+            // (`declareRegistration`).
+            context.environment.volatileReadTracker?.recordReplayableEffect()
+            context.recordingEffectJournal?.append(
+                EffectJournal.Entry(
+                    kind: FocusRegistrar.kind, channelToken: context.environment.keyChannelToken, apply: { _ in }))
+            return
+        }
         repointPersistedHandler(handler, to: focusID, context: context)
         let sectionID = context.environment.activeFocusSectionID
         manager.reservePlace(handler, inSection: sectionID)
@@ -324,6 +331,14 @@ package enum FocusRegistration {
         // in, and the memo checks that the section it is served under is the one
         // the registration was recorded in.
         let identity = context.identity
+        // A control kept from the focus (`.hidden()`, `.focusable(false)`)
+        // registered nothing, and nothing is made again for it. Asked here, not
+        // of the context a hit is served in: that's the memo's, and what kept it
+        // may be inside the memo, as in a row of a `ForEach`. The button then
+        // took the focus from the second frame on, hidden or not. It's an entry
+        // all the same, so that one kept from the focus from outside the memo is
+        // drawn again once it isn't (`RenderCache.EffectScope`).
+        let isSuppressed = context.environment.isFocusSuppressed
         journal.append(
             EffectJournal.Entry(
                 kind: FocusRegistrar.kind, channelToken: context.environment.keyChannelToken,
@@ -332,8 +347,12 @@ package enum FocusRegistration {
                 // registration would take the focus, and the picture served
                 // with it draws the control without it. Drawn, it registers,
                 // takes the focus and shows it, on the same frame.
-                canReplay: { [weak manager] _ in manager?.pendingFocusID != focusID },
+                canReplay: { [weak manager] _ in isSuppressed || manager?.pendingFocusID != focusID },
                 apply: { [handler] replay in
+                    guard !isSuppressed else {
+                        replay.environment.listRowEditRestrictions?.noteControl(handler)
+                        return
+                    }
                     FocusRegistrar.register(
                         identity: identity, handler: handler, focusID: focusID,
                         sectionID: sectionID, context: replay)
