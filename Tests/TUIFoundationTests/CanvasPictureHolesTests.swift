@@ -2,9 +2,9 @@
 //  CanvasPictureHolesTests.swift
 //
 //  A canvas's picture hands its clear cells back to what is behind it by
-//  laying a blank hole over each run of them; a row clear from end to end is
-//  made the hole outright. The buffer must be the one laying every hole gave:
-//  that laying is kept here as the oracle.
+//  writing its rows with a blank hole for each run of them. The buffer must be
+//  the one laying every hole over the rows gave: that laying is kept here as
+//  the oracle.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -22,7 +22,17 @@ struct CanvasPictureHolesTests {
         var random = ScanRandom(seed: 0x401E_5000 + UInt64(batch))
         for _ in 0..<30 {
             let (columns, rows) = (1 + Int(random.next() % 30), 1 + Int(random.next() % 8))
-            let lines = KittyGraphics.placeholderRows(id: 0x0A_0B0C, columns: columns, rows: rows)
+            // One picture's row, named by its colour alone or by its placement
+            // too; or two pictures side by side, which isn't a row a canvas has.
+            var lines = KittyGraphics.placeholderRows(
+                id: 0x0A_0B0C, columns: columns, rows: rows, placement: random.next().isMultiple(of: 2) ? nil : 2)
+            if columns > 1, random.next().isMultiple(of: 4) {
+                let left = 1 + Int(random.next() % UInt64(columns - 1))
+                lines = zip(
+                    KittyGraphics.placeholderRows(id: 7, columns: left, rows: rows),
+                    KittyGraphics.placeholderRows(id: 9, columns: columns - left, rows: rows)
+                ).map { $0 + $1 }
+            }
             // Rows all clear, none clear, and between.
             let density = [0, 1, 2, 4, 8][Int(random.next() % 5)]
             let clear = (0..<(columns * rows)).map { index in
@@ -31,8 +41,8 @@ struct CanvasPictureHolesTests {
             }
             let punched = FrameBuffer(picture: lines, punchingClear: clear, columns: columns)
             let laid = Self.layingEachHole(lines, clear: clear, columns: columns)
-            // Cell by cell: a row clear end to end is the hole's own line, without
-            // the no-op resets a composite frames a laid row in.
+            // Cell by cell: the rows are written without the no-op resets a
+            // composite frames a laid row in.
             #expect(Self.cells(punched) == Self.cells(laid), "\(columns) × \(rows)")
             #expect(punched.opacityRegions == laid.opacityRegions, "\(columns) × \(rows)")
             #expect(punched.width == laid.width)
@@ -46,8 +56,8 @@ struct CanvasPictureHolesTests {
         }
     }
 
-    /// The picture as it was punched before a whole clear row was its hole
-    /// outright: every run of clear cells laid as a row overlay.
+    /// The picture as it was punched before its rows were written with their
+    /// holes: every run of clear cells laid as a row overlay.
     private static func layingEachHole(_ lines: [String], clear: [Bool], columns: Int) -> FrameBuffer {
         var holes: [FrameBuffer.RowOverlay] = []
         for row in lines.indices {

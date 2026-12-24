@@ -18,6 +18,7 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 **`drawPixels(_:width:height:in:)` costs less.** Which of the bitmap's pixels each of the canvas's shows is worked out once a column and
 a row, not once a pixel, unless something turns the bitmap. A frame of one full-window bitmap, in a terminal that shows pictures, takes
 two fifths less time. Any upright rectangle a `Canvas` fills costs less too: a board of small sprites, in half blocks, takes half the time.
+A picture with clear cells in it, which show what is behind, costs less too.
 
 **An underline, a strike or a background is as long as its words.** In a `Text` of several lines, centred or set to the right, it ran
 on over the blanks beside each shorter line, as wide as the longest.
