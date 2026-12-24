@@ -56,90 +56,100 @@ package struct ANSIRowCells: Sendable {
         guard width > 0 else { return nil }
         cells.reserveCapacity(width)
         styleRun.reserveCapacity(width)
+        var line = line
+        // `withUTF8` copies nothing for a String the framework built.
+        guard line.withUTF8({ unsafe takeApart($0) }), cells.count == width else { return nil }
+    }
+
+    // Read as bytes, not by the String's index: escapes are most of a coloured row, and
+    // each scalar of one was an index checked and a scalar decoded (Stress canvas-cells,
+    // release, 2026-12-23: 7.9% of a frame in the initialiser).
+    /// Files the cells of the row `bytes` spells; whether all of them can be trusted.
+    private mutating func takeApart(_ bytes: UnsafeBufferPointer<UInt8>) -> Bool {
         var state = SGRState()
         styles.append(state)
         var currentRun = 0
         var stateChanged = false
-
-        let scalars = line.unicodeScalars
-        var index = scalars.startIndex
-
-        while index < scalars.endIndex {
-            let scalar = scalars[index]
-            guard scalar.value == 0x1B else {
-                // One scalar per column, taken without segmenting the row: a
-                // scalar that ``Character/isStandaloneClusterScalar(_:)``
-                // accepts is guaranteed to be its own grapheme cluster, so its
-                // lone width IS its width. A scalar that might combine is an
-                // emoji, a mark, a jamo or a flag — exactly the contentious
-                // class this diff declines anyway — so the fast path is the
-                // whole path, and the row bails rather than falling back to
-                // segmentation. Anything not exactly one cell bails too: zero
-                // belongs to no column, and more than one is a claim some
-                // terminal may not honour with no way for a span to recover.
-                index = scalars.index(after: index)
-                guard let mark = Self.cellMark(of: scalar, in: scalars, from: &index) else { return nil }
-                if stateChanged {
-                    styles.append(state)
-                    currentRun = styles.count - 1
-                    stateChanged = false
+        var index = 0
+        while index < bytes.count {
+            let byte = unsafe bytes[index]
+            if byte == 0x1B {
+                let start = index
+                switch unsafe Self.final(ofEscapeAt: &index, in: bytes) {
+                case 0x6D:  // 'm' — styling, which is what we are here to track
+                    unsafe state.apply(utf8: UnsafeBufferPointer(rebasing: bytes[start..<index]))
+                    stateChanged = true
+                case 0x4B where cells.isEmpty:  // 'K' — the erase every row opens with
+                    break
+                default:
+                    return false  // a cursor move, or an erase we cannot account for
                 }
-                cells.append(scalar)
-                styleRun.append(currentRun)
-                appendMark(mark)
                 continue
             }
-            let escapeStart = index
-            index = scalars.index(after: index)
-            var final: UInt32 = 0
-            // A string-terminated sequence — an OSC 8 hyperlink is the one this
-            // framework emits — declines the row outright, and the `nil` is
-            // deliberate rather than the fall-through it would otherwise be.
-            // A hyperlink is state that spans cells, and a span write lands the
-            // cursor in the MIDDLE of a row: writing three changed cells out of
-            // a linked run would put them on screen outside the link that
-            // covers them, so the run would have to be re-opened per span and
-            // closed after it, and the previous frame's link state consulted
-            // for every span that is not one. Declining costs a whole-row
-            // rewrite on the rows that carry a link and only when they change;
-            // `computeChangedRows` still skips a row whose bytes did not move.
-            if index < scalars.endIndex,
-                String.isStringFamilyIntroducer(scalars[index].value)
-            {
-                return nil
+            // One scalar per column, taken without segmenting the row: a
+            // scalar that ``Character/isStandaloneClusterScalar(_:)``
+            // accepts is guaranteed to be its own grapheme cluster, so its
+            // lone width IS its width. A scalar that might combine is an
+            // emoji, a mark, a jamo or a flag — exactly the contentious
+            // class this diff declines anyway — so the fast path is the
+            // whole path, and the row bails rather than falling back to
+            // segmentation. Anything not exactly one cell bails too: zero
+            // belongs to no column, and more than one is a claim some
+            // terminal may not honour with no way for a span to recover.
+            let scalar: Unicode.Scalar
+            var mark: UInt64 = 0
+            if byte >= 0x20, byte <= 0x7E {
+                scalar = Unicode.Scalar(byte)
+                index += 1
+            } else {
+                let read = unsafe String.scalar(at: index, in: bytes)
+                guard let decoded = Unicode.Scalar(read.value) else { return false }
+                index += read.length
+                guard let carried = unsafe Self.cellMark(of: decoded, in: bytes, from: &index) else { return false }
+                (scalar, mark) = (decoded, carried)
             }
-            if index < scalars.endIndex, scalars[index].value == 0x5B {  // '['
-                index = scalars.index(after: index)
-                while index < scalars.endIndex, String.isCSIBodyByte(scalars[index].value) {
-                    index = scalars.index(after: index)
-                }
-                if index < scalars.endIndex, String.isCSIFinalByte(scalars[index].value) {
-                    final = scalars[index].value
-                    index = scalars.index(after: index)
-                }
+            if stateChanged {
+                styles.append(state)
+                currentRun = styles.count - 1
+                stateChanged = false
             }
-            switch final {
-            case 0x6D:  // 'm' — styling, which is what we are here to track
-                state.apply(utf8: line.utf8[escapeStart..<index])
-                stateChanged = true
-            case 0x4B where cells.isEmpty:  // 'K' — the erase every row opens with
-                break
-            default:
-                return nil  // a cursor move, or an erase we cannot account for
-            }
+            cells.append(scalar)
+            styleRun.append(currentRun)
+            appendMark(mark)
         }
-        guard cells.count == width else { return nil }
+        return true
+    }
+
+    /// The final byte of the control sequence whose escape is at `index`, with
+    /// `index` moved past it; 0 for anything else, which declines the row.
+    ///
+    /// A string-terminated sequence — an OSC 8 hyperlink is the one this
+    /// framework emits — is among those, deliberately. A hyperlink is state
+    /// that spans cells, and a span write lands the cursor in the MIDDLE of a
+    /// row: writing three changed cells out of a linked run would put them on
+    /// screen outside the link that covers them, so the run would have to be
+    /// re-opened per span and closed after it, and the previous frame's link
+    /// state consulted for every span that is not one. Declining costs a
+    /// whole-row rewrite on the rows that carry a link and only when they
+    /// change; `computeChangedRows` still skips a row whose bytes did not move.
+    private static func final(ofEscapeAt index: inout Int, in bytes: UnsafeBufferPointer<UInt8>) -> UInt8 {
+        guard index + 1 < bytes.count, unsafe bytes[index + 1] == 0x5B else { return 0 }  // '['
+        index += 2
+        while index < bytes.count, String.isCSIBodyByte(UInt32(unsafe bytes[index])) { index += 1 }
+        guard index < bytes.count, String.isCSIFinalByte(UInt32(unsafe bytes[index])) else { return 0 }
+        defer { index += 1 }
+        return unsafe bytes[index]
     }
 
     /// What the cell `scalar` opens carries besides itself, for ``marks``,
     /// with `index`, just past `scalar`, moved past it: 0 for a cell of one
     /// scalar, or `nil` for a cell the diff declines.
     private static func cellMark(
-        of scalar: Unicode.Scalar, in scalars: String.UnicodeScalarView, from index: inout String.Index
+        of scalar: Unicode.Scalar, in bytes: UnsafeBufferPointer<UInt8>, from index: inout Int
     ) -> UInt64? {
         // A picture's cell: the placeholder and exactly the three marks TUI writes. A bare one (a Sixel host's,
         // moved past as it is written) is declined, as before.
-        if scalar == .terminalImagePlaceholder { return pictureMarks(of: scalars, from: &index) }
+        if scalar == .terminalImagePlaceholder { return unsafe pictureMarks(of: bytes, from: &index) }
         guard Character.isStandaloneClusterScalar(scalar.value), scalar.loneTerminalWidth == 1 else { return nil }
         return 0
     }
@@ -155,18 +165,22 @@ package struct ANSIRowCells: Sendable {
     /// The three marks of the picture cell whose placeholder is just before
     /// `index`, packed for ``marks``, with `index` moved past them; `nil` for
     /// any other count of marks, or a mark that is not one of the protocol's.
-    private static func pictureMarks(
-        of scalars: String.UnicodeScalarView, from index: inout String.UnicodeScalarView.Index
-    ) -> UInt64? {
+    private static func pictureMarks(of bytes: UnsafeBufferPointer<UInt8>, from index: inout Int) -> UInt64? {
+        /// The mark at `index` and its length, if there is one there.
+        func nextMark() -> (value: UInt32, length: Int)? {
+            guard index < bytes.count else { return nil }
+            let read = unsafe String.scalar(at: index, in: bytes)
+            guard let scalar = Unicode.Scalar(read.value), KittyGraphics.isRowColumnDiacritic(scalar) else { return nil }
+            return read
+        }
         var packed: UInt64 = 0
         for shift in [0, 21, 42] as [UInt64] {
-            guard index < scalars.endIndex, KittyGraphics.isRowColumnDiacritic(scalars[index]) else { return nil }
-            packed |= UInt64(scalars[index].value) << shift
-            index = scalars.index(after: index)
+            guard let mark = nextMark() else { return nil }
+            packed |= UInt64(mark.value) << shift
+            index += mark.length
         }
         // A fourth mark would be some other cluster: no cell TUI writes.
-        if index < scalars.endIndex, KittyGraphics.isRowColumnDiacritic(scalars[index]) { return nil }
-        return packed
+        return nextMark() == nil ? packed : nil
     }
 
     /// The marks of `column`'s picture cell, or 0.

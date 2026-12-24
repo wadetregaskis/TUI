@@ -427,6 +427,22 @@ struct CellSpanDiffTests {
         }
     }
 
+    // The walk reads bytes: each length of scalar, and an escape cut short anywhere.
+    @Test("A row is taken apart only where every column holds one scalar a cell wide and every escape is styling",
+        arguments: [
+            ("abcd", true), ("a─é▀", true), ("a\u{2028}bc", false), ("ab\u{1D400}d", false), ("漢字", false),
+            ("abc", false), ("abcde", false), ("ab\tc", false), ("ab\u{7F}c", false), ("e\u{301}bcd", false),
+            ("\u{1B}[31mab\u{1B}[0mcd", true), ("\u{1B}[Kabcd", true), ("ab\u{1B}[Kcd", false), ("ab\u{1B}[2Ccd", false),
+            ("abcd\u{1B}", false), ("abcd\u{1B}[", false), ("abcd\u{1B}[3", false), ("abcd\u{1B}[31", false),
+            ("abcd\u{1B}[31m", true), ("ab\u{1B}7cd", false), ("ab\u{1B}(Bcd", false), ("\u{1B}[3─mabcd", false),
+            ("\u{1B}]8;;u\u{1B}\\abcd\u{1B}]8;;\u{1B}\\", false),
+        ] as [(String, Bool)])
+    func rowsTakenApart(row: String, isTaken: Bool) {
+        #expect((ANSIRowCells(decomposing: row, width: 4) != nil) == isTaken)
+        // The same bytes in a String that does not hold them end to end, as one bridged from Foundation need not.
+        #expect((ANSIRowCells(decomposing: String(row[...]), width: 4) != nil) == isTaken)
+    }
+
     @Test("Randomised small edits stay faithful")
     func randomisedEdits() {
         // The shape that matters most in practice: a row that mostly stays put

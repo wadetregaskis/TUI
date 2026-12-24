@@ -311,7 +311,7 @@ private struct OverlaySplitScan {
     private mutating func visibleRun(_ bytes: UnsafeBufferPointer<UInt8>, from start: Int) -> Int {
         var cursor = start
         while cursor < bytes.count, unsafe bytes[cursor] != 0x1B, !isSettled {
-            let scalar = unsafe Self.scalar(at: cursor, in: bytes)
+            let scalar = unsafe String.scalar(at: cursor, in: bytes)
             let next = cursor + scalar.length
             if scalar.value == Unicode.Scalar.terminalImagePlaceholder.value,
                 let end = unsafe Self.pictureCellEnd(marksFrom: next, in: bytes)
@@ -354,7 +354,7 @@ private struct OverlaySplitScan {
     private static func pictureCellEnd(marksFrom start: Int, in bytes: UnsafeBufferPointer<UInt8>) -> Int? {
         var cursor = start
         while cursor < bytes.count, unsafe bytes[cursor] >= 0x80 {
-            let scalar = unsafe scalar(at: cursor, in: bytes)
+            let scalar = unsafe String.scalar(at: cursor, in: bytes)
             if scalar.value == Unicode.Scalar.terminalImagePlaceholder.value { return cursor }
             guard let mark = Unicode.Scalar(scalar.value), KittyGraphics.isRowColumnDiacritic(mark) else { return nil }
             cursor += scalar.length
@@ -366,10 +366,10 @@ private struct OverlaySplitScan {
     /// scalars that stand alone, not CR LF, or one and a picture's cell — or the run's
     /// end.
     private static func nextProvenBreak(after start: Int, in bytes: UnsafeBufferPointer<UInt8>) -> Int {
-        var previous = unsafe scalar(at: start, in: bytes)
+        var previous = unsafe String.scalar(at: start, in: bytes)
         var cursor = start + previous.length
         while cursor < bytes.count, unsafe bytes[cursor] != 0x1B {
-            let scalar = unsafe scalar(at: cursor, in: bytes)
+            let scalar = unsafe String.scalar(at: cursor, in: bytes)
             if standsAlone(previous.value), breaksFromStandalone(scalar.value), !(previous.value == 0x0D && scalar.value == 0x0A) {
                 return cursor
             }
@@ -386,7 +386,7 @@ private struct OverlaySplitScan {
         let byte = unsafe bytes[next]
         if byte == 0x1B { return true }
         if byte < 0x80 { return !(value == 0x0D && byte == 0x0A) }
-        return breaksFromStandalone(unsafe scalar(at: next, in: bytes).value)
+        return breaksFromStandalone(unsafe String.scalar(at: next, in: bytes).value)
     }
 
     /// Whether `value` begins a cluster after a scalar that stands alone: another
@@ -400,20 +400,6 @@ private struct OverlaySplitScan {
     /// ``Character/isStandaloneClusterScalar(_:)`` names.
     private static func standsAlone(_ value: UInt32) -> Bool {
         value < 0x80 || Character.isStandaloneClusterScalar(value)
-    }
-
-    /// The scalar whose UTF-8 begins at `index`, and how many bytes it takes. A
-    /// `String`'s bytes are valid UTF-8, so the continuation bytes are there.
-    @inline(__always)
-    private static func scalar(at index: Int, in bytes: UnsafeBufferPointer<UInt8>) -> (value: UInt32, length: Int) {
-        let lead = UInt32(unsafe bytes[index])
-        if lead < 0x80 { return (lead, 1) }
-        let second = UInt32(unsafe bytes[index + 1]) & 0x3F
-        if lead < 0xE0 { return ((lead & 0x1F) << 6 | second, 2) }
-        let third = UInt32(unsafe bytes[index + 2]) & 0x3F
-        if lead < 0xF0 { return ((lead & 0x0F) << 12 | second << 6 | third, 3) }
-        let fourth = UInt32(unsafe bytes[index + 3]) & 0x3F
-        return ((lead & 0x07) << 18 | second << 12 | third << 6 | fourth, 4)
     }
 
     /// `bytes[range]` as a `String`, for an escape to net or a stretch to
@@ -487,5 +473,21 @@ private struct OverlaySplitScan {
                 column: prefixColumns, first: under, changes: changes.changes),
             totalWidth: totalWidth,
             suffixDropColumns: suffixDropColumns)
+    }
+}
+
+extension String {
+    /// The scalar whose UTF-8 begins at `index`, and how many bytes it takes. A
+    /// `String`'s bytes are valid UTF-8, so the continuation bytes are there.
+    @inline(__always)
+    static func scalar(at index: Int, in bytes: UnsafeBufferPointer<UInt8>) -> (value: UInt32, length: Int) {
+        let lead = UInt32(unsafe bytes[index])
+        if lead < 0x80 { return (lead, 1) }
+        let second = UInt32(unsafe bytes[index + 1]) & 0x3F
+        if lead < 0xE0 { return ((lead & 0x1F) << 6 | second, 2) }
+        let third = UInt32(unsafe bytes[index + 2]) & 0x3F
+        if lead < 0xF0 { return ((lead & 0x0F) << 12 | second << 6 | third, 3) }
+        let fourth = UInt32(unsafe bytes[index + 3]) & 0x3F
+        return ((lead & 0x07) << 18 | second << 12 | third << 6 | fourth, 4)
     }
 }
