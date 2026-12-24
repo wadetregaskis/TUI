@@ -1214,10 +1214,9 @@ package func noteConditionalArm(_ label: String, in context: RenderContext) {
     guard !context.isMeasuring else { return }
     // The labels `identityBranchLabel` and `ConditionalView.renderToBuffer` use.
     let isTrueBranch = label == "true"
-    guard storage.recordConditionalBranch(context.identity, isTrueBranch: isTrueBranch),
-        !context.environment.keepsHiddenState
-    else { return }
-    storage.dropLeftBranch(context.identity.branch(isTrueBranch ? "false" : "true"))
+    guard storage.recordConditionalBranch(context.identity, isTrueBranch: isTrueBranch) else { return }
+    let left = context.identity.branch(isTrueBranch ? "false" : "true")
+    if context.environment.keepsHiddenState { storage.noteHiddenBranch(left) } else { storage.dropLeftBranch(left) }
 }
 
 /// ``resolveChildViews(from:context:)`` for content the caller has already

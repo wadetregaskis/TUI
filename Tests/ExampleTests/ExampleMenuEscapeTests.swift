@@ -32,6 +32,21 @@ struct ExampleMenuEscapeTests {
         app.press(.escape)
         #expect(app.screen.contains("menu.title"), "back on the menu: \(app.screen)")
     }
+
+    /// Back from a page, the cursor is on the entry it was opened from
+    /// (`MainMenuPage.focusedEntry`): the next Down goes on from there. The PTY
+    /// walk goes down the menu by it.
+    @Test("Back on the menu, the cursor is on the entry left from")
+    func keepsThePlace() {
+        let app = TestApp(ExampleApp(), width: 140, height: 42)
+        app.press(.down, times: 3)
+        app.press(.enter)
+        #expect(!app.screen.contains("menu.title"), "sanity: a page is open: \(app.screen)")
+        app.press(.escape)
+        #expect(app.screen.contains("menu.title"), "back on the menu: \(app.screen)")
+        app.press(.enter)
+        #expect(!app.screen.contains("menu.title") && app.screen.contains("menu.item.overlays"), "the entry it left from: \(app.screen)")
+    }
 }
 
 #endif

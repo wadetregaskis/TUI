@@ -47,6 +47,15 @@ extension StateStorage {
         droppedSubtrees.append((branch, true))
     }
 
+    /// Notes that `branch`, the branch a conditional has just left, has gone
+    /// from the screen though its state is kept (`keepsStateWhileHidden()`):
+    /// not live this pass (``isLiveThisPass(_:)``), so that what a view has
+    /// once each time it appears, as its `.defaultFocus`, it has again when it
+    /// comes back.
+    func noteHiddenBranch(_ branch: ViewIdentity, includingItself: Bool = true) {
+        droppedSubtrees.append((branch, includingItself))
+    }
+
     /// Sweeps the branches left so far if `branch`, about to draw, is one of
     /// them: a subtree drawn again in the walk that left it, with another
     /// answer, or a conditional drawn with no walk around it.

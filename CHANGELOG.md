@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A view inside `.keepsStateWhileHidden()` has its `.defaultFocus` again each time it comes back.** Its default counted as used for as long as
+its state was kept, so a menu whose pages come and go put the cursor back at the top, not on the entry you left from.
+
 **A table of styled cells draws faster.** The place of a cell's row was worked out again for each of its cells, which was slow for
 a row whose `id` is an enum or a struct. It's now worked out once a row: a process list of forty rows and eight styled columns
 costs 30% less to draw.

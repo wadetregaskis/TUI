@@ -227,8 +227,9 @@ import TUICore
     /// sweep before anything draws again (``dropLeftBranch(_:)``).
     var leftBranches: Set<ViewIdentity> = []
 
-    /// Subtrees explicitly dropped during this render pass (sheet dismissal,
-    /// left conditional branch, or absent optional content), so ``isLiveThisPass(_:)``
+    /// Subtrees that left the screen during this render pass (sheet dismissal,
+    /// left conditional branch, or absent optional content), their state
+    /// dropped or kept (``noteHiddenBranch(_:includingItself:)``), so ``isLiveThisPass(_:)``
     /// returns `false` even when an enclosing `List`/`Table` retains the subtree.
     var droppedSubtrees: [(root: ViewIdentity, includingItself: Bool)] = []
 

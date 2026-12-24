@@ -192,8 +192,12 @@ package enum DefaultTransition {
         of emptied: (Bool, heldAt: ViewIdentity?), at scope: ViewIdentity, storage: StateStorage,
         context: RenderContext
     ) {
-        guard emptied.0, !context.environment.keepsHiddenState else { return }
-        storage.dropOptionalContent(at: scope, heldAt: emptied.heldAt)
+        guard emptied.0 else { return }
+        if context.environment.keepsHiddenState {
+            storage.noteHiddenBranch(scope, includingItself: emptied.heldAt == scope)
+        } else {
+            storage.dropOptionalContent(at: scope, heldAt: emptied.heldAt)
+        }
     }
 
     // Probes: Tools/SwiftUIProbes/Transitions/tr3.out T14,

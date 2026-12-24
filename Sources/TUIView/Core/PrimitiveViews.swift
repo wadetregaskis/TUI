@@ -547,8 +547,13 @@ extension Optional: ChildViewProvider where Wrapped: View {
         // it, but under a container that keeps its subtree's — a lazy stack,
         // a `List`, a `Table` — the view came back with it, where SwiftUI's
         // starts afresh (lane MODALS's probe).
-        if flipped, !context.environment.keepsHiddenState {
-            stateStorage.dropLeftBranch(context.identity.branch(Self.branchLabel(!isTrueBranch)))
+        if flipped {
+            let left = context.identity.branch(Self.branchLabel(!isTrueBranch))
+            if context.environment.keepsHiddenState {
+                stateStorage.noteHiddenBranch(left)
+            } else {
+                stateStorage.dropLeftBranch(left)
+            }
         }
         return drawn
     }
