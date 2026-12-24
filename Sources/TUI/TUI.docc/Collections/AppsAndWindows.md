@@ -84,6 +84,7 @@ Define your app and its windows, and fill in their menu bar, toolbars and status
 - ``Window``
 - ``Settings``
 - ``SettingsLink``
+- ``BuiltInSetting``
 - ``BuiltInSettingsTab``
 - ``WindowVisibilityToggle``
 - ``WindowInteractionBehavior``

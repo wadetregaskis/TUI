@@ -107,6 +107,10 @@ struct ExampleStyling: Equatable {
     var tint: Color?
     var uppercaseSectionHeaders = false
     var boldButtons = false
+    /// Whether the app leaves TUI's tooltip settings out of the settings panel
+    /// and the View menu, with `Scene.builtInSettings(excluding:)`: what an app
+    /// does with a setting that doesn't suit it.
+    var excludesTooltipSettings = false
     /// The app-wide checkbox glyph style (`.unicode`, `.emoji`, or `.ascii`),
     /// applied to every Toggle / RadioButton in the app via `.toggleCharacterSet(_:)`.
     /// Starts at the terminal-adaptive default (emoji under Terminal.app,

@@ -116,7 +116,7 @@ struct BuiltInSettingEffectTests {
     private func animation(
         _ saved: [UserSetting: SettingValue], still: Bool = false, @ViewBuilder page: @escaping () -> some View
     ) -> (looks: Int, ticks: Int) {
-        let loop = RenderLoopHarness().loop(SettingsPageApp(page: { AnyView(page()) }))
+        let loop = RenderLoopHarness().loop(SettingsPageApp(page: { AnyView(page()) }, excluded: []))
         loop.viewPreferenceOverrides.adopt(programStore: SettingsFiles(program: saved).store, allProgramsFile: nil)
         if still { loop.viewPreferenceOverrides.host.inputTimings.textCursorBlinks = false }
         loop.render()

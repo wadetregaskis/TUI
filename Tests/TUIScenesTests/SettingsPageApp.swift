@@ -2,7 +2,8 @@
 //  SettingsPageApp.swift
 //
 //  An app of one page under a menu bar, with whichever of TUI's settings
-//  saved for it, or for all programs: what the tests of the settings run.
+//  saved for it, or for all programs, and whichever excluded: what the tests of
+//  the settings run.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -15,18 +16,22 @@ import TUIFoundation
 import TUITesting
 import TUITestSupport
 
-/// `page` in a window, under a menu bar.
+/// `page` in a window, excluding `excluded` of TUI's settings, under a menu
+/// bar.
 package struct SettingsPageApp: App {
     let page: () -> AnyView
+    let excluded: Set<BuiltInSetting>
 
-    package init() { self.init(page: { AnyView(EmptyView()) }) }
+    package init() { self.init(page: { AnyView(EmptyView()) }, excluded: []) }
 
-    package init(page: @escaping () -> AnyView) {
+    package init(page: @escaping () -> AnyView, excluded: Set<BuiltInSetting>) {
         self.page = page
+        self.excluded = excluded
     }
 
     package var body: some Scene {
         WindowGroup { page() }
+            .builtInSettings(excluding: excluded)
             .commands { CommandMenu("Note") {} }
     }
 }
@@ -59,11 +64,11 @@ package struct SettingsFiles {
 
     /// A run of an app of `page` that keeps its settings here, not drawn yet.
     package func launch(
-        width: Int = 60, height: Int = 14,
+        excluding excluded: Set<BuiltInSetting> = [], width: Int = 60, height: Int = 14,
         @ViewBuilder page: @escaping () -> some View
     ) -> TestApp {
         let app = TestApp(
-            SettingsPageApp(page: { AnyView(page()) }), width: width, height: height)
+            SettingsPageApp(page: { AnyView(page()) }, excluded: excluded), width: width, height: height)
         app.headless.keepSettings(programStore: store, allProgramsFile: allPrograms)
         return app
     }

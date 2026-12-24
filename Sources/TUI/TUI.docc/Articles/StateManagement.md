@@ -369,7 +369,8 @@ its name in `TERM_PROGRAM`: several people, or one person's several terminals, c
 
 The settings panel (F2) and the View menu offer the same settings in every app, from the palette to how far the mouse
 wheel scrolls: <doc:BuiltInSettings> lists them all. A person can keep each one for the program they change it in, and
-for every TUI program they run.
+for every TUI program they run. Your app can leave out any that don't suit it
+(<doc:BuiltInSettings#Leaving-a-Setting-Out>).
 
 ### Which setting wins
 

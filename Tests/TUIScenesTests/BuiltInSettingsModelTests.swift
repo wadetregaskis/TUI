@@ -3,7 +3,9 @@
 //
 //  TUI's own settings as a set: every one in the panel and the View menu
 //  once, saved for the program and for all programs and read back, whichever
-//  kind of value it holds; and which layer decides one with a list of values.
+//  kind of value it holds; which layer decides one with a list of values; and
+//  the settings an app leaves out, gone from both places and what was saved
+//  for them not used.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -47,6 +49,18 @@ private struct BarCursorApp: App {
     var body: some Scene {
         WindowGroup { ProbePage(probe: Probe()) }
             .environment(\.textCursorStyle, TextCursorStyle(shape: .bar))
+    }
+}
+
+/// An app of two windows, each leaving out a setting of its own.
+private struct TwoScenesApp: App {
+    init() {}
+    var body: some Scene {
+        WindowGroup { Text("PAGE") }
+            .builtInSettings(excluding: [.palette])
+            .builtInSettings(excluding: [.borderStyle])
+        Settings { Text("MINE") }
+            .builtInSettings(excluding: [.controlStyle])
     }
 }
 
@@ -97,6 +111,7 @@ struct BuiltInSettingsModelTests {
             + ValuePreference.allCases.map(UserSetting.value)
         #expect(Set(laidOut) == Set(all))
         #expect(Set(UserSetting.allCases.map(\.key)).count == all.count, "a key each")
+        #expect(Set(BuiltInSetting.allCases.map(\.setting)) == Set(all))
         #expect(Set(SettingsSection.submenus.flatMap(\.sections) + [.display, .accessibility]) == Set(SettingsSection.allCases))
         for setting in all { #expect(!setting.title.isEmpty) }
         for value in ValuePreference.allCases {
@@ -227,5 +242,79 @@ struct BuiltInSettingsModelTests {
         app.headless.viewPreferenceOverrides.choose(.value(.textCursorShape), "underscore")
         app.advance(by: .milliseconds(20))
         #expect(app.screen.contains("▁") && !app.screen.contains("▎"), "\(app.screen)")
+    }
+
+    // MARK: Leaving Settings Out
+
+    @Test("A setting left out is in neither the panel nor the View menu, and the others are")
+    func excludedFromPanelAndMenu() {
+        func shown(excluding excluded: Set<BuiltInSetting>) -> (panel: [String], menu: String) {
+            let app = SettingsFiles().launch(excluding: excluded, width: 80, height: 30) { Text("PAGE") }
+            app.press(.f10)
+            app.press(.right)
+            while !app.screen.lines.contains(where: { $0.contains("Reduce Transparency") || $0.contains("Terminal ") }) {
+                app.press(.down)
+                if app.screen.lines.contains(where: { $0.contains("Reduce Transparency") }) { break }
+                app.press(.escape)
+                app.press(.f10)
+                app.press(.right, times: 2)
+            }
+            let menu = app.screen.lines.joined(separator: "\n")
+            app.press(.escape, times: 2)
+            return ((0..<4).flatMap { stops(tab: $0, in: app) }, menu)
+        }
+        let all = shown(excluding: [])
+        let some = shown(excluding: [.reduceMotion, .palette, .scrollBarClick, .textCursorShape])
+        #expect(all.menu.contains("Reduce Motion") && all.menu.contains("Palette"), "\(all.menu)")
+        #expect(!some.menu.contains("Reduce Motion") && !some.menu.contains("Palette"), "\(some.menu)")
+        #expect(some.menu.contains("Increase Contrast") && some.menu.contains("Border Style"), "\(some.menu)")
+        let gone = Set(all.panel).subtracting(some.panel)
+        #expect(gone == Set(["reduceMotion", "palette", "scrollBarClick", "textCursorShape"].flatMap {
+            ["tui.settings.\($0)", "tui.settings.setHere.\($0)"]
+        }), "\(gone)")
+    }
+
+    @Test("What was saved for a setting left out is not used, for this program or for all, and is still there without the exclusion")
+    func excludedSavedValueIgnored() {
+        let program: [UserSetting: SettingValue] = [
+            .value(.textCursorShape): "bar", .display(.palette): "amber",
+        ]
+        let files = SettingsFiles(program: program, allPrograms: [.preference(.reduceMotion): true])
+        let probe = Probe()
+        let app = files.launch(excluding: [.textCursorShape, .palette, .reduceMotion]) { ProbePage(probe: probe) }
+        #expect(!app.screen.contains("▎"), "\(app.screen)")
+        #expect(!probe.reduceMotion)
+        #expect(probe.paletteID == DisplayOption.palette.defaultIdentifier)
+
+        let offering = Probe()
+        let without = files.launch { ProbePage(probe: offering) }
+        #expect(without.screen.contains("▎"), "\(without.screen)")
+        #expect(offering.reduceMotion)
+        #expect(offering.paletteID == "amber")
+    }
+
+    @Test("The variable and the computer's setting still decide a setting left out")
+    func excludedStillFollowsVariableAndHost() {
+        let probe = Probe()
+        let app = SettingsFiles().launch(excluding: [.reduceMotion, .springLoadingDelay]) { ProbePage(probe: probe) }
+        app.headless.hostAccessibility = [.reduceMotion]
+        app.headless.viewPreferenceOverrides.variables[.value(.springLoadingDelay)] = 3
+        app.advance(by: .milliseconds(20))
+        #expect(probe.reduceMotion)
+        #expect(probe.springLoading == .seconds(3))
+    }
+
+    @Test("Statements add up, over modifiers and scenes, and a tab with nothing left isn't shown")
+    func exclusionsAddUp() {
+        let app = TestApp(TwoScenesApp(), width: 80, height: 24)
+        app.press(.f2)
+        #expect(app.headless.viewPreferenceOverrides.excluded == [.display(.palette), .display(.borderStyle), .display(.controlStyle)])
+        #expect(app.screen.contains("View"), "Tooltips and Terminal are left: \(app.screen)")
+
+        let scrolling: Set<BuiltInSetting> = Set(
+            SettingsSection.inTab(.scrolling).flatMap(\.settings).map(BuiltInSetting.init(setting:)))
+        let without = SettingsFiles().launch(excluding: scrolling, width: 80, height: 24) { Text("PAGE") }
+        without.press(.f2)
+        #expect(without.screen.contains("Input") && !without.screen.contains("Scrolling"), "\(without.screen)")
     }
 }

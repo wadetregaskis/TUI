@@ -22,6 +22,9 @@ effect at once, and is kept for the app or for every TUI app, as the others are.
 and Scrolling, and the View menu a submenu for each group. Breathing Focus, Spell Out Keys, Focus Follows Pointer and
 Arrows Follow Layout moved there from the View tab. *TUI's Own Settings* in the documentation lists them all.
 
+**An app can leave out a setting that doesn't suit it**, with `.builtInSettings(excluding: [.palette])` on a scene. The setting
+isn't in the panel or the View menu, and what someone saved for it isn't used in that app.
+
 **A view inside `.keepsStateWhileHidden()` has its `.defaultFocus` again each time it comes back.** Its default counted as used for as long as
 its state was kept, so a menu whose pages come and go put the cursor back at the top, not on the entry you left from.
 

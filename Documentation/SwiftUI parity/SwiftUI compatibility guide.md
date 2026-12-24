@@ -871,7 +871,8 @@ redundancy"): Palette ▸, Border Style ▸ and Control Style ▸ (unless
 `DisplayCommands` offers them), then a submenu for each group of the rest
 (Tooltips, Terminal, Text Cursor, Focus and Keys, Pointer, Scrolling), then
 Differentiate Without Color, Reduce Motion, Reduce Transparency, Increase
-Contrast and Terminal Cursor Follows Focus ▸; each a check showing whether
+Contrast and Terminal Cursor Follows Focus ▸, less any the app leaves out with
+`Scene.builtInSettings(excluding:)`; each a check showing whether
 it is on, which the person turns on or off for the rest of the run over the
 system's setting, the `TUI_*` variable and the scene's own modifiers, never
 saved (owner, 2026-11-08; a SwiftUI app takes these from the system); the Help

@@ -82,7 +82,8 @@ extension Scene {
     /// to show: F2 does nothing and the menu bar has no Settings….
     ///
     /// The settings in a hidden tab still apply, and the View menu still has
-    /// them.
+    /// them. To take settings away, use
+    /// ``Scene/builtInSettings(excluding:)``.
     ///
     /// TUI-specific.
     ///

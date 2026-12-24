@@ -1,6 +1,6 @@
 # TUI's Own Settings
 
-What a person can change in every TUI app.
+What a person can change in every TUI app, and how to keep a setting out of yours.
 
 ## Overview
 
@@ -77,6 +77,39 @@ offers a few that suit most people, and shows one you've written by hand among t
 **Restore Defaults**, at the foot of each tab, gives back what that tab has set for this app. What's set for all programs
 stays, and shows again.
 
+## Leaving a Setting Out
+
+Now and then a setting doesn't suit an app. A game drawn for one palette looks wrong in another, and a drawing app may
+need the wheel for something else. Leave it out by name:
+
+```swift
+@main
+struct MazeApp: App {
+    var body: some Scene {
+        WindowGroup { MazeView() }
+            .builtInSettings(excluding: [.palette, .borderStyle, .wheelScrollLines])
+    }
+}
+```
+
+An excluded setting isn't in the panel, nor in the View menu. What someone saved for it, in this app or for all programs,
+isn't used here either, so your app looks the way you left it for everyone. Nothing they saved is lost: other apps still
+use it, and so does yours if a later version offers the setting again.
+
+Two things aren't the person's saved settings, and still count: a `TUI_*` variable set for the launch, and the computer's
+own setting, such as Reduce Motion in System Settings.
+
+``BuiltInSetting`` has a name for each setting above, and will have more as TUI adds settings. New ones are offered in
+your app unless you leave them out. The statement is for the whole app, whichever scene makes it, and several add up. To
+take a whole tab away, use ``Scene/builtInSettingsTab(_:visibility:)``, which only hides it: what was saved
+still applies.
+
+> Important: Think twice before you leave out a setting that helps someone use your app at all: anything in the
+> Accessibility tab, and Wide Scroll Bars, Breathing Focus, Spell Out Keys, Double-Click Within and the text cursor's
+> shape and animation. A person who can't tell your colours apart, or who feels ill when things move, can't work around it.
+> If the setting shows up a fault in your app, mend the fault. Leave the setting out only where it truly can't apply, such
+> as Reduce Transparency in an app that has nothing see-through.
+
 ## Reading a Setting
 
 A setting reaches your views as the environment value it changes, so a control of your own can follow it as TUI's do:
@@ -86,5 +119,7 @@ the app, with `.textCursor(.bar)` say, decides it there.
 
 ## Topics
 
+- ``BuiltInSetting``
+- ``Scene/builtInSettings(excluding:)``
 - ``BuiltInSettingsTab``
 - ``Scene/builtInSettingsTab(_:visibility:)``

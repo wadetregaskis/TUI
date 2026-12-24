@@ -176,3 +176,8 @@ different question, and a setting turned on can't make a terminal draw pictures.
 Keys. Listed flat, 33 items don't fit a 24-row terminal. The accessibility settings stay in the View menu itself, where
 someone who needs one finds it.
 
+**`Scene.builtInSettings(excluding:)`** takes a set of `BuiltInSetting`, a struct with a static member for each setting
+rather than an enum, so a setting added later breaks nobody's `switch`. The three saved or chosen layers (this run's,
+the program's, all programs') are passed over for an excluded setting. The variable and the computer's own setting are
+not: neither was chosen in TUI's settings, and a variable set for one launch is a person insisting. What was saved is kept
+on disk. Any setting may be excluded, the accessibility ones included, as the owner asked; the article says when not to.

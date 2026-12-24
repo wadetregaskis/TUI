@@ -834,6 +834,10 @@ WindowGroup { EditorView() }
     .builtInSettingsTab(.accessibility) { MyAccessibilitySettings() }
 ```
 
+To take away one setting rather than a tab, and what was saved for it with it,
+name it: `.builtInSettings(excluding: [.palette])`. <doc:BuiltInSettings> lists
+the settings, and says when not to.
+
 These are app-wide, read from any scene; the `Settings` scene's statement wins,
 then the window scenes' in the order you declare them. With no tab at all, F2
 does nothing and the menu bar has no Settings….

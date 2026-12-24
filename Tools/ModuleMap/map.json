@@ -3,6 +3,7 @@
  "files": {
   "TUI/Exports.swift": "TUI",
   "TUIApp/App/App.swift": "TUIApp",
+  "TUIApp/App/BuiltInSetting.swift": "TUIApp",
   "TUIApp/App/ClientCapabilityRefresher.swift": "TUIApp",
   "TUIApp/App/CursorTimer+Timer.swift": "TUIApp",
   "TUIApp/App/EnvironmentSnapshot.swift": "TUIApp",

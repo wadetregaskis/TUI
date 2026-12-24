@@ -93,7 +93,7 @@ struct ExampleApp: App {
                 ExampleInspector()
             }
             // The settings panel's first tab: F2, Settings… (⌃,) or a
-            // `SettingsLink` presents it, TUI's View and Accessibility after.
+            // `SettingsLink` presents it, TUI's own tabs after.
             Settings {
                 ExampleSettings(styling: styling)
             }
@@ -116,6 +116,13 @@ struct ExampleApp: App {
         // pointer: scene-level too, so every page, the Inspector and Settings
         // follow the Theme page's choice.
         .environment(\.scrollIndicatorPlacement, styling.wrappedValue.scrollIndicatorPlacement)
+        // The settings of TUI's that don't suit an app, by name: neither
+        // offered nor, where someone saved one, used. An app that means it
+        // writes the names here; this one lets its Settings tab say.
+        .builtInSettings(
+            excluding: styling.wrappedValue.excludesTooltipSettings
+                ? [.tooltipTrigger, .tooltipDelay, .tooltipStyle] : []
+        )
         // The menu bar, on the top row: declaring commands shows it. The app's
         // menu (with Settings…), Edit, Window and Help are TUI's; View and
         // Go add the Example's own. F10 walks its titles and a title's letter opens one, as does a click on a title.
