@@ -108,6 +108,22 @@ enum TextEditingCommand: Equatable {
     }
 }
 
+// MARK: - Kinds
+
+extension TextEditingCommand {
+    /// Whether the command edits the text at the caret, rather than moving the
+    /// caret or selecting.
+    var editsAtCaret: Bool {
+        switch self {
+        case .deleteForward, .killToEndOfLine, .yank, .transpose, .openLine: true
+        case .moveToStartOfLine, .moveToEndOfLine, .moveBackward, .moveForward, .moveToPreviousLine, .moveToNextLine,
+            .selectAll, .moveWordBackward, .moveWordBackwardAndModifySelection, .moveWordForward,
+            .moveWordForwardAndModifySelection:
+            false
+        }
+    }
+}
+
 // MARK: - Keyboard Shortcuts
 
 extension TextEditingCommand {

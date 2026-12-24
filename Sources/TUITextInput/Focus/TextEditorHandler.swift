@@ -660,7 +660,8 @@ final class TextEditorHandler: PersistedFocusable {
         // indents, so before the selection is typed over.
         if handleIndentationKey(event) { return true }
         // A selection, however it was made, is consumed by the next edit
-        // (deleted or replaced) and cleared by any other key.
+        // (deleted or replaced), and dropped by any other key the editor has a
+        // use for (``droppingSelection(for:_:)``).
         if let span = selectionRange {
             // Typed over, it gives what replaces it its first character's
             // attributes (B-ATTRED-16).
@@ -673,7 +674,6 @@ final class TextEditorHandler: PersistedFocusable {
                 deleteSelection(span)
                 return true
             }
-            clearSelection()
         }
         // A block, likewise: its columns go from every row, and what is typed
         // goes in once, where its top-left corner was.
@@ -685,9 +685,14 @@ final class TextEditorHandler: PersistedFocusable {
                 deleteBlock(block)
                 return true
             }
-            clearSelection()
         }
+        return droppingSelection(for: event) { handleKeyAtCaret(event) }
+    }
 
+    /// Every key that is neither the selection's nor typed over it: the
+    /// chords, the motions and the edits at the caret, and `false` for a key
+    /// that is none of them.
+    private func handleKeyAtCaret(_ event: KeyEvent) -> Bool {
         // Ctrl-modified keys map to the macOS/Emacs text-editing bindings (the
         // Cocoa `StandardKeyBinding.dict`), and Option-B / Option-F to
         // readline's word motions. Ctrl+letter arrives as

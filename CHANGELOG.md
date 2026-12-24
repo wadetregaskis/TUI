@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `TextEditor` keeps its selection when you press a key it has no use for.** F10, which opens the menu bar, Escape, Tab, and ⌃ or ⌥ with a
+letter that does nothing all used to drop it. So did ⌃Y with nothing to put back.
+
 **A `List` under `.fixedSize` is as tall as its rows.** It took one line for each, so with a row of two lines it scrolled, its last row
 out of view.
 
