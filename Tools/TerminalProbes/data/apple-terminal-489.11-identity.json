@@ -1,0 +1,72 @@
+{
+  "stamp": {
+    "probe": "identity_probe",
+    "measured": "2026-12-24T13:53:15-08:00",
+    "screen": "primary",
+    "os": "macOS 27.3.1",
+    "machine": "arm64",
+    "env": {
+      "TERM": "xterm-256color",
+      "TERM_PROGRAM": "Apple_Terminal",
+      "TERM_PROGRAM_VERSION": "489.11",
+      "COLORTERM": "truecolor",
+      "TERM_SESSION_ID": "BD781BF1-B184-42E2-A732-181D6E05C249",
+      "__CFBundleIdentifier": "com.apple.Terminal"
+    },
+    "mode_2027_grapheme_clustering": "not asked (Apple Terminal prints this query's final byte)",
+    "method": "DSR cursor report — confirm any disagreement with visual_card.py",
+    "terminal_app_build": "489.11"
+  },
+  "environment": {
+    "TERM": "xterm-256color",
+    "TERM_PROGRAM": "Apple_Terminal",
+    "TERM_PROGRAM_VERSION": "489.11",
+    "COLORTERM": "truecolor",
+    "TERM_SESSION_ID": "BD781BF1-B184-42E2-A732-181D6E05C249",
+    "__CFBundleIdentifier": "com.apple.Terminal"
+  },
+  "answers": {
+    "DA1": {
+      "query": "<ESC>[c",
+      "reply": "<ESC>[?1;2c",
+      "raw": "\u001b[?1;2c",
+      "what": "Primary Device Attributes — ESC[?…c"
+    },
+    "DA2": {
+      "query": "<ESC>[>c",
+      "reply": "<ESC>[>1;95;0c",
+      "raw": "\u001b[>1;95;0c",
+      "what": "Secondary Device Attributes — ESC[>…c"
+    },
+    "DA3": {
+      "query": "<ESC>[=c",
+      "reply": "<ESC>[?1;2c",
+      "raw": "\u001b[?1;2c",
+      "what": "Tertiary Device Attributes — DCS!|…ST"
+    },
+    "XTVERSION": {
+      "query": "<ESC>[>0q",
+      "reply": "<silent>",
+      "raw": "",
+      "what": "Terminal name and version — DCS>|…ST"
+    },
+    "XTGETTCAP_TN": {
+      "query": "<ESC>P+q544e<ESC>\\",
+      "reply": "<silent>",
+      "raw": "",
+      "what": "terminfo 'TN' (terminal name) — DCS…ST"
+    },
+    "DSR5": {
+      "query": "<ESC>[5n",
+      "reply": "<ESC>[0n",
+      "raw": "\u001b[0n",
+      "what": "Device status — ESC[0n; TUI's exchange fence"
+    },
+    "XTVERSION+DSR5": {
+      "query": "<ESC>[>0q<ESC>[5n",
+      "reply": "<ESC>[0n",
+      "raw": "\u001b[0n",
+      "what": "XTVERSION's reply (if any), THEN ESC[0n"
+    }
+  }
+}

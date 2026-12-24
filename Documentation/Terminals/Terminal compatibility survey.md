@@ -70,7 +70,8 @@ iTerm2, Ghostty or a tmux pane were drawn for as that terminal.
 | Nothing before the deadline | the environment's |
 
 - **An unrecognised answer never overrules by itself**, so an Apple Terminal that came to answer differently is still
-  Apple Terminal. Measured on 455.1 (macOS 15) only: **macOS 26 and 27 are unmeasured**.
+  Apple Terminal. It answers alike on 455.1 (macOS 15) and 489.11 (macOS 27.3.1, 2026-12-24); **macOS 26 is
+  unmeasured**.
 - **A Windows console's answer does not overrule a `TERM_PROGRAM`** that names another terminal. A pseudo console
   (ConPTY) may answer in the place of the terminal that runs over it, and **nobody has measured what it answers**. It
   does overrule `WT_SESSION`, which a classic console opened from a Windows Terminal tab inherits.
@@ -124,6 +125,7 @@ another terminal (they are inherited by nested terminals and panes).
 ### Asking the terminal — Device Attributes
 
 `identity_probe.py`, primary screen, 2026-10-19 (`data/*-identity.json`); GNOME Terminal 2026-10-23, Windows 2026-11-16.
+Apple Terminal 489.11 (macOS 27.3.1, 2026-12-24) gives 455.1's answer to every one.
 
 | Query | Apple Terminal 455.1 | iTerm2 3.7.6 | Ghostty 1.3.1 | Warp v0.2026.09.30 | GNOME Terminal 3.56.2 | Windows Terminal 1.24 | conhost 26300 |
 |---|---|---|---|---|---|---|---|
@@ -162,8 +164,9 @@ xterm.js 7 `xterm.js(…)`; Alacritty silent, `?6c`, `>0;<version>;1c`; JetBrain
 
 ## Apple Terminal.app
 
-**Identity:** `TERM_PROGRAM=Apple_Terminal`, `TERM=xterm-256color`, no `COLORTERM`, no XTVERSION. Measured on 455.1,
-macOS 15.7 (2026-07 to 2026-10). Walk: `withTerminalAppCursorCompensation()`.
+**Identity:** `TERM_PROGRAM=Apple_Terminal`, `TERM=xterm-256color`, no XTVERSION. `COLORTERM`: unset on 455.1,
+`truecolor` on 489.11 (macOS 27.3.1), so TUI draws in 24-bit colour there. Everything below is measured on 455.1, macOS
+15.7 (2026-07 to 2026-10), and only its identity on 489.11: **whether 489.11 advances and paints alike is unmeasured**. Walk: `withTerminalAppCursorCompensation()`.
 
 Advance, stored width and paint can all differ, so treatments were settled on cards (`landing_probe.py`), not DSR. Any
 `CUB`/`DCH` over a composed cluster re-renders it as its bare first segment (strips a tone); a cluster stored wider than
