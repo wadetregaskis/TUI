@@ -1,7 +1,7 @@
 // Probe: what SwiftUI puts in the main menu for a few .commands shapes.
 // Usage: ./menus <case>   (cases: base, two, removed, removedInner, replaced, order, keys,
 //        toolbarId, toolbarIdStd,
-//        emptiedGroups)
+//        emptiedGroups, pageCut)
 import SwiftUI
 import AppKit
 
@@ -36,6 +36,10 @@ struct ContentView: View {
             Text("probe")
             if probeCase == "keys" || probeCase == "keysPageOnly" {
                 Button("Page K") { Log.fired.append("page") }.keyboardShortcut("k")
+            }
+            if probeCase == "pageCut" {
+                Button("Clear") { Log.fired.append("clear") }.keyboardShortcut("x")
+                Button("Heavy") { Log.fired.append("heavy") }.keyboardShortcut("v")
             }
         }.frame(width: 200, height: 100)
     }
@@ -165,6 +169,31 @@ struct ProbeApp: App {
                 let toolbar = window.toolbar!
                 print("toolbar:", toolbar.identifier, "customizable:", toolbar.allowsUserCustomization,
                       "items:", toolbar.items.map(\.itemIdentifier.rawValue))
+            }
+            if probeCase == "pageCut" {
+                // The page has ⌘X and ⌘V for commands of its own, and nothing
+                // that can be cut or pasted into: what do the Edit menu's do?
+                let made = NSWindow(contentViewController: NSHostingController(rootView: ContentView()))
+                made.makeKeyAndOrderFront(nil)
+                NSApp.activate(ignoringOtherApps: true)
+                Keep.window = made
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                    print("key window:", NSApp.keyWindow != nil)
+                    let edit = NSApp.mainMenu!.items.compactMap(\.submenu).first { $0.title == "Edit" }!
+                    edit.update()
+                    for title in ["Cut", "Copy", "Paste"] {
+                        guard let index = edit.items.firstIndex(where: { $0.title == title }) else {
+                            print(title, "not in the menu"); continue
+                        }
+                        let item = edit.items[index]
+                        print("\(title): action \(item.action.map(NSStringFromSelector) ?? "none") enabled=\(item.isEnabled) key=[\(item.keyEquivalent)]")
+                        edit.performActionForItem(at: index)
+                        if let action = item.action { print("  sent down the responder chain, taken:", NSApp.sendAction(action, to: nil, from: item)) }
+                        print("  fired:", Log.fired)
+                    }
+                    exit(0)
+                }
+                return
             }
             if probeCase == "keys" || probeCase == "keysPageOnly" {
                 print("windows:", NSApp.windows.map { "\($0.className) visible=\($0.isVisible) canKey=\($0.canBecomeKey)" })

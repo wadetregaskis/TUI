@@ -91,6 +91,40 @@ private struct ReplacedQuitApp: App {
     }
 }
 
+/// The app has commands of its own on ⌘X and ⌘V, a shortcut and a handler
+/// around the page, and the page takes only Copy.
+private struct OwnKeysApp: App {
+    init() {}
+    var body: some Scene {
+        WindowGroup {
+            VStack {
+                ListeningPage()
+                Button("Clear") { OwnCommandsProbe.shared.log.append("clear") }.keyboardShortcut("x")
+            }
+            .onKeyPress(phases: .down) { press in
+                guard press.key == "v", press.modifiers == .control else { return .ignored }
+                OwnCommandsProbe.shared.log.append("heavy")
+                return .handled
+            }
+        }
+        .commands { CommandMenu("Note") {} }
+    }
+}
+
+/// A text field, and a command of the app's on ⌘X.
+private struct SharedCutApp: App {
+    init() {}
+    var body: some Scene {
+        WindowGroup {
+            VStack {
+                TextField("Field", text: Binding(get: { "abc" }, set: { OwnCommandsProbe.shared.log.append("typed \($0)") }))
+                Button("Clear") { OwnCommandsProbe.shared.log.append("clear") }.keyboardShortcut("x")
+            }
+        }
+        .commands { CommandMenu("Note") {} }
+    }
+}
+
 /// Every group of the Edit menu replaced with nothing.
 private struct EmptiedEditApp: App {
     init() {}
@@ -180,6 +214,42 @@ struct MenuBarOwnCommandsTests {
         // Edit, with no undo manager: Cut, Copy, Paste.
         choose(1, item: 1, in: app)
         #expect(OwnCommandsProbe.shared.log == ["copy"] as [String])
+    }
+
+    @Test("Cut, Copy and Paste run no command of the app's on their keys, and don't name its shortcuts' keys")
+    mutating func editingItemsLeaveTheAppsCommands() {
+        let app = launched(OwnKeysApp())
+        frame(app)
+        choose(1, item: 0, in: app)
+        #expect(OwnCommandsProbe.shared.log.isEmpty, "Cut: \(OwnCommandsProbe.shared.log)")
+        choose(1, item: 2, in: app)
+        #expect(OwnCommandsProbe.shared.log.isEmpty, "Paste: \(OwnCommandsProbe.shared.log)")
+        choose(1, item: 1, in: app)
+        #expect(OwnCommandsProbe.shared.log == ["copy"] as [String])
+        // The keys themselves are the app's still.
+        app.send(KeyEvent(key: .character("x"), ctrl: true))
+        app.send(KeyEvent(key: .character("v"), ctrl: true))
+        #expect(OwnCommandsProbe.shared.log == ["copy", "clear", "heavy"] as [String])
+
+        app.send(KeyEvent(key: .f10))
+        frame(app)
+        app.send(KeyEvent(key: .down))
+        frame(app)
+        app.send(KeyEvent(key: .right))
+        frame(app)
+        #expect(rows(app).contains { $0.contains("Cut") && !$0.contains("⌃X") }, "\(rows(app))")
+        #expect(rows(app).contains { $0.contains("Copy") && $0.contains("⌃C") }, "\(rows(app))")
+    }
+
+    @Test("With a text field focused, Cut cuts its selection, though the app has a command on ⌘X")
+    mutating func cutFromATextField() {
+        let app = launched(SharedCutApp())
+        frame(app)
+        app.send(KeyEvent(key: .end))
+        app.send(KeyEvent(key: .left, shift: true))
+        frame(app)
+        choose(1, item: 0, in: app)
+        #expect(OwnCommandsProbe.shared.log == ["typed ab"] as [String])
     }
 
     @Test("Undo undoes on the app's undo manager, showing the scene's undo key")

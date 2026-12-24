@@ -135,10 +135,11 @@ public struct CommandGroupPlacement: Hashable, Sendable {
     /// The group for commands that cut, copy and paste the focused view's
     /// selection.
     ///
-    /// By default, this group includes Cut, Copy and Paste, which press ⌘X,
-    /// ⌘C and ⌘V — through the scene's `commandKey` — once the menu has closed:
-    /// what those keys do to the focused view (a text field's own cut, copy
-    /// and paste, a view's `onCopyCommand`).
+    /// By default, this group includes Cut, Copy and Paste, which do to the
+    /// focused view what ⌘X, ⌘C and ⌘V — through the scene's `commandKey` —
+    /// do: a text field's own cut, copy and paste, a view's `onCopyCommand`.
+    /// They run no other command your app has on those keys. If one of yours
+    /// is the app's Copy, put it in the menu by replacing this group.
     public static let pasteboard = Self(.pasteboard)
 
     /// The group for commands that change selected text, or search for text.

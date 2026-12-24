@@ -640,6 +640,7 @@ extension InputHandler {
             focusManager.noteInputSource(.keyboard)
             _ = silencePointerTooltip(for: event)
             _ = handle(event)
+        case .edit(let event): runEditingCommand(event)
         case .quit: quit()
         case .keyboardShortcutOverlay: showKeyboardShortcutOverlay()
         case .redraw: onRedraw()
@@ -727,7 +728,7 @@ extension InputHandler {
     /// focused control lets the key go, and before it spends an arrow on moving
     /// the focus; that is also before the app's shortcuts, as on macOS 15,
     /// where an exit command takes Escape from the cancel button.
-    private func focusedViewCommands(_ event: KeyEvent) -> Bool {
+    func focusedViewCommands(_ event: KeyEvent) -> Bool {
         guard focusPathHearsKeys, let focused = focusManager.focusedIdentity else { return false }
         return keyEventDispatcher.dispatchFocusPath(event, focusedIdentity: focused, stage: .command)
     }

@@ -17,9 +17,8 @@
 /// inside itself. A key posted while the owed keys are being pressed is owed
 /// to the frame after, as ``take()`` hands over only what was owed before.
 ///
-/// How a menu item does exactly what a key does where the key acts on what has
-/// the focus: the menu bar's Copy is ⌘C to the focused view (TUICommands).
-/// While a menu is open it holds the focus and the keyboard, so the key cannot
+/// How a menu item does what a key does where the key acts on what has the
+/// focus: the menu bar's Copy is ⌘C to the focused view (TUICommands). While a menu is open it holds the focus and the keyboard, so the key cannot
 /// be sent from its item's action; the frame that closes the menu hands the
 /// focus back to the page, and the key goes after it.
 ///
@@ -44,6 +43,11 @@ package final class KeysAfterFrame {
         /// row highlighted. A menu item's ``key(_:)`` is not noted: it is
         /// pressed under the input that chose the item.
         case posted(KeyEvent)
+
+        /// Cut, Copy or Paste, as its key asks for it, of what they act on and
+        /// nothing else: the selection on the screen, or the focused view. An
+        /// app's own command on ⌘X is not what the Edit menu's Cut means.
+        case edit(KeyEvent)
 
         /// The app's quit, as the quit key asks for it where nothing else
         /// takes the key: through the status bar, which may ask first (a
@@ -91,6 +95,13 @@ package final class KeysAfterFrame {
     /// screen, through the whole input chain, as the keyboard's.
     package func post(_ event: KeyEvent) {
         owed.append(.posted(event))
+        requestFrame()
+    }
+
+    /// Asks for Cut, Copy or Paste, whose key is `event`, once the next frame
+    /// is on the screen.
+    package func edit(_ event: KeyEvent) {
+        owed.append(.edit(event))
         requestFrame()
     }
 

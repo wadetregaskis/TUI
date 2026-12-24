@@ -1,0 +1,54 @@
+== case pageCut
+bin_pageCut
+    About bin_pageCut
+    ----
+    Services
+    ----
+    Hide bin_pageCut  [⌘h]
+    Hide Others  [⌥⌘h]
+    Show All (disabled)
+    ----
+    Quit bin_pageCut  [⌘q]
+File
+    New Window  [⌘n]
+    ----
+    Close  [⌘w] (disabled)
+    Close All  [⌥⌘w] (disabled)
+Edit
+    Undo  [⌘z] (disabled)
+    Redo  [⇧⌘z] (disabled)
+    ----
+    Cut  [⌘x] (disabled)
+    Copy  [⌘c] (disabled)
+    Paste  [⌘v] (disabled)
+    Delete (disabled)
+    Select All  [⌘a] (disabled)
+    ----
+    AutoFill
+        Contact…
+        Passwords…
+    Start Dictation  [d] (disabled)
+    Start Dictation  [d] (disabled) (hidden)
+    Emoji & Symbols  [⌘ ]
+    Emoji & Symbols  [⌃⌘ ] (hidden)
+    Emoji & Symbols  [e] (hidden)
+View
+Window
+    Minimize  [⌘m] (disabled)
+    Zoom (disabled)
+    ----
+    Bring All to Front (disabled)
+Help
+    bin_pageCut Help  [⌘?]
+    Toggle Sidebar  [⌥⌘s] (disabled) (hidden)
+windows: []
+key window: true
+Cut: action cut: enabled=false key=[x]
+  sent down the responder chain, taken: false
+  fired: []
+Copy: action copy: enabled=false key=[c]
+  sent down the responder chain, taken: false
+  fired: []
+Paste: action paste: enabled=false key=[v]
+  sent down the responder chain, taken: false
+  fired: []

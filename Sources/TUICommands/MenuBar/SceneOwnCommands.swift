@@ -35,7 +35,7 @@ import TUIFoundation
 /// | `appSettings` | Settings… | presents the settings panel (`openSettings`): the `Settings` scene's tabs, then TUI's own; in every app whose panel has a tab | the scene's key: ⌘, unless the `Settings` scene's `.keyboardShortcut` says otherwise |
 /// | `appTermination` | Quit *app* | quits as the quit key does, after the menu closes | `StatusBarState.quitShortcut` |
 /// | `undoRedo` | Undo, Redo | the app's `UndoManager`; disabled with nothing to undo or redo | the scene's undo and redo keys |
-/// | `pasteboard` | Cut, Copy, Paste | ⌘X, ⌘C, ⌘V to the focused view, after the menu closes | the same, through `commandKey` |
+/// | `pasteboard` | Cut, Copy, Paste | what ⌘X, ⌘C and ⌘V do in the focused view, after the menu closes, and nothing else those keys may do | the same, through `commandKey`, unless an app shortcut has it |
 /// | `help` | Keyboard Shortcuts; Show Tooltips; Show All Tooltips | the list of the keys in force, unless the scene turned it off (`Scene.keyboardShortcutOverlayDisabled`); whether tooltips show at all; every tooltip on the screen at once (`TooltipState`); the last two only once the app has shown a view with help, and each disabled where no view on the screen has any | F1, unless an app shortcut has it; —; ⌥ and the help key (⌥?), and Shift-F1, the chain's last resort, where Option does not arrive |
 /// | `accessibility` | Palette ▸, Border Style ▸, Control Style ▸; Tooltips ▸, Terminal ▸, Text Cursor ▸, Focus and Keys ▸, Pointer ▸, Scrolling ▸; Differentiate Without Color; Reduce Motion; Reduce Transparency; Increase Contrast; Terminal Cursor Follows Focus ▸ | the first three submenus choose as the settings panel's View tab does (`DisplayChoices`), left out where the commands offer them (`DisplayCommands`); each other item turns its setting on or off, or chooses its value, for the rest of the run, over the system's setting, the `TUI_*` variable and the scene's modifiers (`ViewPreferenceOverrides`), checked while it is on; saved for the program's next runs. The settings panel's own, less what the app excludes (`Scene.builtInSettings(excluding:)`) | — |
 /// | (its own, after `accessibility`) | Redraw | the whole screen written again by the frame after the menu closes, for a screen something else wrote over (`ScreenRedraw`) | F5, unless an app shortcut has it |
@@ -118,9 +118,9 @@ struct SceneOwnCommands {
             return redrawItems(environment)
         case .pasteboard:
             return Self.items("pasteboard") {
-                pressing("x", title: service.string(for: LocalizationKey.Menu.cut), environment)
-                pressing("c", title: service.string(for: LocalizationKey.Button.copy), environment)
-                pressing("v", title: service.string(for: LocalizationKey.Button.paste), environment)
+                editing("x", title: service.string(for: LocalizationKey.Menu.cut), environment)
+                editing("c", title: service.string(for: LocalizationKey.Button.copy), environment)
+                editing("v", title: service.string(for: LocalizationKey.Button.paste), environment)
             }
         default:
             return nil
@@ -367,14 +367,18 @@ struct SceneOwnCommands {
         }
     }
 
-    /// An item that presses ⌘ and `character` — through the scene's
-    /// `commandKey` — once the menu has closed, showing that key.
-    private func pressing(_ character: Character, title: String, _ environment: EnvironmentValues) -> some View {
+    /// An item that does what ⌘ and `character` — through the scene's
+    /// `commandKey` — ask of the focused view, once the menu has closed. It
+    /// shows that key, unless an app shortcut has it: the key is then the
+    /// app's, and the item still cuts, copies or pastes.
+    private func editing(_ character: Character, title: String, _ environment: EnvironmentValues) -> some View {
         let shortcut = KeyboardShortcut(KeyEquivalent(character), modifiers: .command)
         let event = shortcut.keyEvent(commandKey: environment.commandKey)
         let keys = environment.keysAfterFrame
-        return Button(title) { event.map { keys?.press($0) } }
-            .keyboardShortcutHint(shortcut)
+        // Asked of the last frame, as F1 is.
+        let appHasKey = event.map { environment.keyboardShortcutRegistry?.appHeldLastFrame($0) ?? false } ?? false
+        return Button(title) { event.map { keys?.edit($0) } }
+            .keyboardShortcutHint(appHasKey ? nil : shortcut)
             .disabled(event == nil)
     }
 

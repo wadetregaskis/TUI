@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Edit ▸ Cut, Copy and Paste no longer run your app's own command on ⌃X, ⌃C or ⌃V.** Where the focused view took none of them, the key
+went on to your shortcuts and `onKeyPress` handlers: an app that clears something on ⌃X had it cleared by Cut. As on macOS, they're now for
+the focused view and the selection on the screen alone. If Copy in your app is a button with `.keyboardShortcut("c")`, put it in the menu with
+`CommandGroup(replacing: .pasteboard)`.
+
 **A text editor shows a long document with an accent or a dash in it as quickly as one without.** One character that isn't ASCII made
 it index the whole text, and make every line of it, before the first frame. Its find bar no longer does the first either.
 
