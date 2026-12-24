@@ -33,9 +33,11 @@ private let listRowGutter = 2
 /// on long lists was allocating a content box for every row every frame even
 /// though ~viewport are shown.
 ///
-/// The eager paths (Sections, heterogeneous content) wrap their rows' boxes,
-/// every one built up front and each drawn when it is read, via
-/// ``eager(_:editOwners:)``; ``row(at:)`` simply hands those back. A
+/// The other paths (Sections, heterogeneous content) hand over spans of rows
+/// (``ListRowSpans``) via ``spans(_:editOwners:outlines:)``: a section's loop
+/// makes its rows' boxes as they are asked for, as the lone loop does, and the
+/// rest are boxes built up front, each drawn when it is read, which
+/// ``row(at:)`` simply hands back. A
 /// looped row among them keeps its type ASKED FOR rather than resolved (see
 /// ``EagerListRow``): what it is depends on its loop's rule, which can cost a
 /// build of the row, and a frame that never asks — the hug measure, which
@@ -43,7 +45,8 @@ private let listRowGutter = 2
 @MainActor
 final class RowSource<SelectionValue: Hashable>: ListRowSeparatorDeciding {
     /// The number of rows. Known cheaply — O(1) for the windowed path
-    /// (`ForEach.listRowCount`); the array length for the eager paths.
+    /// (`ForEach.listRowCount`) and for a section's loop; the array length for
+    /// the eager paths.
     let count: Int
 
     /// Whether every row is selectable content — true for the windowed `ForEach`
@@ -187,33 +190,32 @@ final class RowSource<SelectionValue: Hashable>: ListRowSeparatorDeciding {
         editOwners.first { $0.rows.contains(index) }
     }
 
-    /// Wraps an already-built, materialised row array (the eager Section /
-    /// fallback paths). Indexing it for `typeAt` is an array read for a row
-    /// whose type is known; for one still to be asked it is that row's answer
+    /// Wraps the rows of a list whose content is not one loop: spans of rows
+    /// already made, and of a section's loop whose rows are made as they are
+    /// asked for. Asking a made row's type is an array read where it
+    /// is known; for one still to be asked it is that row's answer
     /// (`EagerListRow.type`), which can build the row — see ``type(at:)``.
-    /// Scanning it for `allContent` is cheap where every type is known; where
-    /// some row's is still to be asked for, the scan waits for someone to want
-    /// the answer.
-    fileprivate static func eager(
-        _ rows: [EagerListRow<SelectionValue>], editOwners: [ListRowEditOwner] = [],
+    /// Scanning the made rows for `allContent` is cheap where every type is
+    /// known; where some row's is still to be asked for, the scan waits for
+    /// someone to want the answer.
+    static func spans(
+        _ rows: ListRowSpans<SelectionValue>, editOwners: [ListRowEditOwner] = [],
         outlines: [any OutlineRowActivating] = []
     ) -> RowSource {
         let source = RowSource(
-            count: rows.count,
-            allContent: rows.allSatisfy(\.isKnown) ? rows.allSatisfy(\.isSelectable) : nil,
-            editOwners: editOwners,
-            sectionChrome: rows.indices.compactMap { index in rows[index].sectionChrome.map { (index, $0) } },
-            typeAt: { rows[$0].type },
-            make: { rows[$0].content })
+            count: rows.count, allContent: rows.allContent, editOwners: editOwners, sectionChrome: rows.sectionChrome,
+            typeAt: { rows.type(at: $0) },
+            make: { rows.content(at: $0) })
         source.sectionOutlines = outlines
         return source
     }
 
-    /// ``eager(_:editOwners:)`` for rows whose types are all known.
+    /// ``spans(_:editOwners:outlines:)`` for rows all made, whose types are
+    /// all known.
     static func eager(
         _ rows: [SelectableListRow<SelectionValue>], editOwners: [ListRowEditOwner] = []
     ) -> RowSource {
-        eager(rows.map(EagerListRow.init), editOwners: editOwners)
+        spans(ListRowSpans(rows.map(EagerListRow.init)), editOwners: editOwners)
     }
 
     // `count` is the stored row count (an `Int`), not a Collection, so the
@@ -4811,7 +4813,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         ofUnwrapped content: V, context: RenderContext
     ) -> RowSource<SelectionValue> {
         // Section first (it conforms to both Section- and List-RowExtractor, and
-        // its row set — header/content/footer — is small and built eagerly).
+        // its row set is spans: header, content, footer).
         if let section = sectionRows(ofView: content) {
             let info = section.extractSectionInfo(context: context)
             let items = sectionItems(of: section, info: info, context: context, firstRowIndex: 0)
@@ -4821,7 +4823,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
                 return windowedSectionSource(info: info, rows: windowed, rowsContent: items.rowsContent, context: context)
             }
             let extracted = extractSectionRows(info: info, items: items, context: context, firstRowIndex: 0)
-            return .eager(extracted.rows, editOwners: extracted.editOwners, outlines: extracted.outlines)
+            return .spans(extracted.rows, editOwners: extracted.editOwners, outlines: extracted.outlines)
         }
 
         // A `ForEach` whose rows are themselves `Section`s — Apple's own
@@ -4848,7 +4850,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
             let loopOwner =
                 windowed.listRowsAreSections
                 ? nil : Self.varyingLoopEditOwner(of: content, rowKeys: extracted.rowKeys)
-            return .eager(
+            return .spans(
                 extracted.rows, editOwners: extracted.editOwners + (loopOwner.map { [$0] } ?? []),
                 outlines: extracted.outlines)
         }
@@ -4938,7 +4940,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         // are (decisions D1S, B-D1S-6).
         if content is ChildViewProvider || isTakenApartAsComposite(V.self) {
             let extracted = extractFromChildren(of: content, context: context)
-            return .eager(extracted.rows, editOwners: extracted.editOwners, outlines: extracted.outlines)
+            return .spans(extracted.rows, editOwners: extracted.editOwners, outlines: extracted.outlines)
         }
 
         // Fallback: a single content row, carrying its badge
@@ -4980,11 +4982,11 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         of content: V,
         context: RenderContext
     ) -> ExtractedRows {
-        var result: [EagerListRow<SelectionValue>] = []
+        var result = ListRowSpans<SelectionValue>()
         var editOwners: [ListRowEditOwner] = []
         var outlines: [any OutlineRowActivating] = []
         var outlineRows: [ListedOutlineRow<SelectionValue>] = []
-        var rowKeys: [String?] = []
+        var rowKeys: [String?]? = []
         // A ramp spanning the list places these rows here, where the walk has
         // every child in hand: unlike the windowed path it can measure them all
         // and place every row exactly — no pitch, no estimate — before any is
@@ -5042,7 +5044,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
                 result.append(contentsOf: extracted.rows)
                 editOwners.append(contentsOf: extracted.editOwners)
                 outlines += extracted.outlines
-                rowKeys += repeatElement(nil, count: extracted.rows.count)
+                if extracted.rows.count > 0 { rowKeys = nil }  // swiftlint:disable:this empty_count
                 continue
             }
 
@@ -5078,7 +5080,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
                 outlineRows.append(ListedOutlineRow(place: result.count, row: outlineRow, id: askedID))
             }
             result.append(EagerListRow(asked: askedID, content: rowContent))
-            rowKeys.append(child.identityChildKey)
+            rowKeys?.append(child.identityChildKey)
         }
         if let listed = ListedOutlines.make(outlineRows) { outlines.append(listed) }
 
@@ -5092,14 +5094,15 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
     /// only a span of THESE rows, so returning the rows alone and deriving the
     /// spans afterwards would mean walking the content twice and agreeing about
     /// it twice.
+    @MainActor
     private struct ExtractedRows {
-        var rows: [EagerListRow<SelectionValue>] = []
+        var rows = ListRowSpans<SelectionValue>()
         var editOwners: [ListRowEditOwner] = []
-        /// Each row's identity key — `nil` for a row with none, and for every
-        /// row a `Section` among the children spliced in — which is how a loop
-        /// whose rows vary attributes its rows to its elements
-        /// (``ListRowElements/listed(rowKeys:of:)``).
-        var rowKeys: [String?] = []
+        /// Each row's identity key — `nil` for a row with none — which is how
+        /// a loop whose rows vary attributes its rows to its elements
+        /// (``ListRowElements/listed(rowKeys:of:)``); no keys at all where a
+        /// `Section` among the children spliced in rows, which carry none.
+        var rowKeys: [String?]? = []
         /// The outlines among the sections these rows came from, which open
         /// their own rows (``RowSource/sectionOutlines``).
         var outlines: [any OutlineRowActivating] = []
@@ -5137,8 +5140,8 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
     /// owns the run of rows carrying its key. `nil` when it carries neither
     /// action, or when a row cannot be attributed (one a `Section` in a row
     /// spliced in), which refuses the gestures rather than guess.
-    private static func varyingLoopEditOwner<V: View>(of content: V, rowKeys: [String?]) -> ListRowEditOwner? {
-        guard let actions = content as? any DynamicViewContentActions,
+    private static func varyingLoopEditOwner<V: View>(of content: V, rowKeys: [String?]?) -> ListRowEditOwner? {
+        guard let rowKeys, let actions = content as? any DynamicViewContentActions,
             actions.deleteAction != nil || actions.moveAction != nil || actions.dropInsertionAction != nil,
             let loop = content as? any KeyedLoop,
             let elements = ListRowElements.listed(rowKeys: rowKeys, of: loop)
@@ -5183,8 +5186,9 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
     /// first ITEM draws at (after its header) is set before the rows are
     /// extracted because their content boxes are built during that call and
     /// each captures the base as it is built; cleared after, so the next child
-    /// (or the windowed path, which never sets it) counts from zero again. An
-    /// outline's windowed rows make their boxes later, and capture no base.
+    /// (or the windowed path, which never sets it) counts from zero again. A
+    /// loop's or an outline's windowed rows make their boxes later, and keep
+    /// the base they were read under.
     private func sectionItems(
         of section: SectionRowExtractor, info: SectionInfo, context: RenderContext, firstRowIndex: Int
     ) -> SectionContentRows<SelectionValue> {
@@ -5202,62 +5206,79 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
     }
 
     /// ``extractSectionRows(from:context:firstRowIndex:)`` once the section's
-    /// parts are in hand: every row at once.
+    /// parts are in hand: its header, its content's rows, windowed where they
+    /// are a loop's (``SectionContentRows/loop``), and its footer.
     private func extractSectionRows(
         info: SectionInfo, items: SectionContentRows<SelectionValue>, context: RenderContext, firstRowIndex: Int
     ) -> ExtractedRows {
-        var rows: [EagerListRow<SelectionValue>] = []
-        var editOwners: [ListRowEditOwner] = []
+        // Read once: an outline's windowed rows make a box each time they are
+        // read whole.
+        let itemRows = items.loop == nil ? items.rows : []
+        let itemCount = items.loop?.count ?? itemRows.count
+        let headerRows = info.headerBuffer == nil ? 0 : 1
+        let count = headerRows + itemCount + (info.footerBuffer == nil ? 0 : 1)
+        var rows = ListRowSpans<SelectionValue>()
 
         // Header (non-selectable). Drawn with its actions on it, where it has
-        // them, once the section's extent is known and with it whether the
-        // section is in use (``sectionHeader(_:actions:span:context:)``).
-        func headerRow(_ buffer: FrameBuffer) -> EagerListRow<SelectionValue> {
-            let header = SelectableListRow<SelectionValue>(type: .header, buffer: buffer)
+        // them, now the section's extent is known and with it whether the
+        // section is in use (``sectionHeader(actions:span:context:)``).
+        let header = info.headerBuffer.map { plain in
+            let drawn = info.headerActions.flatMap {
+                Self.sectionHeader(actions: $0, span: firstRowIndex..<(firstRowIndex + count), context: context)
+            }
+            let header = SelectableListRow<SelectionValue>(type: .header, buffer: drawn ?? plain)
             header.content.sectionSeparator = (.top, info.separator.top, info.separator.topTint)
-            return EagerListRow(header)
+            return header
         }
-        if let headerBuffer = info.headerBuffer { rows.append(headerRow(headerBuffer)) }
-        let headerRows = rows.count
+        if let header { rows.append(EagerListRow(header)) }
 
-        // Content rows (selectable), extracted by `sectionItems`. Read once: an
-        // outline's windowed rows make a box each time they are read whole.
-        let itemRows = items.rows
-        let firstItemRow = firstRowIndex + headerRows
-        for row in itemRows {
+        // Content rows (selectable), extracted by `sectionItems`. The line
+        // under the last is the section's, not the row's; and where no footer
+        // follows it the gap after the section is under it.
+        let endsSection = info.footerBuffer == nil
+        func closeSection(under content: LazyListRowContent) {
+            content.sectionSeparator = (.bottom, info.separator.bottom, info.separator.bottomTint)
+            if endsSection { content.sectionSpacingBelow = info.spacingBelow }
+        }
+        if let loop = items.loop {
+            rows.append(
+                windowed: WindowedListRows(
+                    count: loop.count, rowID: loop.rowID,
+                    make: { index in
+                        let content = loop.make(index)
+                        if index == loop.count - 1 { closeSection(under: content) }
+                        return content
+                    }))
+        } else {
             // Thread the lazy box through — don't force `.buffer` / `.badge` —
             // and the id too, where the section's walk left it to be asked.
-            rows.append(EagerListRow(row))
+            for row in itemRows { rows.append(EagerListRow(row)) }
+            if let last = itemRows.last { closeSection(under: last.content) }
         }
-        // The line under the section's last row is the section's, not the row's.
-        itemRows.last?.content.sectionSeparator = (.bottom, info.separator.bottom, info.separator.bottomTint)
+
         // The section's own `ForEach` owns exactly the rows it just
         // produced, and its `.onDelete` / `.onMove` offsets are indices
         // into ITS collection — element 0 is the row at `firstItemRow`.
+        var editOwners: [ListRowEditOwner] = []
         if let actions = items.actions,
             actions.deleteAction != nil || actions.moveAction != nil
         {
+            let firstItemRow = firstRowIndex + headerRows
             editOwners.append(
                 ListRowEditOwner(
-                    actions: actions,
-                    rows: firstItemRow..<(firstRowIndex + rows.count),
-                    elements: items.elements))
+                    actions: actions, rows: firstItemRow..<(firstItemRow + itemCount), elements: items.elements))
         }
 
-        // Footer (non-selectable)
+        // Footer (non-selectable). The gap after the section is under its last
+        // line, whichever that is: and its being set is what tells the list
+        // the section ends there.
         if let footerBuffer = info.footerBuffer {
-            rows.append(EagerListRow(SelectableListRow(type: .footer, buffer: footerBuffer)))
+            let footer = SelectableListRow<SelectionValue>(type: .footer, buffer: footerBuffer)
+            footer.content.sectionSpacingBelow = info.spacingBelow
+            rows.append(EagerListRow(footer))
+        } else if itemCount == 0 {
+            header?.content.sectionSpacingBelow = info.spacingBelow
         }
-
-        if let actions = info.headerActions, headerRows == 1,
-            let drawn = Self.sectionHeader(
-                actions: actions, span: firstRowIndex..<(firstRowIndex + rows.count), context: context)
-        {
-            rows[0] = headerRow(drawn)
-        }
-        // The gap after the section is under its last line, whichever that is:
-        // and its being set is what tells the list the section ends there.
-        rows.last?.content.sectionSpacingBelow = info.spacingBelow
 
         // The section's outline opens its own rows: the list asks the section,
         // which opens nothing (``RowSource/sectionOutlines``). So do the rows

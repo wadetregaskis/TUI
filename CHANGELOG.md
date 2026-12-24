@@ -23,6 +23,11 @@ the focused view and the selection on the screen alone. If Copy in your app is a
 **A text editor shows a long document with an accent or a dash in it as quickly as one without.** One character that isn't ASCII made
 it index the whole text, and make every line of it, before the first frame. Its find bar no longer does the first either.
 
+**A long list in sections draws about as fast as one without them.** A `List` of `Section`s made something for every row of every section each
+time it drew, on screen or not: with 9,000 rows, a frame took 40 times as long as a single `ForEach` of them. It now makes the rows it
+draws, where a section's whole content is a `ForEach` of one view an element, and the list has no selection or its selection is of the
+`ForEach`'s ids.
+
 **A file panel shows a large folder sooner.** It wrote out the size and date of every file before it showed the first; now it does the
 rows on screen.
 
@@ -579,6 +584,7 @@ burst of emoji over the whole window, cut each piece out of every row below it a
 field and focuses it (`isAdding = true; focus = .name`), or focuses a row of a lazy stack that's out of view, moved the
 focus with the next frame, and a key read in the same batch went to whatever had it before: the first letters of a name
 typed quickly, or a Return. The frame is drawn first now, as SwiftUI does it.
+
 **A screen pushed from a pushed screen is no longer frozen.** In a `NavigationStack`, a destination declared by a
 screen that was itself covered (`navigationDestination(isPresented:)`, `(item:)` or `(for:)` inside a pushed
 screen, or a `NavigationLink` there) was built once, when it was pushed: a change to the covered screen's state, or

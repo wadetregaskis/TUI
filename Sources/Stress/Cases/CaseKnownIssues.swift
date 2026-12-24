@@ -46,11 +46,6 @@ enum CaseKnownIssues {
             ["listed"],
             "G1-rows, as outline-rows: every open row's row builders run on every pass that lays the table out"
         ),
-        "list-sections": (
-            ["listed"],
-            "a list of sections makes a box, an identity and an id for every row of every section on every pass, "
-                + "drawn or not: n a frame, and 4n as it opens"
-        ),
         "outline-table": (
             ["key:oright listed"],
             "Option-Right on the root opens all n rows, and lists them: that is its change, not a finding"

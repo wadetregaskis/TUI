@@ -117,8 +117,9 @@ package func staticListRowID<ID: Hashable>(of view: some View, ordinal: Int, as 
 
 /// Protocol for views that can provide list rows with IDs (eagerly).
 ///
-/// Used by `Section`, whose row set is small and structured. The hot path for a
-/// large flat `List` is ``WindowedListRowExtractor`` instead.
+/// Used by `Section`, for a loop whose rows it cannot hand over windowed
+/// (``WindowedListRowExtractor/windowedSectionRows(context:)``). The hot path for
+/// a large flat `List` is ``WindowedListRowExtractor`` instead.
 @MainActor
 package protocol ListRowExtractor {
     /// Extracts every list row eagerly, with its associated ID.
@@ -214,6 +215,11 @@ package protocol WindowedListRowExtractor {
     /// or an `if`/`else` is not, exactly as a badge under one is not.
     var listRowsAreSections: Bool { get }
 
+    /// Whether a list whose rows are named by `RowID` can name every one of
+    /// these, known without asking any: what lets a `Section` hand them over
+    /// windowed (``windowedSectionRows(context:)``).
+    func namesEveryListRow<RowID: Hashable>(as _: RowID.Type) -> Bool
+
     // Decisions B15: a row of several views.
     /// How many list rows each element makes — one for a row of one view, the
     /// row's views for a row of several (`Group { a; b }`) — or
@@ -233,6 +239,31 @@ extension WindowedListRowExtractor {
             (listRowID(at: 0, rowsPerElement: rowsPerElement) as RowID?) == nil
         else { return nil }
         return listRowIDType
+    }
+
+    /// These rows, windowed, as a `Section` whose whole content they are hands
+    /// them to its list — or `nil` where the section makes every row as it is
+    /// read: rows that are several to an element, or a number only each row
+    /// knows, and rows the list's ids may not all name, as the list must know
+    /// which rows its cursor can land on.
+    ///
+    /// Read while the section's rows are extracted, for the list row the first
+    /// of them draws at (``RowEditRestrictions/rowIndexBase``), which only
+    /// then names this loop. A box reads it as the box is made, and these are
+    /// made later, so it is put back for the making of each.
+    package func windowedSectionRows<RowID: Hashable>(context: RenderContext) -> WindowedListRows<RowID>? {
+        guard listRowsPerElement == 1, namesEveryListRow(as: RowID.self) else { return nil }
+        let restrictions = context.environment.listRowEditRestrictions
+        let base = restrictions?.rowIndexBase ?? 0
+        return WindowedListRows(
+            count: listRowCount,
+            rowID: { listRowID(at: $0, rowsPerElement: 1) },
+            make: { index in
+                let standing = restrictions?.rowIndexBase ?? 0
+                restrictions?.rowIndexBase = base
+                defer { restrictions?.rowIndexBase = standing }
+                return makeListRowContent(at: index, rowsPerElement: 1, context: context)
+            })
     }
 }
 
@@ -391,6 +422,13 @@ extension ListRowsPassThrough {
     }
 
     package var listRowIDType: Any.Type { ID.self }
+
+    // `rowID(at:rowsPerElement:)`'s last two ways, whatever a row's own tag
+    // says: the element's id, which is a `RowID` where the types are one, or
+    // the index, where an `Int` can be one.
+    package func namesEveryListRow<RowID: Hashable>(as _: RowID.Type) -> Bool {
+        ID.self == RowID.self || (0 as? RowID) != nil
+    }
 
     // As the two kinds of box `makeListRowContent` makes say it: an element's
     // row, or one of the rows of several an element makes.

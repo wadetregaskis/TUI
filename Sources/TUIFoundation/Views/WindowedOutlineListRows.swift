@@ -1,10 +1,10 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  WindowedOutlineListRows.swift
 //
-//  An outline's rows as a `List` reads them, windowed: how many, what each is
-//  called, and a row's box made only when the list walks to it. Here rather
-//  than beside `OutlineGroup` so that a `Section` holding an outline can hand
-//  its rows to the list windowed, as the outline alone does.
+//  Rows as a `List` reads them, windowed: how many, what each is called, and a
+//  row's box made only when the list walks to it. Here rather than beside
+//  `OutlineGroup` so that a `Section` holding an outline can hand its rows to
+//  the list windowed, as the outline alone does, and one holding a loop too.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -14,12 +14,13 @@ import TUIView
 
 // MARK: - The rows, windowed
 
-/// An outline's rows as a `List` reads them: how many, what each is called,
-/// and a row's box, made only when asked for.
+/// An outline's rows, or a section's loop's, as a `List` reads them: how many,
+/// what each is called, and a row's box, made only when asked for.
 ///
-/// What ``WindowedListRowExtractor`` is to a `ForEach`, for a view whose row
-/// count needs a context to answer: an outline's rows depend on which of its
-/// branches are open, which is state at its identity.
+/// What ``WindowedListRowExtractor`` is to a `ForEach` that is a list's whole
+/// content, for rows that need a context to answer: an outline's depend on
+/// which of its branches are open, which is state at its identity, and a
+/// section's loop's on where among the list's rows the section stands.
 package struct WindowedListRows<RowID: Hashable> {
     /// The rows that show.
     package let count: Int

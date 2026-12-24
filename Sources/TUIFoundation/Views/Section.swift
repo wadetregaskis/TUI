@@ -427,15 +427,9 @@ package protocol SectionRowExtractor {
 /// and the actions of the `ForEach` that produced every one of them.
 package struct SectionContentRows<RowID: Hashable> {
     /// The content's rows, in order — the section's own header and footer are
-    /// not among them. Where they are ``windowed``, reading this makes every
-    /// row's box, as the eager rows always did.
-    @MainActor package var rows: [ListRow<RowID>] {
-        get { windowed?.all ?? listedRows }
-        set {
-            listedRows = newValue
-            windowed = nil
-        }
-    }
+    /// not among them. Where they are ``windowed`` or a ``loop``'s, reading
+    /// this makes every row's box, as the eager rows always did.
+    @MainActor package var rows: [ListRow<RowID>] { (windowed ?? loop)?.all ?? listedRows }
 
     /// ``rows`` where they are not windowed.
     private var listedRows: [ListRow<RowID>]
@@ -445,6 +439,12 @@ package struct SectionContentRows<RowID: Hashable> {
     /// the rows it draws, as a list of the outline alone does. `nil` for any
     /// other content.
     package private(set) var windowed: WindowedListRows<RowID>?
+
+    /// The rows of a `ForEach` that is the section's whole content, windowed
+    /// (``WindowedListRowExtractor/windowedSectionRows(context:)``): one row an
+    /// element, every one of them named, so a list makes only the rows it
+    /// draws, whatever else it holds. `nil` for any other content.
+    package private(set) var loop: WindowedListRows<RowID>?
 
     /// The row-mutation actions the content carries, when the content IS an
     /// editable `ForEach`, or a `Group`, an `if`/`else` or a view of the app's
@@ -511,12 +511,23 @@ package struct SectionContentRows<RowID: Hashable> {
         self.rowsContent = rowsContent
     }
 
+    /// A loop's rows, windowed, with the actions `rowsContent`, the loop,
+    /// carries.
+    package init(loop: WindowedListRows<RowID>, rowsContent: any View) {
+        self.listedRows = []
+        self.loop = loop
+        self.actions = rowsContent as? any DynamicViewContentActions
+        self.rowsContent = rowsContent
+    }
+
     /// Draws every row through `transform`: a modifier on the section. Windowed
     /// rows stay windowed, each mapped as its box is made.
     @MainActor
     package mutating func mapBuffers(_ transform: @escaping (FrameBuffer) -> FrameBuffer) {
         if let windowed {
             self.windowed = windowed.mappingBuffers(transform)
+        } else if let loop {
+            self.loop = loop.mappingBuffers(transform)
         } else {
             listedRows = listedRows.map { $0.mappingBuffer(transform) }
         }
@@ -798,6 +809,12 @@ package struct SectionHeaderActions {
         if let outline = content as? any WindowedOutlineListRows,
             let rows: WindowedListRows<RowID> = outline.windowedListRows(context: context) {
             return SectionContentRows(windowed: rows, rowsContent: content)
+        }
+        // So does a loop of one row an element whose every row the list can
+        // name; any other loop's rows are made here, below.
+        if let loop = content as? any WindowedListRowExtractor,
+            let rows: WindowedListRows<RowID> = loop.windowedSectionRows(context: context) {
+            return SectionContentRows(loop: rows, rowsContent: content)
         }
         // Only when the content IS the `ForEach`, seen through those wrappers:
         // `resolveChildViews` flattens a `ForEach` sitting among static rows,
