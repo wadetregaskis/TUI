@@ -118,6 +118,13 @@ app.press(.character("c"), modifiers: .control)
 #expect(app.clipboard == "Hello")
 ```
 
+``TestApp/copiedPicture`` is the picture, as PNG data, if the last copy had one:
+
+```swift
+try app.click("Copy Chart as Image")
+#expect(app.copiedPicture != nil)
+```
+
 ### Pressing keys and typing
 
 ```swift

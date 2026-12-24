@@ -19,6 +19,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 title's menu, between Hide and the list of columns, and in a row's menu, after the app's own. The closure gets the rows and the column's
 `customizationID`. A table with no `columnCustomization` opens a menu of these items alone.
 
+**A menu item can copy a picture.** `\.copyToClipboard` takes an `RGBAImage` as well as text, and copies it as PNG, with text to stand
+in for it if you give some. Few terminals take a picture, so `copiesPictures` says whether this one does: hide or disable the item where it's
+`false`. In a test, `TestApp.copiedPicture` is what was copied.
+
 **The search field's ✗ has a blank cell after it,** and no longer sits against the edge of the window.
 
 **An empty search field keeps its scopes while a menu is open.** Opening a menu, or a sheet, ended the search behind it, so the scopes went

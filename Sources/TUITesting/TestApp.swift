@@ -257,6 +257,28 @@ public final class TestApp {
         return headless.lastCopiedText
     }
 
+    /// The picture the app last put on the clipboard, as PNG data, or `nil`
+    /// before it has copied one and after it has copied text since.
+    ///
+    /// An image's Copy Image lands here, and so does a picture an app's own
+    /// command copies with `\.copyToClipboard`. Any text copied with it is the
+    /// ``clipboard``. A test's clipboard takes pictures, so `copiesPictures` is
+    /// always `true` here.
+    ///
+    /// Decode it with TUIImage's `PlatformImageLoader` to check what's in it:
+    ///
+    /// ```swift
+    /// try app.click("Copy Chart as Image")
+    /// let data = try #require(app.copiedPicture)
+    /// let picture = try PlatformImageLoader().loadImage(from: data)
+    /// #expect(picture.width == 640)
+    /// ```
+    public var copiedPicture: Data? {
+        start()
+        drawAskedFrames()
+        return headless.lastCopiedPicture
+    }
+
     /// The app's undo manager, which `@Environment(\.undoManager)` reads.
     ///
     /// A running app has one, made as it starts, and so does a `TestApp`: the

@@ -776,6 +776,7 @@ CoordinateSpaceProtocol.scrollView(axis:) | static func scrollView(axis: Axis) -
 CopyToClipboardAction | conforms to Swift.Sendable
 CopyToClipboardAction | struct CopyToClipboardAction
 CopyToClipboardAction.callAsFunction(_:) | @MainActor func callAsFunction(_ text: String)
+CopyToClipboardAction.copiesPictures | @MainActor var copiesPictures: Bool { get }
 DefaultButtonLabel | conforms to View
 DefaultButtonLabel | nonisolated struct DefaultButtonLabel
 DefaultButtonLabel.body | @MainActor var body: some View { get }

@@ -16,6 +16,7 @@ AsyncImagePhase.success(_:) | case success(Image)
 Color.init(_:bundle:) | init(_ name: String, bundle: Bundle? = nil)
 ContentUnavailableView.init(_:image:description:) | init(_ title: LocalizedStringKey, image name: String, description: Text? = nil) [extension where Label == Label<Text, _ImageIcon>, Description == Text?, Actions == EmptyView]
 ContentUnavailableView.init(_:image:description:) | init<S>(_ title: S, image name: String, description: Text? = nil) where S : StringProtocol [extension where Label == Label<Text, _ImageIcon>, Description == Text?, Actions == EmptyView]
+CopyToClipboardAction.callAsFunction(_:text:) | @MainActor func callAsFunction(_ image: RGBAImage, text: String = "")
 EmojiPicture | conforms to Swift.Equatable
 EmojiPicture | conforms to Swift.Sendable
 EmojiPicture | struct EmojiPicture

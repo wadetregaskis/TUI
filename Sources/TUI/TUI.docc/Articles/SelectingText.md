@@ -130,6 +130,19 @@ struct NodeCommands: Commands {
 }
 ```
 
+Call it with an `RGBAImage` to copy a picture, as PNG. Few terminals take one, so hide or disable the command where
+``CopyToClipboardAction/copiesPictures`` is `false`:
+
+```swift
+Button("Copy Chart as Image") { copyToClipboard(chart, text: "CPU: 42%") }
+    .disabled(!copyToClipboard.copiesPictures)
+```
+
+It's `true` where the terminal takes OSC 5522. It's `false` in a terminal that takes text alone, inside tmux or GNU screen,
+which don't pass a picture on, and where a copy goes to this machine's clipboard, which TUI writes as text. If the
+picture is copied all the same, `text` goes in its place there. Leave `text` out and nothing is copied, and the
+status bar says so.
+
 SwiftUI has no such action: a SwiftUI app writes `NSPasteboard`, which in a terminal
 app is the clipboard of the machine the app runs on, the wrong one over ssh, and
 which Linux and Windows do not have.

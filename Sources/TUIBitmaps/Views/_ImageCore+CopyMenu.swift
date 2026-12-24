@@ -9,7 +9,6 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
-import Foundation
 import TUICore
 import TUIFoundation
 import TUIImage
@@ -74,21 +73,16 @@ extension _ImageCore {
     private func copyImageAction(
         image: RGBAImage, reloadFullFile: Bool, context: RenderContext
     ) -> @MainActor () -> Void {
-        let clipboard = context.environment.clipboardAccess
+        let copyToClipboard = context.environment.copyToClipboard
         let source = self.source
         return {
-            let png: Data
             if reloadFullFile, case .file(let path) = source,
                 let full = try? PlatformImageLoader().loadImage(from: path)
             {
-                png = full.pngData()
+                copyToClipboard(full)
             } else {
-                png = image.pngData()
+                copyToClipboard(image)
             }
-            guard !png.isEmpty else { return }
-            _ = clipboard.write(
-                "", representations: [ClipboardRepresentation(type: "image/png", data: png)],
-                announcingSuccess: true)
         }
     }
 
