@@ -19,6 +19,19 @@ import Testing
 @testable import TUITestSupport
 @_spi(TextEditorHighlighting) @testable import TUITextInput
 
+/// Hands over the marks stated for the editors where it is.
+private struct StatedMarksProbe: View {
+    @Environment(\.textEditorMarks) private var stated
+    let seen: ([TextEditorMark]?) -> Void
+
+    init(seen: @escaping ([TextEditorMark]?) -> Void) { self.seen = seen }
+
+    var body: some View {
+        let _ = seen(stated?.marks)  // swiftlint:disable:this redundant_discardable_let
+        Text("")
+    }
+}
+
 @MainActor
 @Suite("Text editor: marks")
 struct TextEditorMarkTests {
@@ -253,6 +266,23 @@ struct TextEditorMarkTests {
         #expect(row[5].state == highlighted[5].state, "past the mark")
     }
 
+    @Test("Marks stated again are the app's own array, which compares at once")
+    func statedAgainIsTheSameStorage() throws {
+        let text = "one two one"
+        let marks = [TextEditorMark(text.startIndex..<text.endIndex, attributes: AttributeContainer())]
+        func stated() throws -> [TextEditorMark] {
+            var seen: [TextEditorMark]?
+            let probe = StatedMarksProbe { seen = $0 }
+            _ = renderToBuffer(probe.textEditorMarks(marks, in: text), context: makeRenderContext(width: 10, height: 1))
+            return try #require(seen)
+        }
+        let place = marks.withUnsafeBufferPointer { UInt(bitPattern: $0.baseAddress) }
+        for _ in 0..<2 {
+            let given = try stated()
+            #expect(given.withUnsafeBufferPointer { UInt(bitPattern: $0.baseAddress) } == place)
+        }
+    }
+
     @Test("The selection is drawn over a mark, and the find bar's tint over its field")
     func underSelectionAndFind() {
         withColorDepth(.truecolor) {
@@ -265,8 +295,8 @@ struct TextEditorMarkTests {
             // The whole line marked red on blue, and "one" found, twice.
             rig.handler.noteMarks(
                 app: EditorMarkStatement(
-                    text: text, ranges: [text.startIndex..<text.index(text.startIndex, offsetBy: 11)],
-                    attributes: [plate]),
+                    text: text,
+                    marks: [TextEditorMark(text.startIndex..<text.index(text.startIndex, offsetBy: 11), attributes: plate)]),
                 find: FindMatchSet(query: "one", options: FindOptions(), text: text),
                 environment: rig.context.environment)
             let core = _TextEditorCore(

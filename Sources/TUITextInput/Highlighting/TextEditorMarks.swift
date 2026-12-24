@@ -86,9 +86,7 @@ extension View {
     ///   - text: The text whose ranges they are.
     /// - Returns: A view whose editors draw the marks.
     nonisolated public func textEditorMarks(_ marks: [TextEditorMark], in text: String) -> some View {
-        environment(
-            \.textEditorMarks,
-            EditorMarkStatement(text: text, ranges: marks.map(\.range), attributes: marks.map(\.attributes)))
+        environment(\.textEditorMarks, EditorMarkStatement(text: text, marks: marks))
     }
 }
 

@@ -25,17 +25,17 @@ struct EditorMark: Equatable, Sendable {
 
 // Decisions B-ATTRED-13.
 /// An app's marks stated with the text they were computed from. Equal when
-/// their ranges and attributes are and their texts are one
+/// their marks are and their texts are one
 /// (``EditorMarkStore/isSameText(_:_:)``), which is how the editor tells marks
 /// stated again from new ones each frame.
 struct EditorMarkStatement: Equatable {
     let text: String
-    let ranges: [Range<String.Index>]
-    /// Each range's attributes, in order.
-    let attributes: [AttributeContainer]
+    /// The app's own array, not a copy of its parts: one stated again by the
+    /// next body is the same storage, which `==` knows without comparing a mark.
+    let marks: [TextEditorMark]
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.ranges == rhs.ranges && lhs.attributes == rhs.attributes && EditorMarkStore.isSameText(lhs.text, rhs.text)
+        lhs.marks == rhs.marks && EditorMarkStore.isSameText(lhs.text, rhs.text)
     }
 }
 
@@ -246,13 +246,13 @@ struct EditorMarkStore {
         let text = statement.text
         let utf8 = text.utf8
         var marks: [EditorMark] = []
-        marks.reserveCapacity(statement.ranges.count)
-        for (index, range) in statement.ranges.enumerated() {
+        marks.reserveCapacity(statement.marks.count)
+        for mark in statement.marks {
             // Never trusted: clamped to the text, a mark of another text too.
-            let lower = min(range.lowerBound, text.endIndex)
-            let upper = min(max(range.upperBound, lower), text.endIndex)
+            let lower = min(mark.range.lowerBound, text.endIndex)
+            let upper = min(max(mark.range.upperBound, lower), text.endIndex)
             guard lower < upper else { continue }
-            let style = styles.index(of: statement.attributes[index]) { container in container }
+            let style = styles.index(of: mark.attributes) { container in container }
             marks.append(
                 EditorMark(
                     utf8: utf8.distance(from: utf8.startIndex, to: lower)..<utf8.distance(from: utf8.startIndex, to: upper),
