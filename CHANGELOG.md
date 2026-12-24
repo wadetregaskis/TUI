@@ -22,6 +22,7 @@ scroll down.
 
 **A `TextEditor` keeps its selection when you press a key it has no use for.** F10, which opens the menu bar, Escape, Tab, and ⌃ or ⌥ with a
 letter that does nothing all used to drop it. So did ⌃Y with nothing to put back.
+
 **Empty help shows no tooltip.** `.help("")` drew an empty box under the pointer.
 
 **Two notifications no longer cover each other.** In a window under 122 columns, one in the middle of an edge and one in its corner
