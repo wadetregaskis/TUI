@@ -104,6 +104,9 @@ public struct ButtonStyleConfiguration {
     /// the button's fallback (``View/keyboardShortcutFallback(_:)-(KeyboardShortcut?)``)
     /// where it has one that the terminal does send.
     ///
+    /// A disabled button has it too, though the key does nothing: a menu shows
+    /// a disabled item's key, dimmed with the rest of its row, as macOS does.
+    ///
     /// - Note: Terminal-specific addition. AppKit draws a menu item's key
     ///   equivalent for you; here a menu-row style has to draw it, so it needs
     ///   to know. ``KeyboardShortcut/displayString`` is the printable form.

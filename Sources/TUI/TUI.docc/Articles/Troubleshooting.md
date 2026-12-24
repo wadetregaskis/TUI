@@ -272,7 +272,7 @@ Something wrote to the terminal behind TUI's back: another program writing to th
 
 **What your app printed comes out after it quits.**
 
-That's TUI keeping it off the screen while the app runs. Everything the app wrote to standard output and standard error is written out when it quits, or calls `exit()`, in the order it came, each to its own stream. While the app runs, View ▸ Output shows what has been kept, and the first write to standard error puts up a toast whose Show button opens the same sheet (F6 reaches it, in an app without a menu bar too). To see it as it's written, set `TUI_CAPTURE_OUTPUT=0` and send it to a file, as in `myapp 2>log.txt`: standard error redirected to a file isn't kept. After a crash TUI can't write it out, and says which file it's in.
+That's TUI keeping it off the screen while the app runs. Everything the app wrote to standard output and standard error is written out when it quits, or calls `exit()`, in the order it came, each to its own stream. While the app runs, View ▸ Message Log shows what has been kept, and the first write to standard error puts up a toast whose Show Log button opens the same sheet (F6 reaches it, in an app without a menu bar too). To see it as it's written, set `TUI_CAPTURE_OUTPUT=0` and send it to a file, as in `myapp 2>log.txt`: standard error redirected to a file isn't kept. After a crash TUI can't write it out, and says which file it's in.
 
 ## My terminal is messed up after a crash
 

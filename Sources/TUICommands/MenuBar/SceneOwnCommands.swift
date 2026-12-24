@@ -37,7 +37,7 @@ import TUIFoundation
 /// | `appTermination` | Quit *app* | quits as the quit key does, after the menu closes | `StatusBarState.quitShortcut` |
 /// | `undoRedo` | Undo, Redo | the app's `UndoManager`; disabled with nothing to undo or redo | the scene's undo and redo keys |
 /// | `pasteboard` | Cut, Copy, Paste | ⌘X, ⌘C, ⌘V to the focused view, after the menu closes | the same, through `commandKey` |
-/// | `help` | Keyboard Shortcuts; Show Tooltips; Show All Tooltips | the list of the keys in force, unless the scene turned it off (`Scene.keyboardShortcutOverlayDisabled`); whether tooltips show at all; every tooltip on the screen at once (`TooltipState`); each of the last two disabled where no view on the screen has help | F1, unless an app shortcut has it; —; ⌥ and the help key (⌥?), and Shift-F1, the chain's last resort, where Option does not arrive |
+/// | `help` | Keyboard Shortcuts; Show Tooltips; Show All Tooltips | the list of the keys in force, unless the scene turned it off (`Scene.keyboardShortcutOverlayDisabled`); whether tooltips show at all; every tooltip on the screen at once (`TooltipState`); the last two only once the app has shown a view with help, and each disabled where no view on the screen has any | F1, unless an app shortcut has it; —; ⌥ and the help key (⌥?), and Shift-F1, the chain's last resort, where Option does not arrive |
 /// | `accessibility` | Palette ▸, Border Style ▸, Control Style ▸; Breathing Focus; Spell Out Keys; Focus Follows Pointer; Arrows Follow Layout; Differentiate Without Color; Reduce Motion; Reduce Transparency; Increase Contrast | the three submenus choose as the settings panel's View tab does (`DisplayChoices`), left out where the commands offer them (`DisplayCommands`); each check turns its preference on or off for the rest of the run, over the system's setting, the `TUI_*` variable and the scene's modifiers (`ViewPreferenceOverrides`), checked while it is on; saved for the program's next runs. The settings panel's View and Accessibility tabs, in their order | — |
 /// | (its own, after `accessibility`) | Redraw | the whole screen written again by the frame after the menu closes, for a screen something else wrote over (`ScreenRedraw`) | F5, unless an app shortcut has it |
 /// | `toolbar` | Customize Toolbar… | opens the customization panel of the page's customizable toolbar (`toolbar(id:content:)`), as its right-click does; only while the page shows one, and not where the commands offer it themselves (`ToolbarCommands`) | — |
@@ -298,7 +298,9 @@ struct SceneOwnCommands {
     /// screen at once, showing the help key with Option, which does the same
     /// (`TooltipState.menuTrigger`). Each disabled while no view on the screen
     /// has help — Show All, too, while tooltips are off — except to take back
-    /// what it chose: tooltips off, or all of them showing. None outside a
+    /// what it chose: tooltips off, or all of them showing. Neither is there in
+    /// an app that has shown no view with help (``TooltipState/offersMenuItems``),
+    /// where nothing would ever enable them. None outside a
     /// running app, which has no tooltips. Before them, Keyboard Shortcuts, for
     /// a host or an app where F1 doesn't reach the list, which waits for the
     /// frame with the menu closed so as to list the page's keys.
@@ -309,6 +311,9 @@ struct SceneOwnCommands {
         let showsList = !environment.keyboardShortcutOverlayDisabled && keys != nil
         let f1 = KeyboardShortcut(KeyEquivalent("\u{F704}"), modifiers: [])
         let f1IsTheApps = environment.keyboardShortcutRegistry?.hasAppShortcut(for: KeyEvent(key: .f1)) ?? false
+        let offersTooltips = tooltips.offersMenuItems
+        // No row at all: no group, and so no Help menu with nothing in it.
+        guard showsList || offersTooltips else { return nil }
         let hasHelp = tooltips.hasHelpOnScreen
         let showsAll = tooltips.showsAllTooltips
         let shows = Binding(get: { tooltips.showsTooltips }, set: { tooltips.showsTooltips = $0 })
@@ -323,13 +328,15 @@ struct SceneOwnCommands {
                 }
                 .keyboardShortcutHint(f1IsTheApps ? nil : f1)
             }
-            Toggle(service.string(for: LocalizationKey.Menu.showTooltips), isOn: shows)
-                .disabled(!hasHelp && tooltips.showsTooltips)
-            Button(service.string(for: showsAll ? LocalizationKey.Menu.hideAllTooltips : .showAllTooltips)) {
-                tooltips.toggleShowsAllTooltips()
+            if offersTooltips {
+                Toggle(service.string(for: LocalizationKey.Menu.showTooltips), isOn: shows)
+                    .disabled(!hasHelp && tooltips.showsTooltips)
+                Button(service.string(for: showsAll ? LocalizationKey.Menu.hideAllTooltips : .showAllTooltips)) {
+                    tooltips.toggleShowsAllTooltips()
+                }
+                .keyboardShortcutHint(showAllKey)
+                .disabled(!showsAll && !(hasHelp && tooltips.showsTooltips))
             }
-            .keyboardShortcutHint(showAllKey)
-            .disabled(!showsAll && !(hasHelp && tooltips.showsTooltips))
         }
     }
 

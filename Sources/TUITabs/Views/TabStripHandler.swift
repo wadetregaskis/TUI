@@ -123,3 +123,9 @@ final class TabStripHandler: PersistedFocusable, AutomaticFocusDeclining {
         KeyboardShortcut.trigger(for: event) == DragAndDropSession.carryChord.trigger
     }
 }
+
+// MARK: - The contextual menu's key
+
+extension TabStripHandler: ContextMenuFocusHandler {
+    var hasContextMenu: Bool { menuOpeners.hasMenu(selection.wrappedValue) }
+}

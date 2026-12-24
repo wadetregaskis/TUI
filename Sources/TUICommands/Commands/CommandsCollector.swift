@@ -207,6 +207,9 @@ struct ResolvedCommandMenu {
         case standard(StandardMenu)
         /// A menu of the app's own, with its name.
         case declared(Text)
+        /// The menu bar's last, holding the menus its row has no room for
+        /// (``MenuBarFit``).
+        case overflow
     }
 
     /// The menu's title.

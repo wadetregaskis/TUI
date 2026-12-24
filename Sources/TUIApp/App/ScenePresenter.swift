@@ -295,7 +295,7 @@ package final class ScenePresenter {
     var shortcutOverlay: KeyboardShortcutOverlay?
 
     #if !canImport(WASILibc)
-        /// The Output sheet, View ▸ Output…: drawn here too, over the window in
+        /// The Message Log sheet, View ▸ Message Log…: drawn here too, over the window in
         /// front. The app's, where its output is kept; `nil` otherwise.
         var outputPanel: OutputPanel?
     #endif

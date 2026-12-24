@@ -52,6 +52,7 @@ package final class FocusStopPictures {
         // the handler, and must not keep the app's focus manager alive.
         let focusManager = context.environment.focusManager
         let shortcuts = context.environment.keyboardShortcutRegistry
+        shortcuts?.noteContextMenu { [weak focusManager] in focusManager?.isFocused(id: focusID) == true }
         let opens: (KeyEvent) -> Bool = { [weak focusManager, weak shortcuts] event in
             guard event.opensContextMenu || event.isControlReturn, let focusManager,
                 focusManager.isFocused(id: focusID),

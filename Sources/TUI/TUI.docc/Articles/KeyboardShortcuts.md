@@ -687,7 +687,7 @@ terminal's own Clear command, or the app's own `print` where TUI isn't keeping
 it (`TUI_CAPTURE_OUTPUT=0`, or under a debugger) — leaves text TUI believes
 isn't there, and it stays until those cells change. F5, or View ▸ Redraw in an
 app with a menu bar, throws that record away and writes every row again on the
-next frame, as resizing the window does. The output TUI keeps is in View ▸ Output.
+next frame, as resizing the window does. The output TUI keeps is in View ▸ Message Log.
 
 Most full-screen programs redraw on ⌃L, but in TUI ⌃L reveals a list row's
 swipe actions where the terminal doesn't report Shift on the arrows. F5 means
@@ -705,9 +705,10 @@ you. Each comes from what the framework already knows, under a heading:
 | On This Screen | Each `.keyboardShortcut` on a button or toggle the page draws, by its label, then each `onKeyPress` given a `label` |
 | Each menu's title | The menu bar's commands, the scene's own included |
 | Status Bar | Its items, those of `.statusBarItems` among them |
-| General | F1, F2, F5, Tab and Shift-Tab, F10 with a menu bar, and the help keys where a view on the screen has help |
+| General | TUI's own keys: F1, F2 and F5; Tab and F7, and with Shift, which move the focus; ⇧F10 where the focused view has a contextual menu; ⇞ and ⇟ on a page that scrolls; F6 while a notification is up; the help keys where a view on the screen has help; F10 with a menu bar; and Escape, undo, redo and the quit key where neither a menu nor the status bar names them |
 
-"In force" is meant strictly. A disabled control isn't listed, a key the page and
+"In force" is meant strictly. A disabled control isn't listed, though a menu shows
+its key, dimmed, on its item. A key the page and
 a menu both bind is listed as the page's, and a key appears once. Over a sheet or
 an alert, the list is what that presentation answers to. A handler that hears
 keys for itself, `onKeyPress` or `onKeyEvent`, isn't listed: it's a closure, and
@@ -884,11 +885,12 @@ framework defaults: your own ⌥ shortcut on the letter wins, and a focused text
 field keeps the ⌥ chords it edits with. While a modal holds the input, the bar
 is inert and no command's key fires.
 
-Where the titles are wider than the terminal, the row scrolls to keep the open
-menu's title, or the one F10's arrows are on, in view. A « at the left edge or
-a » at the right says titles are hidden there, and a click on it opens the
-hidden menu beside it; every key above reaches a hidden title as it reaches
-any other.
+Where the titles are wider than the terminal, the menus that don't fit go in one
+last menu, "More »", as its submenus. In a very narrow terminal every menu is in
+it, and it's called "Menu »". You do nothing for it, and every key above works on
+it: ← and → walk to it, and → and ← go in and out of the menus it holds. ⌥ and a
+hidden menu's letter open it with that menu open inside, and a hidden menu's
+shortcuts work as they always do.
 
 ## Available Keys
 

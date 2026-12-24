@@ -200,6 +200,8 @@ LocalizationKey.Menu.outputEmpty | case outputEmpty
 LocalizationKey.Menu.outputErrorLines | case outputErrorLines
 LocalizationKey.Menu.outputShow | case outputShow
 LocalizationKey.Menu.outputTitle | case outputTitle
+LocalizationKey.Menu.overflow | case overflow
+LocalizationKey.Menu.overflowAll | case overflowAll
 LocalizationKey.Menu.palette | case palette
 LocalizationKey.Menu.quitApp | case quitApp
 LocalizationKey.Menu.redo | case redo
@@ -214,14 +216,18 @@ LocalizationKey.Menu.settings | case settings
 LocalizationKey.Menu.settingsForAllPrograms | case settingsForAllPrograms
 LocalizationKey.Menu.settingsForAllProgramsTitle | case settingsForAllProgramsTitle
 LocalizationKey.Menu.settingsPanel | case settingsPanel
+LocalizationKey.Menu.shortcutsContextMenu | case shortcutsContextMenu
 LocalizationKey.Menu.shortcutsContinued | case shortcutsContinued
 LocalizationKey.Menu.shortcutsGeneral | case shortcutsGeneral
 LocalizationKey.Menu.shortcutsMenuBar | case shortcutsMenuBar
 LocalizationKey.Menu.shortcutsNextControl | case shortcutsNextControl
+LocalizationKey.Menu.shortcutsNotifications | case shortcutsNotifications
 LocalizationKey.Menu.shortcutsOnThisScreen | case shortcutsOnThisScreen
 LocalizationKey.Menu.shortcutsPreviousControl | case shortcutsPreviousControl
+LocalizationKey.Menu.shortcutsScroll | case shortcutsScroll
 LocalizationKey.Menu.shortcutsShowTooltip | case shortcutsShowTooltip
 LocalizationKey.Menu.shortcutsStatusBar | case shortcutsStatusBar
+LocalizationKey.Menu.shortcutsSuspend | case shortcutsSuspend
 LocalizationKey.Menu.showAllTooltips | case showAllTooltips
 LocalizationKey.Menu.showLink | case showLink
 LocalizationKey.Menu.showTooltips | case showTooltips

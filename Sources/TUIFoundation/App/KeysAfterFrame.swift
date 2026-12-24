@@ -61,8 +61,8 @@ package final class KeysAfterFrame {
         /// F5 is not what the View menu's item means.
         case redraw
 
-        /// The Output sheet: what the app wrote to standard output and
-        /// standard error while TUI kept it off the screen (View ▸ Output…).
+        /// The Message Log sheet: what the app wrote to standard output and
+        /// standard error while TUI kept it off the screen (View ▸ Message Log…).
         case output
     }
 
@@ -114,7 +114,7 @@ package final class KeysAfterFrame {
         requestFrame()
     }
 
-    /// Asks for the Output sheet once the next frame is on the screen.
+    /// Asks for the Message Log sheet once the next frame is on the screen.
     package func showOutput() {
         owed.append(.output)
         requestFrame()

@@ -386,22 +386,36 @@ public enum LocalizationKey {
         /// The list of keyboard shortcuts: a section's heading again, at the
         /// top of the column it carries on into (`%@` is the heading).
         case shortcutsContinued = "menu.shortcutsContinued"
+        /// The list of keyboard shortcuts: what ⇧F10 does.
+        case shortcutsContextMenu = "menu.shortcutsContextMenu"
+        /// The list of keyboard shortcuts: what the paging keys do.
+        case shortcutsScroll = "menu.shortcutsScroll"
+        /// The list of keyboard shortcuts: what F6 goes to.
+        case shortcutsNotifications = "menu.shortcutsNotifications"
+        /// The list of keyboard shortcuts: ⌃Z, which hands the terminal back
+        /// to the shell until the app is resumed.
+        case shortcutsSuspend = "menu.shortcutsSuspend"
         /// The menu bar's Help ▸ Keyboard Shortcuts, and the heading of the list it shows.
         case keyboardShortcuts = "menu.keyboardShortcuts"
+        /// The title of the menu bar's last menu, holding those the bar has
+        /// no room for, beside the titles that fit.
+        case overflow = "menu.overflow"
+        /// The same menu's title where it holds every menu.
+        case overflowAll = "menu.overflowAll"
         /// The menu bar's View ▸ Redraw (F5): every row of the screen written
         /// again, for a screen something else wrote over.
         case redraw = "menu.redraw"
-        /// The menu bar's View ▸ Output…: the sheet of what the app wrote to
+        /// The menu bar's View ▸ Message Log…: the sheet of what the app wrote to
         /// standard output and standard error while TUI kept it off the screen.
         case output = "menu.output"
-        /// The Output sheet's title.
+        /// The Message Log sheet's title.
         case outputTitle = "menu.outputTitle"
-        /// The Output sheet with nothing in it yet.
+        /// The Message Log sheet with nothing in it yet.
         case outputEmpty = "menu.outputEmpty"
         /// The toast saying the app wrote to standard error (`%@` is how many
         /// lines so far).
         case outputErrorLines = "menu.outputErrorLines"
-        /// The toast's button that shows the Output sheet.
+        /// The toast's button that shows the Message Log sheet.
         case outputShow = "menu.outputShow"
         /// The settings panel's name (F2), which its tab strip is labelled with.
         case settingsPanel = "menu.settingsPanel"

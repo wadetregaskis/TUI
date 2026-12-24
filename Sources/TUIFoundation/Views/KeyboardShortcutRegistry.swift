@@ -130,6 +130,16 @@ package final class KeyboardShortcutRegistry {
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _currentCommandMenu: String?
 
+    /// Runs `body` with what registers in it listed under the menu `name`
+    /// (``currentCommandMenu``), or under none for `nil`, and puts back what
+    /// was there.
+    package func namingCommandMenu<Result>(_ name: String?, _ body: () -> Result) -> Result {
+        let outer = currentCommandMenu
+        currentCommandMenu = name
+        defer { currentCommandMenu = outer }
+        return body()
+    }
+
     /// How many shortcuts this frame has registered so far: a mark a presenter
     /// takes before its content renders, and hands back to
     /// ``entry(for:registeredAfter:)`` once it has.
@@ -164,8 +174,16 @@ package final class KeyboardShortcutRegistry {
     /// (``noteKeyPress(_:title:section:)``), for the list of what is in force.
     var keyPresses: [KeyPressEntry] = []
 
+    /// Whether ⇧F10 opens each contextual menu drawn this frame, asked when
+    /// the list of keys is.
+    package private(set) var contextMenuAnswers: [@MainActor () -> Bool] = []
+
+    /// Notes a contextual menu ⇧F10 opens while `answers` says so.
+    package func noteContextMenu(_ answers: @escaping @MainActor () -> Bool) { contextMenuAnswers.append(answers) }
+
     /// Clears the frame's registrations (called from the render loop).
     package func beginRenderPass() {
+        if !contextMenuAnswers.isEmpty { contextMenuAnswers.removeAll(keepingCapacity: true) }
         actions.removeAll(keepingCapacity: true)
         if !sectionActions.isEmpty { sectionActions.removeAll() }
         if !paneActions.isEmpty { paneActions.removeAll() }

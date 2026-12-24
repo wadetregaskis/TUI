@@ -146,14 +146,17 @@ enum KeyboardShortcutRegistrar {
     ///
     /// - Parameters:
     ///   - action: What the shortcut does: the control's primary action.
-    ///   - isDisabled: Whether the control is disabled, which claims nothing.
+    ///   - isDisabled: Whether the control is disabled, which claims nothing:
+    ///     it binds no key and lists none, but still names the key it would
+    ///     have, as a disabled menu item on macOS goes on showing its own. The
+    ///     offer stands, for an enabled control further along.
     ///   - repeats: Whether a held key's repeats run the action again.
     ///   - title: What the control is called, for the list of what is in force.
     ///   - context: Where the control renders.
     /// - Returns: The key to name beside the control, as resolved here: the
     ///   shortcut where the terminal sends it as itself, else the fallback
-    ///   where it does (``KeyboardReporting/delivers(_:)``); `nil` where neither, where none was offered, the control
-    ///   is disabled, or another control claimed them. Both stay bound either
+    ///   where it does (``KeyboardReporting/delivers(_:)``); `nil` where neither, where none was offered, or
+    ///   another control claimed them. An enabled control's stay bound either
     ///   way: a person may have rebound the terminal's own key.
     @MainActor
     @discardableResult
@@ -161,15 +164,30 @@ enum KeyboardShortcutRegistrar {
         action: @escaping () -> Void, isDisabled: Bool, repeats: Bool, title: @escaping () -> String,
         context: RenderContext
     ) -> KeyboardShortcut? {
-        guard !isDisabled, context.environment.claimsKeyboardShortcuts else { return nil }
-        let shortcut = claim(
-            context.environment.assignedKeyboardShortcut, standingInFor: nil, action: action, repeats: repeats,
-            title: title, context: context)
-        let fallback = claim(
-            context.environment.assignedKeyboardShortcutFallback, standingInFor: shortcut?.trigger, action: action,
-            repeats: repeats, title: title, context: context)
-        let reporting = context.environment.keyboardReporting
-        return [shortcut, fallback].lazy.compactMap(\.self).first(where: reporting.delivers)
+        guard context.environment.claimsKeyboardShortcuts else { return nil }
+        let environment = context.environment
+        let shortcut: KeyboardShortcut?
+        let fallback: KeyboardShortcut?
+        if isDisabled {
+            shortcut = named(environment.assignedKeyboardShortcut, context: context)
+            fallback = named(environment.assignedKeyboardShortcutFallback, context: context)
+        } else {
+            shortcut = claim(
+                environment.assignedKeyboardShortcut, standingInFor: nil, action: action, repeats: repeats,
+                title: title, context: context)
+            fallback = claim(
+                environment.assignedKeyboardShortcutFallback, standingInFor: shortcut?.trigger, action: action,
+                repeats: repeats, title: title, context: context)
+        }
+        return [shortcut, fallback].lazy.compactMap(\.self).first(where: environment.keyboardReporting.delivers)
+    }
+
+    /// The shortcut `assignment` offers, as resolved for the disabled control
+    /// at `context` to name: nothing is claimed, registered or listed.
+    @MainActor
+    private static func named(_ assignment: KeyboardShortcutAssignment?, context: RenderContext) -> KeyboardShortcut? {
+        assignment?.named(by: context.identity, isMeasuring: context.isMeasuring)?
+            .resolved(commandKey: context.environment.commandKey)
     }
 
     /// Claims the shortcut `assignment` carries for the control rendering at

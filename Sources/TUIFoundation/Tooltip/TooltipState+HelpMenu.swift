@@ -25,6 +25,13 @@ extension TooltipState {
     /// Whether a `help(_:)` view was drawn this walk.
     package var hasHelpOnScreen: Bool { helpDrawnThisWalk > 0 }
 
+    /// Whether the Help menu has its two tooltip items: once the app has shown
+    /// a view with help, and from then on, so the menu doesn't change from page
+    /// to page; an app with no tooltips has no items about them. And always
+    /// while a choice made there stands, tooltips off or every one showing, so
+    /// whoever made it can take it back.
+    package var offersMenuItems: Bool { hasShownHelp || !showsTooltips || showsAllTooltips }
+
     /// Turns every tooltip on the screen on or off — Help ▸ Show All
     /// Tooltips' action and the help key's with Option — returning whether
     /// anything changed: nothing does, and the key falls through, while

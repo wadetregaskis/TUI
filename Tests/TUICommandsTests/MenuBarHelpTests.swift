@@ -33,7 +33,6 @@ private struct HelpfulApp: App {
     }
 }
 
-/// The same with no help anywhere.
 /// A page whose focused button hears every key itself.
 private struct KeyHungryApp: App {
     init() {}
@@ -52,11 +51,28 @@ private struct KeyHungryApp: App {
     }
 }
 
+/// The same with no help anywhere.
 private struct HelplessApp: App {
     init() {}
     var body: some Scene {
         WindowGroup { Button("PAGE") {} }
             .commands { CommandMenu("Note") {} }
+    }
+}
+
+/// Two pages, of which the first has help and the second none.
+private struct TurningApp: App {
+    @State private var page = 0
+    init() {}
+    var body: some Scene {
+        WindowGroup {
+            if page == 0 {
+                Button("TURN") { page = 1 }.help("Turns the page")
+            } else {
+                Button("LAST") {}
+            }
+        }
+        .commands { CommandMenu("Note") {} }
     }
 }
 
@@ -229,12 +245,48 @@ struct MenuBarHelpTests {
         #expect(app.services.tooltipState.showsTooltips, "Show Tooltips stays enabled to turn them back on")
     }
 
-    @Test("With no view on the screen having help, both items are disabled and ⌥? does nothing")
-    mutating func nothingToShow() {
+    /// Opens the Help menu, the bar's last.
+    private mutating func openHelp(in app: TestApp) {
+        for key in [Key.f10, .down, .left] {
+            app.send(KeyEvent(key: key))
+            frame(app)
+        }
+    }
+
+    @Test("In an app that has shown no view with help, the Help menu has no tooltip items, and ⌥? does nothing")
+    mutating func noTooltipsNoItems() {
         let app = launched(HelplessApp())
+        openHelp(in: app)
+        #expect(shows("Keyboard Shortcuts", app), "sanity: the Help menu is open: \(app.screen.lines)")
+        #expect(!shows("Tooltips", app), "\(app.screen.lines)")
+        app.send(KeyEvent(key: .escape))
+        frame(app)
+        #expect(!app.send(KeyEvent(key: .character("?"), alt: true)))
+    }
+
+    @Test("Once a page has had help the items stay, disabled on a page with none")
+    mutating func itemsStay() {
+        let app = launched(TurningApp())
+        app.send(KeyEvent(key: .enter))
+        frame(app)
+        frame(app)
+        #expect(shows("LAST", app), "sanity: the page without help: \(app.screen.lines)")
+        openHelp(in: app)
+        #expect(shows("Show Tooltips", app) && shows("Show All Tooltips", app), "\(app.screen.lines)")
+        app.send(KeyEvent(key: .escape))
+        frame(app)
         chooseHelp(item: 0, in: app)
         #expect(app.services.tooltipState.showsTooltips, "Show Tooltips was disabled")
         #expect(!app.services.tooltipState.showsAllTooltips)
-        #expect(!app.send(KeyEvent(key: .character("?"), alt: true)))
+    }
+
+    @Test("With tooltips off, the switch is there whatever the app has shown")
+    mutating func switchIsAlwaysThereWhenOff() {
+        let app = launched(HelplessApp())
+        app.services.tooltipState.showsTooltips = false
+        app.services.appState.setNeedsRender()
+        frame(app)
+        chooseHelp(item: 0, in: app)
+        #expect(app.services.tooltipState.showsTooltips, "\(app.screen.lines)")
     }
 }

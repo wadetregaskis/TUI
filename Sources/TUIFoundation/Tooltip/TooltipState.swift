@@ -285,7 +285,13 @@ public final class TooltipState {
     /// How many `help(_:)` views this walk drew, whatever their trigger —
     /// served from a memo too (``noteHelpDrawn(in:)``) — so the Help menu's
     /// items are enabled only where the open views have any help.
-    package internal(set) var helpDrawnThisWalk = 0
+    package internal(set) var helpDrawnThisWalk = 0 {
+        didSet { if helpDrawnThisWalk > 0 { hasShownHelp = true } }
+    }
+
+    /// Whether any `help(_:)` view has been drawn since the app started: once
+    /// one has, the Help menu keeps its tooltip items (``offersMenuItems``).
+    private(set) var hasShownHelp = false
 
     /// Creates a state with no tooltip showing.
     public init() {}

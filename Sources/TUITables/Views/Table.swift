@@ -3300,16 +3300,17 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// table with no menu, so the chord falls through.
     private func keyboardMenuOpener(
         _ handler: ItemListHandler<Value.ID>, context: RenderContext
-    ) -> (() -> Bool)? {
+    ) -> ((_ onlyAsking: Bool) -> Bool)? {
         let selection = selectionMenu(context.environment)
         let copies = copies(context.environment)
         guard selection != nil || hasRowMenus || copies, let box = rowMenuBox(context) else { return nil }
         let onOpen = context.environment.menuOpenAction
-        return { [weak handler] in
+        return { [weak handler] onlyAsking in
             guard let handler,
                 let target = rowMenuTarget(
                     ofRow: handler.focusedIndex, handler: handler, selection: selection, copies: copies)
             else { return false }
+            if onlyAsking { return true }
             RowContextMenuHost.openByKeyboard(box, target: target, onOpen: onOpen)
             return true
         }

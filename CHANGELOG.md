@@ -25,6 +25,24 @@ other way.
 
 **A table's horizontal scroll bar stays while the pointer is over it.** Shown for the pointer, it hid as the pointer reached it, and
 flickered there.
+**A menu bar too narrow for its menus puts the rest in one last menu, "More »".** They're its submenus, with their
+shortcuts, checks and dividers, and in a very narrow terminal every menu is in it, as "Menu »". The arrows walk into it,
+and ⌥ and a hidden menu's letter open that menu there. The row used to scroll instead, between a « and a » that were
+easy to miss.
+
+**The F1 list names every key TUI answers.** It now has F7 and ⇧F7 beside Tab and ⇧⇥, and ⇧F10 where the focused view has
+a contextual menu, ⇞ and ⇟ on a page that scrolls, F6 while a notification is up, and Escape, undo, redo, ⌃Z's suspend
+and the quit key where nothing else on the screen names them. Tab isn't listed while the focused view keeps it.
+
+**A disabled menu item keeps its keyboard shortcut in view.** The key is dimmed with the rest of the row, as on macOS, where it used
+to vanish. It still does nothing, and F1 doesn't list it. A `ButtonStyle` of your own sees it too: a disabled button's
+`configuration.keyboardShortcut` was always `nil`, and is now its shortcut.
+
+**The Help menu mentions tooltips only in an app that has them.** Show Tooltips and Show All Tooltips appear once the app has
+shown a view with `.help(_:)`, and stay. While tooltips are off, the switch to turn them back on is always there.
+
+**View ▸ Output… is now View ▸ Message Log….** The old name could be read as something the menu would do. The sheet's
+title and the notification's Show Log button follow.
 
 **A view inside `.keepsStateWhileHidden()` has its `.defaultFocus` again each time it comes back.** Its default counted as used for as long as
 its state was kept, so a menu whose pages come and go put the cursor back at the top, not on the entry you left from.
@@ -1820,10 +1838,10 @@ after. After a crash the file is left, and the shell is told where it is. Standa
 kept, and nothing is where standard output isn't a terminal. `TUI_CAPTURE_OUTPUT=0` lets output through as before, and
 `1` keeps it even under a debugger, where by default it goes to the debugger's console.
 
-**What an app has printed can be read while it runs: View ▸ Output.** The kept output, in a sheet over the window,
+**What an app has printed can be read while it runs: View ▸ Message Log.** The kept output, in a sheet over the window,
 scrolled to its end, standard error's lines marked and in the error colour; it is read from the file a screenful at a
 time, so a long run costs no memory. The first write to standard error puts up a quiet toast, one that counts on
-rather than stacking more, whose Show button (F6 reaches it) opens the sheet, so an app without a menu bar shows it
+rather than stacking more, whose Show Log button (F6 reaches it) opens the sheet, so an app without a menu bar shows it
 too.
 
 **A `.defaultFocus` naming a row off screen focuses it in a long grouped `Form` or `GroupBox`.** Past 256 rows in a
@@ -5379,11 +5397,6 @@ view's `@State` is kept while the panel is up.
 bar's Settings… and F1's list of shortcuts named the `Settings` scene's key even where it couldn't arrive, such as ⌘H
 under the default command key, which a terminal sends as Backspace. Both now name the key only where it can arrive, by
 `KeyboardShortcut.isDeliverableInTerminal`, and show F2, the settings panel's own key, instead.
-
-**A menu bar wider than the terminal scrolls to the title you're on.** F10 and ← → walked to titles past the right
-edge, and Alt and a letter opened their menus, but the titles couldn't be seen and the menu hung from nowhere. The row
-now scrolls to keep the highlighted or open title in view, with « and » where titles are hidden; a click on either
-opens the hidden menu beside it. A title wider than the whole row is drawn from its start, as much as fits.
 
 **An animation repeated an even number of times with `autoreverses` ends at the value the change set.** After
 `.repeatCount(2, autoreverses: true)` played out and back, the view stayed where the last pass left it, at the value

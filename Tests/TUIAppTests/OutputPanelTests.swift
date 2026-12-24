@@ -1,7 +1,7 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  OutputPanelTests.swift
 //
-//  The Output sheet's lines, read from the spool a window at a time, and the
+//  The Message Log sheet's lines, read from the spool a window at a time, and the
 //  one toast that says standard error has been written to.
 //
 //  Created by Wade Tregaskis
@@ -16,7 +16,7 @@ import Testing
 @testable import TUIChrome
 
 @MainActor
-@Suite("The Output sheet and its toast")
+@Suite("The Message Log sheet and its toast")
 struct OutputPanelTests {
 
     /// A spool of `count` lines, alternating stream every `run` lines, each

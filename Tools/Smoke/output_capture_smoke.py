@@ -10,7 +10,7 @@ standard output and one to standard error) and checks:
      left the alternate screen, standard output's and standard error's
      interleaved in the order they were printed, and the app ends with status 0.
   2. The sheet: one press's write to standard error puts up a toast, whose
-     Show button (F6, then Return) opens the Output sheet listing the kept
+     Show Log button (F6, then Return) opens the Message Log sheet listing the kept
      lines by stream; Done closes it, and the quit still writes them out.
   3. `TUI_CAPTURE_OUTPUT=0`: the same press writes its lines through the
      frame at once, as before capture existed: the control, which shows the
@@ -100,7 +100,7 @@ def run(extra, presses):
 
 def sheet():
     """One press: standard error's write puts up the toast; F6 reaches its
-    Show button and Return opens the Output sheet, whose rows name each
+    Show Log button and Return opens the Message Log sheet, whose rows name each
     line's stream; Return on Done closes it, and the quit still writes the
     lines out. Read off the screen (pyte): the frame writer skips the blank
     cells it need not write, so a phrase's spaces can arrive as cursor moves."""
@@ -125,10 +125,10 @@ def sheet():
     pump(0.3)
     os.write(fd, b"\r")
     waited = pty_harness.wait_until(
-        lambda: shows("─ Output ─") and shows("out from stdout 1") and shows("err from stderr 1"), pump)
-    check(bool(waited), f"sheet: the toast's Show opens the Output sheet, each line marked ({waited})")
+        lambda: shows("─ Message Log ─") and shows("out from stdout 1") and shows("err from stderr 1"), pump)
+    check(bool(waited), f"sheet: the toast's Show Log opens the Message Log sheet, each line marked ({waited})")
     os.write(fd, b"\r")  # Done, which has the focus
-    waited = pty_harness.wait_until(lambda: not shows("─ Output ─"), pump)
+    waited = pty_harness.wait_until(lambda: not shows("─ Message Log ─"), pump)
     check(bool(waited), f"sheet: Done closes it ({waited})")
     running = len(seen)
     os.write(fd, b"\x11")  # ⌃Q

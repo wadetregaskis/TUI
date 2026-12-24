@@ -23,20 +23,7 @@ extension FocusManager {
     /// Not private: a Home/End that runs out of laid-out rows sends the
     /// container to the same end, from `FocusManagerSubtreeJump.swift`.
     func scrollActiveSection(for key: Key) -> Bool {
-        guard let section = activeSection else { return false }
-        let focusedID = currentFocused?.focusID
-        let scrollers = section.focusables.compactMap { focusable -> (any ScrollableOffsetState)? in
-            guard focusable.focusID != focusedID,
-                let scroller = focusable as? any ScrollableOffsetState,
-                // A gesture, so `.scrollDisabled` applies — the scroller's own
-                // key handler already declines these keys under it, and this
-                // fallback must not scroll it from the outside instead.
-                scroller.isScrollEnabled,
-                scroller.maxOffset > 0
-            else { return nil }
-            return scroller
-        }
-        guard scrollers.count == 1, let scroller = scrollers.first else { return false }
+        guard let scroller = pagingKeysScroller else { return false }
 
         // These are USER scrolls, so they go through the user entry points —
         // raw `scroll(by:)`/`scrollOffset` writes bypassed the shadow anchor
@@ -67,6 +54,29 @@ extension FocusManager {
         guard scroller.scrollOffset != before else { return false }
         invalidateScrolledRender(of: scroller)
         return true
+    }
+
+    /// Whether the paging keys the focused control lets go scroll something
+    /// now, for the list F1 shows.
+    package var scrollsWithPagingKeys: Bool { pagingKeysScroller != nil }
+
+    /// The one scroll container of the active section that can move, other
+    /// than the focused control: what ``scrollActiveSection(for:)`` scrolls.
+    private var pagingKeysScroller: (any ScrollableOffsetState)? {
+        guard let section = activeSection else { return nil }
+        let focusedID = currentFocused?.focusID
+        let scrollers = section.focusables.compactMap { focusable -> (any ScrollableOffsetState)? in
+            guard focusable.focusID != focusedID,
+                let scroller = focusable as? any ScrollableOffsetState,
+                // A gesture, so `.scrollDisabled` applies — the scroller's own
+                // key handler already declines these keys under it, and this
+                // fallback must not scroll it from the outside instead.
+                scroller.isScrollEnabled,
+                scroller.maxOffset > 0
+            else { return nil }
+            return scroller
+        }
+        return scrollers.count == 1 ? scrollers[0] : nil
     }
 
     // FORM-WINDOW-2.

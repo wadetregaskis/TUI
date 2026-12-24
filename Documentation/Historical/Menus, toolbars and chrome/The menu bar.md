@@ -424,6 +424,13 @@ take back its own choice. The choices are published at the root, so a
 subtree's own `tooltips(_:)` wins inside it, and the root's trigger is in the
 render loop's environment snapshot, so a change redraws memoized views.
 
+**The items come with the tooltips** (the owner's B18, 2026-12-23: "If they're
+never actually enabled, they shouldn't be in the menu at all"). An app that has
+shown no view with help has neither item. The first such view brings both, and
+they stay, disabled on a page with none, so the menu doesn't change from page
+to page; with tooltips off the switch is always there. An app with neither
+tooltips nor the list of shortcuts has no Help menu.
+
 **The fuller version:** keep the two choices across launches (the person's,
 like the toolbar's configuration), and a "help browse" mode for the keyboard —
 step from panel to panel of the `.always` view, the focus following — which
@@ -527,3 +534,24 @@ opens it, and the pointer over a title lights it. One letter table serves the
 mode and Alt-letter (`MenuBarMnemonics`). Behind a modal F10 does nothing, as
 before.
 
+### T6-OVERFLOW. Menus that don't fit go in one last menu
+
+*`MenuBarFit`, `_MenuBarCore.overflowMenu(of:names:after:appName:)`*
+
+**Shipped first (2026-11-10, `e493ce3ee`):** the row scrolled to keep the lit
+title in view, with « and » where titles were hidden. The owner never noticed
+the signs, and took the hidden menus for missing.
+
+**The owner's T6 (2026-12-23):** the menus that don't fit go in a menu, as its
+submenus, "kind of like a hamburger button … only it's not all or nothing".
+The titles that fit stay, whole and in order. The last menu comes after them,
+"More »", or "Menu »" where it holds them all: a word, since a sign alone was
+missed, and "»" by itself only where the word has no room. It is a menu of the
+bar's like any other, so the keys, the pointer and the bar mode needed nothing
+new. ⌥ and a hidden menu's letter open it with that menu open inside, the
+first item highlighted, so the letter means the same menu at every width.
+
+A submenu with room on neither side of its menu lies over it. Opened as the
+pointer passed over its row, it hid the rows below, so in the bar's menus such
+a submenu opens on a click or a key instead
+(`MenuPopupController.hidesItsMenu`).

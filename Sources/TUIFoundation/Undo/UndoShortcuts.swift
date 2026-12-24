@@ -274,7 +274,7 @@ package final class AppUndoKeys {
     /// Worked out for both commands at once and kept (``ranked``) until the
     /// table, the ⌘ binding or what the terminal reports changes; the focus
     /// is asked about the few keys kept, each time.
-    func hint(for command: UndoCommand, sparing focus: (any TextInputFocusHandler)? = nil) -> String? {
+    package func hint(for command: UndoCommand, sparing focus: (any TextInputFocusHandler)? = nil) -> String? {
         firstKey(for: command, sparing: focus).flatMap(name(of:))
     }
 

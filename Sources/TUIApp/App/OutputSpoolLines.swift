@@ -1,7 +1,7 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  OutputSpoolLines.swift
 //
-//  The spool's records as lines, for the Output sheet: found by a sparse index
+//  The spool's records as lines, for the Message Log sheet: found by a sparse index
 //  and read a window at a time, so the sheet never holds the file.
 //
 //  Created by Wade Tregaskis

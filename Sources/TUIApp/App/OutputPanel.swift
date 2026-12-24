@@ -2,7 +2,8 @@
 //  OutputPanel.swift
 //
 //  What the running app shows of the output it captured: a quiet toast when
-//  something writes to standard error, and the Output sheet, View ▸ Output.
+//  something writes to standard error, and the Message Log sheet, View ▸
+//  Message Log….
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -38,7 +39,7 @@ final class CapturedOutputCounts: Sendable {
     }
 }
 
-/// The Output sheet's state, and the toast that leads to it: what the input
+/// The Message Log sheet's state, and the toast that leads to it: what the input
 /// chain, the run loop and the scene presenter share, as
 /// ``KeyboardShortcutOverlay`` is for the list of shortcuts.
 ///
@@ -159,7 +160,7 @@ struct _OutputSheet: View {
     }
 }
 
-/// The captured lines in a `Dialog` titled Output, scrolled to the end: a
+/// The captured lines in a `Dialog` titled Message Log, scrolled to the end: a
 /// lazy stack, so only the rows on screen are read from the file. Standard
 /// error's lines are marked, in the error colour and with their stream's
 /// name, so they are told apart without colour too.

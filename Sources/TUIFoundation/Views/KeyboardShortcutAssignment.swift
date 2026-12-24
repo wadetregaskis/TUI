@@ -99,6 +99,18 @@ final class KeyboardShortcutAssignment {
         }
         return shortcut
     }
+
+    /// The shortcut, for a disabled control at `identity` to name without
+    /// claiming it: the offer stands for the next control that can take it.
+    /// `nil` where another control has claimed it, whose key it then is.
+    ///
+    /// A row of a menu is measured with the others before any is drawn, so an
+    /// enabled control further along that the shortcut goes to has claimed it
+    /// by the time this one draws.
+    func named(by identity: ViewIdentity, isMeasuring: Bool) -> KeyboardShortcut? {
+        let claimant = (isMeasuring ? measureClaimant : renderClaimant) ?? measureClaimant ?? renderClaimant
+        return claimant == nil || claimant == identity ? shortcut : nil
+    }
 }
 
 // MARK: - Environment
@@ -199,7 +211,7 @@ extension EnvironmentValues {
     /// made left every row's measure without its key, so the menu was sized
     /// to its titles alone and each row with a hint was cut to fit,
     /// `Show in Fi… ⌃N` (tuidisk's feedback, Milestone 3 item 10). Here a
-    /// control claims nothing, as a disabled one claims nothing.
+    /// control claims nothing, and names nothing.
     package var claimsKeyboardShortcuts: Bool {
         get { self[ClaimsKeyboardShortcutsKey.self] }
         set { self[ClaimsKeyboardShortcutsKey.self] = newValue }

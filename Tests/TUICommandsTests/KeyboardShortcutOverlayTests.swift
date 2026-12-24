@@ -555,9 +555,9 @@ struct KeyboardShortcutOverlayTests {
         let app = launched(OffApp())
         #expect(press(f1, in: app) == false)
         #expect(!app.screen.contains(heading))
-        openHelp(in: app)
-        #expect(!app.screen.contains(heading))
-        #expect(app.screen.contains("Show Tooltips"))
+        // Nor a Help menu at all: the page has no tooltips either.
+        #expect(app.screen.lines[0].contains("Note"))
+        #expect(!app.screen.lines[0].contains("Help"), "\(app.screen.lines[0])")
     }
 
     // MARK: The Help menu
