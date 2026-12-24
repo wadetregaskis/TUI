@@ -454,5 +454,8 @@ enum AppShapeMatrix {
         variant("timeline-tiles-tinted", "timeline-tiles with the focused tile's focus effect on: the focus tint a .focusable() draws behind its cells") {
             AnyView(TimelineTilesApp(seed: $0.seed, tinted: true))
         },
+        variant("breathing-panel", "a 60 x 20 panel fading in and out for ever, beside a clock that ticks every frame") {
+            AnyView(BreathingPanelApp(seed: $0.seed))
+        },
     ]
 }

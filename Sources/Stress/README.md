@@ -330,7 +330,9 @@ view, so the six cards on screen play, the focused one ten frames a second
 and the others five. The cards are a `LazyVGrid`; `card-rows` is the same
 cards in a `LazyVStack` of `HStack` rows, as fun wrote them once the grid drew
 every card at every frame of the previews. The perf cases of the same names
-count a second of each.
+count a second of each. `breathing-panel` is a panel of text in a fade that
+repeats for ever, beside a clock: the perf case of the same name prices what
+the fade adds to the frames drawn for the clock.
 
 `table-api` is the first: 43 variants over seven axes — how a column gets its
 value (key path, closure, sort-by-one-display-another, non-`Equatable` rows,
