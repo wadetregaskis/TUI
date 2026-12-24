@@ -69,6 +69,25 @@ final class EditorLayout {
     /// that asked (``endFrame()``), so only the lines on screen keep any.
     var lineCells: [Int: (cells: LineCells, frame: UInt)] = [:]
 
+    /// The widest line an editor that scrolls sideways has had on screen, for
+    /// its horizontal scroll bar: `nil` before one is drawn.
+    ///
+    /// Not the text's widest. Finding that reads every character, in a file
+    /// that may be many megabytes; this is taken from ``lineCells``, which a
+    /// frame makes for the lines it draws, so it costs nothing more at any
+    /// length of text. It grows as wider lines come into view and shrinks only
+    /// when an edit shortens the line itself, so typing elsewhere, or scrolling
+    /// back, leaves the bar's thumb as it was. A text replaced whole starts
+    /// again.
+    var widestLine: WidestLine?
+
+    /// A line, its cells, and the tab stops they were counted with.
+    struct WidestLine: Equatable {
+        var line: Int
+        var cells: Int
+        var tabWidth: TabWidth
+    }
+
     /// Told of every text split into lines whole (``init(text:)``), while a
     /// task binds it: the test seam that counts how often a frame lays a
     /// document out, as `DroppedMember.reporter` is one for its reports.
@@ -390,8 +409,10 @@ extension EditorLayout {
         }
         let layout = EditorLayout(
             storage: edit.storage, lineEnding: lineEnding, lineStarts: starts, characterStarts: characters)
-        if !lineCells.isEmpty {
+        if !lineCells.isEmpty || widestLine != nil {
+            layout.widestLine = widestLine(through: edit)
             layout.lineCells = cellsKept(through: edit)
+            widestLine = nil
             lineCells = [:]
             layout.frame = frame
         }

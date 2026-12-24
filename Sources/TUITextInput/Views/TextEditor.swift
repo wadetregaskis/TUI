@@ -158,7 +158,9 @@ import TUIFoundation
 /// the caret. Where a wrap would break up columns — code, a log, a table in
 /// plain text — ``View/textEditorWrapsLines(_:)`` with `false` keeps each line
 /// on one row and scrolls sideways to follow the caret instead, as many terminal
-/// editors do; Up and Down then move by lines and stop at the first and last.
+/// editors do, with a horizontal scroll bar where a line is wider than the
+/// editor; Up and Down then move by lines, and past the first or last go to the
+/// text's start or end.
 ///
 /// ## Text the app changes
 ///
@@ -507,6 +509,9 @@ struct _TextEditorCore: View, Renderable, Layoutable {
     /// The first frame's layout's slot (`TextEditor+FirstLayout.swift`).
     static var firstLayoutStateIndex: Int { StateIndex.firstLayout }
 
+    /// The focus id's slot (`TextEditor+Sideways.swift`).
+    static var focusIDStateIndex: Int { StateIndex.focusID }
+
     /// The highlighting's slot (`TextEditor+Highlighting.swift`).
     static var highlightsStateIndex: Int { StateIndex.highlights }
 
@@ -534,8 +539,12 @@ struct _TextEditorCore: View, Renderable, Layoutable {
         // Pulled, its rows' height, held (`TextEditor+Pulled.swift`).
         // Offered no height and not pulled, its rows' height too
         // (`answersNaturalHeight`).
-        if notePulled(context: context) || answersNaturalHeight(proposal: proposal, context: context) {
-            let contentHeight = contentRowCount(width: width, context: context)
+        let isPulled = notePulled(context: context)
+        if isPulled || answersNaturalHeight(proposal: proposal, context: context) {
+            // Not pulled, with a row more for the horizontal bar it will draw,
+            // or that row would come out of the text.
+            let contentHeight =
+                contentRowCount(width: width, context: context) + (isPulled ? 0 : naturalBarRows(width: width, context: context))
             return ViewSize(width: width, height: contentHeight, isWidthFlexible: true, isHeightFlexible: false)
         }
         // Its rows counted only where the answer reads them, and no further
@@ -633,17 +642,20 @@ struct _TextEditorCore: View, Renderable, Layoutable {
         handler.noteMarks(
             app: context.environment.textEditorMarks, find: handler.findMatches(for: find), environment: context.environment)
         let window = window(
-            handler, layout: drawnLayout, width: width, height: height, tabWidth: tabWidth,
-            wraps: context.environment.textEditorWrapsLines, drawingIn: context.isMeasuring ? nil : stateStorage.currentPass,
-            barWidth: barOverText ? 0 : context.environment.scrollbarWidth)
-        let contentWidth = window.contentWidth
+            handler, layout: drawnLayout, width: width, height: height,
+            drawingIn: context.isMeasuring ? nil : stateStorage.currentPass,
+            barWidth: barOverText ? 0 : context.environment.scrollbarWidth, context: context)
+        // The rows and columns of text, the bars' left out.
+        let (contentWidth, textHeight) = (window.contentWidth, window.height)
         // The widths this frame asked for are the ones to keep (see
         // `EditorLayout.endFrame()`); a measure is not the end of a frame.
         // And where the caret is, for the run loop to park the terminal's cursor on.
         if !context.isMeasuring {
+            handler.viewportHeight = textHeight
             endFrame(handler, context: context)
-            handler.insertionPoint = handler.drawnInsertionPoint(column: window.caretColumn, rows: window.rows, width: window.contentWidth, height: height)
-            syncHighlighter(handler, window: window, height: height, context: context)
+            handler.insertionPoint = handler.drawnInsertionPoint(
+                column: window.caretColumn, rows: window.rows, width: contentWidth, height: textHeight)
+            syncHighlighter(handler, window: window, height: textHeight, context: context)
         }
 
         // A subtle field background so the editor reads as a text field (like
@@ -668,11 +680,11 @@ struct _TextEditorCore: View, Renderable, Layoutable {
         let rows =
             window.rows.map {
                 renderWrappedRows(
-                    $0, lines: displayLines, handler: handler, height: height, tabWidth: tabWidth,
+                    $0, lines: displayLines, handler: handler, height: textHeight, tabWidth: tabWidth,
                     caret: caret, styling: styling)
             }
             ?? renderRows(
-                drawnLayout, handler: handler, width: contentWidth, height: height,
+                drawnLayout, handler: handler, width: contentWidth, height: textHeight,
                 tabWidth: tabWidth, caret: caret, styling: styling)
         // Under a bold legibility weight the text is a tier heavier, as a
         // field's is (`TextFieldContentRenderer.weighted(_:)`): the rows and
@@ -682,17 +694,8 @@ struct _TextEditorCore: View, Renderable, Layoutable {
             lines: drawsBold ? rows.lines.map(ANSIRenderer.applyPersistentBold) : rows.lines,
             claims: rows.claims, caret: drawsBold ? rows.caret?.drawnBold() : rows.caret)
 
-        var bar: (runs: [AnimatedCellRun], claims: [OpacityRegion]) = ([], [])
-        if window.hasVerticalOverflow, let barColumn = scrollbarColumn(
-            clearing: &drawn, contentWidth: contentWidth, overText: barOverText, handler: handler, context: context) {
-            // Drawing only — see `RenderContext.indicatesFocus(_:)`. The bar's
-            // breath is a focus indication and goes with the effect; the caret
-            // above is the insertion point and reads the raw `isFocused`.
-            bar = appendScrollbar(
-                to: &drawn.lines, height: height, window: window, barColumn: barColumn,
-                isFocused: context.indicatesFocus(isFocused),
-                flash: handler.indicatorFlash.strength(context: context), handler: handler, context: context)
-        }
+        let bar = appendScrollbar(
+            to: &drawn, window: window, overText: barOverText, isFocused: isFocused, handler: handler, context: context)
 
         var buffer = FrameBuffer(lines: drawn.lines)
         // Disjoint by construction: every row stops at the bar's column — so
@@ -705,9 +708,10 @@ struct _TextEditorCore: View, Renderable, Layoutable {
             buffer.animatedCells += bar.runs
             if let caret = drawn.caret { buffer.animatedCells.append(caret) }
         }
+        let horizontalBar = appendHorizontalScrollbar(
+            to: &buffer, window: window, barColumn: bar.column, isFocused: isFocused, handler: handler, context: context)
         registerMouse(
-            context: context, buffer: &buffer, handler: handler,
-            contentWidth: contentWidth, height: height, overflows: window.hasVerticalOverflow,
+            context: context, buffer: &buffer, handler: handler, window: window, horizontalBar: horizontalBar,
             focusID: persistedFocusID, isDisabled: isDisabled)
         return buffer.fadedTextInput(if: isDisabled, text: styling.stated, runsDrawAsLive: styling.runFade?.drawsAsLive == true, context: context)
     }
@@ -742,8 +746,9 @@ struct _TextEditorCore: View, Renderable, Layoutable {
     }
 
     /// Appends a vertical scroll indicator — one column, or two for a
-    /// double-width bar (`View.scrollbarWidth(_:)`) — to each row, and returns
-    /// the animation runs its cells earn and the claims its colours owe.
+    /// double-width bar (`View.scrollbarWidth(_:)`) — to each row, where the
+    /// text is taller than the view, and returns the column it is at, the
+    /// animation runs its cells earn and the claims its colours owe.
     ///
     /// Converted WITH the caret rather than after it. The bar's pulse and the
     /// caret's blink shared one cause — a frame that read the live clock — so
@@ -752,9 +757,13 @@ struct _TextEditorCore: View, Renderable, Layoutable {
     /// replaying over a screen the caret was still repainting. Either half
     /// alone looks correct in a screenshot and is wrong over time.
     private func appendScrollbar(
-        to output: inout [String], height: Int, window: Window,
-        barColumn: Int, isFocused: Bool, flash: Double?, handler: TextEditorHandler, context: RenderContext
-    ) -> (runs: [AnimatedCellRun], claims: [OpacityRegion]) {
+        to drawn: inout _EditorDrawnRows, window: Window, overText: Bool, isFocused: Bool,
+        handler: TextEditorHandler, context: RenderContext
+    ) -> (column: Int?, runs: [AnimatedCellRun], claims: [OpacityRegion]) {
+        guard window.hasVerticalOverflow, let barColumn = scrollbarColumn(
+            clearing: &drawn, contentWidth: window.contentWidth, overText: overText, handler: handler, context: context)
+        else { return (nil, [], []) }
+        let height = window.height
         // Pulses the accent while the editor is focused — the shared
         // focus-indicator convention (ScrollbarColors.focusIndicating). The
         // editor's bar is not a mouse target (it registers no region of its
@@ -769,25 +778,32 @@ struct _TextEditorCore: View, Renderable, Layoutable {
             remembered: &handler.scrollbarMemo, hits: &handler.scrollbarMemoHits,
             length: height, extent: window.extent, viewport: height, offset: window.offset,
             arrows: .none, proportional: true,
-            isFocused: isFocused, hoveredCell: nil, flash: flash, context: context)
+            // Drawing only — see `RenderContext.indicatesFocus(_:)`. The bar's
+            // breath is a focus indication and goes with the effect; the caret
+            // is the insertion point and reads the raw `isFocused`.
+            isFocused: context.indicatesFocus(isFocused), hoveredCell: nil,
+            flash: handler.indicatorFlash.strength(context: context), context: context)
         var bar = memo.bar
         // One cell per row the editor drew — an unpainted space past the bar's
         // end, as it always was — so no claim outlives the row it was for.
-        let rows = min(height, output.count)
+        let rows = min(height, drawn.lines.count)
         bar.fit(toCount: rows, field: nil)
-        for index in 0..<rows { output[index] += bar.lines[index] }
+        for index in 0..<rows { drawn.lines[index] += bar.lines[index] }
         // A flashing bar is still: the breath's runs would paint over the
         // flash, so the memo has none for it.
-        return (memo.runs.map { $0.shifted(byX: barColumn, y: 0) }, bar.claims(atColumn: barColumn))
+        return (barColumn, memo.runs.map { $0.shifted(byX: barColumn, y: 0) }, bar.claims(atColumn: barColumn))
     }
 
-    /// What a frame draws its rows from: how wide they are, whether a scroll
-    /// bar takes the last column, the bar's extent and offset (in lines, or in
-    /// rows where the editor wraps), the caret's column in its line or row, and
-    /// the rows themselves where it wraps.
+    /// What a frame draws its rows from: how wide they are and how many, a
+    /// horizontal scroll bar's left out; whether a scroll bar takes the last
+    /// column, and whether a line is wider than the editor; the vertical bar's
+    /// extent and offset (in lines, or in rows where the editor wraps), the
+    /// caret's column in its line or row, and the rows themselves where it wraps.
     struct Window {
         let contentWidth: Int
+        let height: Int
         let hasVerticalOverflow: Bool
+        let hasHorizontalOverflow: Bool
         let extent: Int
         let offset: Int
         let caretColumn: Int
@@ -795,7 +811,8 @@ struct _TextEditorCore: View, Renderable, Layoutable {
     }
 
     /// The frame's window onto the document, its scroll moved to follow the
-    /// caret — in lines and display columns where the editor scrolls sideways,
+    /// caret — in lines and display columns where the editor scrolls sideways
+    /// (``sidewaysWindow(_:layout:width:height:barWidth:follows:context:)``),
     /// in rows where it wraps. Moving the scroll is persistent state, so it is
     /// done only in a render pass, `pass`, never while measuring (`pass` nil).
     ///
@@ -808,10 +825,11 @@ struct _TextEditorCore: View, Renderable, Layoutable {
     /// more lines than the view has rows; what it wraps at stays in the
     /// layout, so it is not laid out again the next frame.
     private func window(
-        _ handler: TextEditorHandler, layout: EditorLayout, width: Int, height: Int, tabWidth: TabWidth,
-        wraps: Bool, drawingIn pass: UInt32?, barWidth: Int
+        _ handler: TextEditorHandler, layout: EditorLayout, width: Int, height: Int, drawingIn pass: UInt32?,
+        barWidth: Int, context: RenderContext
     ) -> Window {
         let follows = pass != nil
+        let (tabWidth, wraps) = (context.environment.tabWidth, context.environment.textEditorWrapsLines)
         if let pulledTop {
             return pulledWindow(
                 handler, top: pulledTop, layout: layout, width: width, height: height, tabWidth: tabWidth,
@@ -819,47 +837,9 @@ struct _TextEditorCore: View, Renderable, Layoutable {
         }
         let lines = layout.lines
         guard wraps else {
-            if follows { handler.wrapWidth = nil }
-            // Each line a row, a paragraph's line height's blank rows after it.
-            var spaced = handler.sidewaysRows()
-            let overflows = spaced.rowCount > height
-            let contentWidth = overflows ? max(1, width - barWidth) : width
-            if follows { handler.sidewaysWidth = contentWidth }
-            // In DISPLAY columns, the space the scroll window and the caret cell
-            // live in (a tab makes the display column run ahead of the index),
-            // from the line's sampled cells (H-88).
-            let caretLine = min(handler.cursorLine, lines.count - 1)
-            let caretColumn = layout.cells(ofLine: caretLine, tabWidth: tabWidth)
-                .column(of: handler.cursorColumn, in: lines[caretLine])
-            let currentLine = lines.isEmpty ? [] : lines[min(handler.cursorLine, lines.count - 1)]
-            let caretCells: Int
-            if handler.cursorColumn >= 0 && handler.cursorColumn < currentLine.count {
-                let char = currentLine[handler.cursorColumn]
-                caretCells = char == "\t" ? 1 : max(1, char.terminalWidth)
-            } else {
-                caretCells = 1
-            }
-            // From where the person left it, where a size forced another
-            // scroll on an earlier frame and this one is at a new size.
-            if follows { handler.resumeChosenScroll(width: contentWidth, height: height, in: nil) }
-            // Followed again while the lines the scroll brought on screen,
-            // read now (`TextEditorHandler.lineGaps(for:)`), add blank rows.
-            for _ in 0..<(follows ? 3 : 0) {
-                if handler.isWheelScrolled {
-                    handler.clampWheelScroll(height: height, in: nil)
-                } else {
-                    followCursor(
-                        handler, cursorDisplayColumn: caretColumn, caretCells: caretCells, width: contentWidth,
-                        height: height)
-                }
-                let read = handler.sidewaysRows()
-                guard read.gaps != spaced.gaps else { break }
-                spaced = read
-            }
-            if follows { handler.settleChosenScroll(in: nil) }
-            return Window(
-                contentWidth: contentWidth, hasVerticalOverflow: overflows, extent: spaced.rowCount,
-                offset: handler.sidewaysTopRow(in: spaced), caretColumn: caretColumn, rows: nil)
+            return sidewaysWindow(
+                handler, layout: layout, width: width, height: height, barWidth: barWidth, follows: follows,
+                context: context)
         }
         // Taller than the view at once where it has more lines than the view
         // has rows, a line taking a row at least: then the text is wrapped
@@ -899,8 +879,9 @@ struct _TextEditorCore: View, Renderable, Layoutable {
             handler.settleChosenScroll(in: rows)
         }
         return Window(
-            contentWidth: contentWidth, hasVerticalOverflow: overflows, extent: rows.estimatedRowCount,
-            offset: handler.topRow(in: rows), caretColumn: handler.caretColumnInRow(in: rows), rows: rows)
+            contentWidth: contentWidth, height: height, hasVerticalOverflow: overflows, hasHorizontalOverflow: false,
+            extent: rows.estimatedRowCount, offset: handler.topRow(in: rows),
+            caretColumn: handler.caretColumnInRow(in: rows), rows: rows)
     }
 
     /// The layout of the text THIS view's binding holds, kept by the editor's
@@ -977,7 +958,7 @@ struct _TextEditorCore: View, Renderable, Layoutable {
     @MainActor
     private func registerMouse(
         context: RenderContext, buffer: inout FrameBuffer, handler: TextEditorHandler,
-        contentWidth: Int, height: Int, overflows: Bool, focusID: String, isDisabled: Bool
+        window: Window, horizontalBar: Int?, focusID: String, isDisabled: Bool
     ) {
         guard !isDisabled, !context.isMeasuring,
             let mouseDispatcher = context.environment.mouseEventDispatcher
@@ -988,9 +969,11 @@ struct _TextEditorCore: View, Renderable, Layoutable {
         mouseDispatcher.requestFeature(.scrolling, in: context)
         let focusManager = context.environment.focusManager
         let linesPerTick = context.environment.mouseWheelScrollLines
+        let drawing = HandlerDrawing(context)
 
+        let height = window.height
         let pointer = EditorPointer(
-            handler: handler, contentWidth: contentWidth, height: height, tabWidth: context.environment.tabWidth)
+            handler: handler, contentWidth: window.contentWidth, height: height, tabWidth: context.environment.tabWidth)
         func placeCursor(at event: MouseEvent, asSelectionEnd: Bool = false) {
             pointer.placeCursor(at: event, asSelectionEnd: asSelectionEnd)
         }
@@ -1043,6 +1026,10 @@ struct _TextEditorCore: View, Renderable, Layoutable {
             // pulled editor's every tick does: the scroll view scrolls it.
             case .scrolled where pulledTop != nil:
                 return false
+            // Across, where a line is wider than the editor.
+            case .scrolled where handler.takesSidewaysWheel(event):
+                return drawing.reportingChanges(
+                    to: { handler.scrollColumn }, around: { handler.scrollSideways(byWheel: event) })
             case .scrolled where event.button == .scrollUp:
                 return handler.scrollByWheel(-linesPerTick, height: height)
             case .scrolled where event.button == .scrollDown:
@@ -1057,6 +1044,9 @@ struct _TextEditorCore: View, Renderable, Layoutable {
             HitTestRegion(
                 offsetX: 0, offsetY: 0, width: buffer.width, height: buffer.height,
                 handlerID: handlerID, focusID: focusID))
+        attachHorizontalScrollbar(
+            length: horizontalBar, to: &buffer, handler: handler, focusID: focusID, dispatcher: mouseDispatcher,
+            context: context)
         // Dropped text, focused or not, as SwiftUI's editor takes it
         // (`TextDrop`): at the cell the pointer let go over, as a click there
         // puts the caret, and with the focus left where it was.
@@ -1066,8 +1056,16 @@ struct _TextEditorCore: View, Renderable, Layoutable {
         }
         // The pointer's coming and going, for a bar drawn over the text: in
         // front of the editor's own region, which would otherwise hide it.
-        // The bar is the editor's own, shown whenever the text overflows.
-        buffer.observePointerForOverlaidIndicators(of: handler, showsIndicators: overflows, context: context)
+        // The vertical bar is the editor's own, shown whenever the text
+        // overflows; the horizontal one is shown as a scroll view's is, beside
+        // the text or over it.
+        let environment = context.environment
+        let showsAcross =
+            window.hasHorizontalOverflow
+            && (environment.showsHorizontalScrollbar(overflowing: true)
+                || environment.overlaidHorizontalScrollbar(overflowing: true, hovered: true))
+        buffer.observePointerForOverlaidIndicators(
+            of: handler, showsIndicators: window.hasVerticalOverflow || showsAcross, context: context)
     }
 }
 

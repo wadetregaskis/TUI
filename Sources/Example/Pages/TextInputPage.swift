@@ -37,7 +37,10 @@ struct TextInputPage: View {
     @State private var verticalSubmittedLines: Int?
 
     // TextEditor state
-    @State private var notes: String = L("page.newControls.editorSample")
+    /// With a line too wide for the editors in any language, which shows the
+    /// horizontal scroll bar once they don't wrap.
+    @State private var notes: String =
+        L("page.newControls.editorSample") + "\n" + (1...50).map(String.init).joined(separator: " → ")
     /// Whether the two editors wrap long lines or scroll sideways.
     @State private var editorWraps = true
 
@@ -230,7 +233,8 @@ struct TextInputPage: View {
                     Text("page.newControls.editorHint").foregroundStyle(.palette.foregroundSecondary)
                     // Both editors below read it: on, a long line wraps at the
                     // editor's width; off, each line stays one row and the
-                    // editor scrolls sideways to follow the caret.
+                    // editor scrolls sideways to follow the caret, with a
+                    // horizontal scroll bar under a line wider than it.
                     Toggle("page.textInput.editorWraps", isOn: $editorWraps)
                     // Default field appearance (a subtle field tint, like
                     // TextField) — no box; a scroll indicator appears when the

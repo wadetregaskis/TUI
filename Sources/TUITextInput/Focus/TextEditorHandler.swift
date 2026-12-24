@@ -250,8 +250,13 @@ final class TextEditorHandler: PersistedFocusable {
     /// line height puts them there (``WrappedRows``, ``SidewaysRows``). Set
     /// with ``scroll(toRow:in:)`` and ``scrollSideways(toRow:in:)``.
     var scrollBlankRows = 0
-    /// Left visible column — advanced to follow the cursor horizontally.
-    var scrollColumn = 0
+    /// Where an editor that scrolls sideways is across its text
+    /// (``scrollColumn``), as its horizontal scroll bar reads and drives it
+    /// (``fitSidewaysAxis(widest:width:overflows:)``).
+    let sidewaysAxis = ScrollAxis()
+    /// The horizontal scroll bar drawn last time, and the frames it answered.
+    var horizontalScrollbarMemo: ScrollbarMemo<ClaimingRow>?
+    var horizontalScrollbarMemoHits = 0
     /// The caret offset in ``scrollLine`` that the top row starts at, as the
     /// last frame drew it: what names the top row whatever the width wraps the
     /// line at (``scrollChoice``).
@@ -261,11 +266,13 @@ final class TextEditorHandler: PersistedFocusable {
     /// caret through a smaller size forced it, so a terminal shrunk and grown
     /// again shows it again (``resumeChosenScroll(width:height:in:)``).
     var chosenScroll = ChosenPosition<EditorScrollChoice, CellSize>()
-    /// Whether the wheel has scrolled the text since the caret last moved:
-    /// the view then stays where the wheel left it rather than following the
-    /// caret, until a key or a click (``scrollByWheel(_:height:)``).
+    /// Whether the wheel, or the horizontal scroll bar, has scrolled the text
+    /// since the caret last moved: the view then stays where that left it
+    /// rather than following the caret, until a key or a click
+    /// (``scrollByWheel(_:height:)``).
     var isWheelScrolled = false
-    /// The visible row count, set by the core each render so Page Up / Page Down
+    /// The rows of text on screen, a horizontal scroll bar's not among them,
+    /// set by the core each render so Page Up / Page Down
     /// (and Ctrl-V) can move the cursor by a screenful.
     var viewportHeight = 1
 

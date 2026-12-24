@@ -368,8 +368,9 @@ struct TextEditorWrapTests {
         press(harness, page, KeyEvent(key: .right))
         #expect(try top() == 0)
 
-        // Scrolling sideways, by lines.
-        let (lines, linesPage, lineHandler) = try editor(height: 2, wraps: false)
+        // Scrolling sideways, by lines: three in two rows, over the
+        // horizontal bar's.
+        let (lines, linesPage, lineHandler) = try editor(height: 3, wraps: false)
         lines.mouse(MouseEvent(button: .scrollDown, phase: .scrolled, x: 2, y: 1))
         lines.frame(linesPage)
         #expect(lineHandler.scrollLine == 1)

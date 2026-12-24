@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `TextEditor` that doesn't wrap has a horizontal scroll bar.** With `.textEditorWrapsLines(false)`, a line wider than the editor brings
+one, on the last row, so there's a row less for text. Click it, drag it, or scroll sideways or with ⇧ held; the caret stays put until you
+type. `.scrollIndicators(.hidden, axes: .horizontal)` hides it. It goes by the widest line shown so far, so its thumb can get shorter as you
+scroll down.
+
 **A `TextEditor` keeps its selection when you press a key it has no use for.** F10, which opens the menu bar, Escape, Tab, and ⌃ or ⌥ with a
 letter that does nothing all used to drop it. So did ⌃Y with nothing to put back.
 
