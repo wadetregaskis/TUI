@@ -751,9 +751,13 @@ package enum DropdownMenu {
         return lines
     }
 
+    /// Told of each time the popup's lines are drawn, while a task binds it: the
+    /// test seam that counts them.
+    @TaskLocal package static var drawingReporter: TaskLocalReporter<Void>?
+
     /// The popup's lines, plus the runs that let the loop breathe them.
     ///
-    /// The whole popup is redrawn per point of the cycle — cheap, because the
+    /// The whole popup is redrawn for each different look the cycle has — the
     /// row contents are already-rendered strings and this only re-assembles
     /// them — and every line gets a run, because every line carries border
     /// cells and so every line moves.
@@ -767,7 +771,8 @@ package enum DropdownMenu {
         context: RenderContext
     ) -> (lines: [String], runs: [AnimatedCellRun], borderColor: Color) {
         func draw(_ highlight: (fill: HighlightFill, reversal: Reversal), _ border: Color) -> [String] {
-            lines(
+            drawingReporter?()
+            return lines(
                 rows: rows, highlightedRow: highlightedRow, visibleRange: visibleRange,
                 innerWidth: innerWidth, barCells: barCells,
                 highlight: highlight.fill, reversal: highlight.reversal, borderColor: border, context: context)
@@ -820,7 +825,16 @@ package enum DropdownMenu {
         guard cycle.isAnimating, !context.isMeasuring else {
             return (drawn, [], borders[step])
         }
-        let perStep = zip(highlights, borders).map(draw)
+        // A breath comes back the way it went, so most points of the cycle look as
+        // another does: each different pair of colours is drawn once, and the first is
+        // the one drawn above.
+        var looks = [(highlight: highlights[step], border: borders[step], lines: drawn)]
+        let perStep = zip(highlights, borders).map { highlight, border -> [String] in
+            if let same = looks.first(where: { $0.border == border && $0.highlight == highlight }) { return same.lines }
+            let lines = draw(highlight, border)
+            looks.append((highlight, border, lines))
+            return lines
+        }
         let runs = drawn.indices.compactMap { row -> AnimatedCellRun? in
             let frames = perStep.map { $0[row] }
             let run = AnimatedCellRun(
