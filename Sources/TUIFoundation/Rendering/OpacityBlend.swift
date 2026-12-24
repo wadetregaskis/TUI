@@ -1015,8 +1015,8 @@ extension FrameBuffer {
         // field: the terminal's own, which is not the page a row opens on (§95).
         var statesTerminalField = false
         var column = 0
-        line.forEachANSISegmentInPlace { segment in
-            switch segment {
+        unsafe line.forEachANSISegmentInPlace { segment in
+            switch unsafe segment {
             case .ansi(let sequence, let isSGR):
                 unsafe state.apply(utf8: sequence)
                 guard isSGR else { return true }

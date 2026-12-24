@@ -5094,9 +5094,8 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
     /// only a span of THESE rows, so returning the rows alone and deriving the
     /// spans afterwards would mean walking the content twice and agreeing about
     /// it twice.
-    @MainActor
     private struct ExtractedRows {
-        var rows = ListRowSpans<SelectionValue>()
+        var rows: ListRowSpans<SelectionValue>
         var editOwners: [ListRowEditOwner] = []
         /// Each row's identity key — `nil` for a row with none — which is how
         /// a loop whose rows vary attributes its rows to its elements

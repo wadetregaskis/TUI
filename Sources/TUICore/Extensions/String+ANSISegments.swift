@@ -333,7 +333,7 @@ extension String {
 }
 
 /// ``ANSISegment`` with an escape as its bytes where they stand in the line.
-package enum ANSISegmentInPlace {
+@unsafe package enum ANSISegmentInPlace {
     /// A complete escape sequence, and whether it is an SGR one.
     case ansi(UnsafeBufferPointer<UInt8>, isSGR: Bool)
     /// A single visible grapheme cluster.
@@ -364,7 +364,7 @@ extension String {
                 var end = index + 1
                 while end < bytes.count, unsafe bytes[end] != 0x1B { end += 1 }
                 let run = unsafe UnsafeBufferPointer(rebasing: bytes[index..<end])
-                guard unsafe Self.forEachCharacter(ofRun: run, { body(.visible($0)) }) else { return }
+                guard unsafe Self.forEachCharacter(ofRun: run, { unsafe body(.visible($0)) }) else { return }
                 index = end
             }
         }

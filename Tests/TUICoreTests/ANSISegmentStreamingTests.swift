@@ -127,8 +127,8 @@ struct ANSISegmentStreamingTests {
             let reference = referenceSegments(line)
             for stopAfter in 1...max(1, reference.count) {
                 var streamed: [String] = []
-                line.forEachANSISegmentInPlace { segment in
-                    switch segment {
+                unsafe line.forEachANSISegmentInPlace { segment in
+                    switch unsafe segment {
                     case .ansi(let bytes, let isSGR):
                         // swiftlint:disable:next optional_data_string_conversion - no `Data`; whole scalars of valid UTF-8
                         streamed.append(describe(.ansi(unsafe String(decoding: bytes, as: UTF8.self), isSGR: isSGR)))
