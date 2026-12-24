@@ -28,6 +28,9 @@ make when it isn't.
 
 **A repeating fade holds each of its steps.** Part way through a step it could show the next one's value, if something else on
 the page was drawn then.
+**A canvas and a sheet draw faster.** A `Canvas` that fills its cells one by one costs 18% less a frame, and a page dimmed behind a
+sheet 4% less: their rows are now read and written as bytes.
+
 **Moving the pointer over views that look the same with it over them draws nothing.** Each edge the pointer crossed, between one
 tappable row and the next, or into a list or a split view's pane, drew a whole frame. A view now draws for the pointer coming and
 going only where it says that it changed something, as it already did for a move inside it. In an `onMouseEvent(_:)` action

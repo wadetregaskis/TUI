@@ -359,7 +359,10 @@ extension GraphicsContext {
         private func line(
             row: Int, from start: Int, to end: Int, samplingPictureBackground: Bool = false
         ) -> (text: String, width: Int, claims: [OpacityRegion]) {
-            var line = ""
+            // Spelled as UTF-8 and made a String once: a String for each change
+            // of style was 12.9% of a frame of cells each in a colour of its
+            // own (Stress canvas-cells, 2026-12-23).
+            var line: [UInt8] = []
             var state = SGRState()
             var column = start
             var drawnWidth = 0
@@ -368,10 +371,10 @@ extension GraphicsContext {
             while column < end {
                 guard let cell = cells[column] else {
                     if !state.isDefault {
-                        line += "\u{1B}[0m"
+                        line.append(contentsOf: "\u{1B}[0m".utf8)
                         state = SGRState()
                     }
-                    line += " "
+                    line.append(UInt8(ascii: " "))
                     column += 1
                     continue
                 }
@@ -381,9 +384,9 @@ extension GraphicsContext {
                 {
                     style = style.settingBackground(ground)
                 }
-                line += style.rendered(changingFrom: state)
+                style.appendRendered(changingFrom: state, to: &line)
                 state = style
-                line += cell.character
+                line.append(contentsOf: cell.character.utf8)
                 if cell.opacity < 1 {
                     claims.append(
                         OpacityRegion(offsetX: column - start, offsetY: 0, width: cell.width, height: 1, opacity: cell.opacity))
@@ -395,8 +398,9 @@ extension GraphicsContext {
                 column += cell.width
                 drawnWidth = column - start
             }
-            if !state.isDefault { line += "\u{1B}[0m" }
-            return (line, drawnWidth, claims)
+            if !state.isDefault { line.append(contentsOf: "\u{1B}[0m".utf8) }
+            // swiftlint:disable:next optional_data_string_conversion - no `Data`; whole characters of valid UTF-8
+            return (String(decoding: line, as: UTF8.self), drawnWidth, claims)
         }
 
         /// The mean colour of the raster pixels under cell `(column, row)`
