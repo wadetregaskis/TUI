@@ -292,9 +292,13 @@ extension _MenuBarCore {
     func titleRow(_ menus: [ResolvedCommandMenu], open: Int?, walking: Bool, context: RenderContext) -> TitleRow {
         let appName = context.environment.resolvedAboutPanel.name
         var drawn = menus.enumerated().map { index, menu in
-            self.line(
-                chunk(title(of: menu, appName: appName), open: index == open, context),
-                at: context.withChildIdentity(type: TitleLabel.self, index: index))
+            let title = title(of: menu, appName: appName)
+            let place = context.withChildIdentity(type: TitleLabel.self, index: index)
+            // A closed menu's, which is nearly every one at nearly every walk, is its name
+            // with a plain cell on each side: put on here, as a stack of three texts a title was
+            // most of what drawing the bar's row cost.
+            guard index == open || context.environment.drawsBackdrop else { return " " + self.line(title, at: place) + " " }
+            return self.line(chunk(title, open: index == open, context), at: place)
         }
         let names = drawn.map { $0.stripped.trimmingCharacters(in: .whitespaces) }
         let plain: [String?] = zip(menus, names).map { menu, name in

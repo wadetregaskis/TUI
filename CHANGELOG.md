@@ -28,6 +28,9 @@ make when it isn't.
 
 **A repeating fade holds each of its steps.** Part way through a step it could show the next one's value, if something else on
 the page was drawn then.
+**A menu bar costs less to draw.** Its titles and closed menus were laid out afresh every frame, most of it for nothing: a page with
+a full menu bar costs 9% less.
+
 **A canvas and a sheet draw faster.** A `Canvas` that fills its cells one by one costs 18% less a frame, and a page dimmed behind a
 sheet 4% less: their rows are now read and written as bytes.
 
