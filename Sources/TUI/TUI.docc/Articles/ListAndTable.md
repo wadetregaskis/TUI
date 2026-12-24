@@ -249,7 +249,9 @@ Every key that moves the cursor then selects the row it lands on: the arrows,
 Home and End, the paging keys, type select, and a tree's Left onto a branch's
 parent. With a `Set` selection such a key selects that row alone; Shift with an
 arrow, extend mode and ⌃A still build a larger selection, and Space still
-toggles the cursor's row. With a single selection, Space and Return on the
+toggles the cursor's row. To pick rows that aren't together, press ⌃V for extend
+mode, then Space: the rows selected so far stay, the arrows move only the cursor,
+and Space adds its row or takes it away. Escape or ⌃V ends it, keeping them. With a single selection, Space and Return on the
 selected row leave it selected, as on macOS, where no key empties such a list.
 Return still presses the row's button, or follows its link.
 

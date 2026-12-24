@@ -100,6 +100,41 @@ struct SelectionFollowsCursorTests {
         #expect(selection.single == "echo")
     }
 
+    @Test("In extend mode Space lets the cursor go on alone, to pick rows that aren't together", arguments: [false, true])
+    func picksSeparateRows(inTable: Bool) {
+        let selection = Selection()
+        let chosen = Binding(get: { selection.multiple }, set: { selection.multiple = $0 })
+        let app = TestApp(width: 40, height: 12) {
+            if inTable {
+                Table(rows, selection: chosen) { TableColumn("Name", value: \Row.id) }.selectionFollowsCursor()
+            } else {
+                List(selection: chosen) { ForEach(rows) { Text($0.id) } }.selectionFollowsCursor()
+            }
+        }
+        app.press(.tab)
+        app.press(.down)
+        app.press(.character("v"), modifiers: .control)
+        app.press(.down)
+        #expect(selection.multiple == ["alpha", "bravo"])
+        app.press(.space)
+        #expect(selection.multiple == ["alpha", "bravo"])
+        app.press(.down)
+        app.press(.down)
+        #expect(selection.multiple == ["alpha", "bravo"])
+        app.press(.space)
+        #expect(selection.multiple == ["alpha", "bravo", "delta"])
+        // Shift moves faster and extends nothing, or it would drop those picked.
+        app.press(.up, modifiers: .shift)
+        #expect(selection.multiple == ["alpha", "bravo", "delta"])
+        app.press(.space)
+        #expect(selection.multiple == ["bravo", "delta"])
+        // Escape ends it and keeps them, and the selection follows again.
+        app.press(.escape)
+        #expect(selection.multiple == ["bravo", "delta"])
+        app.press(.down)
+        #expect(selection.multiple == ["bravo"])
+    }
+
     @Test("`false` keeps the cursor apart below a `true`")
     func nearestWins() {
         let selection = Selection()

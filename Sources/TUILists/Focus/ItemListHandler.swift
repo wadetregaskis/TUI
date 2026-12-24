@@ -1336,7 +1336,17 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// Shift+Space from Space, so a mode toggled by a plain printable key is
     /// the only gesture guaranteed to work everywhere. Exited by `v`, Escape,
     /// Space/Enter, Ctrl+A, Ctrl+Shift+A, any click, or focus loss.
-    var isExtendingSelection = false
+    var isExtendingSelection = false {
+        didSet { if !isExtendingSelection { isPickingRows = false } }
+    }
+
+    /// Whether extend mode has let the cursor go on alone, under
+    /// `.selectionFollowsCursor()`: Space there keeps the run so far, the
+    /// movement keys then leave the selection be, and Space adds the cursor's
+    /// row to it or takes it away. The keyboard's way to rows that aren't
+    /// together, where a plain arrow replaces the selection. Ends with
+    /// ``isExtendingSelection``.
+    var isPickingRows = false
 
     /// The scroll offset (first visible item index).
     ///

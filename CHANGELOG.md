@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Rows that aren't together can be selected from the keyboard under `.selectionFollowsCursor()`.** Press ⌃V for extend mode, then Space: the
+arrows move only the cursor, and Space adds its row or takes it away. It needed an ⌥-click before.
+
 **A `Slider` or a `Stepper` no longer changes a value just by being shown.** One outside the range was written back as the nearest bound, so a
 position restored before its duration was known was lost. Now, as in SwiftUI, only moving the control changes it, starting from that bound.
 

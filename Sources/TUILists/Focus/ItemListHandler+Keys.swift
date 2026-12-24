@@ -348,8 +348,10 @@ extension ItemListHandler {
     /// so a focused list never blocks page navigation).
     private func handleMultiSelectionKey(_ event: KeyEvent) -> Bool? {
         // A movement key extends while Shift is held OR extend mode is on;
-        // any other movement falls to the plain-navigation handling.
-        if isExtendingSelection || event.shift,
+        // any other movement falls to the plain-navigation handling, and so
+        // does every one while rows are picked one by one
+        // (``isPickingRows``), where a span would replace those picked.
+        if isExtendingSelection || event.shift, !isPickingRows,
             let handled = handleExtensionMovement(event)
         {
             return handled

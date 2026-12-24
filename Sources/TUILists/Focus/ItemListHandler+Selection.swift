@@ -20,9 +20,20 @@ extension ItemListHandler {
     /// Enter/Space at the focused row. With an activation action set, Enter
     /// "opens" the row while Space remains the selection key (the
     /// file-browser convention); without one, both keep the original select
-    /// behaviour. Either way the key is an *action*, so it ends extend mode.
+    /// behaviour. Either way the key is an *action*, so it ends extend mode,
+    /// but for Space where the selection follows the cursor: there it picks
+    /// rows one by one (``isPickingRows``).
     @MainActor
     func handleSelectionKey(_ key: Key) {
+        if key == .space, isExtendingSelection, selectionFollowsCursor {
+            // The run stays, and the cursor goes on alone.
+            guard isPickingRows else {
+                isPickingRows = true
+                return
+            }
+            toggleSelectionAtFocusedIndex()
+            return
+        }
         isExtendingSelection = false
         // From no row (``cursorIsUnplaced``) there is no row to choose or open.
         guard !cursorIsUnplaced else { return }
@@ -163,7 +174,8 @@ extension ItemListHandler {
     /// column and the keys browse. A row's `NavigationLink` is not followed:
     /// moving through a list in a stack does not push each row.
     func followCursor(from previous: Int?) {
-        guard selectionFollowsCursor, !cursorIsUnplaced, focusedIndex != previous, compactColumnAdvance == nil,
+        guard selectionFollowsCursor, !isPickingRows, !cursorIsUnplaced, focusedIndex != previous,
+            compactColumnAdvance == nil,
             let id = id(at: focusedIndex)
         else { return }
         // A page key or End can land on a row no frame has drawn: asked first
