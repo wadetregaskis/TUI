@@ -54,6 +54,11 @@ struct ANSISegmentStreamingTests {
         "\u{1B}[?25lhidden",
         "trailing escape\u{1B}[",  // truncated CSI
         "\u{1B}",  // a lone ESC
+        // Cells a byte walk takes one scalar at a time, and what joins them.
+        "┌─┐█▀⣿ a│b\u{1B}[31m─\u{1B}[0m╴",
+        "─\u{0308}x █\u{200D}▀ ⣿\u{FE0F}",
+        "a─\u{1F3FD}│…é│",
+        "│\r\n│\r\u{1B}[0m\n",
     ]
 
     /// Equal as *values*: `ANSISegment` is not `Equatable`, so the comparison
@@ -113,6 +118,26 @@ struct ANSISegmentStreamingTests {
             #expect(
                 streamed == referenceSegments(line),
                 "segments differ for \(line.debugDescription)")
+        }
+    }
+
+    @Test("The walk that leaves escapes in place yields the same, and stops as soon")
+    func inPlaceMatchesTheReferenceWalk() {
+        for line in Self.corpus {
+            let reference = referenceSegments(line)
+            for stopAfter in 1...max(1, reference.count) {
+                var streamed: [String] = []
+                line.forEachANSISegmentInPlace { segment in
+                    switch segment {
+                    case .ansi(let bytes, let isSGR):
+                        // swiftlint:disable:next optional_data_string_conversion - no `Data`; whole scalars of valid UTF-8
+                        streamed.append(describe(.ansi(unsafe String(decoding: bytes, as: UTF8.self), isSGR: isSGR)))
+                    case .visible(let character): streamed.append(describe(.visible(character)))
+                    }
+                    return streamed.count < stopAfter
+                }
+                #expect(streamed == Array(reference.prefix(stopAfter)), "segments differ for \(line.debugDescription)")
+            }
         }
     }
 

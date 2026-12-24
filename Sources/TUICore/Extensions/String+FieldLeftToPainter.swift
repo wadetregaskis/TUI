@@ -293,7 +293,7 @@ extension String {
 
     /// The scalar `E2 lead trail` spells when it is a box-drawing or block
     /// element (U+2500–U+259F) or a braille pattern (U+2800–U+28FF), or `nil`.
-    private static func threeByteCellScalar(_ lead: UInt8, _ trail: UInt8) -> Unicode.Scalar? {
+    static func threeByteCellScalar(_ lead: UInt8, _ trail: UInt8) -> Unicode.Scalar? {
         guard (0x80...0xBF).contains(trail), (0x94...0x96).contains(lead) || (0xA0...0xA3).contains(lead)
         else { return nil }
         return Unicode.Scalar(0x2000 | UInt32(lead & 0x3F) << 6 | UInt32(trail & 0x3F))

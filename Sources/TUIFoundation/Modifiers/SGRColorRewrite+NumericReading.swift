@@ -26,41 +26,46 @@ extension SGRColorRewrite {
     /// unread and moves on by one.
     static func readingNumericColors(_ sequence: String, _ report: (ColorSlot, Color?) -> Void) -> Bool {
         var sequence = sequence
-        return sequence.withUTF8 { bytes in
-            guard bytes.count >= 3, unsafe bytes[0] == 0x1B, unsafe bytes[1] == 0x5B, unsafe bytes[bytes.count - 1] == 0x6D else {
+        return sequence.withUTF8 { unsafe readingNumericColors(utf8: $0, report) }
+    }
+
+    /// ``readingNumericColors(_:_:)`` of a sequence's bytes.
+    static func readingNumericColors(
+        utf8 bytes: UnsafeBufferPointer<UInt8>, _ report: (ColorSlot, Color?) -> Void
+    ) -> Bool {
+        guard bytes.count >= 3, unsafe bytes[0] == 0x1B, unsafe bytes[1] == 0x5B, unsafe bytes[bytes.count - 1] == 0x6D else {
+            return false
+        }
+        let body = unsafe UnsafeBufferPointer(rebasing: bytes[2..<(bytes.count - 1)])
+        var count = 1
+        var digits = 0
+        for unsafe byte in unsafe body {
+            if byte == 0x3B {  // ';'
+                count += 1
+                digits = 0
+            } else if byte >= 0x30, byte <= 0x39, digits < 9 {
+                digits += 1
+            } else {
                 return false
             }
-            let body = unsafe UnsafeBufferPointer(rebasing: bytes[2..<(bytes.count - 1)])
-            var count = 1
-            var digits = 0
+        }
+        return withUnsafeTemporaryAllocation(of: Parameter.self, capacity: count) { parameters in
+            var index = 0
+            var current = Parameter(value: 0, digits: 0)
             for unsafe byte in unsafe body {
-                if byte == 0x3B {  // ';'
-                    count += 1
-                    digits = 0
-                } else if byte >= 0x30, byte <= 0x39, digits < 9 {
-                    digits += 1
+                if byte == 0x3B {
+                    unsafe parameters.initializeElement(at: index, to: current)
+                    index += 1
+                    current = Parameter(value: 0, digits: 0)
                 } else {
-                    return false
+                    current.value = current.value * 10 + Int(byte - 0x30)
+                    current.digits += 1
                 }
             }
-            return withUnsafeTemporaryAllocation(of: Parameter.self, capacity: count) { parameters in
-                var index = 0
-                var current = Parameter(value: 0, digits: 0)
-                for unsafe byte in unsafe body {
-                    if byte == 0x3B {
-                        unsafe parameters.initializeElement(at: index, to: current)
-                        index += 1
-                        current = Parameter(value: 0, digits: 0)
-                    } else {
-                        current.value = current.value * 10 + Int(byte - 0x30)
-                        current.digits += 1
-                    }
-                }
-                unsafe parameters.initializeElement(at: index, to: current)
-                defer { _ = unsafe parameters.deinitialize() }
-                unsafe reporting(UnsafeBufferPointer(parameters), report)
-                return true
-            }
+            unsafe parameters.initializeElement(at: index, to: current)
+            defer { _ = unsafe parameters.deinitialize() }
+            unsafe reporting(UnsafeBufferPointer(parameters), report)
+            return true
         }
     }
 

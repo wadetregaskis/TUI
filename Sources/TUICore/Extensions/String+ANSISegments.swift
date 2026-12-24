@@ -332,7 +332,83 @@ extension String {
     }
 }
 
+/// ``ANSISegment`` with an escape as its bytes where they stand in the line.
+package enum ANSISegmentInPlace {
+    /// A complete escape sequence, and whether it is an SGR one.
+    case ansi(UnsafeBufferPointer<UInt8>, isSGR: Bool)
+    /// A single visible grapheme cluster.
+    case visible(Character)
+}
+
 extension String {
+    /// ``forEachANSISegment(_:)`` with each escape as its bytes in place, so a
+    /// line whose colour changes at every cell is read without a `String` for
+    /// each: the same escapes and the same characters, in the same order.
+    ///
+    /// - Parameter body: Receives each segment, an escape's bytes good only
+    ///   during the call; returns `false` to stop.
+    package func forEachANSISegmentInPlace(_ body: (ANSISegmentInPlace) -> Bool) {
+        // A native string's bytes, read where they are; only a bridged one's are
+        // copied, and `self` is not mutated either way.
+        var line = self
+        line.withUTF8 { bytes in
+            var index = 0
+            while index < bytes.count {
+                if unsafe bytes[index] == 0x1B {
+                    let (end, isSGR) = unsafe Self.escapeSequenceEnd(startingAt: index, in: bytes)
+                    let sequence = unsafe UnsafeBufferPointer(rebasing: bytes[index..<end])
+                    guard unsafe body(.ansi(sequence, isSGR: isSGR)) else { return }
+                    index = end
+                    continue
+                }
+                var end = index + 1
+                while end < bytes.count, unsafe bytes[end] != 0x1B { end += 1 }
+                let run = unsafe UnsafeBufferPointer(rebasing: bytes[index..<end])
+                guard unsafe Self.forEachCharacter(ofRun: run, { body(.visible($0)) }) else { return }
+                index = end
+            }
+        }
+    }
+
+    /// Calls `body` with each character of a run holding no escape; `false` if
+    /// `body` stopped it.
+    ///
+    /// A character of its own by its bytes alone, as ``forEachANSISegment(_:)``
+    /// has it: ASCII before ASCII or the run's end, but for CR LF, or before a
+    /// box-drawing, block or braille scalar; and one of those before the same.
+    /// Nothing among them joins the one before it. At the first that isn't, the
+    /// rest of the run is clustered.
+    private static func forEachCharacter(ofRun run: UnsafeBufferPointer<UInt8>, _ body: (Character) -> Bool) -> Bool {
+        /// How many bytes the scalar at `index` takes, and the scalar, where it is one of the above.
+        func alone(_ index: Int) -> (scalar: Unicode.Scalar, length: Int)? {
+            let byte = unsafe run[index]
+            if byte < 0x80 { return (Unicode.Scalar(byte), 1) }
+            guard byte == 0xE2, index + 2 < run.count,
+                let scalar = unsafe threeByteCellScalar(run[index + 1], run[index + 2])
+            else { return nil }
+            return (scalar, 3)
+        }
+        var index = 0
+        var next = run.isEmpty ? nil : alone(0)
+        while index < run.count {
+            guard let current = next else { break }
+            let after = index + current.length
+            next = after < run.count ? alone(after) : nil
+            if after < run.count {
+                guard let following = next, !(current.scalar == "\r" && following.scalar == "\n") else { break }
+            }
+            guard body(Character(current.scalar)) else { return false }
+            index = after
+        }
+        guard index < run.count else { return true }
+        // swiftlint:disable:next optional_data_string_conversion - no `Data`; whole scalars of valid UTF-8
+        let rest = unsafe String(decoding: UnsafeBufferPointer(rebasing: run[index...]), as: UTF8.self)
+        // `body` is called in the `where`: once a character, stopping the walk
+        // where it asks to.
+        for character in rest where !body(character) { return false }
+        return true
+    }
+
     /// Calls `body` with each visible run of the string in turn: what
     /// ``stripped`` keeps, a borrowed scalar slice at a time.
     func forEachVisibleANSIRun(_ body: (Substring.UnicodeScalarView) -> Void) {
