@@ -217,7 +217,7 @@ extension ViewRenderer {
         var environment = EnvironmentValues()
         environment.applyRuntimeServices(from: context)
         environment.focusManager = focusManager
-        environment.respell(PlainTerminalText.respelling(in: ProcessInfo.processInfo.environment))
+        environment.respell(PlainTerminalText.respelling(in: TerminalHost.environment))
         return environment
     }
 

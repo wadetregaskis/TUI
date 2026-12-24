@@ -22,7 +22,7 @@ struct XtermJSHostTests {
         #expect(TerminalClient.Program.xtermJS.termProgramName == "xterm.js")
     }
 
-    @Test("Its Device Attributes name it, and an XTVERSION answer rules it out")
+    @Test("Its Device Attributes name it, and an XTVERSION answer naming another rules it out")
     func deviceAttributes() {
         let silent = TerminalIdentityQuery.parse(Array("\u{1B}[?1;2c\u{1B}[>0;276;0c\u{1B}[0n".utf8))
         #expect(TerminalHost.nameFromDeviceAttributes(silent) == "xterm.js")

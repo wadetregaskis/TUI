@@ -84,6 +84,7 @@ extension TUIEnvironmentVariables {
         terminalSets("ALACRITTY_WINDOW_ID", .identity, "Which Alacritty window this is, so the program can remember its state for each."),
         terminalSets("ALACRITTY_SOCKET", .identity, "Which Alacritty this is, which goes with `ALACRITTY_WINDOW_ID`."),
         terminalSets("XTERM_VERSION", .identity, "This is xterm, and its version, which says whether it can change the pointer's shape."),
+        terminalSets("TERMINAL_EMULATOR", .identity, "This is a JetBrains IDE's terminal, or another that names itself this way. Where it disagrees with the other names here, one of them was inherited."),
         terminalSets("COLORFGBG", .identity, "The terminal's text and background colours, which say whether it's dark, when the terminal doesn't answer the program's question and there's no tmux or GNU screen in between."),
         terminalSets("TMUX", .identity, "The program is running inside tmux, which changes what it asks of the terminal."),
         terminalSets("TMUX_PANE", .identity, "Which tmux pane, so the program can ask tmux about it and remember its state for each pane."),

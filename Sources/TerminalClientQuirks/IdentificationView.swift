@@ -128,25 +128,20 @@ struct IdentificationView: View {
             Text("Signals").bold()
             ForEach(Self.environmentSignals, id: \.variable) { signal in
                 let value = ProcessInfo.processInfo.environment[signal.variable]
-                // The framework SEEDS `TUI_TERM_PROGRAM` itself when only the
-                // Device Attributes reply named the host, so on that hop the
-                // variable is set and was not set by anyone; the fixed caption
-                // called it an explicit override.
-                let seeded = signal.variable == "TUI_TERM_PROGRAM" && client.namedBy == .deviceAttributes
                 HStack(spacing: 1) {
                     Text(signal.variable.padded(toWidth: 22))
                         .foregroundStyle(.palette.foregroundSecondary)
                     Text((value.map { $0.isEmpty ? "(empty)" : $0 } ?? "unset").padded(toWidth: 22))
                         .foregroundStyle(value == nil ? .palette.foregroundTertiary : .palette.foreground)
-                    Text(seeded ? "seeded from Device Attributes (below); not set by you" : signal.reach)
+                    Text(signal.reach)
                         .foregroundStyle(.palette.foregroundTertiary)
                 }
             }
             HStack(spacing: 1) {
-                Text("Device Attributes".padded(toWidth: 22)).foregroundStyle(.palette.foregroundSecondary)
+                Text("Its own answer".padded(toWidth: 22)).foregroundStyle(.palette.foregroundSecondary)
                 Text((client.wasAsked ? (client.answered ? "asked" : "asked — no reply") : "not asked").padded(toWidth: 22))
                     .foregroundStyle(client.answered ? .palette.foreground : .palette.foregroundTertiary)
-                Text("survives any number of ssh hops").foregroundStyle(.palette.foregroundTertiary)
+                Text("beats the variables; survives any number of ssh hops").foregroundStyle(.palette.foregroundTertiary)
             }
         }
     }
@@ -158,7 +153,7 @@ struct IdentificationView: View {
 
     private static let environmentSignals = [
         EnvironmentSignal(variable: "TUI_TERM_PROGRAM", reach: "explicit; always wins"),
-        EnvironmentSignal(variable: "TERM_PROGRAM", reach: "local only — ssh drops it"),
+        EnvironmentSignal(variable: "TERM_PROGRAM", reach: "local only — ssh drops it; may be inherited"),
         EnvironmentSignal(variable: "LC_TERMINAL", reach: "iTerm2 only; ssh forwards LC_*"),
         EnvironmentSignal(variable: "TMUX", reach: "a tmux pane"),
         EnvironmentSignal(variable: "SSH_TTY", reach: "(not an identity — context)"),
@@ -198,10 +193,7 @@ struct IdentificationView: View {
                 )
                 .foregroundStyle(.palette.foregroundTertiary)
             } else {
-                Text(
-                    "Not asked — the environment had already named a terminal TUI has a model of, or this is a "
-                        + "tmux pane or a session keeper's."
-                )
+                Text("Not asked — TUI_TERM_PROGRAM names it, or there is no terminal to ask.")
                     .foregroundStyle(.palette.foregroundTertiary)
             }
         }

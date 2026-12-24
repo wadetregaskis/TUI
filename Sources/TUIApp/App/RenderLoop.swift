@@ -303,8 +303,8 @@ internal final class RenderLoop<A: App> {
     /// when the loop is made, as ``diffWriter`` and ``hairlines`` read the host.
     /// `TerminalHost.program` reads the whole process environment, and asked at
     /// every frame it was 5.9% of a frame of `session/case:timeline-tiles`.
-    /// Nothing it reads changes under a running loop: TUI seeds
-    /// `TUI_TERM_PROGRAM` before the loop is made (`identifyHost`), and the
+    /// Nothing it reads changes under a running loop: the terminal is asked
+    /// who it is before the loop is made (`identifyHost`), and the
     /// variables are read once (*Environment variables*). ``program``'s, unless
     /// a headless app or a test states it.
     var lineStyleSupport: LineStyleSupport

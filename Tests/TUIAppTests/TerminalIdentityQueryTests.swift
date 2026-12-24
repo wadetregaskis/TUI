@@ -10,6 +10,7 @@ import Testing
 @testable import TUIApp
 @testable import TUIAppTestSupport
 @testable import TUIFoundation
+@testable import TUITerminalHost
 @testable import TUITestSupport
 
 /// Identifying the host from what it answers, rather than from an environment
@@ -95,6 +96,11 @@ struct TerminalIdentityQueryTests {
             // iTerm2 3.6.11 — answers XTVERSION; DA2 uses the `>%d;%d;0c`
             // format found in its binary.
             ("iTerm.app", "\u{1B}P>|iTerm2 3.6.11\u{1B}\\\u{1B}[?62;4c\u{1B}[>0;95;0c"),
+            // tmux 3.7c, measured; and one that says so only by its terminal type.
+            ("tmux", "\u{1B}P>|tmux 3.7c\u{1B}\\\u{1B}[?1;2;4c\u{1B}[>84;0;0c"),
+            ("tmux", "\u{1B}[?1;2c\u{1B}[>84;0;0c"),
+            // xterm.js 7: read from its source.
+            ("xterm.js", "\u{1B}P>|xterm.js(7.0.0)\u{1B}\\\u{1B}[?1;2c\u{1B}[>0;276;0c"),
         ])
     func namedByItsVersion(host: String, replies: String) {
         #expect(Self.name(replies + Self.fence) == host)
@@ -105,8 +111,7 @@ struct TerminalIdentityQueryTests {
     @Test(
         "No other terminal is mistaken for one TUI has measured",
         arguments: [
-            // Names of their own, which are none of those.
-            ("tmux", "\u{1B}P>|tmux 3.7c\u{1B}\\\u{1B}[?1;2;4c\u{1B}[>84;0;0c"),
+            // A name of its own, which is none of those.
             ("kitty", "\u{1B}P>|kitty(0.43.1)\u{1B}\\\u{1B}[?62;52;c\u{1B}[>1;4000;43c"),
             // GNU screen: the real collision risk for the DA1 clause — it also
             // reports VT100+AVO — but identifies as terminal type 83 ('S').
@@ -234,9 +239,7 @@ struct TerminalIdentityQueryTests {
     func identificationReachesTheWire() {
         let discovered = Self.name(Self.appleTerminal)
         #expect(discovered == "Apple_Terminal")
-        // The seed goes into the environment, so spell out what the detectors
-        // then see rather than mutating this process's own.
-        let environment = ["TUI_TERM_PROGRAM": discovered ?? ""]
+        let environment = TerminalHost.environment([:], answeredBy: Self.parse(Self.appleTerminal))
         let writer = FrameDiffWriter(program: TerminalHost.detectProgram(environment: environment))
         let line = writer.buildOutputLines(
             buffer: FrameBuffer(text: "🖥️X"), terminalWidth: 8, terminalHeight: 1,
@@ -244,49 +247,28 @@ struct TerminalIdentityQueryTests {
         #expect(line.contains("\u{1B}[1C"))
     }
 
-    #if !os(WASI)  // Exit tests need a child process, which WASI cannot start.
-        /// `seedDiscoveredHost` puts the discovered name in the process
-        /// environment so the existing `TerminalHost` detectors find it. That rests
-        /// on ProcessInfo not serving a cached snapshot. A scratch key, not the
-        /// real one, because the detectors are `static let` and whichever reads the
-        /// real one first freezes it — and in an exit test, because even a scratch
-        /// `setenv` writes the one environment every thread reads, and may move the
-        /// array a concurrent reader is walking. See `ProcessWideState`.
-        @Test("setenv is visible through ProcessInfo, which the seed depends on")
-        func seedingMechanismWorks() async {
-            await #expect(processExitsWith: .success) {
-                let key = "TUI_SEED_MECHANISM_PROBE"
-                #expect(ProcessInfo.processInfo.environment[key] == nil, "the fixture: a key nothing sets")
-                ProcessWideState.setEnvironment(key, to: "Apple_Terminal")
-                #expect(ProcessInfo.processInfo.environment[key] == "Apple_Terminal")
-            }
-        }
-    #endif
-
     /// `wasAsked` used to be the fence flag, so a host that was asked and never
     /// answered read as "not asked" — and the explorer then hid the replies it
     /// was holding behind that. Asked is whether the exchange ran; answered
     /// is whether the fence came back.
-    @MainActor
     @Test("Asked is not answered")
     func askedIsNotAnswered() {
-        let saved = TerminalHost.startupIdentity
-        defer { TerminalHost.startupIdentity = saved }
-
-        TerminalHost.startupIdentity = nil
-        #expect(!TerminalClient.current.wasAsked)
-        #expect(!TerminalClient.current.answered)
+        func client(_ identity: TerminalIdentity?) -> TerminalClient {
+            TerminalClient.detected(environment: [:], identity: identity)
+        }
+        #expect(!client(nil).wasAsked)
+        #expect(!client(nil).answered)
 
         // Asked, and the deadline passed with DA1 in hand but no fence.
-        TerminalHost.startupIdentity = Self.parse("\u{1B}[?1;2c")
-        #expect(TerminalClient.current.wasAsked)
-        #expect(!TerminalClient.current.answered)
-        #expect(TerminalClient.current.primaryDeviceAttributes == "\u{1B}[?1;2c")
+        let cutShort = client(Self.parse("\u{1B}[?1;2c"))
+        #expect(cutShort.wasAsked)
+        #expect(!cutShort.answered)
+        #expect(cutShort.primaryDeviceAttributes == "\u{1B}[?1;2c")
 
         // Asked and answered.
-        TerminalHost.startupIdentity = Self.parse("\u{1B}[?1;2c" + Self.fence)
-        #expect(TerminalClient.current.wasAsked)
-        #expect(TerminalClient.current.answered)
+        let answered = client(Self.parse("\u{1B}[?1;2c" + Self.fence))
+        #expect(answered.wasAsked)
+        #expect(answered.answered)
     }
 
     /// Apple Terminal's CSI parser leaks a sequence's final byte onto the

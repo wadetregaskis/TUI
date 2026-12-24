@@ -328,12 +328,13 @@ struct TerminalColorStartupTests {
             // Over ssh, Apple Terminal's own answers: no XTVERSION.
             (["TERM": "xterm-256color"], "", false),
         ] as [([String: String], String?, Bool)])
-    func whoIsAsked(environment: [String: String], version: String?, asked: Bool) {
+    func whoIsAsked(variables: [String: String], version: String?, asked: Bool) {
         let identity = version.map {
             TerminalIdentity(
                 primaryAttributes: "\u{1B}[?1;2c", secondaryAttributes: "\u{1B}[>1;95;0c",
                 answeredVersion: !$0.isEmpty, version: $0.isEmpty ? nil : $0, sawFence: true)
         }
+        let environment = TerminalHost.environment(variables, answeredBy: identity)
         let program = TerminalHost.detectProgram(environment: environment)
         let mayAsk = TerminalModeReport.mayAsk(
             program: program, profile: TerminalHost.detectProfile(environment: environment, identity: identity),

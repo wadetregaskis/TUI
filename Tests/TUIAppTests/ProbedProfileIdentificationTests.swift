@@ -77,7 +77,7 @@ struct ProbedProfileIdentificationTests {
 
     @Test("Over ssh its answers name it, and name no modelled terminal", arguments: hosts)
     func namedOverSSH(host: Host) {
-        #expect(TerminalHost.nameFromDeviceAttributes(host.identity) == nil, "nothing is seeded, so nothing repaired")
+        #expect(TerminalHost.nameFromDeviceAttributes(host.identity) == nil, "no model is named, so nothing repaired")
         #expect(TerminalHost.detectProfile(environment: Self.overSSH, identity: host.identity).id == host.id)
         // The Device Attributes alone, without XTVERSION: the pair still names it.
         var attributesOnly = host.identity
@@ -91,7 +91,7 @@ struct ProbedProfileIdentificationTests {
         let xtermJS = TerminalIdentity(
             primaryAttributes: "\u{1B}[?1;2c", secondaryAttributes: "\u{1B}[>0;276;0c", sawFence: true)
         #expect(TerminalHost.nameFromDeviceAttributes(xtermJS) == "xterm.js")
-        #expect(TerminalHost.detectProfile(environment: Self.overSSH, identity: xtermJS) == .measured(.unidentified))
+        #expect(TerminalHost.detectProfile(environment: Self.overSSH, identity: xtermJS) == .measured(.xtermJS))
         #expect(TerminalHost.detectProfile(environment: Self.overSSH, identity: nil) == .measured(.unidentified))
     }
 

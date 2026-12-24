@@ -266,10 +266,22 @@ extension TerminalHost {
     /// inherited from the terminal this one was started in. Not over
     /// `TUI_TERM_PROGRAM`, which the person set.
     ///
-    /// - Parameter identity: the startup exchange's answers, where it ran.
+    /// - Parameter identity: the startup exchange's answers, where it ran,
+    ///   which correct `environment` first
+    ///   (``environment(_:answeredBy:among:)``).
     package static func detectProfile(
         environment: [String: String], identity: TerminalIdentity? = nil,
         among profiles: [TerminalClient.Profile] = TerminalClient.Profile.probed + TerminalClient.Profile.secondHand
+    ) -> TerminalClient.Profile {
+        profile(
+            named: Self.environment(environment, answeredBy: identity, among: profiles), identity: identity,
+            among: profiles)
+    }
+
+    /// ``detectProfile(environment:identity:among:)``, once `environment` holds
+    /// nothing the terminal's answer contradicts.
+    private static func profile(
+        named environment: [String: String], identity: TerminalIdentity?, among profiles: [TerminalClient.Profile]
     ) -> TerminalClient.Profile {
         let program = detectProgram(environment: environment)
         guard program == .unidentified else { return .measured(program) }
@@ -294,32 +306,37 @@ extension TerminalHost {
         return best.profile
     }
 
-    /// The name the environment gave a terminal whose XTVERSION reply says it
-    /// is another: `TERM_PROGRAM` inherited from the terminal this one was
-    /// started in. `nil` where the reply agrees, where there is none, and
-    /// where the person named the terminal (`TUI_TERM_PROGRAM`).
+    /// The name the environment gave a terminal whose own answer says it is
+    /// another: one inherited from the terminal this one was started in. `nil`
+    /// where the answer agrees, where there is none, and where the person
+    /// named the terminal (`TUI_TERM_PROGRAM`).
     ///
-    /// Either the environment names a profile whose own reply is known and
-    /// is not this one, or the reply names a profile the environment's name
-    /// is not. The reply wins (``detectProfile(environment:identity:among:)``),
-    /// and diagnostics say so.
+    /// The environment names a terminal TUI has a model of, and the answer
+    /// takes that name out; or it names a profile whose own XTVERSION reply is
+    /// known and is not this one; or the reply names a profile the
+    /// environment's name is not. The answer wins
+    /// (``environment(_:answeredBy:among:)``), and diagnostics say so.
     package static func inheritedName(
         environment: [String: String], identity: TerminalIdentity?,
         among profiles: [TerminalClient.Profile] = TerminalClient.Profile.probed + TerminalClient.Profile.secondHand
     ) -> String? {
-        guard environment["TUI_TERM_PROGRAM"]?.isEmpty != false, identity?.version != nil,
-            let name = hostProgram(environment: environment)
-        else { return nil }
+        guard environment["TUI_TERM_PROGRAM"]?.isEmpty != false else { return nil }
+        let program = detectProgram(environment: environment)
+        guard program == .unidentified else {
+            let answered = Self.environment(environment, answeredBy: identity, among: profiles)
+            return detectProgram(environment: answered) == program ? nil : program.termProgramName
+        }
+        guard identity?.version != nil, let name = hostProgram(environment: environment) else { return nil }
         let named = profiles.filter { $0.fingerprint.termPrograms.contains(name) }
         if named.contains(where: { $0.fingerprint.isContradicted(by: identity) }) { return name }
-        let answered = detectProfile(environment: environment, identity: identity, among: profiles)
+        let answered = profile(named: environment, identity: identity, among: profiles)
         let namedByReply = answered.fingerprint.strength(name: nil, environment: [:], identity: identity) == 4
         return namedByReply && !answered.fingerprint.termPrograms.contains(name) ? name : nil
     }
 
     /// The profile of the terminal hosting this process, from its
     /// environment and the startup exchange's answers.
-    @MainActor package static var profile: TerminalClient.Profile {
+    package static var profile: TerminalClient.Profile {
         detectProfile(environment: ProcessInfo.processInfo.environment, identity: startupIdentity)
     }
 }

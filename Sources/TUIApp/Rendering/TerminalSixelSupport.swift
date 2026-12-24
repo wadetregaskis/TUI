@@ -71,7 +71,7 @@ extension TerminalClient {
     @MainActor static func sixelCell(reported: TerminalCellPixels?) -> TerminalCellPixels? {
         sixelCell(
             reported: reported, asked: detectedSixelCell,
-            isWindowsTerminal: ProcessInfo.processInfo.environment["WT_SESSION"] != nil)
+            isWindowsTerminal: TerminalHost.program == .windowsTerminal)
     }
 
     /// ``sixelCell(reported:)``, posed on its inputs.

@@ -19,7 +19,7 @@ extension Terminal {
         let write = pixelMouse.update(
             wanted: wanted, tracking: tracking, grid: windowGrid(), cellReading: cellPixelSize(),
             host: PixelMouseNegotiation.Host.of(
-                program: TerminalHost.program, environment: ProcessInfo.processInfo.environment))
+                program: TerminalHost.program, environment: TerminalHost.environment))
         if !write.isEmpty { writeImmediate(write) }
     }
 

@@ -89,16 +89,16 @@ final class Terminal: HostStateKeeping {
     /// own Shift-click and Shift-drag, and not on Apple Terminal, which keeps
     /// no Shift bypass to turn off and whose reading of `CSI > … s` is
     /// unmeasured (one that ignored the `>` would save the cursor, SCOSC).
-    /// Read once, as the terminal is made.
-    let capturesShiftClicks: Bool
+    /// Decided as the terminal is made, and again once it has said who it is
+    /// (``adoptHost(environment:)``).
+    private(set) var capturesShiftClicks: Bool
 
     /// The terminal TUI sets the pointer's shape on, in its names (OSC 22,
     /// ``showPointerShape(_:)``), or `nil` where it leaves the pointer alone:
     /// `TerminalClient.pointerShapeSupport`, then `TUI_POINTER_SHAPES`,
-    /// then the hosts documented to take it. Decided once, as the terminal is
-    /// made: every such host names itself in the environment, so the startup
-    /// exchange has nothing to add.
-    let pointerShapeHost: PointerShapeHost?
+    /// then the hosts documented to take it. Decided as the terminal is made,
+    /// and again once it has said who it is (``adoptHost(environment:)``).
+    private(set) var pointerShapeHost: PointerShapeHost?
 
     /// What the app has set on the terminal outside its grid, and owes back
     /// (``TerminalHostState``): the window title and the progress bar, which
@@ -359,12 +359,6 @@ final class Terminal: HostStateKeeping {
     /// Whether the terminal sent a DECRQM question back as input: it is then
     /// never asked a mode again (``queryMode(_:timeout:)``).
     var echoesModeQueries = false
-
-    /// What the terminal answered to the identity questions that rode a
-    /// startup exchange (``TerminalIdentityQuery/questions``, for a terminal
-    /// the environment named but TUI has no model of); `nil` where they did
-    /// not ride one.
-    var riddenIdentity: TerminalIdentity?
 
     /// What the negotiation pushed, and which of it the terminal said it took,
     /// or `nil` when the terminal does not speak the kitty keyboard protocol
@@ -630,9 +624,9 @@ final class Terminal: HostStateKeeping {
     /// that wraps. So it runs with the terminal's default, which it asserts
     /// (``outputModesOn`` turns autowrap on there) rather than inherits: a
     /// window a killed program left with autowrap off would otherwise run the
-    /// clip's bet on a row that does not wrap. Named by the environment, it is
-    /// known here; reached over ssh, only once the startup exchange has named
-    /// it (``keepAutowrapIfAppleTerminal(environment:)``).
+    /// clip's bet on a row that does not wrap. Decided by the environment as
+    /// the terminal is made, and again once the terminal has said who it is
+    /// (``adoptHost(environment:)``).
     private(set) var keepsAutowrap: Bool
 
     /// Creates a new terminal instance.
@@ -643,20 +637,57 @@ final class Terminal: HostStateKeeping {
     init(environment: [String: String] = ProcessInfo.processInfo.environment) {
         frameBuffer.reserveCapacity(16_384)
         synchronizesOutput = Self.synchronizedOutputAllowed(environment: environment)
-        // The pure detector, not `TerminalHost.isAppleTerminal`: that one
-        // freezes on its first read, which must wait for the startup exchange.
-        keepsAutowrap = TerminalHost.detectAppleTerminal(environment: environment)
-        capturesShiftClicks =
-            !TerminalHost.detectAppleTerminal(environment: environment)
-            && Self.shiftClicksAllowed(environment: environment)
-        let pointerHost = TerminalClient.pointerShapeHost(
-            override: TerminalClient.pointerShapeSupport, environment: environment)
-        pointerShapeHost = pointerHost
-        hostState.pointerShape = pointerHost.map { host in
-            TerminalHostSetting(
-                unset: PointerShapeHost.sequence(naming: host.unsetName), reset: PointerShapeHost.reset,
-                unsetSettles: false)
+        let choices = HostChoices(environment: environment)
+        keepsAutowrap = choices.keepsAutowrap
+        capturesShiftClicks = choices.capturesShiftClicks
+        pointerShapeHost = choices.pointerShapeHost
+        hostState.pointerShape = choices.pointerShape
+    }
+
+    /// What this class decides by which terminal it writes to.
+    private struct HostChoices {
+        let keepsAutowrap: Bool
+        let capturesShiftClicks: Bool
+        let pointerShapeHost: PointerShapeHost?
+
+        @MainActor
+        init(environment: [String: String]) {
+            let isAppleTerminal = TerminalHost.detectAppleTerminal(environment: environment)
+            keepsAutowrap = isAppleTerminal
+            capturesShiftClicks = !isAppleTerminal && Terminal.shiftClicksAllowed(environment: environment)
+            pointerShapeHost = TerminalClient.pointerShapeHost(
+                override: TerminalClient.pointerShapeSupport, environment: environment)
         }
+
+        /// The pointer's setting on ``pointerShapeHost``, with nothing sent yet.
+        var pointerShape: TerminalHostSetting<String>? {
+            pointerShapeHost.map { host in
+                TerminalHostSetting(
+                    unset: PointerShapeHost.sequence(naming: host.unsetName), reset: PointerShapeHost.reset,
+                    unsetSettles: false)
+            }
+        }
+    }
+
+    /// Decides again what ``init(environment:)`` decided by which terminal
+    /// this is, now that it has said so: raw mode, and so autowrap, came
+    /// before the question. Autowrap is written only where it changes, on or
+    /// off. Before the first frame, so nothing else has been sent yet.
+    ///
+    /// - Parameter environment: The process's, as the terminal's answer
+    ///   corrects it (`TerminalHost.environment`).
+    func adoptHost(environment: [String: String]) {
+        let choices = HostChoices(environment: environment)
+        capturesShiftClicks = choices.capturesShiftClicks
+        if pointerShapeHost != choices.pointerShapeHost {
+            pointerShapeHost = choices.pointerShapeHost
+            hostState.pointerShape = choices.pointerShape
+        }
+        if keepsAutowrap != choices.keepsAutowrap {
+            keepsAutowrap = choices.keepsAutowrap
+            if isRawMode { writeImmediate(outputModesOn) }
+        }
+        armSignalRestore()
     }
 
     /// Destructor ensures raw mode is disabled.
@@ -1060,19 +1091,6 @@ extension Terminal {
 
     /// `CSI ? 7 h`: autowrap (DECAWM) on, every terminal's default.
     static let autowrapOn = "\u{1B}[?7h"
-
-    /// Puts autowrap back on for good if the startup exchange has just named
-    /// Apple Terminal (``keepsAutowrap``), which the environment did not:
-    /// reached over ssh, it was sent ``outputModesOn`` before anything knew
-    /// which host it was. Does nothing otherwise, and nothing a second time.
-    ///
-    /// - Parameter environment: The process's environment, where the exchange
-    ///   seeds what it found (`TerminalHost.seedDiscoveredHost(_:)`).
-    func keepAutowrapIfAppleTerminal(environment: [String: String]) {
-        guard !keepsAutowrap, TerminalHost.detectAppleTerminal(environment: environment) else { return }
-        keepsAutowrap = true
-        if isRawMode { writeImmediate(Self.autowrapOn) }
-    }
 
     /// Puts back every output mode the frames may have changed, in one write —
     /// the orderly teardown's, and the head of the debt a signal pays:
@@ -1613,17 +1631,12 @@ extension Terminal {
     }
     #endif
 
-    /// Asks the terminal to identify itself, and returns the
-    /// `TERM_PROGRAM`-style name of the host if its answers name one.
+    /// Asks the terminal to identify itself, and returns what it answered, or
+    /// `nil` where there is no terminal to ask.
     ///
     /// The startup half of ``TerminalIdentityQuery`` — see there for what is
     /// asked and why it is safe to ask it. This half is the I/O: one write, then
     /// read until the DSR fence comes back or `timeout` elapses.
-    ///
-    /// Called only when the environment named no host (see
-    /// ``TerminalHost/hostProgram(environment:)``), which is why the cost is
-    /// acceptable: locally there is nothing to ask, and the case that pays for
-    /// the round trip is the one that is currently rendering incorrectly.
     ///
     /// Bytes that are not replies to the exchange — a keystroke typed during
     /// startup — are put into the input buffer rather than dropped. The window
@@ -1634,14 +1647,16 @@ extension Terminal {
     ///   terminal that answers no DSR at all, since the read returns as soon as
     ///   the fence lands; a generous value therefore costs nothing in practice
     ///   and buys tolerance of a slow link.
-    /// - Returns: what the terminal answered, and the host's name if those
-    ///   answers name one — `nil` being both the common answer and the safe
-    ///   one.
-    func queryIdentity(timeout: Double = 0.5) -> (TerminalIdentity, String?) {
+    func queryIdentity(timeout: Double = 0.5) -> TerminalIdentity? {
         // A pipe has no opinion about who it is, and raw mode is what stops the
-        // replies being line-buffered and echoed back at the user.
-        guard isatty(STDIN_FILENO) == 1, isRawMode else { return (TerminalIdentity(), nil) }
+        // replies being line-buffered and echoed back at the user. A scripted
+        // terminal is one, whatever stdin is.
+        guard isRawMode, exchangeTransport != nil || isatty(STDIN_FILENO) == 1 else { return nil }
+        return askIdentity(timeout: timeout)
+    }
 
+    /// The exchange behind ``queryIdentity(timeout:)``, without its guard.
+    private func askIdentity(timeout: Double) -> TerminalIdentity {
         // The fence as this exchange's own parser records it, so the read ends
         // on exactly the reply the parse below credits.
         let collected = fencedExchange(
@@ -1651,7 +1666,7 @@ extension Terminal {
 
         // Whatever was typed during the round trip belongs to the input parser.
         if !identity.unconsumed.isEmpty { enqueue(input: identity.unconsumed) }
-        return (identity, TerminalHost.nameFromDeviceAttributes(identity))
+        return identity
     }
 }
 

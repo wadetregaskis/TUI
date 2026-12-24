@@ -55,10 +55,38 @@ the detected host and model; `TerminalQuirksTests` pins the four hosts' walks.
 An unidentified host gets **no compensation** (every compensation repairs a measured defect); the risk is a known host
 landing there, as Apple Terminal does over ssh.
 
+**The terminal is asked at every launch, and a recognised answer beats every variable** but `TUI_TERM_PROGRAM`
+(`TerminalHost.environment(_:answeredBy:)`). A terminal that sets no `TERM_PROGRAM` passes on the one it was started in,
+and nearly all pass on `TMUX`, so a variable may be another terminal's: kitty and Alacritty started from Apple Terminal,
+iTerm2, Ghostty or a tmux pane were drawn for as that terminal.
+
+| What it answers | Which terminal |
+|---|---|
+| Not asked: `TUI_TERM_PROGRAM` is set, or there is no terminal | the environment's |
+| An XTVERSION text TUI knows (`iTerm2 …`, `ghostty …`, `Warp(…`, `VTE(…`, `tmux …`, `xterm.js(…`) | that one |
+| Any other XTVERSION text | none TUI has a model of |
+| No XTVERSION, a known DA pair (below) | that one, or none TUI has a model of |
+| Something TUI does not recognise | the environment's if its variables agree (`TerminalHost.namesAgree`), else unidentified |
+| Nothing before the deadline | the environment's |
+
+- **An unrecognised answer never overrules by itself**, so an Apple Terminal that came to answer differently is still
+  Apple Terminal. Measured on 455.1 (macOS 15) only: **macOS 26 and 27 are unmeasured**.
+- **A Windows console's answer does not overrule a `TERM_PROGRAM`** that names another terminal. A pseudo console
+  (ConPTY) may answer in the place of the terminal that runs over it, and **nobody has measured what it answers**. It
+  does overrule `WT_SESSION`, which a classic console opened from a Windows Terminal tab inherits.
+- `TMUX` still beats `TUI_TERM_PROGRAM` (`detectTmux`). Where only the answer names tmux (ssh from a pane), TUI draws
+  for tmux but runs no `tmux` command, which would reach whichever server that machine has (`tmuxServerIsKnown`).
+- The answer is kept in the process (`TerminalHost.startupIdentity`), never in its environment, which a program the app
+  starts inherits.
+- What the environment had turned on or off before the answer (autowrap, Shift-click capture, pointer shapes) is
+  decided again after it (`Terminal.adoptHost`).
+
+The variables, which decide where the answer does not:
+
 | Signal | Names | Crosses ssh |
 |---|---|---|
 | `TERM_PROGRAM` | Apple Terminal, iTerm2, Ghostty, Warp, tmux | no |
-| `LC_TERMINAL` | iTerm2 (shell integration) | yes |
+| `LC_TERMINAL` | iTerm2, which sets it itself (an advanced setting turns it off) | yes |
 | `TERM` | Ghostty only (`xterm-ghostty`; often downgraded over ssh) | yes |
 | `VTE_VERSION` / `GNOME_TERMINAL_*` | GNOME Terminal | no |
 | `WT_SESSION` | Windows Terminal (reaches WSL via `WSLENV`) | no |
@@ -67,8 +95,8 @@ landing there, as Apple Terminal does over ssh.
 
 `TerminalHost.hostProgram(environment:)` takes, in order: tmux (`$TMUX`, `TERM_PROGRAM=tmux`), `TUI_TERM_PROGRAM`, a
 session keeper (`SessionLocality.sessionKeeperVariables`: `STY`, `ZELLIJ…`, `ABDUCO_SESSION`, `SHPOOL_SESSION_NAME` →
-unidentified, full redraw), then `TERM_PROGRAM`, `LC_TERMINAL`, VTE variables, `WT_SESSION`, `TERM`, then Device
-Attributes. Generic termtypes (`xterm-256color`, `tmux-256color`, `screen-256color`) are ignored; VTE variables are
+unidentified, full redraw), then `TERM_PROGRAM`, `LC_TERMINAL`, VTE variables, `WT_SESSION`, `TERM`.
+Generic termtypes (`xterm-256color`, `tmux-256color`, `screen-256color`) are ignored; VTE variables are
 skipped when `TERM` or `KITTY_WINDOW_ID`, `ALACRITTY_WINDOW_ID`, `KONSOLE_VERSION`, `WEZTERM_PANE`, `XTERM_VERSION` name
 another terminal (they are inherited by nested terminals and panes).
 - **Terminals known second hand** (`TerminalClient.Profile`, `TerminalHost.detectProfile`): where nothing names a
@@ -105,19 +133,21 @@ another terminal (they are inherited by nested terminals and panes).
 | DA3 | DA1 reply | `iTrm` | silent | silent | `~VTE` | `00000000` | `00000000` |
 | XTGETTCAP `TN` | silent | `xterm-256color` | `xterm-ghostty` | silent | silent | silent | silent |
 
-- **Named by their XTVERSION text** (`TerminalHost.nameFromDeviceAttributes`): `iTerm2 …`, `ghostty …`, `Warp(…`.
+Also: tmux 3.7c XTVERSION `tmux 3.7c`, DA1 `?1;2;4c`, DA2 `>84;0;0c`; GNU screen 4.00.03 silent, `?1;2c`,
+`>83;40003;0c`; kitty 0.49.1 `kitty(0.49.1)`, DA2 `>1;4000;49c` (2026-12-24). Read from their sources, not measured:
+xterm.js 7 `xterm.js(…)`; Alacritty silent, `?6c`, `>0;<version>;1c`; JetBrains silent, `?6c`, `>0;10;0c`; mosh silent,
+`?62c`, `>1;10;0c`; zellij `Zellij(…)`.
+
+- **Named by their XTVERSION text** (`TerminalHost.nameFromDeviceAttributes`): `iTerm2 …`, `ghostty …`, `Warp(…`,
+  `VTE(…`, `tmux …`, `xterm.js(…`.
 - **Fingerprints** (the same function): Apple Terminal = XTVERSION silent + DA1 `?1;2c` + DA2
   `>1;…;0c`; GNOME Terminal = DA1 `?61;` + DA2 `>61;…;1c`; Windows Terminal / conhost = DA2 `>0;10;1c`, DA1 attribute
-  `4` (Sixel, WT) vs `1` (conhost); xterm.js = DA1 `?1;2c` + DA2 `>0;276;0c`.
-- Asked once, only when the environment named no host: `CSI c`, `CSI > c`, `CSI > 0 q`, fenced by `CSI 5 n`
+  `4` (Sixel, WT) vs `1` (conhost); xterm.js before 7 = DA1 `?1;2c` + DA2 `>0;276;0c`; tmux = DA2 `>84;…`. None TUI
+  has a model of (`TerminalHost.verdict(on:)`): GNU screen = DA2 `>83;…`, and Alacritty, JetBrains and mosh by the
+  pairs above. mosh's DA2 is Ghostty's and its DA1 Warp's, so neither alone names anything.
+- Asked at every launch, before anything else and inside tmux too: `CSI > 0 q`, `CSI c`, `CSI > c`, fenced by `CSI 5 n`
   (`TerminalIdentityQueryTests`, `Tools/Smoke/identity_smoke.py`). `CSI 6 n` is never a fence: its reply collides with
   modified F3. A reply after its exchange timed out (0.5 s) can end the next exchange early.
-- Where the environment named a terminal TUI has no model of (`TerminalHost.ridesIdentity`: WezTerm, Rio, Contour,
-  Tabby, a second-hand or unknown name, never Apple Terminal, tmux or a session keeper), the same three questions ride
-  the graphics handshake, the startup's first exchange, ahead of its own fence, or the colour exchange where that
-  handshake is not made: no round trip of their own (`TerminalIdentityRideTests`). The answers are kept as the
-  startup's (`startupIdentity`): an XTVERSION reply passes DECRQM's gate before the colour exchange, and a DA1 reply
-  spares the Sixel check its own round trip. They name no modelled host there: the advance model is fixed before they arrive.
 - **Never send DCS at startup**: Apple Terminal prints the payload.
 - **Apple Terminal leaks a CSI's final byte iff it has both a `?` marker and an intermediate byte** (455.1; iTerm2,
   Ghostty, Warp clean), so DEC-private DECRQM (`CSI ? Ps $ p`) is unsafe there; it answers no DECRQM anyway. TUI asks
@@ -289,7 +319,8 @@ Walk: `withWarpCursorCompensation()`, model `warpCursorAdvance`.
 
 ## tmux
 
-**Identity:** `$TMUX` → `TerminalHost.isTmux`, checked **before** every native host (native variables leak into panes).
+**Identity:** its answer (`tmux 3.7c`, DA2 `>84;…`), which also says that a `TMUX` was inherited by a terminal started from
+a pane; else `$TMUX` → `TerminalHost.isTmux`, checked **before** every native host (native variables leak into panes).
 Measured on 3.7b and 3.7c (Homebrew's, macOS, 2026-07 to 11), and 3.8 for U+FE0F and `variation-selector-always-wide` (2026-12). tmux re-renders from its own grid, so **its** width table
 is the one to satisfy; the client does not change it (58 clusters, five client setups, zero differences). Model
 `String.tmuxCursorAdvance`, walk `withTmuxCursorCompensation()`.
@@ -393,8 +424,9 @@ tmux redraws a VS-15 cell as `⬛ BS BS ⬛︎` and re-emits 👍🏽 verbatim; 
 
 ## xterm.js — the browser
 
-**Identity:** `TerminalClient.Program.xtermJS`, by `TERM_PROGRAM=xterm.js` (the demo's worker) or DA (above); an
-embedder's own name wins (VS Code says `vscode`, unidentified). Measured xterm.js 6.0.0 in Chromium 148 via
+**Identity:** `TerminalClient.Program.xtermJS`, by `TERM_PROGRAM=xterm.js` (the demo's worker) or its answer
+(above), which beats an embedder's own name: VS Code says `vscode`, and answers as xterm.js, whose advances these are.
+xterm.js 7 answers XTVERSION as `xterm.js(…)`. Measured xterm.js 6.0.0 in Chromium 148 via
 `Tools/Web/glyph-probe.html` (2026-09-05; `data/xtermjs-6.0.0-graphemes-advance.json`). The buffer is the model, so
 advance = landing.
 
@@ -428,8 +460,8 @@ Hyperlinks, clipboard, sync, title, progress, graphics: see each topic's table (
 
 ## Windows Terminal and the classic console
 
-**Identity:** Windows Terminal by `WT_SESSION` (inherited by a console opened from its tab); conhost sets nothing, so both
-are named by DA. Measured on Windows Terminal 1.24.12741.0 (advance, paint) and 1.25.3131.0 (kitty keys, colour queries,
+**Identity:** both by DA, which tells a classic console from the Windows Terminal tab it was opened from (it inherits
+`WT_SESSION`; conhost sets nothing). What a pseudo console answers for other terminals is unmeasured (above). Measured on Windows Terminal 1.24.12741.0 (advance, paint) and 1.25.3131.0 (kitty keys, colour queries,
 file links), conhost of Windows 11 build 26300, ARM64, default profiles (Cascadia Mono / Consolas), 2026-11-16 to 20.
 Probes `Tools/TerminalProbes/windows/`; records `data/windows-terminal-*.json`, `data/conhost-10.0.26300-*.json`.
 
@@ -1702,7 +1734,8 @@ under GNU screen the leaked outer `TERM_PROGRAM` decides. Unmeasured: kitty, xte
 With it off, an over-advanced cluster clips its own row instead of wrapping (and scrolling) and corrupting the diff
 model.
 - **Apple Terminal keeps autowrap on** (`Terminal.keepsAutowrap`): `FrameDiffWriter.repaintRightEdge` and its clip were
-  built for a wrapping row.
+  built for a wrapping row. Decided by the environment as raw mode starts, and again by the terminal's own answer, on or
+  off (`Terminal.adoptHost`).
 - Peak guard: an over-advancer whose emission reaches past the edge before its `CUB` repair is replaced with spaces
   (`TerminalQuirks.peakAdvance(of:)`, `QuirksRightEdgeClipTests`); Warp's keycaps, EAW-base VS-16 and tag flag go out
   unguarded.

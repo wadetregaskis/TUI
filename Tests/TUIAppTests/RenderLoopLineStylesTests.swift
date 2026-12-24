@@ -32,10 +32,9 @@ struct RenderLoopLineStylesTests {
         func lineStylesReadOnce() async {
             await #expect(processExitsWith: .success) {
                 await MainActor.run {
-                    // Off tmux, where the program is named by `TUI_TERM_PROGRAM`:
-                    // `TerminalHost.isTmux` latches on its first read, which in
-                    // this child is the loop's. The process's host, which a
-                    // harness draws for only when told (`HeadlessHost`).
+                    // Off tmux, whose `TMUX` outranks `TUI_TERM_PROGRAM`. The
+                    // process's host, which a harness draws for only when told
+                    // (`HeadlessHost`).
                     ProcessWideState.setEnvironment("TMUX", to: nil)
                     ProcessWideState.setEnvironment("TUI_TERM_PROGRAM", to: "iTerm.app")
                     let loop = RenderLoopHarness(host: .process).loop(LineStylesApp())

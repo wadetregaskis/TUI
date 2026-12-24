@@ -7,8 +7,9 @@
 import Foundation
 import TUICore
 
-/// Identity of the terminal emulator hosting the process, detected once from
-/// the environment.
+/// Identity of the terminal emulator hosting the process: what the terminal
+/// answered when the app started and asked it, and the environment where it
+/// said nothing TUI recognises (``environment``).
 ///
 /// Some rendering choices are terminal-specific rather than
 /// capability-negotiable: Terminal.app mis-advances the cursor over emoji
@@ -17,55 +18,22 @@ import TUICore
 /// multi-cell glyphs where adjacent FULL BLOCK cells show seams (see
 /// ``ToggleCharacterSet/automatic``).
 package enum TerminalHost {
-    /// Whether the host terminal is macOS Terminal.app, detected once from the
-    /// process environment.
+    /// Whether the host terminal is macOS Terminal.app.
     ///
     /// Not gated on the platform, and that is the point: **the terminal and the
-    /// process need not be on the same machine.** An earlier model returned a
-    /// compile-time `false` off macOS on the grounds that "Terminal.app cannot
-    /// run there", which is true of the app and false of the question — over
-    /// ssh, a Mac running Terminal.app routinely hosts a process on Linux, and
-    /// the cursor-advance quirks being compensated for belong to the terminal
-    /// painting the glyphs, not to the kernel the app runs on. Gating here
-    /// would have made the whole ssh identification path — the environment
-    /// signals and the Device Attributes query alike — do its work and throw
-    /// the answer away on exactly the systems people ssh into most.
-    package static let isAppleTerminal: Bool =
-        detectAppleTerminal(environment: ProcessInfo.processInfo.environment)
+    /// process need not be on the same machine.** Over ssh, a Mac running
+    /// Terminal.app routinely hosts a process on Linux, and the cursor-advance
+    /// quirks being compensated for belong to the terminal painting the glyphs,
+    /// not to the kernel the app runs on.
+    package static var isAppleTerminal: Bool { program == .appleTerminal }
 
-    /// Whether the host terminal is iTerm2, detected once from the process
-    /// environment.
-    package static let isITerm2: Bool =
-        detectITerm2(environment: ProcessInfo.processInfo.environment)
-
-    /// Whether the host terminal is Ghostty, detected once from the process
-    /// environment.
-    package static let isGhostty: Bool =
-        detectGhostty(environment: ProcessInfo.processInfo.environment)
-
-    /// Whether the host terminal is Warp, detected once from the process
-    /// environment.
-    package static let isWarp: Bool =
-        detectWarp(environment: ProcessInfo.processInfo.environment)
-
-    /// Whether the host terminal is GNOME Terminal (or a VTE-based terminal),
-    /// detected once from the process environment.
-    package static let isGnomeTerminal: Bool =
-        detectGnomeTerminal(environment: ProcessInfo.processInfo.environment)
-
-    /// Whether TUI is running inside tmux, detected once from the process
-    /// environment.
+    /// Whether TUI is running inside tmux.
     ///
     /// tmux is a **compositor**, not a passthrough: it parses our output into
     /// its own cell grid using its own width tables and re-renders that grid to
-    /// whichever client is attached. So the host that matters is tmux — the
-    /// outer terminal's advance quirks apply to *tmux's* output, not ours — and
-    /// this must be checked BEFORE the four native detectors would otherwise
-    /// win. In practice they cannot: tmux overwrites `TERM_PROGRAM` with its own
-    /// name rather than forwarding the outer terminal's (measured, 3.7b), so
-    /// running under tmux inside iTerm2 reports `tmux`, not `iTerm.app`.
-    package static let isTmux: Bool =
-        detectTmux(environment: ProcessInfo.processInfo.environment)
+    /// whichever client is attached. So the host that matters is tmux, and the
+    /// outer terminal's advance quirks apply to *tmux's* output, not ours.
+    package static var isTmux: Bool { program == .tmux }
 
     // Verified by eye: Apple Terminal and iTerm2 2026-07-13; Ghostty and Warp 2026-07-14.
     /// Whether the host draws the emoji-repertoire chrome glyphs (⬛︎ / ⬜︎
@@ -165,7 +133,10 @@ package enum TerminalHost {
     /// keeps the skin-tone modifiers whose over-advance strands two cells at the
     /// right edge.
     ///
-    /// Four signals, in precedence order:
+    /// What the environment says, which decides where the terminal's own answer
+    /// does not (``environment(_:answeredBy:among:)``, which takes out the names
+    /// that answer contradicts before anything is read here). Four signals, in
+    /// precedence order:
     ///
     /// 1. **`TUI_TERM_PROGRAM`** — an explicit answer from the user, in the
     ///    same vocabulary as `TERM_PROGRAM` (`Apple_Terminal`, `iTerm.app`,
@@ -174,7 +145,7 @@ package enum TerminalHost {
     ///    someone who has said which terminal they are in should not be
     ///    argued with.
     /// 2. **`TERM_PROGRAM`** — the local answer, authoritative when present.
-    /// 3. **`LC_TERMINAL`** — iTerm2's shell integration sets it, and ssh's
+    /// 3. **`LC_TERMINAL`** — iTerm2 sets it, and ssh's
     ///    `LC_*` rule carries it across a hop (measured). Consulted after
     ///    `TERM_PROGRAM` so a local answer always beats a forwarded one.
     /// 4. **`TERM`** — the termtype, which ssh carries in its `pty-req`
@@ -193,19 +164,15 @@ package enum TerminalHost {
     /// screen and zellij draw their panes themselves, so that terminal's
     /// compensations would land in the keeper's grid; until each has a
     /// measured model, this names nothing there (an unidentified host is
-    /// redrawn in full). The Device Attributes exchange
-    /// that a `nil` here sets off is safe: screen answers it itself, and
-    /// ``nameFromDeviceAttributes(_:)`` names nothing from what it says. tmux
+    /// redrawn in full). tmux
     /// is answered before this, by `$TMUX` (``detectTmux(environment:)``).
     ///
     /// **The VTE variables name GNOME Terminal only when nothing names
     /// another terminal.** They are inherited like any other, so kitty, foot
     /// or konsole started from a GNOME Terminal tab carries them too. Where a
     /// `TERM` or a variable of another terminal's own says otherwise
-    /// (``foreignTermtypes``, ``foreignTerminalVariables``), they are not
-    /// evidence, and the answer falls through to `TERM` and then `nil`, which
-    /// asks the terminal itself: GNOME Terminal answers its Device Attributes
-    /// as VTE and is named by them.
+    /// (``foreignTermtypeName(_:)``, ``foreignTerminalVariables``), they are not
+    /// evidence, and the answer falls through to `TERM` and then `nil`.
     ///
     /// - Returns: the host's name, or `nil` when nothing in the environment
     ///   names it — which stays a real possibility, and is why this is an
@@ -231,10 +198,8 @@ package enum TerminalHost {
         }
         // Windows Terminal sets no TERM_PROGRAM, but a session id in every tab
         // (`WT_SESSION`), which it adds to `WSLENV` so that it reaches a WSL
-        // shell too. A console started from one of its tabs inherits it, so a
-        // classic console window opened that way is named Windows Terminal; its
-        // Device Attributes, which are asked only when nothing here names the
-        // host, would tell the two apart.
+        // shell too. A console started from one of its tabs inherits it; its
+        // Device Attributes tell the two apart.
         if environment["WT_SESSION"]?.isEmpty == false {
             return "WindowsTerminal"
         }
@@ -246,41 +211,10 @@ package enum TerminalHost {
     }
 
     /// Whether `termtype` is one tmux or GNU screen sets in its panes.
-    private static func isMultiplexerTermtype(_ termtype: String) -> Bool {
+    static func isMultiplexerTermtype(_ termtype: String) -> Bool {
         ["tmux", "screen"].contains { name in
             termtype == name || termtype.hasPrefix(name + "-") || termtype.hasPrefix(name + ".")
         }
-    }
-
-    /// Whether anything in the process environment names the host terminal.
-    ///
-    /// `false` is the ssh case, and the cue to ask the terminal itself rather
-    /// than give up on it — see ``Terminal/queryIdentity(timeout:)``.
-    package static var hostIsNamedByEnvironment: Bool {
-        hostProgram(environment: ProcessInfo.processInfo.environment) != nil
-    }
-
-    /// Whether the startup asks who the terminal is although the environment
-    /// named it: XTVERSION, DA1 and DA2 riding an exchange the app makes
-    /// anyway, ahead of its fence, so no round trip of their own.
-    ///
-    /// For a terminal named but not modelled (`TERM_PROGRAM=WezTerm`, `Hyper`,
-    /// a `TUI_TERM_PROGRAM` naming one), where nothing else asks it: a
-    /// terminal named by nothing is asked on its own exchange
-    /// (``Terminal/queryIdentity(timeout:)``), and a modelled one needs no
-    /// asking. What it buys: an XTVERSION answer, which shows the terminal
-    /// safe to ask which modes it recognises (Apple Terminal answers none,
-    /// and is modelled besides), and which catches a `TERM_PROGRAM` inherited
-    /// from the terminal this one was started in
-    /// (``detectProfile(environment:identity:among:)``).
-    ///
-    /// Never under tmux, whose answers would be its own, nor inside another
-    /// session keeper, whose parser is unmeasured.
-    package static func ridesIdentity(environment: [String: String]) -> Bool {
-        guard hostProgram(environment: environment) != nil, !isInsideSessionKeeper(environment: environment) else {
-            return false
-        }
-        return detectProgram(environment: environment) == .unidentified
     }
 
     /// `LC_TERMINAL` values, mapped into the `TERM_PROGRAM` vocabulary the
@@ -325,7 +259,7 @@ package enum TerminalHost {
     /// Adding a row means measuring that terminal, exactly as the
     /// ``forwardedTerminalNames`` table requires: a name with no advance model
     /// behind it buys nothing, and a wrong one misrenders.
-    private static let termtypeTerminalNames = ["xterm-ghostty": "ghostty"]
+    static let termtypeTerminalNames = ["xterm-ghostty": "ghostty"]
 
     /// Whether a session keeper's variable is set: the pane is GNU screen's,
     /// zellij's or another keeper's, and the environment it inherited names
@@ -342,26 +276,34 @@ package enum TerminalHost {
     /// 3.56.2), so one naming another terminal was not set by VTE. The
     /// variables are as inheritable as VTE's are, so one beside VTE's leaves
     /// it open which terminal is this one; naming neither is the safe answer
-    /// there, and the Device Attributes exchange decides. Read from each
+    /// there. Read from each
     /// terminal's documentation, not measured.
     static func namesAnotherTerminal(environment: [String: String]) -> Bool {
         if let termtype = environment["TERM"],
-            foreignTermtypes.contains(termtype) || termtype.hasPrefix("foot") || termtype.hasPrefix("alacritty")
+            termtypeTerminalNames[termtype] != nil || foreignTermtypeName(termtype) != nil
         {
             return true
         }
-        return foreignTerminalVariables.contains { environment[$0]?.isEmpty == false }
+        return foreignTerminalVariables.keys.contains { environment[$0]?.isEmpty == false }
     }
 
-    /// Termtypes other terminals set that VTE never does (besides `foot…` and
-    /// `alacritty…`, matched by prefix for their `-direct` and `-extra`
-    /// entries).
-    private static let foreignTermtypes: Set = ["xterm-kitty", "xterm-ghostty", "wezterm"]
+    /// The terminal TUI has no model of that sets `termtype`, or `nil` for a
+    /// termtype that names none: foot and Alacritty by prefix, for their
+    /// `-direct` and `-extra` entries.
+    static func foreignTermtypeName(_ termtype: String) -> String? {
+        switch termtype {
+        case "xterm-kitty": "kitty"
+        case "wezterm": "wezterm"
+        case _ where termtype.hasPrefix("foot"): "foot"
+        case _ where termtype.hasPrefix("alacritty"): "alacritty"
+        default: nil
+        }
+    }
 
-    /// Variables other terminals set in their children: kitty, Alacritty,
-    /// Konsole, WezTerm and xterm.
-    private static let foreignTerminalVariables = [
-        "KITTY_WINDOW_ID", "ALACRITTY_WINDOW_ID", "KONSOLE_VERSION", "WEZTERM_PANE", "XTERM_VERSION",
+    /// Variables other terminals set in their children, by the terminal.
+    static let foreignTerminalVariables = [
+        "KITTY_WINDOW_ID": "kitty", "ALACRITTY_WINDOW_ID": "alacritty", "KONSOLE_VERSION": "konsole",
+        "WEZTERM_PANE": "wezterm", "XTERM_VERSION": "xterm",
     ]
 
     /// `true` for macOS Terminal.app (`Apple_Terminal`), by whichever signal
@@ -378,10 +320,8 @@ package enum TerminalHost {
     /// `true` for iTerm2 (`iTerm.app`), by whichever signal
     /// ``hostProgram(environment:)`` found it.
     ///
-    /// Across an ssh hop this rests on `LC_TERMINAL`, which iTerm2's shell
-    /// integration sets and ssh's `LC_*` rule forwards — so an iTerm2 reached
-    /// remotely is identified only when that integration is installed. Without
-    /// it, `TUI_TERM_PROGRAM` is the answer.
+    /// Across an ssh hop this rests on `LC_TERMINAL`, which iTerm2 sets (an
+    /// advanced setting turns it off) and ssh's `LC_*` rule forwards.
     static func detectITerm2(environment: [String: String]) -> Bool {
         hostProgram(environment: environment) == "iTerm.app"
     }
@@ -438,14 +378,15 @@ package enum TerminalHost {
         return environment["TERM_PROGRAM"] == "tmux"
     }
 
-    /// Detects the host terminal program from the environment.
+    /// Detects the host terminal program from `environment`: this process's as
+    /// the terminal's answer corrects it (``environment``), or a test's.
     ///
     /// Checks tmux first: tmux owns the grid, so which native terminal's
     /// variables leaked into the pane must make no difference. Then
     /// ``hostProgram(environment:)``, which names nothing inside GNU screen,
     /// zellij or another session keeper unless `TUI_TERM_PROGRAM` does.
     package static func detectProgram(
-        environment: [String: String] = ProcessInfo.processInfo.environment
+        environment: [String: String] = Self.environment
     ) -> TerminalClient.Program {
         if detectTmux(environment: environment) {
             return .tmux
@@ -458,10 +399,18 @@ package enum TerminalHost {
 
     /// The detected host terminal program for this process.
     package static var program: TerminalClient.Program {
-        detectProgram(environment: ProcessInfo.processInfo.environment)
+        detectProgram(environment: environment)
     }
 
     // MARK: - tmux client identification
+
+    /// Whether a `tmux` command would reach the server this pane is in: tmux
+    /// named itself in this process's own environment. Where only the
+    /// terminal's answer names it (ssh from a pane, whose `TMUX` stays behind),
+    /// the command would reach whichever server runs on this machine.
+    static var tmuxServerIsKnown: Bool {
+        isTmux && detectTmux(environment: ProcessInfo.processInfo.environment)
+    }
 
     /// One terminal attached to a tmux session — what tmux will tell us about
     /// it, and the handle that lets us find out the rest ourselves.
@@ -870,7 +819,7 @@ package enum TerminalHost {
     /// `readDataToEndOfFile`/`waitUntilExit` this used to call. Past the deadline
     /// the child is killed and the probe fails closed.
     package static func probeTmuxClients() -> [TmuxClient]? {
-        guard isTmux else { return nil }
+        guard tmuxServerIsKnown else { return nil }
         // One line per attached client. The pid comes first because it is always
         // digits, then the session's pane ids run together (`%0%1%2`: each
         // starts with its `%`, and a loop's comma would name the active pane's
@@ -888,7 +837,7 @@ package enum TerminalHost {
     /// A bounded subprocess, like ``probeTmuxClients()``: asked when something
     /// happens that needs it — a copy needs `set-clipboard` — never per frame.
     static func tmuxOption(_ name: String) -> String? {
-        guard isTmux, let output = runTmux(["show-options", "-sv", name]) else { return nil }
+        guard tmuxServerIsKnown, let output = runTmux(["show-options", "-sv", name]) else { return nil }
         return output.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
@@ -901,7 +850,7 @@ package enum TerminalHost {
     ///
     /// A bounded subprocess, asked when a copy needs it, as ``tmuxOption(_:)``.
     static func tmuxPaneOption(_ name: String, pane: String?) -> String? {
-        guard isTmux else { return nil }
+        guard tmuxServerIsKnown else { return nil }
         let target = pane.map { $0.isEmpty ? [] : ["-t", $0] } ?? []
         guard let output = runTmux(["show-options", "-pvA"] + target + [name]) else { return nil }
         return output.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1143,7 +1092,7 @@ package enum TerminalHost {
     /// real SIGWINCHes, exactly the behaviour before hooks existed.
     @discardableResult
     static func installTmuxClientChangeHooks() -> Bool {
-        guard isTmux else { return false }
+        guard tmuxServerIsKnown else { return false }
         let pid = ProcessInfo.processInfo.processIdentifier
         return runTmux(tmuxClientChangeHookArguments(pid: pid)) != nil
     }
@@ -1153,7 +1102,7 @@ package enum TerminalHost {
     /// registered. (A crash skips this — then the hooks' own `||` arm removes
     /// them on their next firing instead.)
     static func removeTmuxClientChangeHooks() {
-        guard isTmux else { return }
+        guard tmuxServerIsKnown else { return }
         let pid = ProcessInfo.processInfo.processIdentifier
         _ = runTmux(tmuxClientChangeUnhookArguments(pid: pid))
     }
@@ -1169,7 +1118,7 @@ package enum TerminalHost {
     /// notices a theme change only when something else throws the screen away.
     @discardableResult
     static func installTmuxThemeChangeHooks() -> Bool {
-        guard isTmux else { return false }
+        guard tmuxServerIsKnown else { return false }
         let pid = ProcessInfo.processInfo.processIdentifier
         return runTmux(tmuxThemeChangeHookArguments(pid: pid)) != nil
     }
@@ -1177,7 +1126,7 @@ package enum TerminalHost {
     /// Removes this process's theme-change hooks; the graceful-shutdown half of
     /// ``installTmuxThemeChangeHooks()``, and safe when nothing is registered.
     static func removeTmuxThemeChangeHooks() {
-        guard isTmux else { return }
+        guard tmuxServerIsKnown else { return }
         let pid = ProcessInfo.processInfo.processIdentifier
         _ = runTmux(tmuxThemeChangeUnhookArguments(pid: pid))
     }

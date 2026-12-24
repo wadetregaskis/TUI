@@ -114,7 +114,7 @@ Over ssh, your app runs on the remote machine and draws in the terminal in front
 - **Files:** ``View/fileImporter(isPresented:allowedContentTypes:onCompletion:)`` and its relatives browse the remote machine.
 - **Clipboard:** a copy reaches your computer's clipboard only if your terminal accepts it through the terminal connection. When it can't, the status bar says so.
 - **Colours:** ssh passes on `TERM` but not `COLORTERM`, so an app may use fewer colours than your terminal has. If colours look coarse, set `COLORTERM=truecolor` on the remote machine.
-- **Which terminal it is:** ssh doesn't pass on `TERM_PROGRAM` either. TUI asks the terminal instead, which identifies the terminals in the table above. If emoji or borders still look out of line, name it yourself: `TUI_TERM_PROGRAM=ghostty`.
+- **Which terminal it is:** ssh doesn't pass on `TERM_PROGRAM` either. TUI asks the terminal itself, as it does at every launch, which identifies the terminals in the table above. If emoji or borders still look out of line, name it yourself: `TUI_TERM_PROGRAM=ghostty`.
 
 ## Advanced: overriding what TUI decides
 

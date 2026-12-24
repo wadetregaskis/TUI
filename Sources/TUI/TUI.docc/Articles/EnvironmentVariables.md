@@ -168,7 +168,7 @@ These tables are generated from the same text an app's man page gets, so the pag
 
 | Variable | Values | Effect |
 |---|---|---|
-| `TUI_TERM_PROGRAM` | `Apple_Terminal`, `iTerm.app`, `ghostty`, `WarpTerminal`, `tmux` or `gnome-terminal` | Says which terminal this is, when the program can't work it out and emoji or borders look out of line, as in `TUI_TERM_PROGRAM=ghostty myapp`. Under tmux, tmux's own answer counts. The program sets it itself when it had to ask the terminal, so a program it starts knows too. |
+| `TUI_TERM_PROGRAM` | `Apple_Terminal`, `iTerm.app`, `ghostty`, `WarpTerminal`, `tmux` or `gnome-terminal` | Says which terminal this is, when the program can't work it out and emoji or borders look out of line, as in `TUI_TERM_PROGRAM=ghostty myapp`. The program then doesn't ask the terminal. Under tmux, tmux's own answer counts. Unset, the program asks the terminal, and goes by the variables your terminal sets where that settles nothing. |
 | `TUI_GRAPHICS` | `0`, `1`, `classic` or `sixel` | How pictures are drawn, without asking the terminal what it can do. `0`: in text characters, which works everywhere. `1`: in real pixels, by the Kitty graphics protocol. `classic`: the same, for a terminal with the protocol's older form alone. `sixel`: in real pixels, by Sixel. Unset, the program asks the terminal. For example: `TUI_GRAPHICS=0 myapp`. |
 | `TUI_GRAPHICS_COMPRESSION` | `0` or `1` | Whether pictures are compressed on their way to the terminal. Unset, the program asks the terminal. Try `0` if pictures don't appear. |
 | `TUI_GRAPHICS_PLAYBACK` | `0` or `1` | `1` hands an animated picture to the terminal to play by itself after it's been sent once, which saves sending each frame. It works only on a terminal that plays Kitty animations: on any other, the picture stops at its first frame. Off unless it's `1`. |
@@ -312,7 +312,7 @@ Two of the variables above are worth knowing for tests too. `TUI_CONFIG_DIR` kee
 
 ## What TUI Works Out for Itself
 
-A terminal, a multiplexer or ssh sets these, and TUI reads them to work out where it's running. You'd rarely set one yourself: to say which terminal this is, use `TUI_TERM_PROGRAM`, which beats them. TUI sets that one itself when it had to ask the terminal, and a program your app starts inherits it. ``TerminalClient/current`` says what TUI concluded, and how.
+A terminal, a multiplexer or ssh sets these, and TUI reads them to work out where it's running. You'd rarely set one yourself: to say which terminal this is, use `TUI_TERM_PROGRAM`, which beats them. So does the terminal's own answer, when TUI asks it at launch and recognises what it says, because a terminal can inherit these from the one it was started in. ``TerminalClient/current`` says what TUI concluded, and how.
 
 <!-- tui-environment-docs: detected -->
 ### Set by your terminal
@@ -340,6 +340,7 @@ A terminal, a multiplexer or ssh sets these, and TUI reads them to work out wher
 | `ALACRITTY_WINDOW_ID` | Which Alacritty window this is, so the program can remember its state for each. |
 | `ALACRITTY_SOCKET` | Which Alacritty this is, which goes with `ALACRITTY_WINDOW_ID`. |
 | `XTERM_VERSION` | This is xterm, and its version, which says whether it can change the pointer's shape. |
+| `TERMINAL_EMULATOR` | This is a JetBrains IDE's terminal, or another that names itself this way. Where it disagrees with the other names here, one of them was inherited. |
 | `COLORFGBG` | The terminal's text and background colours, which say whether it's dark, when the terminal doesn't answer the program's question and there's no tmux or GNU screen in between. |
 | `TMUX` | The program is running inside tmux, which changes what it asks of the terminal. |
 | `TMUX_PANE` | Which tmux pane, so the program can ask tmux about it and remember its state for each pane. |

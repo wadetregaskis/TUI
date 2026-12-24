@@ -3,13 +3,13 @@
 that the app identifies it — or correctly declines to.
 
 Why a PTY and not a unit test: the unit tests cover the parse
-(`TerminalIdentityQueryTests`) and the fingerprint, but not the WIRING, and the
-wiring is the fragile part. `TerminalHost`'s detectors are `static let`, so each
-freezes on first read, and `FrameDiffWriter` reads all of them as its init
-defaults — which means the startup query has to run before the render loop is
-constructed. Nothing in the type system enforces that ordering. This does: it
-runs the real binary with no `TERM_PROGRAM` (the ssh case), answers Device
-Attributes as a chosen terminal would, and looks at the bytes that come out.
+(`TerminalIdentityQueryTests`) and the verdict (`TerminalHostAnswerTests`), but
+not the WIRING, and the wiring is the fragile part. `FrameDiffWriter` reads the
+host as its init default and keeps it — which means the startup query has to run
+before the render loop is constructed. Nothing in the type system enforces that
+ordering. This does: it runs the real binary with no `TERM_PROGRAM` (the ssh
+case), or with another terminal's (one started from its shell), answers as a
+chosen terminal would, and looks at the bytes that come out.
 
 The check is the cursor compensation around 🖥️ (U+1F5A5 U+FE0F), which Apple
 Terminal paints two cells wide while advancing one: the row must carry a CUF
@@ -18,7 +18,7 @@ absent explicit evidence a terminal is assumed to render correctly, so a
 compensation applied to an unidentified host is a bug, not a safe default.
 
 Usage:
-  identity_smoke.py <binary> [--host apple|apple-key|ghostty|silent|all] [--bound 60]
+  identity_smoke.py <binary> [--host apple|apple-key|apple-tmux|ghostty|ghostty-apple|kitty-apple|silent|silent-apple|all] [--bound 60]
 
 Each run reads until frame one is up (the header glyph and the bytes after
 it), at most --bound seconds, then quits the app, reading until it is gone.
@@ -33,14 +33,15 @@ import sys
 
 import pty_harness
 
-# What each impersonated terminal answers, and whether TUI should then
-# compensate. Apple Terminal's replies are measured (455.1 / macOS 15.7, through
+# What each impersonated terminal answers, whether TUI should then compensate,
+# and the variables it inherited. Apple Terminal's replies are measured (455.1 / macOS 15.7, through
 # ssh, identity_probe.py); Ghostty's DA strings were read from its shipped
 # binary and its XTVERSION from Documentation/Terminals/Terminal compatibility survey.md.
 HOSTS = {
     "apple": (
         {b"\x1b[c": b"\x1b[?1;2c", b"\x1b[>c": b"\x1b[>1;95;0c"},
         True,
+        {},
     ),
     "ghostty": (
         {
@@ -49,6 +50,32 @@ HOSTS = {
             b"\x1b[>0q": b"\x1bP>|ghostty 1.3.1\x1b\\",
         },
         False,
+        {},
+    ),
+    # Started from another terminal's shell, whose variables it inherited: the
+    # answer beats them.
+    "ghostty-apple": (
+        {
+            b"\x1b[c": b"\x1b[?62;22c",
+            b"\x1b[>c": b"\x1b[>1;10;0c",
+            b"\x1b[>0q": b"\x1bP>|ghostty 1.3.1\x1b\\",
+        },
+        False,
+        {"TERM_PROGRAM": "Apple_Terminal"},
+    ),
+    "kitty-apple": (
+        {
+            b"\x1b[c": b"\x1b[?62;52;c",
+            b"\x1b[>c": b"\x1b[>1;4000;49c",
+            b"\x1b[>0q": b"\x1bP>|kitty(0.49.1)\x1b\\",
+        },
+        False,
+        {"TERM_PROGRAM": "Apple_Terminal", "TERM": "xterm-kitty", "KITTY_WINDOW_ID": "1"},
+    ),
+    "apple-tmux": (
+        {b"\x1b[c": b"\x1b[?1;2c", b"\x1b[>c": b"\x1b[>1;95;0c"},
+        True,
+        {"TERM_PROGRAM": "Apple_Terminal", "TMUX": "/nonexistent/tui-identity-smoke,1,0", "TMUX_PANE": "%0"},
     ),
     # Apple Terminal with Shift-F3 pressed during the exchange. xterm spells
     # a modified F3 `CSI 1;2 R`, the same shape as a cursor-position report,
@@ -59,10 +86,13 @@ HOSTS = {
     "apple-key": (
         {b"\x1b[c": b"\x1b[?1;2c\x1b[1;2R", b"\x1b[>c": b"\x1b[>1;95;0c"},
         True,
+        {},
     ),
     # Answers the DSR fence and nothing else: a terminal we cannot name, which
     # must be left alone.
-    "silent": ({}, False),
+    "silent": ({}, False, {}),
+    # And in a terminal its variable names, which nothing contradicts.
+    "silent-apple": ({}, True, {"TERM_PROGRAM": "Apple_Terminal"}),
 }
 
 # NOT covered here, deliberately: Ghostty identified by TERM=xterm-ghostty.
@@ -78,10 +108,9 @@ HOSTS = {
 # The termtype path is covered by TerminalHostIdentificationTests (resolver and
 # detectors) and was verified end-to-end in a real Ghostty with the environment
 # scrubbed to what an ssh hop leaves. It also does not need this harness's
-# specific guarantee: what makes the DA path fragile is ordering — the
-# detectors are `static let` and freeze on first read, so the query must run
-# before RenderLoop is built — and TERM is read from the environment at the
-# same moment as TERM_PROGRAM, with no query involved.
+# specific guarantee: what makes the DA path fragile is ordering — the query
+# must run before RenderLoop is built — and TERM is read from the environment at
+# the same moment as TERM_PROGRAM, with no query involved.
 
 STRIPPED = (
     "TERM_PROGRAM", "TERM_PROGRAM_VERSION", "LC_TERMINAL", "LC_TERMINAL_VERSION",
@@ -93,15 +122,17 @@ CUF = "\x1b[1C"
 GLYPH_BYTES = GLYPH.encode()
 
 
-def run(binary, replies, bound, config_dir):
-    """Run `binary` under a PTY answering `replies` until frame one is up, for at
-    most `bound` seconds; return everything it wrote, and the wait."""
+def run(binary, replies, inherited, bound, config_dir):
+    """Run `binary` with the variables `inherited`, under a PTY answering
+    `replies`, until frame one is up, for at most `bound` seconds; return
+    everything it wrote, and the wait."""
     pid, fd = pty.fork()
     if pid == 0:
         try:
             for key in STRIPPED:
                 os.environ.pop(key, None)
             os.environ["TERM"] = "xterm-256color"
+            os.environ.update(inherited)
             # Never the real preferences.
             os.environ["TUI_CONFIG_DIR"] = config_dir
             os.execv(binary, [binary])
@@ -159,18 +190,18 @@ def main():
     hosts = list(HOSTS) if args.host == "all" else [args.host]
     failures = 0
     for host in hosts:
-        replies, should_compensate = HOSTS[host]
-        text, waited = run(args.binary, replies, args.bound, config_dir)
+        replies, should_compensate, inherited = HOSTS[host]
+        text, waited = run(args.binary, replies, inherited, args.bound, config_dir)
         at = text.find(GLYPH)
         if at < 0:
-            print(f"{host:<9} INCONCLUSIVE — the app never drew {GLYPH} ({waited}, {len(text)} characters read)")
+            print(f"{host:<13} INCONCLUSIVE — the app never drew {GLYPH} ({waited}, {len(text)} characters read)")
             failures += 1
             continue
         compensated = CUF in text[at:at + 12]
         ok = compensated == should_compensate
         failures += not ok
         print(
-            f"{host:<9} {'ok  ' if ok else 'FAIL'} "
+            f"{host:<13} {'ok  ' if ok else 'FAIL'} "
             f"compensation {'present' if compensated else 'absent'}, "
             f"expected {'present' if should_compensate else 'absent'}")
     return 1 if failures else 0

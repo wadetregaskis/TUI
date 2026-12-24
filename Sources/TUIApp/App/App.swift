@@ -399,29 +399,19 @@ extension AppRunner {
         terminal.showPointerShape(tuiContext.mouseEventDispatcher.pointerShapeUnderPointer())
     }
 
-    /// Names the terminal where the environment did not, and asks what may be
-    /// asked only of a named one: before the render loop, whose
-    /// `FrameDiffWriter` freezes what it reads of the host at construction.
+    /// Asks the terminal who it is, and then what may be asked only of a named
+    /// one: before the render loop, whose `FrameDiffWriter` keeps what it reads
+    /// of the host at construction.
     private func identifyHost() {
-        // If nothing in the environment named the host, ask the terminal
-        // itself — which is the only question that survives an ssh hop, where
-        // `TERM_PROGRAM` does not (see TerminalHost.hostProgram). One write and
-        // one round trip, and only in the case that is otherwise rendering
-        // incorrectly: an Apple Terminal reached over ssh, painting every VS-16
-        // emoji, lone regional indicator and SF Symbol two cells wide while
-        // advancing one.
-        //
-        // BEFORE the render loop, and deliberately: TerminalHost's detectors
-        // are `static let`, so each freezes on first read, and the loop's
-        // FrameDiffWriter reads all of them as its init defaults. Under tmux
-        // there is nothing to ask — the pane's grid is tmux's, not the
-        // client's, and `$TMUX` has already answered.
-        if !TerminalHost.hostIsNamedByEnvironment, !TerminalHost.isTmux {
+        // Always, inside tmux too, unless the person has said
+        // (`TUI_TERM_PROGRAM`). The environment may name another terminal: one
+        // that sets no `TERM_PROGRAM` passes on the one it was started in, and
+        // ssh passes on none. One write and one round trip.
+        if TerminalHost.asksIdentity(environment: ProcessInfo.processInfo.environment) {
             TerminalHost.identify(using: terminal)
-            // An Apple Terminal named only now keeps autowrap on, as one the
-            // environment named does; raw mode turned it off before anything
-            // knew (`Terminal.keepsAutowrap`).
-            terminal.keepAutowrapIfAppleTerminal(environment: ProcessInfo.processInfo.environment)
+            // What raw mode turned on or off by the environment alone, before
+            // the terminal had said who it is (`Terminal.keepsAutowrap`).
+            terminal.adoptHost(environment: TerminalHost.environment)
         }
 
         // AFTER identification, because the question is only safe to ask a host
@@ -534,10 +524,10 @@ extension AppRunner {
         // programs in their file (each moved by `TUI_CONFIG_DIR`).
         loop.viewPreferenceOverrides.adopt(
             programStore: StorageDefaults.backend, allProgramsFile: .current())
-        loop.sceneStorageSession = TerminalSession.identity(environment: ProcessInfo.processInfo.environment)
+        loop.sceneStorageSession = TerminalSession.identity(environment: TerminalHost.environment)
         loop.textCursorFollowsFocusRequested = TextCursorFollowsFocus.requested(environment: ProcessInfo.processInfo.environment)
         loop.arrowFocusRequested = ArrowFocus.requested(environment: ProcessInfo.processInfo.environment)
-        loop.textRespelling = PlainTerminalText.respelling(in: ProcessInfo.processInfo.environment)
+        loop.textRespelling = PlainTerminalText.respelling(in: TerminalHost.environment)
         // And whether it draws SF Symbols: the user's `TUI_SF_SYMBOLS`, else
         // this Mac's font where the user is provably at it (owner ruling
         // O-16), asked once, as inside tmux the locality asks tmux.
@@ -671,8 +661,8 @@ extension AppRunner {
         terminal.hideCursor()
         terminal.enableRawMode()
 
-        // Who the terminal is, where the environment did not say, and what may
-        // be asked of it now that it is named: before the render loop below.
+        // Who the terminal is, by its own answer, and what may be asked of it
+        // now that it is named: before the render loop below.
         identifyHost()
 
         // The host's width traits, published before anything measures a view:

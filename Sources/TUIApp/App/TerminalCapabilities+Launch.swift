@@ -32,7 +32,7 @@ extension TerminalCapabilities {
     @MainActor
     static func atLaunch(
         features: TerminalFeatures, reporting: KeyboardReporting,
-        environment: [String: String] = ProcessInfo.processInfo.environment,
+        environment: [String: String] = TerminalHost.environment,
         program: TerminalClient.Program = TerminalHost.program,
         profile: TerminalClient.Profile? = nil
     ) -> Self {

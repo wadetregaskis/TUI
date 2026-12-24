@@ -72,8 +72,8 @@ package enum PlainTerminalText {
     /// in it: a symbol in a colour of its own, as a shortcut hint draws its key, is a
     /// box with a question mark in it (Windows build 26300). The words themselves draw, so it is only the keys, as for a terminal that shows only ASCII.
     ///
-    /// Read from the environment, where the Device Attributes that name the console
-    /// are put at startup (`App.seedDiscoveredHost(_:)`).
+    /// Read from the environment as the Device Attributes that name the console
+    /// correct it (`TerminalHost.environment`).
     static func spellsKeysForItsFont(in environment: [String: String]) -> Bool {
         environment["TUI_PLAIN_TEXT"] != "0" && TerminalHost.detectProgram(environment: environment) == .windowsConsole
     }

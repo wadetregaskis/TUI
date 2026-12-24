@@ -121,16 +121,18 @@ public struct TerminalClient: Sendable, Equatable {
         /// survive an ssh hop**: it is not an `LC_*` variable, and OpenSSH
         /// forwards only `LANG` and `LC_*`.
         case termProgram
-        /// `LC_TERMINAL`, set by iTerm2's shell integration. Does survive an
-        /// ssh hop, because `LC_*` is forwarded.
+        /// `LC_TERMINAL`, set by iTerm2. Does survive an ssh hop, because
+        /// `LC_*` is forwarded.
         case forwardedLocale
         /// `TERM` named the terminal. Survives ssh — the termtype travels in
         /// the `pty-req` (RFC 4254 §6.2) — but only a few terminals set a
         /// value that names exactly one of them; most report a generic
         /// `xterm-256color` that names nothing.
         case termType
-        /// The terminal answered a Device Attributes query saying so. Survives
-        /// any number of hops — the question goes to the terminal itself.
+        /// The terminal said so itself when the app started and asked it (its
+        /// version, or its Device Attributes), where the environment named
+        /// another or none. Survives any number of hops — the question goes to
+        /// the terminal itself.
         case deviceAttributes
         /// `$TMUX`, or tmux naming itself in `TERM_PROGRAM`.
         case tmuxSession
@@ -158,8 +160,7 @@ public struct TerminalClient: Sendable, Equatable {
     public let name: String?
 
     /// The terminal's Primary Device Attributes reply (`ESC[?…c`), if it was
-    /// asked and answered. Asked when nothing in the environment named the
-    /// host, or it named one TUI has no model of.
+    /// asked and answered.
     public let primaryDeviceAttributes: String?
 
     /// The terminal's Secondary Device Attributes reply (`ESC[>…c`), if asked
@@ -170,13 +171,10 @@ public struct TerminalClient: Sendable, Equatable {
     /// answers none, which is one of the three clauses that identifies it.
     public let answeredVersionQuery: Bool
 
-    /// Whether the terminal was asked at all. `false` when the environment had
-    /// already named a terminal TUI has a model of, when running under tmux,
-    /// or when there is no terminal.
+    /// Whether the terminal was asked at all. `false` when `TUI_TERM_PROGRAM`
+    /// named it, or when there is no terminal.
     ///
-    /// Asked is not answered — see ``answered``. This used to be the fence
-    /// flag, so a slow or silent host read as "not asked", pointing every
-    /// diagnosis away from the timeout that had actually happened.
+    /// Asked is not answered — see ``answered``.
     public let wasAsked: Bool
 
     /// Whether the exchange completed: the DSR fence, sent last, came back.
@@ -189,29 +187,27 @@ public struct TerminalClient: Sendable, Equatable {
     /// The terminal hosting this process.
     @MainActor
     public static var current: Self {
-        let environment = ProcessInfo.processInfo.environment
-        let identity = TerminalHost.startupIdentity
-        let program: Program = TerminalHost.detectProgram(environment: environment)
+        detected(environment: ProcessInfo.processInfo.environment, identity: TerminalHost.startupIdentity)
+    }
 
-        // Order matters, and differs from the resolver's: the Device Attributes
-        // answer is SEEDED into `TUI_TERM_PROGRAM`, so asking the
-        // environment first would report every discovered host as a user
-        // override and hide the mechanism this type exists to explain.
-        // Named by them only where their answer was seeded: one the
-        // environment had already named is asked too, and keeps its name.
-        let named = identity.flatMap(TerminalHost.nameFromDeviceAttributes).map {
-            environment["TUI_TERM_PROGRAM"] == $0
-        } ?? false
+    /// The terminal `environment` and its own answers name, posed on its
+    /// inputs: ``current`` for a test to ask.
+    static func detected(environment raw: [String: String], identity: TerminalIdentity?) -> Self {
+        let environment = TerminalHost.environment(raw, answeredBy: identity)
+        let program: Program = TerminalHost.detectProgram(environment: environment)
+        // Only where the answer decided: one that agrees with the environment
+        // leaves the name to the variable that gave it.
+        let answered = program != .unidentified && program != TerminalHost.detectProgram(environment: raw)
         // Inside GNU screen or zellij the environment's names are the outer
         // terminal's, which the resolver does not take (`hostProgram`), so
         // they are not shown as this host's either.
         let forced = environment["TUI_TERM_PROGRAM"]?.isEmpty == false
         let keeperHidesNames = !forced && TerminalHost.isInsideSessionKeeper(environment: environment)
         let signal: Signal =
-            if TerminalHost.isTmux {
-                .tmuxSession
-            } else if named {
+            if answered {
                 .deviceAttributes
+            } else if program == .tmux {
+                .tmuxSession
             } else if forced {
                 .explicitOverride
             } else if keeperHidesNames {

@@ -172,12 +172,10 @@ enum ProcessWideState {
         if mayWrite("StorageDiagnostics.reset()") { StorageDiagnostics.reset() }
     }
 
-    /// `TerminalHost.seedDiscoveredHost(_:)`: what identification does with the
-    /// name a terminal answered. It writes the environment, where each
-    /// `TerminalHost` detector not yet read finds it, and every one that reads
-    /// it keeps that answer for the life of the process.
-    static func seedDiscoveredHost(_ name: String) {
-        if mayWrite("TerminalHost.seedDiscoveredHost(_:)") { TerminalHost.seedDiscoveredHost(name) }
+    /// `TerminalHost.identify(using:)`: asks `terminal` who it is and keeps its
+    /// answer as the whole process's, which every question about the host reads.
+    @MainActor static func identifyHost(using terminal: Terminal) {
+        if mayWrite("TerminalHost.identify(using:)") { TerminalHost.identify(using: terminal) }
     }
 
     /// Sets `name` in the process environment, or unsets it for `nil`.

@@ -308,8 +308,7 @@ extension PointerShapeHost {
     /// `minimum` — `true` where it states none, or none that parses.
     ///
     /// `TERM_PROGRAM_VERSION` beside its `TERM_PROGRAM`, or iTerm2's
-    /// `LC_TERMINAL_VERSION` beside its `LC_TERMINAL`, which its shell
-    /// integration sets and ssh forwards.
+    /// `LC_TERMINAL_VERSION` beside its `LC_TERMINAL`, which ssh forwards.
     static func version(_ environment: [String: String], program: String, atLeast minimum: [Int]) -> Bool {
         let stated: String? =
             if environment["TERM_PROGRAM"] == program {
@@ -375,7 +374,7 @@ extension TerminalClient {
     /// the shape (GNOME Terminal and tmux, and a terminal TUI did not
     /// identify where this is `false`).
     @MainActor public static var pointerShapesSupported: Bool {
-        pointerShapeHost(override: pointerShapeSupport, environment: ProcessInfo.processInfo.environment) != nil
+        pointerShapeHost(override: pointerShapeSupport, environment: TerminalHost.environment) != nil
     }
 
     /// The ladder behind ``pointerShapesSupported``, posed on its inputs: the

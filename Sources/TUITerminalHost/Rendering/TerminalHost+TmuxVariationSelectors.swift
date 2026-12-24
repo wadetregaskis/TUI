@@ -25,7 +25,7 @@ extension TerminalHost {
     package static func tmuxWidensVariationSelectors() -> Bool {
         guard isTmux else { return true }
         return tmuxWidensVariationSelectors(
-            option: tmuxOption(tmuxVariationSelectorOption), environment: ProcessInfo.processInfo.environment)
+            option: tmuxOption(tmuxVariationSelectorOption), environment: environment)
     }
 
     // tmux's source: 3.4 (`screen_write_combine`, `utf8_is_vs`) widens a

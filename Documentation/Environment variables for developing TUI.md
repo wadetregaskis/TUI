@@ -166,10 +166,3 @@ could see and wouldn't set.
 `TUI_TEST_SUPPORT` and `TUI_VALUE_HASH_CENSUS` look like variables and are compile-time conditions, set with `-D`.
 `TUI_X` and `TUI_Y` are names a test makes up.
 `TUI_TUIStrings` is the resource bundle.
-
-## TUI writes one
-
-`TUI_TERM_PROGRAM` is the one variable TUI writes as well as reads: when the startup exchange names a terminal that the
-environment didn't, `TerminalHost.seedDiscoveredHost` sets it (it reads as though the person had, so every detector agrees).
-A program the app starts inherits it. `.swiftlint.yml`'s `process_terminal_environment_mutation` keeps the tests from
-writing the variables that latch.

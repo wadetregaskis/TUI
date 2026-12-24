@@ -14,7 +14,7 @@ import Foundation
 /// mechanical and testable, the verdict is a judgement about measured terminal
 /// behaviour, and keeping them apart means the judgement can be argued with
 /// (and unit-tested) without a terminal in the room.
-package struct TerminalIdentity: Equatable {
+package struct TerminalIdentity: Equatable, Sendable {
     /// The Primary Device Attributes reply (`ESC[?…c`), verbatim, or `nil` if
     /// the terminal did not answer.
     package var primaryAttributes: String?
@@ -22,17 +22,15 @@ package struct TerminalIdentity: Equatable {
     /// The Secondary Device Attributes reply (`ESC[>…c`), verbatim, or `nil`.
     package var secondaryAttributes: String?
 
-    /// Whether the terminal answered XTVERSION at all. The *content* is not
-    /// needed here — under ``TerminalHost/hostProgram(environment:)`` a
-    /// terminal that answers XTVERSION either named itself in the environment
-    /// or is one tmux's client identification already handles; what matters to
-    /// the fingerprint below is that Apple Terminal answers **nothing**.
+    /// Whether the terminal answered XTVERSION at all: Apple Terminal answers
+    /// **nothing**, which is part of its fingerprint.
     package var answeredVersion: Bool = false
 
     /// The XTVERSION reply's text, after its `>|` (`WezTerm 20240203-…`), or
-    /// `nil` where the terminal gave none. It names a terminal known only by
-    /// a profile (``TerminalHost/detectProfile(environment:identity:among:)``),
-    /// never a measured program: that verdict is the Device Attributes'.
+    /// `nil` where the terminal gave none. It names its terminal: a measured
+    /// program (``TerminalHost/nameFromDeviceAttributes(_:)``), or one known
+    /// only by a profile
+    /// (``TerminalHost/detectProfile(environment:identity:among:)``).
     package var version: String?
 
     /// Whether the status fence's reply, `CSI 0 n`, was seen. The exchange is
@@ -80,8 +78,7 @@ extension TerminalHost {
     /// explicit evidence, a terminal is assumed to render correctly, and every
     /// compensation gated on a host name works around a *measured defect*.
     /// Naming a terminal that does not have those defects would break rows that
-    /// were fine, so this identifies exactly one host and does it by
-    /// conjunction.
+    /// were fine. What a `nil` says besides is ``verdict(on:)``'s to tell.
     ///
     /// **Apple Terminal**, measured (Terminal.app 455.1, macOS 15.7, through an
     /// ssh hop, `identity_probe.py`):
@@ -108,10 +105,9 @@ extension TerminalHost {
     ///   that does most of the work.
     /// - **DA2 `ESC[>1;…;0c`** excludes the multiplexers, which are the real
     ///   collision risk for the DA1 clause: GNU screen also reports VT100+AVO,
-    ///   but identifies itself as terminal type 83 (`'S'`), and xterm as 41.
-    ///   tmux never reaches here — it is detected from `$TMUX` first — but
-    ///   screen is not detected at all, and applying Apple Terminal's
-    ///   compensation inside a multiplexer would corrupt its grid.
+    ///   but identifies itself as terminal type 83 (`'S'`), tmux as 84 and
+    ///   xterm as 41. Applying Apple Terminal's compensation inside a
+    ///   multiplexer would corrupt its grid.
     ///
     /// The firmware field of DA2 is deliberately **not** pinned to the measured
     /// `95`: it is a version number by definition, and matching it exactly
@@ -120,13 +116,16 @@ extension TerminalHost {
     /// identifying fields are the terminal type (`1`) and the ROM cartridge
     /// (`0`).
     ///
-    /// Before any of them, an XTVERSION answer that starts with the name of a
-    /// terminal TUI has measured is that terminal, which says so itself: Warp's,
-    /// Ghostty's and iTerm2's, whose Device Attributes are shared.
+    /// Before any of them, an XTVERSION answer is the terminal naming itself,
+    /// so its text alone decides: one that starts with the name of a terminal
+    /// TUI has measured is that terminal, and any other is none of them.
     package static func nameFromDeviceAttributes(_ identity: TerminalIdentity) -> String? {
-        if let version = identity.version {
-            let names = [("iTerm2 ", "iTerm.app"), ("ghostty ", "ghostty"), ("Warp(", "WarpTerminal")]
-            if let named = names.first(where: { version.hasPrefix($0.0) }) { return named.1 }
+        if let version = identity.version, !version.isEmpty {
+            return Self.versionPrefixes.first { version.hasPrefix($0.prefix) }?.name
+        }
+        // tmux, where it answered no XTVERSION: terminal type 84 is `T`.
+        if !identity.answeredVersion, identity.secondaryAttributes?.hasPrefix("\u{1B}[>84;") == true {
+            return "tmux"
         }
         if !identity.answeredVersion,
             identity.primaryAttributes == "\u{1B}[?1;2c",
@@ -142,7 +141,7 @@ extension TerminalHost {
         {
             return "gnome-terminal"
         }
-        // xterm.js answers as xterm patch 276 and has no XTVERSION: read from
+        // xterm.js before 7 answers as xterm patch 276 and has no XTVERSION: read from
         // it (`Tools/Web/glyph-probe.html`). A real xterm that old is the only
         // thing this could also name, and one recent enough to matter has
         // moved on from 276.
@@ -173,35 +172,18 @@ extension TerminalHost {
         return nil
     }
 
+    // tmux's was measured (3.7c, 2026-12-24), and xterm.js's read from its source (7.0.0).
+    /// How the XTVERSION answer of each terminal TUI has measured begins, with
+    /// its `TERM_PROGRAM`-style name.
+    private static let versionPrefixes: [(prefix: String, name: String)] = [
+        ("iTerm2 ", "iTerm.app"), ("ghostty ", "ghostty"), ("Warp(", "WarpTerminal"), ("VTE(", "gnome-terminal"),
+        ("tmux ", "tmux"), ("xterm.js(", "xterm.js"),
+    ]
+
     /// The attributes a Primary Device Attributes reply lists — `["61", "4",
     /// "6", …]` for `ESC[?61;4;6;…c` — or `nil` for anything not shaped as one.
     private static func primaryAttributeList(_ reply: String?) -> [Substring]? {
         guard let reply, reply.hasPrefix("\u{1B}[?"), reply.hasSuffix("c") else { return nil }
         return reply.dropFirst(3).dropLast().split(separator: ";")
     }
-}
-
-// MARK: - Seeding what was discovered
-
-extension TerminalHost {
-
-    /// What the startup Device Attributes exchange asked and was told, kept for
-    /// the diagnostic surface (``TerminalClient/current``).
-    ///
-    /// `nil` when the exchange never ran — the environment already named the
-    /// host, or we are in a tmux pane, or there is no terminal at all. Nothing
-    /// in rendering reads this; the answer itself travels through the
-    /// environment (see ``seedDiscoveredHost(_:)``), which is what keeps a
-    /// single source of truth for "which terminal is this".
-    ///
-    /// Written once, by the app's startup (`identify(using:)`, beside its
-    /// only caller in App.swift), before anything reads it.
-    @MainActor package static var startupIdentity: TerminalIdentity? {
-        get { _startupIdentity }
-        set { _startupIdentity = newValue }
-    }
-
-    /// ``startupIdentity``'s storage: private, under the `package` accessor
-    /// (CONTRIBUTING.md, "Crossing a module boundary").
-    @MainActor private static var _startupIdentity: TerminalIdentity?
 }

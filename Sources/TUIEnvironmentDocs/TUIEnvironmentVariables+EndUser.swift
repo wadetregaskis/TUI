@@ -232,7 +232,7 @@ extension TUIEnvironmentVariables {
         TUIEnvironmentVariable(
             "TUI_TERM_PROGRAM", .endUser, .terminal,
             values: "`Apple_Terminal`, `iTerm.app`, `ghostty`, `WarpTerminal`, `tmux` or `gnome-terminal`",
-            effect: "Says which terminal this is, when the program can't work it out and emoji or borders look out of line, as in `TUI_TERM_PROGRAM=ghostty myapp`. Under tmux, tmux's own answer counts. The program sets it itself when it had to ask the terminal, so a program it starts knows too.",
+            effect: "Says which terminal this is, when the program can't work it out and emoji or borders look out of line, as in `TUI_TERM_PROGRAM=ghostty myapp`. The program then doesn't ask the terminal. Under tmux, tmux's own answer counts. Unset, the program asks the terminal, and goes by the variables your terminal sets where that settles nothing.",
             code: .overrides("`TerminalClient.simulated`, which draws for another terminal: for diagnosis, not for shipping.")),
         TUIEnvironmentVariable(
             "TUI_GRAPHICS", .endUser, .terminal,

@@ -73,7 +73,7 @@ final class RenderLoopHarness {
     /// A loop over this harness's terminal.
     ///
     /// `isTmux` is the seam `Terminal.askColors(isTmux:)` already uses:
-    /// `TerminalHost.isTmux` is read from the environment once per process, so a
+    /// `TerminalHost.isTmux` is read from the whole process's environment, so a
     /// test that needs the tmux branch has to say so rather than set it.
     ///
     /// What the loop publishes about the terminal's colours goes to

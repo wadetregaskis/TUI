@@ -276,29 +276,54 @@ extension TerminalOutputTests {
         #expect(!output.bytes.contains("\u{1B}[?7l"), "never off")
     }
 
-    /// Over ssh nothing in the environment names the host, so raw mode has
-    /// turned autowrap off before the startup exchange answers.
-    @Test("Apple Terminal named by the startup exchange gets autowrap back on at once, and keeps it")
-    func appleTerminalNamedLateGetsAutowrapBack() {
-        let (terminal, output) = ScriptedTerminalOutput.terminal()
-        terminal.enableRawMode()
-        #expect(output.bytes.contains("\u{1B}[?7l"))
-        output.clear()
-        terminal.keepAutowrapIfAppleTerminal(environment: ["TUI_TERM_PROGRAM": "Apple_Terminal"])
-        #expect(output.writes == ["\u{1B}[?7h"] as [String])
-        terminal.keepAutowrapIfAppleTerminal(environment: ["TUI_TERM_PROGRAM": "Apple_Terminal"])
-        #expect(output.writes == ["\u{1B}[?7h"] as [String], "once")
-        terminal.disableRawMode()
-        output.clear()
-        terminal.enableRawMode()
-        #expect(!output.bytes.contains("\u{1B}[?7l"), "a resume leaves it on")
-        #expect(output.bytes.contains("\u{1B}[?7h"), "and asserts it")
+    /// Raw mode turns autowrap on or off by what the environment names, which
+    /// may be no terminal (over ssh) or another (one started from Apple
+    /// Terminal's shell), and the startup exchange answers after it.
+    @Test("Autowrap follows the terminal's own answer at once, on or off, and on a resume")
+    func autowrapFollowsTheAnswer() {
+        let apple = ["TERM_PROGRAM": "Apple_Terminal"]
+        for (environment, answered, first, then) in [
+            ([:], apple, "\u{1B}[?7l", "\u{1B}[?7h"), (apple, [:], "\u{1B}[?7h", "\u{1B}[?7l"),
+        ] as [([String: String], [String: String], String, String)] {
+            let (terminal, output) = ScriptedTerminalOutput.terminal(environment: environment)
+            terminal.enableRawMode()
+            #expect(output.bytes.contains(first))
+            #expect(!output.bytes.contains(then))
+            output.clear()
+            terminal.adoptHost(environment: answered)
+            #expect(output.writes == [then] as [String])
+            terminal.adoptHost(environment: answered)
+            #expect(output.writes == [then] as [String], "once")
+            terminal.disableRawMode()
+            output.clear()
+            terminal.enableRawMode()
+            #expect(output.bytes.contains(then), "a resume asserts it")
+            #expect(!output.bytes.contains(first))
+        }
+    }
 
-        let (ghostty, ghosttyOutput) = ScriptedTerminalOutput.terminal()
-        ghostty.enableRawMode()
-        ghosttyOutput.clear()
-        ghostty.keepAutowrapIfAppleTerminal(environment: ["TUI_TERM_PROGRAM": "ghostty"])
-        #expect(ghosttyOutput.writes.isEmpty, "another host keeps it off")
+    @Test("An answer that agrees with the environment writes nothing")
+    func agreeingAnswerWritesNothing() {
+        for environment in [["TERM_PROGRAM": "Apple_Terminal"], ["TERM_PROGRAM": "ghostty"], [:]] {
+            let (terminal, output) = ScriptedTerminalOutput.terminal(environment: environment)
+            terminal.enableRawMode()
+            output.clear()
+            terminal.adoptHost(environment: environment)
+            #expect(output.writes.isEmpty)
+        }
+    }
+
+    @Test("The pointer's shape and Shift-clicks follow the terminal's own answer too")
+    func pointerFollowsTheAnswer() {
+        let (terminal, _) = ScriptedTerminalOutput.terminal(environment: ["TERM_PROGRAM": "Apple_Terminal"])
+        #expect(terminal.pointerShapeHost == nil)
+        #expect(!terminal.capturesShiftClicks)
+        terminal.adoptHost(environment: ["TERM_PROGRAM": "ghostty"])
+        #expect(terminal.pointerShapeHost == .ghostty)
+        #expect(terminal.capturesShiftClicks)
+        terminal.adoptHost(environment: ["TERM_PROGRAM": "Apple_Terminal"])
+        #expect(terminal.pointerShapeHost == nil)
+        #expect(!terminal.capturesShiftClicks)
     }
 
     /// Raw mode is entered before the terminal is identified, so what it

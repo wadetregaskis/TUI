@@ -89,7 +89,7 @@ internal final class TerminalColorRefresher {
 
     init(
         known: TerminalColors = .current,
-        environment: [String: String] = ProcessInfo.processInfo.environment,
+        environment: [String: String] = TerminalHost.environment,
         publish: @escaping (TerminalColors) -> Void = publishProcessWide,
         onChange: @escaping @MainActor () -> Void
     ) {

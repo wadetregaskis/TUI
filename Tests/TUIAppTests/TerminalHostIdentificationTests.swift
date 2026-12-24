@@ -108,9 +108,6 @@ struct TerminalHostIdentificationTests {
     func distinctiveTermtypeNamesItsTerminal() {
         // Ghostty is the one host of the four measured that names itself in
         // TERM, and TERM is the one variable ssh carries (RFC 4254 pty-req).
-        // Before this, Ghostty over ssh was unidentified — TERM_PROGRAM gone,
-        // no LC_TERMINAL, and the DA fingerprint names only Apple Terminal —
-        // so its VS-15 chrome and SF Symbols went uncompensated.
         var env = Self.sshSession
         env["TERM"] = "xterm-ghostty"
         #expect(TerminalHost.hostProgram(environment: env) == "ghostty")
@@ -132,8 +129,11 @@ struct TerminalHostIdentificationTests {
         #expect(TerminalHost.hostProgram(environment: env) == nil)
     }
 
-    @Test("A local TERM_PROGRAM beats a TERM that disagrees with it")
-    func termProgramOutranksTermtype() {
+    /// The two may belong to different terminals, and nothing here says which
+    /// this is: the terminal's own answer does, where it gives one
+    /// (`TerminalHostAnswerTests`).
+    @Test("By the environment alone, a TERM_PROGRAM beats a TERM that disagrees with it")
+    func termProgramOutranksTermtypeByTheEnvironmentAlone() {
         let env = ["TERM_PROGRAM": "Apple_Terminal", "TERM": "xterm-ghostty"]
         #expect(TerminalHost.hostProgram(environment: env) == "Apple_Terminal")
         #expect(!TerminalHost.detectGhostty(environment: env))
@@ -277,8 +277,7 @@ struct TerminalHostIdentificationTests {
         // platform is running this test.
         #expect(
             TerminalHost.isAppleTerminal
-                == TerminalHost.detectAppleTerminal(
-                    environment: ProcessInfo.processInfo.environment))
+                == TerminalHost.detectAppleTerminal(environment: TerminalHost.environment))
     }
 
     // MARK: - Environment to bytes

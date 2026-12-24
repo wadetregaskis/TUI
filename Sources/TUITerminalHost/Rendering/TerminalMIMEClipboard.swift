@@ -70,6 +70,6 @@ extension TerminalClient {
 
     /// ``mayAskMIMEClipboard(environment:program:)`` for this process.
     @MainActor package static var mayAskMIMEClipboard: Bool {
-        mayAskMIMEClipboard(environment: ProcessInfo.processInfo.environment, program: current.program)
+        mayAskMIMEClipboard(environment: TerminalHost.environment, program: current.program)
     }
 }

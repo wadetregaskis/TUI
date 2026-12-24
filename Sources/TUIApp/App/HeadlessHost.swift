@@ -89,10 +89,9 @@ package enum HeadlessHost: Sendable {
     /// The variables whether to send plain text is read from
     /// (``PlainTerminalText``): the process's, or only its `TUI_PLAIN_TEXT`.
     var plainTextEnvironment: [String: String] {
-        let environment = ProcessInfo.processInfo.environment
         switch self {
-        case .process: return environment
-        case .unmeasured: return environment.filter { $0.key == "TUI_PLAIN_TEXT" }
+        case .process: TerminalHost.environment
+        case .unmeasured: ProcessInfo.processInfo.environment.filter { $0.key == "TUI_PLAIN_TEXT" }
         }
     }
 

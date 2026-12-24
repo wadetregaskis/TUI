@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**TUI now asks your terminal which one it is, and believes the answer.** It used to believe `TERM_PROGRAM` first, which a terminal that sets
+none passes on from the one it was started in. So kitty or Alacritty started from Apple Terminal, iTerm2, Ghostty or a tmux pane was drawn for
+as that other terminal, and emoji and borders came out of line. A program reached by ssh from a tmux pane now knows it's in tmux, too.
+`TUI_TERM_PROGRAM` still beats everything (but tmux), and TUI no longer sets it for the programs your app starts. The question costs one round
+trip to the terminal at launch.
+
 **Edit ▸ Cut, Copy and Paste no longer run your app's own command on ⌃X, ⌃C or ⌃V.** Where the focused view took none of them, the key
 went on to your shortcuts and `onKeyPress` handlers: an app that clears something on ⌃X had it cleared by Cut. As on macOS, they're now for
 the focused view and the selection on the screen alone. If Copy in your app is a button with `.keyboardShortcut("c")`, put it in the menu with

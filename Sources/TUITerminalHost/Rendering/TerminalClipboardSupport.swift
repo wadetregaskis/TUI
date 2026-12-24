@@ -218,7 +218,7 @@ extension TerminalClient {
     /// not `on`: tmux then passes the bare write on itself, and a wrapped one
     /// as well would be a second copy.
     @MainActor package static var clipboardDelivery: ClipboardDelivery {
-        let environment = ProcessInfo.processInfo.environment
+        let environment = TerminalHost.environment
         let program = current.program
         if let override = clipboardWriteSupport {
             let passthrough = screenPassthrough(environment: environment, program: program)
@@ -297,8 +297,7 @@ extension TerminalClient {
     ///    follow iTerm2's setting (3.7.6 lists `52` with it off), so the
     ///    table, not DA1, is the main rung. (Ghostty 1.3.1 does list it:
     ///    `ESC[?62;22;52c`, measured.)
-    ///    Asked only where the environment named no terminal, so it is the
-    ///    rung that reaches an unknown terminal over ssh.
+    ///    It is the rung that reaches an unknown terminal over ssh.
     static func clipboardWrites(
         environment: [String: String], program: Program, primaryDeviceAttributes: String?,
         tmuxSetClipboard: String?, tmuxAllowPassthrough: String? = nil, ownChain: [String]? = nil,
