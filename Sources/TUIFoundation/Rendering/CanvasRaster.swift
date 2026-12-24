@@ -34,12 +34,15 @@ struct CanvasRGBA: Equatable, Sendable {
 enum CanvasSource {
     case flat(CanvasRGBA)
     case sampled((_ x: Int, _ y: Int) -> CanvasRGBA)
+    case blocks(CanvasBlocks)
 
     /// This source with each colour through `transform`.
     func mapped(_ transform: @escaping (CanvasRGBA) -> CanvasRGBA) -> Self {
         switch self {
         case .flat(let colour): .flat(transform(colour))
         case .sampled(let sample): .sampled { transform(sample($0, $1)) }
+        case .blocks(let blocks):
+            if let mapped = blocks.mapped(transform) { .blocks(mapped) } else { .sampled { transform(blocks.colour($0, $1)) } }
         }
     }
 }
@@ -265,6 +268,28 @@ final class CanvasRaster {
                             let share = strengths[run.count] * Self.share(keptBy: kept, at: y * width + x)
                             guard share > 0 else { continue }
                             unsafe bytes.lay(sample(x, y), at: y * width + x, share: share, mode: mode, isLinear: isLinear)
+                        }
+                    }
+                }
+            }
+        case .blocks(let blocks):
+            bytes.withUnsafeMutableBytes { bytes in
+                CoverageScan.rows(of: shifted, evenOdd: evenOdd, width: boxWidth, height: boxHeight, samples: samples) { row, runs in
+                    let y = box.minY + row
+                    for run in runs where strengths[run.count] > 0 {
+                        let strength = strengths[run.count]
+                        let xs = (box.minX + run.pixels.lowerBound)..<(box.minX + run.pixels.upperBound)
+                        blocks.runs(of: xs, y: y) { xs, colour in
+                            // As `lay(_:at:share:mode:isLinear:)` has it, a run at a time.
+                            if mode == .normal, colour.alpha == 0, !isLinear { return }
+                            if mode == .normal, colour.alpha == 255, strength >= 1, kept == nil {
+                                unsafe bytes.fill((y * width + xs.lowerBound)..<(y * width + xs.upperBound), with: colour)
+                                return
+                            }
+                            for pixel in (y * width + xs.lowerBound)..<(y * width + xs.upperBound) {
+                                let share = strength * Self.share(keptBy: kept, at: pixel)
+                                unsafe bytes.lay(colour, at: pixel, share: share, mode: mode, isLinear: isLinear)
+                            }
                         }
                     }
                 }

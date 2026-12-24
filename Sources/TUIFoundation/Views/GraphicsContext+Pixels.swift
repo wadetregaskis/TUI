@@ -117,21 +117,49 @@ extension GraphicsContext {
         let inverse = device.inverted()
         let colours = Self.surfacePixels(of: pixels, width: width, on: surface)
         let polygons = Path(rect).applying(device).contours(tolerance: Self.flattening).map(\.points)
-        let source = CanvasSource.sampled { x, y in
-            let point = CGPoint(x: CGFloat(x) + 0.5, y: CGFloat(y) + 0.5).applying(inverse)
-            let column: Double = Double((point.x - rect.minX) / rect.width) * Double(width)
-            let row: Double = Double((point.y - rect.minY) / rect.height) * Double(height)
-            let across = max(0, min(width - 1, Int(clamping: column.rounded(.down))))
-            let down = max(0, min(height - 1, Int(clamping: row.rounded(.down))))
-            return colours[down * width + across]
-        }
+        let cells = surface.cells(under: polygons)
+        let source = Self.source(
+            of: colours, width: width, height: height, in: rect, device: device,
+            x: (cells.columns.lowerBound * surface.grid.across)..<(cells.columns.upperBound * surface.grid.across),
+            y: (cells.rows.lowerBound * surface.grid.down)..<(cells.rows.upperBound * surface.grid.down))
         let across = CGFloat(surface.grid.across)
         let down = CGFloat(surface.grid.down)
-        paint(source, over: surface.cells(under: polygons)) { raster, source, opacity, mode, clip in
+        paint(source, over: cells) { raster, source, opacity, mode, clip in
             raster.paint(polygons: polygons, evenOdd: false, antialiased: false, source: source, opacity: opacity, mode: mode, clip: clip)
         } covering: { column, row in
             let centre = CGPoint(x: (CGFloat(column) + 0.5) * across, y: (CGFloat(row) + 0.5) * down)
             return rect.contains(centre.applying(inverse)) ? 1.0 : 0.0
+        }
+    }
+
+    /// A bitmap of `width` × `height` `colours` stretched over `rect`, for the
+    /// pixels `x` × `y`: each shows the one its middle falls in, or the nearest.
+    ///
+    /// - Parameter device: What takes `rect` to pixels. It can be undone.
+    static func source(
+        of colours: [CanvasRGBA], width: Int, height: Int, in rect: CGRect, device: CGAffineTransform,
+        x: Range<Int>, y: Range<Int>
+    ) -> CanvasSource {
+        let inverse = device.inverted()
+        func place(_ x: Int, _ y: Int) -> (column: Int, row: Int) {
+            let point = CGPoint(x: CGFloat(x) + 0.5, y: CGFloat(y) + 0.5).applying(inverse)
+            let column: Double = Double((point.x - rect.minX) / rect.width) * Double(width)
+            let row: Double = Double((point.y - rect.minY) / rect.height) * Double(height)
+            return (
+                max(0, min(width - 1, Int(clamping: column.rounded(.down)))),
+                max(0, min(height - 1, Int(clamping: row.rounded(.down))))
+            )
+        }
+        // Measured (Stress app-shapes/picture-scroll, sprites two cells by one, release): over so few pixels, working out
+        // the columns and rows first cost more than it saved, 5.7% of a frame.
+        if x.count * y.count >= 128,
+            let blocks = CanvasBlocks(colours, width: width, x: x, y: y, device: device, place: place)
+        {
+            return .blocks(blocks)
+        }
+        return .sampled { x, y in
+            let (column, row) = place(x, y)
+            return colours[row * width + column]
         }
     }
 

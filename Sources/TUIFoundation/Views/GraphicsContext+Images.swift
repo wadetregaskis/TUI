@@ -278,6 +278,7 @@ extension CanvasSource {
         switch self {
         case .flat(let flat): flat
         case .sampled(let sample): sample(x, y)
+        case .blocks(let blocks): blocks.colour(x, y)
         }
     }
 }
