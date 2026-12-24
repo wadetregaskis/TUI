@@ -457,5 +457,8 @@ enum AppShapeMatrix {
         variant("breathing-panel", "a 60 x 20 panel fading in and out for ever, beside a clock that ticks every frame") {
             AnyView(BreathingPanelApp(seed: $0.seed))
         },
+        variant("styled-table", "40 rows of eight columns, every cell a styled Text or a view, drawn again every frame") {
+            AnyView(StyledTableApp(seed: $0.seed))
+        },
     ]
 }

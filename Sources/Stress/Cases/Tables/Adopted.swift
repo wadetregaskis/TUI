@@ -31,6 +31,7 @@ extension CaseTables {
     // canvas-stroke: axis labels, then a 1,000-point polyline stroked (H-86).
     // breathing-panel: a second of a clock beside a panel in a `repeatForever` fade: the fade's frames are made once
     // and replayed, so the frames drawn for the clock should not make them again. (No count sees them: the time does.)
+    // styled-table: a second of a process list whose every cell is a styled `Text` or a view: a cell rendered, not laid out.
     static let adopted = CaseTableSource(file: #fileID, line: #line, """
         id         composition                    in  size    n  script         scales  timed  tags
         mail-idle  stress:app-shapes/mail-client  -   120x40  1  open;idle*200  -       t      appshape
@@ -46,5 +47,6 @@ extension CaseTables {
         canvas-cells  stress:app-shapes/canvas-cells  -  80x24  1  open;tick:17*60  -  t  appshape,canvas
         canvas-stroke  stress:app-shapes/canvas-stroke  -  80x24  1  open;tick:17*60  -  t  appshape,canvas
         breathing-panel  stress:app-shapes/breathing-panel  -  80x24  1  open;tick:17*60  -  t  appshape,memo
+        styled-table  stress:app-shapes/styled-table  -  120x44  1  open;tick:17*60  -  t  appshape,table
         """)
 }
