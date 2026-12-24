@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A view inside `.userResizable` is drawn again only when it changes.** A layout that measured the resizable view had all of its content
+drawn to do it, `.equatable()` views that hadn't changed included, so a game's board was painted whole whenever anything beside it moved.
+
 **`drawPixels(_:width:height:in:)` costs less.** Which of the bitmap's pixels each of the canvas's shows is worked out once a column and
 a row, not once a pixel, unless something turns the bitmap. A frame of one full-window bitmap, in a terminal that shows pictures, takes
 two fifths less time. Any upright rectangle a `Canvas` fills costs less too: a board of small sprites, in half blocks, takes half the time.

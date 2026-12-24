@@ -20,7 +20,7 @@ private enum StateIndex {
 }
 
 /// The rendering half of ``View/userResizable(_:)``.
-nonisolated struct _UserResizableCore<Content: View>: View, Renderable {
+nonisolated struct _UserResizableCore<Content: View>: View, Renderable, Layoutable {
     let content: Content
     let axes: ResizableAxes
     let widthBounds: ResizeBounds
@@ -32,6 +32,29 @@ nonisolated struct _UserResizableCore<Content: View>: View, Renderable {
     var onEditingChanged: ((Bool) -> Void)?
 
     @MainActor var body: Never { fatalError("_UserResizableCore renders via Renderable") }
+
+    // Without this it was measured by being drawn, which ran every body in it:
+    // the whole of a game's board was painted at each tick of the game's clock,
+    // though nothing on the board had changed
+    // (`UserResizableKeptContentTests`).
+    /// What the content takes of the size this view may occupy, which its
+    /// drawing is offered too. Not flexible: a container gives it what it
+    /// measures, as what it is dragged to is its own.
+    @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+        var context = context
+        if let width = proposal.width { context.availableWidth = width }
+        if let height = proposal.height { context.availableHeight = height }
+        let handler = existingHandler(in: context)
+        handler?.noteMeasured(width: context.availableWidth, height: context.availableHeight)
+        let offered = offering(context, handler: handler)
+        let size = measureChild(
+            content, proposal: .fixed(offered.availableWidth, offered.availableHeight), context: offered)
+        // A flexible content fills what it is offered: its measure says the
+        // least it needs.
+        return .fixed(
+            size.isWidthFlexible ? max(size.width, offered.availableWidth) : size.width,
+            size.isHeightFlexible ? max(size.height, offered.availableHeight) : size.height)
+    }
 
     @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer {
         // Measuring must not register focus or mutate the stored size — the
