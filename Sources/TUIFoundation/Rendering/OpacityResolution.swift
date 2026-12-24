@@ -300,11 +300,8 @@ extension FrameBuffer {
         } else {
             for row in rewritten.indices {
                 let covering = translucent.filter { $0.spans(row: row) }
-                if let rebuilt = rebuildCovered(
-                    row, rewritten[row], covering, sharing: nil, substituting: { $0.cellAlpha })
-                {
-                    rewritten[row] = rebuilt
-                }
+                rewritten[row] =
+                    rebuildCovered(row, rewritten[row], covering, sharing: nil) { $0.cellAlpha } ?? rewritten[row]
             }
         }
 
@@ -343,7 +340,8 @@ extension FrameBuffer {
                 fillingStatedTerminalField: fillingStatedTerminalField, images: images)
         }
         result.animatedCells += Self.cyclingRuns(
-            of: translucent, over: lines, folding: animatedCells, rebuilding: rebuildCovered)
+            of: translucent, over: lines, folding: animatedCells, reusing: destination.isEmpty ? kept : nil,
+            rebuilding: rebuildCovered)
         return result
     }
 

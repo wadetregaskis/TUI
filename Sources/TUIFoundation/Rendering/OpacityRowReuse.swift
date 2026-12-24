@@ -112,6 +112,23 @@ package final class OpacityRowReuse {
         var columns: [Bool]
     }
 
+    /// The runs each row's repeating fades were built into at the last resolution, by
+    /// row, and the ones this resolution has kept or built so far.
+    private var lastCycles: [Int: CyclingRow] = [:]
+    private var cycles: [Int: CyclingRow] = [:]
+
+    /// A row's repeating fades as they were built, and all that building them read
+    /// besides ``inputs``.
+    private struct CyclingRow {
+        var line: String
+        /// The claims on the row, the drawn instant left out where the frames do not
+        /// read it (``withoutTheInstant(_:)``).
+        var covering: [OpacityRegion]
+        /// The row's other runs, which fold in.
+        var folded: [AnimatedCellRun]
+        var built: [AnimatedCellRun]
+    }
+
     package init() {}
 
     /// Rebuilds each of `lines` that `claims` cover with `rebuild`, or with what it
@@ -194,6 +211,8 @@ package final class OpacityRowReuse {
         if inputs != self.inputs {
             self.inputs = inputs
             rows = []
+            lastCycles = [:]
+            cycles = [:]
         }
         if rows.count > lines.count { rows.removeLast(rows.count - lines.count) }
         for row in lines.indices {
@@ -229,6 +248,50 @@ package final class OpacityRowReuse {
         }
     }
 
+    /// Starts a resolution's repeating fades: a row it does not ask of is forgotten.
+    func beginCyclingRuns() {
+        lastCycles = cycles
+        cycles = [:]
+    }
+
+    /// The runs that row `row`'s repeating fades replay as: built by `build`, or what
+    /// it built last time for the same line, claims and runs folded in, which is all
+    /// it reads besides the inputs the rows were just rebuilt under. Every frame of the
+    /// cycle is in them, so the instant the page is drawn at makes no difference.
+    ///
+    /// A row drawing a picture is built every time, as its line is.
+    func cyclingRuns(
+        on row: Int, line: String, covering: [OpacityRegion], folding folded: [AnimatedCellRun],
+        building build: () -> [AnimatedCellRun]
+    ) -> [AnimatedCellRun] {
+        let covering = Self.withoutTheInstant(covering)
+        if let last = lastCycles[row], last.line == line, last.covering == covering, last.folded == folded {
+            cycles[row] = last
+            return last.built
+        }
+        let built = build()
+        if !line.unicodeScalars.contains(.terminalImagePlaceholder) {
+            cycles[row] = CyclingRow(line: line, covering: covering, folded: folded, built: built)
+        }
+        return built
+    }
+
+    /// `covering` with no `opacity` in the claims whose cycle gives every frame its own.
+    /// Where the row's cycles differ in length or clock, a frame may hold a claim at the
+    /// instant it was drawn at, so then nothing is left out.
+    private static func withoutTheInstant(_ covering: [OpacityRegion]) -> [OpacityRegion] {
+        let cycling = covering.compactMap(\.cycle).filter { $0.phases.count >= 2 }
+        guard let first = cycling.first,
+            cycling.allSatisfy({ $0.phases.count == first.phases.count && $0.clock == first.clock })
+        else { return covering }
+        return covering.map { region in
+            guard let cycle = region.cycle, cycle.phases.count >= 2 else { return region }
+            var region = region
+            region.opacity = 1
+            return region
+        }
+    }
+
     // Profiled (Stress app-shapes/pixel-timeline-hover, 200 × 50, release):
     // asked afresh of every row of a canvas whose rows had not changed, this was
     // a third of the frame.
@@ -253,5 +316,7 @@ package final class OpacityRowReuse {
         inputs = nil
         rows = []
         leftToPage = []
+        lastCycles = [:]
+        cycles = [:]
     }
 }

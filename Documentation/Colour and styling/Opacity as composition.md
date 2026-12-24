@@ -8129,3 +8129,20 @@ A glyph that names no ink is mixed from the page's foreground, which `blendedSpa
 yields on the block and draws, mixed, where the picture is laid under it; at three quarters it draws on the
 block, mixed; and a translucent ink is mixed at full layer strength. Before, each drew the caption in its own
 colour.
+
+## 125. A repeating fade's frames are kept with its row (2026-12-23)
+
+§115 keeps what the root's resolution made of a row, and a row under a repeating fade got nothing from it, twice
+over. Its claim holds the alpha of the instant the frame is drawn at, so the claims never matched the ones kept; and
+the fade's own frames (§6b), one rebuild of the row a step, weren't kept at all. A panel breathing beside a clock made
+its whole cycle again for every frame the clock drew.
+
+The frames are now kept beside the rows, keyed on the row's line, its claims and the runs that fold into them, under the
+same inputs. The instant's alpha is left out of the claims compared, since every frame has its own phase's in its place.
+It is left in where the row's cycles differ in length or clock: there a frame may hold a claim at the instant drawn. A row
+drawing a picture is built every time, as §115 has it, and a row a resolution doesn't ask about is forgotten.
+
+The line itself is still rebuilt whenever the phase has moved, which is one rebuild and not one a step. And only the
+root keeps them, so a fade over a fill or a sibling, resolved inside the tree, still makes its cycle at every render of
+it; there each step shares what the row was taken apart into (`RowTakenApart`), and only the alphas are worked out
+again.

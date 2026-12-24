@@ -105,6 +105,8 @@ extension FrameBuffer {
     ///   - regions: Every claim the resolution folds, in its order.
     ///   - lines: The buffer's lines, unresolved.
     ///   - runs: The buffer's runs, unresolved: the candidates to fold in.
+    ///   - kept: The runs built for the screen's last resolution, for a row that has
+    ///     not changed (``OpacityRowReuse/cyclingRuns(on:line:covering:folding:building:)``).
     ///   - rebuild: The resolution's rebuild of a row's `line` at the alphas a
     ///     closure answers per region, or `nil` where it leaves the row alone. Told
     ///     what the row's steps share, so that only the first takes it apart.
@@ -113,8 +115,10 @@ extension FrameBuffer {
         of regions: [OpacityRegion],
         over lines: [String],
         folding runs: [AnimatedCellRun],
+        reusing kept: OpacityRowReuse? = nil,
         rebuilding rebuild: RowRebuild
     ) -> [AnimatedCellRun] {
+        kept?.beginCyclingRuns()
         let cycling = regions.filter { ($0.cycle?.phases.count ?? 0) >= 2 }
         guard !cycling.isEmpty else { return [] }
         var built: [AnimatedCellRun] = []
@@ -122,11 +126,15 @@ extension FrameBuffer {
             let onRow = cycling.filter { $0.spans(row: row) }
             guard !onRow.isEmpty else { continue }
             let apart = RowTakenApart(covering: regions.filter { $0.spans(row: row) })
-            for group in overlapping(onRow) {
-                let run = cyclingRun(
-                    of: group, on: row, line: lines[row], sharing: apart, folding: runs, rebuilding: rebuild)
-                if let run { built.append(run) }
+            let onLine = runs.filter { $0.offsetY == row }
+            func build() -> [AnimatedCellRun] {
+                overlapping(onRow).compactMap { group in
+                    cyclingRun(
+                        of: group, on: row, line: lines[row], sharing: apart, folding: onLine, rebuilding: rebuild)
+                }
             }
+            built += kept?.cyclingRuns(
+                on: row, line: lines[row], covering: apart.covering, folding: onLine, building: build) ?? build()
         }
         return built
     }
@@ -171,8 +179,7 @@ extension FrameBuffer {
         // about alpha frame by frame — the row is rebuilt at the alpha the drawn
         // frame's payload says, and another frame would owe its own.
         let folded = runs.filter { run in
-            run.offsetY == row && run.width > 0 && run.offsetX >= start
-                && run.offsetX + run.width <= end && run.clock == cycle.clock
+            run.width > 0 && run.offsetX >= start && run.offsetX + run.width <= end && run.clock == cycle.clock
                 && run.frameTicks == AnimationClock.standardFrameTicks
                 && run.alpha?.isTranslucent != true && run.isAnimating
         }

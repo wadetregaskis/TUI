@@ -111,6 +111,84 @@ struct OpacityRowReuseTests {
         #expect(second[2] == buffer.lines[2])
     }
 
+    /// `frame()` with its first row in a fade that repeats, as drawn at `step` of it, and a
+    /// run two frames long on the row, inside the fade.
+    private func breathingFrame(
+        step: Int, label: String = "faded", dimmest: Double = 0.2, blink: String = "F"
+    ) -> FrameBuffer {
+        var buffer = frame(label: label)
+        let cycle = OpacityCycle(phases: [1, 0.6, dimmest, 0.6], clock: .cursor)
+        buffer.opacityRegions[0].cycle = cycle
+        buffer.opacityRegions[0].opacity = cycle.phase(atStep: step)
+        buffer.animatedCells = [
+            AnimatedCellRun(offsetX: 0, offsetY: 0, width: 1, frames: ["f", blink], clock: .cursor)
+        ]
+        return buffer
+    }
+
+    @Test("A repeating fade replays the frames a fresh resolution builds, whatever changed since the last")
+    func reusedCyclesMatchFreshOnes() {
+        let palette = palette()
+        let reuse = OpacityRowReuse()
+        let frames = [
+            breathingFrame(step: 0), breathingFrame(step: 1), breathingFrame(step: 2, label: "fadeD"),
+            breathingFrame(step: 3, label: "fadeD", dimmest: 0.4), breathingFrame(step: 3, dimmest: 0.4, blink: "G"),
+            frame(), breathingFrame(step: 1),
+        ]
+        for (index, buffer) in frames.enumerated() {
+            let fresh = buffer.resolvingOpacity(surface: .rgb(0, 0, 0), palette: palette, images: nil)
+            let reused = buffer.resolvingOpacity(surface: .rgb(0, 0, 0), palette: palette, images: nil, reusing: reuse)
+            #expect(reused.animatedCells == fresh.animatedCells, "frame \(index)")
+            #expect(reused.animatedCells.isEmpty == buffer.animatedCells.isEmpty, "frame \(index)")
+            #expect(reused.lines == fresh.lines, "frame \(index)")
+        }
+        let last = breathingFrame(step: 1)
+        #expect(
+            last.resolvingOpacity(surface: .rgb(90, 0, 0), palette: palette, images: nil, reusing: reuse).animatedCells
+                == last.resolvingOpacity(surface: .rgb(90, 0, 0), palette: palette, images: nil).animatedCells)
+    }
+
+    @Test("A repeating fade's frames are built again only for a change they show, not for the instant drawn")
+    func onlyChangedCyclesAreBuilt() {
+        let reuse = OpacityRowReuse()
+        /// Whether the fade's frames are built, for the frame `buffer`.
+        func builds(_ buffer: FrameBuffer) -> Bool {
+            var isBuilt = false
+            reuse.beginCyclingRuns()
+            _ = reuse.cyclingRuns(
+                on: 0, line: buffer.lines[0], covering: [buffer.opacityRegions[0]], folding: buffer.animatedCells
+            ) {
+                isBuilt = true
+                return []
+            }
+            return isBuilt
+        }
+        #expect(builds(breathingFrame(step: 0)))
+        #expect(!builds(breathingFrame(step: 1)))
+        #expect(!builds(breathingFrame(step: 2)))
+        #expect(builds(breathingFrame(step: 2, label: "fadeD")))
+        #expect(builds(breathingFrame(step: 2, label: "fadeD", dimmest: 0.4)))
+        #expect(builds(breathingFrame(step: 2, label: "fadeD", dimmest: 0.4, blink: "G")))
+        // A resolution that doesn't ask forgets the row.
+        reuse.beginCyclingRuns()
+        #expect(builds(breathingFrame(step: 2, label: "fadeD", dimmest: 0.4, blink: "G")))
+        // Beside a cycle of another length a frame may hold this one at the instant drawn, so that counts.
+        func besideAnother(step: Int) -> [OpacityRegion] {
+            var regions = [breathingFrame(step: step).opacityRegions[0], breathingFrame(step: step).opacityRegions[0]]
+            regions[1].cycle = OpacityCycle(phases: [1, 0.5, 0.2], clock: .cursor)
+            return regions
+        }
+        var built = 0
+        for step in [0, 0, 1] {
+            reuse.beginCyclingRuns()
+            _ = reuse.cyclingRuns(on: 0, line: "x", covering: besideAnother(step: step), folding: []) {
+                built += 1
+                return []
+            }
+        }
+        #expect(built == 2)
+    }
+
     /// `frame()` with its last row drawing a picture.
     private func pictureFrame() -> FrameBuffer {
         let buffer = frame()

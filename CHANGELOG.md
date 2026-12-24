@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A view that fades in and out for ever costs far less.** The frames of its fade were made afresh each time anything on the
+page was drawn, such as a clock beside it. They're now kept while the view is the same, and take a third less time to
+make when it isn't.
+
 **A repeating fade holds each of its steps.** Part way through a step it could show the next one's value, if something else on
 the page was drawn then.
 
