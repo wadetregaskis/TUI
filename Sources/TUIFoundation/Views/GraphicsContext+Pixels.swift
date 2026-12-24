@@ -183,9 +183,11 @@ extension GraphicsContext {
         converted.reserveCapacity(pixels.count)
         for index in pixels.indices {
             let colour = pixels[index]
-            // Cheaper than comparing it with a neighbour.
-            if case .rgb = colour.value {
-                converted.append(surface.pixel(of: colour))
+            // Read here, which costs less than comparing it with a neighbour or
+            // asking for it.
+            // swiftlint:disable:next framework_colour_literal - content's channels read, no ink stated
+            if case .rgb(let red, let green, let blue) = colour.value {
+                converted.append(CanvasRGBA(red: red, green: green, blue: blue, alpha: colour.alpha))
             } else if !index.isMultiple(of: width), pixels[index - 1] == colour {
                 converted.append(converted[index - 1])
             } else if index >= width, pixels[index - width] == colour {
