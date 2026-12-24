@@ -27,17 +27,26 @@ struct PreciseSleepTests {
 
     @Test("Cancelling the task ends the sleep at once, as cancelling a task's own sleep does")
     func cancelled() async {
+        // One the system is held to the moment for, and one it isn't. A parallel
+        // run on CI once took 287 s to get to the tasks at all, so the short one
+        // has several goes, and the long one is longer than that.
+        #expect(await isEndedEarly(seconds: 1, goes: 20))
+        #expect(await isEndedEarly(seconds: 1200, goes: 1))
+    }
+
+    /// Whether a sleep of `seconds` whose task is cancelled ends in less than
+    /// half of them, in one of so many `goes`.
+    private func isEndedEarly(seconds: UInt64, goes: Int) async -> Bool {
         let clock = ContinuousClock()
-        let started = clock.now
-        // One the system is held to the moment for, and one it isn't.
-        for nanoseconds in [1_000_000_000, 120_000_000_000] as [UInt64] {
-            let task = Task { await PreciseSleep.sleep(nanoseconds: nanoseconds) }
-            task.cancel()
-            await task.value
+        for _ in 0..<goes {
+            let elapsed = await clock.measure {
+                let task = Task { await PreciseSleep.sleep(nanoseconds: seconds * 1_000_000_000) }
+                task.cancel()
+                await task.value
+            }
+            if elapsed < .seconds(Double(seconds) / 2) { return true }
         }
-        // Far sooner than the sleep, with room for a loaded machine's
-        // scheduling: a parallel run once took 7 s to get to the task at all.
-        #expect(clock.now - started < .seconds(60))
+        return false
     }
 
     @Test("Many sleeps in turn each end, and leave nothing waiting")
