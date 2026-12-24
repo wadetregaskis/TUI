@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A table's horizontal scroll bar stays while the pointer is over it.** Shown for the pointer, it hid as the pointer reached it, and
+flickered there.
+
 **A view inside `.keepsStateWhileHidden()` has its `.defaultFocus` again each time it comes back.** Its default counted as used for as long as
 its state was kept, so a menu whose pages come and go put the cursor back at the top, not on the entry you left from.
 

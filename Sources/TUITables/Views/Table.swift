@@ -1775,14 +1775,15 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             buffer.hitTestRegions.removeAll()
             attachMouseHandlers(to: &buffer, context: context, state: state, scopesBefore: scopesBefore)
             buffer.hitTestRegions += cellRegions
+            attachHorizontalScrollbarHandler(
+                to: &buffer, length: horizontalBarLength, gutter: gutter, state: state, context: context)
             // The pointer's coming and going, for indicators drawn over the
             // rows — in front of every region the table and its cells filed,
-            // or the first of them under the pointer would hide it.
+            // the horizontal scrollbar's too, or the first of them under the
+            // pointer would hide it, and the bar with it.
             if !isDisabled(in: context) { buffer.observePointerForOverlaidIndicators(of: state.handler, context: context) }
             presentRowMenu(over: &buffer, state: state, context: context)
             presentColumnMenu(over: &buffer, state: state, context: context)
-            attachHorizontalScrollbarHandler(
-                to: &buffer, length: horizontalBarLength, gutter: gutter, state: state, context: context)
         }
         return buffer
     }
