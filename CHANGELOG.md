@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An underline, a strike or a background is as long as its words.** In a `Text` of several lines, centred or set to the right, it ran
+on over the blanks beside each shorter line, as wide as the longest.
+
 **An app starts sooner in a terminal that answers no questions.** At launch, each question TUI asked it waited half a second in turn, over
 two seconds in all. TUI now gives up at the first.
 

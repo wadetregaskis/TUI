@@ -141,6 +141,22 @@ enum TextRunAttribution {
         var index: String.Index?
     }
 
+    /// Each of `lines` in its runs' fragments, with the blanks that align it
+    /// (`pads`) as fragments of no run: tagged one past the last, where a
+    /// caller keeps the style of nothing.
+    static func fragments(
+        of lines: [String], pads: [LinePads]?, runTexts: [String]
+    ) -> [[(text: String, run: Int)]] {
+        var cursor = Cursor()
+        return lines.enumerated().map { index, line in
+            var fragments = Self.fragments(of: line, runTexts: runTexts, cursor: &cursor)
+            guard let pad = pads?[index] else { return fragments }
+            if pad.leading > 0 { fragments.insert((String.spaces(pad.leading), runTexts.count), at: 0) }
+            if pad.trailing > 0 { fragments.append((String.spaces(pad.trailing), runTexts.count)) }
+            return fragments
+        }
+    }
+
     /// Splits `line` into `(text, runIndex)` fragments by walking a cursor
     /// through the source the runs describe.
     ///
@@ -275,7 +291,7 @@ enum TextRunAttribution {
                 // the next occurrence is a nearest-match heuristic; for
                 // repeated characters it can bind a step early, which costs a
                 // fragment boundary a character, not the resync. Whitespace
-                // never triggers it: an inserted alignment space must not eat
+                // never triggers it: a space the wrap put in must not eat
                 // real source hunting for a space to match.
                 if run != currentRun {
                     flush()
@@ -284,9 +300,8 @@ enum TextRunAttribution {
                 current.append(character)
                 cursor = Self.cursor(after: index, inRun: run, of: runTexts)
             } else {
-                // Not in the source at all: an inserted ellipsis, or
-                // alignment padding. Keep it with the run in hand rather
-                // than dropping it.
+                // Not in the source at all: an inserted ellipsis. Keep it with
+                // the run in hand rather than dropping it.
                 current.append(character)
             }
         }

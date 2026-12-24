@@ -50,12 +50,11 @@ final class TextLinkSpans {
     /// The attribution is made again here rather than handed over from the
     /// drawing, which keeps the drawing's signature as it was; only a text
     /// whose links are stops pays it, once a frame.
-    func note(_ lines: [String], runTexts: [String], runs: [Text.Run], gaps: [Int]?) {
+    func note(_ lines: [String], pads: [LinePads]?, runTexts: [String], runs: [Text.Run], gaps: [Int]?) {
         byLink.removeAll(keepingCapacity: true)
         self.gaps = gaps
         let starts = Text.linkStarts(in: runs)
-        var cursor = TextRunAttribution.Cursor()
-        let attributed = lines.map { TextRunAttribution.fragments(of: $0, runTexts: runTexts, cursor: &cursor) }
+        let attributed = TextRunAttribution.fragments(of: lines, pads: pads, runTexts: runTexts)
         for (row, line) in attributed.enumerated() {
             var column = 0
             for fragment in line {

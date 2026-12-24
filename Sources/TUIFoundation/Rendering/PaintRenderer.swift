@@ -32,15 +32,22 @@ package enum PaintRenderer {
     ///   lines sit in it, when a `.gradientExtent(.subtree)` is in force. `nil`
     ///   means the lines are their own extent, which is SwiftUI's per-leaf
     ///   meaning and the default.
+    /// - Parameter pads: The blanks that align each line, which the ramp runs across
+    ///   and nothing paints, or `nil` for none.
     /// - Parameter lineWidths: Each line's visible width in CELLS, which only the
     ///   caller knows — a text block is ragged, and a claim must not outrun the line
     ///   it is about.
     /// - Returns: The painted lines, and the cells each owes a blend, one list per
     ///   line so the caller can interleave line spacing without moving them.
     static func styled(
-        _ lines: [String], blockWidth: Int, lineWidths: [Int], frame: GradientFrame? = nil,
+        _ lines: [String], pads: [LinePads]? = nil, blockWidth: Int, lineWidths: [Int], frame: GradientFrame? = nil,
         paint: Paint, style: TextStyle, depth: ColorDepth, cellAspect: Double
     ) -> (lines: [String], claims: [[OpacityRegion]]) {
+        if let pads {
+            return styled(
+                pieces: zip(lines, pads).map { StyledPiece.line($0, style: style, pads: $1) }, blockWidth: blockWidth,
+                frame: frame, paint: paint, depth: depth, cellAspect: cellAspect)
+        }
         func width(of row: Int) -> Int {
             lineWidths.indices.contains(row) ? lineWidths[row] : blockWidth
         }
@@ -477,6 +484,14 @@ struct StyledPiece {
     /// `Text.hyperlinkOpenings`. The piece is wrapped in it whole, so the pair
     /// is balanced within the line.
     var hyperlink: String?
+
+    /// A whole line that takes the ramp, with the blanks that align it bare.
+    static func line(_ text: String, style: TextStyle, pads: LinePads) -> [Self] {
+        func blank(_ count: Int) -> [Self] {
+            count > 0 ? [Self(text: String.spaces(count), style: TextStyle(), takesRamp: false)] : []
+        }
+        return blank(pads.leading) + [Self(text: text, style: style, takesRamp: true)] + blank(pads.trailing)
+    }
 }
 
 // MARK: - Sampling a ramp over a rectangle

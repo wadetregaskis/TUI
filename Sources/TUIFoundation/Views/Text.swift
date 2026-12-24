@@ -1231,9 +1231,11 @@ package struct TextStyle: Sendable, Equatable {
 
         // `multilineTextAlignment`, and an attributed string's paragraph
         // `alignment`, line by line (`Text+ParagraphStyle.swift`).
-        let (plainLines, lineWidths) = Self.aligned(
+        let plainLines = wrapped.lines
+        let pads = Self.linePads(
             wrapped, blockWidth: knownWidth, runs: shown.runs, text: displayed, width: maxWidth,
             alignment: context.environment.multilineTextAlignment)
+        let lineWidths = pads == nil ? wrapped.widths : Array(repeating: knownWidth, count: plainLines.count)
 
         // Apply styling to each line. ANSI escapes occupy zero visible cells, so
         // the styled lines have exactly the same per-line widths as the plain
@@ -1249,9 +1251,9 @@ package struct TextStyle: Sendable, Equatable {
             let runTexts = runs.map {
                 Self.displayString($0.text, textCase: effectiveCase, redaction: redaction, context: context)
             }
-            linkSpans?.note(plainLines, runTexts: runTexts, runs: runs, gaps: gaps)
+            linkSpans?.note(plainLines, pads: pads, runTexts: runTexts, runs: runs, gaps: gaps)
             let concatenated = concatenatedLines(
-                plainLines, runs: runs, runTexts: runTexts, blockWidth: lineWidths.max() ?? 0,
+                (plainLines, pads), runs: runs, runTexts: runTexts, blockWidth: lineWidths.max() ?? 0,
                 effectiveStyle: effectiveStyle, font: font, ink: (ramp, cascaded), context: context)
             styledLines = concatenated.lines
             perLineClaims = concatenated.claims
@@ -1262,7 +1264,7 @@ package struct TextStyle: Sendable, Equatable {
             // end. A concatenation bands the same way, one fragment at a time
             // (above).
             let painted = PaintRenderer.styled(
-                plainLines, blockWidth: lineWidths.max() ?? 0, lineWidths: lineWidths,
+                plainLines, pads: pads, blockWidth: knownWidth, lineWidths: lineWidths,
                 frame: context.gradientFrame, paint: ramp, style: resolvedStyle,
                 depth: ColorDepth.current, cellAspect: context.environment.imageCellAspect)
             styledLines = painted.lines
@@ -1274,10 +1276,12 @@ package struct TextStyle: Sendable, Equatable {
             // below. A translucent colour has no SGR spelling at all — the
             // terminal has no alpha channel — so the only honest answer is the
             // compositor's, blended against what is actually behind these cells.
-            styledLines = plainLines.map {
-                ANSIRenderer.render($0, with: resolvedStyle.opaqueColours)
+            let opaque = resolvedStyle.opaqueColours
+            styledLines = plainLines.enumerated().map { index, line in
+                let styled = ANSIRenderer.render(line, with: opaque)
+                return pads?[index].around(styled) ?? styled
             }
-            perLineClaims = Self.uniformAlphaClaims(style: resolvedStyle, lineWidths: lineWidths)
+            perLineClaims = Self.uniformAlphaClaims(style: resolvedStyle, lineWidths: wrapped.widths, pads: pads)
         }
 
         // A reservation pads the block out to its full height with blank lines
@@ -1351,15 +1355,15 @@ package struct TextStyle: Sendable, Equatable {
     /// computes exact per-line widths for the buffer, so the ragged shape costs
     /// nothing to describe.
     private static func uniformAlphaClaims(
-        style: TextStyle, lineWidths: [Int]
+        style: TextStyle, lineWidths: [Int], pads: [LinePads]?
     ) -> [[OpacityRegion]] {
         let ink = style.foregroundColor
         let field = style.backgroundColor
         // Asked once, of the STYLE, before the per-line walk — and `[]` rather
         // than a list of empties, see `rowed`.
         guard ink?.isOpaque == false || field?.isOpaque == false else { return [] }
-        return lineWidths.map { width in
-            OpacityRegion.claim(width: width, height: 1, ink: ink, field: field)
+        return lineWidths.enumerated().map { index, width in
+            OpacityRegion.claim(offsetX: pads?[index].leading ?? 0, width: width, height: 1, ink: ink, field: field)
                 .map { [$0] } ?? []
         }
     }
@@ -1422,7 +1426,8 @@ package struct TextStyle: Sendable, Equatable {
     /// ``TextRunAttribution``.
     ///
     /// - Parameters:
-    ///   - plainLines: The laid-out lines, unstyled.
+    ///   - laidOut: The laid-out lines, unstyled, and the blanks that align
+    ///     each, drawn bare.
     ///   - runs: The fragments this text was concatenated from.
     ///   - runTexts: The runs' texts as DRAWN — cased and redacted exactly as
     ///     the content was, so they are matched against the same source the
@@ -1436,7 +1441,7 @@ package struct TextStyle: Sendable, Equatable {
     ///   - context: The render context.
     /// - Returns: One styled string per line.
     private func concatenatedLines(
-        _ plainLines: [String], runs: [Text.Run], runTexts: [String], blockWidth: Int,
+        _ laidOut: (lines: [String], pads: [LinePads]?), runs: [Text.Run], runTexts: [String], blockWidth: Int,
         effectiveStyle: TextStyle, font: Font?, ink: (ramp: Paint?, cascaded: StyleAttributes), context: RenderContext
     ) -> (lines: [String], claims: [[OpacityRegion]]) {
         // Read once for every run, not copied out of the environment per run.
@@ -1518,11 +1523,14 @@ package struct TextStyle: Sendable, Equatable {
                 runStyle.fittingLines(to: context.environment.lineStyleSupport).resolved(with: palette))
         }
 
-        var cursor = TextRunAttribution.Cursor()
-        let fragments = plainLines.map { line in
-            TextRunAttribution.fragments(of: line, runTexts: runTexts, cursor: &cursor)
+        let fragments = TextRunAttribution.fragments(of: laidOut.lines, pads: laidOut.pads, runTexts: runTexts)
+        var openings = Self.hyperlinkOpenings(for: runs, lineCount: laidOut.lines.count, context: context)
+        if laidOut.pads != nil {
+            // The run the aligning blanks are of: no style, ramp or link.
+            resolvedRunStyles.append(TextStyle())
+            if paintsRamp { runTakesRamp.append(false) }
+            openings?.append(nil)
         }
-        let openings = Self.hyperlinkOpenings(for: runs, lineCount: plainLines.count, context: context)
         guard let ramp, !context.isMeasuring else {
             // The OPAQUE spelling into the bytes and the alpha into a claim, as
             // the single-style arm does — a translucent colour has no SGR spelling

@@ -10,9 +10,22 @@
 
 import Foundation
 
+/// The blank cells that align a line within its block. They are no part of the
+/// text, so nothing that styles it styles them: an underline, a strike or a
+/// background is as long as the words.
+struct LinePads {
+    let leading: Int
+    let trailing: Int
+
+    /// `line`, drawn, with the pads either side of it, bare.
+    func around(_ line: String) -> String {
+        String.spaces(leading) + line + String.spaces(trailing)
+    }
+}
+
 @MainActor extension Text {
-    /// `wrapped`'s lines aligned within the block's own width, `blockWidth`
-    /// (the widest line), and their widths.
+    /// The blanks that align `wrapped`'s lines within the block's own width, `blockWidth`
+    /// (the widest line), by line, or `nil` where the lines stand as they are.
     ///
     /// `multilineTextAlignment`: for `.center` / `.trailing` over more than
     /// one line, pad each line into the block's own width so shorter lines
@@ -23,24 +36,19 @@ import Foundation
     /// measure pass reported is unchanged in every case. An attributed
     /// string's paragraph `alignment` aligns its own lines the same way, in
     /// place of the environment's (``lineAlignments(of:in:width:lineCount:otherwise:)``).
-    static func aligned(
+    static func linePads(
         _ wrapped: TextWrapping.Wrapped, blockWidth: Int, runs: [Run]?, text: String, width: Int,
         alignment: TextAlignment
-    ) -> (lines: [String], widths: [Int]) {
-        guard wrapped.lines.count > 1, blockWidth > 0 else { return (wrapped.lines, wrapped.widths) }
+    ) -> [LinePads]? {
+        guard wrapped.lines.count > 1, blockWidth > 0 else { return nil }
         let perLine = runs.flatMap {
             lineAlignments(of: $0, in: text, width: width, lineCount: wrapped.lines.count, otherwise: alignment)
         }
-        guard alignment != .leading || perLine != nil else { return (wrapped.lines, wrapped.widths) }
-        var aligned: [String] = []
-        aligned.reserveCapacity(wrapped.lines.count)
-        for (index, (line, lineWidth)) in zip(wrapped.lines, wrapped.widths).enumerated() {
-            let leadingPad = (perLine?[index] ?? alignment).leadingPad(
-                lineWidth: lineWidth, blockWidth: blockWidth)
-            let trailingPad = max(0, blockWidth - lineWidth - leadingPad)
-            aligned.append(String.spaces(leadingPad) + line + String.spaces(trailingPad))
+        guard alignment != .leading || perLine != nil else { return nil }
+        return wrapped.widths.enumerated().map { index, lineWidth in
+            let leading = (perLine?[index] ?? alignment).leadingPad(lineWidth: lineWidth, blockWidth: blockWidth)
+            return LinePads(leading: leading, trailing: max(0, blockWidth - lineWidth - leading))
         }
-        return (aligned, Array(repeating: blockWidth, count: aligned.count))
     }
 
     /// The alignment of each of `lineCount` lines `text` wraps to at `width`,
