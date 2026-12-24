@@ -53,8 +53,11 @@ extension InputHandler {
             let paging = [KeyEvent(key: .pageUp), KeyEvent(key: .pageDown)].filter { !appTakes($0) }
             add(paging, service.string(for: LocalizationKey.Menu.shortcutsScroll))
         }
-        // A table too wide for its place, which nothing else says the keys of.
-        if (focusManager.currentFocused as? any SidewaysScrollFocusHandler)?.scrollsSideways == true {
+        // A table too wide for its place, or a scroll view around the focus,
+        // which nothing else says the keys of.
+        if (focusManager.currentFocused as? any SidewaysScrollFocusHandler)?.scrollsSideways == true
+            || focusManager.scrollsWithSidewaysKeys
+        {
             let sideways = [KeyEvent(key: .left, shift: true), KeyEvent(key: .right, shift: true)].filter { !appTakes($0) }
             add(sideways, service.string(for: LocalizationKey.Menu.shortcutsScrollSideways))
         }

@@ -482,6 +482,7 @@ The focused control is offered every key first. Whatever it doesn't use, these m
 | Up / Left | Move to previous element in section (fallback) |
 | Down / Right | Move to next element in section (fallback) |
 | Page Up / Page Down, Home / End | Scroll the scroll view around the focus a page, or to its top or bottom (fallback) |
+| ⇧← / ⇧→ | Scroll the scroll view around the focus sideways, where it scrolls that way (fallback) |
 | F6 | Move to the newest toast, then to older ones, then back, unless your shortcut is on F6 (see <doc:Presentation#Notifications>) |
 
 Some terminals never send ⌃⇥, so F7 is the way on that always works. While the focused view keeps Tab for itself, an

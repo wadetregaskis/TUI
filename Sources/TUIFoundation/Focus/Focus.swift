@@ -1200,7 +1200,11 @@ extension FocusManager {
                   sections: \(debugSectionsSummary())
                   currentFocused.focusID: \(focused.focusID)
                 """)
-            if !focused.givesWay(event, to: appShortcutClaims), offer(event, to: focused) { return true }
+            if !focused.givesWay(event, to: appShortcutClaims),
+                scrollsPageFirst(event, focused, appShortcutClaims) || offer(event, to: focused)
+            {
+                return true
+            }
         } else {
             debugFocusLog("""
                 dispatchKeyEvent \(event.key)
@@ -1279,9 +1283,10 @@ extension FocusManager {
             break
         }
 
-        // Left and Right move between COLUMNS where the active section is one — see
-        // `moveBetweenColumns(for:)`. Content that uses them had the key first.
-        if let handled = moveBetweenColumns(for: event) { return handled }
+        // ⇧← and ⇧→ scroll the scroll view around the focus, as the paging keys
+        // do. Left and Right move between COLUMNS where the active section is one —
+        // see `moveBetweenColumns(for:)`. Content that uses them had the key first.
+        if let handled = scrollActiveSectionSideways(for: event) ? true : moveBetweenColumns(for: event) { return handled }
 
         // Arrow keys: navigate within the active section (fallback if element
         // didn't handle) — see `moveFocus(byArrow:)`.

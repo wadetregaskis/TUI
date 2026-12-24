@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**⇧→ and ⇧← scroll the scroll view around the focus sideways.** They do it where the focused view has no use for them, as Page Down scrolls it
+down. In a flat table laid out wider than its `ScrollView`, ⇧→ moved the focus out of the table; in a hierarchical one it did nothing.
+
 **A button in a `ForEach` stays out of the focus when it's hidden, or has `.focusable(false)`.** It took the focus from its second frame,
 though nothing showed it: Return pressed it, Tab stopped at it, and the app drew frame after frame.
 

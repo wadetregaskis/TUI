@@ -26,6 +26,19 @@ extension ItemListHandler {
         shortcuts.action(for: event) != nil || isTreeChord(event)
     }
 
+    /// ⇧→ and ⇧← in a tree whose columns all fit, but on a row whose swipe
+    /// actions they reveal. The tree has no use of its own for Shift there, and
+    /// keeps the keys on every row (``handleDisclosureKey(_:)``), so a scroll
+    /// view around it never had them.
+    @MainActor
+    package func leavesSidewaysScrolling(_ event: KeyEvent) -> Bool {
+        guard outlineActivation != nil, event.shift, event.key == .left || event.key == .right,
+            horizontalScroll?.scrolls != true
+        else { return false }
+        guard let edge = swipeEdge(for: event), !cursorIsUnplaced else { return true }
+        return swipeEdges[focusedIndex]?[edge] == nil
+    }
+
     /// The disclosure arrow `event` names in a tree: ← / → themselves, or
     /// readline's Meta-B / Meta-F (`ESC b` / `ESC f`), which macOS Terminal
     /// and iTerm2's default profile send for ⌥← and ⌥→.

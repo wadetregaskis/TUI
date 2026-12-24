@@ -207,6 +207,20 @@ struct KeyboardShortcutGeneralKeysTests {
         #expect(app.screen.contains("First") == (width == 100), "and they scroll it: \(app.screen)")
     }
 
+    @Test("They are named for a scroll view around the focus, where it scrolls sideways", arguments: [30, 100])
+    func sidewaysKeysOfThePage(width: Int) {
+        let app = TestApp(width: width, height: 40) {
+            ScrollView(.horizontal) {
+                Button("Go") {}.frame(width: 60)
+            }
+            .environment(\.horizontalSizeClass, .regular)
+        }
+        app.advance(by: .milliseconds(40))
+        press(.f1, in: app)
+        let line = app.screen.line(containing: "Scroll Sideways")
+        #expect((line?.contains("⇧← ⇧→") == true) == (width == 30), "\(app.screen)")
+    }
+
     @Test("The quit key is named once: by the status bar where it shows it, and here where nothing does")
     func quitKey() {
         for hidesSystemItems in [false, true] {

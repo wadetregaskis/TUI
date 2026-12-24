@@ -127,10 +127,18 @@ package protocol CommandChordScreening: Focusable {
     /// does. A text control answers as ``TextInputFocusHandler`` does, which
     /// keeps the clipboard and undo chords it stands in for.
     @MainActor func givesWayToKeyboardShortcut(_ event: KeyEvent) -> Bool
+
+    /// Whether `event`, ⇧→ or ⇧←, is first the page's, to scroll the scroll
+    /// view around the control with (`FocusManager.scrollActiveSectionSideways(for:)`),
+    /// and the control's only where nothing there scrolls sideways. `false` by
+    /// default: the control has it first.
+    @MainActor func leavesSidewaysScrolling(_ event: KeyEvent) -> Bool
 }
 
 extension CommandChordScreening {
     @MainActor package func takesCommandChord(_ event: KeyEvent) -> Bool { false }
+
+    @MainActor package func leavesSidewaysScrolling(_ event: KeyEvent) -> Bool { false }
 
     @MainActor package func givesWayToKeyboardShortcut(_ event: KeyEvent) -> Bool { event.holdsCommandModifier }
 }

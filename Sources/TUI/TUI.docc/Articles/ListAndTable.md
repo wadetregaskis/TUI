@@ -422,7 +422,7 @@ and otherwise over the rows' last line while the pointer is over it.
 | Input | Scrolls |
 |-------|---------|
 | → / ← | A column, when the rows have no use for the key (a hierarchical table's open and close rows) |
-| ⇧→ / ⇧← | A column, in any table; at the last or the first, nothing |
+| ⇧→ / ⇧← | A column, in any table; at the last or the first, nothing. In a table whose columns fit, a scroll view around it that scrolls sideways |
 | The sideways wheel, or Shift with the wheel | A column a tick |
 | The scrollbar | Its arrows step a column, its track pages, its thumb drags |
 | ⌃K, ⌃S | The column picked, or the column now sorted by, into sight |

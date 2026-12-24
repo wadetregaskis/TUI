@@ -2,7 +2,7 @@
 //  FocusManagerScrollKeys.swift
 //
 //  Page Up, Page Down, Home and End that the focused control did not take:
-//  the active section's one scroll container moves by them.
+//  the active section's one scroll container moves by them, and by ⇧← and ⇧→.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -77,6 +77,50 @@ extension FocusManager {
             return scroller
         }
         return scrollers.count == 1 ? scrollers[0] : nil
+    }
+
+    /// Scrolls the active section's enclosing scroll view sideways for a ⇧→
+    /// or ⇧← the focused element didn't consume, by what the keys scroll one
+    /// that has the focus. The plain arrows still move the focus.
+    ///
+    /// As for the paging keys, only where the section has exactly one scroll
+    /// view that can move that way, other than the focused control. There the
+    /// keys are the scroll view's at its edges too: one press too many would
+    /// otherwise move the focus.
+    ///
+    /// - Returns: Whether there is such a scroll view.
+    func scrollActiveSectionSideways(for event: KeyEvent) -> Bool {
+        guard event.shift, event.key == .left || event.key == .right, !event.holdsCommandModifier,
+            let scroller = sidewaysKeysScroller
+        else { return false }
+        if scroller.handleKeyEvent(event) { invalidateScrolledRender(of: scroller) }
+        return true
+    }
+
+    /// Whether ⇧→ and ⇧←, let go by the focused control, scroll something now,
+    /// for the list F1 shows.
+    package var scrollsWithSidewaysKeys: Bool { sidewaysKeysScroller != nil }
+
+    /// The one scroll view of the active section that can move sideways, other
+    /// than the focused control.
+    private var sidewaysKeysScroller: ScrollViewHandler? {
+        guard let section = activeSection else { return nil }
+        let focusedID = currentFocused?.focusID
+        let scrollers = section.focusables.compactMap { $0 as? ScrollViewHandler }
+            .filter { $0.focusID != focusedID && $0.isScrollEnabled && $0.horizontal.maxOffset > 0 }
+        return scrollers.count == 1 ? scrollers[0] : nil
+    }
+
+    /// Scrolls the page sideways with a ⇧→ or ⇧← that `focused` leaves to it
+    /// before using the key itself
+    /// (``CommandChordScreening/leavesSidewaysScrolling(_:)``): a tree, which
+    /// keeps the arrows on every row so that they don't leave it.
+    @MainActor
+    func scrollsPageFirst(
+        _ event: KeyEvent, _ focused: any Focusable, _ appShortcutClaims: ((KeyEvent) -> Bool)?
+    ) -> Bool {
+        (focused as? any CommandChordScreening)?.leavesSidewaysScrolling(event) == true
+            && appShortcutClaims?(event) != true && scrollActiveSectionSideways(for: event)
     }
 
     // FORM-WINDOW-2.
