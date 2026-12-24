@@ -78,10 +78,17 @@ struct SplitPaneEdges: Equatable {
     ) -> Bool {
         let spans = boxSpans(in: marks, leading: leading, along: axis, extent: extent)
         guard !spans.isEmpty else { return false }
-        let edge = SplitEdgeLine.edge(of: buffer, leading: leading, across: axis, extent: extent, length: length)
-        return edge.indices.allSatisfy { index in
-            edge[index] == nil || edge[index] == " " || spans.contains { $0.contains(index) }
+        // A box as long as its pane leaves nothing to read, and most are.
+        let uncovered = (0..<max(0, length)).filter { index in !spans.contains { $0.contains(index) } }
+        guard !uncovered.isEmpty else { return true }
+        if axis == .horizontal {
+            return uncovered.allSatisfy { row in
+                let cell = SplitEdgeLine.edgeCell(of: buffer, row: row, leading: leading, extent: extent)
+                return cell == nil || cell == " "
+            }
         }
+        let edge = SplitEdgeLine.edge(of: buffer, leading: leading, across: axis, extent: extent, length: length)
+        return uncovered.allSatisfy { edge[$0] == nil || edge[$0] == " " }
     }
 
     /// For each of the `length` cells of `buffer`'s leading or trailing edge

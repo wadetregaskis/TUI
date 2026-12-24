@@ -201,17 +201,35 @@ struct SplitEdgeLine {
     {
         let lines = buffer.lines
         if axis == .horizontal {
-            return (0..<length).map { row in
-                guard row < lines.count, extent > 0 else { return nil }
-                let cells = Self.cells(of: lines[row].stripped)
-                let column = leading ? 0 : extent - 1
-                return column < cells.count ? cells[column] : nil
-            }
+            return (0..<length).map { edgeCell(of: buffer, row: $0, leading: leading, extent: extent) }
         }
         let row = leading ? 0 : extent - 1
         guard row >= 0, row < lines.count else { return Array(repeating: nil, count: length) }
         let cells = Self.cells(of: lines[row].stripped)
         return (0..<length).map { $0 < cells.count ? cells[$0] : nil }
+    }
+
+    // Profiled (Stress split-resize, release, 2026-12-23): taking each row apart into an
+    // array of its cells, to keep one, was 35% of a frame.
+    /// The one cell of ``edge(of:leading:across:extent:length:)`` that `row` holds, for
+    /// side-by-side panes: read off the row up to it, with nothing kept of the rest.
+    static func edgeCell(of buffer: FrameBuffer, row: Int, leading: Bool, extent: Int) -> Character? {
+        guard buffer.lines.indices.contains(row), extent > 0 else { return nil }
+        let column = leading ? 0 : extent - 1
+        var found: Character?
+        var next = 0
+        buffer.lines[row].forEachANSISegment { segment in
+            guard case .visible(let character) = segment else { return true }
+            // Past it: the second half of a wide character, which has none of its own.
+            guard next <= column else { return false }
+            let width = character.terminalWidth
+            // A mark an escape parts from its letter takes no cell.
+            guard width > 0 else { return true }
+            if next == column { found = character }
+            next += width
+            return found == nil
+        }
+        return found
     }
 
     /// `text`'s characters a cell each: a wide character, then `nil` for the
