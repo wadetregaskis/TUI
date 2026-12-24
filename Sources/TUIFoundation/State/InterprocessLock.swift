@@ -91,7 +91,8 @@ enum InterprocessLock {
         // was longer than any patience, and settings were lost.
         /// Waits for the lock on `descriptor`, no longer than ``patience``, in
         /// the system's queue for it: looking at it now and then misses it
-        /// each time it is let go for a moment.
+        /// each time it is let go for a moment. Linux has no such queue, and
+        /// the copy that let it go may have it again first.
         ///
         /// The system's wait has no limit of its own, so a thread does it. One
         /// given up on closes the descriptor when its wait ends.
