@@ -158,7 +158,8 @@ extension GraphicsContext {
         /// `color` as a pixel: its channels, or a stand-in for them where the
         /// terminal decides it and has not said (``Color/rgbComponents``).
         func pixel(of color: Color) -> CanvasRGBA {
-            let resolved = color.resolve(with: palette)
+            // Most are channels already, which the palette has no say in.
+            let resolved = if case .rgb = color.value { color } else { color.resolve(with: palette) }
             if let rgb = resolved.rgbComponents {
                 return CanvasRGBA(red: rgb.red, green: rgb.green, blue: rgb.blue, alpha: resolved.alpha)
             }

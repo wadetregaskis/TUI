@@ -166,9 +166,9 @@ extension GraphicsContext {
     // Profiled (Stress app-shapes/pixel-timeline-hover, 200 × 50, release):
     // converting each of a bitmap's 40,000 pixels was 17.7% of a frame, most of
     // it handing the palette to `Color.resolve(with:)` once a pixel.
-    /// `pixels`' colours as `surface`'s pixels, each colour converted once per
-    /// run of it: a pixel the same colour as the one before it, or the one
-    /// above it, takes that one's pixel.
+    /// `pixels`' colours as `surface`'s pixels. Channels are copied; any other
+    /// colour is converted once per run of it: a pixel the same colour as the one
+    /// before it, or the one above it, takes that one's pixel.
     ///
     /// The same pixels as converting every one: ``Surface/pixel(of:)`` gives
     /// one colour one pixel every time it is asked. Its only other effect, the
@@ -178,7 +178,10 @@ extension GraphicsContext {
         converted.reserveCapacity(pixels.count)
         for index in pixels.indices {
             let colour = pixels[index]
-            if !index.isMultiple(of: width), pixels[index - 1] == colour {
+            // Cheaper than comparing it with a neighbour.
+            if case .rgb = colour.value {
+                converted.append(surface.pixel(of: colour))
+            } else if !index.isMultiple(of: width), pixels[index - 1] == colour {
                 converted.append(converted[index - 1])
             } else if index >= width, pixels[index - width] == colour {
                 converted.append(converted[index - width])
