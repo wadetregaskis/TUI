@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An edit to one row of a `LazyVStack` no longer draws the others again.** With the focus beside a stack of rows that
+have nothing to focus, every change to its data drew all of them, to look for one Tab could stop at. Now only the rows that changed are
+looked at, a log that drops its oldest line for each new one included.
+
 **The search field's ✗ has a blank cell after it,** and no longer sits against the edge of the window.
 
 **An empty search field keeps its scopes while a menu is open.** Opening a menu, or a sheet, ended the search behind it, so the scopes went
