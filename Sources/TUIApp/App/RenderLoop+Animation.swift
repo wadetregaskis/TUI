@@ -54,9 +54,15 @@ extension RenderLoop {
         // step here restarted every such animation whenever the focus moved,
         // which is what made the Animation page's breathing label jump back to
         // full opacity on Tab.
+        //
+        // An app with no timer, a `HeadlessApp`, counts the steps off the frame's own
+        // time, as the timer does: at a step that stood still while the time went on,
+        // a repeating fade laid its cycle out afresh at every step.
+        let stepNanos = AnimationClock.nanoseconds(atTick: Int64(AnimationClock.standardFrameTicks))
+        let ownStep = stillDate == nil ? Int(clamping: frameNowNanos / stepNanos) : 0
         var animationFrame = AnimationFrame(
             nowNanos: frameNowNanos,
-            step: cursorTimer?.steps(for: .content) ?? 0,
+            step: cursorTimer?.steps(for: .content) ?? ownStep,
             canAnimate: animationScheduler != nil)
         animationFrame.isStill = stillDate != nil
         environment.animationFrame = animationFrame
