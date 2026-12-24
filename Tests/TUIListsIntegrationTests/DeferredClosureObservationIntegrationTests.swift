@@ -63,6 +63,10 @@ private struct CommandsReadingApp: App {
     var body: some Scene {
         WindowGroup { Text("page") }
             .commands { ReadingCommands() }
+            // Its own name: the app menu would else be titled with the test
+            // runner's, which on Linux with Swift 6.4 is long enough to push
+            // the menu this test looks for into the bar's More menu.
+            .aboutPanel(applicationName: "Reader")
     }
 }
 
