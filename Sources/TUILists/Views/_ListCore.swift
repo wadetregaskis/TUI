@@ -880,22 +880,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
     /// `.fixedSize(horizontal:)` path. Clears the fixed-size flag for the rows so
     /// the request doesn't leak into their own content.
     private func allRowsContentWidth(context: RenderContext) -> Int {
-        var rowContext = context
-        rowContext.environment.fixedSizeWidth = false
-        Self.claimRowText(in: &rowContext.environment)
-        Self.tellRows(hugging: true, in: &rowContext.environment)
-        // In their container, as the drawing's rows are, and so as deep.
-        rowContext = Self.publishingRowsContainer(
-            rowContext, width: rowContext.availableWidth, listHeight: context.availableHeight, noting: false)
-        // Measured as they draw: a link in a row is its label (see
-        // ``RowEditRestrictions/drawsLinkAsRowContent(measuring:followable:)``).
-        let restrictions = RowEditRestrictions()
-        if singleSelection != nil || multiSelection != nil {
-            restrictions.rowIsSelectable = { _ in true }
-        } else {
-            restrictions.rowFollowsLinks = { _ in true }
-        }
-        rowContext.environment.listRowEditRestrictions = restrictions
+        let (rowContext, restrictions) = rowMeasuringContext(context, width: context.availableWidth, hugging: true)
         let widest: Int
         var rowCount: Int?
         if let signed = content as? any _ListRowsSigning, let signature = signed.rowsSignature,
@@ -923,6 +908,59 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         let barCells = Self.cellsForBar(hugReservesBar(rowCount: rowCount, context: context), in: context.environment)
         return max(widest + listRowGutter + barCells, titleWidth) + context.environment.listStyle.horizontalChrome
     }
+
+    /// What the rows are measured in outside the drawing, `width` cells for
+    /// each: their container's, as the drawing's rows are, and so as deep, and
+    /// told what a list's rows are. With it, what they say of themselves,
+    /// which knows a link in a row is its label, as it is drawn
+    /// (``RowEditRestrictions/drawsLinkAsRowContent(measuring:followable:)``).
+    private func rowMeasuringContext(
+        _ context: RenderContext, width: Int, hugging: Bool
+    ) -> (context: RenderContext, restrictions: RowEditRestrictions) {
+        var rowContext = context
+        rowContext.environment.fixedSizeWidth = false
+        rowContext.availableWidth = width
+        Self.claimRowText(in: &rowContext.environment)
+        Self.tellRows(hugging: hugging, in: &rowContext.environment)
+        rowContext = Self.publishingRowsContainer(
+            rowContext, width: width, listHeight: context.availableHeight, noting: false)
+        let restrictions = RowEditRestrictions()
+        if singleSelection != nil || multiSelection != nil {
+            restrictions.rowIsSelectable = { _ in true }
+        } else {
+            restrictions.rowFollowsLinks = { _ in true }
+        }
+        rowContext.environment.listRowEditRestrictions = restrictions
+        return (rowContext, restrictions)
+    }
+
+    /// The lines the rows take together at the width the list draws them at:
+    /// every row measured, up to ``rowsMeasuredForHeight`` of them. A longer
+    /// list ends past the screen's foot whatever its rows are, and draws only
+    /// what shows, so its first few are measured and the rest priced at their
+    /// average.
+    func measuredRowsHeight(context: RenderContext) -> Int {
+        let context = context.drawingListSectionChrome()
+        let width = context.environment.fixedSizeWidth
+            ? context.availableWidth
+            : max(1, context.availableWidth - context.environment.listStyle.horizontalChrome - listRowGutter)
+        let (rowContext, restrictions) = rowMeasuringContext(
+            context, width: width, hugging: context.environment.fixedSizeWidth)
+        let source = extractRows(from: content, context: rowContext)
+        tellLinks(whichRowsAreContent: source, in: restrictions)
+        let sampled = source.count <= Self.rowsMeasuredForHeight ? source.count : Self.rowsSampledForHeight
+        guard sampled > 0 else { return 0 }
+        let height = (0..<sampled).reduce(0) { $0 + source.content(at: $1).heightWithoutRendering }
+        guard sampled < source.count else { return height }
+        return Int(cells: (Double(height) / Double(sampled) * Double(source.count)).rounded(.up))
+    }
+
+    /// The longest list ``measuredRowsHeight(context:)`` measures whole: about
+    /// a screenful, so a list that shows whole is as tall as it draws.
+    private static var rowsMeasuredForHeight: Int { 64 }
+
+    /// How many rows it measures of a longer one.
+    private static var rowsSampledForHeight: Int { 8 }
 
     /// Whether the list, sized to fit, is to be as wide as its rows and a
     /// scrollbar beside them.

@@ -14,6 +14,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 
 import TUILists
@@ -63,6 +64,30 @@ struct ContentSizedOfferedNoneTests {
         let pulled = page(framed: false)
         let whole = page(framed: true)
         #expect(pulled.screen.text == whole.screen.text, "\(pulled.screen)\n---\n\(whole.screen)")
+    }
+
+    @Test("A List under .fixedSize is as tall as its rows, however many lines each takes")
+    func listOfTallRowsUnderFixedSize() {
+        let app = TestApp(width: 24, height: 12) {
+            VStack(alignment: .leading, spacing: 0) {
+                List(ScrollFitCatalogue.items("r", 3)) { item in
+                    Text(item.id == 2 ? "two\nlines" : "a row of words that wraps at this width")
+                }
+                .listStyle(.plain)
+                .fixedSize(horizontal: false, vertical: true)
+                Text("after")
+            }
+        }
+        let first = app.screen.text
+        app.advance(by: .seconds(1))
+        #expect(app.screen.text == first, "the height settled later:\n\(first)\n---\n\(app.screen)")
+        let lines = first.split(separator: "\n", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
+        let expected: [String] = [
+            "a row of words that", "wraps at this width", "two", "lines",
+            "a row of words that", "wraps at this width", "after",
+        ]
+        #expect(Array(lines.prefix(7)) == expected, "\(app.screen)")
+        #expect(!first.contains("▲") && !first.contains("▼"), "\(app.screen)")
     }
 
     /// 2,100 rows of a grouped form are 4,199 lines (a row and the rule

@@ -315,9 +315,9 @@ extension _ListCore {
     /// to stop it — no height proposed, offered the natural-extent ladder's
     /// budget, given none — and is not pulled: `.fixedSize` outside a scroll
     /// view, or scroll content below a container that does not pull. Its
-    /// content's height, as a pulled list's measure answers it (rows of
-    /// varying height at the running pitch of those measured, else a line
-    /// each), where it took the budget: 4,096 lines in a scroll view, and
+    /// content's height: its rows as measured
+    /// (``measuredRowsHeight(context:)``), or, once pulled, at the running
+    /// pitch of those drawn. It took the budget: 4,096 lines in a scroll view, and
     /// under `.fixedSize` the height it was offered. `nil` anywhere else. Not filed as a
     /// band: with no viewport to pull against it is drawn whole (design 2f).
     func naturalHeight(proposal: ProposedViewSize, context: RenderContext) -> Int? {
@@ -331,7 +331,7 @@ extension _ListCore {
         }
         guard lines.variable, let rows = pulledState(context: context)?.rows,
             rows.hasSamples || rows.reportedRowsHeight != nil
-        else { return lines.total }
+        else { return lines.top + measuredRowsHeight(context: context) + lines.bottom }
         return lines.top + rows.estimatedRowsHeight(count: lines.count) + lines.bottom
     }
 

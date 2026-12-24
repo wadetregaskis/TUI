@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `List` under `.fixedSize` is as tall as its rows.** It took one line for each, so with a row of two lines it scrolled, its last row
+out of view.
+
 **The search field's ✗ has a blank cell after it,** and no longer sits against the edge of the window.
 
 **An empty search field keeps its scopes while a menu is open.** Opening a menu, or a sheet, ended the search behind it, so the scopes went
@@ -25,6 +28,7 @@ other way.
 
 **A table's horizontal scroll bar stays while the pointer is over it.** Shown for the pointer, it hid as the pointer reached it, and
 flickered there.
+
 **A menu bar too narrow for its menus puts the rest in one last menu, "More »".** They're its submenus, with their
 shortcuts, checks and dividers, and in a very narrow terminal every menu is in it, as "Menu »". The arrows walk into it,
 and ⌥ and a hidden menu's letter open that menu there. The row used to scroll instead, between a « and a » that were
@@ -57,6 +61,7 @@ make when it isn't.
 
 **A repeating fade holds each of its steps.** Part way through a step it could show the next one's value, if something else on
 the page was drawn then.
+
 **A focused button costs less to draw.** Its label was drawn seventeen times for one breath, and is now drawn once for each of its nine
 colours.
 
