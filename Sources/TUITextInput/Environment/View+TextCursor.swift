@@ -1,40 +1,14 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
-//  TextCursorStyleEnvironment.swift
+//  View+TextCursor.swift
+//
+//  `.textCursor(_:)`. The value it sets, `\.textCursorStyle`, is in
+//  TUIFoundation, where the settings panel can reach it too.
 //
 //  Created by LAYERED.work
 //  License: MIT
 
 import TUIFoundation
 import TUIStyling
-
-// MARK: - Environment Key
-
-/// Environment key for the text cursor style.
-private struct TextCursorStyleKey: EnvironmentKey {
-    static let defaultValue = TextCursorStyle()
-}
-
-extension EnvironmentValues {
-    /// The text cursor style for text fields.
-    ///
-    /// Set this value using the `.textCursor(_:)` modifier:
-    ///
-    /// ```swift
-    /// TextField("Name", text: $name)
-    ///     .textCursor(.bar, animation: .blink)
-    /// ```
-    ///
-    /// Still, whatever was set, where the user turned the text cursor's
-    /// blinking off in the host's own settings (`textCursorBlinks`).
-    public var textCursorStyle: TextCursorStyle {
-        get {
-            let style = self[TextCursorStyleKey.self]
-            guard !textCursorBlinks, style.animation != .none else { return style }
-            return TextCursorStyle(shape: style.shape, animation: .none)
-        }
-        set { self[TextCursorStyleKey.self] = newValue }
-    }
-}
 
 // MARK: - View Extension
 

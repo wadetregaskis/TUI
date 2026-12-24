@@ -41,7 +41,6 @@ DefaultTextFieldStyle.init() | init()
 EnvironmentValues.findContext | var findContext: FindContext? { get }
 EnvironmentValues.tabWidth | var tabWidth: TabWidth { get set }
 EnvironmentValues.textContentType | var textContentType: TextContentType? { get set }
-EnvironmentValues.textCursorStyle | var textCursorStyle: TextCursorStyle { get set }
 FindContext | struct FindContext
 FindContext.isPresented | var isPresented: Binding<Bool>?
 FindContext.supportsReplace | var supportsReplace: Bool
