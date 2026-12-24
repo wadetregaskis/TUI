@@ -2826,6 +2826,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     private func multiLineOverflows(
         rowArea: Int, innerWidth: Int, gutter: Int, context: RenderContext
     ) -> Bool {
+        // A row is a line at least: with more of them than lines there's no need to wrap any, which reads every cell.
+        guard data.count <= rowArea else { return true }
         let widths = calculateColumnWidths(
             availableWidth: max(1, innerWidth), spacing: columnSpacing, gutter: gutter,
             context: context)
