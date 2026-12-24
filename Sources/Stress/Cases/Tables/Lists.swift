@@ -29,6 +29,8 @@ extension CaseTables {
     //   second at rest. Every row the list draws is asked for its separator guides; a row whose only view that may
     //   hold a guide is a button must be answered from its type, not built after the row memo served it (found in
     //   review of the button's text baselines: three builds a row a frame).
+    // list-sections: `list.plain`'s rows in three headed sections, a sidebar's or a grouped mail list's shape: the
+    //   cursor moved and the list scrolled must cost the rows on screen, as in list-wheel, not the sections' rows.
     static let lists = CaseTableSource(file: #fileID, line: #line, """
         id           composition          in     size   n      script                           scales  timed  tags
         list-wheel   list.plain           alone  80x24  10000  open;wheel:+5*20                 flat    t      list,window
@@ -39,5 +41,6 @@ extension CaseTables {
         list-typeselect-icons  list.icons  alone  80x24  1000  open;type:ab  linear  -  list,typing,offscreen
         list-buttons  list.buttons  alone  80x24  200  open;wheel:+5*4;tick:17*60  flat  t  list,window
         table-typeselect  table.wrap5  alone  120x40  10000  open;type:ab  linear  -  table,typing,offscreen
+        list-sections  list.sections  alone  80x24  900  open;key:down*10;wheel:+3*5  flat  t  list,window
         """)
 }

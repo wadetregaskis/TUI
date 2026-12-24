@@ -32,6 +32,9 @@ enum CaseLeaf: String, CaseIterable, Sendable {
     /// the trailing edge, one line each, as a download list's or a mail
     /// list's are.
     case listButtons = "list.buttons"
+    /// The rows of `list.plain` in three headed `Section`s, a third of the
+    /// rows in each, as a sidebar's or a grouped mail list's are.
+    case listSections = "list.sections"
     /// A selectable `Table` of five columns, every one `.width(.fit)`.
     case tableFit5 = "table.fit5"
     /// A `Table` of five columns, the last wrapping to up to three lines.

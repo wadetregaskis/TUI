@@ -96,7 +96,7 @@ private struct CaseLeafView: View {
         // One arm for both: an arm of its own nests the switch's later arms a
         // level deeper (see `default`), which moved chat-lazy-follow's, the
         // tabs', sheets' and editor-sheet-typing's measure-memo misses.
-        case .listPlain, .listIcons, .listButtons:
+        case .listPlain, .listIcons, .listButtons, .listSections:
             list
         case .listSearch:
             AnyView(
@@ -132,8 +132,16 @@ private struct CaseLeafView: View {
 
     /// A selectable `List` of the rows: one line each, or an icon, a title
     /// and a status (``CaseIconRow``), or a title and a button
-    /// (``CaseButtonRow``).
+    /// (``CaseButtonRow``); or one line each in three sections.
     private var list: AnyView {
+        if leaf == .listSections {
+            return AnyView(
+                List(selection: selection) {
+                    section(0)
+                    section(1)
+                    section(2)
+                })
+        }
         if leaf == .listButtons {
             return AnyView(
                 List(selection: selection) {
@@ -150,6 +158,19 @@ private struct CaseLeafView: View {
             List(selection: selection) {
                 ForEach(rows.rows) { row in CaseListRow(title: rows.title(row), status: rows.status(row)) }
             })
+    }
+
+    /// The `index`th third of the rows, under a header: a slice of the
+    /// case's array, so the page copies no rows to make it.
+    private func section(_ index: Int) -> some View {
+        let count = rows.rows.count
+        return Section {
+            ForEach(rows.rows[(count * index / 3)..<(count * (index + 1) / 3)]) { row in
+                CaseListRow(title: rows.title(row), status: rows.status(row))
+            }
+        } header: {
+            Text(verbatim: CaseTableView.titles[index])
+        }
     }
 
     /// The rows' text in a `TextEditor`: as a `String`, or as the
