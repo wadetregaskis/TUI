@@ -83,9 +83,12 @@ page_count() {
 # also told the fewest items it may visit (`--min-items`), and fails short of
 # them: the literal for `quick`, and for `full` every row of the menu. That is
 # Stress's count, and one fewer than the Example's, whose `--pages` counts the
-# cases of `DemoPage` and the menu is one of those, not a row of itself.
+# cases of `DemoPage` and the menu is one of those, not a row of itself. The
+# Example's pages all have names of their own, so its walk must also see as many
+# names as rows (`--min-pages`): a menu that came back with its cursor at the
+# top opened Colours 37 times, and passed.
 walk() {
-    local binary="$1" count="$2" floor="$2"
+    local binary="$1" count="$2" floor="$2" pages=0
     if [ ! -x "$BUILD_DIR/$binary" ]; then
         echo "error: $BUILD_DIR/$binary not built" >&2
         return 1
@@ -100,8 +103,10 @@ walk() {
         floor="$count"
         if [ "$binary" = Example ]; then floor=$((count - 1)); fi
     fi
+    if [ "$binary" = Example ]; then pages="$floor"; fi
     echo "── PTY walk ($DEPTH): $binary, up to $count items, at least $floor ──"
-    "$PY" "$HERE/tui_walk.py" "$BUILD_DIR/$binary" "$count" --settle 0.5 --min-items "$floor"
+    "$PY" "$HERE/tui_walk.py" "$BUILD_DIR/$binary" "$count" --settle 0.5 --min-items "$floor" \
+        --min-pages "$pages"
 }
 
 cd "$REPO"

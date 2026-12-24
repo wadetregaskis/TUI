@@ -12,7 +12,8 @@ each optionally repeated as `down*5`. The child runs with an isolated
 TUI_CONFIG_DIR (never the user's real preferences) and TERM=xterm-256color.
 `--application-keys` sends the arrows as `ESC O B` and so on, as a terminal
 left in application cursor-key mode does; `--min-items N` fails a walk that
-stopped short of N items, and the last line then names both counts. The count
+stopped short of N items, and the last line then names both counts;
+`--min-pages N` fails one whose pages had fewer than N different names. The count
 alone is an upper bound: a walk ends where a Down moves nothing, so without a
 floor one whose arrows are dead visits a single page and passes.
 
@@ -72,6 +73,11 @@ def main() -> int:
                         help="fail unless the walk reached at least this many "
                              "items: with dead arrows a walk stops at the first "
                              "and calls it the end of the menu")
+    parser.add_argument("--min-pages", type=int, default=0,
+                        help="fail unless the pages had at least this many "
+                             "different names: a menu that loses its place on "
+                             "the way back opens one page over and over, each "
+                             "time after a Down that did move something")
     args = parser.parse_args()
     if args.application_keys:
         SEQUENCES.update(APPLICATION_ARROWS)
@@ -277,6 +283,7 @@ def main() -> int:
     menu_title = None
 
     walked = 0
+    names = set()
     for item in range(args.count):
         ok = True
         # ONE Down per item, not `item` of them: escaping a page leaves the menu
@@ -388,6 +395,7 @@ def main() -> int:
             print(f"reached the end of the menu after {walked} items", flush=True)
             break
         walked += 1
+        names.add(page_name(page_title))
         # The page's name beside its index, so a slow or failing item in a
         # gate's log names the page without a trip to the menu's source: the
         # gate's "item 1" was the Colors page's 256-colour photograph, which
@@ -404,8 +412,12 @@ def main() -> int:
         print(f"FAIL: walked {walked} items, fewer than the {args.min_items} expected — "
               "a Down that moves nothing ends the walk")
         return 1
+    if len(names) < args.min_pages:
+        print(f"FAIL: the {walked} items opened {len(names)} different pages, fewer than the "
+              f"{args.min_pages} expected — the menu isn't keeping its place")
+        return 1
     floor = f", of at least {args.min_items} expected" if args.min_items else ""
-    print(f"walked {walked} items{floor}: all alive")
+    print(f"walked {walked} items{floor}, {len(names)} different pages: all alive")
     return 0
 
 
