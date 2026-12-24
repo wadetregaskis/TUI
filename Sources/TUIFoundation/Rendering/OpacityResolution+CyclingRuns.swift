@@ -13,6 +13,57 @@ import TUIView
 
 extension FrameBuffer {
 
+    /// What every step of a repeating fade's row reads and none changes, taken apart at
+    /// the first and handed to the rest: only the alphas differ from one step to the next,
+    /// and the row itself only where another run's frames fold into it.
+    ///
+    /// For one row of one resolution: what is behind the row, and the colours the cells
+    /// are read with, are the same for every caller of one.
+    final class RowTakenApart {
+        /// The claims that reach the row.
+        fileprivate let covering: [OpacityRegion]
+        private var width: (line: String, cells: Int)?
+        fileprivate var source: (line: String, cells: [RowCell?])?
+        fileprivate var destination: [RowCell?]?
+
+        fileprivate init(covering: [OpacityRegion]) {
+            self.covering = covering
+        }
+
+        /// `line`'s width in cells.
+        func width(of line: String) -> Int {
+            if let width, width.line == line { return width.cells }
+            let cells = line.strippedLength
+            width = (line, cells)
+            return cells
+        }
+    }
+
+    /// ``cells(in:through:defaultForeground:surface:)`` of a row being faded, `apart`'s
+    /// where it holds the same line's.
+    static func sourceCells(
+        in line: String, through end: Int, sharing apart: RowTakenApart?, defaultForeground: Color, surface: Color
+    ) -> [RowCell?] {
+        if let source = apart?.source, source.cells.count == max(0, end), source.line == line { return source.cells }
+        let read = cells(in: line, through: end, defaultForeground: defaultForeground, surface: surface)
+        apart?.source = (line, read)
+        return read
+    }
+
+    /// The same of the row behind it, which is one row for as long as `apart` is.
+    static func destinationCells(
+        in line: String, through end: Int, sharing apart: RowTakenApart?, defaultForeground: Color, surface: Color
+    ) -> ArraySlice<RowCell?> {
+        if let destination = apart?.destination, destination.count == max(0, end) { return destination[...] }
+        let read = cells(in: line, through: end, defaultForeground: defaultForeground, surface: surface)
+        apart?.destination = read
+        return read[...]
+    }
+
+    /// The resolution's rebuild of one row: the row, its line, the claims that reach it,
+    /// what its steps share, and the alpha each claim takes.
+    typealias RowRebuild = (Int, String, [OpacityRegion], RowTakenApart?, (OpacityRegion) -> CellAlpha?) -> String?
+
     // See Documentation/Colour and styling/Opacity as composition.md §6b and §6b.1.
     /// The runs that let a repeating fade replay instead of re-render.
     ///
@@ -55,13 +106,14 @@ extension FrameBuffer {
     ///   - lines: The buffer's lines, unresolved.
     ///   - runs: The buffer's runs, unresolved: the candidates to fold in.
     ///   - rebuild: The resolution's rebuild of a row's `line` at the alphas a
-    ///     closure answers per region, or `nil` where it leaves the row alone.
+    ///     closure answers per region, or `nil` where it leaves the row alone. Told
+    ///     what the row's steps share, so that only the first takes it apart.
     /// - Returns: One run per group of overlapping repeating fades on each row.
     static func cyclingRuns(
         of regions: [OpacityRegion],
         over lines: [String],
         folding runs: [AnimatedCellRun],
-        rebuilding rebuild: (Int, String, (OpacityRegion) -> FrameBuffer.CellAlpha?) -> String?
+        rebuilding rebuild: RowRebuild
     ) -> [AnimatedCellRun] {
         let cycling = regions.filter { ($0.cycle?.phases.count ?? 0) >= 2 }
         guard !cycling.isEmpty else { return [] }
@@ -69,10 +121,11 @@ extension FrameBuffer {
         for row in lines.indices {
             let onRow = cycling.filter { $0.spans(row: row) }
             guard !onRow.isEmpty else { continue }
+            let apart = RowTakenApart(covering: regions.filter { $0.spans(row: row) })
             for group in overlapping(onRow) {
-                if let run = cyclingRun(of: group, on: row, line: lines[row], folding: runs, rebuilding: rebuild) {
-                    built.append(run)
-                }
+                let run = cyclingRun(
+                    of: group, on: row, line: lines[row], sharing: apart, folding: runs, rebuilding: rebuild)
+                if let run { built.append(run) }
             }
         }
         return built
@@ -100,8 +153,8 @@ extension FrameBuffer {
     /// The run for one group of overlapping repeating fades on `row`, or `nil`
     /// where it would not animate or cannot be built.
     private static func cyclingRun(
-        of group: [OpacityRegion], on row: Int, line: String, folding runs: [AnimatedCellRun],
-        rebuilding rebuild: (Int, String, (OpacityRegion) -> FrameBuffer.CellAlpha?) -> String?
+        of group: [OpacityRegion], on row: Int, line: String, sharing apart: RowTakenApart,
+        folding runs: [AnimatedCellRun], rebuilding rebuild: RowRebuild
     ) -> AnimatedCellRun? {
         guard let innermost = group.first, let cycle = innermost.cycle else { return nil }
         // No further than the LINE reaches, as the rebuild: there is nothing of the
@@ -148,7 +201,7 @@ extension FrameBuffer {
                     in: source, with: run.frame(atIndex: step), atColumn: run.offsetX, width: run.width,
                     fields: fields, absentFieldIsUnstated: true)
             }
-            let rebuilt = rebuild(row, source) { region in
+            let rebuilt = rebuild(row, source, apart.covering, apart) { region in
                 // Asked of the region itself rather than by searching the group:
                 // the frame is cut to the group's columns, which every repeating fade
                 // there overlaps, so "has a cycle, on this clock" IS membership — and

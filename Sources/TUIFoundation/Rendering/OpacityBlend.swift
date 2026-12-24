@@ -177,6 +177,7 @@ extension FrameBuffer {
         fieldsUnderStatedDefault: String? = nil,
         drawnLine: String? = nil,
         destinationCells: ArraySlice<RowCell?>? = nil,
+        sharing apart: RowTakenApart? = nil,
         alpha: (Int) -> CellAlpha?,
         surface: Color,
         defaultForeground: Color,
@@ -194,8 +195,9 @@ extension FrameBuffer {
             columns.lowerBound >= 0,
             "blendedSpan's span starts left of the source's first column "
                 + "(\(columns)): trim it at the caller, which knows what to cut")
-        let sourceCells = cells(
-            in: source, through: columns.upperBound,
+        // Taken apart already where one row is blended at each step of a fade (``RowTakenApart``).
+        let sourceCells = sourceCells(
+            in: source, through: columns.upperBound, sharing: apart,
             defaultForeground: defaultForeground, surface: surface)
         // The row a run's frame is spliced INTO, when the source is a frame:
         // a frame cell stating no background wears that row's, exactly as the
@@ -210,13 +212,13 @@ extension FrameBuffer {
         let statedDefaultFieldCells = fieldsUnderStatedDefault.map {
             cells(in: $0, through: columns.upperBound, defaultForeground: defaultForeground, surface: surface)
         }
-        // Taken apart already where a frost's averages read the same row this far
+        // And here, or where a frost's averages read the same row this far
         // (``FrostFields/destinationCells(row:through:)``).
         let behindCells =
             destinationCells
-            ?? cells(
-                in: destination, through: columns.upperBound + destinationShift,
-                defaultForeground: defaultForeground, surface: surface)[...]
+            ?? Self.destinationCells(
+                in: destination, through: columns.upperBound + destinationShift, sharing: apart,
+                defaultForeground: defaultForeground, surface: surface)
         // The drawn line's cells, read the first time a painter's claim under a
         // frame's cell says it is about the field the line shows there.
         var drawnCells: [RowCell?]?

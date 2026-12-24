@@ -202,15 +202,9 @@ extension FrameBuffer {
         // frame the loop splices at the tick just drawn is cut from the line the
         // render produced, because it came out of this call with the same
         // argument.
-        func rebuild(
-            _ row: Int, _ line: String, substituting: (OpacityRegion) -> FrameBuffer.CellAlpha?
-        ) -> String? {
-            rebuildCovered(row, line, translucent.filter { $0.spans(row: row) }, substituting: substituting)
-        }
-        // The same, given the claims on the row, for a caller that has already
-        // narrowed them to it.
+        // Given the claims on the row, and for a phase, what the row's phases share.
         func rebuildCovered(
-            _ row: Int, _ line: String, _ covering: [OpacityRegion],
+            _ row: Int, _ line: String, _ covering: [OpacityRegion], sharing apart: RowTakenApart?,
             substituting: (OpacityRegion) -> FrameBuffer.CellAlpha?
         ) -> String? {
             guard !covering.isEmpty else { return nil }
@@ -237,7 +231,8 @@ extension FrameBuffer {
             // region's edge. There is nothing of the source to fade past its
             // end; what is behind shows through, as it does for any cell the
             // source does not have.
-            let last = min(covering.map { $0.offsetX + $0.width }.max() ?? 0, line.strippedLength)
+            let last = min(
+                covering.map { $0.offsetX + $0.width }.max() ?? 0, apart?.width(of: line) ?? line.strippedLength)
             let start = max(0, first)
             guard last > start else { return nil }
 
@@ -255,6 +250,7 @@ extension FrameBuffer {
                 columns: columns,
                 destinationShift: position.x,
                 destinationCells: frostFields?.destinationCells(row: destinationRow, through: last + position.x),
+                sharing: apart,
                 alpha: { alphas[$0 - start] },
                 surface: resolvedSurface,
                 defaultForeground: resolvedForeground,
@@ -299,11 +295,14 @@ extension FrameBuffer {
                     statingTheSurface: statingTheSurface, fillingStatedTerminalField: fillingStatedTerminalField),
                 images: images
             ) { row, line, covering in
-                rebuildCovered(row, line, covering, substituting: { $0.cellAlpha })
+                rebuildCovered(row, line, covering, sharing: nil, substituting: { $0.cellAlpha })
             }
         } else {
             for row in rewritten.indices {
-                if let rebuilt = rebuild(row, rewritten[row], substituting: { $0.cellAlpha }) {
+                let covering = translucent.filter { $0.spans(row: row) }
+                if let rebuilt = rebuildCovered(
+                    row, rewritten[row], covering, sharing: nil, substituting: { $0.cellAlpha })
+                {
                     rewritten[row] = rebuilt
                 }
             }
@@ -344,7 +343,7 @@ extension FrameBuffer {
                 fillingStatedTerminalField: fillingStatedTerminalField, images: images)
         }
         result.animatedCells += Self.cyclingRuns(
-            of: translucent, over: lines, folding: animatedCells, rebuilding: rebuild)
+            of: translucent, over: lines, folding: animatedCells, rebuilding: rebuildCovered)
         return result
     }
 
