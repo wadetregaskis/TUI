@@ -3218,6 +3218,22 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   glyph set rather than a tick and a cross, which on a button reads as "close".
 - **Porting:** nothing to change; only the look differs.
 
+---
+
+### V18. A `TabView` without a `selection:` stays on its tab when a tab before it goes
+
+- **SwiftUI:** not measured, and not documented: which tab shows when one before the shown tab is
+  removed, or added.
+- **TUI:** the shown tab stays shown, wherever it moves to. If it is removed itself, the tab now in
+  its place is shown, or the last one left. It is remembered by where it is written, as its state
+  is (`ImplicitTabSelection.swift`, `TabStateFollowsTabTests`). It was remembered by its place, so
+  closing the tab before it showed the tab after it.
+- **Why:** closing one document's tab must not change which document is shown. The choice between this
+  and whatever a measurement of SwiftUI shows was put to the owner, who chose this: Owner, TAB-GONE b,
+  2026-12-24.
+- **Porting:** nothing to change. A program that needs one behaviour on both gives its tabs values and
+  the tab view a `selection:`.
+
 ## Presentation and window chrome
 
 ### W1. Toolbars are the window's two bars

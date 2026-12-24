@@ -22,6 +22,25 @@ scroll down.
 
 **A `TextEditor` keeps its selection when you press a key it has no use for.** F10, which opens the menu bar, Escape, Tab, and ⌃ or ⌥ with a
 letter that does nothing all used to drop it. So did ⌃Y with nothing to put back.
+**Empty help shows no tooltip.** `.help("")` drew an empty box under the pointer.
+
+**Two notifications no longer cover each other.** In a window under 122 columns, one in the middle of an edge and one in its corner
+overlapped, and the second hid the first's words and buttons. Now the one posted first keeps its place, and the other goes beyond it or
+waits for room.
+
+**A `TabView` without a `selection:` stays on its tab when one before it is closed.** It kept the choice as a place, so with A, B and C,
+and B shown, closing A showed C.
+
+**The menus no longer name F1 or F5 for TUI's own items where the app has the key.** An app with its own help on F1 saw F1 twice in its
+Help menu, once beside Keyboard Shortcuts.
+
+**A focused button toggle that is on is one colour throughout.** Its face is already the accent, so the focus shows in reverse video, which
+lit the blank cells round its words and left the words dark. A file panel's Hide Preview button was one, and so was any focused button
+whose label isn't in the page's text colour, wherever focus is shown without colour.
+
+**A status bar an app has emptied stays away under a sheet.** With the status bar's `showSystemItems` or `showEscapeItem` false, it came
+back for the sheet's "⎋ dismiss". Escape still closes the sheet. A bar whose items are all kept out of view (`displayInStatusBar: false`)
+no longer takes a line either.
 
 **A `List` under `.fixedSize` is as tall as its rows.** It took one line for each, so with a row of two lines it scrolled, its last row
 out of view.

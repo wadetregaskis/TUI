@@ -75,6 +75,63 @@ struct NotificationPlacementTests {
         #expect(right.row > Self.height / 2 && right.column > left.column + 20)
     }
 
+    @Test("Where two placements cross, the one posted first keeps its place, and both are whole", arguments: [true, false])
+    func olderKeepsItsPlace(cornerIsFirst: Bool) throws {
+        let (service, clock) = service()
+        let placements: [NotificationPlacement] = cornerIsFirst ? [.topTrailing, .top] : [.top, .topTrailing]
+        // Long enough that either would lose words under the other.
+        service.post("Older is thirty-one letters long", duration: nil, placement: placements[0])
+        service.post("Newer is thirty-one letters long", duration: nil, placement: placements[1])
+        var lines = screen(service, clock: clock)
+        let older = try #require(position(of: "Older is thirty-one letters long", in: lines), "\(lines)").row
+        let newer = try #require(position(of: "Newer is thirty-one letters long", in: lines), "\(lines)").row
+        #expect(older < newer)
+
+        // The first's stack keeps its place while it has a toast of any age,
+        // and gives it up when it has none.
+        let third = service.post("Third", duration: nil, placement: placements[0])
+        lines = screen(service, clock: clock)
+        #expect(try #require(position(of: "Third", in: lines)).row < #require(position(of: "Newer is", in: lines)).row)
+        service.dismissAll(at: placements[0])
+        #expect(!service.isUndismissed(third))
+        let alone = NotificationService(nowNanos: { clock.nanos.withLock { $0 } })
+        alone.post("Newer is thirty-one letters long", duration: nil, placement: placements[1])
+        #expect(screen(service, clock: clock) == screen(alone, clock: clock))
+    }
+
+    @Test("No two stacks meet, whatever their placements and however little room there is")
+    func stacksNeverMeet() {
+        for first in NotificationPlacement.allCases {
+            for second in NotificationPlacement.allCases where second != first {
+                for (width, height) in [(80, 24), (80, 9), (44, 12), (130, 7)] {
+                    var stacking = NotificationStacking(areaWidth: width, areaHeight: height, order: [first, second])
+                    var heights: [NotificationPlacement: Int] = [:]
+                    for index in 0..<8 {
+                        let placement = index.isMultiple(of: 2) ? first : second
+                        if stacking.admit(.init(width: 40, height: 3), at: placement) { heights[placement, default: 0] += 3 }
+                    }
+                    #expect(heights[first, default: 0] > 0)
+                    guard let height2 = heights[second] else { continue }
+                    let (one, two) = (stacking.origin(of: first), stacking.origin(of: second))
+                    let apart = one.x + 40 <= two.x || two.x + 40 <= one.x
+                        || one.y + heights[first, default: 0] <= two.y || two.y + height2 <= one.y
+                    #expect(apart, "\(first) and \(second) meet at \(width)×\(height): \(one), \(two), \(heights)")
+                    #expect(min(one.y, two.y) >= 1 && max(one.y + heights[first, default: 0], two.y + height2) < height)
+                }
+            }
+        }
+    }
+
+    @Test("A toast with no room beside an older one waits with its clock stopped")
+    func noRoomWaits() throws {
+        let (service, clock) = service()
+        service.post("Older", placement: .top)
+        service.post("Newer", placement: .topTrailing)
+        let lines = screen(service, clock: clock, height: 6)
+        #expect(position(of: "Older", in: lines) != nil && position(of: "Newer", in: lines) == nil, "\(lines)")
+        #expect(try #require(service.activeEntries().first { $0.message == "Newer" }).isCovered)
+    }
+
     @Test("The newest toast is nearest its placement's edge", arguments: [NotificationPlacement.top, .bottom])
     func newestNearestTheEdge(placement: NotificationPlacement) throws {
         let (service, clock) = service()

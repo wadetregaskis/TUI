@@ -58,11 +58,16 @@ import TUIFoundation
     /// The presentation's ESC item on the status bar: `escape`, named for
     /// what it does this frame (``DismissalGate/escapeLabel(dismissal:in:)``),
     /// and taking a held Escape's repeats as that does
-    /// (``DismissalGate/escapeRepeats``). A click is a press.
+    /// (``DismissalGate/escapeRepeats``). A click is a press. Where the app
+    /// hides TUI's items, it holds the key and isn't drawn.
     func escapeItem(
-        gate: DismissalGate, language: String?, escape: @escaping (_ isRepeat: Bool) -> Void
+        gate: DismissalGate, environment: EnvironmentValues, escape: @escaping (_ isRepeat: Bool) -> Void
     ) -> StatusBarItem {
-        var item = StatusBarItem(shortcut: Shortcut.escape, label: gate.escapeLabel(dismissal: .dismiss, in: language)) {
+        var item = StatusBarItem(
+            shortcut: Shortcut.escape,
+            label: gate.escapeLabel(dismissal: .dismiss, in: environment.stringLanguage),
+            displayInStatusBar: environment.statusBar?.showsPresentationEscape ?? true
+        ) {
             escape(false)
         }
         item.repeats = gate.escapeRepeats

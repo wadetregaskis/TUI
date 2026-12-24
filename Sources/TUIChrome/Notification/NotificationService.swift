@@ -86,6 +86,10 @@ public final class NotificationService: Sendable {
         /// Where a post that names no placement goes (``defaultPlacement``).
         var defaultPlacement = NotificationPlacement.topTrailing
 
+        /// The placements with toasts, in the order their stacks came
+        /// (``stackOrder()``).
+        var stackOrder: [NotificationPlacement] = []
+
         /// How wide a toast is (``width``).
         var width = 40
 
@@ -345,6 +349,23 @@ extension NotificationService {
                     ? entry.holding(.covered, atNanos: now, allowsFadeIn: allowingFadeIn.contains(entry.id))
                     : entry.releasing(.covered, atNanos: now)
             }
+        }
+    }
+
+    /// The placements with toasts now, in the order their stacks came: where
+    /// two cross, the first keeps its edge (``NotificationStacking``).
+    ///
+    /// Kept, not worked out from the toasts each time. A stack keeps its place
+    /// until it empties: told by the age of its oldest toast, one whose oldest
+    /// had just gone would change places with another in full view.
+    func stackOrder() -> [NotificationPlacement] {
+        let placements = activeEntries().map(\.placement)
+        return storage.state.withLock { state in
+            state.stackOrder.removeAll { !placements.contains($0) }
+            for placement in placements where !state.stackOrder.contains(placement) {
+                state.stackOrder.append(placement)
+            }
+            return state.stackOrder
         }
     }
 

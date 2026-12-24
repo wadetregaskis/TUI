@@ -220,6 +220,11 @@ public final class StatusBarState {
         set { appSystemItems.escapeKey = newValue }
     }
 
+    /// Whether a presentation's own Escape item is drawn in the bar: not where
+    /// the app hides TUI's items, or the Escape entry among them. The item is
+    /// registered either way, as it holds the key.
+    package var showsPresentationEscape: Bool { showSystemItems && showEscapeItem }
+
     /// Whether the bar carries a Return entry when something claims the key.
     /// See ``showEscapeItem``.
     public var showReturnItem: Bool {
@@ -709,8 +714,11 @@ public final class StatusBarState {
     /// leaves out while type select holds the focus
     /// (`typeSelectHoldsTypedKeys`), so the bar keeps its row as the focus
     /// moves into a list and out again, rather than the page jumping by a row
-    /// each time.
-    public var hasItems: Bool { !resolvedUserItems.isEmpty || !allSystemItems.isEmpty }
+    /// each time. An item that is never displayed doesn't count
+    /// (``StatusBarItem/displayInStatusBar``).
+    public var hasItems: Bool {
+        !allSystemItems.isEmpty || resolvedUserItems.contains { $0.displayInStatusBar }
+    }
 
     /// Whether there are any user items (ignoring system items).
     public var hasUserItems: Bool { !currentUserItems.isEmpty }

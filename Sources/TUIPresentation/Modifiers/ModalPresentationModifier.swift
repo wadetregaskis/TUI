@@ -433,7 +433,7 @@ nonisolated package struct ModalPresentationModifier<Content: View, Modal: View>
             let item =
                 gate.interactiveDismissIsDisabled && !gate.escapePressesCancelButton
                 ? SystemStatusBarItem.heldEscape
-                : escapeItem(gate: gate, language: context.environment.stringLanguage, escape: presented.escape)
+                : escapeItem(gate: gate, environment: context.environment, escape: presented.escape)
             context.environment.statusBar?.keepPresentationItem(
                 item, inSection: sectionID, registeredAs: escapeItemRegistration)
         }
@@ -517,7 +517,7 @@ nonisolated package struct ModalPresentationModifier<Content: View, Modal: View>
         // that would not close.
         let registration = context.environment.statusBar?.registerSectionItems(
             sectionID: sectionID,
-            items: [escapeItem(gate: gate, language: context.environment.stringLanguage, escape: escape)],
+            items: [escapeItem(gate: gate, environment: context.environment, escape: escape)],
             composition: .merge)
         // The same as a layer-2 key handler, the way the alert and popover
         // presenters register theirs. The item alone was unreachable from a

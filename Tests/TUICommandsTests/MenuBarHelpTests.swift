@@ -51,6 +51,22 @@ private struct KeyHungryApp: App {
     }
 }
 
+/// An app with help of its own on F1, and a command on F5.
+private struct OwnKeysApp: App {
+    init() {}
+    var body: some Scene {
+        WindowGroup { Text("PAGE") }
+            .commands {
+                CommandGroup(before: .help) {
+                    Button("My Help") {}.keyboardShortcut(KeyEquivalent("\u{F704}"), modifiers: [])
+                }
+                CommandMenu("Note") {
+                    Button("Refresh") {}.keyboardShortcut(KeyEquivalent("\u{F708}"), modifiers: [])
+                }
+            }
+    }
+}
+
 /// The same with no help anywhere.
 private struct HelplessApp: App {
     init() {}
@@ -148,6 +164,20 @@ struct MenuBarHelpTests {
         let rows = app.screen.lines
         #expect(rows.contains { $0.contains("Show Tooltips") && $0.contains("■") }, "\(rows)")
         #expect(rows.contains { $0.contains("Show All Tooltips") && $0.contains("⌥?") }, "\(rows)")
+    }
+
+    @Test("Where the app has F1 and F5, no item of TUI's names them")
+    func appsOwnKeysAreNotNamedTwice() {
+        let app = TestApp(OwnKeysApp(), width: 90, height: 24)
+        _ = app.screen
+        app.press(.f10)
+        app.press(.down)
+        for _ in 0..<8 where !app.screen.contains("My Help") { app.press(.right) }
+        let help = app.screen.lines
+        #expect(help.contains { $0.contains("My Help") && $0.contains("F1") }, "\(app.screen)")
+        #expect(help.contains { $0.contains("Keyboard Shortcuts") && !$0.contains("F1") }, "\(app.screen)")
+        for _ in 0..<8 where !app.screen.contains("Redraw") { app.press(.right) }
+        #expect(app.screen.lines.contains { $0.contains("Redraw") && !$0.contains("F5") }, "\(app.screen)")
     }
 
     @Test("Show All Tooltips shows every view's help at once, and then reads Hide All Tooltips")

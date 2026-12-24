@@ -653,19 +653,20 @@ public final class TooltipState {
 
     // MARK: - Resolution
 
-    /// The tooltip to draw this frame, or `nil`.
+    /// The tooltip to draw this frame, or `nil`. Help that is empty is none:
+    /// a view may have words to show only at times.
     ///
     /// - Parameter nowNanos: The frame's monotonic clock.
     /// - Returns: The text, its source, the region to anchor a popover to, and
     ///   how to present it.
     package func resolved(nowNanos: Int64) -> Resolved? {
-        if let pointer = pointerCandidate {
+        if let pointer = pointerCandidate, !pointer.text.isEmpty {
             guard nowNanos >= pointer.showAtNanos else { return nil }
             return Resolved(
                 text: pointer.text, source: .hover, handlerID: pointer.handlerID,
                 owner: pointer.owner, style: pointer.style)
         }
-        guard let focused, keyboardRevealed || focused.revealsItself else { return nil }
+        guard let focused, !focused.text.isEmpty, keyboardRevealed || focused.revealsItself else { return nil }
         // The help key IS the wait — a press has already taken longer than any
         // delay — so only a trigger-granted reveal serves the deadline out.
         guard keyboardRevealed || nowNanos >= focused.showAtNanos else { return nil }

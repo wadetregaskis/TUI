@@ -336,7 +336,7 @@ private let dismissedSheetDockKind = EffectJournal.Kind("dismissedSheetDock")
         let escape = presented.escape
         let registration = context.environment.statusBar?.registerSectionItems(
             sectionID: sectionID,
-            items: [escapeItem(gate: presented.gate, language: context.environment.stringLanguage, escape: escape)],
+            items: [escapeItem(gate: presented.gate, environment: context.environment, escape: escape)],
             composition: .merge)
         let gate = presented.gate
         let dismissIsDisabled = presented.dismissIsDisabled
