@@ -20,7 +20,7 @@ import TUIView
 /// What ``WindowedListRowExtractor`` is to a `ForEach`, for a view whose row
 /// count needs a context to answer: an outline's rows depend on which of its
 /// branches are open, which is state at its identity.
-package struct OutlineListRows<RowID: Hashable> {
+package struct WindowedListRows<RowID: Hashable> {
     /// The rows that show.
     package let count: Int
 
@@ -59,8 +59,8 @@ package struct OutlineListRows<RowID: Hashable> {
 package protocol WindowedOutlineListRows {
     /// The rows, or `nil` when the outline's windowing is off and the eager
     /// path takes them instead. Rows the list's ids cannot name are rows all
-    /// the same, drawn and unselectable (``OutlineListRows/rowID``).
-    func windowedListRows<RowID: Hashable>(context: RenderContext) -> OutlineListRows<RowID>?
+    /// the same, drawn and unselectable (``WindowedListRows/rowID``).
+    func windowedListRows<RowID: Hashable>(context: RenderContext) -> WindowedListRows<RowID>?
 
     /// The type the nodes are identified by, when a list whose selection holds
     /// `RowID` can name none of them, by a node's id or by its index; `nil`

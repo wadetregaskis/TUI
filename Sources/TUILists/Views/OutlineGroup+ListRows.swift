@@ -141,7 +141,7 @@ struct OutlineRowNames<RowID: Hashable>: OutlineRowNaming {
 // MARK: - The rows
 
 @MainActor extension OutlineGroup: WindowedOutlineListRows where Leaf: View {
-    package func windowedListRows<RowID: Hashable>(context: RenderContext) -> OutlineListRows<RowID>? {
+    package func windowedListRows<RowID: Hashable>(context: RenderContext) -> WindowedListRows<RowID>? {
         // Rows the list's ids cannot name are windowed too, and drawn
         // unselectable, as a `ForEach`'s are. This returned `nil` for them, to
         // an eager path that then left every row out, so a `List(_:children:
@@ -162,7 +162,7 @@ struct OutlineRowNames<RowID: Hashable>: OutlineRowNaming {
 
     /// The rows that show, as the list reads them, with the disclosure
     /// installed for this pass's rows.
-    func listRows<RowID: Hashable>(context: RenderContext) -> OutlineListRows<RowID> {
+    func listRows<RowID: Hashable>(context: RenderContext) -> WindowedListRows<RowID> {
         let expansion = expansion(context: context)
         let kept = visibleNodes(context: context, expansion: expansion)
         // The list row the first node draws at: read now, as a `ForEach`'s
@@ -176,7 +176,7 @@ struct OutlineRowNames<RowID: Hashable>: OutlineRowNaming {
         // This pass's nodes, not the kept object, which a later pass may
         // flatten again under a list still holding these rows.
         let rows = kept.nodes
-        return OutlineListRows(
+        return WindowedListRows(
             count: rows.count, rowID: { index in names.typed(rows, index) },
             make: { index in
                 listRowContent(for: rows[index], listRow: base + index, expansion: expansion, context: context)
@@ -377,9 +377,9 @@ struct SectionOutlines: OutlineRowActivating {
     /// ``windowedListRows(context:)``, and builds only the rows it draws.
     ///
     /// A row whose id the list cannot name is kept, and drawn unselectable,
-    /// as a `ForEach`'s is (``OutlineListRows/all``).
+    /// as a `ForEach`'s is (``WindowedListRows/all``).
     package func extractListRows<RowID: Hashable>(context: RenderContext) -> [ListRow<RowID>] {
-        let rows: OutlineListRows<RowID> = listRows(context: context)
+        let rows: WindowedListRows<RowID> = listRows(context: context)
         return rows.all
     }
 }

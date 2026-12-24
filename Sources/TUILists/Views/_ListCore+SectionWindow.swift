@@ -25,7 +25,7 @@ extension _ListCore {
     /// section is in use. An outline has no `.onDelete` or `.onMove`, so there
     /// is no edit owner to place.
     func windowedSectionSource(
-        info: SectionInfo, rows: OutlineListRows<SelectionValue>, rowsContent: (any View)?, context: RenderContext
+        info: SectionInfo, rows: WindowedListRows<SelectionValue>, rowsContent: (any View)?, context: RenderContext
     ) -> RowSource<SelectionValue> {
         let headerRows = info.headerBuffer == nil ? 0 : 1
         let footerRow: Int? = info.footerBuffer == nil ? nil : headerRows + rows.count

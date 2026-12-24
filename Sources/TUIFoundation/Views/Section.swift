@@ -441,10 +441,10 @@ package struct SectionContentRows<RowID: Hashable> {
     private var listedRows: [ListRow<RowID>]
 
     /// The rows of an outline that is the section's whole content, windowed
-    /// (``OutlineListRows``): a list whose content is this section builds only
+    /// (``WindowedListRows``): a list whose content is this section builds only
     /// the rows it draws, as a list of the outline alone does. `nil` for any
     /// other content.
-    package private(set) var windowed: OutlineListRows<RowID>?
+    package private(set) var windowed: WindowedListRows<RowID>?
 
     /// The row-mutation actions the content carries, when the content IS an
     /// editable `ForEach`, or a `Group`, an `if`/`else` or a view of the app's
@@ -504,7 +504,7 @@ package struct SectionContentRows<RowID: Hashable> {
     }
 
     /// An outline's rows, windowed, from `rowsContent`.
-    package init(windowed: OutlineListRows<RowID>, rowsContent: any View) {
+    package init(windowed: WindowedListRows<RowID>, rowsContent: any View) {
         self.listedRows = []
         self.windowed = windowed
         self.actions = nil
@@ -796,7 +796,7 @@ package struct SectionHeaderActions {
         // name among them, unselectable. One whose windowing is off is
         // extracted below.
         if let outline = content as? any WindowedOutlineListRows,
-            let rows: OutlineListRows<RowID> = outline.windowedListRows(context: context) {
+            let rows: WindowedListRows<RowID> = outline.windowedListRows(context: context) {
             return SectionContentRows(windowed: rows, rowsContent: content)
         }
         // Only when the content IS the `ForEach`, seen through those wrappers:
