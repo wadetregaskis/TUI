@@ -57,10 +57,17 @@ extension PlatformImageLoader {
     /// picture drawn at two sizes is kept at both and neither is handed to the
     /// other. `nil` for a file whose attributes cannot be read.
     package static func cacheKey(forFile path: String, reducedBy reduction: Int) -> String? {
-        guard let key = cacheKey(forFile: path) else { return nil }
+        cacheKey(forFile: path).map { reducedKey($0, by: reduction) }
+    }
+
+    /// The key a file's picture decoded at `reduction` of its size is cached
+    /// under, from the whole picture's `key` (``cacheKey(forFile:)``): for
+    /// asking after several reductions of a file whose attributes are read
+    /// once.
+    package static func reducedKey(_ key: String, by reduction: Int) -> String {
         // `#1/4`: a quarter. No file key ends so — it ends in its modification
         // time — so no picture's key is another's reduced.
-        return reduction > 1 ? "\(key)#1/\(reduction)" : key
+        reduction > 1 ? "\(key)#1/\(reduction)" : key
     }
 
     // Decode times measured 2026-11-28.

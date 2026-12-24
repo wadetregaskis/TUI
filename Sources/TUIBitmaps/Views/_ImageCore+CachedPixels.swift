@@ -143,10 +143,12 @@ extension _ImageCore {
     ) -> ImageLoadingPhase? {
         guard let cache else { return nil }
         if let size, case .file = source {
+            // The file's attributes read once, not for each size it could be
+            // held at: a photograph has a dozen, and a loading one is asked
+            // after each time it is measured.
+            guard let key = CachedPicture.key(of: source) else { return nil }
             for candidate in reductions(of: size, from: reduction, nearest: nearest) {
-                guard let key = CachedPicture.key(of: source, reducedBy: candidate), let image = cache.get(key) else {
-                    continue
-                }
+                guard let image = cache.get(PlatformImageLoader.reducedKey(key, by: candidate)) else { continue }
                 // Within the limit: the size was read under it.
                 return .loaded(image, from: source, cache: cache, size: size, reduction: candidate)
             }

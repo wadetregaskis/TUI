@@ -10,6 +10,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Synchronization
 import Testing
 
 @testable import TUIApp
@@ -17,6 +18,7 @@ import Testing
 @testable import TUICore
 @testable import TUIFoundation
 @testable import TUIImage
+import TUIStyling
 @testable import TUITestSupport
 @testable import TUIView
 
@@ -100,6 +102,25 @@ struct ImageDrawnSizeDecodeTests {
         let quarter = try #require(PlatformImageLoader.cacheKey(forFile: fixture.path, reducedBy: 4))
         let eighth = try #require(PlatformImageLoader.cacheKey(forFile: fixture.path, reducedBy: 8))
         #expect(Set([whole, quarter, eighth]).count == 3)
+    }
+
+    @Test("Looking for a photograph at every size it could be held at reads its attributes once")
+    func looksForEverySizeWithOneRead() throws {
+        let fixture = try squareFixture()
+        let cache = URLImageCache()
+        let reads = Mutex(0)
+        func look() -> ImageLoadingPhase? {
+            _ImageCore.cachedPhase(
+                of: .file(fixture.path), cache: cache, maxPixelCount: nil, reduction: 4, size: (4000, 3000), nearest: true)
+        }
+        try PlatformImageLoader.$attributesReporter.withValue(TaskLocalReporter { reads.withLock { $0 += 1 } }) {
+            #expect(look() == nil)
+            #expect(reads.withLock { $0 } == 1)
+            // Held at another size, it is found.
+            let sixteenth = try #require(PlatformImageLoader.cacheKey(forFile: fixture.path, reducedBy: 16))
+            _ = cache.keep(sixteenth, image: RGBAImage(width: 1, height: 1, pixels: [RGBA(r: 1, g: 2, b: 3, a: 255)]))
+            #expect(look() != nil)
+        }
     }
 
     // MARK: - The view
