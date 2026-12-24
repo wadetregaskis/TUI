@@ -49,9 +49,16 @@ package final class FocusSection {
 
     /// Creates a new focus section with the given identifier.
     ///
-    /// - Parameter id: A unique identifier for this section.
-    init(id: String) {
+    /// - Parameters:
+    ///   - id: A unique identifier for this section.
+    ///   - count: How many elements it is likely to hold: as many as the
+    ///     section of this id held last time round. Its table is made with room
+    ///     for them. Grown as they came, it hashed every id it held again at
+    ///     each doubling, every frame.
+    init(id: String, expecting count: Int = 0) {
         self.id = id
+        focusables.reserveCapacity(count)
+        filedIDCounts.reserveCapacity(count)
     }
 }
 
