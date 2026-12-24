@@ -105,7 +105,11 @@ struct SceneRootLanguageTests {
 
     @Test(
         "A number in such words is written as the scene's root locale writes it",
-        arguments: [("de_DE", "12.345 rows"), ("en_US", "12,345 rows"), ("de_CH", "12’345 rows")])
+        arguments: [
+            ("de_DE", "12.345 rows"), ("en_US", "12,345 rows"),
+            // The system's own: Swiss German's mark is ’ on macOS 15 and ' on 26.
+            ("de_CH", "\(12_345.formatted(.number.locale(Locale(identifier: "de_CH")))) rows"),
+        ])
     func rootLocaleReachesNumbers(locale: String, written: String) {
         _ = NumberPage.kept
         #expect(word(NumberApp(locale: Locale(identifier: locale))) == "\(written)|\(written)")
