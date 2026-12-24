@@ -440,9 +440,15 @@ private func verifyServe(
     // holding it (a memo logs what those inside it declare, served or not), so which
     // memos there are moves them, and declaring one twice or sooner is declaring it.
     // The resting departures a memo leaves again count as one for the same reason.
+    // In a draw nobody keeps neither counts: it declares none, and a serve in it
+    // declares none again, whatever the entry holds. A row on the screen is served
+    // to the walk that looks for a row Tab can stop at, and every row with a
+    // border was reported.
+    let declaresNothing = context.stateStorage?.isDrawingThrowaway == true
     func kinds(_ effects: [EffectJournal.Entry]) -> [EffectJournal.Kind] {
         let counted = [animationRecordsKind, restingDeparturesKind]
         var kinds = effects.map(\.kind).filter { !counted.contains($0) }
+        guard !declaresNothing else { return kinds }
         for kind in counted where effects.contains(where: { $0.kind == kind }) { kinds.append(kind) }
         return kinds
     }

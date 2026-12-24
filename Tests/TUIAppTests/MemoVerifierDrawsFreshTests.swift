@@ -39,14 +39,22 @@ private struct InkedCard: View, @preconcurrency Equatable {
     var body: some View { Text(verbatim: text).foregroundStyle(ink) }
 }
 
+/// A card with a border, whose ink the animation store keeps a record of.
+private struct BorderedCard: View, @preconcurrency Equatable {
+    let text: String
+
+    var body: some View { Text(verbatim: text).border() }
+}
+
 /// Frames of the real loop's lifecycle over one render cache.
 @MainActor
 private final class VerifierLoop {
     let tui = TUIContext()
 
     /// One frame of `view`; `measuring` draws it as a measure that renders
-    /// does, which stores nothing and is served what the render stored.
-    func frame(_ view: some View, width: Int = 30, measuring: Bool = false) -> [String] {
+    /// does, which stores nothing and is served what the render stored, and
+    /// `throwaway` as a lazy stack draws a row only to look at it.
+    func frame(_ view: some View, width: Int = 30, measuring: Bool = false, throwaway: Bool = false) -> [String] {
         var environment = EnvironmentValues()
         environment.applyRuntimeServices(from: tui)
         environment.installVolatileReadTracker(VolatileReadTracker())
@@ -55,7 +63,9 @@ private final class VerifierLoop {
         context.isMeasuring = measuring
         tui.stateStorage.beginRenderPass()
         tui.renderCache.beginRenderPass()
+        if throwaway { tui.stateStorage.beginThrowawayDraw(cache: tui.renderCache) }
         let buffer = renderToBuffer(view, context: context)
+        if throwaway { tui.stateStorage.endThrowawayDraw(keeping: false, cache: tui.renderCache) }
         tui.stateStorage.endRenderPass()
         tui.renderCache.removeInactive()
         return buffer.lines.map(\.stripped)
@@ -114,6 +124,32 @@ struct MemoVerifierDrawsFreshTests {
         #expect(
             loop.tui.renderCache.renderMemoMismatches.contains { $0.contains("TitledCard") },
             "a served buffer of another size went unreported under a measure")
+    }
+
+    /// A row on the screen is served to the walk that looks for a row Tab can
+    /// stop at. The walk's draw declares no animation records, and a serve in
+    /// it declares none again, so the ones the row was kept with aren't a
+    /// difference: every row with a border was reported.
+    @Test("In a draw nobody keeps, the animation records a kept view declared aren't a difference")
+    func throwawayDrawDeclaresNoRecords() {
+        let was = RenderCache.verifiesRenderMemo
+        defer { RenderCache.verifiesRenderMemo = was }
+        RenderCache.verifiesRenderMemo = true
+        let loop = VerifierLoop()
+        let cache = loop.tui.renderCache
+        _ = loop.frame(BorderedCard(text: "ab").equatable())
+        #expect(
+            cache.entries.values.contains { entry in
+                entry.effects.contains { $0.payload is AnimationStore.DeclaredRecords }
+            },
+            "precondition: the card is kept with its border's record")
+        _ = loop.frame(BorderedCard(text: "ab").equatable(), throwaway: true)
+        #expect(cache.renderMemoMismatches.isEmpty, "\(cache.renderMemoMismatches)")
+        _ = loop.frame(TitledCard(title: "t", text: "old").equatable())
+        _ = loop.frame(TitledCard(title: "t", text: "new").equatable(), throwaway: true)
+        #expect(
+            cache.renderMemoMismatches.contains { $0.contains("TitledCard") },
+            "a stale picture went unreported in a draw nobody keeps")
     }
 
     /// The size half: a card beside a bar, whose served width is the old
