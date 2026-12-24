@@ -500,9 +500,7 @@ public final class StatusBarState {
         // dedup below and keeps its action; these are the fallback for a page
         // that has not. The fallback name goes where an app's shortcut has
         // Escape, a cancel button, which the key presses instead (Q1215-TABKEY).
-        if showEscapeItem, let label = escapeLabelOverride ?? escapeFallbackLabel.flatMap({ label in
-            focusManager.map { appShortcutTakes(Self.escape, $0) } == true ? nil : label
-        }) {
+        if showEscapeItem, let label = escapeLabelInForce {
             items.append(SystemStatusBarItem.escape(label: label))
         }
         if showReturnItem, let label = activationLabelOverride {
@@ -571,7 +569,7 @@ public final class StatusBarState {
     /// Whether an app's keyboard shortcut on `key` runs where the focus is,
     /// before the focus system would move the focus with it: the pane, page
     /// and modal section the shortcut layer fires it for.
-    private func appShortcutTakes(_ key: KeyEvent, _ focusManager: FocusManager) -> Bool {
+    func appShortcutTakes(_ key: KeyEvent, _ focusManager: FocusManager) -> Bool {
         keyboardShortcuts?.hasAppShortcut(for: key, whereFocusIs: focusManager) == true
     }
 
@@ -585,7 +583,7 @@ public final class StatusBarState {
     private static let f6 = KeyEvent(key: .f6)
 
     /// Escape, whose fallback name goes where an app's shortcut has it.
-    private static let escape = KeyEvent(key: .escape)
+    static let escape = KeyEvent(key: .escape)
 
     // The undo and redo items named their keys as shortcuts until the
     // 2026-10-05 review.

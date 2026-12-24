@@ -616,8 +616,9 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// Opens the container's row menu on the cursor row — Shift+F10 or the
     /// Menu key (``KeyEvent/opensContextMenu``) — and answers whether one
     /// opened. `nil` where the container has no menu, so the key falls
-    /// through.
-    package var openContextMenu: (() -> Bool)? { get { _openContextMenu } set { _openContextMenu = newValue } }
+    /// through. Asked `onlyAsking`, it answers whether one would open, and
+    /// opens nothing (``hasContextMenu``).
+    package var openContextMenu: ((_ onlyAsking: Bool) -> Bool)? { get { _openContextMenu } set { _openContextMenu = newValue } }
 
     /// Whether the focus is leaving for the cursor row's own context menu,
     /// which hands it back when it closes: then the cursor stays on that row
@@ -695,7 +696,7 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
 
     /// ``openContextMenu``'s storage: private, under the `package` accessor
     /// (CONTRIBUTING.md, "Crossing a module boundary").
-    private var _openContextMenu: (() -> Bool)?
+    private var _openContextMenu: ((_ onlyAsking: Bool) -> Bool)?
 
     /// The drawn rows' drags, by row, and the focus manager a carry of one
     /// moves: what Copy and the pick-up chord take from the cursor row

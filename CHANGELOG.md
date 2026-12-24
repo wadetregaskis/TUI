@@ -14,6 +14,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 [TUIkit](https://github.com/phranck/TUIkit), the project TUI grew from, and their notes are TUIkit's.
 
 ## Unreleased
+**The F1 list names every key TUI answers.** It now has F7 and ⇧F7 beside Tab and ⇧⇥, and ⇧F10 where the focused view has
+a contextual menu, ⇞ and ⇟ on a page that scrolls, F6 while a notification is up, and Escape, undo, redo, ⌃Z's suspend
+and the quit key where nothing else on the screen names them. Tab isn't listed while the focused view keeps it.
+
 **A disabled menu item keeps its keyboard shortcut in view.** The key is dimmed with the rest of the row, as on macOS, where it used
 to vanish. It still does nothing, and F1 doesn't list it. A `ButtonStyle` of your own sees it too: a disabled button's
 `configuration.keyboardShortcut` was always `nil`, and is now its shortcut.

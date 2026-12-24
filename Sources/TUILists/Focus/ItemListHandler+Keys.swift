@@ -86,7 +86,7 @@ extension ItemListHandler {
         // (``cursorIsUnplaced``), nor with a row in hand, when the cursor row
         // is its neighbour: taken, and nothing opens.
         if event.opensContextMenu, !event.ctrl, !event.alt, let openContextMenu {
-            return cursorIsUnplaced || isReordering || openContextMenu()
+            return cursorIsUnplaced || isReordering || openContextMenu(false)
         }
 
         // Everything reordering claims — picking a row up, the keys a held row
@@ -1252,3 +1252,9 @@ extension ItemListHandler {
 //  a decision rather than a silent behaviour change. Each says at its
 //  own declaration why it differs. The list-specific arithmetic lives in
 //  ``ensureFocusedItemVisible()``.)
+
+// MARK: - The contextual menu's key
+
+extension ItemListHandler: ContextMenuFocusHandler {
+    package var hasContextMenu: Bool { !cursorIsUnplaced && !isReordering && openContextMenu?(true) == true }
+}

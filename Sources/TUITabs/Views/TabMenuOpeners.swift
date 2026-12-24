@@ -79,6 +79,9 @@ final class _TabMenuOpeners {
         openers[value] = opener
     }
 
+    /// Whether the tab `value` names has a menu.
+    func hasMenu(_ value: AnyHashable) -> Bool { openers[value] != nil }
+
     /// Opens the menu of the tab `value` names, and says whether it had one.
     func open(_ value: AnyHashable) -> Bool {
         guard let opener = openers[value] else { return false }
@@ -140,6 +143,12 @@ struct _TabSidebarMenuKeys<Content: View>: View, Renderable, Layoutable {
         openers.beginFrame(focusManager: context.environment.focusManager)
         contentContext.environment.tabMenuOpeners = openers
         let selection = self.selection
+        let identity = context.identity
+        let focusManager = context.environment.focusManager
+        context.environment.keyboardShortcutRegistry?.noteContextMenu { [weak focusManager] in
+            guard let focused = focusManager?.focusedIdentity, identity.isAncestor(of: focused) else { return false }
+            return openers.hasMenu(selection.wrappedValue)
+        }
         // One handler for the three, so a sidebar pays for one.
         let keyed = FocusPathModifier(content: content, stage: .command) { context in
             let (copy, clipboard) = context.environment.clipboardCommand("c")

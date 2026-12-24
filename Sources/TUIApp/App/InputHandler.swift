@@ -785,6 +785,7 @@ extension InputHandler {
     /// through the earlier layers unconsumed (Ctrl+T from a page with no
     /// binding for it, Ctrl+A over a single-select list) is not a request to
     /// restyle the app — swallowing it here mutated chrome as a surprise.
+    @MainActor
     private func handleGlobalShortcut(_ event: KeyEvent, inputGrabbed: Bool) -> Bool {
         // The help key with Option shows every tooltip on the screen, or hides
         // them (Help ▸ Show All Tooltips): one key for each purpose, and Option

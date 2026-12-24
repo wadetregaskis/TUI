@@ -181,7 +181,7 @@ struct KeyboardShortcutOverlayScreenTests {
 
     @Test("Wide and short, sections carry on into the next column rather than scroll")
     func wideAndShort() {
-        let app = shown(width: 200, height: 18)
+        let app = shown(width: 200, height: 19)
         #expect(everyCommandShows(app), "\(app.screen)")
         #expect(app.screen.contains("(cont.)"), "\(app.screen)")
     }

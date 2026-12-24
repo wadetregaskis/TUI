@@ -386,6 +386,15 @@ public enum LocalizationKey {
         /// The list of keyboard shortcuts: a section's heading again, at the
         /// top of the column it carries on into (`%@` is the heading).
         case shortcutsContinued = "menu.shortcutsContinued"
+        /// The list of keyboard shortcuts: what ⇧F10 does.
+        case shortcutsContextMenu = "menu.shortcutsContextMenu"
+        /// The list of keyboard shortcuts: what the paging keys do.
+        case shortcutsScroll = "menu.shortcutsScroll"
+        /// The list of keyboard shortcuts: what F6 goes to.
+        case shortcutsNotifications = "menu.shortcutsNotifications"
+        /// The list of keyboard shortcuts: ⌃Z, which hands the terminal back
+        /// to the shell until the app is resumed.
+        case shortcutsSuspend = "menu.shortcutsSuspend"
         /// The menu bar's Help ▸ Keyboard Shortcuts, and the heading of the list it shows.
         case keyboardShortcuts = "menu.keyboardShortcuts"
         /// The menu bar's View ▸ Redraw (F5): every row of the screen written

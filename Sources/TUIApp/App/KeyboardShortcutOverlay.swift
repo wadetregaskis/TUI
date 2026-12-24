@@ -112,6 +112,7 @@ extension InputHandler {
     ///
     /// Taken once, when the list is asked for. With the list up the page is drawn
     /// as a backdrop, and registers nothing.
+    @MainActor
     func shortcutOverlayListing() -> ShortcutOverlayListing {
         let service = LocalizationService.shared
         var listing = ShortcutOverlayListing()
@@ -147,24 +148,7 @@ extension InputHandler {
             listing.add(ListedShortcut(key: letterCase.statusBarItemKey(item.shortcut), title: item.label), to: bar)
         }
 
-        let general = service.string(for: LocalizationKey.Menu.shortcutsGeneral)
-        func addGeneral(_ key: Key, _ title: LocalizationKey.Menu, shift: Bool = false) {
-            guard let chord = KeyEvent(key: key, shift: shift).displayString else { return }
-            listing.add(ListedShortcut(key: letterCase.spelling(chord), title: service.string(for: title)), to: general)
-        }
-        addGeneral(.f1, .keyboardShortcuts)
-        // The settings panel's key, unless the app has it: its own row, from
-        // the page's section above, then holds the key.
-        if let settingsPanel, settingsPanel.isAvailable, let key = settingsPanel.key, tooltipState?.helpKey != key {
-            addGeneral(key, .settings)
-        }
-        addGeneral(ScreenRedraw.key, .redraw)
-        addGeneral(.tab, .shortcutsNextControl)
-        addGeneral(.tab, .shortcutsPreviousControl, shift: true)
-        if let tooltipState, tooltipState.hasHelpOnScreen, tooltipState.showsTooltips {
-            if let helpKey = tooltipState.helpKey { addGeneral(helpKey, .shortcutsShowTooltip) }
-            addGeneral(.f1, .showAllTooltips, shift: true)
-        }
+        addGeneralKeys(to: &listing)
         return listing
     }
 
@@ -172,6 +156,7 @@ extension InputHandler {
     ///
     /// - Returns: Whether that's what happened.
     @discardableResult
+    @MainActor
     func showKeyboardShortcutOverlay() -> Bool {
         guard let shortcutOverlay, shortcutOverlay.isEnabled, quitPrompt?.isAsking != true else { return false }
         shortcutOverlay.show(shortcutOverlayListing())
@@ -188,6 +173,7 @@ extension InputHandler {
     /// held key shows it once, and a repeat goes no further either.
     ///
     /// - Returns: Whether `event` was taken.
+    @MainActor
     func runKeyboardShortcutOverlayKey(_ event: KeyEvent, inputGrabbed: Bool) -> Bool {
         guard event.key == .f1, !event.shift, let shortcutOverlay, tooltipState?.helpKey != .f1 else { return false }
         if shortcutOverlay.isPresented {

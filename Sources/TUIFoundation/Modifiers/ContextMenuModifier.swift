@@ -437,6 +437,10 @@ private enum ContextMenuKeyRegistrar {
         // here, it kept the app's state, cache, managers and dispatchers alive
         // after its loop (scroll lane review 3).
         let focusManager = context.environment.focusManager
+        context.environment.keyboardShortcutRegistry?.noteContextMenu { [weak focusManager] in
+            guard let focusManager else { return false }
+            return focusIDs.contains { focusManager.isFocused(id: $0) }
+        }
         context.environment.keyEventDispatcher!.addHandler(
             sectionID: sectionID, hearsCommandChords: true
         ) { [weak focusManager] event in

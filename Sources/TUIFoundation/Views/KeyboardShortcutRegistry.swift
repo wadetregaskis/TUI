@@ -164,8 +164,16 @@ package final class KeyboardShortcutRegistry {
     /// (``noteKeyPress(_:title:section:)``), for the list of what is in force.
     var keyPresses: [KeyPressEntry] = []
 
+    /// Whether ⇧F10 opens each contextual menu drawn this frame, asked when
+    /// the list of keys is.
+    package private(set) var contextMenuAnswers: [@MainActor () -> Bool] = []
+
+    /// Notes a contextual menu ⇧F10 opens while `answers` says so.
+    package func noteContextMenu(_ answers: @escaping @MainActor () -> Bool) { contextMenuAnswers.append(answers) }
+
     /// Clears the frame's registrations (called from the render loop).
     package func beginRenderPass() {
+        if !contextMenuAnswers.isEmpty { contextMenuAnswers.removeAll(keepingCapacity: true) }
         actions.removeAll(keepingCapacity: true)
         if !sectionActions.isEmpty { sectionActions.removeAll() }
         if !paneActions.isEmpty { paneActions.removeAll() }

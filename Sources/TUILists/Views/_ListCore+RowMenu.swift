@@ -69,15 +69,16 @@ extension _ListCore {
     /// row's own menu is up.
     func keyboardMenuOpener(
         _ handler: ItemListHandler<SelectionValue>, context: RenderContext
-    ) -> () -> Bool {
+    ) -> (_ onlyAsking: Bool) -> Bool {
         let hasSelectionMenu = selectionMenu(context.environment) != nil
         let box = hasSelectionMenu || copies(context.environment) ? rowMenuBox(context) : nil
         let onOpen = context.environment.menuOpenAction
-        return { [weak handler] in
+        return { [weak handler] onlyAsking in
             guard let handler else { return false }
             let row = handler.focusedIndex
             let picture = handler.rowPictures[row]
             if !hasSelectionMenu, let open = handler.rowMenus[row] ?? (box == nil ? picture?.open : nil) {
+                if onlyAsking { return true }
                 handler.focusLeavesForRowMenu = true
                 open()
                 return true
@@ -85,6 +86,7 @@ extension _ListCore {
             guard let box,
                 let target = Self.rowMenuTarget(ofRow: row, handler: handler, hasSelectionMenu: hasSelectionMenu)
             else { return false }
+            if onlyAsking { return true }
             box.value.copyImage = picture?.copy
             RowContextMenuHost.openByKeyboard(box, target: target, onOpen: onOpen)
             return true
