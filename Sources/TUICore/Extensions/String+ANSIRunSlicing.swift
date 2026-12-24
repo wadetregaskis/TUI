@@ -87,120 +87,10 @@ extension String {
             return
         }
 
-        // A piece is `the style in force where it starts` + `what it holds` +
-        // `what it owes an open hyperlink`. The walk is in column order, so the
-        // first is a snapshot taken as the piece begins and the last is the link
-        // scan's state as the walk leaves it — which is why one pass can answer
-        // for every piece, and why each can be handed over the moment its last
-        // column goes by. The style is netted (`CarriedStyle`), not the escapes
-        // before the piece one after another: replayed, a row with an SGR per
-        // cell cut into one-cell runs carried about W²/2 escapes.
-        var scratch = ""
-        var index = 0
-        var start = 0
-        var end = max(0, width(0))
-        var entered = false
-        var prefix = ""
-        var style = CarriedStyle()
-        var link = HyperlinkScan()
-        var visible = 0
-        // Whether this piece closed the link at its right edge already, before
-        // the blanks of a glyph cut there (see the straddle below).
-        var closedAtCut = false
-
-        func finishPiece() {
-            receive(index, width(index) > 0 ? prefix + scratch + (entered && !closedAtCut ? link.closingIfOpen : "") : "")
-            index += 1
-            scratch.removeAll(keepingCapacity: true)
-            entered = false
-            closedAtCut = false
-            prefix = style.prefix()
-            start = end
-            end = start + (index < runCount ? max(0, width(index)) : 0)
-        }
-        /// Hands over every piece the walk has now passed the end of.
-        func finishPieces(passing columnNow: Int) {
-            while index < runCount, end <= columnNow { finishPiece() }
-        }
-        /// The hyperlink in force is restated once, as a piece is entered — the
-        /// same rule the single-slice walk applies, and for the same reason: the
-        /// columns that opened it are on the other side of the cut.
-        func enterPiece() {
-            guard !entered else { return }
-            entered = true
-            scratch += link.reopening
-        }
-        func appendZeroWidth(_ character: Character) {
-            guard start <= visible, visible < end else { return }
-            enterPiece()
-            scratch.append(character)
-        }
-        /// A glyph over `column ..< charEnd` straddles this piece's edge.
-        ///
-        /// Keeping wide glyphs whole, it goes whole into the piece it begins
-        /// in, and a later piece it reaches into adds nothing for those cells.
-        /// Otherwise its in-window cells are blanked, so the piece is the width
-        /// it claims, and outside the link, as the single slice's are. Cut by
-        /// the left edge it does not enter the piece, so the link is restated
-        /// after the blanks; cut by the right edge, the link is closed before
-        /// them.
-        func straddle(_ character: Character, from column: Int, to charEnd: Int) {
-            if keepingWideGlyphsWhole {
-                guard column >= start else { return }
-                enterPiece()
-                scratch.append(character)
-            } else {
-                if charEnd > end {
-                    if entered { scratch += link.closingIfOpen }
-                    closedAtCut = true
-                }
-                scratch += String(repeating: " ", count: min(charEnd, end) - max(column, start))
-            }
-        }
-
-        forEachANSISegment { segment in
-            finishPieces(passing: visible)
-            // Every piece is done: the two loops after the walk are then no-ops
-            // (both are `while index < runCount`), so stopping here and falling
-            // out are the same thing.
-            guard index < runCount else { return false }
-            switch segment {
-            case .ansi(let sequence, let isSGR):
-                if start <= visible, visible < end {
-                    enterPiece()
-                    scratch += sequence
-                }
-                if isSGR {
-                    style.note(sequence)
-                } else {
-                    link.note(sequence)
-                }
-            case .visible(let character):
-                let charWidth = character.terminalWidth
-                guard charWidth > 0 else {
-                    appendZeroWidth(character)
-                    return true
-                }
-                let charEnd = visible + charWidth
-                while index < runCount, start < charEnd {
-                    if end > visible {
-                        if visible >= start && charEnd <= end {
-                            enterPiece()
-                            scratch.append(character)
-                        } else {
-                            straddle(character, from: visible, to: charEnd)
-                        }
-                    }
-                    guard end <= charEnd else { break }
-                    finishPiece()
-                }
-                visible = charEnd
-            }
-            return true
-        }
-        finishPieces(passing: visible)
-        // Whatever is left starts past the end of the row: all style, no cells.
-        while index < runCount { finishPiece() }
+        var cutter = ANSIRunCutter(
+            runCount: runCount, firstWidth: width(0), keepingWideGlyphsWhole: keepingWideGlyphsWhole)
+        forEachANSISegment { cutter.take($0, width: width, receive: receive) }
+        cutter.finish(width: width, receive: receive)
     }
 
     /// The pieces this row cuts into at the given run widths, gathered up.
@@ -219,5 +109,151 @@ extension String {
             width: { runWidths[$0] },
             receive: { _, piece in pieces.append(piece) })
         return pieces
+    }
+}
+
+/// The walk of ``Swift/String/ansiAwareSlicedRuns(runCount:width:keepingWideGlyphsWhole:receive:)``:
+/// where it is, and the piece it is gathering.
+///
+/// A piece is `the style in force where it starts` + `what it holds` +
+/// `what it owes an open hyperlink`. The walk is in column order, so the
+/// first is a snapshot taken as the piece begins and the last is the link
+/// scan's state as the walk leaves it — which is why one pass can answer
+/// for every piece, and why each can be handed over the moment its last
+/// column goes by. The style is netted (`CarriedStyle`), not the escapes
+/// before the piece one after another: replayed, a row with an SGR per
+/// cell cut into one-cell runs carried about W²/2 escapes.
+///
+/// A type, not variables beside functions that share them: such variables live in
+/// boxes, and each use of one is checked for a clash as it is made
+/// (`swift_beginAccess`), which was 30% of the walk's time on a page of
+/// gradients. One value changed in place is checked by the compiler.
+private struct ANSIRunCutter {
+    let runCount: Int
+    let keepingWideGlyphsWhole: Bool
+
+    private var scratch = ""
+    private var index = 0
+    private var start = 0
+    private var end: Int
+    private var entered = false
+    private var prefix = ""
+    private var style = CarriedStyle()
+    private var link = HyperlinkScan()
+    private var visible = 0
+    /// Whether this piece closed the link at its right edge already, before
+    /// the blanks of a glyph cut there (``straddle(_:from:to:)``).
+    private var closedAtCut = false
+
+    init(runCount: Int, firstWidth: Int, keepingWideGlyphsWhole: Bool) {
+        self.runCount = runCount
+        self.keepingWideGlyphsWhole = keepingWideGlyphsWhole
+        end = max(0, firstWidth)
+    }
+
+    /// Takes the row's next segment, handing over each piece it ends; whether
+    /// there are more pieces to fill.
+    mutating func take(_ segment: ANSISegment, width: (Int) -> Int, receive: (Int, String) -> Void) -> Bool {
+        finishPieces(passing: visible, width: width, receive: receive)
+        // Every piece is done: ``finish(width:receive:)`` is then a no-op (both
+        // of its loops are `while index < runCount`), so stopping here and
+        // falling out are the same thing.
+        guard index < runCount else { return false }
+        switch segment {
+        case .ansi(let sequence, let isSGR):
+            if start <= visible, visible < end {
+                enterPiece()
+                scratch += sequence
+            }
+            if isSGR {
+                style.note(sequence)
+            } else {
+                link.note(sequence)
+            }
+        case .visible(let character):
+            let charWidth = character.terminalWidth
+            guard charWidth > 0 else {
+                appendZeroWidth(character)
+                return true
+            }
+            let charEnd = visible + charWidth
+            while index < runCount, start < charEnd {
+                if end > visible {
+                    if visible >= start && charEnd <= end {
+                        enterPiece()
+                        scratch.append(character)
+                    } else {
+                        straddle(character, from: visible, to: charEnd)
+                    }
+                }
+                guard end <= charEnd else { break }
+                finishPiece(width: width, receive: receive)
+            }
+            visible = charEnd
+        }
+        return true
+    }
+
+    /// Hands over what is left once the row has ended.
+    mutating func finish(width: (Int) -> Int, receive: (Int, String) -> Void) {
+        finishPieces(passing: visible, width: width, receive: receive)
+        // Whatever is left starts past the end of the row: all style, no cells.
+        while index < runCount { finishPiece(width: width, receive: receive) }
+    }
+
+    private mutating func finishPiece(width: (Int) -> Int, receive: (Int, String) -> Void) {
+        receive(index, width(index) > 0 ? prefix + scratch + (entered && !closedAtCut ? link.closingIfOpen : "") : "")
+        index += 1
+        scratch.removeAll(keepingCapacity: true)
+        entered = false
+        closedAtCut = false
+        prefix = style.prefix()
+        start = end
+        end = start + (index < runCount ? max(0, width(index)) : 0)
+    }
+
+    /// Hands over every piece the walk has now passed the end of.
+    private mutating func finishPieces(
+        passing columnNow: Int, width: (Int) -> Int, receive: (Int, String) -> Void
+    ) {
+        while index < runCount, end <= columnNow { finishPiece(width: width, receive: receive) }
+    }
+
+    /// The hyperlink in force is restated once, as a piece is entered — the
+    /// same rule the single-slice walk applies, and for the same reason: the
+    /// columns that opened it are on the other side of the cut.
+    private mutating func enterPiece() {
+        guard !entered else { return }
+        entered = true
+        scratch += link.reopening
+    }
+
+    private mutating func appendZeroWidth(_ character: Character) {
+        guard start <= visible, visible < end else { return }
+        enterPiece()
+        scratch.append(character)
+    }
+
+    /// A glyph over `column ..< charEnd` straddles this piece's edge.
+    ///
+    /// Keeping wide glyphs whole, it goes whole into the piece it begins
+    /// in, and a later piece it reaches into adds nothing for those cells.
+    /// Otherwise its in-window cells are blanked, so the piece is the width
+    /// it claims, and outside the link, as the single slice's are. Cut by
+    /// the left edge it does not enter the piece, so the link is restated
+    /// after the blanks; cut by the right edge, the link is closed before
+    /// them.
+    private mutating func straddle(_ character: Character, from column: Int, to charEnd: Int) {
+        if keepingWideGlyphsWhole {
+            guard column >= start else { return }
+            enterPiece()
+            scratch.append(character)
+        } else {
+            if charEnd > end {
+                if entered { scratch += link.closingIfOpen }
+                closedAtCut = true
+            }
+            scratch += String(repeating: " ", count: min(charEnd, end) - max(column, start))
+        }
     }
 }
