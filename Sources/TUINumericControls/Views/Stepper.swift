@@ -550,7 +550,6 @@ private struct _StepperCore: View, Renderable, Layoutable {
         handler.onIncrement = onIncrement
         handler.onDecrement = onDecrement
         handler.onEditingChanged = onEditingChanged
-        handler.clampValue()
 
         FocusRegistration.register(
             context: context, handler: handler, focusID: persistedFocusID)

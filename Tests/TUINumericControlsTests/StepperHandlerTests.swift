@@ -339,7 +339,7 @@ struct StepperHandlerTests {
 
     // MARK: - Out-of-range value clamping
 
-    @Test("Increment clamps out-of-range value below lower bound")
+    @Test("Increment starts from the lower bound where the value is below it")
     func incrementClampsValueBelowLowerBound() {
         var value = -5  // Below lower bound of 0...10
         let binding = Binding(get: { value }, set: { value = $0 })
@@ -352,11 +352,10 @@ struct StepperHandlerTests {
 
         _ = handler.handleKeyEvent(KeyEvent(key: .right))
 
-        // newValue = -4 → clamped to [0, 10] → 0
-        #expect(value == 0, "Increment from below lower bound should clamp the resulting value to bounds")
+        #expect(value == 1, "one up from the nearer bound, as in SwiftUI")
     }
 
-    @Test("Decrement clamps out-of-range value above upper bound")
+    @Test("Decrement starts from the upper bound where the value is above it")
     func decrementClampsValueAboveUpperBound() {
         var value = 15  // Above upper bound of 0...10
         let binding = Binding(get: { value }, set: { value = $0 })
@@ -369,41 +368,6 @@ struct StepperHandlerTests {
 
         _ = handler.handleKeyEvent(KeyEvent(key: .left))
 
-        // newValue = 14 → clamped to [0, 10] → 10
-        #expect(value == 10, "Decrement from above upper bound should clamp the resulting value to bounds")
-    }
-
-    // MARK: - Clamp Value
-
-    @Test("clampValue fixes out-of-range value")
-    func clampValueFixesOutOfRange() {
-        var value = 15
-        let binding = Binding(get: { value }, set: { value = $0 })
-        let handler = StepperHandler(
-            focusID: "test",
-            value: binding,
-            bounds: 0...10,
-            step: 1
-        )
-
-        handler.clampValue()
-
-        #expect(value == 10)
-    }
-
-    @Test("clampValue fixes negative value")
-    func clampValueFixesNegative() {
-        var value = -5
-        let binding = Binding(get: { value }, set: { value = $0 })
-        let handler = StepperHandler(
-            focusID: "test",
-            value: binding,
-            bounds: 0...10,
-            step: 1
-        )
-
-        handler.clampValue()
-
-        #expect(value == 0)
+        #expect(value == 9, "one down from the nearer bound, as in SwiftUI")
     }
 }

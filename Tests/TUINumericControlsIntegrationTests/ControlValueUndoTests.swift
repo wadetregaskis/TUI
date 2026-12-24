@@ -184,8 +184,8 @@ struct ControlValueUndoTests {
         #expect(box.value.count == 2)
     }
 
-    @Test("A slider's clamp of an out-of-range value is no step; the app's own writes are none")
-    func clampIsNoStep() {
+    @Test("Drawing a value outside the range is no step, nor is the app's own write; undoing a move puts the value back")
+    func valueOutsideTheRange() {
         let manager = makeManager()
         let box = Box(1.5)
         let harness = InputChainHarness(undoManager: manager)
@@ -193,6 +193,11 @@ struct ControlValueUndoTests {
         box.value = 0.25
         harness.play([]) { Slider(value: box.binding, in: 0...1) }
         #expect(!manager.canUndo, "nothing a person did")
+        box.value = 1.5
+        harness.play([KeyEvent(key: .left)]) { Slider(value: box.binding, in: 0...1, step: 0.25) }
+        #expect(box.value == 0.75)
+        manager.undo()
+        #expect(box.value == 1.5, "as the app had it")
     }
 
     @Test("Each choice a navigation-link picker or a menu-hosted picker makes is a step")

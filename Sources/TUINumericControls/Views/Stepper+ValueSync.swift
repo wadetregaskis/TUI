@@ -31,9 +31,8 @@ struct DeclaredStepperValue<V: Strideable>: StepperValueSync {
     @MainActor func sync(_ handler: any StepperDriving, _ context: RenderContext) -> Bool {
         guard let handler = handler as? StepperHandler<V> else { return false }
         // A person's steps are steps in the app's undo manager, a run of them
-        // one step; the stepper's own clamp is not a person's.
+        // one step.
         handler.value = context.undoable(value, coalescing: true, propertyIndex: StepperUndoIndex.undo)
-        handler.plainValue = value
         handler.bounds = bounds
         handler.step = step
         return true

@@ -252,37 +252,15 @@ struct SliderHandlerTests {
         #expect(handled == false)
     }
 
-    // MARK: - Clamp Value
+    // MARK: - A value outside the range
 
-    @Test("clampValue fixes out-of-range value")
-    func clampValueFixesOutOfRange() {
-        var value = 1.5
-        let binding = Binding(get: { value }, set: { value = $0 })
+    @Test("A step starts from the nearer bound where the value is outside the range",
+        arguments: [(15.0, Key.left, 9.0), (15, .right, 10), (-5, .right, 1), (-5, .left, 0), (.nan, .right, 1)])
+    func stepFromOutsideTheRange(start: Double, key: Key, expected: Double) {
+        var value = start
         let handler = SliderHandler(
-            focusID: "test",
-            value: binding,
-            bounds: 0...1,
-            step: 0.1
-        )
-
-        handler.clampValue()
-
-        #expect(value == 1.0)
-    }
-
-    @Test("clampValue fixes negative value")
-    func clampValueFixesNegative() {
-        var value = -0.5
-        let binding = Binding(get: { value }, set: { value = $0 })
-        let handler = SliderHandler(
-            focusID: "test",
-            value: binding,
-            bounds: 0...1,
-            step: 0.1
-        )
-
-        handler.clampValue()
-
-        #expect(value == 0.0)
+            focusID: "test", value: Binding(get: { value }, set: { value = $0 }), bounds: 0...10, step: 1)
+        _ = handler.handleKeyEvent(KeyEvent(key: key))
+        #expect(value == expected)
     }
 }

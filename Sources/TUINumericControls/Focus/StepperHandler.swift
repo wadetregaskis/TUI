@@ -21,7 +21,6 @@ protocol StepperDriving: Focusable {
     var onEditingChanged: ((Bool) -> Void)? { get set }
     func increment(times: Int)
     func decrement(times: Int)
-    func clampValue()
     /// See ``StepperHandler/beginEditingIfNeeded()`` — a requirement so the
     /// view's mouse closure, which holds this existential rather than the
     /// concrete handler, can report the gesture it is driving.
@@ -54,10 +53,6 @@ final class StepperHandler<V: Strideable>: PersistedFocusable where V.Stride: Si
 
     /// The binding to the current value.
     var value: Binding<V>
-
-    /// The same binding without the undo, for the stepper's own clamp, which
-    /// no person made. `nil` before the first render.
-    var plainValue: Binding<V>?
 
     /// The optional range of valid values.
     ///
@@ -217,9 +212,8 @@ extension StepperHandler {
                 // (unrepresentable) sum clamp to the same answer. The final
                 // `min`/`max` still pins the bound and neutralises a NaN value
                 // the way it always did.
-                let previous = value.wrappedValue
-                let candidate = previous.advancedSaturating(by: step)
-                let next = max(bounds.lowerBound, min(bounds.upperBound, candidate))
+                let previous = Self.clamped(value.wrappedValue, to: bounds)
+                let next = Self.clamped(previous.advancedSaturating(by: step), to: bounds)
                 value.wrappedValue = next
                 if next == previous { break }
             } else {
@@ -243,12 +237,9 @@ extension StepperHandler {
             } else if let bounds {
                 // Mirror of `increment`: a step that runs off the bottom of
                 // the type saturates at the type's minimum, which is at or
-                // below `lowerBound`, so the clamp lands on the floor. The
-                // final `min`/`max` also pulls an out-of-range-high value back
-                // into bounds and neutralises NaN, exactly as before.
-                let previous = value.wrappedValue
-                let candidate = previous.advancedSaturating(by: negativeStep)
-                let next = min(bounds.upperBound, max(bounds.lowerBound, candidate))
+                // below `lowerBound`, so the clamp lands on the floor.
+                let previous = Self.clamped(value.wrappedValue, to: bounds)
+                let next = Self.clamped(previous.advancedSaturating(by: negativeStep), to: bounds)
                 value.wrappedValue = next
                 if next == previous { break }
             } else {
@@ -272,15 +263,13 @@ extension StepperHandler {
         value.wrappedValue = bounds.upperBound
     }
 
-    /// Clamps the current value to the bounds.
-    func clampValue() {
-        guard let bounds else { return }
-        let value = plainValue ?? self.value
-        if !(value.wrappedValue >= bounds.lowerBound) {
-            value.wrappedValue = bounds.lowerBound
-        } else if value.wrappedValue > bounds.upperBound {
-            value.wrappedValue = bounds.upperBound
-        }
+    /// `value`, or the nearer of `bounds`; the lower for one that isn't a number.
+    ///
+    /// Where a step starts from. Drawing a stepper writes nothing, as in
+    /// SwiftUI, so the app's value can be outside the bounds until a person
+    /// steps it: 12 in `1...10` steps down to 9 and up to 10.
+    private static func clamped(_ value: V, to bounds: ClosedRange<V>) -> V {
+        value > bounds.lowerBound ? min(value, bounds.upperBound) : bounds.lowerBound
     }
 }
 
@@ -376,10 +365,6 @@ extension StepperHandler {
 // MARK: - Focus Lifecycle
 
 extension StepperHandler {
-    func onFocusReceived() {
-        clampValue()
-    }
-
     func onFocusLost() {
         endEditingIfNeeded()
     }

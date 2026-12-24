@@ -152,7 +152,7 @@ struct StepperLiveRangeTests {
         #expect(box.value == 15, "pinned at the CURRENT ceiling, got \(box.value)")
     }
 
-    @Test("A range that shrinks between renders clamps the value")
+    @Test("A range that shrinks between renders leaves the value until it is stepped, and then holds it")
     func rangeShrinkClamps() {
         let fm = FocusManager()
         let box = IntBox(8)
@@ -166,8 +166,8 @@ struct StepperLiveRangeTests {
         }
         render()
         ceiling = 2
-        render()  // the render-time clamp pulls the value into the new range
-        #expect(box.value == 2, "clamped to the shrunken ceiling, got \(box.value)")
+        render()
+        #expect(box.value == 8, "drawing writes nothing, got \(box.value)")
         _ = fm.currentFocused?.handleKeyEvent(KeyEvent(key: .right))
         #expect(box.value == 2, "cannot step past the shrunken ceiling, got \(box.value)")
     }

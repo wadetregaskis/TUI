@@ -25,8 +25,8 @@ struct NumericControlOverflowAndTrackPaddingTests {
         let nanHandler = StepperHandler(
             focusID: "nan", value: Binding(get: { nanValue }, set: { nanValue = $0 }),
             bounds: 1.0...10.0, step: 1.0)
-        nanHandler.clampValue()
-        #expect(nanValue == 1.0, "initial NaN must clamp to lowerBound, got \(nanValue)")
+        _ = nanHandler.handleKeyEvent(KeyEvent(key: .right))
+        #expect(nanValue == 2.0, "a step from NaN starts at the lower bound, got \(nanValue)")
 
         var huge = Int128.max
         let int128Handler = StepperHandler(

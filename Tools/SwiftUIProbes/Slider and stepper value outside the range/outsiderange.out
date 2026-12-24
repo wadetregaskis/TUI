@@ -1,0 +1,7 @@
+shown: [] slider 95.0 stepper 12
+range widened: [] slider 95.0
+NSSlider 0.0 1.0 draws 0.475
+NSSlider 0.0 1.0 draws 0.475
+NSSlider 0.0 1.0 draws 0.0
+NSStepper -2.0 2.0 holds 0.0
+stepper clicked: ["stepper = 9"] 9

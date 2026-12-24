@@ -145,7 +145,6 @@ struct StepperOverflowTests {
                 focusID: "s", value: Binding(get: { v }, set: { v = $0 }),
                 bounds: 0.0...10.0, step: 1.0)
             handler.increment()
-            handler.clampValue()
             #expect(v.isFinite && (0.0...10.0).contains(v), "start \(start) -> \(v)")
         }
     }

@@ -44,13 +44,13 @@ struct SliderTicksTests {
         #expect(above.contains("━━"), "filled from it to the value: \(above)")
     }
 
-    @Test("Enabled bounds clamp the value, the keys and the drawn track")
+    @Test("Enabled bounds limit the keys and the drawn track, and leave the value alone")
     func enabledBoundsClamp() {
         var value = 0.9
         let binding = Binding(get: { value }, set: { value = $0 })
         let bounded = Slider(value: binding, enabledBounds: 0.2...0.6) { EmptyView() }
         let drawn = renderToBuffer(bounded, context: makeRenderContext(width: 40, height: 2))
-        #expect(value == 0.6, "a value outside is brought inside: \(value)")
+        #expect(value == 0.9, "drawing writes nothing: \(value)")
         let plain = renderToBuffer(
             Slider(value: binding) { EmptyView() }, context: makeRenderContext(width: 40, height: 2))
         #expect(drawn.lines[0] != plain.lines[0], "the track outside the bounds is drawn differently")

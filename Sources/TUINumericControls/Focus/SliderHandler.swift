@@ -39,10 +39,6 @@ final class SliderHandler<V: BinaryFloatingPoint>: PersistedFocusable where V.St
     /// write a step in the app's undo manager (``ControlValueUndo``).
     var value: Binding<V>
 
-    /// The same binding without the undo, for the slider's own writes — its
-    /// clamp into range — which no person made. `nil` before the first render.
-    var plainValue: Binding<V>?
-
     /// The range of valid values.
     ///
     /// Mutable because the handler PERSISTS across renders while the view's
@@ -50,9 +46,7 @@ final class SliderHandler<V: BinaryFloatingPoint>: PersistedFocusable where V.St
     /// other state (a maximum that flips with a mode picker) must clamp
     /// against the range the CURRENT render declared, not the one in force
     /// when the handler was first created — `StepperHandler.bounds` documents
-    /// the same rule. Worse than stale arrows here: `clampValue()` runs every
-    /// render and force-WROTE the app's binding back inside the stale range.
-    /// Refreshed every render alongside the value binding.
+    /// the same rule. Refreshed every render alongside the value binding.
     var bounds: ClosedRange<V>
 
     /// The step size for increment/decrement. Mutable for the same reason
@@ -167,15 +161,29 @@ extension SliderHandler {
     /// Increments the value by `multiplier` steps of `step` (default one of
     /// ``step``), along the grid of those steps from ``gridOrigin``.
     func increment(multiplier: Int = 1, step: V.Stride? = nil) {
-        let newValue = Self.stepped(value.wrappedValue, by: multiplier, step: step ?? self.step, origin: gridOrigin)
-        value.wrappedValue = min(bounds.upperBound, newValue)
+        value.wrappedValue = moved(by: multiplier, step: step ?? self.step)
     }
 
     /// Decrements the value by `multiplier` steps of `step` (default one of
     /// ``step``), along the grid of those steps from ``gridOrigin``.
     func decrement(multiplier: Int = 1, step: V.Stride? = nil) {
-        let newValue = Self.stepped(value.wrappedValue, by: -multiplier, step: step ?? self.step, origin: gridOrigin)
-        value.wrappedValue = max(bounds.lowerBound, newValue)
+        value.wrappedValue = moved(by: -multiplier, step: step ?? self.step)
+    }
+
+    /// Where `steps` steps take the value: from the nearer bound where the app
+    /// has it outside them, and never past either.
+    ///
+    /// The value itself is left alone until then. Drawing a slider writes
+    /// nothing, as in SwiftUI: a range that isn't known yet, a duration of 0
+    /// before the file loads, would otherwise lose a position restored before it.
+    func moved(by steps: Int, step: V.Stride) -> V {
+        let from = Self.clamped(value.wrappedValue, to: bounds)
+        return Self.clamped(Self.stepped(from, by: steps, step: step, origin: gridOrigin), to: bounds)
+    }
+
+    /// `value`, or the nearer of `bounds`; the lower for one that isn't a number, which is where it is drawn.
+    static func clamped(_ value: V, to bounds: ClosedRange<V>) -> V {
+        value > bounds.lowerBound ? min(value, bounds.upperBound) : bounds.lowerBound
     }
 
     /// The value `steps` steps from `value` along the grid of `step`s from
@@ -253,15 +261,6 @@ extension SliderHandler {
     func jumpToMaximum() {
         value.wrappedValue = bounds.upperBound
     }
-
-    /// Clamps the current value to the bounds.
-    func clampValue() {
-        let value = plainValue ?? self.value
-        let clamped = max(bounds.lowerBound, min(bounds.upperBound, value.wrappedValue))
-        if clamped != value.wrappedValue {
-            value.wrappedValue = clamped
-        }
-    }
 }
 
 // MARK: - Editing State
@@ -294,10 +293,6 @@ extension SliderHandler {
 // MARK: - Focus Lifecycle
 
 extension SliderHandler {
-    func onFocusReceived() {
-        clampValue()
-    }
-
     func onFocusLost() {
         endEditingIfNeeded()
     }

@@ -2204,6 +2204,19 @@ messages cite that path), and what cites it.
 - **Cited by:** `Sources/TUINumericControls/Views/_SliderCore.swift`;
   `Tests/TUINumericControlsTests/SliderContinuousStepTests.swift`.
 
+### Slider and stepper value outside the range
+
+- **Asks:** whether showing a `Slider` or a `Stepper` over a value outside its range writes the value back
+  (`outsiderange.swift`, `outsiderange.out`). One window holds a slider over 95 in `0...0.1`, the same with a step,
+  one over NaN and a stepper over 12 in `1...10`, each through a binding that records its writes. Then the sliders'
+  range grows to `0...200`, and the stepper is clicked.
+- **Answers:** nothing is written, by being shown or by the range's change: the slider then draws 95 where it is in the
+  new range, and NaN at the start. The stepper's first click writes 9, one down from its bound.
+- **What TUI does with it:** the same. A key, the wheel or an arrow starts from the nearer bound.
+- **Ran:** macOS 15.8, Xcode's `swiftc`, 2026-12-24. Built alone (`swiftc -swift-version 5`).
+- **Was:** written here.
+- **Cited by:** `Tests/TUINumericControlsTests/ValueOutsideTheRangeTests.swift`.
+
 ### Covered navigation root (NAV-HIDDEN)
 
 - **Asks:** what a `NavigationStack` does with its root while a screen is pushed over it, when something the root

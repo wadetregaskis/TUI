@@ -116,8 +116,7 @@ struct _SliderCore: View, Renderable, Layoutable {
     /// arrow doesn't shift when the value crosses 10%/100%. Shorter values are
     /// left-aligned with trailing spaces (`"50% "`), matching a fixed numeric
     /// field; this also fills the trailing cell the old hard-coded chrome left
-    /// blank. The fraction is clamped exactly as it is for display, so the
-    /// width is stable across the value-clamping that happens mid-render.
+    /// blank. The fraction is clamped, so a value outside the range fits too.
     private var valueLabelText: String {
         let text = valueDisplayText
         guard text.count < valueFieldWidth else { return text }
@@ -219,20 +218,16 @@ struct _SliderCore: View, Renderable, Layoutable {
 
         // Keep handler in sync with current values — EVERY field the view
         // declares, or the persisted handler keeps the creation render's
-        // (stale bounds made clampValue force-write the app's value back
-        // inside a range the view no longer declares).
+        // and steps inside a range the view no longer declares.
         // A person's moves are steps in the app's undo manager, a run of them
-        // one step; the slider's own clamp is not a person's, and writes the
-        // binding as it is.
+        // one step.
         handler.value = context.undoable(value, coalescing: true, propertyIndex: StateIndex.undo)
-        handler.plainValue = value
         handler.bounds = selectableBounds
         handler.gridOrigin = bounds.lowerBound
         handler.canBeFocused = !isDisabled
         // Captured at render so Shift+arrow can accelerate at event time.
         handler.shiftStepMultiplier = context.environment.shiftStepMultiplier
         handler.onEditingChanged = onEditingChanged
-        handler.clampValue()
 
         FocusRegistration.register(
             context: context, handler: handler, focusID: persistedFocusID)
@@ -466,12 +461,7 @@ struct _SliderCore: View, Renderable, Layoutable {
         // Along the grid a click snaps to, as the keys step.
         let move: @MainActor (_ direction: Int, _ shift: Bool) -> Void = { direction, shift in
             let (steps, size) = shift ? (shiftKeyStep.map { (1, $0) } ?? (shiftSteps, keyStep)) : (1, keyStep)
-            value.wrappedValue = min(
-                selectable.upperBound,
-                max(
-                    selectable.lowerBound,
-                    SliderHandler.stepped(
-                        value.wrappedValue, by: direction * steps, step: size, origin: bounds.lowerBound)))
+            handler.value.wrappedValue = handler.moved(by: direction * steps, step: size)
         }
         let decrementOnce: @MainActor () -> Void = { move(-1, false) }
         let incrementOnce: @MainActor () -> Void = { move(1, false) }
