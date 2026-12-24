@@ -188,6 +188,25 @@ struct KeyboardShortcutGeneralKeysTests {
         #expect(!short.screen.contains("Scroll"), "\(short.screen)")
     }
 
+    @Test("⇧← and ⇧→ are named in a table too wide for its place, and only there", arguments: [30, 100])
+    func sidewaysKeys(width: Int) {
+        let app = TestApp(width: width, height: 40) {
+            Table([Row(id: 1)], selection: .constant(nil as Int?)) {
+                TableColumn("First") { (row: Row) in Text(verbatim: "a\(row.id)") }.width(20)
+                TableColumn("Second") { (row: Row) in Text(verbatim: "b\(row.id)") }.width(20)
+                TableColumn("Third") { (row: Row) in Text(verbatim: "c\(row.id)") }.width(20)
+            }
+            .environment(\.horizontalSizeClass, .regular)
+        }
+        app.advance(by: .milliseconds(40))
+        press(.f1, in: app)
+        let line = app.screen.line(containing: "Scroll Sideways")
+        #expect((line?.contains("⇧← ⇧→") == true) == (width == 30), "\(app.screen)")
+        press(.escape, in: app)
+        press(.right, shift: true, in: app)
+        #expect(app.screen.contains("First") == (width == 100), "and they scroll it: \(app.screen)")
+    }
+
     @Test("The quit key is named once: by the status bar where it shows it, and here where nothing does")
     func quitKey() {
         for hidesSystemItems in [false, true] {

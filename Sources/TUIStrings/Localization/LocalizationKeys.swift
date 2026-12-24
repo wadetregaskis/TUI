@@ -390,6 +390,9 @@ public enum LocalizationKey {
         case shortcutsContextMenu = "menu.shortcutsContextMenu"
         /// The list of keyboard shortcuts: what the paging keys do.
         case shortcutsScroll = "menu.shortcutsScroll"
+        /// The list of keyboard shortcuts: what ⇧← and ⇧→ do in a table whose
+        /// columns don't fit.
+        case shortcutsScrollSideways = "menu.shortcutsScrollSideways"
         /// The list of keyboard shortcuts: what F6 goes to.
         case shortcutsNotifications = "menu.shortcutsNotifications"
         /// The list of keyboard shortcuts: ⌃Z, which hands the terminal back

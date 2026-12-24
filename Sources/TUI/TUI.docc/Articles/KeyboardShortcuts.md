@@ -705,7 +705,7 @@ you. Each comes from what the framework already knows, under a heading:
 | On This Screen | Each `.keyboardShortcut` on a button or toggle the page draws, by its label, then each `onKeyPress` given a `label` |
 | Each menu's title | The menu bar's commands, the scene's own included |
 | Status Bar | Its items, those of `.statusBarItems` among them |
-| General | TUI's own keys: F1, F2 and F5; Tab and F7, and with Shift, which move the focus; ⇧F10 where the focused view has a contextual menu; ⇞ and ⇟ on a page that scrolls; F6 while a notification is up; the help keys where a view on the screen has help; F10 with a menu bar; and Escape, undo, redo and the quit key where neither a menu nor the status bar names them |
+| General | TUI's own keys: F1, F2 and F5; Tab and F7, and with Shift, which move the focus; ⇧F10 where the focused view has a contextual menu; ⇞ and ⇟ on a page that scrolls; ⇧← and ⇧→ in a table whose columns don't fit; F6 while a notification is up; the help keys where a view on the screen has help; F10 with a menu bar; and Escape, undo, redo and the quit key where neither a menu nor the status bar names them |
 
 "In force" is meant strictly. A disabled control isn't listed, though a menu shows
 its key, dimmed, on its item. A key the page and

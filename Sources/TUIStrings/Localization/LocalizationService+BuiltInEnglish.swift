@@ -217,6 +217,7 @@ extension LocalizationService {
       "menu.shortcutsContinued": "%@ (cont.)",
       "menu.shortcutsContextMenu": "Contextual Menu",
       "menu.shortcutsScroll": "Scroll",
+      "menu.shortcutsScrollSideways": "Scroll Sideways",
       "menu.shortcutsNotifications": "Notifications",
       "menu.shortcutsSuspend": "Suspend",
       "menu.keyboardShortcuts": "Keyboard Shortcuts",

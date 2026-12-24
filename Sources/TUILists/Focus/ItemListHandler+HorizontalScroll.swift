@@ -119,3 +119,9 @@ extension ItemListHandler {
         }
     }
 }
+
+// MARK: - The list of keys
+
+extension ItemListHandler: SidewaysScrollFocusHandler {
+    package var scrollsSideways: Bool { horizontalScroll?.scrolls == true }
+}

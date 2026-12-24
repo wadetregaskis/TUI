@@ -53,6 +53,11 @@ extension InputHandler {
             let paging = [KeyEvent(key: .pageUp), KeyEvent(key: .pageDown)].filter { !appTakes($0) }
             add(paging, service.string(for: LocalizationKey.Menu.shortcutsScroll))
         }
+        // A table too wide for its place, which nothing else says the keys of.
+        if (focusManager.currentFocused as? any SidewaysScrollFocusHandler)?.scrollsSideways == true {
+            let sideways = [KeyEvent(key: .left, shift: true), KeyEvent(key: .right, shift: true)].filter { !appTakes($0) }
+            add(sideways, service.string(for: LocalizationKey.Menu.shortcutsScrollSideways))
+        }
         if statusBar.notificationFocusLabel != nil, !appTakes(KeyEvent(key: .f6)) {
             add(.f6, .shortcutsNotifications)
         }

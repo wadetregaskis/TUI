@@ -35,7 +35,7 @@ and ⌥ and a hidden menu's letter open that menu there. The row used to scroll 
 easy to miss.
 
 **The F1 list names every key TUI answers.** It now has F7 and ⇧F7 beside Tab and ⇧⇥, and ⇧F10 where the focused view has
-a contextual menu, ⇞ and ⇟ on a page that scrolls, F6 while a notification is up, and Escape, undo, redo, ⌃Z's suspend
+a contextual menu, ⇞ and ⇟ on a page that scrolls, ⇧← and ⇧→ in a table too wide for its place, F6 while a notification is up, and Escape, undo, redo, ⌃Z's suspend
 and the quit key where nothing else on the screen names them. Tab isn't listed while the focused view keeps it.
 
 **A disabled menu item keeps its keyboard shortcut in view.** The key is dimmed with the rest of the row, as on macOS, where it used

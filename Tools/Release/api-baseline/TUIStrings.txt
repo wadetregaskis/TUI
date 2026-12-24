@@ -225,6 +225,7 @@ LocalizationKey.Menu.shortcutsNotifications | case shortcutsNotifications
 LocalizationKey.Menu.shortcutsOnThisScreen | case shortcutsOnThisScreen
 LocalizationKey.Menu.shortcutsPreviousControl | case shortcutsPreviousControl
 LocalizationKey.Menu.shortcutsScroll | case shortcutsScroll
+LocalizationKey.Menu.shortcutsScrollSideways | case shortcutsScrollSideways
 LocalizationKey.Menu.shortcutsShowTooltip | case shortcutsShowTooltip
 LocalizationKey.Menu.shortcutsStatusBar | case shortcutsStatusBar
 LocalizationKey.Menu.shortcutsSuspend | case shortcutsSuspend
