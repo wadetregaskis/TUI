@@ -166,7 +166,9 @@ xterm.js 7 `xterm.js(…)`; Alacritty silent, `?6c`, `>0;<version>;1c`; JetBrain
 
 **Identity:** `TERM_PROGRAM=Apple_Terminal`, `TERM=xterm-256color`, no XTVERSION. `COLORTERM`: unset on 455.1,
 `truecolor` on 489.11 (macOS 27.3.1), so TUI draws in 24-bit colour there. Everything below is measured on 455.1, macOS
-15.7 (2026-07 to 2026-10), and only its identity on 489.11: **whether 489.11 advances and paints alike is unmeasured**. Walk: `withTerminalAppCursorCompensation()`.
+15.7 (2026-07 to 2026-10). 489.11 advances alike (`data/apple-terminal-489.11-advance.json`, 2026-12-24, primary screen:
+244 rows, all 193 that 455.1 was measured on unchanged, and the model right for the rest; `AppleTerminalAdvanceModelTests`).
+**What 489.11 paints is unmeasured.** Walk: `withTerminalAppCursorCompensation()`.
 
 Advance, stored width and paint can all differ, so treatments were settled on cards (`landing_probe.py`), not DSR. Any
 `CUB`/`DCH` over a composed cluster re-renders it as its bare first segment (strips a tone); a cluster stored wider than

@@ -57,12 +57,16 @@ struct ComplexScriptHostAdvanceTests {
     ///
     /// Apple Terminal's primary-screen record is 2026-09-04's; its re-run of
     /// 2026-10-19 reproduced it row for row, as the alternate-screen record of
-    /// that day did the 2026-08-28 one it replaced.
+    /// that day did the 2026-08-28 one it replaced. Its later version's record
+    /// (489.11, macOS 27) is held to the same claims.
     static let hosts: [Host] = [
         Host(program: .ghostty, files: ["ghostty-1.3.1-advance.json", "ghostty-1.3.1-alternate.json"]),
         Host(
             program: .appleTerminal,
-            files: ["Apple-Terminal-advance.json", "apple-terminal-455.1-alternate.json"]),
+            files: [
+                "Apple-Terminal-advance.json", "apple-terminal-455.1-alternate.json",
+                "apple-terminal-489.11-advance.json",
+            ]),
         Host(program: .iTerm2, files: ["iterm2-3.7.6-advance.json", "iterm2-3.7.6-alternate.json"]),
         Host(
             program: .warp,
