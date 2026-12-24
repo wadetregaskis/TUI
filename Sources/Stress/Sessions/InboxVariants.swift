@@ -366,8 +366,9 @@ extension InboxVariantSession {
     ///   the veil the list's cursor is still drawn, faded and inert, so the
     ///   focus check above is the live sheet's alone.)
     ///
-    /// Not on the frames that present the sheet again and dismiss it, which
-    /// are drawn before the focus they hand over is painted. Presenting, the
+    /// Not on the frames that present the sheet, the first (`index` -1) among
+    /// them, and dismiss it, which are drawn before the focus they hand over
+    /// is painted. Presenting, the
     /// page is drawn before the presenter takes the focus into the sheet as
     /// it enters, so the list's cursor is still lit beside the handle;
     /// dismissing, the focus comes back to the list at the end of the pass,
@@ -376,7 +377,7 @@ extension InboxVariantSession {
     /// asks for that next frame, which the `settle…` moves draw and this
     /// checks like any other.
     fileprivate func dockedStyledCheck(_ screen: [String], after index: Int) -> String? {
-        guard lastDockedMove?.handsTheFocusOver != true else { return nil }
+        guard index >= 0, lastDockedMove?.handsTheFocusOver != true else { return nil }
         let lines = screen.map(\.stripped)
         let cells = ScreenCells(screen)
         let rule = placement.presented ? lines.firstIndex(where: Self.isGrabberRule) : nil
