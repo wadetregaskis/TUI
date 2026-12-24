@@ -163,6 +163,30 @@ package final class ScreenSelection {
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _frameRegions: [HitTestRegion] = []
 
+    /// What the last frame presented over the page, the selection's own menu
+    /// apart.
+    package var presented: [PresentedSurface] { get { _presented } set { _presented = newValue } }
+
+    /// ``presented``'s storage: private, under the `package` accessor
+    /// (CONTRIBUTING.md, "Crossing a module boundary").
+    private var _presented: [PresentedSurface] = []
+
+    /// The cells of the sheet, the cover or the alert in front in the last
+    /// frame, in the page's coordinates.
+    package var surface: HitTestRegion? { get { _surface } set { _surface = newValue } }
+
+    /// ``surface``'s storage: private, under the `package` accessor
+    /// (CONTRIBUTING.md, "Crossing a module boundary").
+    private var _surface: HitTestRegion?
+
+    /// Whether a presentation has the input, so that nothing beside it is to
+    /// be selected.
+    package var pageIsCovered: Bool { get { _pageIsCovered } set { _pageIsCovered = newValue } }
+
+    /// ``pageIsCovered``'s storage: private, under the `package` accessor
+    /// (CONTRIBUTING.md, "Crossing a module boundary").
+    private var _pageIsCovered = false
+
     /// The last frame's content width.
     package var frameWidth: Int { get { _frameWidth } set { _frameWidth = newValue } }
 
@@ -244,6 +268,18 @@ package final class ScreenSelection {
 
     /// The content area of the last frame, in the screen's coordinates.
     package var contentArea: Rect { Rect(x: 0, y: frameTop, width: frameWidth, height: frameLines.count) }
+
+    /// Where a drag that starts at `point`, and nothing else takes, may select:
+    /// the sheet, the cover or the alert there, or the content area with none
+    /// up. `nil` beside one that has the input. All in the screen's coordinates.
+    func area(at point: Point) -> Rect? {
+        let onPage = onPage(point)
+        if let surface, surface.contains(x: onPage.x, y: onPage.y) {
+            return Rect(x: surface.offsetX, y: surface.offsetY + frameTop, width: surface.width, height: surface.height)
+                .intersection(contentArea)
+        }
+        return pageIsCovered ? nil : contentArea
+    }
 
     /// `point`, a cell of the screen, as a cell of the page.
     private func onPage(_ point: Point) -> Point { Point(x: point.x, y: point.y - frameTop) }

@@ -30,25 +30,39 @@ extension ScreenSelection {
     ///   a status-bar tooltip's row, a copy's line, taking a row from a
     ///   centred page — the page moved under it, and it comes back, keys and
     ///   all, when the area is back and the cells read the text again.
-    /// - A presentation over the page — a sheet, an alert, an open menu —
-    ///   clears it too: what is under a modal's backdrop is not the user's to
-    ///   copy, and its keys are the presentation's. The selection's own menu
-    ///   is the exception.
+    /// - A presentation that comes or goes over it — a sheet, an alert, an
+    ///   open menu — clears it too: what is under a modal's backdrop is not
+    ///   the user's to copy, and its keys are the presentation's. The
+    ///   selection's own menu is the exception.
+    ///
+    /// While a sheet, a cover or an alert is up, `buffer` is the page with it
+    /// composited: what is selected then is on the surface, and keeps to it
+    /// (``ScreenSelection/area(at:)``).
     ///
     /// `top` is the screen row the page is drawn from, below the window's top
-    /// bar.
+    /// bar; `presented` what is presented over the page, the selection's menu
+    /// apart; `underPresentation` whether what is holds the focus, which a menu
+    /// of the menu bar's does with nothing in `presented`.
     @MainActor
     func takeFrame(
         _ buffer: FrameBuffer, width: Int, palette: any Palette, top: Int = 0,
-        underPresentation: Bool = false
+        underPresentation: Bool = false, presented: [PresentedSurface] = []
     ) -> FrameBuffer {
         let resized = width != frameWidth
+        let changedPresentation = presented != self.presented
+        self.presented = presented
+        pageIsCovered = underPresentation
         frameLines = buffer.lines
         frameRegions = buffer.hitTestRegions
+        let marker = presented.isEmpty ? nil : frameRegions.lastIndex { $0.handlerID == .presentedSurface }
+        surface = marker.map { frameRegions[$0] }
+        // The page's texts under a surface aren't on it.
+        if underPresentation, let marker { frameRegions.removeSubrange(..<marker) }
         frameWidth = width
         frameTop = top
         guard var selection = current else { return buffer }
-        if resized || (underPresentation && menuAnchor == nil) {
+        let isCovered = underPresentation && surface == nil && menuAnchor == nil
+        if resized || changedPresentation || isCovered {
             clear()
             return buffer
         }
@@ -82,8 +96,8 @@ extension ScreenSelection {
         current = selection
         guard selection.isHighlighted else { return buffer }
         return Self.highlighting(
-            selection, in: buffer, palette: palette, frames: buffer.hitTestRegions.textFrames,
-            pictures: buffer.hitTestRegions.pictureRects)
+            selection, in: buffer, palette: palette, frames: frameRegions.textFrames,
+            pictures: frameRegions.pictureRects)
     }
 }
 

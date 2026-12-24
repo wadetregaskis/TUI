@@ -23,6 +23,9 @@ position restored before its duration was known was lost. Now, as in SwiftUI, on
 
 **⇧→ and ⇧← no longer leave a table that scrolls sideways.** One press past its last or first column moved the focus to the view beside it.
 
+**Text in a sheet, a full-screen cover or an alert can be selected and copied.** Drag over it and press ⌃C, or right-click the highlight for
+Copy, as on a page. A drag there used to select nothing.
+
 **A save panel's Format menu offers only the types a file name can say.** `UTType.data` has no extension, so choosing it did nothing.
 Where that leaves one type, there's no menu.
 

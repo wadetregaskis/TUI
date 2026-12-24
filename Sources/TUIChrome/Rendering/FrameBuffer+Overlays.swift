@@ -201,6 +201,7 @@ extension FrameBuffer {
                         onOpaqueFill: { nil }, unpainted: placed.content.lines, surface: palette.background,
                         palette: palette)
                     content.opacityRegions = layer.claimsFromOutside + content.opacityRegions
+                    content.markPresentedSurface(of: layer)
                 }
                 // Painted, a surface states every cell's field, so it is composited
                 // as it is. Asked what it lands on, its own `ESC[49m` — the surface

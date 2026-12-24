@@ -280,10 +280,14 @@ extension MouseEventDispatcher {
             }
             if offer(event, to: region) != .declined { return true }
         }
+        // A sheet's own text, while one is up, and nothing beside one that
+        // has the input.
         guard let selection = screenSelection, selection.contentArea.contains(point) else { return false }
+        let area = selection.area(at: point)
+        let pane = area ?? selection.contentArea
         hold(
-            event, for: nil, pane: within(selection.contentArea),
-            widenings: widenings(within: selection.contentArea), inBoxInterior: inBoxInterior)
+            event, for: nil, pane: within(pane), widenings: widenings(within: pane), selects: area != nil,
+            inBoxInterior: inBoxInterior)
         return true
     }
 

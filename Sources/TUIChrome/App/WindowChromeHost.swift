@@ -115,7 +115,11 @@ nonisolated package struct _WindowChromeHost<Content: View>: View, Renderable {
         // (`PreferenceModifier.offerToWindowChrome`).
         // Centred as with no tooltip, as a dialog over it is (`centredRow`).
         let restingHeight = max(contentHeight, restingContentHeight(chrome, height: height))
-        var page = placeContent(context: contentContext, rows: rows, centringHeight: restingHeight - dock)
+        // The selection's own menu apart, to be drawn over whatever it selected
+        // from, a sheet too.
+        var selectionMenu: [OverlayLayer] = []
+        var page = placeContent(
+            context: contentContext, rows: rows, centringHeight: restingHeight - dock, selectionMenu: &selectionMenu)
         guard !context.isMeasuring else {
             if let chrome, context.environment.seedsWindowChrome {
                 for edge in WindowChromeState.Edge.allCases {
@@ -191,34 +195,10 @@ nonisolated package struct _WindowChromeHost<Content: View>: View, Renderable {
         if let focusManager { settleDock(dock, focusManager: focusManager, contentHeight: contentHeight, context: context) }
         top = top?.liftingOverlays(shiftingBy: -rows.top, onto: &page)
         bottom = bottom?.liftingOverlays(shiftingBy: contentHeight, onto: &page)
-        // The screen selection reads the page and draws its highlight on it,
-        // before the layers over the page — so a menu opened over it draws
-        // over the highlight rather than through it. Nothing but a reference
-        // to the lines while nothing is selected (`ScreenSelection`). An app's
-        // frames only: a scene drawn outside one selects nothing.
-        if chrome != nil, let selection = context.environment.screenSelection {
-            page = selection.takeFrame(
-                page, width: width, palette: palette, top: rows.menu + rows.top, underPresentation: isModal)
-        }
-        // Composite every free-floating overlay layer (Picker drop-downs,
-        // popovers, …) emitted during rendering onto the content area only:
-        // that is what keeps the chrome out from under a modal's dimming.
-        if !page.overlays.isEmpty {
-            // What is presented over the page, counted before the layers are
-            // spent (`WindowChromeState.presentationsOverPage`).
-            chrome?.presentationsOverPage = Self.presentations(in: page.overlays)
-            var punched: [AnimatedCellRun] = []
-            page = page.compositingOverlays(
-                maxWidth: width, maxHeight: contentHeight, palette: palette,
-                images: context.environment.terminalImageStore, punching: &punched,
-                centringHeight: restingHeight, reusing: chrome?.pageLayerRows)
-            // What the layers punched and show differently from step to step: a
-            // render at each of its steps draws those cells as they are then, as a
-            // compositor inside the tree asks (`Opacity as composition.md` §109).
-            context.requestWake(
-                token: "floating-layer-run-\(context.identity.path)",
-                forNextStepOf: punched.map { ($0.clock, $0.frameTicks) })
-        }
+        compositeLayers(
+            onto: &page, selectionMenu: selectionMenu,
+            area: CellSize(width: width, height: contentHeight), restingHeight: restingHeight,
+            top: rows.menu + rows.top, isModal: isModal, context: context)
         guard let chrome else { return page }
 
         var frame = stacked(
@@ -359,7 +339,11 @@ nonisolated package struct _WindowChromeHost<Content: View>: View, Renderable {
     /// riding above it.
     /// Vertically, centred in `centringHeight` rows, those with no tooltip in
     /// the status bar (``centredRow(extent:within:centringIn:)``).
-    @MainActor private func placeContent(context: RenderContext, rows: Rows, centringHeight: Int) -> FrameBuffer {
+    ///
+    /// The screen selection's menu, while it is open, goes into `selectionMenu`.
+    @MainActor private func placeContent(
+        context: RenderContext, rows: Rows, centringHeight: Int, selectionMenu: inout [OverlayLayer]
+    ) -> FrameBuffer {
         let rowsAbove = rows.menu + rows.top
         // Drop targets re-register as the tree renders (like focus), so the
         // drag session's per-frame registry resets here, before the pass.
@@ -390,7 +374,11 @@ nonisolated package struct _WindowChromeHost<Content: View>: View, Renderable {
         // The screen selection's context menu, over the page it selected from:
         // anchored at the right-clicked cell, which the selection keeps in
         // these same content-area coordinates once the content is centred.
-        context.environment.screenSelection?.presentMenu(over: &centered, context: context)
+        if let selection = context.environment.screenSelection {
+            var over = FrameBuffer()
+            selection.presentMenu(over: &over, context: context)
+            selectionMenu = over.overlays
+        }
 
         // The floating drag preview rides above everything. Its frame is in
         // the screen's coordinates, which are the pointer's, so it is moved up

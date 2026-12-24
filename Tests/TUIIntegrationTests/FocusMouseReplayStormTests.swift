@@ -487,9 +487,9 @@ private final class StormRun {
     var path = NavigationPath()
     var visibility = NavigationSplitViewVisibility.all
 
-    /// The handler ids the last frame's regions named, in the order
+    /// The last frame's regions, in the order
     /// ``StormFrame/regions`` lists them.
-    private(set) var lastRegionIDs: [HitTestRegion.HandlerID] = []
+    private(set) var lastRegions: [HitTestRegion] = []
 
     /// How many times this copy's focus manager announced a focus change, i.e.
     /// how many repaints it asked the run loop for.
@@ -572,7 +572,7 @@ private final class StormRun {
         let picture = buffer.compositingOverlays(
             maxWidth: Self.width, maxHeight: Self.height, palette: environment.palette)
         tui.mouseEventDispatcher.setRegions(picture.hitTestRegions)
-        lastRegionIDs = picture.hitTestRegions.map(\.handlerID)
+        lastRegions = picture.hitTestRegions
         return StormFrame(
             lines: picture.lines,
             items: statusBar.currentUserItems.map { "\($0.shortcut)=\($0.label)" },
@@ -592,13 +592,10 @@ private final class StormRun {
     /// registered — which is what a served buffer would carry if its
     /// registration were not replayed.
     func danglingRegions(_ frame: StormFrame) -> [String] {
-        // A text's frame, and a box's mark for a split view's divider, name
-        // no handler by design: they are no controls.
-        zip(frame.regions, lastRegionIDs)
-            .filter {
-                $0.1 != .textFrame && $0.1 != .boxColumnMark && $0.1 != .boxRowMark && $0.1 != .headerRowMark
-                    && tui.mouseEventDispatcher.handler(for: $0.1) == nil
-            }
+        // A text's frame, a presented surface's cells and the like name no
+        // handler by design: they are no controls.
+        zip(frame.regions, lastRegions)
+            .filter { !$0.1.namesNoHandler && tui.mouseEventDispatcher.handler(for: $0.1.handlerID) == nil }
             .map(\.0)
     }
 

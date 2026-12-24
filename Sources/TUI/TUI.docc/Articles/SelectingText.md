@@ -72,7 +72,10 @@ empty, selection. **A right-click on the highlight** (or a Control-click)
 offers **Copy** in a menu of its own, ahead of a row's own menu, as a
 Mac's selected text offers its Cut, Copy and Paste there. **Escape** clears the
 selection, unless your app's cancel button or another shortcut of yours has it, and so does any click, any key a focused text field takes, and a
-presentation (a sheet, an alert or a menu) over the page.
+presentation (a sheet, an alert or a menu) that opens or closes.
+
+While a sheet, a full-screen cover or an alert is up, its text can be selected and copied in the same ways, so someone can copy an error message.
+The page behind it can't be, and a drag that leaves the sheet takes nothing from the page. Text in a popover can't be selected with a drag yet.
 
 Nothing is copied until the user asks, as on a Mac. A scene can copy every
 selection at the release instead, as tmux and iTerm2 do:

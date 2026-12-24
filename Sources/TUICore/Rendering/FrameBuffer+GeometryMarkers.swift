@@ -86,6 +86,16 @@ extension FrameBuffer {
             !$0.isGeometryMarker && !$0.isTextFrame && !$0.isClickPassage && !$0.isDividerEdgeMark
         }
     }
+
+    /// Files this buffer, the content of `layer`, as a sheet's, a full-screen
+    /// cover's or an alert's cells, where that is what the layer is
+    /// (`HitTestRegion.HandlerID.presentedSurface`): before anything the
+    /// content files, for a screen selection to keep to.
+    package mutating func markPresentedSurface(of layer: OverlayLayer) {
+        guard layer.isScreenLevel else { return }
+        hitTestRegions.insert(
+            HitTestRegion(offsetX: 0, offsetY: 0, width: width, height: height, handlerID: .presentedSurface), at: 0)
+    }
 }
 
 extension OverlayLayer {
