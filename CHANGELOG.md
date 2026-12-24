@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A status bar an app has emptied stays away under a sheet.** With the status bar's `showSystemItems` or `showEscapeItem` false, it came
+back for the sheet's "⎋ dismiss". Escape still closes the sheet. A bar whose items are all kept out of view (`displayInStatusBar: false`)
+no longer takes a line either.
+
 **A `List` under `.fixedSize` is as tall as its rows.** It took one line for each, so with a row of two lines it scrolled, its last row
 out of view.
 
