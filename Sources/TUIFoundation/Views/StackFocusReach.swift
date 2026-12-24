@@ -260,8 +260,10 @@ import TUIView
         // are stops here as on the page (`TextLinkStops.render`).
         isolated.environment.mouseEventDispatcher = nil
         // A row's `.toolbar` too: its items are drawn by the window's bars,
-        // which would draw them live for a row the frame never shows.
-        isolated.environment.windowChrome = nil
+        // which would draw them live for a row the frame never shows. A chrome
+        // of its own where the page has one, not none: a row drawn with none
+        // is another row, which the screen's own could not be served for.
+        if context.environment.windowChrome != nil { isolated.environment.windowChrome = WindowChromeState() }
         isolated.environment.animationScheduler = AnimationScheduler()
         return isolated
     }

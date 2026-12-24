@@ -958,8 +958,15 @@ package final class WindowChromeState {
 // MARK: - Environment Key
 
 /// Environment key for the window's chrome state.
-private struct WindowChromeKey: EnvironmentKey {
+///
+/// What is drawn below it depends on whether there is a chrome to hand its
+/// bars and search field to, and on nothing else in the environment: a walk
+/// that draws a row nobody sees hands them to a throwaway one, and the row is
+/// the one the screen draws.
+private struct WindowChromeKey: EnvironmentKey, _RenderProjectingEnvironmentKey {
     static var defaultValue: WindowChromeState? { nil }
+
+    static func renderProjection(of value: Any) -> (any Equatable)? { value is WindowChromeState }
 }
 
 /// Environment key for the first frame's seeding walk.

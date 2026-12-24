@@ -24,6 +24,9 @@ title's menu, between Hide and the list of columns, and in a row's menu, after t
 **A menu item can copy a picture.** `\.copyToClipboard` takes an `RGBAImage` as well as text, and copies it as PNG, with text to stand
 in for it if you give some. Few terminals take a picture, so `copiesPictures` says whether this one does: hide or disable the item where it's
 `false`. In a test, `TestApp.copiedPicture` is what was copied.
+**An edit to one row of a `LazyVStack` no longer draws the others again.** With the focus beside a stack of rows that
+have nothing to focus, every change to its data drew all of them, to look for one Tab could stop at. Now only the rows that changed are
+looked at, a log that drops its oldest line for each new one included.
 
 **The search field's ✗ has a blank cell after it,** and no longer sits against the edge of the window.
 

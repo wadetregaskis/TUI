@@ -31,8 +31,10 @@ import TUIView
     /// - A stack with nothing to focus is walked once, not on every Tab past
     ///   it: the walk that finds nothing has asked every row, and the answer
     ///   is kept for the rows' data (``StackWindowState/focuslessRows``, by
-    ///   ``StackWindowState/rowsVersion``) until it changes. Rows that only
-    ///   grew (a log, `0..<n` with `n` rising) walk only the rows they gained.
+    ///   ``StackWindowState/rowsVersion``) until it changes. Then only the
+    ///   rows that changed are walked: those between the first rows and the
+    ///   last that the rows before held too, so one for an edit of a row, and
+    ///   the new ones of a log that grew.
     ///   A row that comes to hold a focusable with its data unchanged (one
     ///   enabled by state outside the rows) is not seen until then. Rows
     ///   with no data signature (data that is not `Equatable`, a flow
@@ -60,12 +62,18 @@ import TUIView
     ) -> Int? {
         guard count > 0 else { return nil }
         let version = rows.map { state.rowsVersion.token(for: $0) }
-        // The rows known to have nothing to focus: all of them, or the ones
-        // these rows began with.
-        var known = 0
+        // The rows to ask: all of them, or those between the ones at each end
+        // known to have nothing to focus.
+        var unknown = 0..<count
         if let kept = state.focuslessRows {
             if kept.version == version, version != nil || kept.count == count { return nil }
-            if let rows, let keptRows = kept.rows, kept.count <= count, rows.extends(keptRows) { known = kept.count }
+            if let rows, let keptRows = kept.rows {
+                if let held = rows.rowsHeld(by: keptRows, count: count, previousCount: kept.count) {
+                    unknown = held.leading..<(count - held.trailing)
+                } else if kept.count <= count, rows.extends(keptRows) {
+                    unknown = kept.count..<count
+                }
+            }
         }
         let frame = context.environment.focusManager?.focusRenderGeneration
         if let frame, let kept = state.edgeStopsOfFrame, kept.frame == frame, kept.count == count,
@@ -87,7 +95,8 @@ import TUIView
         }
         if stop == nil {
             stop = nearestFocusableRow(
-                from: edge == .top ? known - 1 : count, direction: direction, within: known..<count, cap: nil,
+                from: edge == .top ? unknown.lowerBound - 1 : unknown.upperBound, direction: direction,
+                within: unknown, cap: nil,
                 child: child, width: width, rowHeight: rowHeight, isolated: isolated)
             noteWalkWindow(
                 .edge(edge), origin: nil, from: edge == .top ? -1 : count, direction: direction, stop: stop,

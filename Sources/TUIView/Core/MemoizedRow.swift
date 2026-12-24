@@ -334,6 +334,29 @@ package protocol _ValueMemoWrapping {
 package protocol PrefixExtending {
     /// Whether `previous` is a prefix of this value.
     func extends(_ previous: Any) -> Bool
+
+    /// How many of this value's first elements, and of its last, `previous`
+    /// holds too, one after another as they are here, neither counting an
+    /// element the other does. (0, 0) for a value of another type.
+    func elementsHeld(by previous: Any) -> (leading: Int, trailing: Int)
+
+    /// How many elements it has.
+    var elementCount: Int { get }
+}
+
+extension RandomAccessCollection where Element: Equatable {
+    /// ``PrefixExtending/elementsHeld(by:)``, by comparing elements from each
+    /// end. Where the first is another, `previous` is searched for it: a log
+    /// that keeps its last thousand lines drops one from its start for each
+    /// it gains.
+    fileprivate func commonEnds(with previous: Self) -> (leading: Int, trailing: Int) {
+        guard let first, let start = previous.firstIndex(of: first) else {
+            return (0, zip(reversed(), previous.reversed()).prefix { $0 == $1 }.count)
+        }
+        let leading = zip(self, previous[start...]).prefix { $0 == $1 }.count
+        let trailing = zip(dropFirst(leading).reversed(), previous.reversed()).prefix { $0 == $1 }.count
+        return (leading, trailing)
+    }
 }
 
 extension AnyEquatableBox {
@@ -345,6 +368,19 @@ extension AnyEquatableBox {
     public func extends(_ previous: AnyEquatableBox) -> Bool {
         guard let extending = value as? any PrefixExtending else { return false }
         return extending.extends(previous.value)
+    }
+
+    /// How many of the first and of the last of the data this box holds
+    /// `previous` holds too (``PrefixExtending/elementsHeld(by:)``), when the
+    /// two are collections of `count` and `previousCount` elements — a row to
+    /// each, where those are the counts of the rows — or `nil`.
+    package func rowsHeld(
+        by previous: AnyEquatableBox, count: Int, previousCount: Int
+    ) -> (leading: Int, trailing: Int)? {
+        guard let mine = value as? any PrefixExtending, let theirs = previous.value as? any PrefixExtending,
+            mine.elementCount == count, theirs.elementCount == previousCount
+        else { return nil }
+        return mine.elementsHeld(by: previous.value)
     }
 }
 
@@ -359,6 +395,16 @@ extension Range: PrefixExtending where Bound: Strideable, Bound.Stride: SignedIn
         guard let previous = previous as? Self else { return false }
         return previous.lowerBound == lowerBound && previous.upperBound <= upperBound
     }
+
+    package func elementsHeld(by previous: Any) -> (leading: Int, trailing: Int) {
+        guard let previous = previous as? Self else { return (0, 0) }
+        let shared = clamped(to: previous)
+        guard !shared.isEmpty else { return (0, 0) }
+        if shared.lowerBound == lowerBound { return (shared.elementCount, 0) }
+        return (0, shared.upperBound == upperBound ? shared.elementCount : 0)
+    }
+
+    package var elementCount: Int { Int(clamping: lowerBound.distance(to: upperBound)) }
 }
 
 /// The general case: a leading-element comparison, O(previous.count) — which is
@@ -370,6 +416,12 @@ extension Array: PrefixExtending where Element: Equatable {
         guard let previous = previous as? Self, previous.count <= count else { return false }
         return prefix(previous.count).elementsEqual(previous)
     }
+
+    package func elementsHeld(by previous: Any) -> (leading: Int, trailing: Int) {
+        (previous as? Self).map(commonEnds(with:)) ?? (0, 0)
+    }
+
+    package var elementCount: Int { count }
 }
 
 extension ContiguousArray: PrefixExtending where Element: Equatable {
@@ -377,4 +429,10 @@ extension ContiguousArray: PrefixExtending where Element: Equatable {
         guard let previous = previous as? Self, previous.count <= count else { return false }
         return prefix(previous.count).elementsEqual(previous)
     }
+
+    package func elementsHeld(by previous: Any) -> (leading: Int, trailing: Int) {
+        (previous as? Self).map(commonEnds(with:)) ?? (0, 0)
+    }
+
+    package var elementCount: Int { count }
 }

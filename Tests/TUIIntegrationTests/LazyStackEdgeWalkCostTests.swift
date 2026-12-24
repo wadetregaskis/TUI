@@ -6,8 +6,8 @@
 //  screen have nothing to focus, and Tab or Shift-Tab from it would pass over
 //  the stack, the frame walks the stack in from that edge, so the key goes
 //  straight to the row found. Every row of a stack with nothing to focus is
-//  walked, once, until the rows' data changes; a row found is asked again
-//  alone. These pin that it is once.
+//  walked, once, and when the rows' data changes the rows that changed are;
+//  a row found is asked again alone. These pin that it is once.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -116,9 +116,10 @@ struct LazyStackEdgeWalkCostTests {
             return frame()
         }
 
-        /// Changes the rows' data and draws one frame: the rows it built.
-        func changeRows() -> Int {
-            model.generation += 1
+        /// Takes the first `count` rows off, puts as many new ones on the
+        /// end, and draws one frame: the rows it built.
+        func slideRows(by count: Int) -> Int {
+            model.generation += count
             return frame()
         }
 
@@ -129,9 +130,10 @@ struct LazyStackEdgeWalkCostTests {
     /// second, with the focus on `top` and Tab from it landing on the scroll
     /// view's stop, asks every row once whether it has something to focus
     /// (10,014 rows: the walk and the screen's); after it, none until the rows'
-    /// data changes, Tab onto the stop included, and the walk is made again
-    /// once when they do (the focus, on the stop, still beside the stack).
-    @Test("A button over 10,000 lines of text: every row walked once, then not until the rows change")
+    /// data changes, Tab onto the stop included. Then the rows that changed are
+    /// asked once (the focus, on the stop, still beside the stack): the one
+    /// that a log gains as it drops its first, or all of them.
+    @Test("A button over 10,000 lines of text: every row walked once, then each that changes")
     func focuslessStackWalkedOncePerData() {
         let driver = Driver(rows: 10_000, button: nil)
         let frames = (0..<5).map { _ in driver.frame() }
@@ -142,8 +144,10 @@ struct LazyStackEdgeWalkCostTests {
         #expect(driver.focusedID?.hasPrefix("scrollview-") == true)
         let after = (0..<3).map { _ in driver.frame() }
         #expect(tab < 50 && after.allSatisfy { $0 < 50 }, "\(tab) \(after)")
-        let changed = driver.changeRows()
-        #expect(changed >= 10_000 && changed < 10_050, "\(changed)")
+        let slid = driver.slideRows(by: 1)
+        #expect(slid < 50, "\(slid)")
+        let replaced = driver.slideRows(by: 20_000)
+        #expect(replaced >= 10_000 && replaced < 10_050, "\(replaced)")
     }
 
     /// The walk to a button 300 rows down is made once (317 rows: the walk

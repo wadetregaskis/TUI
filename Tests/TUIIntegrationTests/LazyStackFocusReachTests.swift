@@ -126,6 +126,41 @@ private struct NeighbourRow: View {
     }
 }
 
+/// Lines of a log, observed.
+@Observable
+@MainActor
+private final class LinesModel {
+    var lines: [String]
+
+    init(count: Int) { lines = (0..<count).map { "line \($0)" } }
+}
+
+/// A row equal to one of the same line, so the frame after a write above it
+/// need not draw it again: a button for "button", text for any other.
+private struct LineRow: View, Equatable {
+    let line: String
+    let log: ReachLog
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool { lhs.line == rhs.line }
+
+    var body: some View {
+        log.plainDrawn += 1
+        return Group {
+            if line == "button" { Button { } label: { Text(verbatim: line) }.focusID(line) } else { Text(verbatim: line) }
+        }
+    }
+}
+
+/// A ``ReachPage`` of `model`'s lines, read in its body.
+private struct LinesPage: View {
+    let model: LinesModel
+    let log: ReachLog
+
+    var body: some View {
+        ReachPage(rows: ForEach(model.lines, id: \.self) { LineRow(line: $0, log: log) })
+    }
+}
+
 @MainActor
 @Suite("Lazy stack focus reach")
 struct LazyStackFocusReachTests {
@@ -195,6 +230,38 @@ struct LazyStackFocusReachTests {
         }
         app.advance(by: .milliseconds(30))
         return app
+    }
+
+    // Found from galley (2026-12-24): a press of a key in a document of 200 blocks drew all 200 again.
+    @Test("An edit to one row looks at that row for something to focus, and draws no other again")
+    func editWalksOnlyTheRowsThatChanged() {
+        let (model, log) = (LinesModel(count: 500), ReachLog())
+        let app = TestApp(width: 40, height: 14) { LinesPage(model: model, log: log) }
+        app.advance(by: .milliseconds(30))
+        /// The rows a change to the lines has walked, and those it has drawn.
+        func cost(_ change: (inout [String]) -> Void) -> (walked: Int, drawn: Int) {
+            _ = app.screen
+            let start = (app.headless.focusWalkRows, log.plainDrawn)
+            change(&model.lines)
+            _ = app.screen
+            return (app.headless.focusWalkRows - start.0, log.plainDrawn - start.1)
+        }
+        // Drawn three times over: asked for something to focus, measured, and shown.
+        let shown = cost { $0[3] = "edited" }
+        #expect(app.screen.text.contains("edited"))
+        #expect(shown.walked <= 2 && shown.drawn <= 3, "\(shown)")
+        let hidden = cost { $0[300] = "edited too" }
+        #expect(hidden.walked <= 2 && hidden.drawn <= 2, "\(hidden)")
+        // A log that keeps its last lines: one off the start, one on the end.
+        let slid = cost { $0 = $0.dropFirst() + ["new"] }
+        #expect(slid.walked <= 2, "\(slid)")
+        let shorter = cost { $0.removeSubrange(100..<200) }
+        #expect(shorter.walked <= 2, "\(shorter)")
+
+        // A row that comes to have something to focus is found, from either end.
+        model.lines[250] = "button"
+        _ = app.press(.tab)
+        #expect(app.focusedID == "button", "\(app.focusedID ?? "nil")")
     }
 
     /// How many values the app's state storage holds.
