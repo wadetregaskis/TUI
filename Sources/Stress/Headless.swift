@@ -131,15 +131,6 @@ enum Headless {
         channels.install(into: &environment)
         environment.stateStorage = StateStorage()
         environment.renderCache = RenderCache(valueHashPlans: valueHashPlans)
-        // Route through a real `TUIContext` so EVERY service the render pass
-        // may reach is wired, not just the two the scenarios happened to need.
-        // `.preference` force-unwraps its storage, so the `preferences`
-        // scenario trapped on a context that had none — and nothing had
-        // published a preference here before, which is how it stayed missing.
-        // `.preference` force-unwraps its storage, so the `preferences`
-        // scenario trapped without this. Nothing here had published a
-        // preference before, which is how it stayed missing.
-        environment.preferenceStorage = PreferenceStorage()
         // A lifecycle, as an app has: an `Image` keys its loading and its
         // picture's playback by it and traps without one, as `.task` does
         // (pixel-images was the first scenario to draw an `Image`). Effects

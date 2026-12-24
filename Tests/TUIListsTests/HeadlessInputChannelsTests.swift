@@ -39,6 +39,29 @@ struct HeadlessInputChannelsTests {
         #expect(backdrop == live, "the app's line, not the throwaway's: \(backdrop)")
     }
 
+    /// Each row says it's there, and the page counts those that do.
+    private struct RowsKey: PreferenceKey {
+        static var defaultValue: [Int] { [] }
+        static func reduce(value: inout [Int], nextValue: () -> [Int]) { value += nextValue() }
+    }
+
+    @Test("Each walk collects its preferences afresh, as the render loop's does")
+    func preferencesStartEmptyEachWalk() {
+        let channels = HeadlessInputChannels()
+        var environment = EnvironmentValues()
+        channels.install(into: &environment)
+        environment.stateStorage = StateStorage()
+        let context = RenderContext(availableWidth: 10, availableHeight: 4, environment: environment)
+        let rows = VStack {
+            ForEach(0..<3, id: \.self) { row in Text("\(row)").preference(key: RowsKey.self, value: [row]) }
+        }
+        for _ in 0..<3 {
+            channels.beginWalk()
+            _ = renderToBuffer(rows, context: context)
+            #expect(environment.preferenceStorage?.current[RowsKey.self] == [0, 1, 2])
+        }
+    }
+
     /// The Stress bench's `--cold` shares one set of channels across the fresh
     /// context it makes every frame. What a walk registers with the channels
     /// holds closures over the walk's context — a `List` row's hit-test handler
@@ -59,7 +82,6 @@ struct HeadlessInputChannelsTests {
             let renderCache = RenderCache(valueHashPlans: .tui())
             environment.stateStorage = stateStorage
             environment.renderCache = renderCache
-            environment.preferenceStorage = PreferenceStorage()
             let context = RenderContext(availableWidth: 30, availableHeight: 8, environment: environment)
             channels.beginWalk()
             stateStorage.beginRenderPass()

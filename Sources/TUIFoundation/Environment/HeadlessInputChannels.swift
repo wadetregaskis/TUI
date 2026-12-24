@@ -28,6 +28,11 @@
 /// environment each `Text` files its frame (`FrameBuffer.filingTextFrame(context:)`),
 /// a region an app's every text carries. Nothing here selects.
 ///
+/// And so are the preferences, which aren't input but are collected afresh in
+/// each walk too. Kept from frame to frame they were reduced into the last
+/// frame's: a page whose rows publish into an array drew a longer one at every
+/// frame, and the bench timed that.
+///
 /// `package`, not public: it is harness plumbing, not API.
 package final class HeadlessInputChannels {
     private let keyEventDispatcher = KeyEventDispatcher()
@@ -35,8 +40,9 @@ package final class HeadlessInputChannels {
     private let statusBar = StatusBarState()
     private let mouseEventDispatcher = MouseEventDispatcher()
     private let screenSelection = ScreenSelection()
+    private let preferences = PreferenceStorage()
 
-    /// Creates five empty channels.
+    /// Creates empty channels.
     package init() {}
 
     /// Wires the channels into `environment`.
@@ -52,6 +58,7 @@ package final class HeadlessInputChannels {
         environment.appStatusBar = statusBar
         environment.mouseEventDispatcher = mouseEventDispatcher
         environment.screenSelection = screenSelection
+        environment.preferenceStorage = preferences
     }
 
     /// Empties what the previous walk registered, as `RenderLoop` does before
@@ -61,6 +68,7 @@ package final class HeadlessInputChannels {
         keyboardShortcuts.beginRenderPass()
         statusBar.beginSceneRender()
         mouseEventDispatcher.beginRenderPass()
+        preferences.beginRenderPass()
     }
 
     /// Draws the frame, answers its readers of `.global` and of names nothing
