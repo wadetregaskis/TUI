@@ -134,15 +134,12 @@ struct TabStateFollowsTabTests {
         #expect(app.screen.contains("Bob holds for Bob"), "\(app.screen)")
 
         documents.names.removeFirst()
-        // The selection is a place, so the tab shown is now Cat's. What it
-        // shows must be Cat's own.
-        let after = app.screen
-        #expect(!after.contains("Cat holds for Bob"), "Bob's draft is under Cat's tab:\n\(after)")
-        #expect(after.contains("Cat holds blank"), "\(after)")
+        // Bob's tab is still the one shown, and his draft is in it.
+        #expect(app.screen.contains("Bob holds for Bob"), "Bob's tab isn't shown, or lost his draft:\n\(app.screen)")
 
-        // And Bob's is still Bob's, one tab back.
-        app.press(.left)
-        #expect(app.screen.contains("Bob holds for Bob"), "Bob lost his draft:\n\(app.screen)")
+        // Cat's, one along, took nothing of his.
+        app.press(.right)
+        #expect(app.screen.contains("Cat holds blank"), "Bob's draft is under Cat's tab:\n\(app.screen)")
     }
 
     @Test("A tab in an `if` that goes away leaves the tabs after it their own state, and comes back afresh")
@@ -157,19 +154,18 @@ struct TabStateFollowsTabTests {
         #expect(app.screen.contains("Notes holds kept"), "\(app.screen)")
 
         documents.showsWelcome = false
-        // The second place is now Tasks'.
-        let without = app.screen
-        #expect(without.contains("Tasks holds blank"), "the tab after took another's state:\n\(without)")
+        #expect(app.screen.contains("Notes holds kept"), "Notes isn't shown, or lost its draft:\n\(app.screen)")
+        app.press(.right)
+        #expect(app.screen.contains("Tasks holds blank"), "the tab after took another's state:\n\(app.screen)")
         app.press(.left)
-        #expect(app.screen.contains("Notes holds kept"), "Notes lost its draft:\n\(app.screen)")
 
         documents.showsWelcome = true
-        // The first place is Welcome's again, a tab that was gone: it starts
-        // afresh, and Notes, one along, still has what it held.
-        let again = app.screen
-        #expect(again.contains("Welcome holds blank"), "the tab that came back took another's state:\n\(again)")
-        app.press(.right)
+        // Notes is one along now, and still shown.
         #expect(app.screen.contains("Notes holds kept"), "\(app.screen)")
+        // Welcome had gone, so it starts afresh.
+        app.press(.left)
+        #expect(
+            app.screen.contains("Welcome holds blank"), "the tab that came back took another's state:\n\(app.screen)")
     }
 
     @Test("A tab that takes another's place is measured for itself")
@@ -180,12 +176,14 @@ struct TabStateFollowsTabTests {
         #expect(app.screen.contains("Bob line 0"), "\(app.screen)")
         documents.names.removeFirst()
 
-        // What an app that never had the tall tab draws, on its second tab.
+        // What an app that never had the tall tab draws, once its strip has
+        // the focus as this one's has.
         let fresh = Documents()
         fresh.names = ["Bob", "Cat"]
         let other = TestApp(width: 60, height: 16) { TallAndShortTabs(documents: fresh) }
         other.press(.right)
-        #expect(other.screen.contains("Cat line 0"), "\(other.screen)")
+        other.press(.left)
+        #expect(other.screen.contains("Bob line 0"), "\(other.screen)")
 
         #expect(
             app.screen.lines == other.screen.lines,
@@ -195,6 +193,31 @@ struct TabStateFollowsTabTests {
             — and an app that never had it —
             \(other.screen)
             """)
+    }
+
+    @Test("The first tab stays shown when another comes in before it, whether or not it was chosen")
+    func theFirstTabStaysShown() {
+        let documents = Documents()
+        documents.showsWelcome = false
+        let app = TestApp(width: 60, height: 10) { WelcomeTabs(documents: documents, drafts: Drafts()) }
+        #expect(app.screen.contains("Notes holds blank"), "\(app.screen)")
+        documents.showsWelcome = true
+        #expect(app.screen.contains("Notes holds blank"), "\(app.screen)")
+    }
+
+    @Test("Closing the shown tab shows the one that takes its place, or the last one left")
+    func closingTheShownTab() {
+        let documents = Documents()
+        let app = TestApp(width: 60, height: 10) { LoopedTabs(documents: documents, drafts: Drafts()) }
+        app.press(.right)
+        #expect(app.screen.contains("Bob holds blank"), "\(app.screen)")
+        documents.names.remove(at: 1)
+        #expect(app.screen.contains("Cat holds blank"), "\(app.screen)")
+        documents.names.removeLast()
+        #expect(app.screen.contains("Ann holds blank"), "\(app.screen)")
+        // Back again, they are not chosen in place of the one shown since.
+        documents.names = ["Ann", "Bob", "Cat"]
+        #expect(app.screen.contains("Ann holds blank"), "\(app.screen)")
     }
 
     @Test("A tab with a value keeps its state by its value wherever it moves")

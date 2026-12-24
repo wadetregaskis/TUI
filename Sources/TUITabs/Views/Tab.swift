@@ -29,8 +29,8 @@ import TUIStyling
 /// }
 /// ```
 ///
-/// A tab with a `value` is selected by it; one without is selected by its
-/// place among its tab view's tabs, in a ``TabView`` built without a selection.
+/// A tab with a `value` is selected by it. One without belongs in a
+/// ``TabView`` built without a selection, which keeps track of it itself.
 ///
 /// The label is drawn in the tab view's strip as text: the title, after the
 /// SF Symbol `systemImage` names where the terminal can draw that symbol (see
@@ -102,8 +102,9 @@ extension Tab: _TabContentPrimitive {
         var tab = _RawTab(
             value: erased, title: title, titleSource: titleSource, symbolGlyph: symbolGlyph,
             customLabel: customLabel, icon: icon, content: AnyView(content), role: role)
-        // Selected by its place, but not kept by it: its state stays with
-        // where it is written when a tab before it comes or goes.
+        // Its value is its place, but neither its state nor the choice of it
+        // is kept by that: both stay with where it is written when a tab
+        // before it comes or goes (`ImplicitTabSelection`).
         if value == nil { tab.structuralKey = tabs.structuralKey() }
         tabs.append(tab)
     }

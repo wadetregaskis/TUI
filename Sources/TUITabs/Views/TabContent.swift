@@ -61,8 +61,8 @@ public protocol TabContent<TabValue> {
 /// and selects it by.
 struct _RawTab {
     /// The tab's selection value, erased — or, for a tab declared without one,
-    /// its place among the tab view's tabs, which is what selects it in a tab
-    /// view built without a selection (where no tab has a value).
+    /// its place among the tab view's tabs, which is what the strip knows it
+    /// by in a tab view built without a selection (where no tab has a value).
     var value: AnyHashable
 
     /// The tab's title, as the strip draws it, for a label that is text: a

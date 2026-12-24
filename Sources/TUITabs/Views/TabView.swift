@@ -30,8 +30,8 @@ import TUILists
 /// }
 /// ```
 ///
-/// Or leave the selection to the tab view, which then selects a tab by its
-/// place among the tabs:
+/// Or leave the selection to the tab view, which starts with the first tab
+/// and stays on the one you choose, whatever tabs come and go around it:
 ///
 /// ```swift
 /// TabView {
@@ -51,7 +51,7 @@ import TUILists
 /// as does a control on the page that doesn't use ← and → itself.
 public struct TabView<SelectionValue: Hashable, Content: View>: View {
     /// The selection binding, or `nil` for a tab view built without one, which
-    /// keeps its own (``implicitSelection``).
+    /// keeps its own (``shownTab``).
     let selection: Binding<SelectionValue>?
 
     /// The tabs the content declares, flattened.
@@ -60,9 +60,12 @@ public struct TabView<SelectionValue: Hashable, Content: View>: View {
     /// The tabs, as SwiftUI's tab view holds them.
     let content: Content
 
-    /// The selected tab's value, for a tab view built without a selection:
-    /// `nil` until a tab is chosen, which selects the first.
-    @State private var implicitSelection: AnyHashable?
+    /// Which tab is shown, for a tab view built without a selection.
+    @State private var shownTab = ImplicitTabSelection()
+
+    /// How many times a tab has been chosen in such a tab view: what asks for
+    /// the redraw, as ``shownTab`` is an object and noting in it asks for none.
+    @State private var choices = 0
 
     /// Creates a tab view that uses a provided value to set the selected tab.
     ///
@@ -160,17 +163,25 @@ public struct TabView<SelectionValue: Hashable, Content: View>: View {
                 get: { AnyHashable(selection.wrappedValue) },
                 set: { if let value = $0.base as? SelectionValue { selection.wrappedValue = value } })
         }
-        let implicit = $implicitSelection
-        let first = stripTabs.first { !$0.isDisabled }?.value ?? AnyHashable(0)
-        return Binding(get: { implicit.wrappedValue ?? first }, set: { implicit.wrappedValue = $0 })
+        let (shownTab, choices, tabs) = (shownTab, $choices, tabs)
+        return Binding(
+            get: {
+                _ = choices.wrappedValue
+                return shownTab.value(among: tabs)
+            },
+            set: {
+                shownTab.choose($0, among: tabs)
+                choices.wrappedValue += 1
+            })
     }
 }
 
 extension TabView where SelectionValue == Never {
     /// Creates a tab view that keeps the selected tab itself.
     ///
-    /// The tabs carry no values: the tab view selects one by its place among
-    /// them, starting with the first.
+    /// The tabs carry no values. The tab view starts with the first, and then
+    /// stays on the tab it shows, whatever tabs come and go before it. If that
+    /// tab goes, the one that takes its place is shown.
     ///
     /// - Parameter content: The tabs.
     public init<C: TabContent>(@TabContentBuilder<Never> content: () -> C)

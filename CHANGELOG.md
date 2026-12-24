@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `TabView` without a `selection:` stays on its tab when one before it is closed.** It kept the choice as a place, so with A, B and C,
+and B shown, closing A showed C.
+
 **The menus no longer name F1 or F5 for TUI's own items where the app has the key.** An app with its own help on F1 saw F1 twice in its
 Help menu, once beside Keyboard Shortcuts.
 
