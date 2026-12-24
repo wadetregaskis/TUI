@@ -270,8 +270,9 @@ extension ScrollbarRenderer {
             // scroll is not a control and does not answer the pointer.
             switch event.phase {
             case .entered, .moved:
+                let wasLifted = state.hoveredBarCell != nil
                 state.hoveredBarCell = state.isScrollEnabled ? position : nil
-                return state.isScrollEnabled
+                return state.isScrollEnabled || wasLifted
             case .exited:
                 state.hoveredBarCell = nil
                 return true

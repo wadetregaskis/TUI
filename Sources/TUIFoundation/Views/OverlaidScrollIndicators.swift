@@ -80,15 +80,16 @@ extension FrameBuffer {
             case .entered where !tracker.isPointerOver:
                 tracker.isPointerOver = true
                 drawing.changed()
+                return true
             case .exited where tracker.isPointerOver:
                 tracker.isPointerOver = false
                 drawing.changed()
+                return true
             default:
-                break
+                // Claims nothing else: clicks, the wheel and the content's own
+                // hover go on to what is under the pointer.
+                return false
             }
-            // Claims nothing: clicks, the wheel and the content's own hover go
-            // on to what is under the pointer.
-            return false
         }
         hitTestRegions += frameHitRegions(handlerID: handlerID)
     }

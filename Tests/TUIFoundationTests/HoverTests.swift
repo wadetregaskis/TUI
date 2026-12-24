@@ -63,6 +63,29 @@ struct DispatcherHoverTransitionTests {
         #expect(exits == 1)
     }
 
+    // A page of tappable rows drew a frame at every row the pointer crossed, to write nothing.
+    @Test("A crossing asks for a frame only where a handler says it changed something", arguments: [true, false], [true, false])
+    func crossingAsksWhereAHandlerSays(first: Bool, second: Bool) {
+        let dispatcher = MouseEventDispatcher()
+        dispatcher.setActiveSupport(.full)
+        dispatcher.beginRenderPass()
+        var heard: [MousePhase] = []
+        let regions = [first, second].enumerated().map { index, answer in
+            let id = dispatcher.register { event in
+                heard.append(event.phase)
+                return answer
+            }
+            return HitTestRegion(offsetX: index * 10, offsetY: 0, width: 10, height: 1, handlerID: id)
+        }
+        dispatcher.setRegions(regions)
+        func move(x: Int) -> Bool { dispatcher.dispatch(MouseEvent(button: .none, phase: .moved, x: x, y: 0)) }
+
+        #expect(move(x: 3) == first)
+        #expect(move(x: 13) == (first || second))
+        #expect(move(x: 30) == second)
+        #expect(heard == [.entered, .exited, .entered, .exited], "told of every crossing whatever they answer")
+    }
+
     @Test("Crossing between two regions fires exit + enter pair")
     func crossingFiresExitThenEnter() throws {
         let dispatcher = MouseEventDispatcher()

@@ -511,15 +511,15 @@ extension MouseEventDispatcher {
     ///   only have to react to the synthetic `.entered` /
     ///   `.exited` phases; they never deal with raw motion.
     ///
-    /// Returns `true` iff at least one transition fired
-    /// (either an `.entered` on a new region or an `.exited`
-    /// on the previous one), so the AppRunner re-renders the
-    /// view tree to reflect the new hover state. Pure motion
-    /// inside the already-hovered region is offered to that
-    /// handler as a localized `.moved`, and re-renders only if
-    /// it says the move meant something — re-rendering for
-    /// every cursor twitch would peg the run loop, and most
-    /// handlers care only about entering and leaving.
+    /// Returns `true` where a handler told of the move says it
+    /// changed something, so the AppRunner re-renders the view
+    /// tree to show it: an `.entered` on a new region, an
+    /// `.exited` on the previous one, or, for motion inside the
+    /// region already hovered, a localized `.moved`. A handler
+    /// that declines asks for no frame: most regions, a tappable
+    /// row's or a list's, look the same with the pointer over
+    /// them, and a frame at each edge the pointer crossed drew
+    /// the whole tree to write nothing.
     ///
     /// The machine runs on two lanes: the control under the pointer, and the
     /// hover observer in front of it (``registerHoverObserver(in:_:)``). Each lane
@@ -610,8 +610,7 @@ extension MouseEventDispatcher {
                 x: event.x - offset.x, y: event.y - offset.y,
                 shift: event.shift, ctrl: event.ctrl, meta: event.meta
             )
-            _ = StateRegistration.dispatching(from: owner(of: oldID)) { oldHandler(exit) }
-            fired = true
+            if StateRegistration.dispatching(from: owner(of: oldID), { oldHandler(exit) }) { fired = true }
         }
 
         if let newID = currentID, let newHandler = handlers[newID], let current {
@@ -621,8 +620,7 @@ extension MouseEventDispatcher {
                 shift: event.shift, ctrl: event.ctrl, meta: event.meta,
                 subcellX: event.subcellX, subcellY: event.subcellY
             )
-            _ = StateRegistration.dispatching(from: owner(of: newID)) { newHandler(enter) }
-            fired = true
+            if StateRegistration.dispatching(from: owner(of: newID), { newHandler(enter) }) { fired = true }
         }
         return next
     }

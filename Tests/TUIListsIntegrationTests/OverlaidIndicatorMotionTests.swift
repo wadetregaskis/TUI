@@ -83,4 +83,23 @@ struct OverlaidIndicatorMotionTests {
         lines.count = 3
         #expect(!frames(), "\(kind) fits again, and still asks for motion: \(app.screen.lines)")
     }
+
+    // The dispatcher asks for a frame only where a handler says it changed something.
+    @Test("The pointer coming over the content and leaving it each ask for a frame, and moving inside does not",
+        arguments: Kind.allCases)
+    func crossingsAskForAFrame(_ kind: Kind) {
+        let lines = Lines()
+        lines.count = 40
+        let app = TestApp(width: 30, height: 12) { Page(kind: kind, lines: lines) }
+        for frame in 1...2 { app.frame(atNanos: Int64(frame) * 16_666_667) }
+        let dispatcher = app.services.mouseEventDispatcher
+        func move(x: Int, y: Int) -> Bool {
+            dispatcher.dispatch(MouseEvent(button: .none, phase: .moved, x: x, y: y))
+        }
+        // The content is in the top-left corner, and ends short of the bottom right.
+        _ = move(x: 29, y: 11)
+        #expect(move(x: 5, y: 4), "came over the \(kind)")
+        #expect(!move(x: 6, y: 4), "moved within the \(kind)")
+        #expect(move(x: 29, y: 11), "left the \(kind)")
+    }
 }

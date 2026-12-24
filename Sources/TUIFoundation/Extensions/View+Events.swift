@@ -110,6 +110,9 @@ extension View {
     /// keep their own hover, a `help(_:)` and an `onContinuousHover` among
     /// them, whatever the handler returns. Like `onHover`, it asks the
     /// terminal to report the pointer's moves while the view is on screen.
+    /// For these, return `true` if you changed something that is drawn, and
+    /// the screen is drawn again. Writing to `@State` or an `@Observable`
+    /// object asks for that by itself.
     ///
     /// ```swift
     /// Text("Drag me")
