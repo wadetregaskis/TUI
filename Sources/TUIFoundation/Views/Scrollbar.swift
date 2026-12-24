@@ -1136,4 +1136,12 @@ package enum ScrollbarRenderer {
         if reserve > 0 { arrow("▶", atCell: last) }
         return bar
     }
+
+    /// Appends the corner where a horizontal bar's row meets a vertical bar's
+    /// columns: blank track, as wide as the vertical bar above it.
+    @MainActor
+    package static func appendCorner(to row: inout ClaimingRow, in environment: EnvironmentValues) {
+        let width = environment.scrollbarWidth
+        row.append(String.spaces(width), cells: width, ink: nil, field: ScrollbarColors.track(in: environment.palette))
+    }
 }
