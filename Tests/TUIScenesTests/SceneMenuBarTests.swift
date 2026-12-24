@@ -48,6 +48,8 @@ private struct NoSettingsTabsMenuApp: App {
         WindowGroup { Text("main window") }
             .commands { CommandMenu("Note") {} }
             .builtInSettingsTab(.view, visibility: .hidden)
+            .builtInSettingsTab(.input, visibility: .hidden)
+            .builtInSettingsTab(.scrolling, visibility: .hidden)
             .builtInSettingsTab(.accessibility, visibility: .hidden)
     }
 }

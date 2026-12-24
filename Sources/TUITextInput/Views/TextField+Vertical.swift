@@ -258,6 +258,7 @@ extension _TextFieldCore {
             let column = max(0, min(event.x - leading, layout.width))
             return CellPoint(x: column, y: row)
         }
+        let linesPerTick = context.environment.mouseWheelScrollLines
         TextFieldMouseHandler.register(
             buffer: &buffer, context: context, handler: handler, persistedFocusID: persistedFocusID,
             hoverBox: hoverBox,
@@ -266,6 +267,6 @@ extension _TextFieldCore {
             vertical: TextFieldMouseHandler.VerticalCallbacks(
                 selectionEnd: { event in offset(at: event, asSelectionEnd: true) },
                 blockPoint: gridPoint(at:),
-                wheel: { delta in handler.scrollByWheel(delta, rowCount: rowCount) }))
+                wheel: { ticks in handler.scrollByWheel(ticks * linesPerTick, rowCount: rowCount) }))
     }
 }

@@ -135,3 +135,44 @@ Built as described. Not done, and why:
   saved, edited and inherited like the rest. Its default and, if any, its variable and its computer setting go in the
   root resolution.
 - The file's keys are a published format once released: never rename one; add new keys, and keep reading old ones.
+
+## A wider set, and leaving one out (2026-12-23)
+
+The owner: "Let's expand the built-in settings to include a much wider variety of configurable things. For example, the
+cursor style, the blink/pulse speed, all the customisable behaviors around scroll bars … But let's also implement a
+mechanism … for app authors to selectively exclude individual configuration options. That way, if there's something that
+really doesn't work well in their app or that they feel strongly about stylistically, they can prevent the user from
+changing/overriding it."
+
+The eleven settings became 33. A setting is now one of three kinds: a display option, a check, or a choice from a list
+(`ValuePreference`: a name, or a number in a range). The keys, the layers and the two files are as they were; a number is
+a JSON number, and one out of range is skipped alone. `SettingsSection` says which settings belong together, and the
+panel's tabs and the View menu are both drawn from it. The public list, with every key and default, is *TUI's Own
+Settings* in the catalog.
+
+**What went in** has a switch or a constant in TUI already, is something a person (rather than the app) has a reason to
+want, and can be named in a few words. **What stayed out, and why:**
+
+| Left out | Why |
+|---|---|
+| Key repeat | The terminal's, or the computer's: TUI sees only the keys it sends |
+| The interval between a `TapGesture`'s taps | Measured from SwiftUI, which ignores the system's double-click speed there |
+| Scroll chaining, drag auto-scroll, the resize timeout, Shift-arrow's step | Tuned constants; nobody could say what they'd set them to |
+| A spinner's speed | Decoration, which Reduce Motion covers |
+| A blinking, rather than breathing, focus | Breathing Focus and its speed are enough |
+| Selection following the cursor, type-to-select, the command key, asking before quitting | What the app means by its keys: the app's |
+| Where toasts go | The app's layout |
+| Light or dark | The terminal's, or the palette's |
+| SF Symbols, pointer shapes, Shift-clicks, OSC 52, the progress bar, the keyboard protocol | What the terminal can do. Each has its variable |
+| Canvas grain, frosted materials, toggles' characters, link underlines, slider values, date pickers, tab width | The app's design |
+| Language and dates | The app's translations; dates follow the locale |
+
+**A setting's own variable is still a layer of it** (`TUI_SPRING_LOADING_DELAY`, `TUI_TEXT_CURSOR_FOLLOWS_FOCUS`), and so
+is the computer's own setting (the double-click speed, the spring-loading delay, whether the text cursor blinks). The
+variables that say what the terminal can do (`TUI_GRAPHICS`, `TUI_NOTIFICATIONS`) are not: they are answers to a
+different question, and a setting turned on can't make a terminal draw pictures.
+
+**The four focus and key checks moved** from the View tab to an Input tab, and in the View menu into a submenu, Focus and
+Keys. Listed flat, 33 items don't fit a 24-row terminal. The accessibility settings stay in the View menu itself, where
+someone who needs one finds it.
+

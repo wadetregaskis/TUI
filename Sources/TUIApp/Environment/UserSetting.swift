@@ -53,7 +53,8 @@ package enum DisplayOption: CaseIterable, Hashable, Sendable {
 
 // MARK: - The Settings
 
-/// One of TUI's own settings, as it is kept: a display option or a check.
+/// One of TUI's own settings, as it is kept: a display option, a check, or a
+/// choice from a list.
 ///
 /// Its ``key`` names it in the person's file of settings for all programs
 /// (`defaults.json`) and, after `TUISettings.`, in a program's own store. The
@@ -61,13 +62,10 @@ package enum DisplayOption: CaseIterable, Hashable, Sendable {
 package enum UserSetting: Hashable, Sendable {
     case display(DisplayOption)
     case preference(ViewPreference)
+    case value(ValuePreference)
 
-    /// Every setting, in the order the panel lists them: the View tab's, then
-    /// the Accessibility tab's.
-    package static let allCases: [Self] =
-        DisplayOption.allCases.map(Self.display)
-        + ViewPreference.inTab(.view).map(Self.preference)
-        + ViewPreference.inTab(.accessibility).map(Self.preference)
+    /// Every setting, in the order the panel lists them, tab by tab.
+    package static let allCases: [Self] = SettingsSection.allCases.flatMap(\.settings)
 
     /// The setting's name where it is kept.
     package var key: String {
@@ -76,6 +74,7 @@ package enum UserSetting: Hashable, Sendable {
         case .display(.borderStyle): "borderStyle"
         case .display(.controlStyle): "controlStyle"
         case .preference(let preference): preference.key
+        case .value(let preference): preference.key
         }
     }
 
@@ -88,13 +87,46 @@ package enum UserSetting: Hashable, Sendable {
     /// The key it is kept under in a program's own store.
     package var programStoreKey: String { "TUISettings.\(key)" }
 
-    /// Whether `value` is one this setting can take: a check's `Bool`, or the
-    /// identifier of one of a display option's built-in options.
+    /// Whether `value` is one this setting can take: a check's `Bool`, the
+    /// identifier of one of a display option's built-in options, or what a
+    /// choice accepts (``ValuePreference/accepts(_:)``).
     package func accepts(_ value: SettingValue) -> Bool {
         switch (self, value) {
         case (.preference, .bool): true
         case (.display(let option), .identifier(let id)): option.identifiers.contains(id)
+        case (.value(let preference), _): preference.accepts(value)
         default: false
+        }
+    }
+
+    /// TUI's default, where nothing else says.
+    package var defaultValue: SettingValue {
+        switch self {
+        case .display(let option): .identifier(option.defaultIdentifier)
+        case .preference(let preference): .bool(preference.defaultValue)
+        case .value(let preference): preference.defaultValue
+        }
+    }
+
+    /// What the setting is in `environment`: what the View menu and the
+    /// panel show.
+    package func value(in environment: EnvironmentValues) -> SettingValue {
+        switch self {
+        case .display(.palette): .identifier(environment.palette.id)
+        case .display(.borderStyle): .identifier(environment.appearance.id)
+        case .display(.controlStyle): .identifier(environment.controlStyle.id)
+        case .preference(let preference): .bool(preference.isOn(in: environment))
+        case .value(let preference): preference.value(in: environment)
+        }
+    }
+
+    /// Writes `value` into `environment`: nothing for a display option, which
+    /// is its manager's.
+    func set(_ value: SettingValue, in environment: inout EnvironmentValues) {
+        switch (self, value) {
+        case (.preference(let preference), .bool(let isOn)): preference.set(isOn, in: &environment)
+        case (.value(let preference), _): preference.set(value, in: &environment)
+        default: break
         }
     }
 }
@@ -111,12 +143,27 @@ extension ViewPreference {
         case .spelledOutKeys: "spelledOutKeys"
         case .focusFollowsPointer: "focusFollowsPointer"
         case .arrowsFollowLayout: "arrowsFollowLayout"
+        case .wideScrollBars: "wideScrollBars"
+        case .proportionalScrollThumb: "proportionalScrollThumb"
+        case .smoothKeyScrolling: "smoothKeyScrolling"
+        case .pictures: "pictures"
+        case .terminalLinks: "terminalLinks"
+        case .alertSound: "alertSound"
+        case .desktopNotifications: "desktopNotifications"
         }
     }
 
-    /// TUI's default, where nothing else says: the focus breathes, and
-    /// everything else is off.
-    package var defaultValue: Bool { self == .focusBreathing }
+    /// TUI's default, where nothing else says.
+    package var defaultValue: Bool {
+        switch self {
+        case .focusBreathing, .proportionalScrollThumb, .pictures, .terminalLinks, .alertSound,
+            .desktopNotifications:
+            true
+        case .differentiateWithoutColor, .reduceMotion, .reduceTransparency, .increaseContrast, .spelledOutKeys,
+            .focusFollowsPointer, .arrowsFollowLayout, .wideScrollBars, .smoothKeyScrolling:
+            false
+        }
+    }
 
     /// The host's accessibility setting for this preference, where it has one.
     package var accessibility: AccessibilityPreferences? {
@@ -125,7 +172,7 @@ extension ViewPreference {
         case .reduceTransparency: .reduceTransparency
         case .differentiateWithoutColor: .differentiateWithoutColor
         case .increaseContrast: .increaseContrast
-        case .focusBreathing, .spelledOutKeys, .focusFollowsPointer, .arrowsFollowLayout: nil
+        default: nil
         }
     }
 
@@ -155,11 +202,25 @@ extension ViewPreference {
 
 // MARK: - A Value
 
-/// A setting's value as it is kept: a check's, or a display option's
-/// identifier.
+/// A setting's value as it is kept: a check's, the name of a display option
+/// or of one of a choice's values, or a number.
 package enum SettingValue: Hashable, Sendable {
     case bool(Bool)
     case identifier(String)
+    case number(Double)
+
+    /// A span of time as it is kept: a number of seconds.
+    package static func seconds(_ duration: Duration) -> Self { .number(duration / .seconds(1)) }
+}
+
+/// So that a choice's values can be listed as they are kept.
+extension SettingValue: ExpressibleByStringLiteral, ExpressibleByFloatLiteral, ExpressibleByIntegerLiteral,
+    ExpressibleByBooleanLiteral
+{
+    package init(booleanLiteral value: Bool) { self = .bool(value) }
+    package init(stringLiteral value: String) { self = .identifier(value) }
+    package init(floatLiteral value: Double) { self = .number(value) }
+    package init(integerLiteral value: Int) { self = .number(Double(value)) }
 }
 
 // MARK: - One Level

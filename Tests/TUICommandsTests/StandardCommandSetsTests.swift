@@ -368,7 +368,7 @@ struct StandardCommandSetsTests {
             app.send(KeyEvent(key: key))
             frame(app)
         }
-        #expect(rows(app).contains { $0.contains("Reduce Motion") }, "sanity: View is open: \(rows(app))")
+        #expect(rows(app).contains { $0.contains("Palette") }, "sanity: View is open: \(rows(app))")
         #expect(!rows(app).contains { $0.contains("Customise Toolbar") }, "\(rows(app))")
     }
 

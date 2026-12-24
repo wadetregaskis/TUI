@@ -43,7 +43,7 @@ private struct ProbePage: View {
     }
 }
 
-/// An app with no `Settings` scene: TUI's two tabs alone.
+/// An app with no `Settings` scene: TUI's own tabs alone.
 private struct PlainApp: App {
     let probe: Probe
 
@@ -83,6 +83,13 @@ struct SettingsAllProgramsTests {
         try #require(app.focusedID == id, "\(id): \(app.screen.lines.joined(separator: "\n"))")
     }
 
+    /// Chooses the Input tab from the strip.
+    private mutating func chooseInputTab(in app: TestApp) throws {
+        try tab(to: "tui.settings.tabs", in: app)
+        press(.right, in: app)
+        press(.space, in: app)
+    }
+
     private func screen(_ app: TestApp) -> String {
         app.screen.lines.joined(separator: "\n")
     }
@@ -111,6 +118,7 @@ struct SettingsAllProgramsTests {
         press(.f2, in: app)
         #expect(screen(app).contains("A ticked box keeps the setting for this program."), "\(screen(app))")
 
+        try chooseInputTab(in: app)
         try tab(to: "tui.settings.focusBreathing", in: app)
         press(.space, in: app)
         #expect(!probe.breathes)
@@ -148,6 +156,7 @@ struct SettingsAllProgramsTests {
         #expect(text.contains("A ticked box sets it for every program."), "\(text)")
         #expect(!text.contains("Settings for All Programs…"), "no way further in: \(text)")
 
+        try chooseInputTab(in: app)
         try tab(to: "tui.settings.focusBreathing", in: app)
         press(.space, in: app)
         #expect(file.read().isOn(.focusBreathing) == false, "written to the person's file")

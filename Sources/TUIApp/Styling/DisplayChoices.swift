@@ -102,15 +102,18 @@ package struct DisplayChoices {
 
     /// The three pickers, in the order the View menu lists them: as a menu's
     /// submenus, where a disabled one says why in its help.
-    package var pickers: some View { pickers(explainingInPlace: false) }
+    @ViewBuilder package var pickers: some View {
+        menuPicker(.palette)
+        menuPicker(.borderStyle)
+        menuPicker(.controlStyle)
+    }
 
-    /// The three pickers as the settings panel's View tab lists them: a
-    /// disabled one says why on a line of its own under it, in place, since a
-    /// disabled control takes no focus to show its help on.
-    package var formRows: some View { pickers(explainingInPlace: true) }
+    /// `option`'s picker as the View menu lists it (``pickers``).
+    package func menuPicker(_ option: DisplayOption) -> some View { picker(for: option, explainingInPlace: false) }
 
-    /// `option`'s picker as the settings panel's View tab lists it
-    /// (``formRows``), for a row of its own.
+    /// `option`'s picker as the settings panel's View tab lists it: a disabled
+    /// one says why on a line of its own under it, in place, since a disabled
+    /// control takes no focus to show its help on.
     package func formRow(_ option: DisplayOption) -> some View { picker(for: option, explainingInPlace: true) }
 
     /// The identifier of the option `option`'s picker shows.
@@ -135,34 +138,27 @@ package struct DisplayChoices {
         return !bound && overrides != nil && availability(option.sceneOption) == .available
     }
 
-    /// The three pickers; a disabled one's reason on a line of its own under
+    /// `option`'s picker; a disabled one's reason on a line of its own under
     /// it where `explainingInPlace`, or in its help.
-    @ViewBuilder
-    private func pickers(explainingInPlace: Bool) -> some View {
-        picker(for: .palette, explainingInPlace: explainingInPlace)
-        picker(for: .borderStyle, explainingInPlace: explainingInPlace)
-        picker(for: .controlStyle, explainingInPlace: explainingInPlace)
-    }
-
-    /// `option`'s picker.
     @ViewBuilder
     private func picker(for option: DisplayOption, explainingInPlace: Bool) -> some View {
         let availability = availability(option.sceneOption)
+        let focusID = "tui.settings.\(UserSetting.display(option).key)"
         switch option {
         case .palette:
-            picker(.palette, selection: paletteSelection, availability: availability, explainingInPlace) {
+            picker(.palette, selection: paletteSelection, availability: availability, explainingInPlace, focusID: focusID) {
                 ForEach(0..<PaletteRegistry.all.count, id: \.self) { index in
                     Text(verbatim: PaletteRegistry.all[index].name).tag(PaletteRegistry.all[index].id)
                 }
             }
         case .borderStyle:
-            picker(.borderStyle, selection: appearanceSelection, availability: availability, explainingInPlace) {
+            picker(.borderStyle, selection: appearanceSelection, availability: availability, explainingInPlace, focusID: focusID) {
                 ForEach(0..<AppearanceRegistry.all.count, id: \.self) { index in
                     Text(verbatim: AppearanceRegistry.all[index].localizedName).tag(AppearanceRegistry.all[index].id)
                 }
             }
         case .controlStyle:
-            picker(.controlStyle, selection: controlStyleSelection, availability: availability, explainingInPlace) {
+            picker(.controlStyle, selection: controlStyleSelection, availability: availability, explainingInPlace, focusID: focusID) {
                 ForEach(0..<ControlStyle.standardStyles.count, id: \.self) { index in
                     Text(verbatim: ControlStyle.standardStyles[index].name).tag(ControlStyle.standardStyles[index])
                 }
@@ -208,10 +204,10 @@ extension DisplayChoices {
     @ViewBuilder
     private func picker<Selection: Hashable, Options: View>(
         _ title: LocalizationKey.Menu, selection: Binding<Selection>, availability: Availability,
-        _ explainingInPlace: Bool, @ViewBuilder options: () -> Options
+        _ explainingInPlace: Bool, focusID: String, @ViewBuilder options: () -> Options
     ) -> some View {
         let service = LocalizationService.shared
-        let picker = Picker(service.string(for: title), selection: selection, content: options)
+        let picker = Picker(service.string(for: title), selection: selection, content: options).focusID(focusID)
         let reason = service.string(for: LocalizationKey.Menu.displaySetByApp)
         switch availability {
         case .available:
@@ -276,7 +272,7 @@ extension DisplayChoices {
     private func chooser(
         _ option: DisplayOption, manager: @escaping (String) -> Void
     ) -> (String) -> Void {
-        guard let overrides else { return manager }
+        guard let overrides, !overrides.excluded.contains(.display(option)) else { return manager }
         return { id in overrides.choose(.display(option), .identifier(id)) }
     }
 }

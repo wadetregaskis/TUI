@@ -760,11 +760,11 @@ package final class HeadlessApp {
     }
 
     /// Whether the terminal's own cursor follows the focus, as
-    /// `TUI_TEXT_CURSOR_FOLLOWS_FOCUS` asks the app runner (`RenderLoop.textCursorFollowsFocus`):
+    /// `TUI_TEXT_CURSOR_FOLLOWS_FOCUS` asks the app runner (`RenderLoop.textCursorFollowsFocusRequested`):
     /// `nil` until a test says so.
     var textCursorFollowsFocus: TextCursorFollowsFocus? {
-        get { renderer.textCursorFollowsFocus }
-        set { renderer.textCursorFollowsFocus = newValue }
+        get { renderer.textCursorFollowsFocusRequested }
+        set { renderer.textCursorFollowsFocusRequested = newValue }
     }
 
     /// Whether the frames so far left the terminal's cursor shown.
@@ -804,7 +804,7 @@ private protocol HeadlessRendering: AnyObject {
     var scenes: ScenePresenter { get }
     var hostState: TerminalHostState { get }
     var sendsProgressReports: Bool { get set }
-    var textCursorFollowsFocus: TextCursorFollowsFocus? { get set }
+    var textCursorFollowsFocusRequested: TextCursorFollowsFocus? { get set }
     var arrowFocusRequested: ArrowFocus? { get set }
     var statedByVariables: [ViewPreference: Bool] { get set }
     var hostAccessibility: AccessibilityPreferences { get set }

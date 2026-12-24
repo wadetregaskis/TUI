@@ -87,6 +87,11 @@ struct SceneConfiguration {
     /// settings panel; a tab it says nothing of is shown.
     var builtInSettingsTabs: [BuiltInSettingsTab: BuiltInSettingsTabChoice] = [:]
 
+    /// The settings a `.builtInSettings(excluding:)` keeps the person from
+    /// changing: every one that any of them names, on any scene
+    /// (``SceneCatalog/excludedSettings``).
+    var excludedSettings: Set<UserSetting> = []
+
     /// The key a `.settingsPanelKey(_:)` moved the settings panel to:
     /// `.some(nil)` where it took the panel's key away.
     var settingsPanelKey: Key??

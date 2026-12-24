@@ -367,10 +367,9 @@ its name in `TERM_PROGRAM`: several people, or one person's several terminals, c
 
 ## Settings for This Program and All Programs
 
-The settings panel (F2) and the View menu offer the same eleven settings in every app: the palette, the border style
-and the control style, then Breathing Focus, Spell Out Keys, Focus Follows Pointer, Arrows Follow Layout, Differentiate
-Without Colour, Reduce Motion, Reduce Transparency and Increase Contrast. A person can keep each one for the program
-they change it in, and for every TUI program they run.
+The settings panel (F2) and the View menu offer the same settings in every app, from the palette to how far the mouse
+wheel scrolls: <doc:BuiltInSettings> lists them all. A person can keep each one for the program they change it in, and
+for every TUI program they run.
 
 ### Which setting wins
 
@@ -399,9 +398,9 @@ once". Three relations are older than the layers, and stay as they were:
 
 ### Editing them
 
-Each of the panel's View and Accessibility settings has a box before it saying whether this level sets it. In the
+Each of TUI's settings in the panel has a box before it saying whether this level sets it. In the
 panel as it opens, the level is this program: a ticked box keeps the setting for this program, and the value shown is
-the one in force. **Settings for All Programs…** switches the two tabs to the person's settings for all programs, and
+the one in force. **Settings for All Programs…** switches TUI's tabs to the person's settings for all programs, and
 **Done** switches back. At either level:
 
 - Changing a value ticks its box, and sets it at this level.
@@ -409,6 +408,7 @@ the one in force. **Settings for All Programs…** switches the two tabs to the 
 - Unticking a box gives the setting back: this level no longer sets it, and it is drawn faint, showing the value it now
   inherits. For this program, that is what the code, the launch or the settings for all programs say; for all programs,
   it is the computer's setting or TUI's default.
+- **Restore Defaults**, the last thing in each tab, gives back every setting in that tab at this level.
 
 The View menu shows the value in force, whichever layer decided it, and a choice there is this run's change, saved for
 the program. Everything is reached from the keyboard: Tab moves through the boxes and the values, and Space ticks a box
@@ -435,14 +435,12 @@ It's one JSON object, made to be edited by hand:
   "borderStyle" : "rounded",
   "palette" : "amber",
   "reduceMotion" : true,
-  "spelledOutKeys" : true
+  "textCursorShape" : "bar",
+  "wheelScrollLines" : 5
 }
 ```
 
-The keys are `palette`, `borderStyle` and `controlStyle`, each the identifier of a built-in palette, border style or
-control style, and `focusBreathing`, `spelledOutKeys`, `focusFollowsPointer`, `arrowsFollowLayout`,
-`differentiateWithoutColor`, `reduceMotion`, `reduceTransparency` and `increaseContrast`, each `true` or `false`. A key
-that's missing isn't set. An entry TUI can't use, such as a palette it doesn't have, is skipped on its own, and a key it
+<doc:BuiltInSettings#The-Settings> lists the keys and what each can be. A key that's missing isn't set. An entry TUI can't use, such as a palette it doesn't have or a number out of range, is skipped on its own, and a key it
 doesn't know is kept when it writes the file. A file that isn't a JSON object isn't read, and TUI never writes over it,
 so a mistake made by hand isn't lost to the next change made in a panel.
 

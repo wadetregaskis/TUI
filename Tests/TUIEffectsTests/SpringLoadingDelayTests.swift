@@ -57,7 +57,7 @@ struct SpringLoadingDelayTests {
         func seen(user: Duration?, host: Duration?) -> Duration? {
             let probe = DelayProbe()
             let loop = RenderLoopHarness().loop(DelayProbeApp(probe: probe), springLoadingDelay: user)
-            loop.hostSpringLoadingDelay = host
+            loop.viewPreferenceOverrides.host.springLoadingDelay = host
             loop.render()
             return probe.seen
         }

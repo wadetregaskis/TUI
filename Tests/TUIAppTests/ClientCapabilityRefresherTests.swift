@@ -321,6 +321,7 @@ struct ClientCapabilityRefresherTests {
 }
 
 @Suite("environment snapshot")
+@MainActor
 struct EnvironmentSnapshotTests {
     @Test("A resolved-chrome change invalidates the render cache (snapshot inequality)")
     func chromeChangeChangesSnapshot() {

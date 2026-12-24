@@ -2,10 +2,11 @@
 //  MenuBarViewPreferencesTests.swift
 //
 //  The View menu's accessibility and display preferences, in every menu bar:
-//  the display options' submenus, then each preference a check showing
+//  the display options' submenus, one for each of the settings panel's other
+//  sections, then the accessibility preferences, each a check showing
 //  whether it is on, which the person turns on or off for the rest of the
 //  run, over the host's setting, the `TUI_*` variable and the app's own scene
-//  modifiers, kept for the program in its own store — the settings panel's View and Accessibility
+//  modifiers, kept for the program in its own store — the settings panel's
 //  tabs, item for item.
 //
 //  Created by Wade Tregaskis
@@ -144,17 +145,19 @@ struct MenuBarViewPreferencesTests {
         app.screen.lines[0].split(separator: " ").map(String.init)
     }
 
-    /// Opens View and, unless `choosing` is `nil`, chooses its item that many
-    /// rows down; returns the rows the open menu showed.
+    /// Opens View, and the submenu `submenu` rows down it where there is one,
+    /// and, unless `choosing` is `nil`, chooses the item that many rows down;
+    /// returns the rows the open menus showed.
     @discardableResult
-    private mutating func view(choosing item: Int?, in app: TestApp) -> [String] {
+    private mutating func view(choosing item: Int?, inSubmenu submenu: Int? = nil, in app: TestApp) -> [String] {
         let rights = titles(app).firstIndex(of: "View") ?? 0
-        for key: Key in [.f10] + Array(repeating: .right, count: rights) + [.down] {
+        let opening = submenu.map { Array(repeating: Key.down, count: $0) + [.right] } ?? []
+        for key: Key in [.f10] + Array(repeating: .right, count: rights) + [.down] + opening {
             app.send(KeyEvent(key: key))
             frame(app)
         }
         let shown = app.screen.lines
-        let keys: [Key] = item.map { Array(repeating: .down, count: $0) + [.enter] } ?? [.escape, .escape]
+        let keys: [Key] = item.map { Array(repeating: .down, count: $0) + [.enter] } ?? [.escape, .escape, .escape]
         for key in keys {
             app.send(KeyEvent(key: key))
             frame(app)
@@ -171,17 +174,18 @@ struct MenuBarViewPreferencesTests {
         let menu = view(choosing: nil, in: app).joined(separator: "\n")
         let titles = [
             "Palette", "Border Style", "Control Style",
-            "Breathing Focus", "Spell Out Keys", "Focus Follows Pointer", "Arrows Follow Layout",
+            "Tooltips", "Terminal", "Text Cursor", "Focus and Keys", "Pointer", "Scrolling",
             "Differentiate Without Colour", "Reduce Motion", "Reduce Transparency", "Increase Contrast",
         ]
-        // All of them, in the settings panel's order: its View tab's, then
-        // its Accessibility tab's.
+        // All of them, in the settings panel's order.
         let rows = titles.map { title in menu.split(separator: "\n").firstIndex { $0.contains(title) } }
         #expect(!rows.contains(nil), "\(menu)")
         #expect(rows.compactMap { $0 } == rows.compactMap { $0 }.sorted(), "in order: \(menu)")
         // The app's own `.reduceMotion(true)` and `.keyNotation(.spelledOut)`
         // show checked, its `.focusBreathing(false)` not, the rest not.
-        let checked = menu.split(separator: "\n").filter { $0.contains("■") }
+        let keys = view(choosing: nil, inSubmenu: Self.focusAndKeysRow, in: app).joined(separator: "\n")
+        let checked = (menu + "\n" + keys).split(separator: "\n").filter { $0.contains("■") }
+        #expect(keys.contains("Breathing Focus") && keys.contains("Arrows Follow Layout"), "\(keys)")
         #expect(checked.contains { $0.contains("Reduce Motion") }, "\(menu)")
         #expect(checked.contains { $0.contains("Spell Out Keys") }, "\(menu)")
         #expect(!checked.contains { $0.contains("Breathing Focus") }, "\(menu)")
@@ -193,18 +197,15 @@ struct MenuBarViewPreferencesTests {
         let probe = PreferencesProbe()
         let app = launched(PreferencesApp(probe: probe))
         #expect(app.screen.contains("MOTION REDUCED"))
-        // Palette, Border Style, Control Style; then Breathing Focus, Spell
-        // Out Keys, Focus Follows Pointer, Arrows Follow Layout; then
-        // Differentiate Without Color, Reduce Motion, …
         view(choosing: Self.reduceMotionRow, in: app)
         #expect(app.screen.contains("MOTION FULL"), "\(app.screen)")
         #expect(probe.reduceMotion == false)
         view(choosing: Self.reduceMotionRow, in: app)
         #expect(app.screen.contains("MOTION REDUCED"), "\(app.screen)")
 
-        view(choosing: 3, in: app)  // Breathing Focus, which the app held still
+        view(choosing: 0, inSubmenu: Self.focusAndKeysRow, in: app)  // Breathing Focus, which the app held still
         #expect(probe.breathes == true)
-        view(choosing: 4, in: app)  // Spell Out Keys, which the app asked for
+        view(choosing: 2, inSubmenu: Self.focusAndKeysRow, in: app)  // Spell Out Keys, which the app asked for
         #expect(probe.notation == .symbols)
         view(choosing: Self.reduceMotionRow - 1, in: app)  // Differentiate Without Color
         #expect(probe.differentiateWithoutColor == true)
@@ -246,9 +247,17 @@ struct MenuBarViewPreferencesTests {
         #expect(rerun.screen.contains("MOTION REDUCED"))
     }
 
-    /// Reduce Motion's row in View: after the three submenus, the View tab's
-    /// four checks and Differentiate Without Color.
-    private static let reduceMotionRow = 8
+    /// Focus and Keys' row in View: after the display options' three submenus,
+    /// Tooltips, Terminal and Text Cursor. In it: Breathing Focus, Breathing
+    /// Speed, Spell Out Keys, Focus Follows Pointer, Arrows Follow Layout.
+    private static let focusAndKeysRow = 6
+
+    /// Arrows Follow Layout's row in Focus and Keys.
+    private static let arrowsRow = 4
+
+    /// Reduce Motion's row in View: after the nine submenus and Differentiate
+    /// Without Color.
+    private static let reduceMotionRow = 10
 
     @Test("Arrows Follow Layout is off by default, and turns the geometric arrows on and off for the run")
     mutating func arrowsFollowLayout() {
@@ -259,15 +268,16 @@ struct MenuBarViewPreferencesTests {
             frame(app)
         }
         #expect(app.focusedID != nil)
-        let rows = view(choosing: nil, in: app)
+        let rows = view(choosing: nil, inSubmenu: Self.focusAndKeysRow, in: app)
         #expect(rows.contains { $0.contains("Arrows Follow Layout") && !$0.contains("■") }, "\(rows)")
-        view(choosing: 6, in: app)
+        view(choosing: Self.arrowsRow, inSubmenu: Self.focusAndKeysRow, in: app)
         #expect(app.arrowFocus == .geometric)
-        #expect(view(choosing: nil, in: app).contains { $0.contains("Arrows Follow Layout") && $0.contains("■") })
+        let after = view(choosing: nil, inSubmenu: Self.focusAndKeysRow, in: app)
+        #expect(after.contains { $0.contains("Arrows Follow Layout") && $0.contains("■") }, "\(after)")
         // Up and Down, with nothing above or below either button, leave the
         // focus where it is; in Tab order one of them goes to the other.
         #expect(Set(arrowStops(in: app)).count == 1, "geometric: nothing lies above or below")
-        view(choosing: 6, in: app)
+        view(choosing: Self.arrowsRow, inSubmenu: Self.focusAndKeysRow, in: app)
         #expect(app.arrowFocus == .tabOrder)
         #expect(Set(arrowStops(in: app)).count == 2, "Tab order: on to the other button")
     }
@@ -290,9 +300,9 @@ struct MenuBarViewPreferencesTests {
         let app = launched(DisplayCommandsApp())
         let rows = view(choosing: nil, in: app)
         let palette = rows.firstIndex { $0.contains("Palette") }
-        let breathing = rows.firstIndex { $0.contains("Breathing Focus") }
+        let motion = rows.firstIndex { $0.contains("Reduce Motion") }
         #expect(rows.filter { (row: String) -> Bool in row.contains("Palette") }.count == 1, "\(rows.joined(separator: "\n"))")
-        #expect(palette != nil && breathing != nil && palette! < breathing!, "\(rows.joined(separator: "\n"))")
+        #expect(palette != nil && motion != nil && palette! < motion!, "\(rows.joined(separator: "\n"))")
     }
 
     @Test("CommandGroup(replacing: .accessibility) takes them away")

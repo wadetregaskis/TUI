@@ -100,11 +100,9 @@ internal final class RenderLoop<A: App> {
     /// frame's last write ended.
     var parkedCursor: CellPoint?
 
-    /// Whether the terminal's own cursor follows the focus, and is shown
-    /// there, or `nil`: what `TUI_TEXT_CURSOR_FOLLOWS_FOCUS` turns on, which
-    /// the app runner reads (`RenderLoop+Cursor.swift`). `nil` in
-    /// every other loop unless a test says otherwise.
-    var textCursorFollowsFocus: TextCursorFollowsFocus?
+    /// What TUI's settings say of what this loop does itself, as of the last
+    /// frame (`RenderLoop+Settings.swift`).
+    var runLoopSettings = RunLoopSettings()
 
     /// Whether text is spelled in ASCII before layout: all of it under
     /// `TUI_PLAIN_TEXT=transliterate`, only the key symbols for any
@@ -468,37 +466,28 @@ internal final class RenderLoop<A: App> {
     /// depend on the environment their process was started in — a user's
     /// exported setting would otherwise turn every transition in a test run
     /// into a fade.
-    var statedByVariables: [ViewPreference: Bool] = [:]
+    var statedByVariables: [ViewPreference: Bool] {
+        get {
+            viewPreferenceOverrides.variables.values.reduce(into: [:]) { stated, entry in
+                if case (.preference(let preference), .bool(let isOn)) = entry { stated[preference] = isOn }
+            }
+        }
+        set {
+            for preference in ViewPreference.allCases {
+                viewPreferenceOverrides.variables[.preference(preference)] = newValue[preference].map(SettingValue.bool)
+            }
+        }
+    }
 
     /// The host's own accessibility settings, where the app runner is sure the
     /// user is at this machine (``HostSettingsRefresher``): what decides one of
     /// the four at the root of every frame where no variable and nothing the
     /// person saved does. Empty in every loop but the app runner's, for the
     /// reason ``statedByVariables`` gives.
-    var hostAccessibility: AccessibilityPreferences = []
-
-    // Owner's ruling B82: the user's delay wins over the host's.
-    /// The spring-loading delay the user asked for with
-    /// `TUI_SPRING_LOADING_DELAY`, as the app runner read it from the
-    /// process, or `nil`: written at the root of every frame as
-    /// ``EnvironmentValues/springLoadingDelay``, over the host's own. `nil` unless the runner says otherwise, for the reason
-    /// ``statedByVariables`` gives.
-    private let springLoadingDelayRequested: Duration?
-
-    /// The host's own spring-loading delay, where the app runner is sure the
-    /// user is at this machine (``HostSettingsRefresher``), or `nil`: written
-    /// at the root of every frame unless the user asked for another. `nil` in
-    /// every loop but the app runner's, which takes macOS's default instead.
-    var hostSpringLoadingDelay: Duration?
-
-    /// The host's text cursor blink, shown and then hidden for this long each,
-    /// where the user is provably at the machine (`HostSettingsRefresher`):
-    /// written at the root as the text cursor's speed, beneath the scene's.
-    var hostTextCursorBlinkHalf: Duration?
-
-    /// Whether the host's text cursor blinks: `false` where the user turned it
-    /// off, which stills every text cursor (`textCursorBlinks`).
-    var hostTextCursorBlinks: Bool?
+    var hostAccessibility: AccessibilityPreferences {
+        get { viewPreferenceOverrides.host.accessibility }
+        set { viewPreferenceOverrides.host.accessibility = newValue }
+    }
 
     /// The date every frame of a still run says it is, or `nil` for a run that moves:
     /// `TUI_STILL`, which the app runner reads. See ``publishAnimationValues``.
@@ -554,10 +543,6 @@ internal final class RenderLoop<A: App> {
         terminal.hostState.keepsProgressAlive = !isTmux
         self.publishTerminalColors = publishTerminalColors
         self.probeClientCapabilities = probeClientCapabilities
-        self.statedByVariables = ViewPreference.stated(
-            requestedAccessibility: requestedAccessibility, declinedAccessibility: declinedAccessibility,
-            keyNotation: keyNotation, focusBreathes: focusBreathes)
-        self.springLoadingDelayRequested = springLoadingDelayRequested
         self.app = app
         self.terminal = terminal
         self.synchronizedUpdates = terminal as? any SynchronizedUpdating
@@ -578,6 +563,13 @@ internal final class RenderLoop<A: App> {
         scenes.requestExit = { [appState = tuiContext.appState] in appState.requestExit() }
         scenes.requestFrame = { [appState = tuiContext.appState] in appState.setNeedsRender() }
         forgetsDocks = PresentationDockForgetting(focusManager)
+        statedByVariables = ViewPreference.stated(
+            requestedAccessibility: requestedAccessibility, declinedAccessibility: declinedAccessibility,
+            keyNotation: keyNotation, focusBreathes: focusBreathes)
+        // The user's `TUI_SPRING_LOADING_DELAY`, over the host's own delay
+        // (the owner's ruling B82).
+        viewPreferenceOverrides.variables[.value(.springLoadingDelay)] =
+            springLoadingDelayRequested.map(SettingValue.seconds)
     }
 }
 
@@ -846,38 +838,51 @@ extension RenderLoop {
             tuiContext.renderCache.clearAll()
         }
 
-        // Create render context with environment
-        var environment = buildEnvironment(terminalWidth: width, terminalHeight: height)
-        publishAnimationValues(
-            into: &environment, pulsePhase: pulsePhase, cursorTimer: cursorTimer,
-            animationScheduler: animationScheduler, frameNowNanos: frameNowNanos, frameDate: frameDate)
-        // Install a fresh volatile-read tracker at the render root so that, after
-        // the frame, we can tell whether anything actually consumed the pulse
-        // clock (the row memo reuses this same tracker further down). Likewise
-        // reset the cursor clock's per-frame read flag. These drive demand-driven
-        // animation: the run loop keeps a clock ticking only while a frame uses
-        // it, so a static screen produces no further frames.
-        // Mirrored onto the render cache as well as installed here: the measure
-        // memo's gate reads it off the cache (`ChildInfo.measureChild`), and a
-        // tracker the cache has not been told about switches that memo off.
-        // Safe here and not earlier: `beginRenderPass()` above does not clear
-        // the mirror, and `buildEnvironment()` has already wired the cache.
-        // The walk forgets the mirror as it ends (below): between walks there
-        // is none.
-        environment.installVolatileReadTracker(VolatileReadTracker())
-        cursorTimer?.beginFrameReadTracking()
+        // The environment, and the app's scenes in it, gathered in one walk of
+        // its body.
+        func evaluate() -> (environment: EnvironmentValues, scene: A.Body, catalog: SceneCatalog) {
+            // Create render context with environment
+            var environment = buildEnvironment(terminalWidth: width, terminalHeight: height)
+            publishAnimationValues(
+                into: &environment, pulsePhase: pulsePhase, cursorTimer: cursorTimer,
+                animationScheduler: animationScheduler, frameNowNanos: frameNowNanos, frameDate: frameDate)
+            // Install a fresh volatile-read tracker at the render root so that, after
+            // the frame, we can tell whether anything actually consumed the pulse
+            // clock (the row memo reuses this same tracker further down). Likewise
+            // reset the cursor clock's per-frame read flag. These drive demand-driven
+            // animation: the run loop keeps a clock ticking only while a frame uses
+            // it, so a static screen produces no further frames.
+            // Mirrored onto the render cache as well as installed here: the measure
+            // memo's gate reads it off the cache (`ChildInfo.measureChild`), and a
+            // tracker the cache has not been told about switches that memo off.
+            // Safe here and not earlier: `beginRenderPass()` above does not clear
+            // the mirror, and `buildEnvironment()` has already wired the cache.
+            // The walk forgets the mirror as it ends (below): between walks there
+            // is none.
+            environment.installVolatileReadTracker(VolatileReadTracker())
+            cursorTimer?.beginFrameReadTracking()
 
-        // A change to what the app's body read asks for a frame, and has what
-        // is kept compared with what the new body makes
-        // (`observingAppBody`, FrameObservation.swift).
-        let scene = observingAppBody(cache: tuiContext.renderCache, identity: rootIdentity) {
-            evaluateAppBody(environment: environment)
+            // A change to what the app's body read asks for a frame, and has what
+            // is kept compared with what the new body makes
+            // (`observingAppBody`, FrameObservation.swift).
+            let scene = observingAppBody(cache: tuiContext.renderCache, identity: rootIdentity) {
+                evaluateAppBody(environment: environment)
+            }
+            return (environment, scene, SceneCatalog(scene, identity: sceneIdentity(of: scene)))
         }
-        // The app's scenes, gathered in one walk of its body, and the windows
-        // open on them; then what the window in front's modifiers state — its
-        // root environment, mouse support, chrome style and undo keys — and
-        // the app's commands (`RenderLoop+Scene.swift`).
-        adoptScenes(SceneCatalog(scene, identity: sceneIdentity(of: scene)), environment: &environment)
+        var (environment, scene, catalog) = evaluate()
+        // Which of TUI's settings the app excludes is known only from its
+        // scenes, and what the person saved for those was in the environment
+        // the scenes were made in: made again without it, on the first frame,
+        // and on any that changes what is excluded.
+        if viewPreferenceOverrides.setExcluded(catalog.excludedSettings) {
+            (environment, scene, catalog) = evaluate()
+        }
+        // The windows open on the app's scenes; then what the window in
+        // front's modifiers state — its root environment, mouse support,
+        // chrome style and undo keys — and the app's commands
+        // (`RenderLoop+Scene.swift`).
+        adoptScenes(catalog, environment: &environment)
         // Before the height is read, which is the whole trick: a tooltip's
         // triggers all land between frames (a mouse event, a key press, the
         // scheduled wake for the hover delay), so the candidate is already known
@@ -1190,42 +1195,13 @@ extension RenderLoop {
         // TUI's settings beneath the scene's own statements: the user's
         // `TUI_*` variable for this launch, else what the person saved for
         // this program, then for all programs, else the host's own setting
-        // where the user is provably at this machine (`hostAccessibility`),
-        // else TUI's default (`ViewPreferenceOverrides`). The scene's writes
-        // go over these — its `.reduceMotion(true)`, `.focusBreathing(false)`
-        // and `.keyNotation(.spelledOut)` can only add to them, and its
-        // `.focusFollowsPointer(_:)` replaces — and this run's choices over
-        // those.
-        viewPreferenceOverrides.hostAccessibility = hostAccessibility
-        for preference in ViewPreference.allCases {
-            let value = viewPreferenceOverrides.valueBeneathCode(
-                preference, statedByVariable: statedByVariables[preference])
-            // Focus Follows Pointer stays unset where nothing says, for the
-            // run loop to read as off: the scene's statement replaces it.
-            if let value {
-                preference.set(value, in: &environment)
-            } else if preference != .focusFollowsPointer {
-                preference.set(preference.defaultValue, in: &environment)
-            }
-        }
-        // The user's spring-loading delay: their `TUI_SPRING_LOADING_DELAY`,
-        // else the host's where they are provably at it, else macOS's default
-        // (the key's own). A view's `.springLoadingDelay(_:)` overrides it.
-        if let delay = springLoadingDelayRequested ?? hostSpringLoadingDelay {
-            environment.springLoadingDelay = delay
-        }
-        // The host's text cursor blink, where the user is provably at it: its
-        // rate against TUI's own as the text cursor's speed, beneath the
-        // scene's and a theme's speeds, which go over it; and still where it
-        // does not blink, which nothing goes over.
-        if let half = hostTextCursorBlinkHalf, half > .zero {
-            let rate = Double(CursorTimer.standardBlinkHalf.clampedNanoseconds) / Double(half.clampedNanoseconds)
-            environment.indicatorAnimationSpeeds.set(
-                IndicatorAnimationSpeed(rate, tolerance: rate * 0.05), for: .textCursor)
-        }
-        if hostTextCursorBlinks == false {
-            environment.textCursorBlinks = false
-        }
+        // where the user is provably at this machine, else TUI's default
+        // (`ViewPreferenceOverrides`), which writes nothing. The scene's
+        // writes go over these — its `.reduceMotion(true)`,
+        // `.focusBreathing(false)` and `.keyNotation(.spelledOut)` can only
+        // add to them, and the rest replace them — and this run's choices
+        // over those. A view's own statement decides its subtree.
+        viewPreferenceOverrides.applyBeneathCode(to: &environment)
         environment.sceneStorageSession = sceneStorageSession
         if let drawsSFSymbols { environment.drawsSFSymbols = drawsSFSymbols }
 

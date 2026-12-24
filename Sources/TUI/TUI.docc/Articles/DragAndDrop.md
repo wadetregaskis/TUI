@@ -150,7 +150,7 @@ Button {
 
 The moment is the spring-loading delay set in the system's settings, where TUI
 can read it, and half a second otherwise. `TUI_SPRING_LOADING_DELAY` (in seconds)
-lets the person running the app choose it, and ``View/springLoadingDelay(_:)``
+lets the person running the app choose it, as the settings panel (F2) does, and ``View/springLoadingDelay(_:)``
 sets it for part of an app (<doc:EnvironmentVariables>).
 
 Tabs spring-load unless told `.disabled`; buttons, links, navigation links,

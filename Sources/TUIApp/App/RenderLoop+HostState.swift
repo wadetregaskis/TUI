@@ -118,12 +118,15 @@ extension RenderLoop {
     /// never both; and the bell — once, however often it was asked for — for
     /// input a control turned away, and for attention where no notification is
     /// posted or its message leaves nothing to say. Each half empty where
-    /// nothing is owed.
+    /// nothing is owed, and where the person's settings turn it off: with
+    /// Desktop Notifications off nothing is posted by either route, and with
+    /// Alert Sound off the bell never rings.
     func attentionWrites() -> (notifications: String, bell: String) {
         let owed = tuiContext.terminalBell
         var rings = !owed.takePending().isEmpty
         var notifications = ""
-        let posts = tuiContext.terminalFeatures.postsNotifications
+        let wantsNotifications = runLoopSettings.postsDesktopNotifications
+        let posts = wantsNotifications && tuiContext.terminalFeatures.postsNotifications
         for message in owed.takePendingAttention() {
             if posts, let notification = TerminalHostState.notification(message) {
                 notifications += notification
@@ -136,7 +139,7 @@ extension RenderLoop {
         // the system's notifications, which post it only where the person is at
         // this machine — one route or the other, so never twice. Never the
         // bell: the toast is on the screen, so there is nothing to ring for.
-        for message in owed.takePendingNotifications() {
+        for message in owed.takePendingNotifications() where wantsNotifications {
             if posts {
                 guard let notification = TerminalHostState.notification(message) else { continue }
                 notifications += notification
@@ -145,7 +148,7 @@ extension RenderLoop {
             }
             postedDesktopNotification?(message)
         }
-        return (notifications, rings ? TerminalHostState.bell : "")
+        return (notifications, rings && runLoopSettings.playsAlertSound ? TerminalHostState.bell : "")
     }
 
     /// What handing the terminal back to the shell — a suspend, or the exit —

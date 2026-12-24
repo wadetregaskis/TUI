@@ -16,6 +16,8 @@ BuiltInSettingsTab | conforms to Swift.Hashable
 BuiltInSettingsTab | conforms to Swift.Sendable
 BuiltInSettingsTab | enum BuiltInSettingsTab
 BuiltInSettingsTab.accessibility | case accessibility
+BuiltInSettingsTab.input | case input
+BuiltInSettingsTab.scrolling | case scrolling
 BuiltInSettingsTab.view | case view
 DefaultWindowToolbarStyle | conforms to WindowToolbarStyle
 DefaultWindowToolbarStyle | struct DefaultWindowToolbarStyle

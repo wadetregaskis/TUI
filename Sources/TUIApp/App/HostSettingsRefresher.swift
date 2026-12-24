@@ -39,7 +39,7 @@ struct HostSettings: Equatable, Sendable {
 
 /// Keeps the host's settings current for the app runner, which hands them to
 /// its render loop to add to the user's at the root
-/// (``RenderLoop/hostAccessibility``, ``RenderLoop/hostSpringLoadingDelay``).
+/// (``ViewPreferenceOverrides/host``).
 ///
 /// Asked at launch, and again each time the terminal regains the focus: the
 /// user may have been in System Settings meanwhile. Each reading is blocking

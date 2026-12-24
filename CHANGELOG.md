@@ -15,6 +15,13 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**The settings panel has many more settings.** The text cursor's shape, animation and speed; how fast the focus breathes; when scroll bars
+show, how wide they are, what a click in one does, and their arrows; how far the mouse wheel scrolls; the double-click and
+spring-loading times; when and where tooltips show; pictures, links, the alert sound and desktop notifications. Each takes
+effect at once, and is kept for the app or for every TUI app, as the others are. The panel has two new tabs for them, Input
+and Scrolling, and the View menu a submenu for each group. Breathing Focus, Spell Out Keys, Focus Follows Pointer and
+Arrows Follow Layout moved there from the View tab. *TUI's Own Settings* in the documentation lists them all.
+
 **A view inside `.keepsStateWhileHidden()` has its `.defaultFocus` again each time it comes back.** Its default counted as used for as long as
 its state was kept, so a menu whose pages come and go put the cursor back at the top, not on the entry you left from.
 

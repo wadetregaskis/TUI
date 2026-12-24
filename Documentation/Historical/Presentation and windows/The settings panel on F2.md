@@ -87,3 +87,11 @@ links; its View tab is made of `Picker`s, as `DisplayCommands`' submenus are
 `Form`, so an app's own settings and TUI's look alike. That puts TUIPickers
 and TUIForms in every app; TUITabs, with the lists under it, stays out (the
 tab strip is a segmented `Picker`).
+
+## Since then
+
+**2026-12-23:** TUI's tabs are four: View, Input, Scrolling and Accessibility, for the wider set of settings the owner
+asked for ([Settings kept for a program and for every program](<../State and dynamic properties/Settings kept for a program and for every program.md>)).
+Four tabs and an app's own don't fit a narrow terminal, and a segmented `Picker` loses its last segments off its end, so
+where the strip doesn't fit, the tabs are a menu. A tab too tall for the terminal is made two columns wider, for the
+scroll bar it shows beside it while a control in it has the focus; the rows wrapped as Tab moved in otherwise.

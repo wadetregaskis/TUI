@@ -58,12 +58,14 @@ private struct IdentifiedOnlyPalette: Palette {
 
 /// The snapshot of an environment holding `palette`, through the same setter the
 /// render loop uses — so a translucent ground arrives grounded, as it does live.
+@MainActor
 private func snapshot(_ palette: any Palette) -> EnvironmentSnapshot {
     var environment = EnvironmentValues()
     environment.palette = palette
     return EnvironmentSnapshot(from: environment)
 }
 
+@MainActor
 @Suite("A palette edited in place")
 struct PaletteEditedInPlaceSnapshotTests {
     @Test("An edit that keeps the id changes the snapshot")

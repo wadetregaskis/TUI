@@ -1,9 +1,10 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  SettingsPanel+Tabs.swift
 //
-//  TUI's View and Accessibility tabs in the settings panel, at either level
-//  of the person's settings — this program's, or all programs' — each
-//  setting with a box saying whether that level sets it.
+//  TUI's own tabs in the settings panel, at either level of the person's
+//  settings — this program's, or all programs' — each setting with a box
+//  saying whether that level sets it, and a button to a tab that gives them
+//  all back.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -24,33 +25,35 @@ enum SettingsLevel {
 
 // MARK: - TUI's Tabs
 
-/// View: the palette, the border style and the control style, then how the
-/// focus and the keys behave — Breathing Focus, Spell Out Keys, Focus Follows
-/// Pointer, Arrows Follow Layout — as the View menu offers them: one model,
-/// so the two agree.
-struct _SettingsViewTab: View {
+/// One of TUI's tabs: its sections (``SettingsSection``), each under its
+/// heading, less what the app excludes, then Restore Defaults. As the View
+/// menu offers them, from one model, so the two agree.
+struct _SettingsTab: View {
+    let tab: BuiltInSettingsTab
     let environment: EnvironmentValues
     let level: SettingsLevel
 
     var body: some View {
-        Form {
-            _SettingsLevelHint(level: level)
-            _DisplayOptionRows(environment: environment, level: level)
-            _PreferenceRows(preferences: ViewPreference.inTab(.view), environment: environment, level: level)
+        let overrides = environment.viewPreferenceOverrides
+        let environment = environment
+        let level = level
+        let sections = SettingsSection.inTab(tab).compactMap { section -> (SettingsSection, [UserSetting])? in
+            let settings = overrides?.offered(section.settings) ?? section.settings
+            return settings.isEmpty ? nil : (section, settings)
         }
-    }
-}
-
-/// Accessibility: Differentiate Without Color, Reduce Motion, Reduce
-/// Transparency and Increase Contrast, as the View menu offers them.
-struct _SettingsAccessibilityTab: View {
-    let environment: EnvironmentValues
-    let level: SettingsLevel
-
-    var body: some View {
         Form {
             _SettingsLevelHint(level: level)
-            _PreferenceRows(preferences: ViewPreference.inTab(.accessibility), environment: environment, level: level)
+            ForEach(sections, id: \.0) { section, settings in
+                let rows = ForEach(settings, id: \.self) { setting in
+                    _SettingRow(setting: setting, environment: environment, level: level)
+                }
+                if let title = section.title {
+                    Section(content: { rows }, header: { Text(verbatim: UserSetting.word(title)) })
+                } else {
+                    rows
+                }
+            }
+            _RestoreDefaultsRow(settings: sections.flatMap(\.1), overrides: overrides, level: level)
         }
     }
 }
@@ -69,133 +72,155 @@ private struct _SettingsLevelHint: View {
     }
 }
 
-// MARK: - The Rows
-
-/// A check for each of `preferences`, each after its box.
-///
-/// For this program: the value in force, which a change chooses for the run
-/// and saves for the program (``ViewPreferenceOverrides/choose(_:_:)``), as
-/// the View menu's checks do; the box ticked where the program keeps it.
-/// For all programs: the person's value, or faint, the one it inherits.
-/// Disabled outside a running app, which has no settings to hold.
-private struct _PreferenceRows: View {
-    let preferences: [ViewPreference]
-    let environment: EnvironmentValues
+/// Restore Defaults: gives back, at the level shown, every setting in the tab
+/// that it sets. For this program, that leaves what the person set for all
+/// programs; for all programs, the computer's settings and TUI's own. Disabled
+/// where there is nothing to give back.
+private struct _RestoreDefaultsRow: View {
+    let settings: [UserSetting]
+    let overrides: ViewPreferenceOverrides?
     let level: SettingsLevel
 
     var body: some View {
-        let service = LocalizationService.shared
-        let overrides = environment.viewPreferenceOverrides
+        let overrides = overrides
         let level = level
-        let environment = environment
-        ForEach(preferences, id: \.self) { preference in
-            let setting = UserSetting.preference(preference)
-            let shown = Self.value(of: preference, at: level, overrides: overrides, environment: environment)
-            _SettingRow(
-                setting: setting,
-                isSetHere: Self.isSetHere(setting, at: level, overrides: overrides, shown: .bool(shown)),
-                canSetHere: overrides != nil, level: level
-            ) {
-                Toggle(
-                    service.string(for: preference.title),
-                    isOn: Binding(
-                        get: { shown },
-                        set: { Self.set(setting, to: .bool($0), at: level, overrides: overrides) })
-                )
-                .focusID("tui.settings.\(setting.key)")
+        let set = settings.filter { level.sets($0, in: overrides) }
+        Button(UserSetting.word(LocalizationKey.Settings.restoreDefaults)) {
+            for setting in set {
+                switch level {
+                case .thisProgram: overrides?.giveBack(setting)
+                case .allPrograms: overrides?.setForAllPrograms(setting, nil)
+                }
             }
         }
-        .disabled(overrides == nil)
+        .focusID("tui.settings.restoreDefaults")
+        .disabled(set.isEmpty)
     }
+}
 
-    /// What `preference` shows at `level`: the value in force for this
-    /// program; the person's for all programs, else what it inherits there.
-    private static func value(
-        of preference: ViewPreference, at level: SettingsLevel, overrides: ViewPreferenceOverrides?,
-        environment: EnvironmentValues
-    ) -> Bool {
-        switch level {
-        case .thisProgram:
-            return preference.isOn(in: environment)
-        case .allPrograms:
-            let setting = UserSetting.preference(preference)
-            let value = overrides.map { $0.allPrograms[setting] ?? $0.inheritedBeneathAllPrograms(setting) }
-            guard case .bool(let isOn) = value else { return preference.defaultValue }
-            return isOn
+// MARK: - The Rows
+
+@MainActor
+extension SettingsLevel {
+    /// Whether this level sets `setting`.
+    func sets(_ setting: UserSetting, in overrides: ViewPreferenceOverrides?) -> Bool {
+        switch self {
+        case .thisProgram: overrides?.isSetForProgram(setting) ?? false
+        case .allPrograms: overrides?.allPrograms[setting] != nil
         }
     }
 
-    /// The box of `setting` at `level`, whose value shown is `shown`.
-    static func isSetHere(
-        _ setting: UserSetting, at level: SettingsLevel, overrides: ViewPreferenceOverrides?, shown: SettingValue
-    ) -> Binding<Bool> {
-        Binding(
-            get: {
-                switch level {
-                case .thisProgram: overrides?.isSetForProgram(setting) ?? false
-                case .allPrograms: overrides?.allPrograms[setting] != nil
-                }
-            },
-            set: { isSet in
-                guard let overrides else { return }
-                switch (level, isSet) {
-                case (.thisProgram, true): overrides.choose(setting, shown)
-                case (.thisProgram, false): overrides.giveBack(setting)
-                case (.allPrograms, true): overrides.setForAllPrograms(setting, shown)
-                case (.allPrograms, false): overrides.setForAllPrograms(setting, nil)
-                }
-            })
-    }
-
-    /// Sets `setting` to `value` at `level`, which ticks its box.
-    static func set(_ setting: UserSetting, to value: SettingValue, at level: SettingsLevel, overrides: ViewPreferenceOverrides?) {
-        switch level {
-        case .thisProgram: overrides?.choose(setting, value)
-        case .allPrograms: overrides?.setForAllPrograms(setting, value)
+    /// Sets `setting` to `value` at this level, which ticks its box.
+    func set(_ setting: UserSetting, to value: SettingValue, in environment: EnvironmentValues) {
+        switch self {
+        case .thisProgram: environment.chooseSetting(setting, value)
+        case .allPrograms: environment.viewPreferenceOverrides?.setForAllPrograms(setting, value)
         }
     }
 }
 
-/// The palette, the border style and the control style (``DisplayChoices``),
-/// each after its box.
+/// One of TUI's settings in a row: its box, saying whether `level` sets it,
+/// then its control, faint where the level does not and it shows the value
+/// inherited, and a line of help under it where its name is not enough.
 ///
-/// For this program, each chooses as the View menu's does: into the app's
-/// state where it handed `DisplayCommands` some, which the app keeps as it
-/// likes, and otherwise through TUI's managers, saved for the program; its
-/// box is disabled where the app decides the option itself. For all
-/// programs, each chooses into the person's settings for all programs.
-private struct _DisplayOptionRows: View {
+/// For this program, the control shows the value in force, and a change
+/// chooses it for the run and saves it for the program, as the View menu's do.
+/// For all programs, it shows the person's value, or faint, the one it
+/// inherits. Ticking the box sets the value shown at the level; unticking
+/// gives the setting back. The box is a check of its own, before the control
+/// in Tab order. Disabled outside a running app, which has no settings to hold.
+private struct _SettingRow: View {
+    let setting: UserSetting
     let environment: EnvironmentValues
     let level: SettingsLevel
 
     var body: some View {
         let overrides = environment.viewPreferenceOverrides
-        let choices = choices(overrides)
-        ForEach(DisplayOption.allCases, id: \.self) { option in
-            let setting = UserSetting.display(option)
-            let shown = SettingValue.identifier(identifier(option, choices: choices, overrides: overrides))
-            let isSetHere = _PreferenceRows.isSetHere(setting, at: level, overrides: overrides, shown: shown)
-            _SettingRow(
-                setting: setting,
-                isSetHere: isSetHere,
-                canSetHere: level == .allPrograms
-                    ? overrides != nil : choices.choosesThroughSettings(option) || isSetHere.wrappedValue,
-                level: level
-            ) {
-                choices.formRow(option)
+        let shown = shown
+        let isSet = level.sets(setting, in: overrides)
+        HStack(alignment: .top, spacing: 1) {
+            Toggle(boxTitle, isOn: isSetHere(shown: shown))
+                .focusID("tui.settings.setHere.\(setting.key)")
+                .labelsHidden()
+                .disabled(!canSetHere(isSet))
+            VStack(alignment: .leading, spacing: 0) {
+                control(shown: shown)
+                if let help = setting.help {
+                    Text(verbatim: help).foregroundStyle(.secondary)
+                }
+            }
+            .foregroundStyle(isSet ? HierarchicalShapeStyle.primary : HierarchicalShapeStyle.tertiary)
+        }
+        .disabled(overrides == nil)
+    }
+
+    private var boxTitle: String {
+        switch level {
+        case .thisProgram: UserSetting.word(LocalizationKey.Menu.keepForThisProgram)
+        case .allPrograms: UserSetting.word(LocalizationKey.Menu.setForAllPrograms)
+        }
+    }
+
+    /// The value the row shows.
+    private var shown: SettingValue {
+        let overrides = environment.viewPreferenceOverrides
+        switch (level, setting) {
+        case (.thisProgram, .display(let option)):
+            return .identifier(DisplayChoices(environment: environment).identifierShown(option))
+        case (.thisProgram, _):
+            return setting.value(in: environment)
+        case (.allPrograms, _):
+            return overrides?.allPrograms[setting] ?? overrides?.inheritedBeneathAllPrograms(setting)
+                ?? setting.defaultValue
+        }
+    }
+
+    /// Whether the box can be ticked, or unticked where it `isSet`: not for a
+    /// display option the app decides itself.
+    private func canSetHere(_ isSet: Bool) -> Bool {
+        guard case .display(let option) = setting, level == .thisProgram else { return true }
+        return isSet || DisplayChoices(environment: environment).choosesThroughSettings(option)
+    }
+
+    /// The row's box, where the value shown is `shown`.
+    private func isSetHere(shown: SettingValue) -> Binding<Bool> {
+        let (setting, environment, level) = (setting, environment, level)
+        let overrides = environment.viewPreferenceOverrides
+        return Binding(
+            get: { level.sets(setting, in: overrides) },
+            set: { isSet in
+                switch (level, isSet) {
+                case (_, true): level.set(setting, to: shown, in: environment)
+                case (.thisProgram, false): overrides?.giveBack(setting)
+                case (.allPrograms, false): overrides?.setForAllPrograms(setting, nil)
+                }
+            })
+    }
+
+    @ViewBuilder
+    private func control(shown: SettingValue) -> some View {
+        let (setting, environment, level) = (setting, environment, level)
+        switch setting {
+        case .display(let option):
+            displayChoices.formRow(option)
+        case .preference, .value:
+            SettingControl(setting: setting, value: shown, focusID: "tui.settings.\(setting.key)") {
+                level.set(setting, to: $0, in: environment)
             }
         }
     }
 
-    /// The choices at this level: the ones in force for this program, or the
-    /// person's for all programs, chosen through bindings into them.
-    private func choices(_ overrides: ViewPreferenceOverrides?) -> DisplayChoices {
-        guard level == .allPrograms, let overrides else { return DisplayChoices(environment: environment) }
+    /// The display options' choices at this level: for this program, the ones
+    /// in force, chosen as the View menu's are — into the app's state where it
+    /// handed `DisplayCommands` some, which the app keeps as it likes, and
+    /// otherwise through TUI's managers, saved for the program; for all
+    /// programs, the person's, chosen through bindings into them.
+    private var displayChoices: DisplayChoices {
+        guard level == .allPrograms, let overrides = environment.viewPreferenceOverrides else {
+            return DisplayChoices(environment: environment)
+        }
         func id(_ option: DisplayOption) -> String {
-            guard case .identifier(let id) = overrides.allPrograms[.display(option)] else {
-                return option.defaultIdentifier
-            }
-            return id
+            overrides.allPrograms.identifier(option) ?? option.defaultIdentifier
         }
         func set(_ option: DisplayOption, _ id: String) {
             overrides.setForAllPrograms(.display(option), .identifier(id))
@@ -213,52 +238,5 @@ private struct _DisplayOptionRows: View {
             managers: (nil, nil, nil), setByScene: [],
             inForce: (environment.palette, environment.appearance, environment.controlStyle),
             bindings: (palette, appearance, controlStyle))
-    }
-
-    /// The identifier `option` shows at this level.
-    private func identifier(
-        _ option: DisplayOption, choices: DisplayChoices, overrides: ViewPreferenceOverrides?
-    ) -> String {
-        switch level {
-        case .allPrograms:
-            guard case .identifier(let id) = overrides?.allPrograms[.display(option)] else {
-                return option.defaultIdentifier
-            }
-            return id
-        case .thisProgram:
-            return choices.identifierShown(option)
-        }
-    }
-}
-
-/// One of TUI's settings in a row: its box, saying whether `level` sets it,
-/// then its control, faint where the level does not and it shows the value
-/// inherited. Ticking the box sets the value shown at the level; unticking
-/// gives the setting back. The box is a check of its own, before the
-/// control in Tab order.
-private struct _SettingRow<Control: View>: View {
-    let setting: UserSetting
-    let isSetHere: Binding<Bool>
-    let canSetHere: Bool
-    let level: SettingsLevel
-    @ViewBuilder let control: () -> Control
-
-    var body: some View {
-        let name: LocalizationKey.Menu =
-            switch level {
-            case .thisProgram: .keepForThisProgram
-            case .allPrograms: .setForAllPrograms
-            }
-        let isSet = isSetHere.wrappedValue
-        HStack(alignment: .top, spacing: 1) {
-            Toggle(LocalizationService.shared.string(for: name), isOn: isSetHere)
-                .focusID("tui.settings.setHere.\(setting.key)")
-                .labelsHidden()
-                .disabled(!canSetHere)
-            VStack(alignment: .leading, spacing: 0) {
-                control()
-            }
-            .foregroundStyle(isSet ? HierarchicalShapeStyle.primary : HierarchicalShapeStyle.tertiary)
-        }
     }
 }

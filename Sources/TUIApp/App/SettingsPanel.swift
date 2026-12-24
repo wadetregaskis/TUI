@@ -2,7 +2,7 @@
 //  SettingsPanel.swift
 //
 //  The settings panel every app has, on F2: the app's `Settings` scene's
-//  tabs, then TUI's View and Accessibility tabs. Its state, its key, and what
+//  tabs, then TUI's own. Its state, its key, and what
 //  the scene presenter draws it from.
 //
 //  Created by Wade Tregaskis
@@ -169,9 +169,13 @@ extension ScenePresenter {
         (settingsEntry.map { [$0.configuration] } ?? []) + entries.map(\.configuration)
     }
 
-    /// What the app said of TUI's `tab`: shown, unless a scene said otherwise.
+    /// What the app said of TUI's `tab`: shown, unless a scene said otherwise,
+    /// or excluded every setting in it.
     func builtInSettingsTab(_ tab: BuiltInSettingsTab) -> BuiltInSettingsTabChoice {
-        settingsPanelStatements.lazy.compactMap { $0.builtInSettingsTabs[tab] }.first ?? .shown
+        let choice = settingsPanelStatements.lazy.compactMap { $0.builtInSettingsTabs[tab] }.first ?? .shown
+        guard case .shown = choice, !excludedSettings.isEmpty else { return choice }
+        let isEmpty = SettingsSection.inTab(tab).allSatisfy { excludedSettings.isSuperset(of: $0.settings) }
+        return isEmpty ? .hidden : .shown
     }
 
     /// The key the panel opens on: F2, unless a scene moved it or took it

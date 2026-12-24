@@ -106,6 +106,7 @@ extension RenderLoop {
         // How the arrows move the focus, for the keys that arrive before the
         // next frame: the user's `TUI_ARROW_FOCUS`, or the View menu's choice.
         focusManager.arrowFocus = environment.arrowFocus
+        applyRunLoopSettings(from: environment)
         applyChromeStyle(from: configuration, commands: commands)
         // The screen selection's copy key and the scene's copy-on-release.
         tuiContext.screenSelection.adopt(

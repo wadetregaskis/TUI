@@ -118,7 +118,7 @@ struct TextCursorFollowsFocusTests {
         let harness = RenderLoopHarness()
         let (terminal, output) = ScriptedTerminalOutput.terminal()
         let loop = harness.loop(PageApp(), on: terminal)
-        loop.textCursorFollowsFocus = .shown
+        loop.textCursorFollowsFocusRequested = .shown
         _ = loop.render()
         _ = loop.render()
         let region = try #require(

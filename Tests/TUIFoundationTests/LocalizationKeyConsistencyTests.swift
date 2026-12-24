@@ -396,6 +396,7 @@ final class LocalizationKeyConsistencyTests {
         enumKeys.formUnion(LocalizationKey.ColorPicker.allCases.map(\.rawValue))
         enumKeys.formUnion(LocalizationKey.CurveEditor.allCases.map(\.rawValue))
         enumKeys.formUnion(LocalizationKey.ScrollIndicator.allCases.map(\.rawValue))
+        enumKeys.formUnion(LocalizationKey.Settings.allCases.map(\.rawValue))
 
         // Check for extraneous keys
         let translationKeys = Set(englishTranslations.keys)
@@ -423,6 +424,7 @@ final class LocalizationKeyConsistencyTests {
             LocalizationKey.ColorPicker.allCases.count,
             LocalizationKey.CurveEditor.allCases.count,
             LocalizationKey.ScrollIndicator.allCases.count,
+            LocalizationKey.Settings.allCases.count,
         ]
         let expectedKeyCount = keyCounts.reduce(0, +)
         #expect(
