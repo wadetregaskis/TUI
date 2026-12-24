@@ -687,7 +687,7 @@ terminal's own Clear command, or the app's own `print` where TUI isn't keeping
 it (`TUI_CAPTURE_OUTPUT=0`, or under a debugger) — leaves text TUI believes
 isn't there, and it stays until those cells change. F5, or View ▸ Redraw in an
 app with a menu bar, throws that record away and writes every row again on the
-next frame, as resizing the window does. The output TUI keeps is in View ▸ Output.
+next frame, as resizing the window does. The output TUI keeps is in View ▸ Message Log.
 
 Most full-screen programs redraw on ⌃L, but in TUI ⌃L reveals a list row's
 swipe actions where the terminal doesn't report Shift on the arrows. F5 means

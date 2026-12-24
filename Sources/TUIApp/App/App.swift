@@ -232,7 +232,7 @@ internal final class AppRunner<A: App> {
         var outputCapture: OutputCapture?
 
         /// What the app shows of its kept output: the toast standard error
-        /// puts up, and the Output sheet. Made with ``outputCapture``.
+        /// puts up, and the Message Log sheet. Made with ``outputCapture``.
         var outputPanel: OutputPanel?
     #endif
 

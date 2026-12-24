@@ -27,7 +27,7 @@ extension AppRunner {
     /// Never for a scripted terminal, whose test's process the streams belong to.
     ///
     /// With it, what the app shows of the output (``OutputPanel``): the toast
-    /// standard error puts up, and the View menu's Output sheet. Before the
+    /// standard error puts up, and the View menu's Message Log sheet. Before the
     /// render loop is made, which hands the panel to its scene presenter.
     func startOutputCapture() {
         #if !canImport(WASILibc)
@@ -54,7 +54,7 @@ extension AppRunner {
         #endif
     }
 
-    /// Hands the Output sheet to the scene presenter, which draws it over the
+    /// Hands the Message Log sheet to the scene presenter, which draws it over the
     /// window in front. Nothing where nothing is captured.
     func hostOutputPanel(in scenes: ScenePresenter) {
         #if !canImport(WASILibc)
@@ -62,7 +62,7 @@ extension AppRunner {
         #endif
     }
 
-    /// Puts the Output sheet up: the View menu's Output….
+    /// Puts the Message Log sheet up: the View menu's Message Log….
     func showOutput() {
         #if !canImport(WASILibc)
             outputPanel?.show()

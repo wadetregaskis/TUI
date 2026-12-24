@@ -184,8 +184,8 @@ internal struct InputHandler {
     /// ``quitKey`` is, for a test harness that does not exercise it.
     var onRedraw: () -> Void = {}
 
-    /// Puts up the Output sheet, where the app's output is kept: the View
-    /// menu's Output…. Defaulted, as ``onRedraw`` is.
+    /// Puts up the Message Log sheet, where the app's output is kept: the View
+    /// menu's Message Log…. Defaulted, as ``onRedraw`` is.
     var onShowOutput: () -> Void = {}
 }
 

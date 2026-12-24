@@ -116,7 +116,7 @@ until 1.0.
 - **Tests that drive the app.** ``TestApp`` presses keys, clicks, advances a test clock and reads the screen, styles
   included, in an ordinary unit test with no terminal (<doc:TestingYourApp>).
 - **Stray output stays off the screen.** A `print` in your code, or a library's logging, is kept while the app runs,
-  shown in View ▸ Output, and written out under the shell's prompt when the app quits.
+  shown in View ▸ Message Log, and written out under the shell's prompt when the app quits.
 - **The finishing touches.** TUI's own words come in seven languages, and your app can follow the person's language
   as it changes (<doc:Localization>). Settings persist, windows come back where they were, and the person running
   your app can ask for less motion or more contrast without your code doing a thing.

@@ -14,6 +14,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 [TUIkit](https://github.com/phranck/TUIkit), the project TUI grew from, and their notes are TUIkit's.
 
 ## Unreleased
+**View ▸ Output… is now View ▸ Message Log….** The old name could be read as something the menu would do. The sheet's
+title and the notification's Show Log button follow.
 
 **A view inside `.keepsStateWhileHidden()` has its `.defaultFocus` again each time it comes back.** Its default counted as used for as long as
 its state was kept, so a menu whose pages come and go put the cursor back at the top, not on the entry you left from.
@@ -1809,10 +1811,10 @@ after. After a crash the file is left, and the shell is told where it is. Standa
 kept, and nothing is where standard output isn't a terminal. `TUI_CAPTURE_OUTPUT=0` lets output through as before, and
 `1` keeps it even under a debugger, where by default it goes to the debugger's console.
 
-**What an app has printed can be read while it runs: View ▸ Output.** The kept output, in a sheet over the window,
+**What an app has printed can be read while it runs: View ▸ Message Log.** The kept output, in a sheet over the window,
 scrolled to its end, standard error's lines marked and in the error colour; it is read from the file a screenful at a
 time, so a long run costs no memory. The first write to standard error puts up a quiet toast, one that counts on
-rather than stacking more, whose Show button (F6 reaches it) opens the sheet, so an app without a menu bar shows it
+rather than stacking more, whose Show Log button (F6 reaches it) opens the sheet, so an app without a menu bar shows it
 too.
 
 **A `.defaultFocus` naming a row off screen focuses it in a long grouped `Form` or `GroupBox`.** Past 256 rows in a
