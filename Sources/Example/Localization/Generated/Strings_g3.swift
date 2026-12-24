@@ -173,6 +173,9 @@ extension ExampleStrings {
 
             "page.table.sortSection": "Sortable columns · sortOrder",
             "page.table.sortInstruction": "Click a column header to sort by it; click it again to reverse. Click another and it becomes the primary sort, with the one it displaced kept behind it as the tie-break — so Artist then Track groups each artist's songs by name. Time SHOWS “m:ss” but SORTS by the seconds behind it, which is what TableColumn(_:value:content:) is for. The table publishes the order and this page applies it in .onChange, exactly as in SwiftUI.",
+            "page.table.columnMenu.instruction": "Right-click Time, on its title or a cell, for items of this page's own: .tableColumnMenu(forSelectionType:menu:). From the keyboard, ⌃K picks a column and ↩ opens its menu.",
+            "page.table.columnMenu.seconds": "Show Seconds",
+            "page.table.columnMenu.copyChart": "Copy Times as Image",
 
             "page.table.reorderSection": "Drag to reorder · .onMove",
             "page.table.reorderInstruction": "Drag a row with the mouse to move it; the picker chooses what the drag shows, exactly as on the Lists page. On a Table the modifier goes on the table itself — its rows are values and its cells are not views, so there is no ForEach to attach it to. Selecting several rows and dragging any of them moves them all — the Table's selection is a Set here.",
@@ -482,6 +485,9 @@ extension ExampleStrings {
 
             "page.table.sortSection": "Sortierbare Spalten · sortOrder",
             "page.table.sortInstruction": "Klicken Sie auf eine Spaltenüberschrift, um danach zu sortieren; erneut klicken kehrt die Richtung um. Eine andere Spalte wird zur primären Sortierung, die verdrängte bleibt als Gleichstandsregel dahinter — Interpret, dann Titel gruppiert also die Songs jedes Interpreten nach Namen. Zeit ZEIGT „m:ss“, SORTIERT aber nach den Sekunden dahinter; genau dafür ist TableColumn(_:value:content:) da. Die Tabelle veröffentlicht die Reihenfolge, diese Seite wendet sie in .onChange an — wie in SwiftUI.",
+            "page.table.columnMenu.instruction": "Klicken Sie mit der rechten Maustaste auf „Dauer“, auf die Überschrift oder eine Zelle, um eigene Einträge dieser Seite zu sehen: .tableColumnMenu(forSelectionType:menu:). Auf der Tastatur wählt ⌃K eine Spalte und ↩ öffnet ihr Menü.",
+            "page.table.columnMenu.seconds": "Sekunden anzeigen",
+            "page.table.columnMenu.copyChart": "Dauern als Bild kopieren",
 
             "page.table.reorderSection": "Ziehen zum Umsortieren · .onMove",
             "page.table.reorderInstruction": "Ziehe eine Zeile mit der Maus, um sie zu verschieben; das Auswahlfeld bestimmt, was der Zug zeigt — genau wie auf der Listen-Seite. Bei einer Tabelle sitzt der Modifier an der Tabelle selbst: ihre Zeilen sind Werte und ihre Zellen keine Views, es gibt also kein ForEach dafür. Mehrere ausgewählte Zeilen wandern gemeinsam — die Auswahl der Tabelle ist hier eine Menge.",
@@ -791,6 +797,9 @@ extension ExampleStrings {
 
             "page.table.sortSection": "Colonnes triables · sortOrder",
             "page.table.sortInstruction": "Cliquez sur un en-tête de colonne pour trier dessus ; recliquez pour inverser. Une autre colonne devient le tri principal, celle qu’elle remplace restant derrière comme départage — Artiste puis Titre regroupe donc les morceaux de chaque artiste par nom. Durée AFFICHE « m:ss » mais TRIE sur les secondes sous-jacentes : c’est à cela que sert TableColumn(_:value:content:). Le tableau publie l’ordre, cette page l’applique dans .onChange, comme dans SwiftUI.",
+            "page.table.columnMenu.instruction": "Cliquez avec le bouton droit sur Durée, l’en-tête ou une cellule, pour voir des éléments propres à cette page : .tableColumnMenu(forSelectionType:menu:). Au clavier, ⌃K choisit une colonne et ↩ ouvre son menu.",
+            "page.table.columnMenu.seconds": "Afficher les secondes",
+            "page.table.columnMenu.copyChart": "Copier les durées en tant qu’image",
 
             "page.table.reorderSection": "Glisser pour réordonner · .onMove",
             "page.table.reorderInstruction": "Faites glisser une ligne à la souris pour la déplacer ; le sélecteur choisit ce que montre le glissement, comme sur la page Listes. Sur un Table, le modificateur s’applique au tableau lui-même : ses lignes sont des valeurs et ses cellules ne sont pas des vues, il n’y a donc pas de ForEach auquel l’attacher.",
@@ -1100,6 +1109,9 @@ extension ExampleStrings {
 
             "page.table.sortSection": "Colonne ordinabili · sortOrder",
             "page.table.sortInstruction": "Fai clic su un’intestazione di colonna per ordinare in base a essa; un altro clic inverte. Un’altra colonna diventa l’ordinamento primario e quella sostituita resta dietro come criterio di parità — Artista e poi Brano raggruppa quindi i brani di ogni artista per nome. Durata MOSTRA “m:ss” ma ORDINA per i secondi sottostanti: è esattamente lo scopo di TableColumn(_:value:content:). La tabella pubblica l’ordine e questa pagina lo applica in .onChange, come in SwiftUI.",
+            "page.table.columnMenu.instruction": "Fai clic con il tasto destro su Durata, sull’intestazione o su una cella, per vedere le voci aggiunte da questa pagina: .tableColumnMenu(forSelectionType:menu:). Dalla tastiera, ⌃K sceglie una colonna e ↩ apre il suo menu.",
+            "page.table.columnMenu.seconds": "Mostra secondi",
+            "page.table.columnMenu.copyChart": "Copia durate come immagine",
 
             "page.table.reorderSection": "Trascina per riordinare · .onMove",
             "page.table.reorderInstruction": "Trascina una riga col mouse per spostarla; il selettore sceglie cosa mostra il trascinamento, come nella pagina Liste. Su una Table il modificatore sta sulla tabella stessa: le sue righe sono valori e le celle non sono viste, quindi non c’è un ForEach a cui attaccarlo.",
@@ -1409,6 +1421,9 @@ extension ExampleStrings {
 
             "page.table.sortSection": "Columnas ordenables · sortOrder",
             "page.table.sortInstruction": "Haz clic en el encabezado de una columna para ordenar por ella; vuelve a hacer clic para invertir. Otra columna pasa a ser el orden principal y la que desplaza queda detrás como desempate, así que Artista y luego Pista agrupa las canciones de cada artista por nombre. Duración MUESTRA «m:ss» pero ORDENA por los segundos que hay detrás: justo para eso existe TableColumn(_:value:content:). La tabla publica el orden y esta página lo aplica en .onChange, igual que en SwiftUI.",
+            "page.table.columnMenu.instruction": "Haz clic con el botón derecho en Duración, en el encabezado o en una celda, para ver los ítems propios de esta página: .tableColumnMenu(forSelectionType:menu:). Con el teclado, ⌃K elige una columna y ↩ abre su menú.",
+            "page.table.columnMenu.seconds": "Mostrar segundos",
+            "page.table.columnMenu.copyChart": "Copiar duraciones como imagen",
 
             "page.table.reorderSection": "Arrastrar para reordenar · .onMove",
             "page.table.reorderInstruction": "Arrastra una fila con el ratón para moverla; el selector elige qué muestra el arrastre, igual que en la página Listas. En una Table el modificador va en la tabla misma: sus filas son valores y sus celdas no son vistas, así que no hay ningún ForEach al que asociarlo.",
@@ -1718,6 +1733,9 @@ extension ExampleStrings {
 
             "page.table.sortSection": "可排序列 · sortOrder",
             "page.table.sortInstruction": "点击列标题即可按该列排序，再次点击则反向。点击另一列会使其成为主排序，被替换的一列作为次要条件保留在后，因此先按艺术家再按曲目会将每位艺术家的歌曲按名称分组。时长列显示“m:ss”，但按其背后的秒数排序，这正是 TableColumn(_:value:content:) 的用途。表格发布排序顺序，本页在 .onChange 中应用它——与 SwiftUI 完全一致。",
+            "page.table.columnMenu.instruction": "右键点按“时长”的标题或单元格，可看到此页面自己添加的菜单项：.tableColumnMenu(forSelectionType:menu:)。使用键盘时，按 ⌃K 选取一列，再按 ↩ 打开其菜单。",
+            "page.table.columnMenu.seconds": "显示秒数",
+            "page.table.columnMenu.copyChart": "将时长拷贝为图像",
 
             "page.table.reorderSection": "拖拽重新排序 · .onMove",
             "page.table.reorderInstruction": "用鼠标拖动某一行即可移动它；上面的选择器决定拖拽时显示什么，与列表页相同。在 Table 上，这个修饰器加在表格本身：它的行是值、单元格不是视图，因此没有 ForEach 可以挂载。",
@@ -2027,6 +2045,9 @@ extension ExampleStrings {
 
             "page.table.sortSection": "ソート可能な列 · sortOrder",
             "page.table.sortInstruction": "列見出しをクリックするとその列で並び替わり、もう一度クリックすると逆順になります。別の列をクリックするとそれが主ソートになり、押しのけられた列は同値時の基準として後ろに残るため、アーティスト→トラックの順に押せば各アーティストの曲が名前順にまとまります。時間列は「m:ss」を表示しながら、背後の秒数でソートします。これが TableColumn(_:value:content:) の用途です。テーブルは順序を公開するだけで、適用はこのページの .onChange が行います——SwiftUI と同じです。",
+            "page.table.columnMenu.instruction": "「長さ」の見出しかセルを右クリックすると、このページ独自の項目が表示されます：.tableColumnMenu(forSelectionType:menu:)。キーボードでは ⌃K で列を選び、↩ でそのメニューを開きます。",
+            "page.table.columnMenu.seconds": "秒数を表示",
+            "page.table.columnMenu.copyChart": "長さを画像としてコピー",
 
             "page.table.reorderSection": "ドラッグで並べ替え · .onMove",
             "page.table.reorderInstruction": "行をマウスでドラッグすると移動できます。ドラッグ中の表示はピッカーで選べます（リストのページと同じ）。Table ではこの修飾子をテーブル自身に付けます。行は値、セルはビューではないため、付ける先の ForEach がないからです。",

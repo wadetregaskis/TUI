@@ -1032,6 +1032,55 @@ picks a column — ←/→ pick another, <kbd>&lt;</kbd>/<kbd>&gt;</kbd> move it
 it go. ``TableColumnContent/disabledCustomizationBehavior(_:)`` takes away what it
 names; ``RowAction/customizeColumns`` rebinds the chord.
 
+### Adding to the Column Menu
+
+``View/tableColumnMenu(forSelectionType:menu:)`` puts items of your own in a table's menus, for the column that was
+clicked: how to show its values, say, or a chart of them to copy.
+
+```swift
+Table(processes, selection: $selection, columnCustomization: $columns) {
+    TableColumn("Name", value: \.name)
+        .customizationID("name")
+    TableColumn("CPU") { Text($0.cpu, format: .percent) }
+        .customizationID("cpu")
+}
+.tableColumnMenu(forSelectionType: Process.ID.self) { rows, column in
+    if column == "cpu" {
+        Toggle("Percent of One Core", isOn: $perCore)
+    }
+    if rows.isEmpty {
+        Button("Columns…") { showsColumns = true }
+    }
+}
+```
+
+The closure gets the rows the menu acts on, and the `customizationID` of the column it was opened in. It fills in
+two menus:
+
+- **A title's menu**, with no rows. Your items go between Hide and the list of columns:
+
+  ```text
+  ╭───────────────────────╮
+  │ Hide “CPU”            │
+  │───────────────────────│
+  │ □ Percent of One Core │
+  │ Columns…              │
+  │───────────────────────│
+  │ ■ Name                │
+  │ ■ CPU                 │
+  ╰───────────────────────╯
+  ```
+
+- **A row's menu**, with the rows `contextMenu(forSelectionType:menu:primaryAction:)` would give. Your items follow
+  that menu's.
+
+A table with no `columnCustomization` and no row menu opens a menu of your items alone. Give its columns a
+`customizationID` all the same: it's how you tell them apart. Where you build nothing, nothing shows: no divider, and
+no empty menu.
+
+The column is `nil` for one with no identifier, in the table's margins, and in the space below its rows. It's `nil`
+for ⇧F10 on a row too, which is on no column, unless one is picked with ⌃K.
+
 ## Copying Rows
 
 As in SwiftUI, a table copies nothing of its own: put `copyable(_:)` or
@@ -1178,6 +1227,7 @@ A ``Table`` has its own:
 | ``View/tableEmptyPlaceholder(_:)-(LocalizedStringKey)`` | Text shown when a table has no rows |
 | ``View/tableColumnSpacing(_:)`` | Cells between columns (default 2) |
 | ``View/tableRowHeights(_:)`` | Whether rows keep to one line or grow to their tallest cell (``TableRowHeights``) |
+| ``View/tableColumnMenu(forSelectionType:menu:)`` | Items of your own in a title's menu and a row's, for the column clicked (see <doc:ListAndTable#Adding-to-the-Column-Menu>) |
 | ``View/tableCopyCommands(_:)`` | Copy and Copy As for the rows, as text (see <doc:ListAndTable#Copying-Rows>) |
 
 The placeholders and the column spacing are view modifiers, like

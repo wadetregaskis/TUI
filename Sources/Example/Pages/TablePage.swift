@@ -140,7 +140,7 @@ private struct TransferEntry: Identifiable, Sendable {
 
 /// A playlist row for the drag-to-reorder demo — short, ordinary rows, so the
 /// drag itself is what the section is about.
-private struct Track: Identifiable, Sendable {
+struct Track: Identifiable, Sendable {
     let id: String
     let title: String
     let artist: String
@@ -208,6 +208,9 @@ struct TablePage: View {
     @State fileprivate var sortedTracks = Track.playlist
     @State fileprivate var trackSort = [KeyPathComparator(\Track.title, order: .forward)]
     @State private var sortSelection: String?
+    /// Whether the sortable table's Time column shows seconds, set from its
+    /// column menu.
+    @State private var trackShowsSeconds = false
     @State private var borderedStyleSelection: String?
     @State private var surfaceStyleSelection: String?
     /// The styles section's three switches: column headers, striped rows, and
@@ -417,17 +420,21 @@ struct TablePage: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("page.table.sortInstruction")
                         .foregroundStyle(.palette.foregroundSecondary)
+                    Text("page.table.columnMenu.instruction")
+                        .foregroundStyle(.palette.foregroundSecondary)
                     Table(sortedTracks, selection: $sortSelection, sortOrder: $trackSort) {
                         TableColumn("page.table.column.track", value: \Track.title)
                             .width(.fit)
                         TableColumn("page.table.column.artist", value: \Track.artist)
                         // Shows the "m:ss" string, orders by the Int behind it.
                         TableColumn("page.table.column.length", value: \Track.seconds) {
-                            Text($0.length)
+                            Text(verbatim: trackShowsSeconds ? "\($0.seconds)" : $0.length)
                         }
                         .width(9)
                         .alignment(.trailing)
+                        .customizationID(Track.lengthColumn)
                     }
+                    .trackLengthMenu(tracks: sortedTracks, showsSeconds: $trackShowsSeconds)
                     .frame(height: 8)
                     .onChange(of: trackSort, initial: true) {
                         sortedTracks.sort(using: trackSort)

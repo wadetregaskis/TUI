@@ -717,6 +717,10 @@ package final class HeadlessApp {
     /// `.copyable`'s, a `\.copyToClipboard` call's — whatever became of it.
     package var lastCopiedText: String? { tuiContext.clipboardWriter.lastCopiedText }
 
+    /// The picture in the latest copy the app made, as PNG, or `nil` where that
+    /// copy had none.
+    package var lastCopiedPicture: Data? { tuiContext.clipboardWriter.lastCopiedData(ofType: "image/png") }
+
     /// The app's runtime services — for a test that hands it a clipboard
     /// writer of its own, or reads its screen selection.
     var services: TUIContext { tuiContext }

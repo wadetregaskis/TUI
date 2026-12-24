@@ -9,8 +9,8 @@
 
 // MARK: - Copy To Clipboard Action
 
-/// An action that puts text on the clipboard, for a command of the app's own:
-/// a menu's Copy Path, a button that copies a result.
+/// An action that puts text or a picture on the clipboard, for a command of the
+/// app's own: a menu's Copy Path, a button that copies a result.
 ///
 /// Read it from the environment with `@Environment(\.copyToClipboard)` and
 /// call it like a function:
@@ -37,20 +37,58 @@
 /// app's own paste chords and `PasteButton`s read it back wherever this
 /// machine's clipboard is not the user's.
 ///
+/// Call it with an `RGBAImage` and it copies a picture, as PNG. Fewer terminals
+/// take one, so ask ``copiesPictures`` before you offer it:
+///
+/// ```swift
+/// Chart(samples)
+///     .contextMenu {
+///         Button("Copy Chart as Image") { copyToClipboard(chartPicture()) }
+///             .disabled(!copyToClipboard.copiesPictures)
+///     }
+/// ```
+///
 /// TUI-specific: SwiftUI has no such action. A SwiftUI app writes
 /// `NSPasteboard.general` or `UIPasteboard.general`, which in a terminal app
 /// is the clipboard of the machine the app runs on — the wrong one over ssh —
 /// and on Linux and Windows does not exist.
 ///
-/// A `TestApp` keeps what was copied, for a test to read as its `clipboard`.
+/// A `TestApp` keeps what was copied, for a test to read as its `clipboard` and
+/// its `copiedPicture`.
 public struct CopyToClipboardAction: Sendable {
     /// The clipboard's write: the one the environment carried where this was
     /// read.
     private let write: @Sendable (_ text: String, _ announcingSuccess: Bool) -> ClipboardWriteResult
 
+    /// Its write of more forms than text, `nil` where it takes text alone.
+    private let writeRepresentations:
+        (@Sendable (_ text: String, _ representations: [ClipboardRepresentation], _ announcingSuccess: Bool)
+            -> ClipboardWriteResult)?
+
+    /// Whether it takes a picture now.
+    private let takesPictures: @Sendable () -> Bool
+
     init(clipboard: ClipboardAccess) {
         write = clipboard.put
+        writeRepresentations = clipboard.putRepresentations
+        takesPictures = clipboard.takesPictures
     }
+
+    /// Whether a picture copied now would reach the clipboard of the person
+    /// using the app.
+    ///
+    /// Use it to hide or disable a command that copies a picture and nothing
+    /// else, so no one chooses one that can't work.
+    ///
+    /// It's `true` where the terminal takes kitty's clipboard protocol, OSC 5522,
+    /// as kitty does. It's `false` everywhere else: in a terminal that takes text
+    /// alone, inside tmux or GNU screen, which don't pass a picture on, and where
+    /// copies go to this machine's clipboard, which TUI writes as text.
+    ///
+    /// Read it where you build a menu or as a command runs. The answer can change
+    /// while the app runs, and nothing redraws a view when it does.
+    @MainActor
+    public var copiesPictures: Bool { takesPictures() }
 
     /// Puts `text` on the clipboard.
     ///
@@ -66,11 +104,23 @@ public struct CopyToClipboardAction: Sendable {
         // command's copy happened.
         _ = write(text, true)
     }
+
+    /// Puts `text` on the clipboard with `representations`, more forms of the
+    /// same copy, where it takes them; announced, as text alone is. What the
+    /// modules above build their own calls on: TUIBitmaps' takes a picture.
+    @MainActor
+    package func copy(_ text: String, representations: [ClipboardRepresentation]) {
+        if let writeRepresentations {
+            _ = writeRepresentations(text, representations, true)
+        } else {
+            callAsFunction(text)
+        }
+    }
 }
 
 extension EnvironmentValues {
-    /// An action that puts text on the clipboard, for a command of the app's
-    /// own (see ``CopyToClipboardAction``).
+    /// An action that puts text or a picture on the clipboard, for a command of
+    /// the app's own (see ``CopyToClipboardAction``).
     ///
     /// TUI-specific: SwiftUI has no such action.
     public var copyToClipboard: CopyToClipboardAction {

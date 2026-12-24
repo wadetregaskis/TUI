@@ -2560,3 +2560,12 @@ messages cite that path), and what cites it.
   hear no keys.
 - **Ran:** macOS 15.8.4, Xcode 26's `swiftc`, 2026-12-22.
 - **Cited by:** the Keyboard Shortcuts article and `Sources/TUIMenus/Views/Menu.swift`, which say so.
+
+### Table column at a point
+
+- **Asks:** which column `NSTableView.column(at:)` gives for a column's cells, the spacing between two columns, the
+  margins and the space below the rows, in three table styles. No SwiftUI and no window: the table lays itself out.
+- **Answer:** half the spacing on each side of a column is that column's; the margins, the space past the last column
+  and the space below the rows are none (`-1`).
+- **Ran:** macOS 15, 2026-12-23.
+- **Cited by:** `Sources/TUITables/Views/Table+Menus.swift`.

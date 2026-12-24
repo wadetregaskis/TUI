@@ -35,6 +35,10 @@ package struct ClipboardAccess {
         (@Sendable (_ text: String, _ representations: [ClipboardRepresentation], _ announcingSuccess: Bool)
             -> ClipboardWriteResult)?
 
+    /// Whether a picture put on the clipboard now would reach the user's
+    /// (``ClipboardWriter/copiesPictures``).
+    var takesPictures: @Sendable () -> Bool = { false }
+
     /// Reads the clipboard, or `nil` when there is nothing to read.
     package var read: @Sendable () -> String?
 
@@ -77,6 +81,7 @@ package struct ClipboardAccess {
                 writer.write(text, representations: representations, announcingSuccess: announcing)
             }
         }
+        takesPictures = { MainActor.assumeIsolated { writer.copiesPictures } }
         read = { MainActor.assumeIsolated { writer.read() } }
         typed = nil
     }

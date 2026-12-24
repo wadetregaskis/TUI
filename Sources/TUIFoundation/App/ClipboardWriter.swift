@@ -121,6 +121,26 @@ package protocol ClipboardBackend: Sendable {
 
     /// The clipboard's text, or `nil` where it holds none or cannot be read.
     func read() -> String?
+
+    /// Whether it takes more than text (``ClipboardRepresentation``), a
+    /// picture say. A helper that takes text alone doesn't.
+    var takesRepresentations: Bool { get }
+
+    /// Puts `text` and `representations` on the clipboard as one copy,
+    /// answering whether it took it. One that takes text alone takes `text`.
+    func write(_ text: String, representations: [ClipboardRepresentation]) -> Bool
+
+    /// The latest copy's representations, where the clipboard keeps them for
+    /// a test to read.
+    var representations: [ClipboardRepresentation] { get }
+}
+
+extension ClipboardBackend {
+    package var takesRepresentations: Bool { false }
+
+    package func write(_ text: String, representations: [ClipboardRepresentation]) -> Bool { write(text) }
+
+    package var representations: [ClipboardRepresentation] { [] }
 }
 
 /// A clipboard held in memory: what a context gets unless the app's run loop
@@ -128,21 +148,39 @@ package protocol ClipboardBackend: Sendable {
 ///
 /// A copy routed to this machine's clipboard lands here and a paste reads it
 /// back, so a headless run or a test exercises the whole route without a
-/// helper and without writing the developer's pasteboard. One per context, so
+/// helper and without writing the developer's pasteboard. It takes a picture
+/// as readily as text, so a test can copy one. One per context, so
 /// two contexts in one process — a test suite — keep their copies apart.
 final class InMemoryClipboard: ClipboardBackend {
+    /// One copy: its text, if it had any, and its other forms.
+    private struct Contents {
+        var text: String?
+        var representations: [ClipboardRepresentation] = []
+    }
+
     /// What a paste reads: the latest copy.
-    private let contents = Lock<String?>(initialState: nil)
+    private let contents = Lock(initialState: Contents())
 
     var isAvailable: Bool { true }
 
-    func write(_ text: String) -> Bool {
-        contents.withLock { $0 = text }
+    var takesRepresentations: Bool { true }
+
+    func write(_ text: String) -> Bool { write(text, representations: []) }
+
+    func write(_ text: String, representations: [ClipboardRepresentation]) -> Bool {
+        // A copy of a picture alone leaves no text to paste.
+        let copied = Contents(
+            text: text.isEmpty && !representations.isEmpty ? nil : text, representations: representations)
+        contents.withLock { $0 = copied }
         return true
     }
 
     func read() -> String? {
-        contents.withLock { $0 }
+        contents.withLock { $0.text }
+    }
+
+    var representations: [ClipboardRepresentation] {
+        contents.withLock { $0.representations }
     }
 }
 
@@ -379,7 +417,7 @@ package final class ClipboardWriter {
     ///   styled text as HTML, a link as a URI list — which go with it where
     ///   the terminal takes them (``TerminalClient/mimeClipboard``), and
     ///   nowhere else: this machine's clipboard is written by a helper that
-    ///   takes text.
+    ///   takes text. (A test's, in memory, takes them.)
     @MainActor @discardableResult
     func write(
         _ text: String, representations: [ClipboardRepresentation] = [], announcingSuccess: Bool
@@ -389,18 +427,16 @@ package final class ClipboardWriter {
         if text.isEmpty, !hasRepresentations {
             result = .nothingToCopy
         } else if text.isEmpty {
-            // Only types that are not text — a picture: they cross only where
-            // the terminal takes types, and over its own write, which no
-            // keeper's passthrough carries.
-            let delivery = terminal()
-            let route = ClipboardRoute.choose(
-                terminal: delivery.support, hasSystemHelper: hasSystemHelper, isLocal: isLocal)
-            if case .terminal(let confirmed) = route, delivery.passthrough == .none, mimeSupport(),
-                let sequence = ClipboardSequence.write(text, representations: representations)
-            {
-                pending.append(sequence)
+            // Only types that are not text, a picture say.
+            switch representationsRoute() {
+            case .terminal(let confirmed):
+                if let sequence = ClipboardSequence.write(text, representations: representations) {
+                    pending.append(sequence)
+                }
                 result = confirmed ? .copied : .sentToTerminal
-            } else {
+            case .system:
+                result = system.write(text, representations: representations) ? .copied : .failed
+            case .none, .tooLarge:
                 result = .unavailable
             }
         } else {
@@ -424,7 +460,7 @@ package final class ClipboardWriter {
                 if let sequence { pending.append(sequence) }
                 result = confirmed ? .copied : .sentToTerminal
             case .system:
-                result = system.write(text) ? .copied : .failed
+                result = system.write(text, representations: representations) ? .copied : .failed
             case .none:
                 result = .unavailable
             case .tooLarge:
@@ -437,6 +473,42 @@ package final class ClipboardWriter {
         }
         if !pending.isEmpty || note != nil { requestFrame() }
         return result
+    }
+
+    /// Where a copy that is not text goes: the route the rule picks
+    /// (``ClipboardRoute/choose(terminal:fits:hasSystemHelper:isLocal:)``),
+    /// where that takes such a copy, and ``ClipboardRoute/none`` where it
+    /// doesn't.
+    ///
+    /// - The terminal, where it takes types (OSC 5522). They go in a write of
+    ///   their own, which no keeper's passthrough carries.
+    /// - This machine's clipboard, where it takes more than text, which a
+    ///   helper such as `pbcopy` doesn't.
+    @MainActor
+    private func representationsRoute() -> ClipboardRoute {
+        // First, since it costs nothing: asking a keeper what it lets through
+        // runs a process.
+        guard mimeSupport() || system.takesRepresentations else { return .none }
+        let delivery = terminal()
+        let route = ClipboardRoute.choose(
+            terminal: delivery.support, hasSystemHelper: hasSystemHelper, isLocal: isLocal)
+        switch route {
+        case .terminal: return delivery.passthrough == .none && mimeSupport() ? route : .none
+        case .system: return system.takesRepresentations ? route : .none
+        case .none, .tooLarge: return .none
+        }
+    }
+
+    /// Whether a picture copied now would reach the user's clipboard: only
+    /// where that is known, so not where a write is sent and may be dropped
+    /// (``ClipboardWriteResult/sentToTerminal``), as tmux drops OSC 5522.
+    @MainActor
+    var copiesPictures: Bool {
+        switch representationsRoute() {
+        case .terminal(let confirmed): confirmed
+        case .system: true
+        case .none, .tooLarge: false
+        }
     }
 
     /// What a paste chord — a field's Ctrl-V, a `PasteButton`, a
@@ -472,6 +544,13 @@ package final class ClipboardWriter {
     /// The text of the latest copy this app made, whatever became of it, with
     /// no note posted: what a `TestApp` shows a test as its clipboard.
     package var lastCopiedText: String? { lastCopy }
+
+    /// The bytes of the latest copy's form of `type`, where the clipboard it
+    /// went to keeps them: a test's does (``InMemoryClipboard``), and this
+    /// machine's and a terminal's don't.
+    package func lastCopiedData(ofType type: String) -> Data? {
+        system.representations.first { $0.type == type }?.data
+    }
 
     /// The OSC 52 writes owed to the terminal, oldest first, and forgets them.
     package func takePendingSequences() -> String {
