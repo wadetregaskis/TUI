@@ -70,7 +70,7 @@ extension TextFieldHandler {
     /// before the frame that would draw the text the last key typed.
     func softWrapLayout() -> SoftWrapLayout? {
         guard let wrapWidth else { return nil }
-        return SoftWrapLayout(layoutCharacters, width: wrapWidth, cellWidth: Self.verticalCellWidth)
+        return SoftWrapLayout(verticalField: layoutCharacters, width: wrapWidth)
     }
 
     /// The characters the field lays out: its text, or, while it hides it

@@ -68,8 +68,11 @@ struct EditorPointer {
         let displayColumn =
             handler.scrollColumn + max(0, min(event.x, contentWidth - 1))
             - handler.alignmentCells(ofLine: line, characters: lineChars)
-        let column = TabLayout.charIndex(
-            forDisplayColumn: max(0, displayColumn), in: lineChars, tabWidth: tabWidth)
+        let column =
+            allLines.indices.contains(line)
+            ? handler.displayLayout().cells(ofLine: line, tabWidth: tabWidth)
+                .index(atColumn: max(0, displayColumn), in: lineChars)
+            : 0
         handler.moveCursor(toLine: line, column: column)
     }
 

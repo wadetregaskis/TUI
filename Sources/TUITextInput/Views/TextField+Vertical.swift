@@ -37,8 +37,10 @@ extension _TextFieldCore {
     /// is empty — its prompt, which the field grows to fit as SwiftUI's does,
     /// spelled as the context spells a `Text` (``RenderContext/textSpelling``).
     /// What was typed keeps its own characters.
-    private func verticalSource(in context: RenderContext) -> (characters: TextCharacters, isPrompt: Bool) {
-        let string = text.wrappedValue
+    private func verticalSource(
+        currentText: String? = nil, in context: RenderContext
+    ) -> (characters: TextCharacters, isPrompt: Bool) {
+        let string = currentText ?? text.wrappedValue
         // Redacted, the text is a glyph a character and the prompt a skeleton
         // (``TextFieldHandler/redactedDisplay(_:keepingLineBreaks:)``), laid out
         // as drawn, so no row breaks where a hidden word did.
@@ -60,7 +62,7 @@ extension _TextFieldCore {
         _ source: TextCharacters, contentWidth: Int, hasDisclosure: Bool
     ) -> SoftWrapLayout {
         let textWidth = hasDisclosure ? max(minContentWidth, contentWidth - 2) : contentWidth
-        return SoftWrapLayout(source, width: textWidth, cellWidth: TextFieldHandler.verticalCellWidth)
+        return SoftWrapLayout(verticalField: source, width: textWidth)
     }
 
     /// A vertical field's size: as wide as a field on one line, and as tall as
@@ -129,11 +131,12 @@ extension _TextFieldCore {
         let hoverBox: StateBox<Bool> = stateStorage.storage(
             for: StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.isHovered),
             default: false)
+        let currentText = text.wrappedValue
         let suggestionMenu = TextFieldSuggestions.prepare(
-            isDisabled: isDisabled, handler: handler, currentText: text.wrappedValue,
+            isDisabled: isDisabled, handler: handler, currentText: currentText,
             isFocused: isFocused, context: context)
 
-        let source = verticalSource(in: context)
+        let source = verticalSource(currentText: currentText, in: context)
         let layout = verticalLayout(
             source.characters, contentWidth: contentWidth, hasDisclosure: suggestionMenu != nil)
         // The width Up and Down move by: the one drawn, never a measure's

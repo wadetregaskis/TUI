@@ -860,11 +860,13 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
                 """)
         }
 
+        let currentText = text.wrappedValue
+
         // Input suggestions (``View/textInputSuggestions(_:)``): sync the
         // handler's completions and reserve two trailing columns for the ▾
         // affordance that marks the field as a combo box.
         let suggestionMenu = TextFieldSuggestions.prepare(
-            isDisabled: isDisabled, handler: handler, currentText: text.wrappedValue,
+            isDisabled: isDisabled, handler: handler, currentText: currentText,
             isFocused: isFocused, context: context)
         let textWidth =
             suggestionMenu != nil ? max(minContentWidth, contentWidth - 2) : contentWidth
@@ -889,12 +891,12 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
             appearsActive: context.environment.appearsActive,
             legibilityWeight: context.environment.legibilityWeight,
             promptSpelling: context.textSpelling,
-            promptEnvironment: text.wrappedValue.isEmpty && prompt != nil ? context.environment : nil,
+            promptEnvironment: currentText.isEmpty && prompt != nil ? context.environment : nil,
             promptRedaction: context.environment.effectiveRedactionReasons
         )
 
         let fieldContent = renderer.buildContent(
-            text: text.wrappedValue,
+            text: currentText,
             cursorPosition: handler.cursorPosition,
             selectionRange: handler.selectionRange,
             isFocused: isFocused,

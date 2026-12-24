@@ -453,6 +453,8 @@ private struct _SecureFieldCore: View, Renderable, Layoutable {
             for: hoverKey, default: false)
         let isHovered = !isDisabled && hoverBox.value
 
+        let currentText = text.wrappedValue
+
         // Build the secure field content using shared renderer
         // The entered text takes a `.style(.control(.secureField))` cascade
         // foreground, else the `.foregroundStyle(_:)` in force, as a TextField's does.
@@ -467,12 +469,12 @@ private struct _SecureFieldCore: View, Renderable, Layoutable {
             appearsActive: context.environment.appearsActive,
             legibilityWeight: context.environment.legibilityWeight,
             promptSpelling: context.textSpelling,
-            promptEnvironment: text.wrappedValue.isEmpty && prompt != nil ? context.environment : nil,
+            promptEnvironment: currentText.isEmpty && prompt != nil ? context.environment : nil,
             promptRedaction: context.environment.effectiveRedactionReasons
         )
 
         let fieldContent = renderer.buildContent(
-            text: text.wrappedValue,
+            text: currentText,
             cursorPosition: handler.cursorPosition,
             selectionRange: handler.selectionRange,
             isFocused: isFocused,

@@ -340,7 +340,9 @@ extension EditorLayout {
     func endFrame() {
         wrappings.removeAll { $0.frame != frame }
         for wrapping in wrappings { wrapping.rows.lines.endFrame() }
-        if !lineCells.isEmpty { lineCells = lineCells.filter { frame &- $0.value.frame <= 1 } }
+        if lineCells.contains(where: { frame &- $0.value.frame > 1 }) {
+            lineCells = lineCells.filter { frame &- $0.value.frame <= 1 }
+        }
         frame &+= 1
     }
 }

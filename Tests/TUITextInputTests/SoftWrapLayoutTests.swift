@@ -222,5 +222,22 @@ struct SoftWrapOneRowTests {
         // was never walked, so the two are equal however each was made.
         let walked = SoftWrapLayout(walking: Array("cafe"), width: 10) { $1 + max(1, $0.terminalWidth) }
         #expect(walked == SoftWrapLayout(TextCharacters("cafe"), width: 10, tabWidth: .periodic(4)))
+
+        // A multi-row unit-width ASCII line also matches the walked form
+        // without keeping a per-character width array.
+        let longLine = "alpha beta gamma delta epsilon zeta eta theta iota kappa"
+        for width in [6, 12, 20] {
+            let fast = SoftWrapLayout(TextCharacters(longLine), width: width, tabWidth: .periodic(4))
+            let reference = SoftWrapLayout(walking: Array(longLine), width: width) { _, col in col + 1 }
+            #expect(fast == reference)
+            #expect(fast.cellWidths == reference.cellWidths)
+
+            let verticalFast = SoftWrapLayout(verticalField: TextCharacters(longLine + "\tomega"), width: width)
+            let verticalRef = SoftWrapLayout(walking: Array(longLine + "\tomega"), width: width) { ch, col in
+                col + TextFieldHandler.verticalCellWidth(ch)
+            }
+            #expect(verticalFast == verticalRef)
+            #expect(verticalFast.cellWidths == verticalRef.cellWidths)
+        }
     }
 }

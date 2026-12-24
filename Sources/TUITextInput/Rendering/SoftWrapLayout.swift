@@ -132,10 +132,14 @@ struct SoftWrapLayout: Equatable {
     /// whose columns are its offsets.
     private var isOneRow: Bool { laidOutRows.isEmpty }
 
+    /// Whether every character in the layout is one cell wide — either a
+    /// one-row layout or a multi-row single-paragraph layout (`oneRowCount < 0`).
+    private var isUnitWidth: Bool { laidOutRows.isEmpty || oneRowCount < 0 }
+
     /// The cells the character at `offset` takes; a newline's is 0.
     func cellWidth(at offset: Int) -> Int {
-        guard !isOneRow else {
-            precondition(offset >= 0 && offset < Int(oneRowCount), "Character offset out of range")
+        guard !isUnitWidth else {
+            precondition(offset >= 0 && offset < characterCount, "Character offset out of range")
             return 1
         }
         let narrow = narrowWidths[offset]
@@ -150,7 +154,10 @@ struct SoftWrapLayout: Equatable {
     var width: Int { Int(packedWidth) }
 
     /// The number of characters laid out — the largest caret offset.
-    var characterCount: Int { isOneRow ? Int(oneRowCount) : narrowWidths.count }
+    var characterCount: Int {
+        if laidOutRows.isEmpty { return Int(oneRowCount) }
+        return oneRowCount < 0 ? (laidOutRows.last?.end ?? 0) : narrowWidths.count
+    }
 
     /// A layout of `count` characters of one cell each, on one row, `width`
     /// cells wide: `count` no more than the width, which a row that fits is.
@@ -158,6 +165,14 @@ struct SoftWrapLayout: Equatable {
         (laidOutRows, narrowWidths, wideCells) = ([], [], [:])
         packedWidth = Int32(clamping: width)
         oneRowCount = Int32(clamping: count)
+    }
+
+    /// A multi-row layout where every character is one cell wide, keeping no
+    /// per-character width array (`oneRowCount == -1`).
+    private init(unitWidthRows rows: [Row], width: Int) {
+        (laidOutRows, narrowWidths, wideCells) = (rows, [], [:])
+        packedWidth = Int32(clamping: width)
+        oneRowCount = -1
     }
 
     /// Lays out `characters` in rows `width` cells wide.
@@ -184,10 +199,12 @@ struct SoftWrapLayout: Equatable {
     /// One that fits its row and holds no tab and no newline is not walked:
     /// each of its characters is one cell, and it is one row.
     init(_ characters: TextCharacters, width: Int, tabWidth: TabWidth) {
-        let laid = unsafe characters.withASCIIBytes { bytes in
+        let laid = unsafe characters.withASCIIBytes { bytes -> Self in
             let width = Self.packable(width)
-            if bytes.count < width, unsafe !bytes.contains(where: { (0x09...0x0D).contains($0) }) {
-                return Self(oneRow: bytes.count, width: width)
+            if unsafe !bytes.contains(where: { (0x09...0x0D).contains($0) }) {
+                if bytes.count < width { return Self(oneRow: bytes.count, width: width) }
+                let rows = unsafe Self.wrapUnitASCII(bytes, budget: max(1, width - 1), tabsHang: false)
+                return Self(unitWidthRows: rows, width: width)
             }
             return unsafe Self(laying: bytes, width: width, measure: ASCIITabs(tabWidth: tabWidth))
         }
@@ -197,6 +214,23 @@ struct SoftWrapLayout: Equatable {
             self.init(characters, width: width) { character, column in
                 TabLayout.advance(from: column, over: character, tabWidth: tabWidth)
             }
+        }
+    }
+
+    /// Lays out a vertical `TextField`'s characters in rows `width` cells wide,
+    /// using the unit-width ASCII fast path when there are no newlines.
+    init(verticalField characters: TextCharacters, width: Int) {
+        let laid = unsafe characters.withASCIIBytes { bytes -> Self? in
+            let width = Self.packable(width)
+            guard unsafe !bytes.contains(where: { (0x0A...0x0D).contains($0) }) else { return nil }
+            if bytes.count < width { return Self(oneRow: bytes.count, width: width) }
+            let rows = unsafe Self.wrapUnitASCII(bytes, budget: max(1, width - 1), tabsHang: true)
+            return Self(unitWidthRows: rows, width: width)
+        }
+        if let laid = laid.flatMap({ $0 }) {
+            self = laid
+        } else {
+            self.init(characters, width: width, cellWidth: TextFieldHandler.verticalCellWidth)
         }
     }
 
@@ -248,8 +282,12 @@ struct SoftWrapLayout: Equatable {
             start = offset + 1
         }
         Self.wrap(text, from: start, to: text.count, budget: budget, measure: measure, widths: &widths, into: &rows)
-        if rows.count == 1, widths.wide.isEmpty, widths.narrow.allSatisfy({ $0 == 1 }) {
-            self.init(oneRow: text.count, width: width)
+        if widths.wide.isEmpty, widths.narrow.allSatisfy({ $0 == 1 }) {
+            if rows.count == 1 {
+                self.init(oneRow: text.count, width: width)
+            } else {
+                self.init(unitWidthRows: rows, width: width)
+            }
         } else {
             self.init(rows: rows, widths: widths, width: width)
         }
@@ -265,6 +303,53 @@ struct SoftWrapLayout: Equatable {
     /// bits hold (`packedWidth`).
     private static func packable(_ width: Int) -> Int {
         min(max(1, width), Int(Int32.max))
+    }
+
+    /// Wraps a single-paragraph ASCII byte buffer whose every byte takes one
+    /// cell into rows of `budget` cells without allocating a per-character
+    /// widths array.
+    private static func wrapUnitASCII(
+        _ bytes: UnsafeBufferPointer<UInt8>, budget: Int, tabsHang: Bool
+    ) -> [Row] {
+        let end = bytes.count
+        var rows: [Row] = []
+        rows.reserveCapacity(end / budget + 1)
+        var rowStart = 0
+        while true {
+            let rowEnd = unsafe unitASCIIRowBreak(bytes, from: rowStart, to: end, budget: budget, tabsHang: tabsHang)
+            guard rowEnd < end else {
+                rows.append(Row(start: rowStart, end: end, endsParagraph: true))
+                return rows
+            }
+            rows.append(Row(start: rowStart, end: rowEnd, endsParagraph: false))
+            rowStart = rowEnd
+        }
+    }
+
+    private static func unitASCIIRowBreak(
+        _ bytes: UnsafeBufferPointer<UInt8>, from start: Int, to end: Int, budget: Int, tabsHang: Bool
+    ) -> Int {
+        var cells = 0
+        var hanging = 0
+        var lastBreak: Int?
+        var offset = start
+        while offset < end {
+            let byte = unsafe bytes[offset]
+            if byte == 0x20 || (tabsHang && byte == 0x09) {
+                hanging += 1
+                offset += 1
+                lastBreak = offset
+                continue
+            }
+            guard cells + hanging + 1 <= budget else {
+                if let lastBreak, lastBreak > start { return lastBreak }
+                return offset > start ? offset : offset + 1
+            }
+            cells += hanging + 1
+            hanging = 0
+            offset += 1
+        }
+        return end
     }
 
     /// Lays one paragraph, `start..<end`, into rows of `budget` cells, the last
@@ -345,8 +430,8 @@ struct SoftWrapLayout: Equatable {
     func cells(inRow row: Int, before offset: Int) -> Int {
         let row = rows[row]
         let upper = min(max(row.start, offset), row.end)
-        // A one-row layout's cells are its characters.
-        if isOneRow { return upper - row.start }
+        // A unit-width layout's cells are its characters.
+        if isUnitWidth { return upper - row.start }
         return (row.start..<upper).reduce(0) { $0 + cellWidth(at: $1) }
     }
 
@@ -418,7 +503,7 @@ struct SoftWrapLayout: Equatable {
     /// The offset before the character whose cells hold `column`, held to
     /// `first...last`, or `last` past the row's text.
     private func offset(inRow row: Int, atColumn column: Int, first: Int, last: Int) -> Int {
-        if isOneRow {
+        if isUnitWidth {
             // A cell a character: the one at the column, if the row reaches it.
             let span = rows[row]
             let offset = span.start + max(0, column)

@@ -8,6 +8,8 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
+
 // H-88: 20 lines of 10,000 characters cost 200,000 steps a frame to draw.
 /// The cells one line's characters start at, sampled every ``stride``
 /// characters, for one ``TabWidth``: what lets an editor that scrolls sideways
@@ -51,12 +53,16 @@ struct LineCells {
         let count = line.count
         (self.tabWidth, self.count) = (tabWidth, count)
         var samples: [Int] = []
-        samples.reserveCapacity(count / Self.stride + 1)
         // A line is plain where no character steps more than a cell: a tab
         // that does not (a stop every cell) is a cell like any other.
         var (column, isPlain) = (0, true)
         // An ASCII line from its bytes, as a wrap reads it (`SoftWrapLayout`).
         let readBytes: Void? = unsafe line.withASCIIBytes { bytes in
+            if bytes.isEmpty || (bytes.baseAddress.map { unsafe memchr($0, 0x09, bytes.count) == nil } ?? false) {
+                column = bytes.count
+                return
+            }
+            samples.reserveCapacity(count / Self.stride + 1)
             for unsafe (index, byte) in unsafe bytes.enumerated() {
                 if index.isMultiple(of: Self.stride) { samples.append(column) }
                 let next = TabLayout.advance(from: column, overASCII: byte, tabWidth: tabWidth)
@@ -65,6 +71,7 @@ struct LineCells {
             }
         }
         if readBytes == nil {
+            samples.reserveCapacity(count / Self.stride + 1)
             for index in 0..<count {
                 if index.isMultiple(of: Self.stride) { samples.append(column) }
                 let next = TabLayout.advance(from: column, at: index, of: line, tabWidth: tabWidth)

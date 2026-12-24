@@ -176,4 +176,16 @@ struct TextEditorStyledRowsTests {
         drawn.handler.hidingGlyph = "•"
         #expect(drawn.handler.styles(ofLine: 0).isEmpty)
     }
+
+    @Test("trim evicts distant line styles while preserving spacedLines")
+    func cacheTrimPreservesSpacedLines() {
+        var cache = EditorLineStyleCache()
+        for line in 0..<40 {
+            _ = cache.runs(ofLine: line) { [EditorStyledRun(columns: 0..<$0 + 1)] }
+            _ = cache.readLineRows(ofLine: line) { $0 == 0 ? 2 : 1 }
+        }
+        cache.trim(keeping: 30...35, margin: 4)
+        #expect(cache.count < 40)
+        #expect(cache.gaps(lineCount: 40)?[0] == 1)
+    }
 }

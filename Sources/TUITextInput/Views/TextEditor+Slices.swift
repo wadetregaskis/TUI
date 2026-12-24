@@ -30,6 +30,11 @@ extension _TextEditorCore {
     func endFrame(_ handler: TextEditorHandler, context: RenderContext) {
         let layout = handler.displayLayout()
         layout.endFrame()
+        if handler.drawsLineStyles || handler.attributedSource != nil || handler.highlightLayer != nil {
+            let low = min(handler.scrollLine, handler.cursorLine)
+            let high = max(handler.scrollLine + max(1, handler.viewportHeight), handler.cursorLine)
+            handler.lineStyleCache.trim(keeping: max(0, low)...max(0, high))
+        }
         // One slice a frame: a walk of it made again, for what an effect
         // wrote (`FrameSettling`), does none, but asks for the next frame
         // again, as each walk's requests are the frame's. The find bar's

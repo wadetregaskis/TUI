@@ -413,10 +413,14 @@ extension TextEditorHighlightSession: EditorHighlightFeed {
                 }
                 state.lines = moved
                 let shift = edit.replacementCount - edit.replaced.count
-                state.changed = Set(
-                    state.changed.compactMap { line in
-                        edit.replaced.contains(line) ? nil : line >= edit.replaced.upperBound ? line + shift : line
-                    })
+                if shift == 0 {
+                    state.changed.subtract(edit.replaced)
+                } else {
+                    state.changed = Set(
+                        state.changed.compactMap { line in
+                            edit.replaced.contains(line) ? nil : line >= edit.replaced.upperBound ? line + shift : line
+                        })
+                }
             } else {
                 state.pending = .whole
                 state.lines.removeAll()

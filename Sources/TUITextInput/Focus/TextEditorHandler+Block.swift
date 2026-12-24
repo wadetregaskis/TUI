@@ -105,6 +105,7 @@ extension TextEditorHandler {
                 return (line, (inside.first ?? span.start)..<((inside.last ?? span.start - 1) + 1))
             }
         }
+        let layout = displayLayout()
         let lines = readLines()
         let spaced = sidewaysRows()
         return block.rows.compactMap { row in
@@ -113,10 +114,21 @@ extension TextEditorHandler {
             guard row < spaced.rowCount, blank == 0, line < lines.count else { return nil }
             let characters = lines[line]
             let aligned = alignmentCells(ofLine: line, characters: characters)
-            let inside = characters.indices.filter {
-                columns.contains(aligned + TabLayout.displayColumn(ofCharIndex: $0, in: characters, tabWidth: tabWidth))
+            let targetEnd = columns.upperBound - aligned
+            guard !columns.isEmpty, targetEnd > 0 else { return (line, 0..<0) }
+            let cells = layout.cells(ofLine: line, tabWidth: tabWidth)
+            var (index, col) = cells.start(atOrBefore: max(0, columns.lowerBound - aligned))
+            var first: Int?
+            var last = -1
+            while index < characters.count, col < targetEnd {
+                if columns.contains(aligned + col) {
+                    if first == nil { first = index }
+                    last = index
+                }
+                col = TabLayout.advance(from: col, at: index, of: characters, tabWidth: tabWidth)
+                index += 1
             }
-            return (line, (inside.first ?? 0)..<((inside.last ?? -1) + 1))
+            return (line, (first ?? 0)..<(last + 1))
         }
     }
 

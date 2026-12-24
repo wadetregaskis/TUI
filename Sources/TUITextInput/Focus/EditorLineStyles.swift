@@ -168,7 +168,12 @@ struct EditorLineStyleCache {
             drawn.removeAll()
             return
         }
-        drawn = drawn.filter { !lines.contains($0.key) }
+        guard !drawn.isEmpty, !lines.isEmpty else { return }
+        if lines.count < drawn.count {
+            for line in lines { drawn[line] = nil }
+        } else {
+            drawn = drawn.filter { !lines.contains($0.key) }
+        }
     }
 
     /// Forgets the highlighted runs of each of `lines`.
@@ -224,12 +229,29 @@ struct EditorLineStyleCache {
     ) -> [Int: Value] {
         guard !kept.isEmpty else { return kept }
         let shift = count - replaced.count
+        if shift == 0 {
+            var moved = kept
+            for line in replaced { moved[line] = nil }
+            return moved
+        }
         var moved: [Int: Value] = [:]
         moved.reserveCapacity(kept.count)
         for (line, value) in kept where !replaced.contains(line) {
             moved[line >= replaced.upperBound ? line + shift : line] = value
         }
         return moved
+    }
+
+    /// Drops cached per-line style entries far outside `window` when the cache
+    /// has grown past `window.count + 2 * margin`, keeping `spacedLines` intact
+    /// so vertical gaps stay consistent across the document.
+    mutating func trim(keeping window: ClosedRange<Int>, margin: Int = 512) {
+        let span = max(0, window.lowerBound - margin)...(window.upperBound + margin)
+        let limit = span.count + margin
+        if kept.count > limit { kept = kept.filter { span.contains($0.key) } }
+        if alignments.count > limit { alignments = alignments.filter { span.contains($0.key) } }
+        if lineRows.count > limit { lineRows = lineRows.filter { span.contains($0.key) } }
+        if drawn.count > limit { drawn = drawn.filter { span.contains($0.key) } }
     }
 
     /// Forgets every line's styles: the text was replaced whole, or the styles
