@@ -38,7 +38,9 @@ struct SurfaceLadderWorkTests {
     }
 
     /// The first render may walk — another test may have walked these rungs first,
-    /// or none has — and every render after it walks nothing.
+    /// or none has — and a render after it walks nothing. One of a few, as the
+    /// memo is the process's, and other tests' palettes fill it past the size it
+    /// is emptied at.
     @Test(
         "A second render of fields off the page, a header and a stripe walks no rung",
         arguments: [ColorDepth.truecolor, .palette256, .basic16])
@@ -47,8 +49,8 @@ struct SurfaceLadderWorkTests {
             for preset in SystemPalette.Preset.allCases {
                 let palette = SystemPalette(preset)
                 _ = Self.walks { Self.render(palette) }
-                let again = Self.walks { Self.render(palette) }
-                #expect(again == 0, "\(preset) @\(depth): \(again) walks on a render whose rungs were all walked")
+                let again = (0..<5).lazy.map { _ in Self.walks { Self.render(palette) } }
+                #expect(again.contains(0), "\(preset) @\(depth): every render walks rungs that were all walked")
             }
         }
     }
