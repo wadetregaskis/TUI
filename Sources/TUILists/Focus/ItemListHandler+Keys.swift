@@ -63,7 +63,8 @@ extension ItemListHandler {
         guard event.key == .left || event.key == .right, event.shift, horizontalScroll?.scrolls == true else {
             return false
         }
-        return stepColumnsSideways(event)
+        _ = stepColumnsSideways(event)
+        return true
     }
 
     @MainActor
@@ -150,9 +151,14 @@ extension ItemListHandler {
         //
         // A table whose columns do not fit scrolls sideways on whichever of
         // the two keys the rows had no use for, and on both with Shift, which
-        // reaches a tree's too (decisions TABLE-HSCROLL).
+        // reaches a tree's too (decisions TABLE-HSCROLL). With Shift the key
+        // is the table's at its edges as well: it is there for scrolling, and
+        // one press too many would otherwise move the focus off the table.
         case .right, .left:
-            if event.shift, horizontalScroll?.scrolls == true { return stepColumnsSideways(event) }
+            if event.shift, horizontalScroll?.scrolls == true {
+                _ = stepColumnsSideways(event)
+                return true
+            }
             // Left out of a subtree moves the cursor to the parent.
             defer { followCursor(from: cursor) }
             return handleDisclosureKey(event) || stepColumnsSideways(event)

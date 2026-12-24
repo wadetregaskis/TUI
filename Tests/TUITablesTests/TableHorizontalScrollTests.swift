@@ -46,6 +46,7 @@ private struct SixColumns: View {
             TableColumn("Echo", value: \.echo)
             TableColumn("Foxtrot", value: \.foxtrot)
         }
+        .focusID("table")
     }
 }
 
@@ -279,6 +280,24 @@ struct TableHorizontalScrollTests {
         #expect(harness.header(showing: "Foxtrot") != nil, "the last column can be reached: \(harness.screen)")
         for _ in 0..<10 { harness.key(KeyEvent(key: .left)) }
         #expect(harness.header(showing: "Alpha") != nil, "and the first again: \(harness.screen)")
+    }
+
+    @Test("Shift with Right or Left keeps the focus in the table at its last column and its first", arguments: [Key.right, .left])
+    func shiftedArrowsStayAtTheEdge(key: Key) {
+        var pressed = 0
+        let button = Button("beside") { pressed += 1 }
+        let harness = Harness(
+            HStack(spacing: 0) {
+                if key == .left { button }
+                SixColumns()
+                if key == .right { button }
+            }, width: 34)
+        for _ in 0..<2 where harness.app.focusedID != "table" { harness.key(KeyEvent(key: .tab)) }
+        #expect(harness.app.focusedID == "table")
+        for _ in 0..<10 { harness.key(KeyEvent(key: key, shift: true)) }
+        #expect(harness.header(showing: key == .right ? "Foxtrot" : "Alpha") != nil, "\(harness.screen)")
+        harness.key(KeyEvent(key: .enter))
+        #expect(pressed == 0, "the button beside it has the focus: \(harness.screen)")
     }
 
     @Test("The sideways wheel, and Shift with the vertical wheel, scroll the columns")

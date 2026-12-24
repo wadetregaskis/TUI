@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**⇧→ and ⇧← no longer leave a table that scrolls sideways.** One press past its last or first column moved the focus to the view beside it.
+
 **A save panel's Format menu offers only the types a file name can say.** `UTType.data` has no extension, so choosing it did nothing.
 Where that leaves one type, there's no menu.
 
