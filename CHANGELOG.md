@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Typing works where a text binding opens a transaction.** With a `withAnimation` or `withTransaction` in the setter, a `TextEditor`'s
+caret jumped ahead, so "abc" typed at the start of "First" read "aFbic…", and Backspace in a `TextField` took the wrong characters.
+
 **A `TextEditor` that doesn't wrap has a horizontal scroll bar.** With `.textEditorWrapsLines(false)`, a line wider than the editor brings
 one, on the last row, so there's a row less for text. Click it, drag it, or scroll sideways or with ⇧ held; the caret stays put until you
 type. `.scrollIndicators(.hidden, axes: .horizontal)` hides it. It goes by the widest line shown so far, so its thumb can get shorter as you

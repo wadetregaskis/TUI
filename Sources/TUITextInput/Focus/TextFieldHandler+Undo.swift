@@ -27,7 +27,12 @@ extension TextFieldHandler {
     @discardableResult
     func write(_ newText: String) -> Bool {
         let previous = text.wrappedValue
+        // Put back, as an editor's is (``TextEditorHandler/write(_:)``).
+        let placed = (cursorPosition, selectionAnchor)
+        isWriting = true
         text.wrappedValue = newText
+        isWriting = false
+        (cursorPosition, selectionAnchor) = placed
         let kept = text.wrappedValue
         undoHistory.noteWritten(kept)
         let took = kept != previous || newText == previous
@@ -88,6 +93,7 @@ extension TextFieldHandler {
     /// field's own calls it too, for the write made since that frame.
     @MainActor
     func followAppWriteInHistory(drawnInPass pass: UInt32? = nil, under transaction: Transaction? = nil) {
+        guard !isWriting else { return }
         undoHistory.followAppWrite(
             to: text.wrappedValue, drawnInPass: pass, preserving: transaction?.preservesTextUndo == true,
             in: undoManager, caret: self.caretByte)

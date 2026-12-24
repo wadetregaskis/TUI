@@ -164,6 +164,13 @@ final class TextEditorHandler: PersistedFocusable {
     /// (``followAppEdit()``).
     var selectionText: EditorStorage
 
+    /// Whether a write of the editor's own is on its way through the binding
+    /// (``write(_:)``). A binding that opens a transaction
+    /// (`withAnimation`) has the views walked before it returns, and what that
+    /// walk finds in the text isn't the app's doing: the caret isn't carried
+    /// through it, nor a step of undo made of it.
+    var isWriting = false
+
     /// The layout of ``selectionText`` the editor last drew, kept where the
     /// app's edit had the text laid out afresh before ``followAppEdit()``
     /// came to carry the selection from it.
@@ -492,7 +499,13 @@ final class TextEditorHandler: PersistedFocusable {
     /// puts the caret and selection back (``restoreCaretIfRefused(_:)``).
     func write(_ newText: EditorStorage) {
         let previous = text.storage
+        // The caller's caret, put back: a walk made in the binding's setter
+        // clamps it to the text there then, which may still be the old one.
+        let placed = (cursor, selectionAnchor, block, desiredColumn)
+        isWriting = true
         text.write(newText)
+        isWriting = false
+        (cursor, selectionAnchor, block, desiredColumn) = placed
         let kept = text.storage
         if kept.hasSameBytes(as: previous), !newText.hasSameBytes(as: previous) {
             refusedWrite = true
@@ -510,30 +523,6 @@ final class TextEditorHandler: PersistedFocusable {
             undoHistory.noteWritten(EditorUndoText(kept))
             if !kept.hasSameBytes(as: previous) { exchangedSelection = nil }
         }
-    }
-
-    /// The caret, the selection and the column the caret keeps, as an edit
-    /// found them: what ``restoreCaretIfRefused(_:)`` puts back.
-    typealias CaretState = (cursor: TextEditorPosition, anchor: TextEditorPosition?, block: TextEditorBlock?, column: Int)
-
-    /// Starts watching for a write the binding refuses, and answers the
-    /// state to put back if it does.
-    func watchForRefusedWrite() -> CaretState {
-        refusedWrite = false
-        return (cursor, selectionAnchor, block, desiredColumn)
-    }
-
-    /// Puts `saved` back if the binding refused a write since
-    /// ``watchForRefusedWrite()``.
-    ///
-    /// A digits-only binding handed a letter keeps its text, and the caret
-    /// must stay put with it, as in an AppKit view whose delegate rejects the
-    /// change; the editor's edits move the caret before they write, a dozen
-    /// of them, so it is put back here, after the key and the insert.
-    func restoreCaretIfRefused(_ saved: CaretState) {
-        guard refusedWrite else { return }
-        cursor = saved.cursor
-        (selectionAnchor, block, desiredColumn) = (saved.anchor, saved.block, saved.column)
     }
 
     /// The number of logical lines.

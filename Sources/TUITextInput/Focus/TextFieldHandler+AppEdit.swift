@@ -25,6 +25,7 @@ extension TextFieldHandler {
     /// A selection the app writes in the same update (`TextField(text:selection:)`)
     /// is taken after this (``adoptSelectionFromApp()``), and wins.
     func followAppEdit() {
+        guard !isWriting else { return }
         let current = text.wrappedValue
         let seen = selectionText
         guard !TextEdit.sameBytes(seen, current) else { return }

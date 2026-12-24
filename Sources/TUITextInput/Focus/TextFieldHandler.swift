@@ -241,6 +241,10 @@ final class TextFieldHandler: PersistedFocusable {
     /// (``followAppEdit()``).
     var selectionText: String
 
+    /// Whether a write of the field's own is on its way through the binding,
+    /// as an editor notes it (``TextEditorHandler/isWriting``).
+    var isWriting = false
+
     /// The cells a vertical field's text wraps in, or `nil` for a field on
     /// one line. Synced by the field's render pass; the vertical field's keys
     /// lay the text out at it (``softWrapLayout()``).

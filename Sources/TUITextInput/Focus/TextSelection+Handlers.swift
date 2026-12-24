@@ -31,6 +31,7 @@ extension TextFieldHandler {
     /// Adopts a selection the app wrote, if it changed since the last exchange.
     /// Called at render, before the field draws.
     func adoptSelectionFromApp() {
+        guard !isWriting else { return }
         guard let channel = selectionChannel, let wanted = channel.read(WalkedCharacterOffsets(), text.wrappedValue),
             wanted != exchangedSelection
         else { return }
@@ -87,6 +88,7 @@ extension TextEditorHandler {
 
     /// Adopts a selection the app wrote, if it changed since the last exchange.
     func adoptSelectionFromApp() {
+        guard !isWriting else { return }
         let layout = layout()
         guard let wanted = appSelection(in: layout), wanted != exchangedSelection else { return }
         let (lower, caret) =

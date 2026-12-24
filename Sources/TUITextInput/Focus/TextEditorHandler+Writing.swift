@@ -217,3 +217,31 @@ extension TextEditorHandler {
         return written.lines
     }
 }
+
+// MARK: - A refused write
+
+extension TextEditorHandler {
+    /// The caret, the selection and the column the caret keeps, as an edit
+    /// found them: what ``restoreCaretIfRefused(_:)`` puts back.
+    typealias CaretState = (cursor: TextEditorPosition, anchor: TextEditorPosition?, block: TextEditorBlock?, column: Int)
+
+    /// Starts watching for a write the binding refuses, and answers the
+    /// state to put back if it does.
+    func watchForRefusedWrite() -> CaretState {
+        refusedWrite = false
+        return (cursor, selectionAnchor, block, desiredColumn)
+    }
+
+    /// Puts `saved` back if the binding refused a write since
+    /// ``watchForRefusedWrite()``.
+    ///
+    /// A digits-only binding handed a letter keeps its text, and the caret
+    /// must stay put with it, as in an AppKit view whose delegate rejects the
+    /// change; the editor's edits move the caret before they write, a dozen
+    /// of them, so it is put back here, after the key and the insert.
+    func restoreCaretIfRefused(_ saved: CaretState) {
+        guard refusedWrite else { return }
+        cursor = saved.cursor
+        (selectionAnchor, block, desiredColumn) = (saved.anchor, saved.block, saved.column)
+    }
+}

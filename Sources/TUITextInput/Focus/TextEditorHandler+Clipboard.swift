@@ -164,6 +164,7 @@ extension TextEditorHandler {
     /// editor's steps out of the manager before the next key.
     @MainActor
     func followAppWriteInHistory(drawnInPass pass: UInt32? = nil, under transaction: Transaction? = nil) {
+        guard !isWriting else { return }
         undoHistory.followAppWrite(
             to: undoText, drawnInPass: pass, preserving: transaction?.preservesTextUndo == true,
             in: undoManager, caret: self.caretByte)

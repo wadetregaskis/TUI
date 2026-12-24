@@ -26,6 +26,7 @@ extension TextEditorHandler {
     /// A selection the app writes in the same update (`TextEditor(text:selection:)`)
     /// is taken after this (``adoptSelectionFromApp()``), and wins.
     func followAppEdit() {
+        guard !isWriting else { return }
         let current = text.storage
         let seen = selectionText
         guard !seen.hasSameBytes(as: current) else { return }
