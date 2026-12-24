@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**← and → among a dialog's buttons go to the button on that side.** In a confirmation dialog with its buttons side by side they went the
+other way.
+
 **A table's horizontal scroll bar stays while the pointer is over it.** Shown for the pointer, it hid as the pointer reached it, and
 flickered there.
 

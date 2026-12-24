@@ -371,12 +371,12 @@ struct _AlertPanelCore<Actions: View>: View, Renderable, Layoutable {
 /// one.
 ///
 /// In `confirmationOrder`, a confirmation dialog laid out in a row
-/// (``View/dialogButtonAxis(_:)``), the buttons keep the column's focus order:
-/// they are drawn, and so join the focus ring, as ``AlertButtonColumn`` draws
-/// them, the first button first and Cancel last. They are placed as a Mac's
-/// save question places them: the first at the trailing end, Cancel before
-/// it, the rest leading. Tab goes on from the first to the leading end. Either
-/// way the dialog opens on its default button (``AlertButtonColumn/drawn(_:context:)``).
+/// (``View/dialogButtonAxis(_:)``), the buttons are placed as a Mac's save
+/// question places them: the first at the trailing end, Cancel before it, the
+/// rest leading. They join the focus ring in that order, so ← and → go to the
+/// button on that side. Tab goes on from the first to the leading end, which is
+/// the column's order, begun at another button. Either way the dialog opens on
+/// its default button (``AlertButtonColumn/drawn(_:context:)``).
 struct AlertButtonRow: View, Renderable {
     let actions: [AlertAction]
     var confirmationOrder = false
@@ -385,14 +385,36 @@ struct AlertButtonRow: View, Renderable {
         fatalError("AlertButtonRow renders via Renderable")
     }
 
+    /// A confirmation's buttons in the order they are drawn: leading to
+    /// trailing where they fit on one row, and the column's, top to bottom,
+    /// where they are stacked instead; and the one of them it opens on, which
+    /// is the column's either way. Measured to tell which, since the buttons
+    /// join the focus ring as they are drawn.
+    private func placedConfirmation(context: RenderContext) -> (actions: [AlertAction], opensOn: Int?) {
+        let ordered = AlertButtonColumn.ordered(actions)
+        let opensOn = ordered.initialFocusIndex
+        let namespace = Namespace.ID(framework: "dialog-measure")
+        let widths = ordered.enumerated().map { index, action in
+            measureChild(
+                action.view(prefersFocus: false, in: namespace), proposal: .unspecified,
+                context: context.withChildIdentity(type: Button.self, index: index)
+            ).width
+        }
+        guard widths.reduce(ordered.count - 1, +) <= context.availableWidth else { return (ordered, opensOn) }
+        return (
+            Array(ordered.dropFirst()) + ordered.prefix(1),
+            opensOn.map { $0 == 0 ? ordered.count - 1 : $0 - 1 })
+    }
+
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         guard !actions.isEmpty else {
             return FrameBuffer(lines: [])
         }
 
-        // Sort buttons: cancel on left, others on right; in a confirmation's
-        // order, cancel last, as the column has it.
-        let sortedButtons = confirmationOrder ? AlertButtonColumn.ordered(actions) : actions.sorted { lhs, rhs in
+        // Sort buttons: cancel on left, others on right; a confirmation's as
+        // they are placed, which is what the arrows go by (`placedConfirmation`).
+        let placed = confirmationOrder ? placedConfirmation(context: context) : nil
+        let sortedButtons = placed?.actions ?? actions.sorted { lhs, rhs in
             let lhsIsCancel = lhs.role == .cancel
             let rhsIsCancel = rhs.role == .cancel
             if lhsIsCancel != rhsIsCancel {
@@ -403,7 +425,8 @@ struct AlertButtonRow: View, Renderable {
 
         // Render each button under its OWN child identity — see the note in
         // `AlertButtonColumn`, which had the identical defect.
-        let buttonBuffers = AlertButtonColumn.drawn(sortedButtons, context: context)
+        let buttonBuffers = AlertButtonColumn.drawn(
+            sortedButtons, opensOn: placed.map(\.opensOn) ?? sortedButtons.initialFocusIndex, context: context)
 
         // Find the maximum height
         let maxHeight = buttonBuffers.map { $0.height }.max() ?? 0
@@ -451,13 +474,7 @@ struct AlertButtonRow: View, Renderable {
             resultLines[lineIndex] = String.spaces(leftPadding)
         }
 
-        // Where each drawn button goes, leading to trailing: in a confirmation's
-        // order the first, drawn first for the focus, goes to the trailing end.
-        let placed = confirmationOrder
-            ? Array(buttonBuffers.indices.dropFirst()) + buttonBuffers.indices.prefix(1)
-            : Array(buttonBuffers.indices)
-        for (index, drawn) in placed.enumerated() {
-            let buffer = buttonBuffers[drawn]
+        for (index, buffer) in buttonBuffers.enumerated() {
             if index > 0 {
                 for lineIndex in 0..<maxHeight {
                     resultLines[lineIndex] += spacer
@@ -537,17 +554,18 @@ struct AlertButtonColumn: View, Renderable {
         //
         // Indexed by SORTED position, which is both the drawn order and the
         // order the focus ring walks, so Tab runs top to bottom.
-        return Self.stacked(Self.drawn(sortedButtons, context: context), width: context.availableWidth)
+        let buttons = Self.drawn(sortedButtons, opensOn: sortedButtons.initialFocusIndex, context: context)
+        return Self.stacked(buttons, width: context.availableWidth)
     }
 
     /// `actions`, in the order given, each drawn at its own identity; in a
-    /// presented dialog, the one it opens with the focus on
+    /// presented dialog, the one it opens with the focus on, `opensOn`
     /// (``Swift/Array/initialFocusIndex``), its default button, prefers the
     /// focus, so the dialog opens there rather than on the first button in
     /// the focus order. Not in a panel drawn in a page, which would take the
     /// page's own first focus.
-    static func drawn(_ actions: [AlertAction], context: RenderContext) -> [FrameBuffer] {
-        let focused = context.environment.isPresented ? actions.initialFocusIndex : nil
+    static func drawn(_ actions: [AlertAction], opensOn: Int?, context: RenderContext) -> [FrameBuffer] {
+        let focused = context.environment.isPresented ? opensOn : nil
         // One namespace per panel, keyed by where it is drawn: TUI's own, so
         // no app's `.focusScope(_:)` can be it.
         let namespace = Namespace.ID(framework: "dialog-default::\(context.identity.path)")
