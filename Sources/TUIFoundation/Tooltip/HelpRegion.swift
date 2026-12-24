@@ -160,9 +160,12 @@ package enum HelpRegion {
             // tooltip is showing" but "all of them". The slots only RANK the
             // panel, so the root, which places the set together, gives the
             // hovered and the focused view's panels the room first.
-            TooltipPopover.attach(
-                text: text, to: &buffer, anchor: region, context: context,
-                peerRank: tooltips.placementRank(of: text, owner: owner))
+            // Empty help is none (`TooltipState.resolved(nowNanos:)`).
+            if !text.isEmpty {
+                TooltipPopover.attach(
+                    text: text, to: &buffer, anchor: region, context: context,
+                    peerRank: tooltips.placementRank(of: text, owner: owner))
+            }
         } else if let showing = tooltips.resolved(nowNanos: context.environment.frameNowNanos),
             showing.style == .popover, showing.isPublished(by: owner, text: text)
         {

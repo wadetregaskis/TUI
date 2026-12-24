@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Empty help shows no tooltip.** `.help("")` drew an empty box under the pointer.
+
 **Two notifications no longer cover each other.** In a window under 122 columns, one in the middle of an edge and one in its corner
 overlapped, and the second hid the first's words and buttons. Now the one posted first keeps its place, and the other goes beyond it or
 waits for room.

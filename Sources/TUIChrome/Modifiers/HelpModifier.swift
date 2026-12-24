@@ -136,6 +136,8 @@ extension View {
     /// > known to be over it. On a view that had none — a plain `Text` — that is
     /// > a small behavioural change to whatever sits underneath.
     ///
+    /// Empty text is no help, so a view can have some only at times.
+    ///
     /// - Parameter textKey: The key for the help text.
     nonisolated public func help(_ textKey: LocalizedStringKey) -> some View {
         HelpModifier(content: self, text: _LocalizedPlainText(textKey))
