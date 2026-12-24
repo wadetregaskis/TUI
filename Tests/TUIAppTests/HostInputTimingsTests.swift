@@ -42,8 +42,8 @@ struct HostInputTimingsTests {
         func seen(half: Duration?, blinks: Bool?) -> (rate: Double, blinks: Bool) {
             let probe = CursorProbe()
             let loop = RenderLoopHarness().loop(CursorProbeApp(probe: probe))
-            loop.hostTextCursorBlinkHalf = half
-            loop.hostTextCursorBlinks = blinks
+            loop.viewPreferenceOverrides.host.inputTimings.textCursorBlinkHalf = half
+            loop.viewPreferenceOverrides.host.inputTimings.textCursorBlinks = blinks
             loop.render()
             return (probe.speed?.rate ?? 0, probe.blinks ?? true)
         }

@@ -13,17 +13,37 @@ import TUIFoundation
 // MARK: - TUI's Own Tabs
 
 /// One of the tabs TUI adds to the settings panel after the app's own.
+/// <doc:BuiltInSettings> lists what each holds.
 ///
 /// TUI-specific: SwiftUI's apps take these from the system's settings.
 public enum BuiltInSettingsTab: Hashable, Sendable, CaseIterable {
-    /// View: the palette, the border style and the control style, then
-    /// Breathing Focus, Spell Out Keys, Focus Follows Pointer and Arrows
-    /// Follow Layout, as the menu bar's View menu offers them.
+    /// View: the palette, the border style and the control style; tooltips;
+    /// and what the app asks of the terminal: pictures, links, the bell and
+    /// notifications.
     case view
 
+    /// Input: the text cursor, how the focus and the keys behave, and the
+    /// pointer.
+    case input
+
+    /// Scrolling: the scroll bars, the mouse wheel and scrolling with the
+    /// keys.
+    case scrolling
+
     /// Accessibility: Differentiate Without Colour, Reduce Motion, Reduce
-    /// Transparency and Increase Contrast, the View menu's checks.
+    /// Transparency, Increase Contrast, and the terminal's cursor following
+    /// the focus.
     case accessibility
+
+    /// The tab's title.
+    var title: String {
+        switch self {
+        case .view: UserSetting.word(LocalizationKey.Menu.view)
+        case .input: UserSetting.word(LocalizationKey.Settings.input)
+        case .scrolling: UserSetting.word(LocalizationKey.Settings.scrolling)
+        case .accessibility: UserSetting.word(LocalizationKey.Menu.accessibility)
+        }
+    }
 }
 
 /// What the app said of one of TUI's tabs.
@@ -48,8 +68,8 @@ extension Scene {
     /// Shows or hides one of the tabs TUI adds to the settings panel after
     /// the app's own.
     ///
-    /// Both are shown by default. An app with good reason may leave either
-    /// out — it offers the same choices itself, say:
+    /// All are shown by default. An app with good reason may leave one out:
+    /// it offers the same choices itself, say.
     ///
     /// ```swift
     /// WindowGroup { EditorView() }
@@ -60,6 +80,10 @@ extension Scene {
     /// `Settings` scene's statement first, then the window scenes' in the
     /// order they are declared. With no tab left at all, the panel has nothing
     /// to show: F2 does nothing and the menu bar has no Settings….
+    ///
+    /// The settings in a hidden tab still apply, and the View menu still has
+    /// them. To take settings away, use
+    /// ``Scene/builtInSettings(excluding:)``.
     ///
     /// TUI-specific.
     ///

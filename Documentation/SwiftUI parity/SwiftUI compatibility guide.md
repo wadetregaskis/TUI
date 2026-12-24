@@ -865,12 +865,14 @@ so it quits when `q` would, whatever has the focus); the Edit menu holds Undo
 and Redo (the app's `UndoManager`, showing the scene's undo keys) and Cut, Copy
 and Paste (⌘X, ⌘C and ⌘V, through `commandKey`, to the focused view); the View
 menu ends with TUI's accessibility and display preferences, in a placement of
-TUI's own, `CommandGroupPlacement.accessibility` — the settings panel's View and
-Accessibility tabs item for item, in their order (owner, 2026-11-10: "Full
+TUI's own, `CommandGroupPlacement.accessibility` — the settings panel's
+own tabs item for item, in their order (owner, 2026-11-10: "Full
 redundancy"): Palette ▸, Border Style ▸ and Control Style ▸ (unless
-`DisplayCommands` offers them), then Breathing Focus, Spell Out Keys, Focus
-Follows Pointer, Arrows Follow Layout, Differentiate Without Color, Reduce
-Motion, Reduce Transparency and Increase Contrast, each a check showing whether
+`DisplayCommands` offers them), then a submenu for each group of the rest
+(Tooltips, Terminal, Text Cursor, Focus and Keys, Pointer, Scrolling), then
+Differentiate Without Color, Reduce Motion, Reduce Transparency, Increase
+Contrast and Terminal Cursor Follows Focus ▸, less any the app leaves out with
+`Scene.builtInSettings(excluding:)`; each a check showing whether
 it is on, which the person turns on or off for the rest of the run over the
 system's setting, the `TUI_*` variable and the scene's own modifiers, never
 saved (owner, 2026-11-08; a SwiftUI app takes these from the system); the Help

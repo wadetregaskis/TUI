@@ -1241,6 +1241,7 @@ EnvironmentValues.terminalHeight | var terminalHeight: Int { get set }
 EnvironmentValues.terminalHyperlinks | var terminalHyperlinks: Bool { get set }
 EnvironmentValues.terminalWidth | var terminalWidth: Int { get set }
 EnvironmentValues.textCase | var textCase: TextCase? { get set }
+EnvironmentValues.textCursorStyle | var textCursorStyle: TextCursorStyle { get set }
 EnvironmentValues.textSelectionAffinity | var textSelectionAffinity: TextSelectionAffinity { get set }
 EnvironmentValues.timeZone | var timeZone: TimeZone { get set }
 EnvironmentValues.tint | var tint: Color? { get set }

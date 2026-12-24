@@ -795,10 +795,10 @@ usually with `@AppStorage`. TUI's win for the rest of the run over the
 system's settings, the `TUI_*` variables and your scene's modifiers, and are
 kept for the program's next run, where those win over them; each has a box
 before it saying whether this program keeps it, and **Settings for All
-Programs…** turns the two tabs to the person's settings for every TUI program,
+Programs…** turns TUI's tabs to the person's settings for every TUI program,
 until **Done** (see <doc:StateManagement#Settings-for-This-Program-and-All-Programs>).
-The menu bar's View menu offers everything in TUI's two tabs, in the
-same order, and the two change the same choices, so they always agree: an app
+The menu bar's View menu offers everything in TUI's tabs, most of it in a
+submenu for each group, and the two change the same choices, so they always agree: an app
 may show a menu bar and no settings panel, or the other way round, and lose
 nothing. A display option your scene states itself (a `.palette(_:)`, say) is
 disabled in both, and the panel says why under it, unless you hand your state
@@ -834,6 +834,10 @@ WindowGroup { EditorView() }
     .builtInSettingsTab(.view, visibility: .hidden)
     .builtInSettingsTab(.accessibility) { MyAccessibilitySettings() }
 ```
+
+To take away one setting rather than a tab, and what was saved for it with it,
+name it: `.builtInSettings(excluding: [.palette])`. <doc:BuiltInSettings> lists
+the settings, and says when not to.
 
 These are app-wide, read from any scene; the `Settings` scene's statement wins,
 then the window scenes' in the order you declare them. With no tab at all, F2

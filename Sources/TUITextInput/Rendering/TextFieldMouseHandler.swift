@@ -92,8 +92,8 @@ enum TextFieldMouseHandler {
         /// The cell an Option-drag's rectangular block selection reads at the
         /// event, or `nil` where it is off the field's rows.
         let blockPoint: (MouseEvent) -> CellPoint?
-        /// Scrolls the field by a number of rows, down for a positive one,
-        /// answering whether it moved.
+        /// Scrolls the field by a number of the wheel's ticks, down for a
+        /// positive one, answering whether it moved.
         let wheel: (Int) -> Bool
     }
 
@@ -185,9 +185,9 @@ enum TextFieldMouseHandler {
                 return true
             // A vertical field's wheel scrolls its rows and leaves the caret.
             case .scrolled where event.button == .scrollUp:
-                return vertical?.wheel(-ViewConstants.mouseWheelScrollLines) ?? false
+                return vertical?.wheel(-1) ?? false
             case .scrolled where event.button == .scrollDown:
-                return vertical?.wheel(ViewConstants.mouseWheelScrollLines) ?? false
+                return vertical?.wheel(1) ?? false
             default:
                 return false
             }

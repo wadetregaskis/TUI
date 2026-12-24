@@ -245,7 +245,7 @@ What isn't here:
 ### Settings is a sheet
 
 - **In SwiftUI:** on a Mac, the `Settings` scene is a window of its own.
-- **In TUI:** it's a sheet over the window in front, from F2, `openSettings`, a `SettingsLink` or the menu bar. Every app has one: TUI adds its own View and Accessibility tabs after yours.
+- **In TUI:** it's a sheet over the window in front, from F2, `openSettings`, a `SettingsLink` or the menu bar. Every app has one: TUI adds tabs of its own after yours, for the settings every app has (<doc:BuiltInSettings>).
 - **Why:** a terminal has no second surface for a settings window.
 - **When porting:** nothing to change.
 

@@ -107,11 +107,11 @@ extension TUIEnvironmentVariables {
         TUIEnvironmentVariable(
             "TUI_TEXT_CURSOR_FOLLOWS_FOCUS", .endUser, .keyboardAndMouse,
             values: "`1`, `show` or `hidden`",
-            effect: "For a screen reader, a braille display or a magnifier that follows the terminal's text cursor: the text cursor (not the mouse pointer, which `TUI_FOCUS_FOLLOWS_POINTER` is about) moves to the control your keys act on after each change. `1` or `show` shows it there, and `hidden` moves it there but keeps it hidden. Unset, the cursor is hidden except in a text field you're typing in."),
+            effect: "For a screen reader, a braille display or a magnifier that follows the terminal's text cursor: the text cursor (not the mouse pointer, which `TUI_FOCUS_FOLLOWS_POINTER` is about) moves to the control your keys act on after each change. `1` or `show` shows it there, and `hidden` moves it there but keeps it hidden. Unset, what you've kept in the settings panel (F2) decides, and otherwise the cursor is hidden except in a text field you're typing in."),
         TUIEnvironmentVariable(
             "TUI_SPRING_LOADING_DELAY", .endUser, .keyboardAndMouse,
             values: "Seconds, such as `0.3` or `1`",
-            effect: "How long you hold a dragged item over a control, such as a tab or a folder, before it opens. Unset, your Mac's own setting, when you're at the machine the program runs on, and otherwise half a second.",
+            effect: "How long you hold a dragged item over a control, such as a tab or a folder, before it opens. Unset, what you've kept in the settings panel (F2) decides, and otherwise your Mac's own setting, when you're at the machine the program runs on, and otherwise half a second.",
             code: .overrides("`.springLoadingDelay(_:)`, or `.environment(\\.springLoadingDelay, _)`, for part of an app.")),
         TUIEnvironmentVariable(
             "TUI_SHIFT_CLICKS", .endUser, .keyboardAndMouse,

@@ -4,8 +4,8 @@
 //  TUI's own settings, level by level: what the person chose in the View
 //  menu or the settings panel this run, which wins over everything until the
 //  app quits and is saved for the program; what they saved for this program;
-//  and what they saved for all programs. And the list of every setting the
-//  two offer, with its value type.
+//  and what they saved for all programs; and beneath them, what the scenes
+//  keep from being changed at all.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -14,96 +14,6 @@ import TUICore
 import TUIFoundation
 import TUITerminalHost
 import TUIView
-
-// MARK: - The Preferences
-
-/// A preference the View menu and the settings panel turn on or off for the
-/// rest of the run (``ViewPreferenceOverrides``), each a `Bool` in the frame's
-/// environment.
-package enum ViewPreference: CaseIterable, Hashable, Sendable {
-    /// ``EnvironmentValues/accessibilityDifferentiateWithoutColor``: the
-    /// no-colour cues drawn over the colours.
-    case differentiateWithoutColor
-    /// ``EnvironmentValues/accessibilityReduceMotion``.
-    case reduceMotion
-    /// ``EnvironmentValues/accessibilityReduceTransparency``.
-    case reduceTransparency
-    /// ``EnvironmentValues/colorSchemeContrast`` at `.increased`.
-    case increaseContrast
-    /// ``EnvironmentValues/focusBreathes``: the focus breathes, or holds
-    /// still (`TUI_BREATHING`).
-    case focusBreathing
-    /// ``EnvironmentValues/keyNotation`` at ``KeyNotation/spelledOut``
-    /// (`TUI_KEY_SYMBOLS=0`).
-    case spelledOutKeys
-    /// Whether a pointer move gives the focus to the control it lands on
-    /// (`TUI_FOCUS_FOLLOWS_POINTER`, `Scene.focusFollowsPointer(_:)`).
-    case focusFollowsPointer
-    /// ``EnvironmentValues/arrowFocus`` at ``ArrowFocus/geometric``: an arrow
-    /// a control leaves unused goes to the nearest control that way, rather
-    /// than the next in Tab order (`TUI_ARROW_FOCUS=geometric`). Off unless
-    /// the user turns it on.
-    case arrowsFollowLayout
-
-    /// Whether the preference is on in `environment`: what the View menu
-    /// checks.
-    package func isOn(in environment: EnvironmentValues) -> Bool {
-        switch self {
-        case .differentiateWithoutColor: environment.accessibilityDifferentiateWithoutColor
-        case .reduceMotion: environment.accessibilityReduceMotion
-        case .reduceTransparency: environment.accessibilityReduceTransparency
-        case .increaseContrast: environment.colorSchemeContrast == .increased
-        case .focusBreathing: environment.focusBreathes
-        case .spelledOutKeys: environment.keyNotation == .spelledOut
-        case .focusFollowsPointer: environment.focusFollowsPointer ?? false
-        case .arrowsFollowLayout: environment.arrowFocus == .geometric
-        }
-    }
-
-    /// The settings panel's tab it is in: View for how the focus and the keys
-    /// behave, Accessibility for the four the system's own settings answer.
-    /// The View menu lists them in the same order, the View tab's first.
-    package var tab: BuiltInSettingsTab {
-        switch self {
-        case .differentiateWithoutColor, .reduceMotion, .reduceTransparency, .increaseContrast: .accessibility
-        case .focusBreathing, .spelledOutKeys, .focusFollowsPointer, .arrowsFollowLayout: .view
-        }
-    }
-
-    /// The preferences in `tab`, in the order the panel and the View menu
-    /// list them.
-    package static func inTab(_ tab: BuiltInSettingsTab) -> [Self] {
-        allCases.filter { $0.tab == tab }
-    }
-
-    /// What the View menu and the settings panel's Accessibility tab call it.
-    package var title: LocalizationKey.Menu {
-        switch self {
-        case .differentiateWithoutColor: .differentiateWithoutColor
-        case .reduceMotion: .reduceMotion
-        case .reduceTransparency: .reduceTransparency
-        case .increaseContrast: .increaseContrast
-        case .focusBreathing: .focusBreathing
-        case .spelledOutKeys: .spelledOutKeys
-        case .focusFollowsPointer: .focusFollowsPointer
-        case .arrowsFollowLayout: .arrowsFollowLayout
-        }
-    }
-
-    /// Turns the preference on or off in `environment`.
-    func set(_ isOn: Bool, in environment: inout EnvironmentValues) {
-        switch self {
-        case .differentiateWithoutColor: environment.accessibilityDifferentiateWithoutColor = isOn
-        case .reduceMotion: environment.accessibilityReduceMotion = isOn
-        case .reduceTransparency: environment.accessibilityReduceTransparency = isOn
-        case .increaseContrast: environment.colorSchemeContrast = isOn ? .increased : .standard
-        case .focusBreathing: environment.focusBreathes = isOn
-        case .spelledOutKeys: environment.keyNotation = isOn ? .spelledOut : .symbols
-        case .focusFollowsPointer: environment.focusFollowsPointer = isOn
-        case .arrowsFollowLayout: environment.arrowFocus = isOn ? .geometric : .tabOrder
-        }
-    }
-}
 
 // MARK: - The Choices
 
@@ -123,12 +33,13 @@ package enum ViewPreference: CaseIterable, Hashable, Sendable {
 /// | Border Style | an appearance's id (`String`, `AppearanceRegistry`) | the appearance manager, or the app's state |
 /// | Control Style | a `ControlStyle`'s id (`String`) | the control style manager, or the app's state |
 /// | each ``ViewPreference`` | `Bool` | this, by preference |
+/// | each ``ValuePreference`` | a name or a number (``SettingValue``) | this, by preference |
 ///
 /// **Seven layers decide each, highest first**: this run's choice; the user's `TUI_*` variable; the scene's
 /// own statements; what the person saved for this program; what they saved
 /// for all programs; the computer's setting; TUI's default. The variable,
 /// the two saved levels and the computer's setting are resolved together at
-/// the root of each frame (``valueBeneathCode(_:statedByVariable:system:)``);
+/// the root of each frame (``applyBeneathCode(to:)``);
 /// the scene's statements are applied over that root (so a scene's
 /// `.reduceMotion(true)` adds the aid even under `TUI_REDUCE_MOTION=0`, and
 /// its `.focusFollowsPointer(_:)` replaces the variable's, as each always
@@ -145,13 +56,15 @@ package enum ViewPreference: CaseIterable, Hashable, Sendable {
 /// terminal regains the focus. A loop given no store keeps nothing: a test's,
 /// unless it gives one. Each app has its own, reached through the environment
 /// (``EnvironmentValues/viewPreferenceOverrides``).
+///
+/// **A setting the app excludes** (`Scene.builtInSettings(excluding:)`) has
+/// none of the person's three layers: not this run's, not this program's, not
+/// all programs'. What they saved is kept, unread, for the day it isn't
+/// excluded, and for their other programs.
 @MainActor
 package final class ViewPreferenceOverrides {
-    /// The choices made this run, by preference.
-    private var choices: [ViewPreference: Bool] = [:]
-
-    /// The display options chosen this run through TUI's managers.
-    private var displayChoices: [DisplayOption: String] = [:]
+    /// The choices made this run, by setting.
+    private var run = SettingsLayer()
 
     /// What the person saved for this program, as read when the store was
     /// adopted and changed since.
@@ -182,10 +95,30 @@ package final class ViewPreferenceOverrides {
     /// panel goes by the last frame's — the same bindings, frame after frame.
     package var displayBindings = DisplayChoices.Bindings()
 
-    /// The host's own accessibility settings, where the user is at this
-    /// machine: the computer's setting, the sixth layer. Written by the render
-    /// loop at the root of each frame.
-    package var hostAccessibility: AccessibilityPreferences = []
+    /// What the user's `TUI_*` variables state for this launch, by setting:
+    /// the second layer.
+    var variables = SettingsLayer() {
+        didSet { if variables != oldValue { invalidate() } }
+    }
+
+    /// The host's own settings, where the user is at this machine: the
+    /// computer's, the sixth layer.
+    var host = HostSettings() {
+        didSet { if host != oldValue { invalidate() } }
+    }
+
+    /// The settings the app's scenes exclude, from the last frame's scenes
+    /// (``setExcluded(_:)``).
+    package private(set) var excluded: Set<UserSetting> = []
+
+    /// How many times what the settings come to may have changed: compared
+    /// frame to frame, to draw again what a memo kept
+    /// (``EnvironmentSnapshot``).
+    package private(set) var generation = 0
+
+    /// What each layer comes to, until something changes it: a frame writes
+    /// these and looks nothing up.
+    private var resolved: Resolved?
 
     /// Choices for an app whose display options `managers` hold and whose
     /// frames `renderTrigger` asks for, keeping nothing until it adopts a
@@ -200,23 +133,29 @@ package final class ViewPreferenceOverrides {
     /// the display managers move to the options saved. A value the store holds
     /// that no setting can take is left out.
     package func adopt(programStore: (any StorageBackend)?, allProgramsFile: AllProgramsSettingsFile?) {
+        invalidate()
         self.programStore = programStore
         self.allProgramsFile = allProgramsFile
         program = SettingsLayer()
         if let programStore {
             for setting in UserSetting.allCases {
-                let key = setting.programStoreKey
-                let value: SettingValue? =
-                    switch setting {
-                    case .preference: programStore.entry(forKey: key, as: Bool.self).value.map(SettingValue.bool)
-                    case .display: programStore.entry(forKey: key, as: String.self).value.map(SettingValue.identifier)
-                    }
+                let value = Self.read(setting, from: programStore)
                 if let value, setting.accepts(value) { program[setting] = value }
             }
         }
         allPrograms = allProgramsFile?.read() ?? SettingsLayer()
         DisplayOption.allCases.forEach(follow)
         renderTrigger()
+    }
+
+    /// What `store` holds for `setting`, in the kind of value it takes.
+    private static func read(_ setting: UserSetting, from store: any StorageBackend) -> SettingValue? {
+        let key = setting.programStoreKey
+        return switch setting.defaultValue {
+        case .bool: store.entry(forKey: key, as: Bool.self).value.map(SettingValue.bool)
+        case .identifier: store.entry(forKey: key, as: String.self).value.map(SettingValue.identifier)
+        case .number: store.entry(forKey: key, as: Double.self).value.map(SettingValue.number)
+        }
     }
 
     /// Reads the person's file of settings for all programs again, where it
@@ -230,8 +169,32 @@ package final class ViewPreferenceOverrides {
         guard read != allPrograms else { return }
         let before = allPrograms
         allPrograms = read
+        invalidate()
         for option in DisplayOption.allCases where read.identifier(option) != before.identifier(option) { follow(option) }
         renderTrigger()
+    }
+
+    // MARK: What the App Excludes
+
+    /// Notes the settings the app's scenes exclude: each frame, from its
+    /// scenes. A display option newly excluded goes back to TUI's default, and
+    /// one no longer excluded to what the person chose.
+    ///
+    /// - Returns: Whether that changed, so what was drawn from these settings
+    ///   before is to be drawn again.
+    func setExcluded(_ settings: Set<UserSetting>) -> Bool {
+        guard settings != excluded else { return false }
+        let changed = settings.symmetricDifference(excluded)
+        excluded = settings
+        invalidate()
+        for option in DisplayOption.allCases where changed.contains(.display(option)) { follow(option) }
+        return true
+    }
+
+    /// Those of `settings` the app does not exclude, in order: what the panel
+    /// and the View menu offer.
+    package func offered(_ settings: [UserSetting]) -> [UserSetting] {
+        excluded.isEmpty ? settings : settings.filter { !excluded.contains($0) }
     }
 
     // MARK: This Run, and This Program
@@ -240,7 +203,7 @@ package final class ViewPreferenceOverrides {
     /// one chooses it (``choose(_:_:)``); setting `nil` gives it back
     /// (``giveBack(_:)``).
     package subscript(preference: ViewPreference) -> Bool? {
-        get { choices[preference] }
+        get { run.isOn(preference) }
         set {
             if let newValue {
                 choose(.preference(preference), .bool(newValue))
@@ -252,47 +215,35 @@ package final class ViewPreferenceOverrides {
 
     /// Chooses `value` for `setting` this run, and saves it for this program:
     /// what the View menu and the settings panel do. A display option goes to
-    /// its manager.
+    /// its manager. Nothing for one the app excludes.
     package func choose(_ setting: UserSetting, _ value: SettingValue) {
-        guard setting.accepts(value) else { return }
-        switch (setting, value) {
-        case (.preference(let preference), .bool(let isOn)):
-            choices[preference] = isOn
-            programStore?.setValue(isOn, forKey: setting.programStoreKey)
-        case (.display(let option), .identifier(let id)):
-            displayChoices[option] = id
-            programStore?.setValue(id, forKey: setting.programStoreKey)
-        default:
-            return
+        guard setting.accepts(value), !excluded.contains(setting) else { return }
+        let key = setting.programStoreKey
+        switch value {
+        case .bool(let isOn): programStore?.setValue(isOn, forKey: key)
+        case .identifier(let id): programStore?.setValue(id, forKey: key)
+        case .number(let number): programStore?.setValue(number, forKey: key)
         }
+        run[setting] = value
         program[setting] = value
-        if case .display(let option) = setting { follow(option) }
-        renderTrigger()
+        changed(setting)
     }
 
     /// Whether this program sets `setting`: the person chose it this run, or
     /// saved it for the program in an earlier one. What the settings panel's
     /// "set here" box shows for this program.
     package func isSetForProgram(_ setting: UserSetting) -> Bool {
-        switch setting {
-        case .preference(let preference) where choices[preference] != nil: true
-        case .display(let option) where displayChoices[option] != nil: true
-        default: program[setting] != nil
-        }
+        run[setting] != nil || program[setting] != nil
     }
 
     /// Gives `setting` back for this program: forgets this run's choice and
     /// what was saved for the program, so the program's code, the variable,
     /// the settings for all programs or the computer's setting decide it again.
     package func giveBack(_ setting: UserSetting) {
-        switch setting {
-        case .preference(let preference): choices[preference] = nil
-        case .display(let option): displayChoices[option] = nil
-        }
+        run[setting] = nil
         program[setting] = nil
         programStore?.removeValue(forKey: setting.programStoreKey)
-        if case .display(let option) = setting { follow(option) }
-        renderTrigger()
+        changed(setting)
     }
 
     // MARK: All Programs
@@ -304,38 +255,89 @@ package final class ViewPreferenceOverrides {
         if let value, !setting.accepts(value) { return }
         allPrograms[setting] = value
         allProgramsFile?.write(value, for: setting)
-        if case .display(let option) = setting { follow(option) }
-        renderTrigger()
+        changed(setting)
     }
 
     // MARK: Resolving
 
-    /// What decides `preference` beneath the scene's own statements: the
-    /// user's variable for this launch, `statedByVariable`; else what the
-    /// person saved for this program; else for all programs; else the
-    /// computer's setting (``hostAccessibility``). `nil` where none of them
-    /// says, which leaves TUI's default (``ViewPreference/defaultValue``).
-    package func valueBeneathCode(_ preference: ViewPreference, statedByVariable: Bool?) -> Bool? {
-        statedByVariable ?? program.isOn(preference) ?? allPrograms.isOn(preference) ?? system(preference)
+    /// What the person chose for `setting`, this run or saved for this program
+    /// or for all: `nil` where they said nothing, or the app excludes it.
+    package func saved(_ setting: UserSetting) -> SettingValue? {
+        excluded.contains(setting) ? nil : run[setting] ?? program[setting] ?? allPrograms[setting]
+    }
+
+    /// What each layer comes to for every setting but the display options.
+    private struct Resolved {
+        /// What the layers beneath the scene's own statements come to, for
+        /// each setting one of them states.
+        var beneathCode: [(setting: UserSetting, value: SettingValue)] = []
+        /// This run's choices, over the scene's.
+        var overCode: [(setting: UserSetting, value: SettingValue)] = []
+        /// Whether the computer's "does not blink" stills the text cursor: not
+        /// where the person chose an animation in these settings.
+        var stillsTextCursor = false
+    }
+
+    /// Forgets what the layers came to.
+    private func invalidate() {
+        resolved = nil
+        generation &+= 1
+    }
+
+    /// Draws `setting` as it now is.
+    private func changed(_ setting: UserSetting) {
+        invalidate()
+        if case .display(let option) = setting { follow(option) }
+        renderTrigger()
+    }
+
+    /// The layers, resolved: from the last time, unless something changed.
+    private var layers: Resolved {
+        if let resolved { return resolved }
+        var layers = Resolved()
+        for setting in UserSetting.allCases {
+            if case .display = setting { continue }
+            if let value = valueBeneathCode(setting) { layers.beneathCode.append((setting, value)) }
+            if let value = run[setting], !excluded.contains(setting) { layers.overCode.append((setting, value)) }
+        }
+        let animation = UserSetting.value(.textCursorAnimation)
+        layers.stillsTextCursor =
+            host.inputTimings.textCursorBlinks == false
+            && saved(animation) == nil
+        resolved = layers
+        return layers
+    }
+
+    /// What decides `setting` beneath the scene's own statements: the user's
+    /// variable for this launch; else what the person saved for this program;
+    /// else for all programs; else the computer's setting. `nil` where none of
+    /// them says, which leaves TUI's default. Not the person's two for a
+    /// setting the app excludes.
+    private func valueBeneathCode(_ setting: UserSetting) -> SettingValue? {
+        variables[setting] ?? saved(setting) ?? system(setting)
     }
 
     /// What `setting` inherits where the person's settings for all programs
     /// leave it unset: the computer's setting, else TUI's default. What the
     /// settings panel shows, faint, for a setting they don't set.
     package func inheritedBeneathAllPrograms(_ setting: UserSetting) -> SettingValue {
-        switch setting {
-        case .preference(let preference): .bool(system(preference) ?? preference.defaultValue)
-        case .display(let option): .identifier(option.defaultIdentifier)
-        }
+        system(setting) ?? setting.defaultValue
     }
 
-    /// The computer's setting for `preference`: on where the host's own
-    /// accessibility setting is, and otherwise none.
-    private func system(_ preference: ViewPreference) -> Bool? {
-        guard let accessibility = preference.accessibility, hostAccessibility.contains(accessibility) else {
-            return nil
+    /// The computer's setting for `setting`, where it has one: an
+    /// accessibility preference only where it is on.
+    private func system(_ setting: UserSetting) -> SettingValue? {
+        switch setting {
+        case .preference(let preference):
+            preference.accessibility.flatMap { host.accessibility.contains($0) ? .bool(true) : nil }
+        case .value(.springLoadingDelay): host.springLoadingDelay.map(SettingValue.seconds)
+        case .value(.doubleClickInterval): host.inputTimings.doubleClickInterval.map(SettingValue.seconds)
+        case .value(.textCursorSpeed):
+            host.inputTimings.textCursorBlinkHalf.flatMap {
+                $0 > .zero ? .number(CursorTimer.standardBlinkHalf / $0) : nil
+            }
+        default: nil
         }
-        return true
     }
 
     /// Moves `option`'s manager to the option the layers choose: this run's,
@@ -343,17 +345,24 @@ package final class ViewPreferenceOverrides {
     /// that states its own is drawn with it all the same.
     private func follow(_ option: DisplayOption) {
         guard let manager = managers[option] else { return }
-        let id =
-            displayChoices[option] ?? program.identifier(option) ?? allPrograms.identifier(option)
-            ?? option.defaultIdentifier
-        guard manager.current.id != id, let item = manager.items.first(where: { $0.id == id }) else { return }
+        let chosen = saved(.display(option)) ?? .identifier(option.defaultIdentifier)
+        guard case .identifier(let id) = chosen, manager.current.id != id, let item = manager.items.first(where: { $0.id == id }) else { return }
         manager.setCurrent(item)
+    }
+
+    /// Writes what the layers beneath the scene's own statements come to into
+    /// `environment`, at the root of a frame: only what one of them states, so
+    /// a person who has chosen nothing costs the frame nothing.
+    func applyBeneathCode(to environment: inout EnvironmentValues) {
+        let layers = layers
+        for (setting, value) in layers.beneathCode { setting.set(value, in: &environment) }
+        if layers.stillsTextCursor { environment.textCursorBlinks = false }
     }
 
     /// Writes every choice made this run into `environment`, over what was
     /// there.
     package func apply(to environment: inout EnvironmentValues) {
-        for (preference, isOn) in choices { preference.set(isOn, in: &environment) }
+        for (setting, value) in layers.overCode { setting.set(value, in: &environment) }
     }
 }
 

@@ -192,6 +192,10 @@ package final class ScenePresenter {
     /// The bars drawn while no window is open.
     private let closedChrome = WindowChromeState()
 
+    /// The settings of TUI's the app excludes, as last catalogued
+    /// (``SceneCatalog/excludedSettings``).
+    private(set) var excludedSettings: Set<UserSetting> = []
+
     /// This presenter, weakly, as the environment carries it
     /// (``EnvironmentValues/scenePresenter``).
     private(set) lazy var environmentReference = WeakScenePresenter(self)
@@ -211,6 +215,7 @@ package final class ScenePresenter {
     func sync(with catalog: SceneCatalog) {
         entries = catalog.windows
         overlayEntries = catalog.overlays
+        excludedSettings = catalog.excludedSettings
         // What the scenes say of the settings panel, for the keys that
         // arrive before the next frame.
         settingsPanel.isAvailable = hasSettings

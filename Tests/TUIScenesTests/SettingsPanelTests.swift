@@ -3,7 +3,7 @@
 //
 //  The settings panel on F2 (the owner, 2026-11-08): in every app, menu bar
 //  or not; the app's own F2 first; the `Settings` scene's tab view's tabs,
-//  then TUI's View and Accessibility after a divider, which the app may hide
+//  then TUI's own four after a divider, which the app may hide
 //  or replace; the Accessibility tab's checks the View menu's own, kept in
 //  the program's own store: another TestApp, another store, starts afresh.
 //
@@ -152,6 +152,8 @@ private struct NoTabsApp: App {
     var body: some Scene {
         WindowGroup { Text("PAGE") }
             .builtInSettingsTab(.view, visibility: .hidden)
+            .builtInSettingsTab(.input, visibility: .hidden)
+            .builtInSettingsTab(.scrolling, visibility: .hidden)
             .builtInSettingsTab(.accessibility, visibility: .hidden)
     }
 }
@@ -175,8 +177,8 @@ struct SettingsPanelTests {
         app.frame(atNanos: now)
     }
 
-    private mutating func launched<A: App>(_ app: A) -> TestApp {
-        let headless = TestApp(app, width: 70, height: 22)
+    private mutating func launched<A: App>(_ app: A, width: Int = 80) -> TestApp {
+        let headless = TestApp(app, width: width, height: 22)
         frame(headless)
         return headless
     }
@@ -185,12 +187,22 @@ struct SettingsPanelTests {
         app.screen.lines.joined(separator: "\n")
     }
 
-    /// The rows of the View menu, opened from the bar and closed again.
-    private mutating func viewMenu(_ app: TestApp) -> [String] {
+    /// Chooses the tab `index` places right of the one shown, from the strip.
+    private mutating func choose(tab index: Int, in app: TestApp) {
+        for _ in 0..<index { press(.right, in: app) }
+        press(.space, in: app)
+    }
+
+    /// The rows of the View menu, with the submenu `submenu` rows down it open
+    /// where there is one, opened from the bar and closed again.
+    private mutating func viewMenu(_ app: TestApp, submenu: Int? = nil) -> [String] {
         let titles = app.screen.lines[0].split(separator: " ").map(String.init)
         let rights = titles.firstIndex(of: "View") ?? 0
         for key: Key in [.f10] + Array(repeating: .right, count: rights) + [.down] { press(key, in: app) }
+        for _ in 0..<(submenu ?? 0) { press(.down, in: app) }
+        if submenu != nil { press(.right, in: app) }
         let rows = app.screen.lines
+        if submenu != nil { press(.escape, in: app) }
         press(.escape, in: app)
         press(.escape, in: app)
         return rows
@@ -203,7 +215,7 @@ struct SettingsPanelTests {
         press(.f2, in: app)
         #expect(app.scenes.isPresentingSettings)
         let text = screen(app)
-        #expect(text.contains("View │ Accessibility"), "\(text)")
+        #expect(text.contains("View │ Input │ Scrolling │ Accessibility"), "\(text)")
         #expect(text.contains("Palette") && text.contains("Border Style") && text.contains("Control Style"), "\(text)")
         press(.f2, in: app)
         #expect(!app.scenes.isPresentingSettings)
@@ -231,8 +243,7 @@ struct SettingsPanelTests {
         #expect(probe.reduceMotion == false)
         #expect(!viewMenu(app).contains { $0.contains("Reduce Motion") && $0.contains("■") })
         press(.f2, in: app)
-        press(.right, in: app)  // the strip's cursor to Accessibility
-        press(.space, in: app)  // chosen
+        choose(tab: 3, in: app)
         #expect(screen(app).contains("Differentiate Without Colour"), "\(screen(app))")
         // Each setting's box, then its check: Differentiate Without Color's
         // two, then Reduce Motion's.
@@ -257,11 +268,24 @@ struct SettingsPanelTests {
         press(.f2, in: app)
         let text = screen(app)
         let strip = app.screen.lines.first { $0.contains("Accessibility") } ?? ""
-        #expect(strip.contains("General │") && strip.contains("Advanced ┃ View │ Accessibility"), "\(text)")
+        #expect(strip.contains("General │") && strip.contains("Advanced ┃ View │ Input │ Scrolling │ Accessibility"), "\(text)")
         #expect(text.contains("GENERAL SETTINGS"), "the app's first tab is shown first: \(text)")
         press(.right, in: app)
         press(.space, in: app)
         #expect(screen(app).contains("ADVANCED SETTINGS"), "\(screen(app))")
+    }
+
+    @Test("In a terminal too narrow for the whole strip, the tabs are a menu, which has them all")
+    mutating func narrowStrip() {
+        let app = launched(TabbedSettingsApp(), width: 60)
+        press(.f2, in: app)
+        #expect(!screen(app).contains("│ Input"), "\(screen(app))")
+        #expect(screen(app).contains("GENERAL SETTINGS"), "\(screen(app))")
+        press(.space, in: app)
+        #expect(screen(app).contains("Scrolling") && screen(app).contains("Accessibility"), "\(screen(app))")
+        for _ in 0..<5 { press(.down, in: app) }
+        press(.enter, in: app)
+        #expect(screen(app).contains("Differentiate Without Colour"), "\(screen(app))")
     }
 
     @Test("A tab view in the body of a view of the app's own gives its tabs to the panel, its state kept")
@@ -272,7 +296,7 @@ struct SettingsPanelTests {
         let strips = app.screen.lines.filter { $0.contains("General") }
         #expect(strips.count == 1, "one tab strip, not one inside another: \(text)")
         let strip = strips.first ?? ""
-        #expect(strip.contains("General │") && strip.contains("Advanced ┃ View │ Accessibility"), "\(text)")
+        #expect(strip.contains("General │") && strip.contains("Advanced ┃ View │ Input │ Scrolling │ Accessibility"), "\(text)")
         #expect(text.contains("bumped 0"), "\(text)")
         // The tab's button, bound to the custom view's `@State`, counts.
         press(.tab, in: app)
@@ -289,8 +313,9 @@ struct SettingsPanelTests {
         press(.f3, in: app)
         #expect(app.scenes.isPresentingSettings)
         let text = screen(app)
-        #expect(text.contains("MY ACCESSIBILITY"), "\(text)")
-        #expect(!text.contains("Palette"), "the View tab is left out: \(text)")
+        #expect(!text.contains("Palette") && !text.contains("View"), "the View tab is left out: \(text)")
+        choose(tab: 2, in: app)
+        #expect(screen(app).contains("MY ACCESSIBILITY"), "\(screen(app))")
     }
 
     @Test("With no tab at all, the panel has nothing to show and nothing opens it")
@@ -316,12 +341,14 @@ struct SettingsPanelTests {
         #expect(!listed.contains { $0.contains("F2") && $0.contains("Settings…") })
     }
 
-    @Test("The View tab has the View menu's focus and key checks after the display options; Accessibility the rest")
-    mutating func viewTabChecks() throws {
+    @Test("The Input tab has the View menu's Focus and Keys checks, and not the Accessibility tab's")
+    mutating func inputTabChecks() throws {
         let app = launched(PlainApp())
         press(.f2, in: app)
+        #expect(screen(app).contains("Palette") && !screen(app).contains("Breathing Focus"), "\(screen(app))")
+        choose(tab: 1, in: app)
         let view = screen(app)
-        for title in ["Palette", "Breathing Focus", "Spell Out Keys", "Focus Follows Pointer", "Arrows Follow Layout"] {
+        for title in ["Text Cursor", "Breathing Focus", "Spell Out Keys", "Focus Follows Pointer", "Arrows Follow Layout"] {
             #expect(view.contains(title), "\(title): \(view)")
         }
         #expect(!view.contains("Reduce Motion"), "\(view)")
@@ -329,12 +356,11 @@ struct SettingsPanelTests {
         try app.click("Arrows Follow Layout")
         frame(app)
         #expect(app.arrowFocus == .geometric, "\(screen(app))")
-        press(.right, in: app)
         press(.escape, in: app)
-        #expect(viewMenu(app).contains { $0.contains("Arrows Follow Layout") && $0.contains("■") })
+        let menu = viewMenu(app, submenu: 6)
+        #expect(menu.contains { $0.contains("Arrows Follow Layout") && $0.contains("■") }, "\(menu)")
         press(.f2, in: app)
-        press(.right, in: app)
-        press(.space, in: app)
+        choose(tab: 2, in: app)  // from Input, where the panel was left
         let accessibility = screen(app)
         #expect(accessibility.contains("Reduce Motion") && !accessibility.contains("Breathing Focus"), "\(accessibility)")
     }

@@ -21,9 +21,8 @@ import TUIFoundation
 /// are on macOS (measured on macOS 15.8:
 /// the app's menu holds About and Quit, the Edit menu Undo, Redo, Cut, Copy and
 /// Paste). `commandsRemoved()` takes them away, as there. The View menu's
-/// accessibility and display preferences are TUI's own: a SwiftUI app takes
-/// them from the system's settings. They are the settings panel's View and
-/// Accessibility tabs, item for item, so an app with a menu bar and no panel
+/// settings are TUI's own: a SwiftUI app takes such settings from the system's.
+/// They are the settings panel's, item for item, so an app with a menu bar and no panel
 /// key, or a panel and no menu bar, offers all of them either way.
 ///
 /// Each does what a key does — the menu bar is a way to them, never the only
@@ -33,12 +32,12 @@ import TUIFoundation
 /// | Group | Item | What choosing it does | Key shown |
 /// |---|---|---|---|
 /// | `appInfo` | About *app* | an alert naming the app, with its version, credits and copyright where the scene states them (`Scene.aboutPanel`) or its Info.plist has them | — |
-/// | `appSettings` | Settings… | presents the settings panel (`openSettings`): the `Settings` scene's tabs, then TUI's View and Accessibility; in every app whose panel has a tab | the scene's key: ⌘, unless the `Settings` scene's `.keyboardShortcut` says otherwise |
+/// | `appSettings` | Settings… | presents the settings panel (`openSettings`): the `Settings` scene's tabs, then TUI's own; in every app whose panel has a tab | the scene's key: ⌘, unless the `Settings` scene's `.keyboardShortcut` says otherwise |
 /// | `appTermination` | Quit *app* | quits as the quit key does, after the menu closes | `StatusBarState.quitShortcut` |
 /// | `undoRedo` | Undo, Redo | the app's `UndoManager`; disabled with nothing to undo or redo | the scene's undo and redo keys |
 /// | `pasteboard` | Cut, Copy, Paste | ⌘X, ⌘C, ⌘V to the focused view, after the menu closes | the same, through `commandKey` |
 /// | `help` | Keyboard Shortcuts; Show Tooltips; Show All Tooltips | the list of the keys in force, unless the scene turned it off (`Scene.keyboardShortcutOverlayDisabled`); whether tooltips show at all; every tooltip on the screen at once (`TooltipState`); the last two only once the app has shown a view with help, and each disabled where no view on the screen has any | F1, unless an app shortcut has it; —; ⌥ and the help key (⌥?), and Shift-F1, the chain's last resort, where Option does not arrive |
-/// | `accessibility` | Palette ▸, Border Style ▸, Control Style ▸; Breathing Focus; Spell Out Keys; Focus Follows Pointer; Arrows Follow Layout; Differentiate Without Color; Reduce Motion; Reduce Transparency; Increase Contrast | the three submenus choose as the settings panel's View tab does (`DisplayChoices`), left out where the commands offer them (`DisplayCommands`); each check turns its preference on or off for the rest of the run, over the system's setting, the `TUI_*` variable and the scene's modifiers (`ViewPreferenceOverrides`), checked while it is on; saved for the program's next runs. The settings panel's View and Accessibility tabs, in their order | — |
+/// | `accessibility` | Palette ▸, Border Style ▸, Control Style ▸; Tooltips ▸, Terminal ▸, Text Cursor ▸, Focus and Keys ▸, Pointer ▸, Scrolling ▸; Differentiate Without Color; Reduce Motion; Reduce Transparency; Increase Contrast; Terminal Cursor Follows Focus ▸ | the first three submenus choose as the settings panel's View tab does (`DisplayChoices`), left out where the commands offer them (`DisplayCommands`); each other item turns its setting on or off, or chooses its value, for the rest of the run, over the system's setting, the `TUI_*` variable and the scene's modifiers (`ViewPreferenceOverrides`), checked while it is on; saved for the program's next runs. The settings panel's own, less what the app excludes (`Scene.builtInSettings(excluding:)`) | — |
 /// | (its own, after `accessibility`) | Redraw | the whole screen written again by the frame after the menu closes, for a screen something else wrote over (`ScreenRedraw`) | F5, unless an app shortcut has it |
 /// | `toolbar` | Customize Toolbar… | opens the customization panel of the page's customizable toolbar (`toolbar(id:content:)`), as its right-click does; only while the page shows one, and not where the commands offer it themselves (`ToolbarCommands`) | — |
 /// | `saveItem` | Close; Close All | closes the window in front; every window that may close but the one at the back; each disabled where it would close nothing (the Window menu's rule) | ⌘W; ⌥⌘W — a focused text field keeps Ctrl-W, its word rubout |
@@ -158,33 +157,49 @@ struct SceneOwnCommands {
     // The owner (2026-11-08): "a way to enable or disable them … in the View
     // menu … by default"; and (2026-11-10) "Full redundancy" with the settings
     // panel.
-    /// View ▸ the display options and the preferences: the palette, the
-    /// border style and the control style (``DisplayChoices``), unless the
-    /// commands offer them themselves (``DisplayCommands``); then each
-    /// preference a check showing whether it is on, which turns it on or off
-    /// for the rest of the run and saves it for the program
-    /// (``ViewPreferenceOverrides``), whatever layer decided it before. In the
-    /// settings panel's order — its View tab's, then its Accessibility tab's —
-    /// and from the same model, so the two always agree. None outside a running
-    /// app, which has no choices to hold.
+    /// View ▸ TUI's own settings: the palette, the border style and the
+    /// control style (``DisplayChoices``), unless the commands offer them
+    /// themselves (``DisplayCommands``); then a submenu for each group of the
+    /// rest (``SettingsSection/submenus``); then the accessibility settings,
+    /// in the menu itself, where someone who needs one finds it. Each shows
+    /// what is in force, and a choice holds for the rest of the run, whatever
+    /// layer decided it before, and is saved for the program
+    /// (``ViewPreferenceOverrides``). The settings panel's own, from the same
+    /// model, less the ones the app excludes. None outside a running app,
+    /// which has no choices to hold.
     private func preferenceItems(_ environment: EnvironmentValues) -> CommandItems? {
         guard let overrides = environment.viewPreferenceOverrides else { return nil }
-        let service = LocalizationService.shared
-        let on = Set(ViewPreference.allCases.filter { $0.isOn(in: environment) })
-        let toggles = { (preferences: [ViewPreference]) in
-            ForEach(preferences, id: \.self) { preference in
-                Toggle(
-                    service.string(for: preference.title),
-                    isOn: Binding(get: { on.contains(preference) }, set: { overrides[preference] = $0 }))
+        let displayOptions = commandsOfferDisplayChoices
+            ? [] : DisplayOption.allCases.filter { !overrides.excluded.contains(.display($0)) }
+        // Read here, where the environment is the frame's: a submenu's items
+        // are made as it opens.
+        let controls = { (settings: [UserSetting]) in
+            ForEach(overrides.offered(settings), id: \.self) { setting in
+                SettingControl(setting: setting, value: setting.value(in: environment)) {
+                    environment.chooseSetting(setting, $0)
+                }
             }
         }
-        let offersDisplayChoices = commandsOfferDisplayChoices
+        let submenus = SettingsSection.submenus.compactMap { submenu in
+            submenu.keeping { !overrides.offered($0.settings).isEmpty }
+        }
         return Self.items("view-preferences") {
-            if !offersDisplayChoices {
-                Section { DisplayChoices(environment: environment).pickers }
+            if !displayOptions.isEmpty {
+                let choices = DisplayChoices(environment: environment)
+                Section { ForEach(displayOptions, id: \.self) { choices.menuPicker($0) } }
             }
-            Section { toggles(ViewPreference.inTab(.view)) }
-            Section { toggles(ViewPreference.inTab(.accessibility)) }
+            Section {
+                ForEach(submenus, id: \.title) { submenu in
+                    // What a `Menu` written in a menu draws, without linking
+                    // the module it is in.
+                    _MenuSubmenuRow(
+                        label: Text(verbatim: LocalizationService.shared.string(for: submenu.title)),
+                        items: ForEach(submenu.sections, id: \.self) { section in
+                            Section { controls(section.settings) }
+                        })
+                }
+            }
+            Section { controls(SettingsSection.accessibility.settings) }
         }
     }
 
@@ -316,7 +331,18 @@ struct SceneOwnCommands {
         guard showsList || offersTooltips else { return nil }
         let hasHelp = tooltips.hasHelpOnScreen
         let showsAll = tooltips.showsAllTooltips
-        let shows = Binding(get: { tooltips.showsTooltips }, set: { tooltips.showsTooltips = $0 })
+        // Off, too, where the settings say never: turning it on then changes
+        // the setting, or it would show nothing.
+        let trigger = UserSetting.value(.tooltipTrigger)
+        let isOff = !tooltips.showsTooltips || environment.viewPreferenceOverrides?.saved(trigger) == "never"
+        let shows = Binding(
+            get: { !isOff },
+            set: { isOn in
+                if isOn, environment.viewPreferenceOverrides?.saved(trigger) == "never" {
+                    environment.chooseSetting(trigger, "automatic")
+                }
+                tooltips.showsTooltips = isOn
+            })
         var showAllKey: KeyboardShortcut?
         if case .character(let character) = tooltips.helpKey {
             showAllKey = KeyboardShortcut(KeyEquivalent(character), modifiers: .option)
@@ -330,12 +356,12 @@ struct SceneOwnCommands {
             }
             if offersTooltips {
                 Toggle(service.string(for: LocalizationKey.Menu.showTooltips), isOn: shows)
-                    .disabled(!hasHelp && tooltips.showsTooltips)
+                    .disabled(!hasHelp && !isOff)
                 Button(service.string(for: showsAll ? LocalizationKey.Menu.hideAllTooltips : .showAllTooltips)) {
                     tooltips.toggleShowsAllTooltips()
                 }
                 .keyboardShortcutHint(showAllKey)
-                .disabled(!showsAll && !(hasHelp && tooltips.showsTooltips))
+                .disabled(!showsAll && (isOff || !hasHelp))
             }
         }
     }

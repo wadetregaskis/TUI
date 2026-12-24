@@ -14,8 +14,8 @@ import TUIFoundation
 
 /// The person's settings for every TUI program, kept in one file
 /// (``AllProgramsSettingsLocation``): a JSON object whose keys are the
-/// settings' (``UserSetting/key``), each a check's `true` or `false` or a
-/// display option's identifier.
+/// settings' (``UserSetting/key``), each a check's `true` or `false`, the name
+/// of a display option or of one of a choice's values, or a number.
 ///
 /// - An entry TUI can't use — a key it does not know, a value of the wrong
 ///   type, a palette it does not have — is skipped on its own, never the file.
@@ -111,15 +111,17 @@ private indirect enum JSONValue: Codable, Equatable {
         switch value {
         case .bool(let isOn): self = .bool(isOn)
         case .identifier(let id): self = .string(id)
+        case .number(let number): self = .number(number)
         }
     }
 
     /// The setting value this is, where it is one a setting could take: a
-    /// `true` or `false`, or a string.
+    /// `true` or `false`, a string or a number.
     var settingValue: SettingValue? {
         switch self {
         case .bool(let isOn): .bool(isOn)
         case .string(let id): .identifier(id)
+        case .number(let number): .number(number)
         default: nil
         }
     }

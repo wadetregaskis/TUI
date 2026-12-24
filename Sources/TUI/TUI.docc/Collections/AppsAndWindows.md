@@ -8,6 +8,7 @@ Define your app and its windows, and fill in their menu bar, toolbars and status
 
 - <doc:BuildingYourFirstApp>
 - <doc:ScenesAndQuitting>
+- <doc:BuiltInSettings>
 - <doc:StatusBarGuide>
 - <doc:TerminalSupport>
 - <doc:EnvironmentVariables>
@@ -83,6 +84,7 @@ Define your app and its windows, and fill in their menu bar, toolbars and status
 - ``Window``
 - ``Settings``
 - ``SettingsLink``
+- ``BuiltInSetting``
 - ``BuiltInSettingsTab``
 - ``WindowVisibilityToggle``
 - ``WindowInteractionBehavior``

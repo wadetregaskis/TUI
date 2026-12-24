@@ -2,7 +2,8 @@
 //  SettingsPanel+Views.swift
 //
 //  The settings panel drawn: a sheet over the window in front, its tabs in a
-//  segmented strip that stays put, the tab shown in a scroll view under it,
+//  segmented strip that stays put (a menu, in a terminal too narrow for all of
+//  it), the tab shown in a scroll view under it,
 //  and Done — with Settings for All Programs… beside it, which turns TUI's
 //  tabs (SettingsPanel+Tabs.swift) to the person's settings for every program.
 //
@@ -61,18 +62,14 @@ struct _SettingsPanelSheet: View {
         _ tab: BuiltInSettingsTab, _ choice: BuiltInSettingsTabChoice, _ level: SettingsLevel,
         _ environment: EnvironmentValues
     ) -> SettingsPanelTab? {
-        let title = LocalizationService.shared.string(for: tab == .view ? .view : LocalizationKey.Menu.accessibility)
+        let title = tab.title
         switch choice {
         case .hidden:
             return nil
         case .replaced(let content):
             return SettingsPanelTab(title: title, isBuiltIn: true, content: content)
         case .shown:
-            let content =
-                switch tab {
-                case .view: AnyView(_SettingsViewTab(environment: environment, level: level))
-                case .accessibility: AnyView(_SettingsAccessibilityTab(environment: environment, level: level))
-                }
+            let content = AnyView(_SettingsTab(tab: tab, environment: environment, level: level))
             return SettingsPanelTab(title: title, isBuiltIn: true, levels: true, content: content)
         }
     }
@@ -95,6 +92,11 @@ private struct _SettingsPanelContent: View {
 
     var body: some View {
         _ContextReader { context in
+            // The strip where all of it shows, and otherwise a menu of the same
+            // tabs: a segmented control loses its last segments off its end.
+            let asStrip =
+                measureChildRememberingOnlyItself(tabPicker(shown: 0).pickerStyle(.segmented), proposal: .unspecified, context: context).width
+                <= context.availableWidth - Self.chromeWidth
             // The rows the border, the strip and the footer leave the tab,
             // measured with a one-row tab in its place, as the list of
             // shortcuts measures its own. The tab is held to them, so its own
@@ -103,12 +105,12 @@ private struct _SettingsPanelContent: View {
             // scroll the whole of it, strip and all, one offset for every tab.
             let chrome =
                 measureChildRememberingOnlyItself(
-                    box { Text(verbatim: " ") },
+                    box(asStrip: asStrip) { Text(verbatim: " ") },
                     proposal: ProposedViewSize(width: context.availableWidth, height: context.availableHeight),
                     context: context
                 ).height - 1
             let shown = tabs.isEmpty ? 0 : min(max(panel.selection, 0), tabs.count - 1)
-            return box {
+            return box(asStrip: asStrip) {
                 if !tabs.isEmpty {
                     _SettingsTabPages(
                         content: tabs[shown].content, shown: shown, count: tabs.count,
@@ -119,32 +121,47 @@ private struct _SettingsPanelContent: View {
         }
     }
 
-    /// The dialog: the strip, and `pages` under it.
-    private func box<Pages: View>(@ViewBuilder _ pages: () -> Pages) -> some View {
+    /// The columns the dialog's borders and padding take.
+    private static let chromeWidth = 6
+
+    /// The picker of `tabs`, with a heavier rule between the app's and TUI's.
+    private func tabPicker(shown: Int) -> some View {
+        let panel = panel
+        let tabs = tabs
+        let firstBuiltIn = tabs.firstIndex { $0.isBuiltIn } ?? tabs.count
+        return Picker(
+            LocalizationService.shared.string(for: LocalizationKey.Menu.settingsPanel),
+            selection: Binding(get: { shown }, set: { panel.select($0) })
+        ) {
+            ForEach(0..<firstBuiltIn, id: \.self) { index in
+                Text(verbatim: Self.title(of: tabs[index])).tag(index)
+            }
+            if firstBuiltIn > 0, firstBuiltIn < tabs.count { Divider() }
+            ForEach(firstBuiltIn..<tabs.count, id: \.self) { index in
+                Text(verbatim: Self.title(of: tabs[index])).tag(index)
+            }
+        }
+        .focusID("tui.settings.tabs")
+        .labelsHidden()
+    }
+
+    /// The dialog: the tabs' picker, `asStrip` or as a menu, and `pages` under
+    /// it.
+    private func box<Pages: View>(asStrip: Bool, @ViewBuilder _ pages: () -> Pages) -> some View {
         let service = LocalizationService.shared
         let panel = panel
         let tabs = tabs
         let offersAllPrograms = offersAllPrograms
         let shown = tabs.isEmpty ? 0 : min(max(panel.selection, 0), tabs.count - 1)
-        let firstBuiltIn = tabs.firstIndex { $0.isBuiltIn } ?? tabs.count
         let title: LocalizationKey.Menu = panel.editsAllPrograms ? .settingsForAllProgramsTitle : .settingsPanel
         return Dialog(title: service.string(for: title), footerAlignment: .trailing) {
             VStack(alignment: .leading, spacing: 1) {
                 if tabs.count > 1 {
-                    Picker(
-                        service.string(for: LocalizationKey.Menu.settingsPanel),
-                        selection: Binding(get: { shown }, set: { panel.select($0) })
-                    ) {
-                        ForEach(0..<firstBuiltIn, id: \.self) { index in
-                            Text(verbatim: Self.title(of: tabs[index])).tag(index)
-                        }
-                        if firstBuiltIn > 0, firstBuiltIn < tabs.count { Divider() }
-                        ForEach(firstBuiltIn..<tabs.count, id: \.self) { index in
-                            Text(verbatim: Self.title(of: tabs[index])).tag(index)
-                        }
+                    if asStrip {
+                        tabPicker(shown: shown).pickerStyle(.segmented)
+                    } else {
+                        tabPicker(shown: shown).pickerStyle(.menu)
                     }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
                 }
                 pages()
             }
@@ -213,7 +230,15 @@ private struct _SettingsTabPages: View, Renderable, Layoutable {
 
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         var size = measureChild(page, proposal: proposal, context: context.withBranchIdentity(label(shown)))
-        size.height = min(size.height, maxHeight)
+        if size.height > maxHeight {
+            size.height = maxHeight
+            // Room for the scroll bar, which has a column of its own while a
+            // control in the tab has the focus: without it the rows wrap as
+            // Tab moves into them.
+            if proposal.width == nil {
+                size.width += context.environment.scrollbarWidth + (context.environment.scrollbarSpacing ?? 1)
+            }
+        }
         return size
     }
 }

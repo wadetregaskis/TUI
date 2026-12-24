@@ -64,7 +64,7 @@ struct SettingsPanelTabStateTests {
 
     /// The app, launched with the panel open on its first tab.
     private mutating func opened() -> TestApp {
-        let app = TestApp(TwoPaneSettingsApp(), width: 70, height: 22)
+        let app = TestApp(TwoPaneSettingsApp(), width: 80, height: 22)
         frame(app)
         app.send(KeyEvent(key: .f2))
         frame(app)

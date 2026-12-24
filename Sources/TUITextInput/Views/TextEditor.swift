@@ -987,6 +987,7 @@ struct _TextEditorCore: View, Renderable, Layoutable {
         mouseDispatcher.requestFeature(.drag, in: context)
         mouseDispatcher.requestFeature(.scrolling, in: context)
         let focusManager = context.environment.focusManager
+        let linesPerTick = context.environment.mouseWheelScrollLines
 
         let pointer = EditorPointer(
             handler: handler, contentWidth: contentWidth, height: height, tabWidth: context.environment.tabWidth)
@@ -1043,9 +1044,9 @@ struct _TextEditorCore: View, Renderable, Layoutable {
             case .scrolled where pulledTop != nil:
                 return false
             case .scrolled where event.button == .scrollUp:
-                return handler.scrollByWheel(-ViewConstants.mouseWheelScrollLines, height: height)
+                return handler.scrollByWheel(-linesPerTick, height: height)
             case .scrolled where event.button == .scrollDown:
-                return handler.scrollByWheel(ViewConstants.mouseWheelScrollLines, height: height)
+                return handler.scrollByWheel(linesPerTick, height: height)
             default:
                 return false
             }

@@ -126,7 +126,7 @@ struct RedrawCommandTests {
         let row = menu.first { $0.contains("Redraw") }
         #expect(row?.contains("F5") == true, "\(menu.joined(separator: "\n"))")
         // Redraw is the View menu's last item: past Palette, Border Style and
-        // Control Style, the four View preferences and the four
+        // Control Style, the six submenus of the other settings and the five
         // Accessibility ones.
         for _ in 0..<Self.redrawRow {
             app.send(KeyEvent(key: .down))
@@ -152,7 +152,7 @@ struct RedrawCommandTests {
     }
 
     /// Rows down from View's first item to Redraw.
-    private static let redrawRow = 11
+    private static let redrawRow = 14
 
     @Test("An app's own F5 comes first, and the menu then names no key for Redraw")
     mutating func appsOwnF5() {

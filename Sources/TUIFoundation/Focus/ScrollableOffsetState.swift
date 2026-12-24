@@ -390,8 +390,13 @@ package struct WheelEdgeHold {
     /// frame to the clock wheel ticks arrive on (``adopt(_:)``).
     var nowNanos: () -> UInt64 = { MonotonicClock.nowNanoseconds }
 
+    /// How many lines a tick scrolls: the person's setting
+    /// (``EnvironmentValues/mouseWheelScrollLines``), as of the last frame.
+    package var linesPerTick = ViewConstants.mouseWheelScrollLines
+
     /// A hold that has not yet seen a blocked tick, with the default grace.
     ///
+
     /// The owning view overwrites the grace period from
     /// ``View/scrollChainingDelay(_:)`` on every frame, so this initial value
     /// only governs a scroller rendered before any environment reaches it.
@@ -406,6 +411,7 @@ package struct WheelEdgeHold {
     /// passing between its ticks, and advancing its clock changed nothing.
     package mutating func adopt(_ environment: EnvironmentValues) {
         delayNanos = environment.scrollChainingDelay.clampedNanoseconds
+        linesPerTick = environment.mouseWheelScrollLines
         if let dispatcher = environment.mouseEventDispatcher { nowNanos = dispatcher.nowNanos }
     }
 }
@@ -784,6 +790,9 @@ extension ScrollableOffsetState {
     /// A wheel tick that hits the scroller's edge does not chain immediately:
     /// see `WheelEdgeHold` for the grace-period model.
     ///
+    /// `linesPerTick` is the person's setting unless given
+    /// (``EnvironmentValues/mouseWheelScrollLines``).
+    ///
     /// Under ``TUI/View/scrollDisabled(_:)`` a tick is *not consumed*, so it
     /// chains straight to the enclosing scroller — a pinned inner pane must not
     /// trap the wheel over the page behind it, which is the same reasoning that
@@ -791,9 +800,10 @@ extension ScrollableOffsetState {
     @discardableResult
     package func handleWheelEvent(
         _ event: MouseEvent,
-        linesPerTick: Int = ViewConstants.mouseWheelScrollLines
+        linesPerTick: Int? = nil
     ) -> Bool {
         guard isScrollEnabled else { return false }
+        let linesPerTick = linesPerTick ?? wheelEdgeHold.linesPerTick
         switch event.button {
         case .scrollUp:
             // The anchor rule (release, or stick at an edge) lives inside
@@ -881,9 +891,10 @@ extension ScrollableOffsetState {
     /// caller has translated, drives it).
     package func handleHorizontalWheelEvent(
         _ event: MouseEvent,
-        columnsPerTick: Int = ViewConstants.mouseWheelScrollLines
+        columnsPerTick: Int? = nil
     ) -> Bool {
         guard isScrollEnabled else { return false }
+        let columnsPerTick = columnsPerTick ?? wheelEdgeHold.linesPerTick
         switch event.button {
         case .scrollLeft: return resolveWheelOutcome(moved: userHorizontalStep(-columnsPerTick))
         case .scrollRight: return resolveWheelOutcome(moved: userHorizontalStep(columnsPerTick))

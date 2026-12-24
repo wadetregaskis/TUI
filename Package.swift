@@ -971,7 +971,7 @@ let package = Package(
             name: "TUIScenesTests",
             dependencies: [
                 "TUIApp", "TUIAppTestSupport", "TUICommands", "TUICore", "TUIFoundation",
-                "TUIPresentation", "TUIScenes", "TUITabs", "TUITestSupport", "TUITesting", "TUIView",
+                "TUIPresentation", "TUIScenes", "TUITabs", "TUITestSupport", "TUITesting", "TUITextInput", "TUIView",
             ]
         ),
         .testTarget(

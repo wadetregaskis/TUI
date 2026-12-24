@@ -120,7 +120,7 @@ struct SettingsSceneTests {
     }
 
     private mutating func launched<A: App>(_ app: A) -> TestApp {
-        let headless = TestApp(app, width: 60, height: 14)
+        let headless = TestApp(app, width: 90, height: 14)
         frame(headless)
         return headless
     }
@@ -137,7 +137,7 @@ struct SettingsSceneTests {
         // TUI's own. The panel, its strip over the tab, covers the page's
         // centred lines at this size, as the bare sheet it replaced did not:
         // the window is still there, behind it.
-        #expect(text.contains("┃ View │ Accessibility"), "\(text)")
+        #expect(text.contains("┃ View │ Input │ Scrolling │ Accessibility"), "\(text)")
         #expect(app.scenes.isPresentingSettings)
         #expect(app.scenes.windows.count == 1, "a sheet, not a window")
     }
@@ -187,7 +187,7 @@ struct SettingsSceneTests {
         #expect(app.scenes.isPresentingSettings)
         #expect(OpenSettingsAction(handler: app.scenes.actions).isAvailable)
         let text = screen(app)
-        #expect(text.contains("View │ Accessibility"), "\(text)")
+        #expect(text.contains("View │ Input │ Scrolling │ Accessibility"), "\(text)")
         #expect(!text.contains("┃"), "no app tabs, so no divider: \(text)")
     }
 

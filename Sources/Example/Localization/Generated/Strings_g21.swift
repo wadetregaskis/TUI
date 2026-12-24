@@ -29,6 +29,7 @@ extension ExampleStrings {
             "settings.explain": "The Settings scene, presented as a sheet over the window in front. These change the whole app at once.",
             "settings.uppercaseHeaders": "Uppercase section headers",
             "settings.boldButtons": "Bold buttons",
+            "settings.excludesTooltips": "Leave out TUI’s tooltip settings",
             "settings.done": "Done",
         ],
         "de": [
@@ -44,6 +45,7 @@ extension ExampleStrings {
             "settings.explain": "Die Settings-Szene, als Sheet über dem vorderen Fenster dargestellt. Diese Einstellungen ändern die ganze App auf einmal.",
             "settings.uppercaseHeaders": "Abschnittsüberschriften in Großbuchstaben",
             "settings.boldButtons": "Fette Tasten",
+            "settings.excludesTooltips": "TUIs Tooltip-Einstellungen weglassen",
             "settings.done": "Fertig",
         ],
         "fr": [
@@ -59,6 +61,7 @@ extension ExampleStrings {
             "settings.explain": "La scène Settings, présentée en feuille par-dessus la fenêtre au premier plan. Ces réglages changent toute l'app d'un coup.",
             "settings.uppercaseHeaders": "En-têtes de section en majuscules",
             "settings.boldButtons": "Boutons en gras",
+            "settings.excludesTooltips": "Retirer les réglages des bulles d'aide de TUI",
             "settings.done": "Terminé",
         ],
         "it": [
@@ -74,6 +77,7 @@ extension ExampleStrings {
             "settings.explain": "La scena Settings, presentata come foglio sopra la finestra in primo piano. Queste impostazioni cambiano tutta l'app in una volta.",
             "settings.uppercaseHeaders": "Intestazioni di sezione in maiuscolo",
             "settings.boldButtons": "Pulsanti in grassetto",
+            "settings.excludesTooltips": "Escludi le impostazioni di TUI per i suggerimenti",
             "settings.done": "Fine",
         ],
         "es": [
@@ -89,6 +93,7 @@ extension ExampleStrings {
             "settings.explain": "La escena Settings, presentada como hoja sobre la ventana de delante. Estos ajustes cambian toda la app a la vez.",
             "settings.uppercaseHeaders": "Encabezados de sección en mayúsculas",
             "settings.boldButtons": "Botones en negrita",
+            "settings.excludesTooltips": "Quitar los ajustes de TUI para los consejos",
             "settings.done": "Hecho",
         ],
         "zh": [
@@ -104,6 +109,7 @@ extension ExampleStrings {
             "settings.explain": "Settings 场景，以表单形式显示在最前面的窗口之上。这些设置会一次性改变整个应用。",
             "settings.uppercaseHeaders": "大写的分区标题",
             "settings.boldButtons": "粗体按钮",
+            "settings.excludesTooltips": "不提供 TUI 的工具提示设置",
             "settings.done": "完成",
         ],
         "ja": [
@@ -119,6 +125,7 @@ extension ExampleStrings {
             "settings.explain": "Settings シーンで、最前面のウインドウの上にシートとして表示されます。ここでの設定はアプリ全体に一度に反映されます。",
             "settings.uppercaseHeaders": "セクション見出しを大文字に",
             "settings.boldButtons": "太字のボタン",
+            "settings.excludesTooltips": "TUIのツールチップ設定を除外",
             "settings.done": "完了",
         ],
     ]

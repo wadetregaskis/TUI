@@ -14,7 +14,8 @@
 import TUIFoundation
 
 /// Whether the terminal's own text cursor (not the mouse pointer) follows the
-/// focus: what `TUI_TEXT_CURSOR_FOLLOWS_FOCUS` turns on, off by default.
+/// focus: a setting of the person's (``ValuePreference/textCursorFollowsFocus``),
+/// which `TUI_TEXT_CURSOR_FOLLOWS_FOCUS` states too; off by default.
 enum TextCursorFollowsFocus: Equatable {
     /// On the focused control, and shown: `1` or `show`.
     case shown
@@ -37,13 +38,13 @@ enum TextCursorFollowsFocus: Equatable {
 extension RenderLoop {
     /// Where a frame leaves the terminal's cursor: the focused text control's
     /// insertion point (``insertionPointOnScreen(in:width:height:)``), and,
-    /// while the cursor follows the focus (``textCursorFollowsFocus``), any other
+    /// while the cursor follows the focus (``RunLoopSettings/textCursorFollowsFocus``), any other
     /// focused control's first cell on screen — the top-left of the first
     /// region carrying its focus id, which for a `List` or a `Table` is the
     /// cursor row's (the one an enclosing `ScrollView` reveals).
     func cursorTarget(in regions: [HitTestRegion], width: Int, height: Int) -> CellPoint? {
         if let caret = insertionPointOnScreen(in: regions, width: width, height: height) { return caret }
-        guard textCursorFollowsFocus != nil, let focusID = focusManager.currentFocusedID,
+        guard runLoopSettings.textCursorFollowsFocus != nil, let focusID = focusManager.currentFocusedID,
             let region = regions.first(where: { $0.focusID == focusID && $0.width > 0 && $0.height > 0 })
         else { return nil }
         let corner = CellPoint(x: region.offsetX, y: region.offsetY)
@@ -98,15 +99,13 @@ extension RenderLoop {
     /// (`AppRunner.retakeTerminal`); the repaint after one moves it here again.
     func parkCursor(at point: CellPoint?, afterWriting wrote: Bool) {
         defer { parkedCursor = point }
-        let shows = textCursorFollowsFocus == .shown
-        guard let point else {
-            if shows, showsCursor {
-                terminal.hideCursor()
-                showsCursor = false
-            }
-            return
+        let shows = runLoopSettings.textCursorFollowsFocus == .shown
+        // Hidden with nothing to be on, and once the person turns it off.
+        if showsCursor, !shows || point == nil {
+            terminal.hideCursor()
+            showsCursor = false
         }
-        guard wrote || point != parkedCursor else { return }
+        guard let point, wrote || point != parkedCursor || shows != showsCursor else { return }
         terminal.moveCursor(toRow: point.y + 1, column: point.x + 1)
         if shows {
             terminal.showCursor()

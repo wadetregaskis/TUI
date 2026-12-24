@@ -535,7 +535,7 @@ extension AppRunner {
         loop.viewPreferenceOverrides.adopt(
             programStore: StorageDefaults.backend, allProgramsFile: .current())
         loop.sceneStorageSession = TerminalSession.identity(environment: ProcessInfo.processInfo.environment)
-        loop.textCursorFollowsFocus = TextCursorFollowsFocus.requested(environment: ProcessInfo.processInfo.environment)
+        loop.textCursorFollowsFocusRequested = TextCursorFollowsFocus.requested(environment: ProcessInfo.processInfo.environment)
         loop.arrowFocusRequested = ArrowFocus.requested(environment: ProcessInfo.processInfo.environment)
         loop.textRespelling = PlainTerminalText.respelling(in: ProcessInfo.processInfo.environment)
         // And whether it draws SF Symbols: the user's `TUI_SF_SYMBOLS`, else
@@ -564,12 +564,7 @@ extension AppRunner {
     /// to `renderer`'s root, and a change draws a frame.
     private func startHostSettings(renderer: RenderLoop<A>) {
         let hostSettings = HostSettingsRefresher { [weak self, weak renderer] settings in
-            renderer?.hostAccessibility = settings.accessibility
-            renderer?.hostSpringLoadingDelay = settings.springLoadingDelay
-            renderer?.hostTextCursorBlinkHalf = settings.inputTimings.textCursorBlinkHalf
-            renderer?.hostTextCursorBlinks = settings.inputTimings.textCursorBlinks
-            self?.tuiContext.mouseEventDispatcher.multiClickWindow =
-                settings.inputTimings.doubleClickInterval ?? MouseEventDispatcher.standardMultiClickWindow
+            renderer?.viewPreferenceOverrides.host = settings
             self?.appState.setNeedsRender()
         }
         self.hostSettings = hostSettings

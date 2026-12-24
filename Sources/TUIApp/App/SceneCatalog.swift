@@ -79,6 +79,10 @@ struct SceneCatalog {
     /// rather than any one of its windows (``compareWatches(in:)``).
     private(set) var watches: [SceneWatch] = []
 
+    /// The settings the app excludes: every one any scene's
+    /// `.builtInSettings(excluding:)` names.
+    private(set) var excludedSettings: Set<UserSetting> = []
+
     /// Gathers what `scene`, drawn at `identity`, declares.
     init(_ scene: any Scene, identity: ViewIdentity) {
         commands = walk(scene, configuration: SceneConfiguration(), path: [], identity: identity)
@@ -100,8 +104,10 @@ struct SceneCatalog {
         }
     }
 
-    /// Keeps the app-wide values `configuration` writes.
+    /// Keeps the app-wide values `configuration` writes, and the settings it
+    /// excludes.
     private mutating func gatherAppWide(_ configuration: SceneConfiguration) {
+        if !configuration.excludedSettings.isEmpty { excludedSettings.formUnion(configuration.excludedSettings) }
         guard !configuration.appWideEnvironmentWrites.isEmpty else { return }
         appWideEnvironmentWrites.append(configuration.appWideEnvironmentWrites)
     }

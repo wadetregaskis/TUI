@@ -115,7 +115,16 @@ internal struct EnvironmentSnapshot: Equatable {
     /// panels, or did not, went on doing so as before the change.
     let tooltipTrigger: TooltipTrigger
 
+    /// How many times TUI's own settings may have changed
+    /// (``ViewPreferenceOverrides/generation``): a person's choice in the
+    /// settings panel or the View menu — the text cursor's shape, wider scroll
+    /// bars — changes values at the root with no view value changing, and a
+    /// memoized subtree went on drawing the ones from before. The count rather
+    /// than each value, so a setting added later is covered.
+    let settingsGeneration: Int
+
     /// Creates a snapshot from fully-built environment values.
+    @MainActor
     init(from environment: EnvironmentValues) {
         self.palette = ComparablePalette(environment.palette)
         self.appearanceID = environment.appearance.id
@@ -132,5 +141,6 @@ internal struct EnvironmentSnapshot: Equatable {
         self.terminalFeatures = environment.terminalFeatures
         self.terminalCapabilities = environment.terminalCapabilities
         self.tooltipTrigger = environment.tooltipTrigger
+        self.settingsGeneration = environment.viewPreferenceOverrides?.generation ?? 0
     }
 }

@@ -52,9 +52,10 @@ struct ExampleInspector: View {
 
 /// The Settings scene's content, the first tab of the settings panel, which
 /// F2, the app menu's Settings…, ⌃, or a `SettingsLink` presents over the
-/// window in front, before TUI's View and Accessibility tabs: two of the
-/// app-wide styling switches the Theme page has, bound to the app's state, so
-/// a change shows on every page at once.
+/// window in front, before TUI's own tabs: two of the app-wide styling
+/// switches the Theme page has, bound to the app's state, so a change shows on
+/// every page at once; and one that leaves some of TUI's settings out of the
+/// app, so the tabs beside this one can be seen with them and without.
 struct ExampleSettings: View {
     @Binding var styling: ExampleStyling
 
@@ -65,6 +66,7 @@ struct ExampleSettings: View {
                     .foregroundStyle(.palette.foregroundSecondary)
                 Toggle("settings.uppercaseHeaders", isOn: $styling.uppercaseSectionHeaders)
                 Toggle("settings.boldButtons", isOn: $styling.boldButtons)
+                Toggle("settings.excludesTooltips", isOn: $styling.excludesTooltipSettings)
             }
         }
     }

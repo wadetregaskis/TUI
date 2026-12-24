@@ -10,12 +10,53 @@ App.maxFrameRate | @MainActor var maxFrameRate: Int { get }
 App.run() | @MainActor func run() async
 App.runWithoutTerminal(_:) | @MainActor static func runWithoutTerminal(_ situation: NoTerminal) async -> NoTerminal.Outcome
 App.runWithoutTerminal(_:) | @MainActor static func runWithoutTerminal(_ situation: NoTerminal) async -> NoTerminal.Outcome
+BuiltInSetting | conforms to Swift.CaseIterable
+BuiltInSetting | conforms to Swift.Equatable
+BuiltInSetting | conforms to Swift.Hashable
+BuiltInSetting | conforms to Swift.Sendable
+BuiltInSetting | struct BuiltInSetting
+BuiltInSetting.alertSound | static let alertSound: BuiltInSetting
+BuiltInSetting.allCases | static var allCases: [BuiltInSetting] { get }
+BuiltInSetting.arrowsFollowLayout | static let arrowsFollowLayout: BuiltInSetting
+BuiltInSetting.borderStyle | static let borderStyle: BuiltInSetting
+BuiltInSetting.controlStyle | static let controlStyle: BuiltInSetting
+BuiltInSetting.desktopNotifications | static let desktopNotifications: BuiltInSetting
+BuiltInSetting.differentiateWithoutColor | static let differentiateWithoutColor: BuiltInSetting
+BuiltInSetting.doubleClickInterval | static let doubleClickInterval: BuiltInSetting
+BuiltInSetting.focusBreathing | static let focusBreathing: BuiltInSetting
+BuiltInSetting.focusBreathingSpeed | static let focusBreathingSpeed: BuiltInSetting
+BuiltInSetting.focusFollowsPointer | static let focusFollowsPointer: BuiltInSetting
+BuiltInSetting.highResolutionPictures | static let highResolutionPictures: BuiltInSetting
+BuiltInSetting.increaseContrast | static let increaseContrast: BuiltInSetting
+BuiltInSetting.palette | static let palette: BuiltInSetting
+BuiltInSetting.proportionalScrollThumb | static let proportionalScrollThumb: BuiltInSetting
+BuiltInSetting.reduceMotion | static let reduceMotion: BuiltInSetting
+BuiltInSetting.reduceTransparency | static let reduceTransparency: BuiltInSetting
+BuiltInSetting.scrollBarArrows | static let scrollBarArrows: BuiltInSetting
+BuiltInSetting.scrollBarClick | static let scrollBarClick: BuiltInSetting
+BuiltInSetting.scrollBarsShown | static let scrollBarsShown: BuiltInSetting
+BuiltInSetting.scrollIndicatorStyle | static let scrollIndicatorStyle: BuiltInSetting
+BuiltInSetting.smoothKeyScrolling | static let smoothKeyScrolling: BuiltInSetting
+BuiltInSetting.spelledOutKeys | static let spelledOutKeys: BuiltInSetting
+BuiltInSetting.springLoadingDelay | static let springLoadingDelay: BuiltInSetting
+BuiltInSetting.terminalLinks | static let terminalLinks: BuiltInSetting
+BuiltInSetting.textCursorAnimation | static let textCursorAnimation: BuiltInSetting
+BuiltInSetting.textCursorFollowsFocus | static let textCursorFollowsFocus: BuiltInSetting
+BuiltInSetting.textCursorShape | static let textCursorShape: BuiltInSetting
+BuiltInSetting.textCursorSpeed | static let textCursorSpeed: BuiltInSetting
+BuiltInSetting.tooltipDelay | static let tooltipDelay: BuiltInSetting
+BuiltInSetting.tooltipStyle | static let tooltipStyle: BuiltInSetting
+BuiltInSetting.tooltipTrigger | static let tooltipTrigger: BuiltInSetting
+BuiltInSetting.wheelScrollLines | static let wheelScrollLines: BuiltInSetting
+BuiltInSetting.wideScrollBars | static let wideScrollBars: BuiltInSetting
 BuiltInSettingsTab | conforms to Swift.CaseIterable
 BuiltInSettingsTab | conforms to Swift.Equatable
 BuiltInSettingsTab | conforms to Swift.Hashable
 BuiltInSettingsTab | conforms to Swift.Sendable
 BuiltInSettingsTab | enum BuiltInSettingsTab
 BuiltInSettingsTab.accessibility | case accessibility
+BuiltInSettingsTab.input | case input
+BuiltInSettingsTab.scrolling | case scrolling
 BuiltInSettingsTab.view | case view
 DefaultWindowToolbarStyle | conforms to WindowToolbarStyle
 DefaultWindowToolbarStyle | struct DefaultWindowToolbarStyle
@@ -79,6 +120,7 @@ Scene | @MainActor @preconcurrency protocol Scene
 Scene.Body | associatedtype Body : Scene
 Scene.appearance(_:) | @MainActor func appearance(_ appearance: Appearance?) -> some Scene
 Scene.body | @SceneBuilder @MainActor var body: Self.Body { get }
+Scene.builtInSettings(excluding:) | @MainActor func builtInSettings(excluding settings: Set<BuiltInSetting>) -> some Scene
 Scene.builtInSettingsTab(_:content:) | @MainActor func builtInSettingsTab<Content>(_ tab: BuiltInSettingsTab, @ViewBuilder content: () -> Content) -> some Scene where Content : View
 Scene.builtInSettingsTab(_:visibility:) | @MainActor func builtInSettingsTab(_ tab: BuiltInSettingsTab, visibility: Visibility) -> some Scene
 Scene.defaultAppStorage(_:) | @MainActor func defaultAppStorage(_ store: UserDefaults) -> some Scene
