@@ -599,13 +599,14 @@ extension _ButtonStyleBody {
 
     /// A face drawn whole in one colour — `draw(face)` — breathing from
     /// `face` to the accent while it holds the focus (``FaceBreath``): drawn
-    /// once per colour of the breath, each row of it handed to the run loop as
+    /// once for each different colour of the breath, each row of it handed to the run loop as
     /// a run, as ``BreathingLabel`` hands over a label.
     @MainActor
     static func breathingFace(_ breath: FaceBreath, context: RenderContext, draw: (Color) -> FrameBuffer) -> FrameBuffer {
         var buffer = draw(breath.now)
         guard !context.isMeasuring, breath.animates else { return buffer }
-        return handingOver(&buffer, frames: breath.ramp.map { draw($0).lines }, cycle: breath.cycle)
+        let frames = BreathingLabel.frames(breath.ramp, now: breath.now, drawn: buffer.lines, draw: draw)
+        return handingOver(&buffer, frames: frames, cycle: breath.cycle)
     }
 
     /// `buffer` with each of its rows handed to the run loop as a run of
@@ -623,7 +624,7 @@ extension _ButtonStyleBody {
 
     /// An outline face drawn whole — `draw(lines, label)` — its lines and its
     /// label breathing together to the accent while it holds the focus
-    /// (``OutlineBreath``); drawn once per step of the breath and handed to the
+    /// (``OutlineBreath``); drawn once for each different step of the breath and handed to the
     /// run loop a row at a time, as ``breathingFace(_:context:draw:)`` is.
     @MainActor
     static func breathingOutline(
@@ -631,7 +632,11 @@ extension _ButtonStyleBody {
     ) -> FrameBuffer {
         var buffer = draw(breath.now.lines, breath.now.label)
         guard !context.isMeasuring, breath.animates else { return buffer }
-        return handingOver(&buffer, frames: zip(breath.lines, breath.labels).map { draw($0, $1).lines }, cycle: breath.cycle)
+        // An ink here is the lines' colour, then the label's.
+        let frames = BreathingLabel.frames(
+            zip(breath.lines, breath.labels).map { [$0, $1] }, now: [breath.now.lines, breath.now.label],
+            drawn: buffer.lines, draw: { draw($0[0], $0[1]) })
+        return handingOver(&buffer, frames: frames, cycle: breath.cycle)
     }
 
     /// The ink an outline face's lines rest in: the border's, held visible on

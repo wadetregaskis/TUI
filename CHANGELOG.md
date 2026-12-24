@@ -28,6 +28,9 @@ make when it isn't.
 
 **A repeating fade holds each of its steps.** Part way through a step it could show the next one's value, if something else on
 the page was drawn then.
+**A focused button costs less to draw.** Its label was drawn seventeen times for one breath, and is now drawn once for each of its nine
+colours.
+
 **A menu bar costs less to draw.** Its titles and closed menus were laid out afresh every frame, most of it for nothing: a page with
 a full menu bar costs 9% less.
 

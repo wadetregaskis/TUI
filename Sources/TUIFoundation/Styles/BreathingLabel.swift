@@ -55,9 +55,9 @@ package enum BreathingLabel {
     /// `render` is called once per frame of the cycle rather than the render
     /// being recoloured after the fact, because the label's cells can carry an
     /// underline (a link's do), a symbol or bold, and a string-level recolour
-    /// would have to reproduce all of it. That is `frames.count` renders of a
-    /// short label, for the one control holding the focus, on the passes where
-    /// it re-renders.
+    /// would have to reproduce all of it. That is a render of a short label
+    /// for each different colour (``frames(_:now:drawn:draw:)``), for the one
+    /// control holding the focus, on the passes where it re-renders.
     ///
     /// A picture in the label does not breathe. Its pixels carry the ink, so
     /// each frame would be a different picture to send, while the frames a run
@@ -86,7 +86,7 @@ package enum BreathingLabel {
         // label may wrap onto several. Appended after the label's own runs, so
         // both stay on the buffer: the label's keep a spinner in it alive when
         // the link is not the focus, the breath's cover the label when it is.
-        let framed = breath.map { render($0).lines }
+        let framed = frames(breath, now: now, drawn: buffer.lines, draw: render)
         buffer.animatedCells += buffer.lines.indices.compactMap { row in
             let rowFrames = framed.compactMap { row < $0.count ? $0[row] : nil }
             guard rowFrames.count == framed.count, let first = rowFrames.first else { return nil }
@@ -95,5 +95,22 @@ package enum BreathingLabel {
                 frames: rowFrames, frameTicks: cycle.frameTicks, clock: cycle.clock)
         }
         return buffer
+    }
+
+    /// The lines `draw` makes of each of `inks`, each different one drawn once:
+    /// a breath falls through the colours it rose by, so half of its frames are
+    /// the other half again. `now`'s, which the breath passes through too, are the
+    /// `drawn` ones.
+    @MainActor
+    static func frames<Ink: Equatable>(
+        _ inks: [Ink], now: Ink, drawn: [String], draw: (Ink) -> FrameBuffer
+    ) -> [[String]] {
+        var made = [(ink: now, lines: drawn)]
+        return inks.map { ink in
+            if let same = made.first(where: { $0.ink == ink }) { return same.lines }
+            let lines = draw(ink).lines
+            made.append((ink, lines))
+            return lines
+        }
     }
 }
