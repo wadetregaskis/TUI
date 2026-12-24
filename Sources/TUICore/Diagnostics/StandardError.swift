@@ -26,25 +26,48 @@ import Synchronization
 /// nothing there either: a write to stderr is a diagnostic, never on a frame's
 /// path.
 ///
-/// So a redirect of descriptor 2 holds ``lock`` until it is put back, and every
-/// write of the framework's own goes through ``write(_:)``, which takes it.
+/// So whatever points descriptor 2 elsewhere, or back, does it under ``lock``,
+/// and every write of the framework's own goes through ``write(_:)``, which
+/// takes it. The lock is held for the swap, not for as long as the redirect
+/// lasts: image draws, which decode the picture too, run side by side, and a
+/// write meanwhile goes where standard error really is (``Redirect``).
 /// Writes from elsewhere in the process (the Swift runtime, a system library)
-/// cannot be made to wait; the redirect is kept short for them.
+/// cannot be made to wait, and go to `/dev/null` while an image is drawn.
 ///
 /// Process-wide, as descriptor 2 is: the lock guards the descriptor table, and
-/// holds no state an app or a test could tell apart (CLAUDE.md, No Singletons).
+/// what it holds says only how that stands (CLAUDE.md, No Singletons).
 package enum StandardError {
-    /// Held by whatever points descriptor 2 elsewhere, until it is put back, and
-    /// by ``write(_:)``.
-    package static let lock = Mutex<Void>(())
+    /// How descriptor 2 stands: whether it is pointed at `/dev/null` for now,
+    /// and what it is put back to.
+    package struct Redirect: Sendable {
+        /// How many callers want descriptor 2 at `/dev/null` now. The first
+        /// points it there, and the last puts it back.
+        package var discards = 0
 
-    /// Writes `text` to standard error, after any redirect of it has ended.
+        /// What descriptor 2 is put back to, while it is at `/dev/null`: a
+        /// duplicate of what it was. `-1` at any other time.
+        package var setAside: Int32 = -1
+
+        /// The descriptor that is standard error's own now: what to write to,
+        /// to duplicate, or to point elsewhere for good. Pointing 2 itself
+        /// elsewhere while it is at `/dev/null` would be undone at the end.
+        package var descriptor: Int32 { setAside >= 0 ? setAside : 2 }
+    }
+
+    /// Held by whatever points descriptor 2 elsewhere, while it does, and by
+    /// ``write(_:)``.
+    package static let lock = Mutex(Redirect())
+
+    /// Writes `text` to standard error, wherever descriptor 2 points for now.
     ///
     /// Where it can't be written (a full disk, a pipe nobody reads any more),
     /// it's dropped. `write(contentsOf:)` throws where `write(_:)` raises an
     /// Objective-C exception, which Swift can't catch, so it ended the app,
     /// often as it was quitting and had its state still to save.
     package static func write(_ text: String) {
-        lock.withLock { _ in try? FileHandle.standardError.write(contentsOf: Data(text.utf8)) }
+        lock.withLock { redirect in
+            let handle = FileHandle(fileDescriptor: redirect.descriptor, closeOnDealloc: false)
+            try? handle.write(contentsOf: Data(text.utf8))
+        }
     }
 }

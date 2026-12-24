@@ -39,6 +39,35 @@
             done.store(true, ordering: .relaxed)
         }
     }
+
+    /// While a picture is drawn, a report goes to standard error itself, at
+    /// once; what else is written to descriptor 2 is dropped; and what points
+    /// standard error elsewhere for good meanwhile isn't undone at the end.
+    @Test("A report made while an image is drawn is written then, and a redirect made then lasts")
+    func duringASuppression() async throws {
+        let result = try #require(
+            await #expect(processExitsWith: .success, observing: [\.standardErrorContent, \.standardOutputContent]) {
+                let written = DispatchSemaphore(value: 0)
+                PlatformImageLoader.suppressingStandardError {
+                    Thread {
+                        DiagnosticChannel.emit("[report]", to: nil)
+                        written.signal()
+                    }.start()
+                    // A report that waited for the draw would never be written.
+                    guard written.wait(timeout: .now() + 20) == .success else { exit(3) }
+                    try? FileHandle.standardError.write(contentsOf: Data("[stray]".utf8))
+                    StandardError.lock.withLock { _ = dup2(STDOUT_FILENO, $0.descriptor) }
+                }
+                try? FileHandle.standardError.write(contentsOf: Data("[after]".utf8))
+            })
+        // Latin-1, which reads any bytes: the testing library's own writes are
+        // there too, and aren't all UTF-8.
+        let error = String(bytes: result.standardErrorContent, encoding: .isoLatin1) ?? ""
+        let output = String(bytes: result.standardOutputContent, encoding: .isoLatin1) ?? ""
+        #expect(error.contains("[report]"))
+        #expect(!error.contains("[stray]") && !output.contains("[stray]"))
+        #expect(output.contains("[after]") && !error.contains("[after]"))
+    }
     }
 
 #endif

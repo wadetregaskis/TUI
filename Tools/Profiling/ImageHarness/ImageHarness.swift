@@ -49,11 +49,13 @@ struct ImageHarness {
         var shapeAware = false
         var image: String?
         var reduction = 1
+        var atOnce = 1
 
         var args = CommandLine.arguments.dropFirst().makeIterator()
         while let arg = args.next() {
             switch arg {
             case "--path": path = args.next() ?? path
+            case "--at-once": atOnce = max(1, args.next().flatMap(Int.init) ?? atOnce)
             case "--mode": mode = args.next() ?? mode
             case "--dither": dither = args.next() ?? dither
             case "--cols": cols = args.next().flatMap(Int.init) ?? cols
@@ -87,7 +89,7 @@ struct ImageHarness {
                 FileHandle.standardError.write(Data("--path decode needs --image FILE\n".utf8))
                 return
             }
-            measureDecode(of: image, reduction: reduction, iterations: iterations)
+            measureDecode(of: image, reduction: reduction, iterations: iterations, atOnce: atOnce)
             return
         }
 
@@ -200,8 +202,9 @@ struct ImageHarness {
     /// (`_ImageCore.smallFilePhase`) costs that frame, so the bound on what is
     /// decoded there can be chosen from a number. The decoder is the build's:
     /// ImageIO on Apple platforms, stb_image elsewhere. Prints the fastest and
-    /// the median of `iterations` decodes, after one untimed one.
-    private static func measureDecode(of file: String, reduction: Int, iterations: Int) {
+    /// the median of `iterations` decodes, after one untimed one; with `atOnce`,
+    /// each is that many together, a thread each, as a page of pictures loads.
+    private static func measureDecode(of file: String, reduction: Int, iterations: Int, atOnce: Int) {
         let loader = PlatformImageLoader()
         func decode() throws -> RGBAImage {
             reduction > 1
@@ -216,7 +219,16 @@ struct ImageHarness {
             checksum &+= first.width &* first.height
             for _ in 0..<max(1, iterations) {
                 let start = clock.now
+                let others = DispatchGroup()
+                for _ in 1..<atOnce {
+                    others.enter()
+                    Thread {
+                        _ = try? loader.loadImage(from: file, maxPixelCount: nil, reducedBy: reduction)
+                        others.leave()
+                    }.start()
+                }
                 let image = try decode()
+                others.wait()
                 times.append(milliseconds(clock.now - start))
                 checksum &+= Int(image.pixels[image.pixels.count / 2].g)
             }
@@ -225,7 +237,7 @@ struct ImageHarness {
             let name = URL(fileURLWithPath: file).lastPathComponent
             print("""
                 path=decode file=\(name) size=\(size.width)x\(size.height) reduction=\(reduction) \
-                out=\(first.width)x\(first.height) iterations=\(times.count)
+                at-once=\(atOnce) out=\(first.width)x\(first.height) iterations=\(times.count)
                 \(times[0].formatted(.fixed(3))) ms fastest   \(times[times.count / 2].formatted(.fixed(3))) ms median   \
                 checksum=\(checksum)
                 """)
@@ -413,6 +425,6 @@ struct ImageHarness {
                             [--dither none|floyd] [--cols C] [--rows R] [--iterations N]
                             [--source-scale S] [--depth truecolor|ansi256|ansi16|mono]
                             [--edge-contrast AMOUNT] [--shape-aware] [--image ANIMATED_FILE]
-               ImageHarness --path decode --image FILE [--reduction R] [--iterations N]
+               ImageHarness --path decode --image FILE [--reduction R] [--at-once N] [--iterations N]
         """
 }

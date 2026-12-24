@@ -535,8 +535,7 @@ extension PlatformImageLoader {
         /// straight-alpha, row-major RGBA (row 0 = top). The context is Core
         /// Graphics' own way up: its origin is the bottom left.
         ///
-        /// `draw` runs under ``StandardError/lock`` with stderr swallowed, so it
-        /// must not write to stderr, nor rasterize anything itself.
+        /// `draw` runs with stderr swallowed, as others may at the same time.
         package func rasterized(width: Int, height: Int, _ draw: (CGContext) -> Void) throws -> RGBAImage {
             // Drawn as RGBA8, premultiplied, from the top left: the pixels' own
             // layout, so straight into them, where a buffer of its own was as
@@ -586,57 +585,63 @@ extension PlatformImageLoader {
             }
         }
 
+        /// Runs `body` with standard error's own descriptor, wherever fd 2 points
+        /// for now, and none of it moving. For tests, which must not reach into
+        /// `TUICore` for the lock (a test target imports only the modules its own
+        /// depends on directly).
+        static func withStandardErrorSettled<T>(_ body: (_ descriptor: Int32) -> T) -> T {
+            StandardError.lock.withLock { body($0.descriptor) }
+        }
+
         /// Runs `body` with stderr (fd 2) temporarily redirected to `/dev/null`.
         ///
         /// Used to swallow the benign one-time IOKit probe line CoreGraphics
         /// writes to stderr during the first image rasterization in a VM, which
         /// would otherwise corrupt the alternate-screen TUI. The window is the
-        /// single synchronous draw call; a concurrent stderr write (none is
-        /// expected mid-render — the renderer writes stdout) would be lost.
+        /// single synchronous draw call; a stray stderr write from outside the
+        /// framework meanwhile (none is expected mid-render — the renderer writes
+        /// stdout) would be lost.
         ///
         /// Internal (not private) as the test seam: the save/redirect/restore
         /// dance is what the race lives in, and the tests hammer it directly.
         ///
-        /// Under ``StandardError/lock``, which serializes it in two ways. With
-        /// another suppression: the file-descriptor table is process-global,
-        /// and image decodes run concurrently (each load is `@concurrent`), so
-        /// a second load's `dup` could capture fd 2 while a first had it pointed
-        /// at `/dev/null`, and its "restore" then pinned stderr to the null
-        /// device for the rest of the process. And with the framework's own
-        /// writes to stderr: Darwin's `dup2` reserves fd 2 while it swaps it,
-        /// and a write in that window fails with `EBADF`, which
-        /// `FileHandle.write(_:)` raises (``StandardError``).
+        /// The file-descriptor table is process-global, and image decodes run
+        /// concurrently (each load is `@concurrent`), so the redirect is shared:
+        /// the first to want it saves fd 2 and points it at `/dev/null`, and the
+        /// last puts it back. Each saving it for itself, a second load's `dup`
+        /// captured the null device a first had just put there, and its "restore"
+        /// pinned stderr to it for the rest of the process.
         ///
-        /// `body` runs under the lock, because the redirect has to hold for as
-        /// long as it runs, so it must not suppress again itself, nor write to
-        /// stderr through ``StandardError``: the one in the product is a single
-        /// Core Graphics draw into a bitmap.
-        /// Runs `body` while no suppression can be under way: under the same lock,
-        /// so what it reads of fd 2 is stderr's own. For tests, which must not
-        /// reach into `TUICore` for the lock (a test target imports only the
-        /// modules its own depends on directly).
-        static func withStandardErrorSettled<T>(_ body: () -> T) -> T {
-            StandardError.lock.withLock { _ in body() }
-        }
-
+        /// The swaps are made under ``StandardError/lock``, as Darwin's `dup2`
+        /// reserves fd 2 while it swaps it, and a write in that window fails with
+        /// `EBADF`. `body` runs outside it: Core Graphics decodes a picture as it
+        /// draws it, so under the lock eight pictures took eight times as long as
+        /// one, however many cores there were.
         static func suppressingStandardError(_ body: () -> Void) {
-            StandardError.lock.withLock { _ in
+            StandardError.lock.withLock { redirect in
+                redirect.discards += 1
+                guard redirect.discards == 1 else { return }
                 unsafe fflush(stderr)
-                let saved = dup(STDERR_FILENO)
+                // Neither, where either can't be had: with nothing to put back,
+                // fd 2 would stay on the null device.
                 let devNull = unsafe open("/dev/null", O_WRONLY)
-                if devNull >= 0 {
-                    dup2(devNull, STDERR_FILENO)
-                    close(devNull)
-                }
-                defer {
-                    unsafe fflush(stderr)
-                    if saved >= 0 {
-                        dup2(saved, STDERR_FILENO)
-                        close(saved)
+                guard devNull >= 0 else { return }
+                redirect.setAside = dup(STDERR_FILENO)
+                if redirect.setAside >= 0 { dup2(devNull, STDERR_FILENO) }
+                close(devNull)
+            }
+            defer {
+                StandardError.lock.withLock { redirect in
+                    redirect.discards -= 1
+                    if redirect.discards == 0, redirect.setAside >= 0 {
+                        unsafe fflush(stderr)
+                        dup2(redirect.setAside, STDERR_FILENO)
+                        close(redirect.setAside)
+                        redirect.setAside = -1
                     }
                 }
-                body()
             }
+            body()
         }
     }
 #endif

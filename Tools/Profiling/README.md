@@ -1067,6 +1067,7 @@ whole and 2.7 ms at a quarter, a PNG 22 ms at a quarter (PNG has no reduced deco
 ```bash
 "$BIN" --path decode --image picture.png --iterations 15
 "$BIN" --path decode --image photo.jpg --reduction 4
+"$BIN" --path decode --image photo.jpg --at-once 8     # eight together, as a page of them loads
 ```
 
 `--image FILE` converts the frames of an animated file instead (a GIF

@@ -26,7 +26,7 @@
         /// Where fd 2 currently points, by device and inode — path strings are
         /// not stable for pipes/ttys, but `fstat` identity is.
         ///
-        /// **Under the redirect's own lock**, and `.serialized` on the suite is
+        /// **Asked of the redirect**, and `.serialized` on the suite is
         /// not enough for it: that orders these tests against each other, and the
         /// thing being observed is process-global. Any sibling suite decoding a
         /// real image calls ``PlatformImageLoader/suppressingStandardError(_:)``
@@ -44,9 +44,9 @@
         /// case under `swift test --filter 'Image'`, and never alone — which is
         /// exactly the signature of a sibling suite, not of this one.
         private func stderrIdentity() -> (dev: dev_t, ino: ino_t) {
-            PlatformImageLoader.withStandardErrorSettled {
+            PlatformImageLoader.withStandardErrorSettled { descriptor in
                 var status = stat()
-                unsafe fstat(STDERR_FILENO, &status)
+                unsafe fstat(descriptor, &status)
                 return (status.st_dev, status.st_ino)
             }
         }
@@ -57,6 +57,24 @@
             PlatformImageLoader.suppressingStandardError {}
             let after = stderrIdentity()
             #expect(before == after, "fd 2 points where it did")
+        }
+
+        /// Pictures decode as they are drawn, inside a suppression: held apart,
+        /// a page of them took as long as all of them one after another.
+        @Test("Two suppressions run at the same time")
+        func suppressionsOverlap() {
+            let before = stderrIdentity()
+            let entered = DispatchSemaphore(value: 0)
+            let left = DispatchSemaphore(value: 0)
+            PlatformImageLoader.suppressingStandardError {
+                Thread {
+                    PlatformImageLoader.suppressingStandardError { entered.signal() }
+                    left.signal()
+                }.start()
+                #expect(entered.wait(timeout: .now() + 20) == .success, "the second waited for the first to end")
+            }
+            #expect(left.wait(timeout: .now() + 20) == .success)
+            #expect(before == stderrIdentity(), "fd 2 points where it did")
         }
 
         /// The race: hammer concurrent suppressions and verify fd 2 still

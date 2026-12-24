@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**On a Mac, a page of pictures loads several at a time.** They were decoded one after another, however many cores there were.
+
 **⇧→ and ⇧← scroll the scroll view around the focus sideways.** They do it where the focused view has no use for them, as Page Down scrolls it
 down. In a flat table laid out wider than its `ScrollView`, ⇧→ moved the focus out of the table; in a hierarchical one it did nothing.
 

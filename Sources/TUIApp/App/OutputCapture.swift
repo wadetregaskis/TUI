@@ -90,7 +90,8 @@ final class OutputCapture {
     ///   - observer: Called with each record as it is kept, on the drain's
     ///     thread.
     static func start(
-        spoolPath: String = OutputSpool.newPath(), capturesError: Bool = isatty(2) == 1,
+        spoolPath: String = OutputSpool.newPath(),
+        capturesError: Bool = StandardError.lock.withLock { isatty($0.descriptor) == 1 },
         observer: (@Sendable (CapturedStream, Data) -> Void)? = nil
     ) -> OutputCapture? {
         // Every C stream flushed, so what was written goes where it was meant
@@ -111,7 +112,8 @@ final class OutputCapture {
         guard unsafe pipe(&output) == 0 else { return giveUp() }
         made += output
         if capturesError {
-            guard let saved = Self.duplicate(2) else { return giveUp() }
+            // Standard error's own, which 2 isn't while a picture is drawn.
+            guard let saved = StandardError.lock.withLock({ Self.duplicate($0.descriptor) }) else { return giveUp() }
             savedError = saved
             made.append(saved)
             guard unsafe pipe(&error) == 0 else { return giveUp() }
@@ -169,9 +171,9 @@ final class OutputCapture {
         _ = fflush(nil)
         // Under standard error's lock: Darwin's `dup2` is not atomic for
         // another thread's write to the descriptor (`StandardError`).
-        StandardError.lock.withLock { _ in
+        StandardError.lock.withLock { redirect in
             _ = dup2(terminalDescriptor, 1)
-            if savedError >= 0 { _ = dup2(savedError, 2) }
+            if savedError >= 0 { _ = dup2(savedError, redirect.descriptor) }
         }
         isCapturing = false
     }
@@ -183,9 +185,9 @@ final class OutputCapture {
     func resume() {
         guard !isCapturing, !finished else { return }
         _ = fflush(nil)
-        StandardError.lock.withLock { _ in
+        StandardError.lock.withLock { redirect in
             _ = dup2(outputWrite, 1)
-            if errorWrite >= 0 { _ = dup2(errorWrite, 2) }
+            if errorWrite >= 0 { _ = dup2(errorWrite, redirect.descriptor) }
         }
         Self.lineBufferStandardOutput()
         isCapturing = true
