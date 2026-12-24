@@ -31,10 +31,10 @@ exit 1
 """
 
 # A menu of ROWS rows under a title row, as the walk reads one: Down moves the highlighted row (unless the arrows
-# are dead), Return opens that row's page, Escape returns, and Control-Q quits.
+# are dead), Return opens that row's page, Escape returns, to the first row if it LOSES_PLACE, and Control-Q quits.
 MENU_APP = """#!/usr/bin/env python3
 import os, tty
-ROWS, DEAD_ARROWS = %d, %r
+ROWS, DEAD_ARROWS, LOSES_PLACE = %d, %r, %r
 tty.setraw(0)
 cursor, page = 0, None
 def draw():
@@ -54,6 +54,8 @@ while True:
         page = cursor
     elif key == b"\\x1b":
         page = None
+        if LOSES_PLACE:
+            cursor = 0
     draw()
 """
 
@@ -66,7 +68,8 @@ def executable(path, text):
 
 
 class TestTheSmokesWalksNameTheirFloor(unittest.TestCase):
-    """What `ci-pty-smoke.sh` asks `tui_walk.py` for: the rows each menu has, as the fewest a walk may visit."""
+    """What `ci-pty-smoke.sh` asks `tui_walk.py` for: the rows each menu has, as the fewest a walk may visit,
+    and as many different pages in the Example."""
 
     def walks(self, depth):
         folder = tempfile.TemporaryDirectory()
@@ -88,14 +91,14 @@ class TestTheSmokesWalksNameTheirFloor(unittest.TestCase):
 
     def test_a_quick_walk_must_reach_every_item_it_asks_for(self):
         walks = self.walks("quick")
-        self.assertEqual(walks["Example"], ["12", "--settle", "0.5", "--min-items", "12"])
-        self.assertEqual(walks["Stress"], ["6", "--settle", "0.5", "--min-items", "6"])
+        self.assertEqual(walks["Example"], ["12", "--settle", "0.5", "--min-items", "12", "--min-pages", "12"])
+        self.assertEqual(walks["Stress"], ["6", "--settle", "0.5", "--min-items", "6", "--min-pages", "0"])
 
     def test_a_full_walk_must_reach_every_row_of_the_menu(self):
         walks = self.walks("full")
         # One fewer than the Example's pages: the menu is a page, and not a row of itself.
-        self.assertEqual(walks["Example"], ["38", "--settle", "0.5", "--min-items", "37"])
-        self.assertEqual(walks["Stress"], ["3", "--settle", "0.5", "--min-items", "3"])
+        self.assertEqual(walks["Example"], ["38", "--settle", "0.5", "--min-items", "37", "--min-pages", "37"])
+        self.assertEqual(walks["Stress"], ["3", "--settle", "0.5", "--min-items", "3", "--min-pages", "0"])
 
 
 def python_with_pyte():
@@ -108,24 +111,34 @@ def python_with_pyte():
 
 
 @unittest.skipUnless(python_with_pyte(), "no python with pyte (the smoke installs it in a virtual environment)")
-class TestAWalkWithDeadArrows(unittest.TestCase):
-    """`tui_walk.py` itself, on a two-row menu, with a floor as the smoke now gives it one. About five seconds:
+class TestAWalkOfAMenuThatGoesWrong(unittest.TestCase):
+    """`tui_walk.py` itself, on a small menu, with floors as the smoke gives them. The dead arrows take five seconds:
     the walk waits out its paint deadline at a Down that moved nothing."""
 
-    def walked(self, dead_arrows):
+    def walked(self, rows, dead_arrows=False, loses_place=False):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        app = executable(os.path.join(folder.name, "Menu"), MENU_APP % (2, dead_arrows))
+        app = executable(os.path.join(folder.name, "Menu"), MENU_APP % (rows, dead_arrows, loses_place))
         return subprocess.run(
-            [python_with_pyte(), WALK, app, "2", "--min-items", "2", "--per-item", "", "--settle", "0.1",
-             "--paint-timeout", "0.6"],
+            [python_with_pyte(), WALK, app, str(rows), "--min-items", str(rows), "--min-pages", str(rows),
+             "--per-item", "", "--settle", "0.1", "--paint-timeout", "0.6"],
             env={**os.environ, "TMPDIR": folder.name}, capture_output=True, text=True, timeout=120)
 
     def test_a_down_that_moves_nothing_fails_the_walk(self):
-        result = self.walked(dead_arrows=True)
+        result = self.walked(rows=2, dead_arrows=True)
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("reached the end of the menu after 1 items", result.stdout)
         self.assertIn("FAIL: walked 1 items, fewer than the 2 expected", result.stdout)
+
+    def test_a_menu_that_loses_its_place_fails_the_walk(self):
+        result = self.walked(rows=3, loses_place=True)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("FAIL: the 3 items opened 2 different pages, fewer than the 3 expected", result.stdout)
+
+    def test_a_menu_that_keeps_its_place_passes(self):
+        result = self.walked(rows=3)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("3 different pages: all alive", result.stdout)
 
 
 if __name__ == "__main__":
