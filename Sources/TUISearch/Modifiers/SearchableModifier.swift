@@ -146,7 +146,9 @@ struct SearchableModifier<Content: View> {
             // A slot of its own after the field's, so the field stays the same
             // view as the button comes and goes.
             if !text.wrappedValue.isEmpty || tokens?.hasTokens == true {
-                clearButton
+                // A cell between it and the edge, or it sits against the
+                // window's corner; the magnifier has one of its own there.
+                clearButton.padding(.trailing, supportsEmojiChrome && iconPlacement == .trailing ? 0 : 1)
             }
             if supportsEmojiChrome, iconPlacement == .trailing {
                 icon

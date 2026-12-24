@@ -62,6 +62,8 @@ struct SearchClearButtonPlacementTests {
         let (row, cap, cross) = try columns(app.screen.lines)
         #expect(cross == cap + 2, "one cell of spacing between the field and the ✗: \(app.screen.lines[row])")
 
+        #expect(cross == width - 2, "one blank cell after the ✗: \(app.screen.lines[row])")
+
         // The cell between them is the row's spacing, not the button's.
         app.click(at: CellPoint(x: cap + 1, y: row))
         #expect(query.text == "abc", "a click beside the ✗ leaves the field as it is")

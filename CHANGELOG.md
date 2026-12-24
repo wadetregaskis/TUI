@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**The search field's ✗ has a blank cell after it,** and no longer sits against the edge of the window.
+
 **An empty search field keeps its scopes while a menu is open.** Opening a menu, or a sheet, ended the search behind it, so the scopes went
 and then came back.
 
