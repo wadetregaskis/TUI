@@ -874,7 +874,8 @@ Motion, Reduce Transparency and Increase Contrast, each a check showing whether
 it is on, which the person turns on or off for the rest of the run over the
 system's setting, the `TUI_*` variable and the scene's own modifiers, never
 saved (owner, 2026-11-08; a SwiftUI app takes these from the system); the Help
-menu holds Show Tooltips and Show All Tooltips (see the Help row, §1).
+menu holds Show Tooltips and Show All Tooltips once the app has shown a view
+with help (see the Help row, §1).
 With a `Settings` scene the app's menu holds Settings…, presenting it, and
 shows its key: ⌘, through `commandKey`, or the one the scene's
 `.keyboardShortcut` states, bound whether or not the app shows a menu bar; and

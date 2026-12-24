@@ -424,6 +424,13 @@ take back its own choice. The choices are published at the root, so a
 subtree's own `tooltips(_:)` wins inside it, and the root's trigger is in the
 render loop's environment snapshot, so a change redraws memoized views.
 
+**The items come with the tooltips** (the owner's B18, 2026-12-23: "If they're
+never actually enabled, they shouldn't be in the menu at all"). An app that has
+shown no view with help has neither item. The first such view brings both, and
+they stay, disabled on a page with none, so the menu doesn't change from page
+to page; with tooltips off the switch is always there. An app with neither
+tooltips nor the list of shortcuts has no Help menu.
+
 **The fuller version:** keep the two choices across launches (the person's,
 like the toolbar's configuration), and a "help browse" mode for the keyboard —
 step from panel to panel of the `.always` view, the focus following — which

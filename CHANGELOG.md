@@ -18,6 +18,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 to vanish. It still does nothing, and F1 doesn't list it. A `ButtonStyle` of your own sees it too: a disabled button's
 `configuration.keyboardShortcut` was always `nil`, and is now its shortcut.
 
+**The Help menu mentions tooltips only in an app that has them.** Show Tooltips and Show All Tooltips appear once the app has
+shown a view with `.help(_:)`, and stay. While tooltips are off, the switch to turn them back on is always there.
+
 **View ▸ Output… is now View ▸ Message Log….** The old name could be read as something the menu would do. The sheet's
 title and the notification's Show Log button follow.
 
