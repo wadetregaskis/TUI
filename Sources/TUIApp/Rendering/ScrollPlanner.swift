@@ -226,11 +226,22 @@ struct ScrollPlanner {
 
     /// Whole rows, hashed: what `exact` looks at.
     private mutating func exactVote() {
-        let newRows = changed.map { (row: $0, signature: UInt64(truncatingIfNeeded: new[$0].hashValue)) }
-        let oldRows = changed.map { (row: $0, signature: UInt64(truncatingIfNeeded: old[$0].hashValue)) }
+        let newRows = changed.map { (row: $0, signature: Self.signature(of: new[$0])) }
+        let oldRows = changed.map { (row: $0, signature: Self.signature(of: old[$0])) }
         let (by, votes) = vote(new: newRows, old: oldRows)
         findings.exactShift = by
         findings.exactVotes = votes
+    }
+
+    /// A row's bytes, hashed. Not `hashValue`, which is of the characters: two
+    /// spellings of one are equal there, so it brings a row that isn't all ASCII, as
+    /// one with a box's edge in it isn't, to a normal form first, a scalar at a time.
+    /// Rows alike here are only candidates, compared before one is moved.
+    private static func signature(of row: String) -> UInt64 {
+        var row = row
+        var hasher = Hasher()
+        row.withUTF8 { unsafe hasher.combine(bytes: UnsafeRawBufferPointer($0)) }
+        return UInt64(truncatingIfNeeded: hasher.finalize())
     }
 
     /// The columns most changed rows changed in, and the shift of their text
@@ -334,6 +345,10 @@ struct ScrollPlanner {
     mutating func plan(at level: ScrollOutput) -> ScrollPlan? {
         guard level > .off, changed.count >= Self.minimumChangedRows, old.count == new.count else { return nil }
         exactVote()
+        // Only where the move is not a repair job on the fixed columns does an
+        // unheld host get it: `exact` stays with rows that truly moved. Asked
+        // before anything is priced: a page that changes and doesn't scroll ends here.
+        if level == .exact, findings.exactVotes < Self.minimumMovedRows { return nil }
         let exactIsDecisive = findings.exactVotes * 2 >= changed.count
         if level >= .residue, !exactIsDecisive { cellVote() }
 
@@ -357,9 +372,6 @@ struct ScrollPlanner {
             }
         }
         guard let chosen, chosen.saving >= max(Self.overheadBytes, spent / 10) else { return nil }
-        // Only where the move is not a repair job on the fixed columns does an
-        // unheld host get it: `exact` stays with rows that truly moved.
-        if level == .exact, findings.exactVotes < Self.minimumMovedRows { return nil }
         return chosen
     }
 }
