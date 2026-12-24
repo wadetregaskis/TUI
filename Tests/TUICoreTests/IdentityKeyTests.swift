@@ -66,6 +66,11 @@ struct IdentityKeyTests {
 
         #expect(identityKey(UInt8(200)) == "200")
         #expect(identityKey(Int64(-3)) == "-3")
+        // Spelled directly where the type is known, and the same where it isn't.
+        for id in [Int32.min, -7, 0, 41234, .max] as [Int32] { #expect(identityKey(id) == identityKey(id as Any)) }
+        for id in [0, .max] as [UInt32] { #expect(identityKey(id) == identityKey(id as Any)) }
+        for id in [0, .max] as [UInt64] { #expect(identityKey(id) == identityKey(id as Any)) }
+        for id in [Int64.min, 0, .max] as [Int64] { #expect(identityKey(id) == identityKey(id as Any)) }
         #expect(identityKey(true) == "true")
         #expect(identityKey(Character("x")) == "x")
 
