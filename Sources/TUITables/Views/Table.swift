@@ -5160,10 +5160,12 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     ) {
         guard !context.isMeasuring else { return }
         let copies = copies(context.environment)
+        // One name to open and to close it by: a section closed by another stays.
+        let sectionID = "tablecolumns-\(context.identity.path)"
         guard columnCustomization != nil || addsMenuItems(context.environment), let box = columnMenuBox(context)
         else {
             RowContextMenuHost.tearDownExisting(
-                context, propertyIndex: StateIndex.columnMenu, sectionID: "colmenu-\(context.identity.path)")
+                context, propertyIndex: StateIndex.columnMenu, sectionID: sectionID)
             return
         }
         let target: String? =
@@ -5186,7 +5188,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                     copy: copies ? copyMenuItems(rows: selectedRows(state.handler), context: context) : nil,
                     context: context)),
             over: &buffer, stateBox: box,
-            sectionID: "tablecolumns-\(context.identity.path)", keyboardAnchor: anchor, context: context)
+            sectionID: sectionID, keyboardAnchor: anchor, context: context)
     }
 
     /// The column menu, as macOS draws a table's (measured on macOS 15.8):
