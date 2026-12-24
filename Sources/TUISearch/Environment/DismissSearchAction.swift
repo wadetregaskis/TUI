@@ -155,6 +155,25 @@ final class SearchDismissal: Equatable {
         setPresented(true)
     }
 
+    /// The field lost the focus with nothing typed and no token, which ends
+    /// the search.
+    ///
+    /// Not where something presented over the page, a menu or a sheet, only
+    /// borrowed the keyboard and hands it back as it closes: the search is
+    /// still under way behind it, as on macOS, where opening a menu does not
+    /// take the focus out of the search field. It ends then if the focus went
+    /// somewhere else instead, an item of the menu having moved it.
+    func fieldLeftEmpty() {
+        guard let focusManager, focusManager.isYieldingToPresentation else {
+            setPresented(false)
+            return
+        }
+        focusManager.whenPresentationsClose { [weak self] in
+            guard let self, isSearching, hasEmptyQuery, !focusIsInField, !focusIsInAccessories else { return }
+            setPresented(false)
+        }
+    }
+
     /// The query as the field edits it: every write is an edit the person
     /// made, since the app writes its own binding and ``dismiss()`` writes
     /// ``text``.

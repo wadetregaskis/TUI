@@ -317,7 +317,7 @@ struct SearchableModifier<Content: View> {
                 if began {
                     dismissal.fieldTookFocus()
                 } else if dismissal.hasEmptyQuery {
-                    dismissal.setPresented(false)
+                    dismissal.fieldLeftEmpty()
                 }
             }
             .transformEnvironment(\.textInputSuggestions) { inherited in

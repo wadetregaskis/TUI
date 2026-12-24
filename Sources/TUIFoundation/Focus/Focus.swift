@@ -169,6 +169,16 @@ public final class FocusManager {
     /// section, and focuses its first control as ever.
     var resignedSectionID: String?
 
+    /// Whether the focused control is being told that it lost the focus to a
+    /// surface presented over the page — a menu, a sheet — which gives it back
+    /// as it closes. For a control whose losing the focus means more than that
+    /// the keys go elsewhere for now: an empty search field's ends its search.
+    package internal(set) var isYieldingToPresentation = false
+
+    /// What to do once nothing presented over the page holds the keyboard and
+    /// the focus has settled (``whenPresentationsClose(_:)``).
+    var afterPresentations: [() -> Void] = []
+
     /// Where the control answering to each focus id last rendered, with the
     /// render generation it registered in. Filled by
     /// `FocusRegistration.register` — the one registrar every interactive
@@ -1809,6 +1819,7 @@ extension FocusManager {
         noteFocusResizedAway(droppedByResize)
         if focusedID != focusOnEntry || activeSectionID != sectionOnEntry { onFocusChange?() }
         noteFocusAtPassEnd(focusOnEntry)
+        runAfterPresentations()
 
         // Last, once the focus is settled: a reader handed a value this frame
         // went on to change asks for the frame that shows the change.

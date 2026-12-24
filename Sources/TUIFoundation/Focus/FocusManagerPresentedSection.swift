@@ -84,7 +84,26 @@ extension FocusManager {
                 remaining -= 1
             }
         }
+        isYieldingToPresentation = true
+        defer { isYieldingToPresentation = false }
         activateSection(id: id, revertsClickFocus: true)
+    }
+
+    /// Runs `action` once, at the end of the first frame after which nothing
+    /// presented over the page holds the keyboard: the focus is back where it
+    /// was, or wherever what was presented put it. For a control told it lost
+    /// the focus while ``isYieldingToPresentation``, which hears nothing more
+    /// if the focus never comes back to it.
+    package func whenPresentationsClose(_ action: @escaping () -> Void) {
+        afterPresentations.append(action)
+    }
+
+    /// Runs what ``whenPresentationsClose(_:)`` was given, if they have.
+    func runAfterPresentations() {
+        guard !afterPresentations.isEmpty, !activeSectionIsModal else { return }
+        let actions = afterPresentations
+        afterPresentations = []
+        for action in actions { action() }
     }
 
     /// The focus section of the presented surface holding the keyboard — a

@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An empty search field keeps its scopes while a menu is open.** Opening a menu, or a sheet, ended the search behind it, so the scopes went
+and then came back.
+
 **← and → among a dialog's buttons go to the button on that side.** In a confirmation dialog with its buttons side by side they went the
 other way.
 
