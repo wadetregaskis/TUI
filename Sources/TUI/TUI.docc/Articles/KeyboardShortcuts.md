@@ -707,7 +707,8 @@ you. Each comes from what the framework already knows, under a heading:
 | Status Bar | Its items, those of `.statusBarItems` among them |
 | General | F1, F2, F5, Tab and Shift-Tab, F10 with a menu bar, and the help keys where a view on the screen has help |
 
-"In force" is meant strictly. A disabled control isn't listed, a key the page and
+"In force" is meant strictly. A disabled control isn't listed, though a menu shows
+its key, dimmed, on its item. A key the page and
 a menu both bind is listed as the page's, and a key appears once. Over a sheet or
 an alert, the list is what that presentation answers to. A handler that hears
 keys for itself, `onKeyPress` or `onKeyEvent`, isn't listed: it's a closure, and

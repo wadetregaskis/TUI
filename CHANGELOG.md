@@ -14,6 +14,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 [TUIkit](https://github.com/phranck/TUIkit), the project TUI grew from, and their notes are TUIkit's.
 
 ## Unreleased
+**A disabled menu item keeps its keyboard shortcut in view.** The key is dimmed with the rest of the row, as on macOS, where it used
+to vanish. It still does nothing, and F1 doesn't list it. A `ButtonStyle` of your own sees it too: a disabled button's
+`configuration.keyboardShortcut` was always `nil`, and is now its shortcut.
+
 **View ▸ Output… is now View ▸ Message Log….** The old name could be read as something the menu would do. The sheet's
 title and the notification's Show Log button follow.
 
