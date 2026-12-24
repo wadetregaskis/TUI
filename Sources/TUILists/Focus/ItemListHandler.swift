@@ -1941,15 +1941,13 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     ///
     /// Entries are `nil` for non-selectable rows (e.g. section headers/footers in List).
     ///
-    /// Eager backing where the list knows every row's answer as it hands them
-    /// over and not every row is content: a `Section` of one `ForEach`, a
-    /// `ForEach` whose ids the selection cannot all hold, tests. A large flat
-    /// windowed `List` and every `Table` (whose rows are all content) leave
-    /// this empty and supply ``idAt`` instead, so neither materialises an id
-    /// per off-screen row — and so does a list with a flattened row still to
-    /// be asked its answer (hand-written rows, alone or beside a loop, flat or
-    /// in a `Section`), which hands this over unsettled (below). Read ids
-    /// through ``id(at:)`` / ``index(of:)``, never this array directly.
+    /// A large flat windowed `List` and every `Table` (whose rows are all
+    /// content) leave this empty and supply ``idAt`` instead, so neither
+    /// materialises an id per off-screen row. Any other list — of `Section`s,
+    /// of hand-written rows, of rows whose ids the selection cannot all hold —
+    /// supplies ``idAt`` too, and hands this over unsettled (below); only a
+    /// test sets it. Read ids through ``id(at:)`` / ``index(of:)``, never this
+    /// array directly.
     ///
     /// May be handed over UNSETTLED, with ``selectableIndices``, by
     /// ``answerRowsWhenAsked(idAt:settling:)``: then the first read of either
@@ -1975,10 +1973,11 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// visible window and the focused row are asked — so a 50k-row list pays
     /// O(1) for handler setup instead of building a 50k-entry ``itemIDs``.
     /// (User-initiated selection gestures ask for more: a range extension
-    /// resolves its span, select-all every row — but never per-frame.) `nil`
-    /// for the eager paths, which use ``itemIDs`` — except one that hands its
-    /// answers over unsettled (``answerRowsWhenAsked(idAt:settling:)``), whose
-    /// ids are asked here one row at a time for the same reason.
+    /// resolves its span, select-all every row — but never per-frame.) A list
+    /// that hands its answers over unsettled
+    /// (``answerRowsWhenAsked(idAt:settling:)``) has its ids asked here one row
+    /// at a time for the same reason. `nil` only in a test that sets
+    /// ``itemIDs``.
     package var idAt: ((Int) -> SelectionValue?)? { get { _idAt } set { _idAt = newValue } }
 
     /// ``idAt``'s storage: private, under the `package` accessor
@@ -2044,11 +2043,9 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
 
 extension ItemListHandler {
     /// The id of the row at `index`, or `nil` for a non-selectable / out-of-range
-    /// row. Resolves through the lazy ``idAt`` when present — a windowed
-    /// `List`, a `Table`, and a list that handed its answers over unsettled
-    /// (see ``itemIDs``) — else the eager ``itemIDs`` (a `Section` of one
-    /// `ForEach`, a `ForEach` whose ids the selection cannot all hold,
-    /// tests). Per frame only the visible window and the focused row are
+    /// row. Resolves through the lazy ``idAt``, which every `List` and `Table`
+    /// sets, else ``itemIDs``, which a test may set in its place. Per frame
+    /// only the visible window and the focused row are
     /// asked (selection gestures ask for their span on the way in, never
     /// per-frame).
     ///
@@ -2071,8 +2068,8 @@ extension ItemListHandler {
 
     /// The index of the row whose id equals `id`, or `nil`.
     ///
-    /// Backed by ``itemIDs`` (O(total) hash-free scan) for the eager paths. The
-    /// windowed path scans `0..<itemCount` through ``idAt`` — O(total) too, but
+    /// Scans `0..<itemCount` through ``idAt`` (``itemIDs`` where a test set
+    /// those instead) — O(total), but
     /// only ever invoked on focus-lost under an active selection, never per
     /// frame, so it stays off the hot path — and by a hold, past where
     /// ``index(of:near:)`` looked first.

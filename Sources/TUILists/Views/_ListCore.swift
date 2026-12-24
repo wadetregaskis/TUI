@@ -73,14 +73,6 @@ final class RowSource<SelectionValue: Hashable>: ListRowSeparatorDeciding {
     /// `nil`.
     var allContentIfKnown: Bool? { knownAllContent }
 
-    /// Whether the handler is to ask these rows' ids a row at a time though
-    /// not every row is content: a windowed source whose rows are costly to
-    /// name all at once, a section of an outline's open rows
-    /// (`windowedSectionSource`). Its answers are handed over unsettled
-    /// (``_ListCore/resolvePopulatedHandler``), as those of a source whose
-    /// rows' types are still to be asked are.
-    var answersRowsWhenAsked = false
-
     /// Resolves a row's type/id on demand — builds no content box (a
     /// `.tag(_:)`-carrying row's VIEW is built to read the tag), so the
     /// windowed path resolves ids only for the rows the handler / window
@@ -2843,21 +2835,18 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         // visible row through `idAt`, and an empty `selectableIndices` already
         // means "every row is selectable" (see ItemListHandler) — so we never
         // materialise a 50k-entry id array or a 50k-index Set per frame. The id
-        // reads that remain are O(visible). A source whose every row's type
-        // is known and not every row is content — a `Section` of one `ForEach`
-        // (its header and footer name nothing), a `ForEach` whose ids the
-        // selection cannot all hold — builds the explicit maps eagerly as
-        // before; but a section of an outline's windowed rows, thousands of
-        // them, hands them over unsettled, as below.
+        // reads that remain are O(visible).
         //
-        // A source that does not yet know whether its rows are all content —
-        // one with a flattened row, a `Section`'s included: hand-written rows,
-        // alone or beside a loop, whose types are still to be asked
-        // (`EagerListRow`) — hands both answers over UNSETTLED: the ids, and
+        // Every other source hands both answers over UNSETTLED: the ids, and
         // where a key may land, are asked a row at a time through `idAt`, as
         // the windowed path's are, and the whole set only when select-all or
-        // a direct read of either map wants it. Deciding here would ask every
-        // looped row its loop's rule, a build per tagged row, on every frame,
+        // a direct read of either map wants it. That is a source with rows
+        // that are not content — a section's header and footer name nothing,
+        // nor does a row whose id the selection cannot hold — where the maps
+        // held every row of every section, an array and a set of them made on
+        // every pass; and one that does not yet know, with a flattened row
+        // whose type is still to be asked (`EagerListRow`), where making them
+        // would ask every looped row its loop's rule, a build per tagged row,
         // for the handful the frame draws.
         let idAt: (Int) -> SelectionValue? = { index in
             if case .content(let id) = source.type(at: index) { return id }
@@ -2867,9 +2856,6 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         case true?:
             handler.idAt = idAt
             handler.answerRows(([], []))
-        case false? where !source.answersRowsWhenAsked:
-            handler.idAt = nil
-            handler.answerRows(Self.rowAnswers(of: source))
         case false?, nil:
             handler.answerRowsWhenAsked(idAt: idAt) {
                 source.allContent ? ([], []) : Self.rowAnswers(of: source)
@@ -2881,7 +2867,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
 
     /// Every row's id (`nil` for a row the selection cannot name) and the rows
     /// the cursor can land on — the handler's explicit maps, for a source whose
-    /// rows are not all content.
+    /// rows are not all content, made when something reads them.
     private static func rowAnswers(
         of source: RowSource<SelectionValue>
     ) -> ItemListHandler<SelectionValue>.RowAnswers {
