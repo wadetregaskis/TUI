@@ -475,9 +475,10 @@ struct TintTests {
         let view = Button("Save") {}.buttonStyle(.borderedProminent).tint(.palette.success)
         let buffer = renderToBuffer(view, context: context)
         #expect(!buffer.isEmpty)
-        // It resolves to the palette's concrete success colour.
+        // It resolves to the palette's concrete success colour: the face's, as the button is focused and its edges
+        // breathe, so they are that colour only at some moments.
         if let (r, g, b) = Color.palette.success.resolve(with: context.environment.palette).rgbComponents {
-            #expect(buffer.lines.joined().contains("38;2;\(r);\(g);\(b)"))
+            #expect(buffer.lines.joined().contains("48;2;\(r);\(g);\(b)"))
         }
     }
 
