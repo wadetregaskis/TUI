@@ -169,8 +169,8 @@ struct ScrollDisabledTests {
 
     @Test("The scroll chrome still renders when scrolling is disabled")
     func chromeStillRenders() {
-        // Beside the content: this counts the bar drawn at rest, which the
-        // default (.overContent) draws only for the pointer or the focus.
+        // Beside the content: this counts the bar drawn at rest, which
+        // .overContent draws only for the pointer or the focus.
         let enabled = renderToBuffer(
             longScrollView().scrollIndicatorPlacement(.besideContent), context: makeContext(disabled: false))
         let disabled = renderToBuffer(

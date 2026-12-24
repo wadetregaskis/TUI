@@ -196,10 +196,13 @@ struct BuiltInSettingEffectTests {
 
     // MARK: Scrolling
 
-    @Test("Show Scroll Bars: over the content on hover, beside it while there is more, always, or never")
+    @Test("Show Scroll Bars: beside the content while there is more, over it on hover, always, or never")
     func scrollBarsShown() {
         let shown = UserSetting.value(.scrollBarsShown)
-        #expect(!screen(run { ScrollPage() }).contains("▼"), "no pointer over it, and the focus elsewhere")
+        #expect(screen(run { ScrollPage() }).contains("▼"), "beside it, by default")
+        #expect(
+            !screen(run([shown: "onHoverOrFocus"]) { ScrollPage() }).contains("▼"),
+            "no pointer over it, and the focus elsewhere")
         #expect(screen(run([shown: "whenNeeded"]) { ScrollPage() }).contains("▼"))
         #expect(!screen(run([shown: "whenNeeded"]) { ScrollPage(lines: 3) }).contains("▼"), "all of it fits")
         #expect(screen(run([shown: "always"]) { ScrollPage(lines: 3) }).contains("▼"))

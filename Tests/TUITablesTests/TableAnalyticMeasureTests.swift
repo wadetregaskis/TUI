@@ -9,7 +9,7 @@
 //  whose values saturate the interior (the early-out path).
 //
 //  The sweeps place the indicators `.besideContent`, the shapes they were
-//  written for. Under the default, `.overContent`, a table renders once,
+//  written for. Under `.overContent` a table renders once,
 //  takes the focus while it does, and is then measured holding it: beside
 //  its rows from the measure on, so the render before it drew a different
 //  shape. That is the frame the focus arrives on, not a measure disagreeing

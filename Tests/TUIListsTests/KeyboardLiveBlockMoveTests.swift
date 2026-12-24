@@ -114,6 +114,8 @@ struct KeyboardLiveBlockMoveTests {
     @Test("A live drag of a block grabbed by its last row, cancelled, puts the block back where it was")
     func cancelledLiveDragOfABlock() {
         let fixture = ListReorderFixture(items: ["a", "b", "c", "d", "e", "f", "g", "h"], feedback: .live)
+        // Over the content: beside it, the "N more" line takes the row "g" is on, and there's nowhere to drag to.
+        fixture.env.scrollIndicatorPlacement = .overContent
         fixture.selection = ["d", "e", "f"]
         let buffer = fixture.render()
         let from = fixture.rowY(buffer, "f")

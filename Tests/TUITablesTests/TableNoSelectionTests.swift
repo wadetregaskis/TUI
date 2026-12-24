@@ -33,7 +33,7 @@ struct TableNoSelectionTests {
         init() {
             env.focusManager = FocusManager()
             env.scrollIndicatorStyle = .text
-            // Beside the content: under the default (.overContent) whether a
+            // Beside the content: under .overContent whether a
             // table holds the focus moves its "N more" line, and the first table
             // rendered here does not yet; these compare tables line for line.
             env.scrollIndicatorPlacement = .besideContent

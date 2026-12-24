@@ -131,7 +131,7 @@ struct TableFitColumnMemoTests {
         let calls = Calls()
         let warm = context()
         // Beside the content: the table takes the focus during its first render,
-        // and under the default (.overContent) that moves its bar beside the rows
+        // and under .overContent that moves its bar beside the rows
         // from the second frame on, so the cold frame below would draw none.
         let view = comparableTable(data, calls: calls).scrollIndicatorPlacement(.besideContent)
         for frame in 0..<2 {

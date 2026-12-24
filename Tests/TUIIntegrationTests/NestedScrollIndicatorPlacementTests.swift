@@ -1,7 +1,7 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  NestedScrollIndicatorPlacementTests.swift
 //
-//  Scroll views inside scroll views, placed `.overContent` (the default): a
+//  Scroll views inside scroll views, placed `.overContent`: a
 //  scroll view's indicators are beside its content while the focus is
 //  anywhere inside it — on it, on a control in it, on a scroll view in it —
 //  so moving the focus around inside it, by Tab or by the pointer, never
@@ -76,7 +76,7 @@ struct NestedScrollIndicatorPlacementTests {
 
         var body: some Scene {
             // Regular size classes in any terminal, so a sheet stays a sheet over the page rather than a cover.
-            WindowGroup { Page(log: log) }.inRegularSizeClasses()
+            WindowGroup { Page(log: log).scrollIndicatorPlacement(.overContent) }.inRegularSizeClasses()
                 .focusFollowsPointer()
         }
     }
@@ -84,7 +84,9 @@ struct NestedScrollIndicatorPlacementTests {
     @Test("Tabbing through the controls inside lays the outer content out once going in and once coming out")
     func tabbing() {
         let log = WidthLog()
-        let app = TestApp(width: 40, height: 14) { Page(log: log).inRegularSizeClasses() }
+        let app = TestApp(width: 40, height: 14) {
+            Page(log: log).scrollIndicatorPlacement(.overContent).inRegularSizeClasses()
+        }
         app.advance(by: .milliseconds(20))
         #expect(app.focusedID == "before")
         let outside = log.outer.last
@@ -162,7 +164,9 @@ struct NestedScrollIndicatorPlacementTests {
         let log = WidthLog()
         let flag = SheetFlag()
         let binding = Binding(get: { flag.isUp }, set: { flag.isUp = $0 })
-        let app = TestApp(width: 40, height: 14) { SheetPage(log: log, isUp: binding).inRegularSizeClasses() }
+        let app = TestApp(width: 40, height: 14) {
+            SheetPage(log: log, isUp: binding).scrollIndicatorPlacement(.overContent).inRegularSizeClasses()
+        }
         app.advance(by: .milliseconds(20))
         #expect(app.focusedID == "open")
         let settled = log.outer

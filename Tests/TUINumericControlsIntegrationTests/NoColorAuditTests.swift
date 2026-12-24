@@ -194,7 +194,7 @@ private func control(_ name: String, on: Bool = false) -> some View {
     }
     .frame(width: 20, height: 4)
     // Beside the content, where its bar is drawn at rest: the disabled look this audits is the
-    // bar's. Under the default (.overContent) neither draws one without the pointer or the focus.
+    // bar's. Under .overContent neither draws one without the pointer or the focus.
     .scrollIndicatorPlacement(.besideContent)
 }
 

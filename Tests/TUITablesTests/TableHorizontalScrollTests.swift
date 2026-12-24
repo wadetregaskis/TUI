@@ -62,7 +62,7 @@ private struct WideFirstColumn: View {
 }
 
 /// The six columns under a button that holds the focus, so the table rests
-/// unfocused and its indicators, under `.overContent` (the default), are
+/// unfocused and its indicators, under `.overContent`, are
 /// drawn over its rows for the pointer alone.
 private struct UnderAButton: View {
     var body: some View {
@@ -409,7 +409,7 @@ struct TableHorizontalScrollTests {
 
     @Test("Under .overContent, the horizontal scrollbar is drawn over the rows for the pointer, and works there")
     func overlaidBarForThePointer() throws {
-        let harness = Harness(UnderAButton(), width: 20)
+        let harness = Harness(UnderAButton().scrollIndicatorPlacement(.overContent), width: 20)
         try #require(harness.header(showing: "Alpha") != nil, "\(harness.screen)")
         #expect(!harness.screen.contains("◀"), "no bar with the pointer elsewhere: \(harness.screen)")
         let y = try #require(harness.lines.firstIndex { $0.contains("a1") }, "\(harness.screen)")

@@ -67,7 +67,7 @@ struct ScrollViewIdealBarTests {
     }
 
     /// Beside the content, as `render` places them: this suite is about the room
-    /// a bar takes, which the default (.overContent) takes only while the view
+    /// a bar takes, which .overContent takes only while the view
     /// holds the focus — and a lone scroll view takes the focus during its first
     /// render, so under the default its bar would move beside the rows from the
     /// second frame, after a measure here that never saw the focus.

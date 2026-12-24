@@ -1,7 +1,7 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  OverlaidIndicatorMotionTests.swift
 //
-//  A scrolling view placed `.overContent` (the default) draws its indicators
+//  A scrolling view placed `.overContent` draws its indicators
 //  for the pointer, and so watches the pointer, which a terminal reports only
 //  when asked for motion. It asks only while it has an indicator to show:
 //  content that fits shows none, so a page of short lists and tables leaves
@@ -69,7 +69,7 @@ struct OverlaidIndicatorMotionTests {
     @Test("Motion is asked for while the content overflows, and not while it fits", arguments: Kind.allCases)
     func motionFollowsTheOverflow(_ kind: Kind) {
         let lines = Lines()
-        let app = TestApp(width: 30, height: 12) { Page(kind: kind, lines: lines) }
+        let app = TestApp(width: 30, height: 12) { Page(kind: kind, lines: lines).scrollIndicatorPlacement(.overContent) }
         var now: Int64 = 0
         func frames() -> Bool {
             for _ in 0..<2 {
@@ -91,7 +91,7 @@ struct OverlaidIndicatorMotionTests {
     func crossingsAskForAFrame(_ kind: Kind) {
         let lines = Lines()
         lines.count = 40
-        let app = TestApp(width: 30, height: 12) { Page(kind: kind, lines: lines) }
+        let app = TestApp(width: 30, height: 12) { Page(kind: kind, lines: lines).scrollIndicatorPlacement(.overContent) }
         for frame in 1...2 { app.frame(atNanos: Int64(frame) * 16_666_667) }
         let dispatcher = app.services.mouseEventDispatcher
         func move(x: Int, y: Int) -> Bool {
@@ -141,7 +141,7 @@ struct OverlaidIndicatorMotionTests {
     @Test("The indicators stay while the pointer is over the bar they drew", arguments: Kind.allCases)
     func staysUnderThePointer(_ kind: Kind) {
         // A terminal wide enough that a table shows more than its first column.
-        let app = TestApp(width: 100, height: 30) { Unfocused(kind: kind) }
+        let app = TestApp(width: 100, height: 30) { Unfocused(kind: kind).scrollIndicatorPlacement(.overContent) }
         var now: Int64 = 0
         func frame() -> [[Character]] {
             now += 16_666_667

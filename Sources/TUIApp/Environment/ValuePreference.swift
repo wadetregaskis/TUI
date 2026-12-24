@@ -199,7 +199,7 @@ extension ValuePreference {
             environment.textCursorStyle = TextCursorStyle(
                 shape: style.shape, animation: TextCursorStyle.Animation(rawValue: name) ?? style.animation)
             environment.textCursorBlinks = true
-        case .scrollBarsShown: environment.scrollBarsShown = ScrollBarsShown(rawValue: name) ?? .onHoverOrFocus
+        case .scrollBarsShown: environment.scrollBarsShown = ScrollBarsShown(rawValue: name) ?? .whenNeeded
         case .scrollIndicatorStyle: environment.scrollIndicatorStyleSetting = name == "text" ? .text : .scrollbar
         case .scrollBarClick: environment.scrollbarClickBehavior = name == "jump" ? .jump : .page
         case .scrollBarArrows:

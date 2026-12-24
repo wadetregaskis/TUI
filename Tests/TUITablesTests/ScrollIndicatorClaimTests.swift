@@ -119,7 +119,7 @@ struct ScrollIndicatorClaimTests {
             environment.palette = FadedAll()
             environment.scrollIndicatorStyle = .text
             // Beside the content: the list takes the focus during its first
-            // render, which the default (.overContent) lays out unfocused, with
+            // render, which .overContent lays out unfocused, with
             // no line at all.
             environment.scrollIndicatorPlacement = .besideContent
             environment.selectionIndicatorStyle = .none
@@ -182,7 +182,7 @@ struct ScrollIndicatorClaimTests {
         let context = makeRenderContext(width: Self.width, height: 10) { environment, _ in
             environment.palette = palette
             environment.scrollIndicatorStyle = .text
-            // Beside the content: the default (.overContent) draws no line at
+            // Beside the content: .overContent draws no line at
             // rest, and lays out unfocused the first render, in which a host
             // takes the focus.
             environment.scrollIndicatorPlacement = .besideContent

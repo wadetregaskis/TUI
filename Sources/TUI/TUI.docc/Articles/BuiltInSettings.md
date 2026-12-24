@@ -55,7 +55,7 @@ offers a few that suit most people, and shows one you've written by hand among t
 
 | Setting | Name in the file | Values |
 |---|---|---|
-| Show Scroll Bars | `scrollBarsShown` | `"onHoverOrFocus"`, `"whenNeeded"` (beside the content, while there's more), `"always"`, `"never"` |
+| Show Scroll Bars | `scrollBarsShown` | `"whenNeeded"` (beside the content, while there's more), `"onHoverOrFocus"`, `"always"`, `"never"` |
 | Show Them As | `scrollIndicatorStyle` | `"scrollbar"`, `"text"` (lines saying how much more there is) |
 | Click in Scroll Bar Goes To | `scrollBarClick` | `"page"` (the next page, towards the click), `"jump"` (the spot clicked) |
 | Wide Scroll Bars | `wideScrollBars` | `false`. `true` makes them two cells wide, an easier target |

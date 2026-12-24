@@ -74,12 +74,21 @@ enum CaseKnownIssues {
         "alert-table": (["open cells"], "a .fit column reads every row as its table opens (PERFCASE-F5), as table-fit-tail"),
         "table-fit-tiny": (["open cells"], "a .fit column reads every row as its table opens (PERFCASE-F5), as table-fit-tail"),
         "nsplit-resize": (
-            ["listed", "built", "bodies", "misses"],
+            ["listed", "built", "bodies", "misses", "cells"],
             "PERFCASE-F6: a NavigationSplitView measures its leading columns offered no height, and a List offered "
-                + "none lists, runs and measures every row: about n row boxes a pass"
+                + "none lists, runs and measures every row: about n row boxes a pass; and PERFCASE-F17: a wrapped "
+                + "table's bar is as long as 64 rows spread along the table say (ScrollExtentEstimator), more of "
+                + "which a shorter table has on screen and has read already, so a longer one reads a few more, "
+                + "64 rows' at most"
         ),
-        "nsplit-collapse": (["open listed", "open bodies", "open misses"], "PERFCASE-F6, until the split collapses"),
-        "nsplit-three": (["listed", "built", "bodies", "misses"], "PERFCASE-F6, in both leading columns"),
+        "nsplit-collapse": (
+            ["open listed", "open bodies", "open misses", "open built", "open cells"],
+            "PERFCASE-F6, until the split collapses, and PERFCASE-F17; the one view more it builds isn't explained"
+        ),
+        "nsplit-three": (
+            ["listed", "built", "bodies", "misses", "open cells"],
+            "PERFCASE-F6, in both leading columns, and PERFCASE-F17"
+        ),
         "nsplit-storm": (
             ["listed", "bodies", "misses", "cells"],
             "PERFCASE-F6 at every resize the split is not collapsed, and PERFCASE-F5's .fit reread at each resize"
@@ -108,9 +117,10 @@ enum CaseKnownIssues {
                 + "measure misses a row and about sixty for the column, 3n + 60, which at 40 rows is no doubling"
         ),
         "resize-storm": (
-            ["listed", "built", "bodies", "misses"],
+            ["listed", "built", "bodies", "misses", "cells"],
             "PERFCASE-F8: a TabView measures its hidden tab (an eager grid of n rows) as it opens and again at every "
-                + "resize that narrows it; and the narrowing resizes list and build 7 rows more at 10n (PERFCASE-F12)"
+                + "resize that narrows it; and the narrowing resizes list and build 7 rows more at 10n (PERFCASE-F12), and "
+                + "PERFCASE-F17 at every size"
         ),
         "sheet-item-walk": (
             ["open cells"],

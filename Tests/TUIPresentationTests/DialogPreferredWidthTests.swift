@@ -98,7 +98,7 @@ struct DialogPreferredWidthTests {
                 }
             }
             // Beside the content: the bar is the probe below, and the dialog's scroller is no
-            // focus stop, so under the default (.overContent) it draws one only for the pointer.
+            // focus stop, so under .overContent it draws one only for the pointer.
             .scrollIndicatorPlacement(.besideContent),
             width: 200, height: 14)
         let dialogWidth = width(of: lines)

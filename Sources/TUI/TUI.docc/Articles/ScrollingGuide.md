@@ -166,14 +166,16 @@ ScrollView {
 
 ## Scroll bars
 
-When the content overflows, a scroll bar shows up over its last column while the pointer is over the view, and goes again when the pointer leaves. While the focus is in the view (on the view itself, or on a control or a scrolling view inside it), the bar sits beside the content instead, in a column of its own, so a keyboard user can see where they are without the bar covering anything; your content has one column less while it's there. Moving the focus around inside the view leaves the bar where it is, so the content is laid out again only when the focus comes in and when it leaves. A scroller the keyboard can never focus, such as the one a menu too tall for the screen scrolls its items in, keeps its bar beside its content all the time, so you can see there is more without a mouse.
+When the content overflows, a scroll bar sits beside it, in a column of its own. Your content has one column less while it's there. (A horizontal bar has a row of its own, below the content.) The bar shows where you are, and that there is more to see.
 
-To keep the bar beside the content whenever it shows, pointer or not:
+To give the content that column back, and see the bar only when it's likely to be wanted:
 
 ```swift
 ScrollView { content }
-    .scrollIndicatorPlacement(.besideContent)
+    .scrollIndicatorPlacement(.overContent)
 ```
+
+The bar is then drawn over the content's last column while the pointer is over the view, and goes when the pointer leaves. While the focus is in the view (on the view itself, or on a control or a scrolling view inside it), the bar sits beside the content, so a keyboard user can see where they are without the bar covering anything. Moving the focus around inside the view leaves the bar where it is, so the content is laid out again only when the focus comes in and when it leaves. A scroller the keyboard can never focus, such as the one a menu too tall for the screen scrolls its items in, keeps its bar beside its content all the time, so you can see there is more without a mouse.
 
 This is TUI's own setting, and like the two below it applies to every scrolling view inside the one you write it on.
 
@@ -184,7 +186,7 @@ ScrollView { content }
     .scrollIndicators(.hidden)     // never shown, but it still scrolls
 ```
 
-`.visible` keeps it showing even when nothing overflows (over the content, still only while the pointer is over the view or it holds the focus), and `.automatic` is the default.
+`.visible` keeps it showing even when nothing overflows (placed over the content, still only while the pointer is over the view or it holds the focus), and `.automatic` is the default.
 
 To say how much is hidden rather than show where you are, use text instead of a bar. It works on the vertical axis of a scroll view, and on lists and tables:
 

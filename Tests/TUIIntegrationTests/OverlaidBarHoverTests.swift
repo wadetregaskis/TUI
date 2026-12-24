@@ -33,6 +33,7 @@ struct OverlaidBarHoverTests {
                     }
                 }
                 .frame(width: 20, height: 6)
+                .scrollIndicatorPlacement(.overContent)
             }
         }
     }

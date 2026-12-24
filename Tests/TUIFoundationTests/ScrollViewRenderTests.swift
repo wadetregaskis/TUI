@@ -20,7 +20,7 @@ struct ScrollViewRenderTests {
 
     /// The shipped defaults — automatic visibility, scrollbar style — placed
     /// beside the content: these tests read the indicators drawn at rest, which
-    /// the default placement (.overContent) draws only for the pointer or the focus.
+    /// .overContent draws only for the pointer or the focus.
     private func ctx(width: Int, height: Int) -> RenderContext {
         var environment = EnvironmentValues()
         environment.scrollIndicatorPlacement = .besideContent

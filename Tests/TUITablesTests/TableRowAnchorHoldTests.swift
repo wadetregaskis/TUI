@@ -102,7 +102,7 @@ struct TableRowAnchorHoldTests {
                 }
                 .scrollIndicators(hiddenIndicators ? .hidden : .automatic)
                 // Beside the content: the table takes the focus during its first
-                // render, and under the default (.overContent) its bar moves beside
+                // render, and under .overContent its bar moves beside
                 // the rows from the second frame on, narrowing them.
                 .scrollIndicatorPlacement(.besideContent)
                 .frame(height: height),
@@ -114,7 +114,7 @@ struct TableRowAnchorHoldTests {
                 }
                 .scrollIndicators(hiddenIndicators ? .hidden : .automatic)
                 // Beside the content: the table takes the focus during its first
-                // render, and under the default (.overContent) its bar moves beside
+                // render, and under .overContent its bar moves beside
                 // the rows from the second frame on, narrowing them.
                 .scrollIndicatorPlacement(.besideContent)
                 .frame(height: height),

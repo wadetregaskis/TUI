@@ -243,7 +243,7 @@ struct HoverWithoutAFillTests {
                 }
             }
             // Beside the content: the pointer is aimed at the arrow of the resting frame,
-            // which the default (.overContent) draws only once the pointer is over the view.
+            // which .overContent draws only once the pointer is over the view.
             .scrollIndicatorPlacement(.besideContent)
             .frame(width: 20, height: 6),
             palette: palette, width: 20, height: 6

@@ -174,11 +174,11 @@ enum ScrollFitBaseline {
         navigationSplitView  twoStacked  3   60x3     60x3     YY  n
         navigationSplitView  fixedSize   3   60x3     -        Y   n
         navigationSplitView  horizontal  3   60x24    -        Y   n
-        navigationSplitView  alone       60  60x60    -        Y   n
-        navigationSplitView  underTitle  60  60x60    -        Y   n
-        navigationSplitView  twoStacked  60  60x60    60x60    YY  n
+        navigationSplitView  alone       60  59x60    -        Y   n
+        navigationSplitView  underTitle  60  59x60    -        Y   n
+        navigationSplitView  twoStacked  60  59x60    59x60    YY  n
         navigationSplitView  fixedSize   60  60x60    -        n   n
-        navigationSplitView  horizontal  60  60x60    -        Y   n
+        navigationSplitView  horizontal  60  59x60    -        Y   n
         hSplitView           alone       3   60x3     -        Y   n
         hSplitView           underTitle  3   60x3     -        Y   n
         hSplitView           twoStacked  3   60x3     60x3     YY  n

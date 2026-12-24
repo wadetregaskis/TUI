@@ -17,9 +17,10 @@ import TUIStyling
 /// bars" is.
 package enum ScrollBarsShown: String, CaseIterable, Sendable {
     /// Over the content while the pointer is over the view, and beside it
-    /// while the view has the focus: TUI's default.
+    /// while the view has the focus.
     case onHoverOrFocus
-    /// Beside the content, wherever there is more of it than fits.
+    /// Beside the content, wherever there is more of it than fits: TUI's
+    /// default.
     case whenNeeded
     /// Beside the content, even where all of it fits.
     case always

@@ -1,7 +1,7 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  FirstFrameIndicatorPlacementTests.swift
 //
-//  A scrolling view placed `.overContent` (the default) puts its indicators
+//  A scrolling view placed `.overContent` puts its indicators
 //  beside its content while it holds the focus. The first focus stop on a page
 //  takes the focus while its first frame is drawn — after it read where its
 //  indicators go — and that frame must already have them beside the content:

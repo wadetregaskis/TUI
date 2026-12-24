@@ -194,7 +194,7 @@ struct TextEditorTests {
     func overflowScrollIndicator() {
         let sink = StringSink((1...20).map { "line \($0)" }.joined(separator: "\n"))
         // Beside the content: the editor takes the focus during this, its first render, after placing
-        // its bar, and under the default (.overContent) it is laid out unfocused, with no bar.
+        // its bar, and under .overContent it is laid out unfocused, with no bar.
         let buffer = renderToBuffer(
             TextEditor(text: sink.binding).scrollIndicatorPlacement(.besideContent),
             context: makeRenderContext(width: 12, height: 5))

@@ -354,7 +354,7 @@ struct TableColumnGestureTests {
         // resized, and Delta is the last column, so those are all the gaps.
         for x in [beta - 2, beta - 1, gamma - 2, gamma - 1] {
             // Past the observer that watches the pointer for the table's indicators
-            // (`.overContent`, the default): it stands in front of everything the table files,
+            // (`.overContent`): it stands in front of everything the table files,
             // claims nothing, and is the whole table's, not a gap's.
             let innermost = try #require(
                 dispatcher.matchingRegions(at: x, y: y).first { !dispatcher.hoverObserverIDs.contains($0.handlerID) },

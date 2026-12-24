@@ -57,7 +57,7 @@ struct DialogBodyScrollTests {
     @Test("A too-tall dialog keeps its title and footer, and scrolls the body")
     func titleAndFooterSurviveOverflow() {
         // Beside the content: the indicator is the probe below, and the dialog's scroller is no
-        // focus stop, so under the default (.overContent) it draws one only for the pointer.
+        // focus stop, so under .overContent it draws one only for the pointer.
         let lines = render(
             tallDialog(rows: 40).scrollIndicatorPlacement(.besideContent), width: 40, height: 14)
         let text = lines.joined(separator: "\n")

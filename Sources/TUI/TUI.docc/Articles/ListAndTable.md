@@ -415,9 +415,9 @@ column at a time: the first column on screen always starts at its first cell,
 and the one the table's width runs out in is cut short, ending in `…`. The
 header scrolls with its columns, and a horizontal scrollbar under the rows
 shows where you are (`.scrollIndicators(.hidden, axes: .horizontal)` hides
-it; the table still scrolls). Placed `.overContent`, the default, it is drawn
-as the vertical bar is: on a line of its own while the focus is in the table,
-and otherwise over the rows' last line while the pointer is over it.
+it; the table still scrolls). It has a line of its own. Placed `.overContent`,
+it has one only while the focus is in the table, and is otherwise drawn over
+the rows' last line while the pointer is over it.
 
 | Input | Scrolls |
 |-------|---------|
@@ -1135,7 +1135,7 @@ List(files, selection: $selection) { file in
 
 ## Scroll Indicators
 
-When the rows don't all fit, a list or table draws a scroll bar at its right-hand edge: over the rows' last column while the pointer is over it, and in a column of its own while the focus is in it (on the list, or on a control in one of its rows), when the rows have one column less. The bar shows where you are in the rows, and can be dragged or clicked. ``View/scrollIndicatorPlacement(_:)`` with `.besideContent` keeps the bar in its own column whenever it shows.
+When the rows don't all fit, a list or table draws a scroll bar at its right-hand edge, in a column of its own, so the rows have one column less. The bar shows where you are in the rows, and can be dragged or clicked. ``View/scrollIndicatorPlacement(_:)`` with `.overContent` leaves the rows that column, and draws the bar over them while the pointer is there (<doc:ScrollingGuide>).
 
 Hide it, or change how it's drawn, with the same modifiers a ``ScrollView`` takes:
 

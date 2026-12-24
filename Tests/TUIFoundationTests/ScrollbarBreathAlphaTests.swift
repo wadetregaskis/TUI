@@ -84,7 +84,7 @@ struct ScrollbarBreathAlphaTests {
             }
             .scrollIndicators(.visible)
             // Beside the content: the scroll view takes the focus during this, its first render, after
-            // placing its bar, and under the default (.overContent) it is laid out unfocused, with no bar.
+            // placing its bar, and under .overContent it is laid out unfocused, with no bar.
             .scrollIndicatorPlacement(.besideContent),
             context: makeRenderContext(width: 30, height: 10) { environment, _ in
                 environment.palette = FadedAll()

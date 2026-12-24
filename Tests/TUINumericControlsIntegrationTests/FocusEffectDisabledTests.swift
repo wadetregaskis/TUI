@@ -393,7 +393,7 @@ struct FocusEffectDisabledTests {
         }
         .scrollIndicators(.visible)
         .scrollIndicatorStyle(.scrollbar)
-        // Beside the content: under the default (.overContent) the focus alone moves
+        // Beside the content: under .overContent the focus alone moves
         // the bar beside the content, which is layout, not the focus effect asserted here.
         .scrollIndicatorPlacement(.besideContent)
         .frame(width: 12, height: 5)
@@ -405,7 +405,7 @@ struct FocusEffectDisabledTests {
         }
         .scrollIndicators(.visible)
         .scrollIndicatorStyle(.scrollbar)
-        // Beside the content: under the default (.overContent) the focus alone moves
+        // Beside the content: under .overContent the focus alone moves
         // the bar beside the content, which is layout, not the focus effect asserted here.
         .scrollIndicatorPlacement(.besideContent)
         .frame(width: 12, height: 3)
@@ -424,7 +424,7 @@ struct FocusEffectDisabledTests {
         }
         .scrollIndicators(.visible)
         .scrollIndicatorStyle(.text)
-        // Beside the content: under the default (.overContent) the focus alone moves
+        // Beside the content: under .overContent the focus alone moves
         // the bar beside the content, which is layout, not the focus effect asserted here.
         .scrollIndicatorPlacement(.besideContent)
         .frame(width: 20, height: 6)
@@ -441,7 +441,7 @@ struct FocusEffectDisabledTests {
     @Test("TextEditor's scrollbar")
     func textEditorScrollbar() {
         let editor = TextEditor(text: .constant((1...8).map { "line \($0)" }.joined(separator: "\n")))
-            // Beside the content: under the default (.overContent) the focus alone moves
+            // Beside the content: under .overContent the focus alone moves
             // the bar beside the content, which is layout, not the focus effect asserted here.
             .scrollIndicatorPlacement(.besideContent)
             .frame(width: 12, height: 4)

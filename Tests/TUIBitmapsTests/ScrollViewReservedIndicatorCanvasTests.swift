@@ -70,8 +70,8 @@ struct ScrollViewReservedIndicatorCanvasTests {
             .scrollIndicators(.visible, axes: .vertical)
             .scrollIndicators(.automatic, axes: .horizontal)
             .scrollIndicatorStyle(.text)
-            // Beside the content: this suite is about the room reserved for the indicators, which the
-            // default (.overContent) reserves only for the focus and draws over the content for the pointer.
+            // Beside the content: this suite is about the room reserved for the indicators, which
+            // .overContent reserves only for the focus and draws over the content for the pointer.
             .scrollIndicatorPlacement(.besideContent)
     }
 

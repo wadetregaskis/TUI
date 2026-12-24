@@ -60,7 +60,7 @@ struct TableMultiLineDragGeometryTests {
             env.focusManager = FocusManager()
             env.scrollIndicatorStyle = .text
             // Beside the content: these cases click the "N more" lines drawn at
-            // rest, which the default (.overContent) draws only for the pointer
+            // rest, which .overContent draws only for the pointer
             // or the focus.
             env.scrollIndicatorPlacement = .besideContent
             // `.live` is what the multi-line path forces anyway (no slot is

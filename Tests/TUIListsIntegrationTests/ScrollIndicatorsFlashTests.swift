@@ -44,7 +44,7 @@ struct ScrollIndicatorsFlashTests {
             environment.scrollIndicatorStyle = style
             environment.verticalScrollIndicatorVisibility = .visible
             // Beside the content, where the indicators are drawn at rest: a flash lights only
-            // indicators that are drawn, and under the default (.overContent) none is without the
+            // indicators that are drawn, and under .overContent none is without the
             // pointer or the focus.
             environment.scrollIndicatorPlacement = .besideContent
             environment.applyRuntimeServices(from: tuiContext)

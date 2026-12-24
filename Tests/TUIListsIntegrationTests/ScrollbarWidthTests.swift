@@ -30,7 +30,7 @@ struct ScrollbarWidthTests {
     }
 
     /// Each site's overflowing view, its bar placed beside the content: these read
-    /// the bar drawn at rest, which the default (`.overContent`) draws only for the
+    /// the bar drawn at rest, which `.overContent` draws only for the
     /// pointer or the focus.
     @ViewBuilder
     private func view(_ site: Site) -> some View {

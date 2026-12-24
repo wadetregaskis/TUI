@@ -36,7 +36,7 @@ private func listContext(width: Int = 30, height: Int = 8, explicitWidth: Bool =
 /// The same list viewport asking for the "▲/▼ N more rows" style, for the
 /// cases written against those lines. Since #555 they are a style rather than
 /// the default (a scrollbar, which spends a column instead). Placed beside the
-/// content, as the lines are read at rest: the default (`.overContent`) draws
+/// content, as the lines are read at rest: `.overContent` draws
 /// them only for the pointer or the focus.
 @MainActor
 private func textIndicatorContext(width: Int = 30, height: Int = 8) -> RenderContext {
@@ -339,7 +339,7 @@ struct ListRenderTests {
             ForEach((0..<20).map { "Item \($0)" }, id: \.self) { Text($0) }
         }
         // Beside the content: the default style is read off the bar drawn at rest, which
-        // the default placement (.overContent) draws only for the pointer or the focus.
+        // .overContent draws only for the pointer or the focus.
         .scrollIndicatorPlacement(.besideContent)
         // The telltale of a bar is its block-glyph thumb; the text indicator's
         // own ▼ would not distinguish them.

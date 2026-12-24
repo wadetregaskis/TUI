@@ -330,7 +330,7 @@ private struct ScrollerColumn: View {
                 }
             }
             // Beside the content, as are the two below: the tests find the right view's
-            // arrow or "N more" line at rest, which the default (.overContent) draws only
+            // arrow or "N more" line at rest, which .overContent draws only
             // for the pointer or the focus, and the right view never holds the focus.
             .scrollIndicatorPlacement(.besideContent)
             .frame(width: 20, height: 8)

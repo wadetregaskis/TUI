@@ -1124,6 +1124,14 @@ and an editor now, `flat`; the forms are 5 and 10 rows, the splits 300 to 500.
   it would be sound, for the rows whose views can be compared, and would buy little: a row as tall as the list
   fills it, so at most two such rows are on the screen, a measure each a frame and a second drawing for one that
   is taller, beside a drawing a frame for every row with no memo as it is.
+- **PERFCASE-F17. A wrapped table with a bar reads a few more cells the more rows it has (2026-12-24).** Its bar is as
+  long as 64 rows spread along the table say (`ScrollExtentEstimator`). A shorter table has more of the 64 on the
+  screen, read already, so at 10n it reads the cells of a few more: 10 to 105 more values in `nsplit-resize`,
+  `nsplit-collapse`, `nsplit-three` and `resize-storm`, and never more than 64 rows'. Seen once bars came to be beside
+  the content by default, as those tables drew none until they had the focus or the pointer. `nsplit-collapse` also
+  builds one view more as it opens (194 and 195), which hasn't been looked into.
+  Found with it, and gone: a table asked whether it needs a bar wrapped its rows until they filled its height, at each
+  frame that laid it out. One with more rows than lines needs a bar whatever they wrap to, as a list already knew.
 
 Known already and named for the new cases: a `.fit` column reads every row as its table opens (PERFCASE-F5's class,
 `alert-table`, `table-fit-tiny`, and `nsplit-storm`'s resizes), and the bottom-anchored lazy stack's PERFCASE-F3

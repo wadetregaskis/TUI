@@ -8,7 +8,7 @@
 //  room.
 //
 //  Every scroll view here is placed `.besideContent`, as the reservation is
-//  that placement's: under the default (`.overContent`) the pair is drawn over
+//  that placement's: under `.overContent` the pair is drawn over
 //  the content and only for the pointer, or beside it while the view holds the
 //  focus, which a lone scroll view takes only during its first render.
 //

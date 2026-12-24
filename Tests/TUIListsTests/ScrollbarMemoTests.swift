@@ -62,7 +62,7 @@ struct ScrollbarMemoTests {
             environment.palette = palette
             if let timer { environment.cursorTimer = timer }
             // Beside the content: these frames compare the bar the first frame
-            // draws, which the default (.overContent) draws only for the
+            // draws, which .overContent draws only for the
             // pointer or the focus, and so not before the view takes the focus.
             environment.scrollIndicatorPlacement = .besideContent
             let context = RenderContext(
@@ -315,7 +315,7 @@ struct ListScrollbarMemoTests {
             environment.applyRuntimeServices(from: tui)
             environment.palette = palette
             // Beside the content: these frames compare the bar the first frame
-            // draws, which the default (.overContent) draws only for the
+            // draws, which .overContent draws only for the
             // pointer or the focus, and so not before the list takes the focus.
             environment.scrollIndicatorPlacement = .besideContent
             var context = RenderContext(

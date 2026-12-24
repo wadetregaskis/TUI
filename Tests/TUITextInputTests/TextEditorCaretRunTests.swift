@@ -180,7 +180,7 @@ struct TextEditorCaretRunTests {
     @Test("An overflowing focused editor animates its scrollbar as well as its caret")
     func scrollbarAnimatesWithTheCaret() {
         // Beside the content: the editor takes the focus during this, its first render, after placing
-        // its bar, and under the default (.overContent) it is laid out unfocused, with no bar.
+        // its bar, and under .overContent it is laid out unfocused, with no bar.
         let buffer = render(
             editor("1\n2\n3\n4\n5\n6\n7\n8").scrollIndicatorPlacement(.besideContent), width: 24, height: 4)
         let barColumn = buffer.width - 1

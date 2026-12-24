@@ -270,7 +270,7 @@ struct ScrollableEnvironmentWiringTests {
         // `.visible` is for, a viewport that does not resize under the reader.
         // (It used to consult the content here, which is `.automatic`'s job; the
         // sibling test below pins that one.)
-        // Beside the content: under the default (.overContent) the row view
+        // Beside the content: under .overContent the row view
         // spends no line at rest, nor in the first render, before its focus.
         func loud(_ view: some View) -> some View {
             view.scrollIndicators(.visible).scrollIndicatorStyle(.text).scrollIndicatorPlacement(.besideContent)

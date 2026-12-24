@@ -43,7 +43,7 @@ struct GreedyCase: Sendable, CustomTestStringConvertible {
 @MainActor
 private func hasHorizontalBar(_ content: some View) -> Bool {
     let buffer = renderToBuffer(
-        // Beside the content: the bar is the probe, and the default (.overContent)
+        // Beside the content: the bar is the probe, and .overContent
         // draws it only for the pointer or the focus.
         ScrollView([.horizontal, .vertical]) { content }.scrollIndicatorPlacement(.besideContent),
         context: RenderContext(

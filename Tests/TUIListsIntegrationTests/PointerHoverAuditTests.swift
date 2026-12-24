@@ -49,7 +49,7 @@ struct PointerHoverAuditTests {
             }
         }
         // Beside the content: the pointer is aimed at the arrow of the resting frame, and
-        // under the default (.overContent) the whole bar appears for the pointer instead.
+        // under .overContent the whole bar appears for the pointer instead.
         .scrollIndicatorPlacement(.besideContent)
         .frame(width: 20, height: 6)
         // The bar is the last column; its first cell is the ▲.

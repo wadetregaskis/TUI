@@ -24,6 +24,11 @@ as that other terminal, and emoji and borders came out of line. A program reache
 `TUI_TERM_PROGRAM` still beats everything (but tmux), and TUI no longer sets it for the programs your app starts. The question costs one round
 trip to the terminal at launch.
 
+**Scroll bars show whenever there's more than fits.** They sit beside the content, in a column (or a row) of their own, in every scroll view,
+list, table and editor. Before, one was drawn over the content while the pointer was over it, and beside it only while the focus was in
+the view. Your content is one column narrower where it scrolls. For the old way, write `.scrollIndicatorPlacement(.overContent)`, or choose On
+Hover or Focus for Show Scroll Bars in Settings.
+
 **Edit ▸ Cut, Copy and Paste no longer run your app's own command on ⌃X, ⌃C or ⌃V.** Where the focused view took none of them, the key
 went on to your shortcuts and `onKeyPress` handlers: an app that clears something on ⌃X had it cleared by Cut. As on macOS, they're now for
 the focused view and the selection on the screen alone. If Copy in your app is a button with `.keyboardShortcut("c")`, put it in the menu with

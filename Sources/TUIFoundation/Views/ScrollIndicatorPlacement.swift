@@ -7,10 +7,11 @@
 //  The owner asked for both (A-CHURN-2, 2026-10-27), named for what each does,
 //  and ruled on the focus (2026-10-29): a keyboard user, whose only way to
 //  make indicators appear is to focus the view, sees where they are and what
-//  is hidden, and nothing they need to read is covered. The second is the
-//  default (SCROLLBAR-PLACEMENT, 2026-11-09), except for a scroller that can
-//  never hold the focus — a tall menu's — which keeps its indicators beside
-//  its content: a keyboard user has no other way to see them. The focus counts
+//  is hidden, and nothing they need to read is covered. The first is the
+//  default (SCROLL-BARS a, 2026-12-24; from 2026-11-09, SCROLLBAR-PLACEMENT,
+//  it was the second). Under the second, a scroller that can never hold the
+//  focus — a tall menu's — keeps its indicators beside its content all the
+//  same: a keyboard user has no other way to see them. The focus counts
 //  wherever it is inside the view (2026-11-10), so moving it among the view's
 //  controls, or into a scroll view inside it, never lays the content out again.
 //
@@ -28,11 +29,14 @@ import TUIView
 public enum ScrollIndicatorPlacement: Sendable, Equatable, CaseIterable {
     /// In room of their own: a column for the vertical bar, a row for the
     /// horizontal one, a line for each "N more" line under `.visible`, taken
-    /// out of the content's room whenever the indicator is shown.
+    /// out of the content's room whenever the indicator is shown: wherever
+    /// there is more than fits, unless the visibility says otherwise.
+    ///
+    /// The default.
     case besideContent
 
     // Layout only on coming in and going out: the owner's report of nested scroll views jumping, 2026-11-10.
-    // The default: the owner's ruling, 2026-11-09: "default to overlay-on-hover", and "keep scrollbars
+    // Beside a scroller that can't hold the focus: the owner's ruling, 2026-11-09, "keep scrollbars
     // visible (beside the content) for scrollers that can't hold the focus".
     /// Over the content's edge — the vertical bar on its last column, the
     /// horizontal one on its last row, the "N more" lines on its first and last
@@ -62,13 +66,11 @@ public enum ScrollIndicatorPlacement: Sendable, Equatable, CaseIterable {
     /// them as ``besideContent`` does, always: the keyboard has no way to make
     /// them appear over the content, and a keyboard user walking the rows
     /// still sees what is hidden.
-    ///
-    /// The default.
     case overContent
 }
 
 private struct ScrollIndicatorPlacementKey: EnvironmentKey {
-    static let defaultValue = ScrollIndicatorPlacement.overContent
+    static let defaultValue = ScrollIndicatorPlacement.besideContent
 }
 
 private struct ScrollIndicatorsBesideForFocusKey: EnvironmentKey {
@@ -81,7 +83,7 @@ private struct ScrollIndicatorsBesideForNoFocusStopKey: EnvironmentKey {
 
 extension EnvironmentValues {
     /// Where this subtree's scrolling views draw their indicators —
-    /// ``ScrollIndicatorPlacement/overContent`` unless set; see
+    /// ``ScrollIndicatorPlacement/besideContent`` unless set; see
     /// ``View/scrollIndicatorPlacement(_:)``.
     public var scrollIndicatorPlacement: ScrollIndicatorPlacement {
         get { self[ScrollIndicatorPlacementKey.self] }
@@ -337,16 +339,16 @@ extension View {
     ///
     /// ```swift
     /// List(messages) { MessageRow($0) }
-    ///     .scrollIndicatorPlacement(.besideContent)
+    ///     .scrollIndicatorPlacement(.overContent)
     /// ```
     ///
-    /// ``ScrollIndicatorPlacement/overContent`` (the default) draws the
-    /// indicators over the content's edge while the pointer is over the view,
-    /// and beside it while the view holds the focus — and always beside it for
-    /// a scroller that can never hold the focus, as a tall menu's;
-    /// ``ScrollIndicatorPlacement/besideContent`` gives each indicator room of
-    /// its own whenever it shows. Whether an indicator may show
-    /// at all is still ``View/scrollIndicators(_:axes:)``'s to say, and which
+    /// ``ScrollIndicatorPlacement/besideContent`` (the default) gives each
+    /// indicator room of its own, wherever there is more than fits.
+    /// ``ScrollIndicatorPlacement/overContent`` leaves the content all the
+    /// room: it draws the indicators over the content's edge while the pointer
+    /// is over the view, and beside it while the view holds the focus — and
+    /// always beside it for a scroller that can never hold the focus, as a
+    /// tall menu's. Whether an indicator may show at all is still ``View/scrollIndicators(_:axes:)``'s to say, and which
     /// kind is ``View/scrollIndicatorStyle(_:)``'s.
     ///
     /// TUI-specific: SwiftUI's indicators are the platform's.

@@ -441,8 +441,9 @@ struct ScrollIndicatorPlacementTests {
         #expect(over.text == beside.text, "as beside the content:\n\(over.text)\n---\n\(beside.text)")
     }
 
-    @Test("Over the content is the default (the owner's SCROLLBAR-PLACEMENT ruling, 2026-11-09)")
-    func overContentIsTheDefault() {
-        #expect(EnvironmentValues().scrollIndicatorPlacement == .overContent)
+    // The owner's SCROLL-BARS ruling, 2026-12-24; over the content was, from 2026-11-09 (SCROLLBAR-PLACEMENT).
+    @Test("Beside the content is the default")
+    func besideContentIsTheDefault() {
+        #expect(EnvironmentValues().scrollIndicatorPlacement == .besideContent)
     }
 }

@@ -100,8 +100,8 @@ struct ScrollTargetBehaviorTests {
             .frame(height: 10)
             .scrollIndicators(.automatic)
             .scrollIndicatorStyle(.text)
-            // Beside the content: the pages are read around the "N more" lines, which the
-            // default (.overContent) draws only for the pointer or the focus.
+            // Beside the content: the pages are read around the "N more" lines, which
+            // .overContent draws only for the pointer or the focus.
             .scrollIndicatorPlacement(.besideContent)
             .scrollTargetBehavior(.paging)
         frames.render(view)
@@ -128,8 +128,8 @@ struct ScrollTargetBehaviorTests {
             .frame(height: 10)
             .scrollIndicators(.automatic)
             .scrollIndicatorStyle(.text)
-            // Beside the content: the pages are read around the "N more" lines, which the
-            // default (.overContent) draws only for the pointer or the focus.
+            // Beside the content: the pages are read around the "N more" lines, which
+            // .overContent draws only for the pointer or the focus.
             .scrollIndicatorPlacement(.besideContent)
             .scrollTargetBehavior(.paging)
         frames.render(view)
@@ -180,8 +180,8 @@ struct ScrollTargetBehaviorTests {
             .frame(height: 10)
             .scrollIndicators(visibility)
             .scrollIndicatorStyle(.text)
-            // Beside the content: the pages are read around the "N more" lines, which the
-            // default (.overContent) draws only for the pointer or the focus.
+            // Beside the content: the pages are read around the "N more" lines, which
+            // .overContent draws only for the pointer or the focus.
             .scrollIndicatorPlacement(.besideContent)
             .scrollTargetBehavior(.paging)
         frames.render(view)

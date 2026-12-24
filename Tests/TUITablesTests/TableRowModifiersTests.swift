@@ -204,7 +204,7 @@ struct TableRowModifiersTests {
     func motionOnlyWithHover() {
         let (tui, harnessContext) = harness()
         var context = harnessContext
-        // Beside the content: under the default (.overContent) every table watches the pointer
+        // Beside the content: under .overContent every table watches the pointer
         // for its indicators, and asks for motion reports whatever its rows do.
         context.environment.scrollIndicatorPlacement = .besideContent
         frame(table(selection: Box(nil)) { _ in false }, tui: tui, context: context)

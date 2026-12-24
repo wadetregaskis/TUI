@@ -39,7 +39,7 @@ struct TextEditorAlphaTests {
     }
 
     /// An unfocused editor over `text`, its indicators beside the content: one that
-    /// overflows draws its bar at rest, which the default (.overContent) draws only
+    /// overflows draws its bar at rest, which .overContent draws only
     /// for the pointer or the focus.
     private func unfocused(
         _ text: String, palette: any Palette = FadedAll(), width: Int = 20, height: Int = 6,
