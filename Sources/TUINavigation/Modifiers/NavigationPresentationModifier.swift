@@ -192,8 +192,8 @@ nonisolated struct NavigationPresentationModifier<Content: View, Destination: Vi
                 register(coordinator: coordinator, token: token, context: context)
                 // Over the screen this modifier is written on, as SwiftUI puts
                 // it: on the root with values pushed, the path is emptied first
-                // (measured, `navpath.out` case B). Only the root and the screen
-                // on top render, so only the root's can be under others here.
+                // (measured, `navpath.out` case B). A covered screen's renders
+                // too, off-screen, and takes off what is over its screen likewise.
                 if let depth = context.environment.navigationScreenDepth {
                     coordinator.push(token, over: depth)
                 } else {
@@ -224,7 +224,7 @@ nonisolated struct NavigationPresentationModifier<Content: View, Destination: Vi
         guard let id = (token.base as? NavigationViewToken)?.id else { return }
         let screen = observingBodyClosure(of: Self.self, context: context) { destination() }
         guard let screen else { return }
-        coordinator.register(viewDestination: AnyView(screen), forToken: id)
+        coordinator.register(viewDestination: AnyView(screen), forToken: id, as: coordinator.nextDeclaration())
     }
 }
 

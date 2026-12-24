@@ -580,7 +580,7 @@ nonisolated struct _DefaultFocusModifier<Content: View, Value: Hashable>: View {
         guard !context.isMeasuring, let manager = context.environment.focusManager else { return }
         context.stateStorage?.markActive(context.identity)
         if manager.suppressesAutoFocus {
-            context.environment.volatileReadTracker?.recordRenderSideEffect()
+            context.environment.volatileReadTracker?.recordCoverableSideEffect()
             return
         }
         if !manager.isBackdrop {

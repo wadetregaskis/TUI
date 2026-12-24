@@ -75,8 +75,9 @@ nonisolated struct NavigationDestinationModifier<Content: View, D: Hashable, C: 
         // persists in the coordinator across frames, so a memoized subtree that
         // stops re-registering keeps working. What re-registration buys is
         // freshness — the closure captures whatever the surrounding view held
-        // this frame — and the stack renders its root every frame precisely so
-        // that stays true while a screen is pushed.
+        // when it ran — and the stack renders its root and its covered screens
+        // whenever what they read changes precisely so that stays true while a
+        // screen is pushed.
         if !context.isMeasuring, let coordinator = context.environment.navigationCoordinator {
             let build = destination
             // The screen it is declared on: the closest to the root wins. Out

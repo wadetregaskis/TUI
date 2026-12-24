@@ -79,7 +79,8 @@ nonisolated struct FocusSectionModifier<Content: View>: View {
         if !context.isMeasuring, let focusManager {
             FocusSectionRegistrar.register(sectionID: sectionID, inside: enclosing, context: context)
             if focusManager.isActiveSection(sectionID) {
-                context.environment.volatileReadTracker?.recordRenderSideEffect()
+                // In a covered screen it is active in a manager thrown away.
+                context.environment.volatileReadTracker?.recordCoverableSideEffect()
             } else {
                 context.environment.volatileReadTracker?.recordReplayableEffect()
                 if let journal = context.recordingEffectJournal {

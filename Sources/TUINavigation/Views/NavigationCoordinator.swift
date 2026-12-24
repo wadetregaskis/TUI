@@ -59,7 +59,12 @@ final class NavigationCoordinator {
     private struct DestinationBuilder {
         let depth: Int
         let build: (AnyHashable) -> AnyView
+        /// Which declaration it is: ``nextDeclaration()``.
+        let declaration: UInt64
     }
+
+    /// The declarations made so far: ``nextDeclaration()``.
+    private var declarations: UInt64 = 0
 
     /// The deepest screen any builder was declared on, so a pass that pops
     /// nothing pays nothing to forget.
@@ -67,8 +72,9 @@ final class NavigationCoordinator {
 
     /// Views pushed directly by `NavigationLink(destination:)`, keyed by the
     /// link's identity path, each with the pass that last registered it.
-    /// Refreshed every pass the link renders — the stack renders its root even
-    /// while a screen is pushed — and swept by ``endRegistrationPass()``.
+    /// Refreshed every pass the link renders — the stack renders its root and
+    /// every covered screen while a screen is pushed — and swept by
+    /// ``endRegistrationPass()``.
     private var viewDestinations: [String: ViewDestination] = [:]
 
     /// The stack's render passes, counted by ``beginRegistrationPass()``.
@@ -88,10 +94,10 @@ final class NavigationCoordinator {
     /// to false whatever route the pop took, so the stack does it here, at the
     /// start of its next pass (``beginRegistrationPass()``).
     ///
-    /// And the other way about, for the same reason: a screen between the
-    /// root and the top is not rendered, so the modifier written on it cannot
-    /// see the app clear its binding while the screen it pushed is up. The
-    /// stack reads the binding instead (``popClearedPresentations()``).
+    /// And the other way about: a modifier in a covered lazy row is not
+    /// rendered, so it cannot see the app clear its binding while the screen
+    /// it pushed is up. The stack reads the binding instead
+    /// (``popClearedPresentations()``).
     private var presentedBindings: [String: PresentedBinding] = [:]
 
     /// The binding that put a screen on the path, as the stack needs it.
@@ -111,6 +117,8 @@ final class NavigationCoordinator {
     private struct ViewDestination {
         let view: AnyView
         let pass: UInt64
+        /// Which declaration it is: ``nextDeclaration()``.
+        let declaration: UInt64
     }
 
     /// How many passes may go by between sweeps when nothing has been added:
@@ -136,23 +144,25 @@ final class NavigationCoordinator {
     /// The title each depth showed while it was the top screen, indexed by
     /// depth (0 is the root).
     ///
-    /// A breadcrumb needs the titles of screens that are NOT being rendered,
-    /// and a title is a preference — published by the screen that drew it, on
-    /// the frame it drew. So there is nowhere to read an ancestor's title from;
-    /// it has to have been remembered when that screen was on top, which is
-    /// what this does.
+    /// A title is a preference — published by the screen that drew it, on
+    /// the frame it drew — and the bar is drawn with the screen on top alone.
+    /// So each screen's title is recorded here as it is drawn: the top's on
+    /// screen, the root's and the covered screens' off it
+    /// (``recordTitle(_:atDepth:buried:)``).
     ///
-    /// The consequence worth knowing: a crumb shows the title its screen had
-    /// when you left it. A screen whose title would have changed while it was
-    /// buried shows the old one until you go back to it. For the thing a
-    /// breadcrumb is for — "where am I, and how do I get back" — that is the
-    /// right answer anyway, since it names the screen you would return to.
+    /// A covered screen is drawn again when what it reads changes
+    /// (``renderCovered(_:declaration:depth:at:draw:)``), so the crumbs name
+    /// the screens as they are now.
     private var titlesByDepth: [String] = []
 
     /// The path ``titlesByDepth`` was recorded along, as the stack last drew
     /// it: the value at index `depth - 1` is the one whose screen showed the
     /// title at `depth`. See ``forgetTitles(offPath:)``.
     private var titledPath: [AnyHashable] = []
+
+    /// Moves whenever the path does: which path a covered screen was rendered
+    /// under (`RenderContext.keepingCoveredScreen`). See ``forgetTitles(offPath:)``.
+    private(set) var pathSerial: UInt64 = 0
 
     /// What the stack keeps to zoom a screen in and out
     /// (``ZoomNavigationTransition``, `NavigationZoom.swift`).
@@ -213,21 +223,20 @@ extension NavigationCoordinator {
 
     /// Records the title `depth` is showing, for later crumbs.
     ///
-    /// Only two depths report in any one frame — the root, which renders
-    /// off-screen, and whatever is on top — so everything between them is
-    /// remembered from the frames when it *was* on top. That is the whole point
-    /// of this table.
+    /// Whatever is on top reports each frame. The root and the covered screens
+    /// report off-screen, `buried`, on the frames they are drawn, and are
+    /// remembered from the last of those.
     ///
     /// Which is why a *changed* title from the screen on top drops the depths
     /// above it and an unchanged one does not. A change there means a different
     /// screen is at that depth, so the names below it in the trail describe
     /// screens the user never opened. An unchanged one is just a screen
-    /// re-reporting itself, as the root does every frame; truncating on that
+    /// re-reporting itself, as the one on top does every frame; truncating on that
     /// would erase the middle of the trail before anything could read it.
     ///
-    /// A `buried` report — the root's, drawn off-screen, or a collapsed split's
-    /// column behind the one on top — cannot mean a different screen: what is
-    /// at a buried depth is fixed by the path above it. So its title, changed,
+    /// A `buried` report — the root's or a covered screen's, drawn off-screen,
+    /// or a collapsed split's column behind the one on top — cannot mean a
+    /// different screen: what is at a buried depth is fixed by the path above it. So its title, changed,
     /// is replaced where it stands. Read as a different screen, a root titled
     /// "Inbox (4)" turning "Inbox (5)" dropped every depth above it, and the
     /// middle of the trail came back as "…".
@@ -257,13 +266,14 @@ extension NavigationCoordinator {
     /// with no title is drawn as `…`, which is all that is known of a screen
     /// that has not been seen.
     ///
-    /// Only the stack calls it, once a pass, with the path it is about to
+    /// Only the stack, or a collapsed split view, calls it, once a pass, with the path it is about to
     /// draw. A value replaced where it stands is the same screen
     /// (`NavigationScreen`), which reports its title again when it is drawn.
     func forgetTitles(offPath path: [AnyHashable]) {
         defer { titledPath = path }
         var kept = 0
         while kept < path.count, kept < titledPath.count, path[kept] == titledPath[kept] { kept += 1 }
+        if kept < max(path.count, titledPath.count) { pathSerial &+= 1 }
         // The root's title, and those of the first `kept` screens over it.
         guard titlesByDepth.count > kept + 1 else { return }
         titlesByDepth.removeSubrange((kept + 1)...)
@@ -357,10 +367,13 @@ extension NavigationCoordinator {
     /// is `0`). It replaces the one that screen declared before, and stands
     /// beside the other screens' (``destination(for:atDepth:)``).
     func register<D: Hashable>(_ type: ObjectIdentifier, depth: Int, builder: @escaping (D) -> AnyView) {
-        let entry = DestinationBuilder(depth: depth) { erased in
-            guard let value = erased.base as? D else { return AnyView(EmptyView()) }
-            return builder(value)
-        }
+        let entry = DestinationBuilder(
+            depth: depth,
+            build: { erased in
+                guard let value = erased.base as? D else { return AnyView(EmptyView()) }
+                return builder(value)
+            },
+            declaration: nextDeclaration())
         // In place: a type has one entry per declaring screen, nearly always one.
         if let index = builders[type]?.firstIndex(where: { $0.depth == depth }) {
             builders[type]?[index] = entry
@@ -386,9 +399,18 @@ extension NavigationCoordinator {
         }
     }
 
-    /// Registers the view a `NavigationLink(destination:)` pushes.
-    func register(viewDestination: AnyView, forToken id: String) {
-        let entry = ViewDestination(view: viewDestination, pass: registrationPass)
+    /// A number for a destination a screen's body has just declared, unlike
+    /// every other's: while it stands, the destination is the same closure or
+    /// view, holding the same values.
+    func nextDeclaration() -> UInt64 {
+        declarations &+= 1
+        return declarations
+    }
+
+    /// Registers the view a `NavigationLink(destination:)` pushes, declared as
+    /// `declaration`: a new one, unless a memo is making the registration again.
+    func register(viewDestination: AnyView, forToken id: String, as declaration: UInt64) {
+        let entry = ViewDestination(view: viewDestination, pass: registrationPass, declaration: declaration)
         if viewDestinations.updateValue(entry, forKey: id) == nil { addedSinceSweep = true }
     }
 
@@ -422,9 +444,10 @@ extension NavigationCoordinator {
     /// renders: a screen reached through one that is gone goes too.
     ///
     /// The modifier is the only other thing that turns a cleared binding into
-    /// a pop, and on a pushed screen it stops rendering the moment the screen
-    /// it pushed covers it. A "Done" button there that set the flag to false
-    /// did nothing, and nor did the app clearing it after a save.
+    /// a pop, and it sees one only in a frame it is rendered in: not in a
+    /// covered lazy row, and on a pushed screen not at all before the stack
+    /// drew its covered screens. A "Done" button there that set the flag to
+    /// false did nothing, and nor did the app clearing it after a save.
     ///
     /// The binding is read in the frame's walk, so one kept in an observable
     /// model asks for a frame when it changes, as any binding read there does.
@@ -454,8 +477,8 @@ extension NavigationCoordinator {
 
     /// Ends the pass ``beginRegistrationPass()`` started, dropping the view
     /// destinations no link registered in it, unless their token is on the
-    /// path: a screen buried under another is not rendered, and neither are
-    /// its links, yet popping back to the screen above it needs its view.
+    /// path: a link in a covered lazy row is not rendered, yet the screen it
+    /// pushed, and popping back to it, need its view.
     ///
     /// Every link that ever drew used to stay registered for the stack's life,
     /// holding its destination view and whatever that captured: a list of
@@ -465,7 +488,9 @@ extension NavigationCoordinator {
     /// grows, and otherwise once every ``sweepInterval`` passes for the links
     /// that left, so a steady frame pays nothing proportional to the table.
     /// A link served from a memo registers again from the memo's effect
-    /// journal (`NavigationLink`), so it is not taken for gone.
+    /// journal (`NavigationLink`), so it is not taken for gone. One on a
+    /// covered screen that rests is, unless its view is on the path: its screen
+    /// is drawn again, and the link with it, before anybody can press it.
     func endRegistrationPass() {
         guard addedSinceSweep || registrationPass.isMultiple(of: Self.sweepInterval) else { return }
         addedSinceSweep = false
@@ -497,15 +522,20 @@ extension NavigationCoordinator {
     /// rendered. The stack shows an empty screen with a working back button
     /// rather than dropping the value, so the app stays navigable.
     func destination(for value: AnyHashable, atDepth depth: Int = .max) -> AnyView? {
+        declared(for: value, atDepth: depth)?.view
+    }
+
+    /// ``destination(for:atDepth:)``, and which declaration made it.
+    func declared(for value: AnyHashable, atDepth depth: Int) -> (view: AnyView, declaration: UInt64)? {
         if let token = value.base as? NavigationViewToken {
-            return viewDestinations[token.id]?.view
+            return viewDestinations[token.id].map { ($0.view, $0.declaration) }
         }
         // By the type the value was pushed as, not its own, as SwiftUI's
         // stack finds it (`PushedNavigationValue`).
         let pushed = PushedNavigationValue.value(of: value)
         guard let closest = builders[PushedNavigationValue.lookupType(of: value)]?.first, closest.depth < depth
         else { return nil }
-        return closest.build(pushed)
+        return (closest.build(pushed), closest.declaration)
     }
 }
 

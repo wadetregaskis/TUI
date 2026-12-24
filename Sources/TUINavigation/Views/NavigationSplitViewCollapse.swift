@@ -274,6 +274,7 @@ extension _NavigationSplitViewCore {
             coordinator.beginRegistrationPass()
             // What popped linked screens declared goes with them.
             coordinator.forgetDestinations(above: stackDepth)
+            coordinator.forgetTitles(offPath: coordinator.read())
         }
         defer { if !context.isMeasuring { coordinator.endRegistrationPass() } }
         if !context.isMeasuring {
@@ -321,16 +322,8 @@ extension _NavigationSplitViewCore {
         }
         var screenContext = columnContext.withChildIdentity(type: LinkedScreen.self, index: state.links.count)
         screenContext.environment.navigationScreenDepth = stackDepth
-        // The linked screens under the one on top keep their state while
-        // covered, as a navigation stack's do.
-        if !context.isMeasuring, state.links.count > 1, let stateStorage = columnContext.stateStorage {
-            for index in 1..<state.links.count {
-                // Its own identity too: a retained subtree is its root's strict
-                // descendants.
-                let screen = columnContext.identity.child(type: LinkedScreen.self, index: index)
-                stateStorage.markActive(screen)
-                stateStorage.retainSubtree(screen)
-            }
+        if !context.isMeasuring {
+            renderCoveredLinks(state.links.dropLast(), over: depth, coordinator: coordinator, context: columnContext)
         }
         let column =
             if let link {
@@ -389,6 +382,31 @@ extension _NavigationSplitViewCore {
             preferences?.push()
             _ = backdrop.withThrowawayFrameDemand { hidden in renderColumnContent(column, context: hidden) }
             coordinator.recordTitle(preferences?.pop()[NavigationTitleKey.self] ?? "", atDepth: depth, buried: true)
+        }
+    }
+
+    /// Keeps the state of the linked screens under the one on top, pushed over
+    /// the column at `column`, and runs their bodies when what they read
+    /// changes, as a navigation stack does its covered screens'
+    /// (`_NavigationStackCore.renderCoveredScreens`).
+    private func renderCoveredLinks(
+        _ covered: ArraySlice<AnyHashable>, over column: Int, coordinator: NavigationCoordinator,
+        context: RenderContext
+    ) {
+        for (index, link) in zip(1..., covered) {
+            var screen = context.withChildIdentity(type: LinkedScreen.self, index: index)
+            screen.environment.navigationScreenDepth = column + index
+            // Its own identity too: a retained subtree is its root's strict
+            // descendants.
+            screen.stateStorage?.markActive(screen.identity)
+            screen.stateStorage?.retainSubtree(screen.identity)
+            let declared = observingBodyClosure(of: Self.self, context: screen) {
+                coordinator.declared(for: link, atDepth: column + index)
+            }
+            guard let declared else { continue }
+            coordinator.renderCovered(
+                declared.view, declaration: declared.declaration, depth: column + index, at: screen
+            ) { hidden in _ = TUIView.renderToBuffer(declared.view, context: hidden) }
         }
     }
 

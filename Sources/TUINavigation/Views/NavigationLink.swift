@@ -410,13 +410,14 @@ private struct _NavigationLinkCore<Label: View, Destination: View>: View, Render
         context: RenderContext
     ) {
         let view = AnyView(destination)
-        coordinator.register(viewDestination: view, forToken: token.id)
+        let declaration = coordinator.nextDeclaration()
+        coordinator.register(viewDestination: view, forToken: token.id, as: declaration)
         context.environment.volatileReadTracker?.recordReplayableEffect()
         guard let journal = context.recordingEffectJournal else { return }
         // Built only while a memo records, so the live path allocates no
         // second closure.
         let replay: @MainActor (RenderContext) -> Void = { [weak coordinator] _ in
-            coordinator?.register(viewDestination: view, forToken: token.id)
+            coordinator?.register(viewDestination: view, forToken: token.id, as: declaration)
         }
         journal.append(
             EffectJournal.Entry(

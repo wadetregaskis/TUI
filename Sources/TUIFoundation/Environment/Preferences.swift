@@ -34,7 +34,7 @@ nonisolated struct PreferenceModifier<Content: View, K: PreferenceKey>: View {
         //   stack is rebuilt every render pass, so a cached buffer would
         //   silently drop this value from the frame's collection.
         if !context.isMeasuring {
-            context.environment.volatileReadTracker?.recordRenderSideEffect()
+            context.environment.volatileReadTracker?.recordCoverableSideEffect()
             if let line = Self.windowTitleLine { offerToWindowChrome(line, context: context) }
             // The view's value is this one, whatever its content set: reduced
             // into it instead, the content's won, or was added to it.
@@ -141,7 +141,7 @@ where K.Value: Equatable {
 
         // The comparison and possible action below are per-frame side
         // effects a cached buffer cannot reproduce — decline the memos.
-        context.environment.volatileReadTracker?.recordRenderSideEffect()
+        context.environment.volatileReadTracker?.recordCoverableSideEffect()
 
         // The baseline's slot, claimed BEFORE the content renders: the index is
         // positional, so one claimed afterwards counts the claimants the
@@ -225,7 +225,7 @@ nonisolated struct TransformPreferenceModifier<Content: View, K: PreferenceKey>:
         guard !context.isMeasuring else {
             return TUIView.renderToBuffer(content, context: context)
         }
-        context.environment.volatileReadTracker?.recordRenderSideEffect()
+        context.environment.volatileReadTracker?.recordCoverableSideEffect()
         let prefs = context.environment.preferenceStorage!
 
         prefs.push()

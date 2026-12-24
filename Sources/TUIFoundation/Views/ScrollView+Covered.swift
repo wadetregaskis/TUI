@@ -29,7 +29,7 @@ extension _ScrollViewCore {
     /// view's state is kept as theirs is.
     func coveredDrawing(handler: ScrollViewHandler, viewport: CellSize, context: RenderContext) -> FrameBuffer? {
         guard context.environment.isCoveredByPushedScreen, !context.isMeasuring else { return nil }
-        context.environment.volatileReadTracker?.recordUnkeyedRead()
+        context.environment.volatileReadTracker?.recordCoverableUnkeyedRead()
         // What the full render keeps by drawing it: the handler and the rest of
         // this view's state (read here, which marks nothing), and anything it
         // holds below its identity that the short content does not draw.

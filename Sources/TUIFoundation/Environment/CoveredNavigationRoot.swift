@@ -17,8 +17,8 @@ private struct IsCoveredByPushedScreenKey: EnvironmentKey {
 extension EnvironmentValues {
     // Owner's ruling A-NAVHIDDEN-1 (b), 2026-11-30: no covered lazy rows drawn; recorded in
     // Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md.
-    /// Whether this subtree is a `NavigationStack`'s root under a pushed
-    /// screen: drawn off-screen, its buffer dropped, only so that its body runs
+    /// Whether this subtree is a `NavigationStack`'s root, or a pushed screen,
+    /// under another: drawn off-screen, its buffer dropped, only so that its body runs
     /// (its `@State`, its `.navigationDestination(for:)` closures and its title
     /// stay current, as SwiftUI's covered root's do).
     ///
@@ -29,9 +29,9 @@ extension EnvironmentValues {
     /// evaluate a covered lazy stack's and grid's changed rows, so for those
     /// this is a deliberate deviation.
     ///
-    /// Set by `_NavigationStackCore` on the context it draws the covered root
-    /// in, and nowhere else. A pushed screen is drawn from the stack's own
-    /// context, without it.
+    /// Set on the context a covered screen is drawn in
+    /// (`NavigationCoordinator.renderCovered`), and nowhere else. The screen
+    /// on top is drawn from the stack's own context, without it.
     package var isCoveredByPushedScreen: Bool {
         get { self[IsCoveredByPushedScreenKey.self] }
         set { self[IsCoveredByPushedScreenKey.self] = newValue }
@@ -58,12 +58,12 @@ extension RenderContext {
     /// serve them.
     ///
     /// The read is declared as one no memo keys on
-    /// (``VolatileReadTracker/recordUnkeyedRead()``): what a memo above the
+    /// (``VolatileReadTracker/recordCoverableUnkeyedRead()``): what a memo above the
     /// container stores here lacks the rows, and served after the pop, or
     /// under a modal's backdrop, it would draw a list with none.
     @MainActor package func drawsNoLazyRows() -> Bool {
         guard environment.isCoveredByPushedScreen else { return false }
-        environment.volatileReadTracker?.recordUnkeyedRead()
+        environment.volatileReadTracker?.recordCoverableUnkeyedRead()
         if !isMeasuring {
             stateStorage?.markActive(identity)
             stateStorage?.retainSubtree(identity)

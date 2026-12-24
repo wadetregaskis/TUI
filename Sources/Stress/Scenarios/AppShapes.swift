@@ -241,6 +241,12 @@ enum AppShapeMatrix {
         variant("nav-hidden-root", "the same stack with nothing pushed: the same writes reach the list on screen") {
             AnyView(NavigationHiddenApp(count: $0.sized(200), seed: $0.seed, pushed: false))
         },
+        variant("nav-deep", "a NavigationStack eight screens deep, each of lines and a link with a view: the seven under the top drawn off-screen") {
+            AnyView(NavigationDeepApp(depth: $0.sized(8), lists: false))
+        },
+        variant("nav-deep-lists", "the same stack with a List of 40 links on every screen") {
+            AnyView(NavigationDeepApp(depth: $0.sized(8), lists: true))
+        },
         variant("settings-form", "a form of 60 live controls — toggles, sliders, steppers, pickers, fields") {
             AnyView(SettingsFormApp(groups: $0.sized(12)))
         },

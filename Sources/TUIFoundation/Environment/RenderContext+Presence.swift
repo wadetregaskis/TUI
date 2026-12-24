@@ -60,6 +60,25 @@ extension RenderContext {
                 }))
     }
 
+    /// Records in the effect journal, for a covered navigation screen's keep,
+    /// that the task `token` names is still wanted, on a frame the screen that
+    /// started it is not drawn (`RenderContext.keepingCoveredScreen`). Only
+    /// that keep ever makes it again: a `.task` stops every other memo storing.
+    @MainActor
+    func journalTaskPresence(token: String) {
+        guard let journal = recordingEffectJournal else { return }
+        journal.append(
+            EffectJournal.Entry(
+                kind: Self.presenceKind, channel: .lifecycle, channelToken: environment.lifecycleChannelToken,
+                canReplay: { $0.lifecycle?.isStillPresent(token: token) ?? true },
+                apply: { replay in
+                    guard let lifecycle = replay.environment.lifecycle else { return }
+                    Self.recordPresence(
+                        token: token, onAppear: {}, onDisappear: { [lifecycle] in lifecycle.cancelTask(token: token) },
+                        in: lifecycle)
+                }))
+    }
+
     private static func recordPresence(
         token: String, onAppear: @escaping () -> Void, onDisappear: (() -> Void)?, in lifecycle: LifecycleManager
     ) {

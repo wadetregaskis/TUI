@@ -43,6 +43,7 @@ package final class VolatileReadTracker {
         var clockedReads = 0
         var windowedMeasures = 0
         var timelineWakes = 0
+        var coverableDeclines = 0
         var clockMovesAt: Date?
     }
 
@@ -292,6 +293,37 @@ package final class VolatileReadTracker {
     /// Records a live timeline's wake: see ``timelineWakes``.
     package func recordTimelineWake() {
         unsafe counts.timelineWakes &+= 1
+    }
+
+    /// Whether a covered navigation screen drawn under this tracker, and under
+    /// no other, may be left undrawn while nothing it read changes: everything
+    /// in ``unreplayableCount`` was one of ``recordCoverableSideEffect()``'s or
+    /// ``recordCoverableUnkeyedRead()``'s. Its own keep makes the replayable
+    /// effects again (`RenderContext.keepingCoveredScreen`).
+    package var mayRestWhileCovered: Bool {
+        unsafe unreplayableCount == counts.coverableDeclines
+    }
+
+    /// Records a side effect (``recordRenderSideEffect()``), which every memo
+    /// declines for as ever, that a covered navigation screen can go without on
+    /// a frame it is not drawn: one that only compares, or registers where a
+    /// covered screen's registrations are thrown away, or that the screen's own
+    /// keep says again (a preference). Its picture is thrown away too, so the
+    /// buffer a memo would have to serve is no reason.
+    ///
+    /// Anything not said to be one of these keeps a covered screen drawn on
+    /// every frame, which is right, and slower.
+    package func recordCoverableSideEffect() {
+        unsafe counts.sideEffects &+= 1
+        unsafe counts.coverableDeclines &+= 1
+    }
+
+    /// ``recordUnkeyedRead()``'s counterpart of ``recordCoverableSideEffect()``:
+    /// a read of whether the screen is covered, which nothing that is only ever
+    /// kept while it is has to key on.
+    package func recordCoverableUnkeyedRead() {
+        unsafe counts.unkeyedReads &+= 1
+        unsafe counts.coverableDeclines &+= 1
     }
 
     /// Records that a windowed stack was measured: see ``windowedMeasures``.

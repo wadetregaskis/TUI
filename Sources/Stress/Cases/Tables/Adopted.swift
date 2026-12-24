@@ -32,6 +32,9 @@ extension CaseTables {
     // breathing-panel: a second of a clock beside a panel in a `repeatForever` fade: the fade's frames are made once
     // and replayed, so the frames drawn for the clock should not make them again. (No count sees them: the time does.)
     // styled-table: a second of a process list whose every cell is a styled `Text` or a view: a cell rendered, not laid out.
+    // nav-deep: a navigation stack eight screens deep, at rest and then with a write a frame to what only the
+    // root reads: the seven screens under the top are drawn off-screen every frame, and none of their bodies runs.
+    // nav-deep-lists: the same with a `List` of links on every screen, whose covered rows are not drawn.
     static let adopted = CaseTableSource(file: #fileID, line: #line, """
         id         composition                    in  size    n  script         scales  timed  tags
         mail-idle  stress:app-shapes/mail-client  -   120x40  1  open;idle*200  -       t      appshape
@@ -48,5 +51,7 @@ extension CaseTables {
         canvas-stroke  stress:app-shapes/canvas-stroke  -  80x24  1  open;tick:17*60  -  t  appshape,canvas
         breathing-panel  stress:app-shapes/breathing-panel  -  80x24  1  open;tick:17*60  -  t  appshape,memo
         styled-table  stress:app-shapes/styled-table  -  120x44  1  open;tick:17*60  -  t  appshape,table
+        nav-deep  stress:app-shapes/nav-deep  -  80x24  1  open;idle*20;key:enter*20  -  -  appshape,navigation
+        nav-deep-lists  stress:app-shapes/nav-deep-lists  -  80x24  1  open;idle*20;key:enter*20  -  -  appshape,navigation
         """)
 }

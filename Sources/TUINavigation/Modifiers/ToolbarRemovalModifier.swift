@@ -106,7 +106,7 @@ nonisolated struct ToolbarRemovalView<Content: View>: View {
     /// the split view would put its toggle back.
     @MainActor private func publish(context: RenderContext) {
         guard let removes else { return }
-        context.environment.volatileReadTracker?.recordRenderSideEffect()
+        context.environment.volatileReadTracker?.recordCoverableSideEffect()
         switch removes {
         case .sidebarToggle:
             context.environment.preferenceStorage?.setValue(true, forKey: SidebarToggleRemovedKey.self)

@@ -563,6 +563,15 @@ burst of emoji over the whole window, cut each piece out of every row below it a
 field and focuses it (`isAdding = true; focus = .name`), or focuses a row of a lazy stack that's out of view, moved the
 focus with the next frame, and a key read in the same batch went to whatever had it before: the first letters of a name
 typed quickly, or a Return. The frame is drawn first now, as SwiftUI does it.
+**A screen pushed from a pushed screen is no longer frozen.** In a `NavigationStack`, a destination declared by a
+screen that was itself covered (`navigationDestination(isPresented:)`, `(item:)` or `(for:)` inside a pushed
+screen, or a `NavigationLink` there) was built once, when it was pushed: a change to the covered screen's state, or
+to a model it reads, never reached the screen on top, and writing its `isPresented` to `false` did not pop it.
+Every covered screen's body now runs, off-screen, when something it reads changes, as SwiftUI's does, so its
+destinations follow it, and its `onChange` and `task` keep running while it is covered. Its lists draw no rows
+meanwhile. The root's body used to run on every frame; now it too rests until something changes, so a deep stack
+costs about what its top screen does. The screens links push in a collapsed `NavigationSplitView` follow likewise. A stack opened several screens deep by its path also names every screen in its breadcrumbs, where a
+screen never shown had no name.
 
 **Keys typed right behind the key that opens a menu go to the menu.** F10, Down, Return typed quickly, or bunched
 into one read by ssh or a slow frame, lit the menu bar and then pressed the page's focused button. Likewise

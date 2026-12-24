@@ -3701,7 +3701,8 @@ still runs.
   container); a screen pushed by a row's `NavigationLink(destination:)` shows the view the row last drew it with,
   its own body still running, until the pop. An eager `VStack`'s rows still run, as SwiftUI's do. A covered `ScrollView` keeps its position and
   reports no change of its geometry until the pop (`EnvironmentValues.isCoveredByPushedScreen`,
-  `NavigationCoveredLazyRowsTests`).
+  `NavigationCoveredLazyRowsTests`). A pushed screen covered by another is drawn the same way, its body running
+  and its lazy rows waiting (`covered-middle.out`, `NavigationCoveredScreenTests`).
 - **Why:** the owner's ruling A-NAVHIDDEN-1 (b): the covered root's rows were about a fifth of
   `app-shapes/nav-hidden`'s frame and a sixth of `session/notes`'. For `List` and `Table` it is SwiftUI's own
   behaviour; for the lazy stacks and grids, the deviation.

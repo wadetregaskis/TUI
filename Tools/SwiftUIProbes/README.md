@@ -2240,10 +2240,27 @@ messages cite that path), and what cites it.
   on the pop. A covered `LazyVStack` and `LazyVGrid` are not: their changed rows run while covered, as with
   nothing pushed, and not again on the pop. TUI draws no rows of any covered lazy container (A-NAVHIDDEN-1 (b));
   for the lazy stacks and grids that is a deliberate deviation.
+- **Asks, third** (`covered-middle.swift`, `covered-middle.out`, 2026-12-22): the same of a pushed screen that is
+  itself covered. The root pushes a middle screen, which reads the model's `count` and a `@State` of its own and
+  builds its `navigationDestination(for: String.self)` screen from the two; that screen is pushed over it, and the
+  same writes are made (case E). Case F has the root declare the destination, and the middle screen declare nothing.
+- **Answers, third:** a covered middle screen is as a covered root. Its body runs when what it read changes, and
+  the screen over it is built again from the destination that run declared, showing the new `count` and the new
+  `@State` at once; a write of the same value runs the bodies under the top screen and not the top's. Where the
+  root declares the destination, the covered middle's body still runs for what it reads, and the top screen is
+  built again only for what the root captured. TUI draws its covered screens off-screen for this, as it does its
+  covered root, on the frames where what they read has changed.
+- **Asks, fourth** (`covered-appearance.swift`, `covered-appearance.out`, macOS 15, Xcode 26's Swift, 2026-12-24):
+  whether a covered screen is said to have disappeared. The root, a middle screen and a top one each log
+  `onAppear`, `onDisappear` and their `.task`'s start and cancellation, while each is pushed and popped.
+- **Answers, fourth:** no. Neither the root nor the middle says it disappeared when it is covered, or appeared when
+  it is uncovered, and neither's task is cancelled: a screen's is, and it disappears, when it is popped. As in TUI.
 - **Ran:** macOS 15.8.3, Xcode 26.3's `swiftc` (Swift 6.2.4), the macOS 26.2 SDK, 2026-11-29 (`covered-lazy`
-  2026-11-30).
+  2026-11-30; `covered-middle` on macOS 15, 2026-12-22, its toolchain not noted).
 - **Was:** written here.
 - **Cited by:** `Tests/TUIIntegrationTests/NavigationHiddenRootTests.swift`,
+  `Tests/TUINavigationTests/NavigationCoveredScreenTests.swift`,
+  `Sources/TUINavigation/Views/NavigationStack+Screens.swift`,
   `Documentation/Historical/Performance/The root under a pushed screen (NAV-HIDDEN).md`,
   `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md`.
 

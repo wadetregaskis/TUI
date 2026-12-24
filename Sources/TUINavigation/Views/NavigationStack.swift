@@ -62,11 +62,14 @@ import TUIView
 ///
 /// - The bar is exactly two rows (title row + rule) whatever the title is, so
 ///   the space left for content never depends on the content.
-/// - The root keeps rendering while a screen is pushed — off-screen, and
-///   isolated from focus and key events the way a modal's backdrop is. That is
-///   what keeps the root's `@State` (a scroll position, a selection) alive to
-///   come back to, and what keeps its `.navigationDestination(for:)`
-///   registrations current. Its lazy containers (`List`, `Table`, the lazy
+/// - The root keeps rendering while a screen is pushed, and so does every
+///   screen under the one on top — off-screen, and isolated from focus and key
+///   events the way a modal's backdrop is. That is what keeps a covered
+///   screen's `@State` (a scroll position, a selection) alive to come back
+///   to, and what keeps current the screens it declares: its
+///   `.navigationDestination` modifiers and the views its links push are
+///   built from the values it holds now, so the screen on top follows them.
+///   Its lazy containers (`List`, `Table`, the lazy
 ///   stacks and grids) draw no rows meanwhile, keeping the rows' state, their
 ///   scroll positions, selection and focus for the pop, whose frame draws them;
 ///   a covered row's `onChange`, `onAppear` and `.task` wait for it, and a
@@ -375,51 +378,30 @@ struct _NavigationStackCore<Root: View>: View, Renderable, Layoutable {
             return zoomed(buffer, depth: 0, declared: nil, ask: ask, context: context)
         }
 
-        // The root still renders — off-screen, and isolated from focus and key
-        // events exactly as a modal's backdrop is. Its buffer (and with it
-        // every hit-test region) is dropped, so nothing on it can be reached;
-        // what survives is its `@State`, which `endRenderPass` would otherwise
-        // prune the moment it stopped rendering, and its
-        // `.navigationDestination(for:)` registrations, which stay current
-        // because the closures are re-captured each frame.
-        //
-        // `withThrowawayFrameDemand` because the buffer is dropped WHOLE. A
-        // root that read the pulse phase, or asked the scheduler for a
-        // lattice, went on driving the loop at its own rate from behind the
-        // screen covering it — the isolation above covers every channel by
-        // which the invisible root could reach the USER, and left it the two
-        // by which it reached the CLOCK.
+        // The root still renders, off-screen: for its body, whose
+        // `.navigationDestination(for:)`s this frame's screens are made by,
+        // and its title, which is only ever published there.
         //
         // Its lazy containers draw none of their rows meanwhile, keeping their
         // state for the pop (`isCoveredByPushedScreen`): the owner's ruling
-        // A-NAVHIDDEN-1 (b), 2026-11-30. The body still runs, as SwiftUI's
-        // covered root's does; what the rows read waits for the pop, as a
-        // covered `List`'s and `Table`'s rows do in SwiftUI.
+        // A-NAVHIDDEN-1 (b), 2026-11-30. The body runs when what it reads
+        // changes, as SwiftUI's covered root's does; what the rows read waits
+        // for the pop, as a covered `List`'s and `Table`'s rows do in SwiftUI.
         if !context.isMeasuring {
-            var backdrop = base.isolatedForBackground()
-            backdrop.environment.isCoveredByPushedScreen = true
-            // Collect the root's title while it renders, because this is the
-            // only place it is ever published — the bar draws for pushed
-            // screens, so nothing else sees depth 0's name, and the crumb trail
-            // would start with an anonymous "…" no matter how wide the terminal.
-            let preferences = backdrop.environment.preferenceStorage
-            // Declared like the screen's collection in `renderScreen`, and on
-            // the LIVE tracker rather than the backdrop's throwaway: this one
-            // is not a demand for a frame but a refusal to be cached, and it
-            // is load-bearing. Served from a memo this whole branch is skipped,
-            // the root does not render, and `endRenderPass` prunes the `@State`
-            // the render exists to keep.
+            // Declared on the LIVE tracker: not a demand for a frame but a
+            // refusal to be cached, and it is load-bearing. Served from a memo
+            // this whole branch is skipped, with the section and the key
+            // handlers the screen on top files each frame.
             context.environment.volatileReadTracker?.recordRenderSideEffect()
-            preferences?.push()
-            _ = backdrop.withThrowawayFrameDemand { hidden in
-                TUIView.renderToBuffer(root, context: hidden.withChildIdentity(type: type(of: root)))
-            }
-            coordinator.recordTitle(preferences?.pop()[NavigationTitleKey.self] ?? "", atDepth: 0, buried: true)
+            coordinator.renderCovered(
+                AnyView(root), declaration: nil, depth: 0, at: base.withChildIdentity(type: type(of: root))
+            ) { hidden in _ = TUIView.renderToBuffer(root, context: hidden) }
         }
 
         // The screens under the one on top keep their state while covered, as
-        // SwiftUI's do: not drawn, but retained, so the prune at the end of the
-        // pass leaves it. Each depth is its own identity (`NavigationScreen`),
+        // SwiftUI's do: retained, so the prune at the end of the pass leaves
+        // what their hidden render does not reach (the rows of a covered lazy
+        // container, which wait). Each depth is its own identity (`NavigationScreen`),
         // so what is pushed over a screen starts afresh rather than with its
         // state, and a popped screen, retained no longer, is forgotten. The
         // identity is the depth and not the value, as SwiftUI's is: a value
@@ -435,6 +417,9 @@ struct _NavigationStackCore<Root: View>: View, Renderable, Layoutable {
                 stateStorage.retainSubtree(screen)
             }
         }
+        // And their bodies run, as the root's does: what a covered screen
+        // declares for the screens over it is made from what it reads now.
+        if !context.isMeasuring { renderCoveredScreens(elements, context: base) }
         let screen = renderScreen(top: top, depth: elements.count, context: base)
         return zoomed(screen.buffer, depth: elements.count, declared: screen.zoom, ask: ask, context: context)
     }

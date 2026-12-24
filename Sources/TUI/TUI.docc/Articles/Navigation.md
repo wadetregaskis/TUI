@@ -120,11 +120,15 @@ are pushed, takes them off the path first, and Back returns to the root.
   whatever the title says. Chrome whose height depended on its content could not
   be laid out in one pass, so a title too long for the space is truncated rather
   than wrapped.
-- **The root keeps rendering while a screen is pushed.** Off-screen, and
-  isolated from focus and key events exactly as a modal's backdrop is. That is
-  what keeps the root's `@State` — a scroll position, a selection, a half-filled
-  form — alive to come back to, and what keeps its `navigationDestination`
-  closures current rather than frozen at the frame that pushed. Its lazy
+- **A covered screen's body still runs.** The root's while a screen is pushed,
+  and every pushed screen's under the one on top, whenever something it reads
+  changes: off-screen, and isolated from
+  focus and key events exactly as a modal's backdrop is. That is what keeps a
+  covered screen's `@State` — a scroll position, a selection, a half-filled
+  form — alive to come back to, and what keeps current the screens it
+  declares: its `navigationDestination` closures, and the views its links
+  push, are built from the values it holds now rather than frozen at the frame
+  that pushed, so the screen on top follows them, as in SwiftUI. Its lazy
   containers — `List`, `Table`, the lazy stacks and grids — draw none of their
   rows meanwhile, and keep the rows' state, their scroll positions, selection
   and focus for the pop, whose first frame draws the rows with what changed
@@ -132,8 +136,8 @@ are pushed, takes them off the path first, and Back returns to the root.
   it. SwiftUI's covered `List` and `Table` wait too; its lazy stacks and grids
   do not, and evaluate their changed rows while covered. An eager `VStack`'s
   rows still run, as SwiftUI's do.
-- **A screen covered by another keeps its state.** Not drawn while it is
-  covered, but held, so popping back to it finds its `@State` as it was left, as
+- **A screen covered by another keeps its state,** so popping back to it finds
+  its `@State` as it was left, as
   SwiftUI's does. Each depth is a place of its own: a screen pushed over another
   of the same type starts afresh, and a popped screen is forgotten. A screen is
   its place and not its value, as in SwiftUI: replacing the value at a place in
@@ -141,11 +145,12 @@ are pushed, takes them off the path first, and Back returns to the root.
   running and no `onAppear`, and the screen draws the new value. Give such a
   screen `.task(id:)`, or an `.id(_:)` of the value, to start it over.
 - **A destination modifier has to have rendered** for its type to be known. In
-  practice this is automatic, because the root renders every frame; declaring
+  practice this is automatic, because the root renders before the screens over
+  it; declaring
   destinations on the root (as above, and as SwiftUI's own documentation
   recommends) keeps every type reachable. One written inside a lazy
   container's row, which Apple's documentation warns against, is not found
-  while the root is covered, since the row is not drawn. A value with no destination shows a
+  while its screen is covered, since the row is not drawn. A value with no destination shows a
   blank screen that still has its back button, rather than being silently
   dropped.
 - **A value finds the destination for the type it was pushed as**, as in

@@ -120,7 +120,7 @@ nonisolated struct _ValueScopedTransactionView<Content: View, V: Equatable>: Vie
         // The comparison is per-frame work a cached buffer OR a cached size
         // cannot reproduce: a memoized subtree containing this would compare
         // once and then never notice another change.
-        context.environment.volatileReadTracker?.recordRenderSideEffect()
+        context.environment.volatileReadTracker?.recordCoverableSideEffect()
         let key = AnimationStore.Key(
             identity: context.identity, owner: ObjectIdentifier(Self.self))
         guard

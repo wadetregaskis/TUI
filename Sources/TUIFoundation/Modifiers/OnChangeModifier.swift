@@ -67,7 +67,7 @@ nonisolated package struct OnChangeModifier<Content: View, V: Equatable>: View {
         // never compare again after its first frame, so changes went
         // permanently unnoticed. Declare the side effect so the memos
         // decline to cache this subtree.
-        context.environment.volatileReadTracker?.recordRenderSideEffect()
+        context.environment.volatileReadTracker?.recordCoverableSideEffect()
 
         // A copy around one member compares at the anchor every copy shares:
         // the first drawn this pass sees the change, runs the action and

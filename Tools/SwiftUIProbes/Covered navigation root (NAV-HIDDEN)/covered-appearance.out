@@ -1,0 +1,6 @@
+ start: ["root appeared", "root task started"]
+ the middle pushed: ["middle appeared", "middle task started"]
+ the top pushed over the middle: ["top appeared", "top task started"]
+ still: []
+ the top popped: ["top disappeared", "top task cancelled"]
+ the middle popped: ["middle disappeared", "middle task cancelled"]

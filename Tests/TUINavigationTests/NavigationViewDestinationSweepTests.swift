@@ -127,14 +127,14 @@ struct NavigationViewDestinationSweepTests {
 
         coordinator.beginRegistrationPass()
         for token in [root, buried, left] {
-            coordinator.register(viewDestination: AnyView(Text(token.id)), forToken: token.id)
+            coordinator.register(viewDestination: AnyView(Text(token.id)), forToken: token.id, as: coordinator.nextDeclaration())
         }
         coordinator.endRegistrationPass()
         // Screen B is on top: the root renders and registers its link again;
         // screen A, under B, renders nothing, and the link that left is gone.
         for _ in 0..<(2 * Int(NavigationCoordinator.sweepInterval)) {
             coordinator.beginRegistrationPass()
-            coordinator.register(viewDestination: AnyView(Text(root.id)), forToken: root.id)
+            coordinator.register(viewDestination: AnyView(Text(root.id)), forToken: root.id, as: coordinator.nextDeclaration())
             coordinator.endRegistrationPass()
         }
 

@@ -193,7 +193,7 @@ nonisolated struct TaskModifier<Content: View>: View {
             // See OnAppearModifier: a cached row skipping this bookkeeping
             // "disappears" its token, CANCELLING the task while the row is
             // still on screen (and restarting it on the next cache miss).
-            context.environment.volatileReadTracker?.recordRenderSideEffect()
+            context.environment.volatileReadTracker?.recordCoverableSideEffect()
             let lifecycle = context.environment.lifecycle!
             let identity = lifecycleAnchor(anchor, Self.self, context)
             var token = lifecycleToken("task", identity)
@@ -216,6 +216,7 @@ nonisolated struct TaskModifier<Content: View>: View {
             lifecycle.registerDisappear(token: token) { [lifecycle] in
                 lifecycle.cancelTask(token: token)
             }
+            context.journalTaskPresence(token: token)
         }
         guard let keptAnchor, let storage = context.stateStorage else {
             return TUIView.renderToBuffer(content, context: context)

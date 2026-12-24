@@ -1,7 +1,8 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  NavigationStack+Screens.swift
 //
-//  What a navigation stack draws its pushed screens in.
+//  What a navigation stack draws its pushed screens in, and the drawing of
+//  the ones another screen covers.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -41,5 +42,42 @@ extension _NavigationStackCore {
             coordinator.pop()
         }
         screen.environment.navigationScreenDepth = depth
+    }
+
+    // Measured: `Tools/SwiftUIProbes/Covered navigation root (NAV-HIDDEN)/covered-middle.out`,
+    // cases E and F. Built as option (a) of the report's decision, 2026-12-22.
+    /// Draws the screens between the root and the one on top off-screen, as
+    /// the covered root is drawn, each at the identity it had on top: for
+    /// their bodies, and nothing they draw.
+    ///
+    /// SwiftUI runs a covered screen's body when what it reads changes,
+    /// wherever it is on the path, and rebuilds the screen over it from what
+    /// that body declares. These screens were kept (their state retained) but
+    /// not drawn, so nothing they declared was declared again: a view a link
+    /// on a pushed screen pushed, or its `navigationDestination(isPresented:)`
+    /// or `(item:)`, went on showing the values it was built from when it was
+    /// opened, and a `navigationDestination(for:)` there kept the values its
+    /// closure captured. The same code on the root followed at once.
+    ///
+    /// Root first, so each screen is built by a destination declared this
+    /// frame, or by one that still stands. A screen nothing has changed for is
+    /// left alone (`NavigationCoordinator.renderCovered`), so a still stack
+    /// costs what its top screen does, however deep it is.
+    func renderCoveredScreens(_ elements: [AnyHashable], context: RenderContext) {
+        for depth in 1..<max(1, elements.count) {
+            let screen = contextOfScreen(depth: depth, in: context)
+                .withChildIdentity(type: NavigationScreen.self, index: depth)
+            // Asked on every frame, for a value: it runs no body.
+            let declared = observingBodyClosure(of: Self.self, context: screen) {
+                coordinator.declared(for: elements[depth - 1], atDepth: depth)
+            }
+            guard let declared else {
+                coordinator.recordTitle("", atDepth: depth, buried: true)
+                continue
+            }
+            coordinator.renderCovered(
+                declared.view, declaration: declared.declaration, depth: depth, at: screen
+            ) { hidden in _ = TUIView.renderToBuffer(declared.view, context: hidden) }
+        }
     }
 }
