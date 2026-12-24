@@ -143,7 +143,9 @@ def exec_cmd(command, environment=None, tail_lines=25):
     if code == 0:
         return "ok", ""
     lines = [quick.relative(l) for l in out.splitlines() if l.strip()]
-    for line in lines[-tail_lines:]:
+    # A build goes on with its other files after an error, so the error is often above the end of its output.
+    above = dict.fromkeys(l for l in lines[:-tail_lines] if "error:" in l and l not in lines[-tail_lines:])
+    for line in [*list(above)[:10], *lines[-tail_lines:]]:
         print("    " + line[:240], flush=True)
     return "fail", f"exit {code}"
 

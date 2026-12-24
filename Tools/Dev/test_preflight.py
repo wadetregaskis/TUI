@@ -248,6 +248,18 @@ class TestRunGatesAndPlan(unittest.TestCase):
         filters = [command[index + 1] for index, word in enumerate(command) if word == "--filter"]
         self.assertEqual(filters, ["StateKeptValueTests", "KeptBodyEnvironmentBoxTests", "BodyKeepTests"])
 
+    def test_a_failed_command_shows_an_error_above_the_end_of_its_output(self):
+        # A WebAssembly build's one error stood hundreds of lines above the 25 shown: said twice here, shown once.
+        error = "A.swift:1:2: error: no such member"
+        output = "\n".join(["first", error, error, *(f"Compiling {n}" for n in range(60)), "error: at the end"])
+        with mock.patch.object(preflight.quick, "run", return_value=(1, output)), \
+                contextlib.redirect_stdout(io.StringIO()) as shown:
+            self.assertEqual(preflight.exec_cmd(["build"]), ("fail", "exit 1"))
+        lines = shown.getvalue().splitlines()
+        self.assertEqual(lines[0], "    " + error)
+        self.assertEqual(len(lines), 26)
+        self.assertEqual(lines[-1], "    error: at the end")
+
     def test_missing_swift64_reports_explicit_skip(self):
         with mock.patch.object(preflight, "find_toolchain_swift", return_value=None):
             status, detail = preflight.swift64_warnings_gate({"changed_swift": [], "swift_sources": True, "benchmarks": False})
