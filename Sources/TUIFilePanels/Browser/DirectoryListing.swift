@@ -2,7 +2,7 @@
 //  DirectoryListing.swift
 //
 //  Reading a folder into a file panel's rows: one `FileManager` listing,
-//  every value a row shows read and formatted with it, off the main actor.
+//  every value a row shows read with it, off the main actor.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -116,7 +116,7 @@ enum DirectoryListing {
             return .failure(
                 DirectoryListingFailure(folderName: displayName(of: directory), reason: error.localizedDescription))
         }
-        let formats = Formats(locale: rule.locale)
+        let formats = FileEntryFormats(locale: rule.locale)
         // Each type's kind, worked out once a listing: a folder holds few
         // types, and the conformance walk cost 8% of listing 20,000 files of
         // ten types (106 ms of 1.32 s, debug) before it was kept.
@@ -205,7 +205,7 @@ enum DirectoryListing {
     /// it resolves the folder's own path (`/var/…` lists as `/private/var/…`),
     /// and a panel hands back what its user navigated to.
     private static func entry(
-        named name: String, facts: ItemFacts, in directory: URL, rule: FileChoiceRule, formats: Formats,
+        named name: String, facts: ItemFacts, in directory: URL, rule: FileChoiceRule, formats: FileEntryFormats,
         kinds: inout [String: FileKind]
     ) -> FileEntry {
         let url = directory.appendingPathComponent(name)
@@ -245,7 +245,7 @@ enum DirectoryListing {
             url: url, name: url.lastPathComponent, isFolder: isFolder, isHidden: isHidden,
             isSymbolicLink: isSymbolicLink, shortcutTarget: shortcutTarget,
             contentType: type, size: size, modified: facts.modified,
-            sizeText: size.map(formats.size) ?? "--", modifiedText: facts.modified.map(formats.date) ?? "",
+            formats: formats,
             kind: kind(of: type, facts: facts, isFolder: isFolder, language: rule.stringLanguage),
             isChoosable: isChoosable,
             fileKind: fileKind(
@@ -285,19 +285,5 @@ enum DirectoryListing {
         if !type.isDynamic, let description = type.localizedDescription { return description }
         if let name = type.preferredFilenameExtension { return name.uppercased() }
         return filePanelWord(LocalizationKey.FilePanel.kindDocument, in: language)
-    }
-
-    /// The formats a listing writes its sizes and dates in, made once a listing.
-    private struct Formats {
-        let sizeStyle: ByteCountFormatStyle
-        let dateStyle: Date.FormatStyle
-
-        init(locale: Locale) {
-            sizeStyle = ByteCountFormatStyle(style: .file, locale: locale)
-            dateStyle = Date.FormatStyle(date: .numeric, time: .shortened, locale: locale)
-        }
-
-        func size(_ bytes: Int64) -> String { sizeStyle.format(bytes) }
-        func date(_ date: Date) -> String { dateStyle.format(date) }
     }
 }

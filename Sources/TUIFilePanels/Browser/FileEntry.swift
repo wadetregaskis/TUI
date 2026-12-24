@@ -13,11 +13,34 @@ import Foundation
     import UniformTypeIdentifiers
 #endif
 
+/// What a file panel writes sizes and dates in, for one locale: made once a
+/// listing, and shared by the folder's entries.
+final class FileEntryFormats: Sendable, Equatable {
+    private let sizeStyle: ByteCountFormatStyle
+    private let dateStyle: Date.FormatStyle
+
+    init(locale: Locale) {
+        sizeStyle = ByteCountFormatStyle(style: .file, locale: locale)
+        dateStyle = Date.FormatStyle(date: .numeric, time: .shortened, locale: locale)
+    }
+
+    func size(_ bytes: Int64) -> String { sizeStyle.format(bytes) }
+    func date(_ date: Date) -> String { dateStyle.format(date) }
+
+    /// The same words for the same item: a folder read again makes another,
+    /// and its rows are no different for it.
+    static func == (lhs: FileEntryFormats, rhs: FileEntryFormats) -> Bool {
+        lhs === rhs || (lhs.sizeStyle == rhs.sizeStyle && lhs.dateStyle == rhs.dateStyle)
+    }
+}
+
 /// One item of a folder, as a file panel's table shows it.
 ///
-/// Everything a row draws or sorts by is read and formatted when the folder
-/// is listed (`DirectoryListing`), off the main actor, so that drawing a row
-/// costs no file-system call and no formatter.
+/// Everything a row draws or sorts by is read when the folder is listed
+/// (`DirectoryListing`), off the main actor, so that drawing a row costs no
+/// file-system call. Its size and date are put in words as it's drawn: a
+/// screenful of them, where there may be 10,000 in the folder, and nothing
+/// could be shown until all were done.
 struct FileEntry: Identifiable, Sendable {
     /// The item's location, as the folder's listing named it: a symbolic link
     /// is its own URL, not its target's.
@@ -57,11 +80,15 @@ struct FileEntry: Identifiable, Sendable {
     /// When the item's contents last changed, if that could be read.
     let modified: Date?
 
+    /// What the size and the date are written in: the panel's locale. One for
+    /// every item of a folder.
+    var formats = FileEntryFormats(locale: .current)
+
     /// The size as its column shows it: "12 KB", or "--" for a folder.
-    let sizeText: String
+    var sizeText: String { size.map(formats.size) ?? (isPlaceholder ? "" : "--") }
 
     /// The modification date as its column shows it, in the panel's locale.
-    let modifiedText: String
+    var modifiedText: String { modified.map(formats.date) ?? "" }
 
     /// What kind of item it is, in words: the system's own description of the
     /// type where it has one ("PDF document", "Folder").
@@ -103,7 +130,7 @@ struct FileEntry: Identifiable, Sendable {
         components?.fragment = "loading"
         return Self(
             url: components?.url ?? folder, name: "", isFolder: false, isHidden: false,
-            isSymbolicLink: false, contentType: .data, size: nil, modified: nil, sizeText: "", modifiedText: "",
+            isSymbolicLink: false, contentType: .data, size: nil, modified: nil,
             kind: "", isChoosable: false, isPlaceholder: true)
     }
 

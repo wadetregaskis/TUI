@@ -19,7 +19,7 @@ struct FilePanelTextPreviewTests {
     private func entry(for url: URL, size: Int64? = nil) -> FileEntry {
         FileEntry(
             url: url, name: url.lastPathComponent, isFolder: false, isHidden: false, isSymbolicLink: false,
-            contentType: .plainText, size: size, modified: nil, sizeText: "", modifiedText: "",
+            contentType: .plainText, size: size, modified: nil,
             kind: "Plain Text", isChoosable: true)
     }
 

@@ -259,7 +259,7 @@ struct FilePanelColumnViewTests {
             try unsafe #require(mkfifo(pipe.path, 0o600) == 0)
             let entry = FileEntry(
                 url: pipe, name: "pipe.log", isFolder: false, isHidden: false, isSymbolicLink: false,
-                contentType: .plainText, size: nil, modified: nil, sizeText: "", modifiedText: "", kind: "",
+                contentType: .plainText, size: nil, modified: nil, kind: "",
                 isChoosable: true)
             // A writer comes along, should a reader be waiting, and writes a
             // line: a test that opens the pipe fails rather than hangs. Its open

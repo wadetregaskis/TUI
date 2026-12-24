@@ -26,15 +26,15 @@ struct FilePanelShortcutTests {
         let target = URL(fileURLWithPath: "/elsewhere/Docs", isDirectory: true)
         let entry = FileEntry(
             url: shortcut, name: "Docs.lnk", isFolder: true, isHidden: false, isSymbolicLink: false,
-            shortcutTarget: target, contentType: .folder, size: nil, modified: nil, sizeText: "--",
-            modifiedText: "", kind: "Shortcut", isChoosable: true)
+            shortcutTarget: target, contentType: .folder, size: nil, modified: nil,
+            kind: "Shortcut", isChoosable: true)
         #expect(entry.openedURL == target)
         #expect(!entry.expandsInPlace)
         #expect(entry.chosenURL(resolvingLinks: true) == target)
         #expect(entry.chosenURL(resolvingLinks: false) == shortcut)
         let folder = FileEntry(
             url: target, name: "Docs", isFolder: true, isHidden: false, isSymbolicLink: false,
-            contentType: .folder, size: nil, modified: nil, sizeText: "--", modifiedText: "", kind: "Folder",
+            contentType: .folder, size: nil, modified: nil, kind: "Folder",
             isChoosable: true)
         #expect(folder.openedURL == target && folder.expandsInPlace)
     }

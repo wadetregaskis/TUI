@@ -59,6 +59,20 @@ struct DirectoryListingTests {
         #expect(byName["Alpha"]?.kind.isEmpty == false)
     }
 
+    @Test("Sizes and dates are written in the panel's locale, and a folder read again writes them alike")
+    func rowTextLocale() throws {
+        let fixture = try FilePanelFixture()
+        defer { fixture.remove() }
+        let rule = FileChoiceRule(locale: Locale(identifier: "en_US"))
+        let first = try #require(try entries(fixture, rule: rule)["gamma.pdf"])
+        let again = try #require(try entries(fixture, rule: rule)["gamma.pdf"])
+        let german = try #require(try entries(fixture, rule: FileChoiceRule(locale: Locale(identifier: "de_DE")))["gamma.pdf"])
+        #expect(first.formats == again.formats)
+        #expect(first.formats != german.formats)
+        #expect(first.modifiedText.contains("/") && german.modifiedText.contains("."))
+        #expect(FileEntry.placeholder(in: fixture.root).sizeText.isEmpty)
+    }
+
     @Test("A file is typed by what it is")
     func contentTypes() throws {
         let fixture = try FilePanelFixture()

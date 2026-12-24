@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A file panel shows a large folder sooner.** It wrote out the size and date of every file before it showed the first; now it does the
+rows on screen.
+
 **On a Mac, a page of pictures loads several at a time.** They were decoded one after another, however many cores there were.
 
 **⇧→ and ⇧← scroll the scroll view around the focus sideways.** They do it where the focused view has no use for them, as Page Down scrolls it
