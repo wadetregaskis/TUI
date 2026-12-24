@@ -49,6 +49,39 @@ struct TerminalExchangeTests {
         return (terminal, script)
     }
 
+    // MARK: - A terminal that does not answer
+
+    /// A silent terminal used to wait out every question in turn, 2.3 s in all
+    /// before its first frame.
+    @Test("Once one question at launch waits out its deadline, no more are asked")
+    func launchGivesUpOnSilence() {
+        let (terminal, script) = makeTerminal(reads: ["q", "", "r" + Self.fence])
+        terminal.askingAtLaunch {
+            #expect(terminal.askMode(2027, timeout: 5) == nil)
+            #expect(terminal.askGraphicsSupport(timeout: 5) == TerminalGraphicsQuery.Answers())
+            _ = terminal.askColors(isTmux: false, askingKeyboardFlags: true, probingAmbiguousWidth: true, askingModes: true)
+        }
+        #expect(script.requests == [TerminalModeQuery.request(mode: 2027)] as [String])
+        #expect(terminal.input.count == 1, "what was typed is handed back")
+        // A question asked later, on a resume, is asked.
+        #expect(terminal.askMode(2027, timeout: 5) == nil)
+        #expect(script.requests.count == 2)
+        #expect(
+            [terminal.readEvent(), terminal.readEvent()]
+                == [.key(KeyEvent(character: "q")), .key(KeyEvent(character: "r"))] as [TerminalInput?])
+    }
+
+    @Test("A terminal that answers is asked every question at launch")
+    func launchAsksOnWhileAnswered() {
+        let (terminal, script) = makeTerminal(reads: [Self.fence, Self.fence, Self.fence])
+        terminal.askingAtLaunch {
+            _ = terminal.askMode(2027, timeout: 5)
+            _ = terminal.askGraphicsSupport(timeout: 5)
+            _ = terminal.askColors(isTmux: false)
+        }
+        #expect(script.requests.count == 3)
+    }
+
     // MARK: - Through the seams
 
     @Test("The mode exchange sends DECRQM and reads the DECRPM reply")

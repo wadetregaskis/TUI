@@ -360,6 +360,10 @@ final class Terminal: HostStateKeeping {
     /// never asked a mode again (``queryMode(_:timeout:)``).
     var echoesModeQueries = false
 
+    /// How the questions the launch asks have fared, while it asks them
+    /// (``askingAtLaunch(_:)``).
+    var launchExchanges = LaunchExchanges.none
+
     /// What the negotiation pushed, and which of it the terminal said it took,
     /// or `nil` when the terminal does not speak the kitty keyboard protocol
     /// (or was never asked). Kept across a suspend, so the resume pushes the

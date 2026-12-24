@@ -147,7 +147,10 @@ xterm.js 7 `xterm.js(…)`; Alacritty silent, `?6c`, `>0;<version>;1c`; JetBrain
   pairs above. mosh's DA2 is Ghostty's and its DA1 Warp's, so neither alone names anything.
 - Asked at every launch, before anything else and inside tmux too: `CSI > 0 q`, `CSI c`, `CSI > c`, fenced by `CSI 5 n`
   (`TerminalIdentityQueryTests`, `Tools/Smoke/identity_smoke.py`). `CSI 6 n` is never a fence: its reply collides with
-  modified F3. A reply after its exchange timed out (0.5 s) can end the next exchange early.
+  modified F3.
+- **Once one of the launch's exchanges waits out its deadline (0.5 s), the rest are not sent** (`Terminal.askingAtLaunch`):
+  a silent terminal took 2.3 s to its first frame, and a late reply could end the next exchange early. So a link slower
+  than that goes without pictures, the terminal's colours and the kitty keyboard protocol.
 - **Never send DCS at startup**: Apple Terminal prints the payload.
 - **Apple Terminal leaks a CSI's final byte iff it has both a `?` marker and an intermediate byte** (455.1; iTerm2,
   Ghostty, Warp clean), so DEC-private DECRQM (`CSI ? Ps $ p`) is unsafe there; it answers no DECRQM anyway. TUI asks

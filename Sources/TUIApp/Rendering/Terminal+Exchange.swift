@@ -49,10 +49,12 @@ extension Terminal {
     ///     before the first, so a split reply is seen once its tail arrives.
     /// - Returns: The bytes read, in arrival order, each lone `ESC` that was
     ///   the Escape key spelt as ``ExchangeReads/escapeKey``. Empty when
-    ///   nothing came.
+    ///   nothing came, and where nothing was asked, as an earlier question of
+    ///   the launch went unanswered (``LaunchExchanges/unanswered``).
     func fencedExchange(
         request: String, timeout: Double, sawFence: ([UInt8]) -> Bool
     ) -> [UInt8] {
+        guard launchExchanges != .unanswered else { return [] }
         writeImmediate(request)
 
         var reads = ExchangeReads()
@@ -60,6 +62,7 @@ extension Terminal {
         while !sawFence(reads.bytes) {
             guard readMore(into: &reads, before: deadline) else { break }
         }
+        if launchExchanges == .answered, !sawFence(reads.bytes) { launchExchanges = .unanswered }
         // What comes after an `ESC` that ends the reads would otherwise be read
         // straight after it, by the next exchange or the run loop, with no
         // pause between: so it waits here, for no more than its wait.
@@ -67,6 +70,29 @@ extension Terminal {
             readMore(into: &reads, before: Date().addingTimeInterval(Double(wait) / 1_000_000_000))
         }
         return reads.settlingEscapes(endedAt: nowNanos())
+    }
+
+    /// Runs the questions the launch asks, `body`, giving up on the rest once
+    /// one of them has waited out its deadline: a terminal that does not answer
+    /// `CSI 5 n` answers none, and each would hold the first frame back for as
+    /// long again. What is typed meanwhile is handed back as ever.
+    ///
+    /// Only the launch's: a question asked later (``queryMode(_:timeout:)``, on
+    /// a resume) is asked, whatever came of these.
+    func askingAtLaunch(_ body: () -> Void) {
+        launchExchanges = .answered
+        defer { launchExchanges = .none }
+        body()
+    }
+
+    /// How the questions the launch asks have fared: ``askingAtLaunch(_:)``.
+    enum LaunchExchanges {
+        /// The launch is not asking.
+        case none
+        /// It is, and every question so far came back with its fence.
+        case answered
+        /// One waited out its deadline, so no more are asked.
+        case unanswered
     }
 
     /// Waits for input until `deadline`, and adds one read of it to `reads`,

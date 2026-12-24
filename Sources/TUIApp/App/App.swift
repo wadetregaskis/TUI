@@ -399,6 +399,29 @@ extension AppRunner {
         terminal.showPointerShape(tuiContext.mouseEventDispatcher.pointerShapeUnderPointer())
     }
 
+    /// Asks the terminal all that `runLoop`'s startup asks of it, publishing
+    /// what the answers settle as it goes.
+    private func askTerminal() {
+        // Who the terminal is, by its own answer, and what may be asked of it
+        // now that it is named.
+        identifyHost()
+
+        // The host's width traits, published before anything measures a view:
+        // the claim follows the host now, so layout must see it from frame one.
+        // And, for the same reason, what else it does that a view decides on
+        // as it renders (``publishHostAnswers()``).
+        TerminalClient.applyWidthTraits()
+        publishHostAnswers()
+        // And the opener that gate guards, for the one caller no environment
+        // reaches: an `OpenURLAction` the app made itself and calls directly.
+        // Withdrawn when the run ends, so nothing outside a running app reaches
+        // this machine's opener. See ``TerminalURLOpening/runLoopOpener``.
+        publishURLOpener()
+        // What the terminal draws, paints and reports, asked of it now that it
+        // is named, and published before the first frame (`askTerminalAtLaunch`).
+        askTerminalAtLaunch()
+    }
+
     /// Asks the terminal who it is, and then what may be asked only of a named
     /// one: before the render loop, whose `FrameDiffWriter` keeps what it reads
     /// of the host at construction.
@@ -661,25 +684,10 @@ extension AppRunner {
         terminal.hideCursor()
         terminal.enableRawMode()
 
-        // Who the terminal is, by its own answer, and what may be asked of it
-        // now that it is named: before the render loop below.
-        identifyHost()
-
-        // The host's width traits, published before anything measures a view:
-        // the claim follows the host now, so layout must see it from frame one.
-        // And, for the same reason, what else it does that a view decides on
-        // as it renders (``publishHostAnswers()``).
-        TerminalClient.applyWidthTraits()
-        publishHostAnswers()
-        // And the opener that gate guards, for the one caller no environment
-        // reaches: an `OpenURLAction` the app made itself and calls directly.
-        // Withdrawn when the run ends, so nothing outside a running app reaches
-        // this machine's opener. See ``TerminalURLOpening/runLoopOpener``.
-        publishURLOpener()
+        // Everything asked of the terminal, before the render loop below. One
+        // that lets a question's deadline pass is asked no more of them.
+        terminal.askingAtLaunch(askTerminal)
         defer { TerminalURLOpening.runLoopOpener = nil }
-        // What the terminal draws, paints and reports, asked of it now that it
-        // is named, and published before the first frame (`askTerminalAtLaunch`).
-        askTerminalAtLaunch()
 
         let renderer = makeRenderLoop()
         startHostSettings(renderer: renderer)

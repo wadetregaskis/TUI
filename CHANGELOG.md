@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An app starts sooner in a terminal that answers no questions.** At launch, each question TUI asked it waited half a second in turn, over
+two seconds in all. TUI now gives up at the first.
+
 **TUI now asks your terminal which one it is, and believes the answer.** It used to believe `TERM_PROGRAM` first, which a terminal that sets
 none passes on from the one it was started in. So kitty or Alacritty started from Apple Terminal, iTerm2, Ghostty or a tmux pane was drawn for
 as that other terminal, and emoji and borders came out of line. A program reached by ssh from a tmux pane now knows it's in tmux, too.
