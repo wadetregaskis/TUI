@@ -137,13 +137,14 @@ private struct RootView: View {
             }
             .foregroundStyle(.secondary)
             Divider()
-            ForEach(0..<Scenarios.all.count, id: \.self) { index in
-                let scenario = Scenarios.all[index]
-                HStack {
-                    Text(index == menuIndex ? "▶ \(scenario.localizedTitle)" : "  \(scenario.localizedTitle)")
-                        .foregroundStyle(index == menuIndex ? .accentColor : .primary)
-                    Spacer()
-                    Text(scenario.localizedStresses).foregroundStyle(.secondary)
+            // As many of the scenarios as there are rows for, round the cursor:
+            // drawn whole, a menu taller than the terminal kept its cursor
+            // below the last row.
+            GeometryReader { proxy in
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(shownScenarios(rows: proxy.size.height), id: \.self) { index in
+                        menuRow(index)
+                    }
                 }
             }
             Divider()
@@ -164,6 +165,26 @@ private struct RootView: View {
                 .foregroundStyle(.secondary)
         }
         .padding(1)
+    }
+
+    /// One scenario's row of the menu.
+    private func menuRow(_ index: Int) -> some View {
+        let scenario = Scenarios.all[index]
+        return HStack {
+            Text(index == menuIndex ? "▶ \(scenario.localizedTitle)" : "  \(scenario.localizedTitle)")
+                .foregroundStyle(index == menuIndex ? .accentColor : .primary)
+            Spacer()
+            Text(scenario.localizedStresses).foregroundStyle(.secondary)
+        }
+    }
+
+    /// The scenarios the menu shows in `rows` rows: all of them where they fit,
+    /// else those round the cursor.
+    private func shownScenarios(rows: Int) -> Range<Int> {
+        let count = Scenarios.all.count
+        let shown = min(count, max(1, rows))
+        let first = min(max(0, menuIndex - shown / 2), count - shown)
+        return first..<(first + shown)
     }
 
     private func footer(for id: String) -> String {
