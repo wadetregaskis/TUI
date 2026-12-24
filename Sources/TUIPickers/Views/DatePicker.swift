@@ -613,6 +613,8 @@ struct _DatePickerCore: View, Renderable, Layoutable {
         let handlerID = mouseDispatcher.register(in: context) { event in
             switch event.phase {
             case .entered, .moved:
+                // Lit already, a move within it changes nothing.
+                guard !hoverBox.value else { return false }
                 hoverBox.value = true
                 return true
             case .exited:

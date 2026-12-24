@@ -61,4 +61,22 @@ struct DatePickerClickDigitTests {
         _ = focusManager.dispatchKeyEvent(KeyEvent(key: .character("5")))
         #expect(calendar.component(.month, from: sink.value) == 5, "the 5 did not extend the year's 2 into 25")
     }
+
+    @Test("The pointer lights the field as it comes over it, and its moves there ask for no more frames")
+    func movesWithinAskForNoFrame() {
+        let context = makeRenderContext(width: 40, height: 1)
+        guard let dispatcher = context.environment.mouseEventDispatcher else {
+            Issue.record("the context carries no dispatcher")
+            return
+        }
+        dispatcher.setActiveSupport(.full)
+        let picker = DatePicker(selection: Sink(.now).binding, displayedComponents: .date) { EmptyView() }
+        dispatcher.setRegions(renderToBuffer(picker, context: context).hitTestRegions)
+        func move(_ x: Int, _ y: Int) -> Bool {
+            dispatcher.dispatch(MouseEvent(button: .none, phase: .moved, x: x, y: y))
+        }
+        #expect(move(1, 0), "came over it")
+        #expect(!move(2, 0) && !move(3, 0), "moved within it")
+        #expect(move(1, 5), "left it")
+    }
 }
