@@ -173,7 +173,10 @@ extension String {
         if (0x20...0x2F).contains(introducer) {  // `ESC ( B` and its family
             cursor += 1
             while cursor < bytes.count, unsafe (0x20...0x2F).contains(bytes[cursor]) { cursor += 1 }
-            return (Swift.min(cursor + 1, bytes.count), false)
+            cursor += 1
+            // What ends a malformed one may be a character of several bytes, taken whole.
+            while cursor < bytes.count, unsafe bytes[cursor] & 0xC0 == 0x80 { cursor += 1 }
+            return (Swift.min(cursor, bytes.count), false)
         }
 
         guard isStringFamilyIntroducer(introducer) else { return (cursor, false) }
