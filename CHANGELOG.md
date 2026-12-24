@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A focused button toggle that is on is one colour throughout.** Its face is already the accent, so the focus shows in reverse video, which
+lit the blank cells round its words and left the words dark. A file panel's Hide Preview button was one, and so was any focused button
+whose label isn't in the page's text colour, wherever focus is shown without colour.
+
 **A status bar an app has emptied stays away under a sheet.** With the status bar's `showSystemItems` or `showEscapeItem` false, it came
 back for the sheet's "⎋ dismiss". Escape still closes the sheet. A bar whose items are all kept out of view (`displayInStatusBar: false`)
 no longer takes a line either.

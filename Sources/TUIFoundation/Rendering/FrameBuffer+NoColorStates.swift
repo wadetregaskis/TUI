@@ -93,13 +93,15 @@ extension FrameBuffer {
     ///   - rows: The rows to reverse, or all of them.
     ///   - columns: The columns to reverse, or all of them.
     ///   - focusDrawsAsResting: Whether the focus's colours draw as the resting ones here.
+    ///   - pair: The ink and field of a control with a face of its own, for the cells that
+    ///     state no ink, as the blanks between a label's words may; the palette's, for `nil`.
     ///   - context: Where the control is drawn.
     package func reversedWithoutColor(
         if isFocused: Bool, rows: Range<Int>? = nil, columns: Range<Int>? = nil, focusDrawsAsResting: Bool = false,
-        context: RenderContext
+        pair: (ink: Color, field: Color)? = nil, context: RenderContext
     ) -> FrameBuffer {
         guard isFocused, focusDrawsAsResting || context.statesWithoutColor else { return self }
-        return reversed(rows: rows, columns: columns, context: context)
+        return reversed(rows: rows, columns: columns, pair: pair, context: context)
     }
 
     /// This buffer with `columns` of `rows` in reverse video, if `isFocused`, where the
@@ -127,14 +129,16 @@ extension FrameBuffer {
         return reversed(rows: rows, columns: columns, context: context)
     }
 
-    /// `columns` of `rows` in reverse video over the palette's pair: the reversal both
-    /// of those draw.
-    private func reversed(rows: Range<Int>?, columns: Range<Int>?, context: RenderContext) -> FrameBuffer {
+    /// `columns` of `rows` in reverse video over `pair`, or the palette's: the reversal
+    /// both of those draw.
+    private func reversed(
+        rows: Range<Int>?, columns: Range<Int>?, pair: (ink: Color, field: Color)? = nil, context: RenderContext
+    ) -> FrameBuffer {
         // At no colour the two colours spell nothing, and only the 7 is left.
         let palette = context.environment.palette
         let colored = ColorDepth.current != .noColor
-        let ink: Color = colored ? palette.foreground : .default
-        let field: Color = colored ? palette.background : .default
+        let ink: Color = colored ? pair?.ink ?? palette.foreground : .default
+        let field: Color = colored ? pair?.field ?? palette.background : .default
         func reversed(_ text: String) -> String {
             ANSIRenderer.applyPersistentReverse(text, ink: ink, field: field)
         }
@@ -189,13 +193,17 @@ extension _ButtonStyleBody {
         else { return buffer }
         let edges = appearance.edges
         let hasCaps = !appearance.isPlain && edges.caps != nil && !edges.capsAreFace && !edges.isOutline
+        // Reversed, a cell shows its ink. The face's blanks state none, and with the
+        // page's they were lit where the letters' cells were dark, on any face whose
+        // label isn't in the page's ink: a toggle that is on, a prominent button.
+        let ink = appearance.isPlain ? nil : viewLabelInk(context: context)
         return
             buffer
             .fadedWithoutColor(if: !configuration.isEnabled, greyDrawsAsEnabled: greyUnseen, context: context)
             .reversedWithoutColor(
                 if: configuration.isFocused && !appearance.isPlain,
                 columns: hasCaps ? 1..<max(1, buffer.width - 1) : nil, focusDrawsAsResting: focusUnseen,
-                context: context)
+                pair: ink.map { ($0.label, edges.isOutline ? $0.surface : $0.face) }, context: context)
             // A label that only breathes, as a link's does, rests at its breath's
             // bright end, so a still focus there is reversed too.
             .reversedWithoutBreath(
