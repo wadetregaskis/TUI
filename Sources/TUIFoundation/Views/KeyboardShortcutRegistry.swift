@@ -130,6 +130,16 @@ package final class KeyboardShortcutRegistry {
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _currentCommandMenu: String?
 
+    /// Runs `body` with what registers in it listed under the menu `name`
+    /// (``currentCommandMenu``), or under none for `nil`, and puts back what
+    /// was there.
+    package func namingCommandMenu<Result>(_ name: String?, _ body: () -> Result) -> Result {
+        let outer = currentCommandMenu
+        currentCommandMenu = name
+        defer { currentCommandMenu = outer }
+        return body()
+    }
+
     /// How many shortcuts this frame has registered so far: a mark a presenter
     /// takes before its content renders, and hands back to
     /// ``entry(for:registeredAfter:)`` once it has.

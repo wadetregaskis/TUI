@@ -184,6 +184,8 @@
   "menu.shortcutsMenuBar": "Barre des menus",
   "menu.shortcutsShowTooltip": "Afficher la bulle d’aide",
   "menu.shortcutsContinued": "%@ (suite)",
+  "menu.overflow": "Plus",
+  "menu.overflowAll": "Menu",
   "menu.shortcutsContextMenu": "Menu contextuel",
   "menu.shortcutsScroll": "Défiler",
   "menu.shortcutsNotifications": "Notifications",

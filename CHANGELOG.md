@@ -14,6 +14,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 [TUIkit](https://github.com/phranck/TUIkit), the project TUI grew from, and their notes are TUIkit's.
 
 ## Unreleased
+
+**A menu bar too narrow for its menus puts the rest in one last menu, "More »".** They're its submenus, with their
+shortcuts, checks and dividers, and in a very narrow terminal every menu is in it, as "Menu »". The arrows walk into it,
+and ⌥ and a hidden menu's letter open that menu there. The row used to scroll instead, between a « and a » that were
+easy to miss.
+
 **The F1 list names every key TUI answers.** It now has F7 and ⇧F7 beside Tab and ⇧⇥, and ⇧F10 where the focused view has
 a contextual menu, ⇞ and ⇟ on a page that scrolls, F6 while a notification is up, and Escape, undo, redo, ⌃Z's suspend
 and the quit key where nothing else on the screen names them. Tab isn't listed while the focused view keeps it.
@@ -5381,11 +5387,6 @@ view's `@State` is kept while the panel is up.
 bar's Settings… and F1's list of shortcuts named the `Settings` scene's key even where it couldn't arrive, such as ⌘H
 under the default command key, which a terminal sends as Backspace. Both now name the key only where it can arrive, by
 `KeyboardShortcut.isDeliverableInTerminal`, and show F2, the settings panel's own key, instead.
-
-**A menu bar wider than the terminal scrolls to the title you're on.** F10 and ← → walked to titles past the right
-edge, and Alt and a letter opened their menus, but the titles couldn't be seen and the menu hung from nowhere. The row
-now scrolls to keep the highlighted or open title in view, with « and » where titles are hidden; a click on either
-opens the hidden menu beside it. A title wider than the whole row is drawn from its start, as much as fits.
 
 **An animation repeated an even number of times with `autoreverses` ends at the value the change set.** After
 `.repeatCount(2, autoreverses: true)` played out and back, the view stayed where the last pass left it, at the value

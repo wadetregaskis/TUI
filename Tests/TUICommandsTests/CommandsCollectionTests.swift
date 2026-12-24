@@ -60,6 +60,7 @@ struct CommandsCollectionTests {
             switch menu.title {
             case .standard(let standard): "\(standard)"
             case .declared(let name): text(name)
+            case .overflow: "overflow"
             }
         }
     }

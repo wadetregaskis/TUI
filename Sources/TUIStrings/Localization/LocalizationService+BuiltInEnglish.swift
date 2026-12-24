@@ -220,6 +220,8 @@ extension LocalizationService {
       "menu.shortcutsNotifications": "Notifications",
       "menu.shortcutsSuspend": "Suspend",
       "menu.keyboardShortcuts": "Keyboard Shortcuts",
+      "menu.overflow": "More",
+      "menu.overflowAll": "Menu",
       "menu.redraw": "Redraw",
       "menu.output": "Message Log…",
       "menu.outputTitle": "Message Log",

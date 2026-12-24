@@ -885,11 +885,12 @@ framework defaults: your own ⌥ shortcut on the letter wins, and a focused text
 field keeps the ⌥ chords it edits with. While a modal holds the input, the bar
 is inert and no command's key fires.
 
-Where the titles are wider than the terminal, the row scrolls to keep the open
-menu's title, or the one F10's arrows are on, in view. A « at the left edge or
-a » at the right says titles are hidden there, and a click on it opens the
-hidden menu beside it; every key above reaches a hidden title as it reaches
-any other.
+Where the titles are wider than the terminal, the menus that don't fit go in one
+last menu, "More »", as its submenus. In a very narrow terminal every menu is in
+it, and it's called "Menu »". You do nothing for it, and every key above works on
+it: ← and → walk to it, and → and ← go in and out of the menus it holds. ⌥ and a
+hidden menu's letter open it with that menu open inside, and a hidden menu's
+shortcuts work as they always do.
 
 ## Available Keys
 

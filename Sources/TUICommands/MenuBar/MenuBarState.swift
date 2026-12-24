@@ -30,6 +30,10 @@ final class MenuBarState {
     /// The key of the title the keyboard is on in the bar mode, or `nil`.
     private var highlightedKey: String?
 
+    /// The key of the title drawn lit: the open menu's, or the one the
+    /// keyboard is on.
+    var litKey: String? { openKey ?? highlightedKey }
+
     /// The open menu's place among the bar's menus, or `nil` with every menu
     /// closed.
     var openMenu: Int? { openKey.flatMap { menuKeys.firstIndex(of: $0) } }
@@ -76,6 +80,14 @@ final class MenuBarState {
         highlightedKey = nil
         openKey = key
         controller.opened(withSelection: withSelection)
+    }
+
+    /// Opens the menu at `index` from the keyboard with its submenu on row
+    /// `submenu` open too, and that one's first item highlighted: a menu the
+    /// bar has no title for, in the overflow menu.
+    func open(_ index: Int, submenu: Int) {
+        open(index, withSelection: true)
+        if openKey != nil { controller.opened(atSubmenu: submenu) }
     }
 
     /// Opens the menu `offset` places from the open one among `count` menus,

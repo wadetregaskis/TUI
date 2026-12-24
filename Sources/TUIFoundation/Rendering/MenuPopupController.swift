@@ -72,6 +72,16 @@ package final class MenuPopupController {
         highlightsFirstRow = withSelection
     }
 
+    /// Records that the keyboard has just opened the menu with the submenu of
+    /// its row at `ordinal` open too, and that one's first enabled row
+    /// highlighted: a menu bar's menu that the bar has no title for.
+    package func opened(atSubmenu ordinal: Int) {
+        opened(withSelection: true)
+        highlightsFirstRow = false
+        highlight.move(to: ordinal)
+        openSubmenu(at: ordinal, withSelection: true)
+    }
+
     /// Notes, for the run loop, that a key has just opened a menu, or put the
     /// keys in the menu bar: the frame that shows it is drawn before the next
     /// key is read (`ActivationHold`).
@@ -237,11 +247,22 @@ package final class MenuPopupController {
         return false
     }
 
+    /// Whether the open submenu is open because the pointer passed over its
+    /// row, and nothing has chosen it.
+    private(set) var openSubmenuIsPassedOver = false
+
+    /// The screen column the menu starts at, where its presenter knows it, as
+    /// a menu bar does: what says whether a submenu would hide the menu
+    /// (``hidesItsMenu(submenuWidth:menuWidth:in:)``).
+    package var screenColumn: Int?
+
     /// Opens the submenu of the row at `ordinal`, closing any other, and keeps
     /// one that is already open there as it is unless the keyboard is entering
-    /// it, when its first row is highlighted.
-    func openSubmenu(at ordinal: Int, withSelection: Bool) {
+    /// it, when its first row is highlighted. `passedOver` says the pointer
+    /// only came over the row (``openSubmenuIsPassedOver``).
+    func openSubmenu(at ordinal: Int, withSelection: Bool, passedOver: Bool = false) {
         if let open = openSubmenu, open.ordinal == ordinal {
+            if !passedOver { openSubmenuIsPassedOver = false }
             if withSelection, !open.controller.isEntered {
                 open.controller.opened(withSelection: true)
             }
@@ -251,6 +272,7 @@ package final class MenuPopupController {
         let child = MenuPopupController()
         child.opened(withSelection: withSelection)
         openSubmenu = (ordinal, child)
+        openSubmenuIsPassedOver = passedOver
         // The keyboard's: the submenu has no rows until it is drawn, so a
         // Return read right behind the key that opened it chose nothing.
         if withSelection { Self.noteOpenedByKey() }
@@ -260,6 +282,7 @@ package final class MenuPopupController {
     func closeSubmenu() {
         openSubmenu?.controller.closed()
         openSubmenu = nil
+        openSubmenuIsPassedOver = false
     }
 
     /// The pointer is over the row at `ordinal`: highlight it, open its
@@ -268,7 +291,7 @@ package final class MenuPopupController {
     func pointerEntered(_ ordinal: Int) {
         highlight.point(at: ordinal)
         if sink.submenu(at: ordinal) != nil {
-            openSubmenu(at: ordinal, withSelection: false)
+            openSubmenu(at: ordinal, withSelection: false, passedOver: true)
         } else {
             closeSubmenu()
         }
@@ -289,6 +312,31 @@ package final class MenuPopupController {
 }
 
 extension MenuPopupController {
+    /// The screen column this menu, `menuWidth` wide, is put at in a terminal
+    /// `terminalWidth` wide, moved left where it would run off the right edge;
+    /// `nil` where its presenter didn't say (``screenColumn``).
+    private func placedColumn(menuWidth: Int, in terminalWidth: Int) -> Int? {
+        screenColumn.map { max(0, min($0, terminalWidth - menuWidth)) }
+    }
+
+    /// The column just past this menu, where a submenu of it goes first.
+    func submenuColumn(menuWidth: Int, in terminalWidth: Int) -> Int? {
+        placedColumn(menuWidth: menuWidth, in: terminalWidth).map { $0 + menuWidth }
+    }
+
+    /// Whether a submenu `submenuWidth` wide has room on neither side of this
+    /// menu, and would lie over more than half of it, hiding the rows the
+    /// pointer is on its way to. Such a submenu opens on a click or from the
+    /// keyboard, not as the pointer passes over its row. Never where the
+    /// menu's place isn't known (``screenColumn``).
+    func hidesItsMenu(submenuWidth: Int, menuWidth: Int, in terminalWidth: Int) -> Bool {
+        guard let column = placedColumn(menuWidth: menuWidth, in: terminalWidth) else { return false }
+        let end = column + menuWidth
+        guard end + submenuWidth > terminalWidth, column < submenuWidth else { return false }
+        let covered = end - max(0, terminalWidth - submenuWidth)
+        return covered * 2 > menuWidth
+    }
+
     /// Takes a typed character for type select, in the menu the keys are in
     /// (``keyboardChain``): moves its highlight to the row whose title the
     /// prefix starts — the next one after the highlight for a first character,

@@ -184,6 +184,8 @@
   "menu.shortcutsMenuBar": "メニューバー",
   "menu.shortcutsShowTooltip": "ヘルプタグを表示",
   "menu.shortcutsContinued": "%@（続き）",
+  "menu.overflow": "その他",
+  "menu.overflowAll": "メニュー",
   "menu.shortcutsContextMenu": "コンテキストメニュー",
   "menu.shortcutsScroll": "スクロール",
   "menu.shortcutsNotifications": "通知",

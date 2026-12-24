@@ -184,6 +184,8 @@
   "menu.shortcutsMenuBar": "Menüleiste",
   "menu.shortcutsShowTooltip": "Tooltip anzeigen",
   "menu.shortcutsContinued": "%@ (Forts.)",
+  "menu.overflow": "Mehr",
+  "menu.overflowAll": "Menü",
   "menu.shortcutsContextMenu": "Kontextmenü",
   "menu.shortcutsScroll": "Scrollen",
   "menu.shortcutsNotifications": "Mitteilungen",

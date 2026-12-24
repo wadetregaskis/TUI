@@ -397,6 +397,11 @@ public enum LocalizationKey {
         case shortcutsSuspend = "menu.shortcutsSuspend"
         /// The menu bar's Help ▸ Keyboard Shortcuts, and the heading of the list it shows.
         case keyboardShortcuts = "menu.keyboardShortcuts"
+        /// The title of the menu bar's last menu, holding those the bar has
+        /// no room for, beside the titles that fit.
+        case overflow = "menu.overflow"
+        /// The same menu's title where it holds every menu.
+        case overflowAll = "menu.overflowAll"
         /// The menu bar's View ▸ Redraw (F5): every row of the screen written
         /// again, for a screen something else wrote over.
         case redraw = "menu.redraw"

@@ -535,8 +535,8 @@ struct MenuBarOpeningTests {
             (KeyEvent(key: .right), .highlight(1)),
             (KeyEvent(key: .down), .open(0)),
             (KeyEvent(key: .enter), .open(0)),
-            (KeyEvent(key: .character("e")), .open(1)),
-            (KeyEvent(key: .character("F"), alt: true), .open(2)),
+            (KeyEvent(key: .character("e")), .openMenu(1)),
+            (KeyEvent(key: .character("F"), alt: true), .openMenu(2)),
             (KeyEvent(key: .character("q")), .leave),
             (KeyEvent(key: .character("e"), ctrl: true), .leave),
             (KeyEvent(key: .escape), .leave),
@@ -544,7 +544,8 @@ struct MenuBarOpeningTests {
         ])
     func barModeActions(event: KeyEvent, action: _MenuBarCore.BarModeAction) {
         // The app's menu (no letter), Edit, and File.
-        #expect(_MenuBarCore.barModeAction(for: event, highlighted: 0, mnemonics: [nil, "e", "f"]) == action)
+        let done = _MenuBarCore.barModeAction(for: event, highlighted: 0, among: 3, mnemonics: [nil, "e", "f"])
+        #expect(done == action)
     }
 
     @Test("The page's own F10 handler is asked before the menu bar")

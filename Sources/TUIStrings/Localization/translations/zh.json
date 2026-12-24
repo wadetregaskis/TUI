@@ -184,6 +184,8 @@
   "menu.shortcutsMenuBar": "菜单栏",
   "menu.shortcutsShowTooltip": "显示提示",
   "menu.shortcutsContinued": "%@（续）",
+  "menu.overflow": "更多",
+  "menu.overflowAll": "菜单",
   "menu.shortcutsContextMenu": "上下文菜单",
   "menu.shortcutsScroll": "滚动",
   "menu.shortcutsNotifications": "通知",

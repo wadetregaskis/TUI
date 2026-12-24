@@ -184,6 +184,8 @@
   "menu.shortcutsMenuBar": "Barra de menús",
   "menu.shortcutsShowTooltip": "Mostrar descripción",
   "menu.shortcutsContinued": "%@ (cont.)",
+  "menu.overflow": "Más",
+  "menu.overflowAll": "Menú",
   "menu.shortcutsContextMenu": "Menú contextual",
   "menu.shortcutsScroll": "Desplazar",
   "menu.shortcutsNotifications": "Notificaciones",

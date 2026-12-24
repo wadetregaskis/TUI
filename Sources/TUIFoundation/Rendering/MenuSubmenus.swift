@@ -60,12 +60,18 @@ nonisolated package struct _MenuSubmenuRow<Label: View, Items: View>: View, Rend
     let label: Label
     let items: Items
 
+    /// The menu of a menu bar's that the submenu is, whose name its items'
+    /// keys are listed under (``KeyboardShortcutRegistry/currentCommandMenu``);
+    /// `nil` for a submenu written in a menu, whose items are that menu's.
+    let commandMenu: String?
+
     /// The memberwise initializer, spelled out because the synthesized one is
-    /// internal and TUIMenus makes these, for a `Menu`, and TUIPickers,
-    /// for a `Picker`.
-    package init(label: Label, items: Items) {
+    /// internal and TUIMenus makes these, for a `Menu`, TUIPickers, for a
+    /// `Picker`, and TUICommands, for a menu its bar has no room for.
+    package init(label: Label, items: Items, commandMenu: String? = nil) {
         self.label = label
         self.items = items
+        self.commandMenu = commandMenu
     }
 
     @MainActor package var body: Never {
@@ -109,11 +115,18 @@ nonisolated package struct _MenuSubmenuRow<Label: View, Items: View>: View, Rend
             let items = items
             let itemsContext = Self.itemsContext(context)
             let dismiss = context.environment.dismissMenu
+            let commandMenu = commandMenu
+            let registry = commandMenu == nil ? nil : context.environment.keyboardShortcutRegistry
+            func named<Result>(_ body: () -> Result) -> Result {
+                registry?.namingCommandMenu(commandMenu, body) ?? body()
+            }
             row.environment.menuSubmenu = MenuSubmenu(
                 draw: { controller in
-                    renderMenuLevel(items, context: itemsContext, controller: controller, dismiss: { dismiss?() })
+                    named {
+                        renderMenuLevel(items, context: itemsContext, controller: controller, dismiss: { dismiss?() })
+                    }
                 },
-                registerShortcuts: { registerMenuItemShortcuts(items, context: itemsContext) })
+                registerShortcuts: { named { registerMenuItemShortcuts(items, context: itemsContext) } })
         }
         return row
     }
@@ -154,7 +167,9 @@ private enum MenuSubmenuChildIndex {
 /// right edge goes to the menu's other side, and one that would run off the
 /// bottom slides up (``OverlayLayer/besideAnchorWidth``).
 ///
-/// A submenu whose row is gone, or disabled, this frame is closed.
+/// A submenu whose row is gone, or disabled, this frame is closed. So is one
+/// the pointer only passed over that would hide the menu it opens from
+/// (``MenuPopupController/hidesItsMenu(submenuWidth:menuWidth:in:)``): it opens on a click.
 @MainActor
 func renderMenuLevel(
     _ items: some View, context: RenderContext, controller: MenuPopupController,
@@ -174,8 +189,16 @@ func renderMenuLevel(
         controller.closeSubmenu()
         return buffer
     }
+    let terminalWidth = context.environment.terminalWidth
+    open.controller.screenColumn = controller.submenuColumn(menuWidth: buffer.width, in: terminalWidth)
     let drawn = submenu.draw(open.controller)
     guard !drawn.isEmpty else { return buffer }
+    if controller.openSubmenuIsPassedOver,
+        controller.hidesItsMenu(submenuWidth: drawn.width, menuWidth: buffer.width, in: terminalWidth)
+    {
+        controller.closeSubmenu()
+        return buffer
+    }
     // The submenu's top border on the line above the row, so its first row is
     // level with it; its left border against the menu's right one.
     var layer = OverlayLayer(
