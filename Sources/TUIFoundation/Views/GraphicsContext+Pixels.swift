@@ -116,7 +116,12 @@ extension GraphicsContext {
         guard det.isFinite, abs(det) > 1e-12 else { return }
         let inverse = device.inverted()
         let colours = Self.surfacePixels(of: pixels, width: width, on: surface)
-        let polygons = Path(rect).applying(device).contours(tolerance: Self.flattening).map(\.points)
+        let polygons = [
+            [
+                CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.minY),
+                CGPoint(x: rect.maxX, y: rect.maxY), CGPoint(x: rect.minX, y: rect.maxY),
+            ].map { $0.applying(device) }
+        ]
         let cells = surface.cells(under: polygons)
         let source = Self.source(
             of: colours, width: width, height: height, in: rect, device: device,

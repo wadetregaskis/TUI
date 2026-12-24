@@ -56,6 +56,10 @@ enum CoverageScan {
         _ body: (_ row: Int, _ runs: [CoverageRun]) -> Void
     ) {
         guard width > 0, height > 0 else { return }
+        if polygons.count == 1, let rectangle = UprightRectangle(polygons[0]) {
+            rectangle.rows(width: width, height: height, samples: samples, body)
+            return
+        }
         var active = ActiveEdges(of: polygons, sampleRows: SampleRows(count: height * samples, inPixel: samples))
         guard !active.isOver else { return }
         var line = CoverageRow(width: width, samples: samples)
@@ -113,6 +117,69 @@ enum CoverageScan {
 private struct Crossing {
     let x: Double
     let direction: Int
+}
+
+// Profiled (Stress app-shapes/picture-sprites as a picture, release): of 155
+// samples under `drawPixels`, most were making a rectangle a path, putting its
+// two edges in order and crossing them, for sprites of a few hundred pixels.
+/// A polygon that is a rectangle, its sides upright and level: as most are,
+/// every sprite's among them.
+private struct UprightRectangle {
+    private let xs: ClosedRange<Double>
+    private let ys: ClosedRange<Double>
+
+    /// `polygon` as one, or `nil` where it isn't one.
+    init?(_ polygon: [CGPoint]) {
+        guard polygon.count == 4 || polygon.count == 5 && polygon[4] == polygon[0] else { return nil }
+        let (first, second, third, fourth) = (polygon[0], polygon[1], polygon[2], polygon[3])
+        let goesDownFirst = first.x == second.x && second.y == third.y && third.x == fourth.x && fourth.y == first.y
+        let goesAcrossFirst = first.y == second.y && second.x == third.x && third.y == fourth.y && fourth.x == first.x
+        guard goesDownFirst || goesAcrossFirst, first.x.isFinite, first.y.isFinite, third.x.isFinite, third.y.isFinite else { return nil }
+        xs = Double(min(first.x, third.x))...Double(max(first.x, third.x))
+        ys = Double(min(first.y, third.y))...Double(max(first.y, third.y))
+    }
+
+    /// ``CoverageScan/rows(of:evenOdd:width:height:samples:_:)`` of this alone:
+    /// its samples are those of some rows that are in some columns, whichever
+    /// the fill rule.
+    func rows(width: Int, height: Int, samples: Int, _ body: (_ row: Int, _ runs: [CoverageRun]) -> Void) {
+        let sampleRows = SampleRows(count: height * samples, inPixel: samples)
+        let sampleColumns = SampleColumns(count: width * samples, inPixel: samples)
+        let top = sampleRows.first(atOrBelow: ys.lowerBound)
+        let bottom = sampleRows.first(atOrBelow: ys.upperBound)
+        let left = sampleColumns.first(atOrAfter: xs.lowerBound)
+        let right = sampleColumns.first(atOrAfter: xs.upperBound)
+        guard top < bottom, left < right else { return }
+        // By how many rows of samples a row of pixels has, the last one met.
+        var runs: [CoverageRun] = []
+        var counted = 0
+        for row in (top / samples)...((bottom - 1) / samples) {
+            let inside = (top..<bottom).clamped(to: (row * samples)..<((row + 1) * samples)).count
+            if inside != counted {
+                runs = Self.runs(of: left..<right, samples: samples, times: inside)
+                counted = inside
+            }
+            body(row, runs)
+        }
+    }
+
+    /// The runs of a row of pixels, each of whose `rows` rows of samples has
+    /// `columns` covered.
+    private static func runs(of columns: Range<Int>, samples: Int, times rows: Int) -> [CoverageRun] {
+        let pixels = (columns.lowerBound / samples)..<((columns.upperBound - 1) / samples + 1)
+        guard pixels.count > 1 else { return [CoverageRun(pixels: pixels, count: columns.count * rows)] }
+        // The pixels at the ends may be covered in part; those between never are.
+        let first = (pixels.lowerBound + 1) * samples - columns.lowerBound
+        let last = columns.upperBound - (pixels.upperBound - 1) * samples
+        guard pixels.count > 2 || first != last else { return [CoverageRun(pixels: pixels, count: first * rows)] }
+        let whole = (pixels.lowerBound + (first < samples ? 1 : 0))..<(pixels.upperBound - (last < samples ? 1 : 0))
+        var runs: [CoverageRun] = []
+        runs.reserveCapacity(3)
+        if first < samples { runs.append(CoverageRun(pixels: pixels.lowerBound..<whole.lowerBound, count: first * rows)) }
+        if !whole.isEmpty { runs.append(CoverageRun(pixels: whole, count: samples * rows)) }
+        if last < samples { runs.append(CoverageRun(pixels: whole.upperBound..<pixels.upperBound, count: last * rows)) }
+        return runs
+    }
 }
 
 /// The rows of sample points of a grid, from the top.

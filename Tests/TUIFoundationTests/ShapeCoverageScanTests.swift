@@ -53,6 +53,34 @@ struct ShapeCoverageScanTests {
         }
     }
 
+    @Test("An upright rectangle's runs are those the walk finds, a row at a time", arguments: [1, 2, 4])
+    func rectangles(samples: Int) {
+        var random = ScanRandom(seed: 0x4EC7 + UInt64(samples))
+        // On a sample, on a pixel's edge, or anywhere, inside the grid and out.
+        func place(_ size: Int) -> CGFloat {
+            let place = CGFloat(random.next() % UInt64((size + 6) * 64)) / 64 - 3
+            return switch random.next() % 3 {
+            case 0: (place * 8).rounded() / 8
+            case 1: place.rounded()
+            default: place + 0.001
+            }
+        }
+        for _ in 0..<3_000 {
+            let (width, height) = (1 + Int(random.next() % 9), 1 + Int(random.next() % 7))
+            let (x0, x1, y0, y1) = (place(width), place(width), place(height), place(height))
+            var rectangle = [CGPoint(x: x0, y: y0), CGPoint(x: x1, y: y0), CGPoint(x: x1, y: y1), CGPoint(x: x0, y: y1)]
+            if random.next().isMultiple(of: 2) { rectangle = [rectangle[1], rectangle[2], rectangle[3], rectangle[0]] }
+            if random.next().isMultiple(of: 3) { rectangle.append(rectangle[0]) }
+            func rows(_ polygons: [[CGPoint]]) -> [Int: [CoverageRun]] {
+                var rows: [Int: [CoverageRun]] = [:]
+                CoverageScan.rows(of: polygons, evenOdd: false, width: width, height: height, samples: samples) { rows[$0] = $1 }
+                return rows
+            }
+            // A second polygon, of nothing, is what the short way isn't for.
+            #expect(rows([rectangle]) == rows([rectangle, []]), "\(rectangle) on \(width) × \(height)")
+        }
+    }
+
     @Test("Paths of rectangles, rounded rectangles and ellipses, moved, scaled and turned, count as before", arguments: 0..<4)
     func pathsMatchTheOldScan(batch: Int) {
         var random = ScanRandom(seed: 0x7A57_0004 + UInt64(batch))
