@@ -108,6 +108,8 @@ nonisolated public struct Divider: View, Equatable {
     }
 
     public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+        // A closed menu's separator: the menu is drawn for its rows' shortcuts alone.
+        if context.environment.rendersForRegistrationsOnly { return FrameBuffer() }
         let paint = context.environment.foregroundStyle
         let rule = drawnRule(in: paint, context: context)
         // A shadowed foreground style casts its shadows from the rule drawn in
