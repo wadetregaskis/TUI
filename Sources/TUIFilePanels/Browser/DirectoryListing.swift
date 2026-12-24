@@ -138,14 +138,18 @@ enum DirectoryListing {
             func list(_ folder: URL) throws -> [URL] {
                 try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys, options: [])
             }
+            // Neither Foundation follows a link that is the folder asked for,
+            // and each does one part-way along the path. Apple's throws (measured,
+            // macOS 15.8); the other's walk never enters it (`FTS_PHYSICAL`), and
+            // says the folder is empty (CI, 2026-12-23). Not
+            // `resolvingSymlinksInPath()`, which answers `/tmp`, a link, for
+            // `/private/tmp`.
+            let throughLink = directory.appendingPathComponent(".")
             do {
-                return try list(directory)
+                let items = try list(directory)
+                return items.isEmpty ? (try? list(throughLink)) ?? items : items
             } catch {
-                // Apple's does not follow a link that is the folder asked for,
-                // and does one part-way along the path (measured, macOS 15.8).
-                // Not `resolvingSymlinksInPath()`, which answers `/tmp`, a link,
-                // for `/private/tmp`.
-                guard let items = try? list(directory.appendingPathComponent(".")) else { throw error }
+                guard let items = try? list(throughLink) else { throw error }
                 return items
             }
         }

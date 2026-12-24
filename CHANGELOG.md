@@ -40,7 +40,7 @@ the scene states one at its root. The words followed it already, and the numbers
 **A long label over a progress bar or a gauge ends in an ellipsis, and a label of two views shows both.** Only the first
 row of either was drawn, with no sign that there was more.
 
-**A file panel lists what is in a folder that is a symbolic link,** on macOS. The link opened onto nothing.
+**A file panel lists what is in a folder that is a symbolic link,** on macOS and Linux. The link opened onto nothing.
 
 **Undo no longer brings back an edit that was cancelled.** Cancel in the colour, gradient, tone curve and channel curve
 editors restored the value, but left the edits to be undone. They now go with it. After Done they can be undone as
