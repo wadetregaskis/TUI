@@ -1034,33 +1034,43 @@ extension String {
     /// - Returns: The line, painted over that field.
     package func paintedOver(background: String) -> String {
         guard !background.isEmpty else { return self }
+        var line = self
+        return line.withUTF8 { unsafe Self.painted($0, over: background) } ?? self
+    }
 
+    // Profiled (Stress session/case:sheet-present, release): copying the line a scalar at a
+    // time, with a String for each escape, was 5.8% of a frame.
+    /// `line` with `background` before each visible byte that would have none,
+    /// or `nil` if every one has its own: everything else is copied a span at
+    /// a time.
+    private static func painted(_ line: UnsafeBufferPointer<UInt8>, over background: String) -> String? {
         var state = SGRState()
         var needsBackground = true
-        var result = ""
-        result.reserveCapacity(utf8.count + background.utf8.count * 2)
-
-        let scalars = unicodeScalars
-        var index = scalars.startIndex
-        while index < scalars.endIndex {
-            guard scalars[index].value == 0x1B else {  // not ESC → visible
+        var result: [UInt8] = []
+        var copied = 0
+        var index = 0
+        while index < line.count {
+            guard unsafe line[index] == 0x1B else {  // not ESC → visible
                 if needsBackground {
-                    result += background
+                    if result.isEmpty { result.reserveCapacity(line.count + background.utf8.count * 2) }
+                    unsafe result.append(contentsOf: line[copied..<index])
+                    result.append(contentsOf: background.utf8)
+                    copied = index
                     needsBackground = false
                 }
-                result.unicodeScalars.append(scalars[index])
-                index = scalars.index(after: index)
+                index += 1
                 continue
             }
-            let (end, isSGR) = Self.escapeSequenceEnd(startingAt: index, in: scalars)
-            let text = String(scalars[index..<end])
-            index = end
-            result += text
+            let (end, isSGR) = unsafe escapeSequenceEnd(startingAt: index, in: line)
             if isSGR {
-                state.apply(text)
+                unsafe state.apply(utf8: UnsafeBufferPointer(rebasing: line[index..<end]))
                 needsBackground = !state.namesBackground
             }
+            index = end
         }
-        return result
+        guard !result.isEmpty else { return nil }
+        unsafe result.append(contentsOf: line[copied...])
+        // swiftlint:disable:next optional_data_string_conversion - no `Data`; whole scalars of valid UTF-8
+        return String(decoding: result, as: UTF8.self)
     }
 }
