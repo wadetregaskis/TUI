@@ -29,6 +29,10 @@ struct CommandItems {
     /// among the bar's.
     let key: String
 
+    /// Whether these are TUI's own (``SceneOwnCommands``), which are left out
+    /// where there are none, so always make a row: nothing need look.
+    var areOwn = false
+
     /// Whether the views make no row of a menu at all — the empty content of
     /// `CommandGroup(replacing: .help) {}`, or an `if` whose condition is
     /// false — resolved at their place under `menu`, the context a menu's
@@ -37,6 +41,7 @@ struct CommandItems {
     /// Resolved as a measure, so taking an `if`/`else` apart records no arm
     /// (`noteConditionalArm`): this is a look, not a render.
     @MainActor func makesNoRows(under menu: RenderContext) -> Bool {
+        guard !areOwn else { return false }
         var scope = menu.withChildIdentity(erasedType: Self.self, key: key)
         scope.isMeasuring = true
         return children(scope).isEmpty

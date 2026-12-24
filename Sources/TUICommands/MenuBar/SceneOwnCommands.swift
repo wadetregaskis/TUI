@@ -244,6 +244,7 @@ struct SceneOwnCommands {
             }
         case .windowList:
             let windows = presenter.listedWindows
+            guard !windows.isEmpty else { return nil }
             return Self.items("window-list") {
                 ForEach(windows, id: \.serial) { window in
                     Toggle(
@@ -343,10 +344,12 @@ struct SceneOwnCommands {
             .disabled(event == nil)
     }
 
-    /// `content` as a group's own items, keyed apart from every declaration's.
+    /// `content`, which makes a row at least, as a group's own items, keyed
+    /// apart from every declaration's.
     private static func items<Content: View>(_ key: String, @ViewBuilder _ content: () -> Content) -> CommandItems {
         let content = content()
         return CommandItems(
-            view: AnyView(content), children: { resolveChildViews(from: content, context: $0) }, key: "scene-" + key)
+            view: AnyView(content), children: { resolveChildViews(from: content, context: $0) }, key: "scene-" + key,
+            areOwn: true)
     }
 }
