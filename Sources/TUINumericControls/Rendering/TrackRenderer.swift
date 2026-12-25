@@ -370,8 +370,22 @@ package enum TrackRenderer {
     ) -> Color {
         guard !gradient.stops.isEmpty, span > 0 else { return fallback }
         let ramp = Color.quantisedRamp(gradient, count: span, depth: depth)
-        guard !ramp.isEmpty else { return fallback }
-        return ramp[max(0, min(ramp.count - 1, index))]
+        return ramp.isEmpty ? fallback : ramp[max(0, min(ramp.count - 1, index))]
+    }
+
+    /// Resolves a gradient's quantised colour ramp once for a `span`-cell track or strip.
+    package static func gradientColors(
+        _ gradient: Gradient, span: Int, fallback: Color, depth: ColorDepth
+    ) -> [Color] {
+        guard span > 0 else { return [] }
+        let ramp = gradient.stops.isEmpty ? [] : Color.quantisedRamp(gradient, count: span, depth: depth)
+        return ramp.isEmpty ? Array(repeating: fallback, count: span) : ramp
+    }
+
+    private static func hoistedRamp(_ gradient: Gradient?, span: Int, depth: ColorDepth) -> [Color]? {
+        guard let gradient, !gradient.stops.isEmpty, span > 1 else { return nil }
+        let ramp = Color.quantisedRamp(gradient, count: span, depth: depth)
+        return ramp.isEmpty ? nil : ramp
     }
 }
 
@@ -467,14 +481,8 @@ extension TrackRenderer {
         // did, and it makes a gradient meant as a SCALE ("red past 80%") lie —
         // at 10% the bar's one lit cell is the last colour.
         let gradientSpan = fillScaling == .track ? width : litCellCount
-        func fillColour(at index: Int) -> Color {
-            guard let gradient = config.fillGradient, gradientSpan > 1 else {
-                return fillColor
-            }
-            return gradientColor(
-                gradient, index: index, span: gradientSpan,
-                fallback: fillColor, depth: depth)
-        }
+        let fillRamp = hoistedRamp(config.fillGradient, span: gradientSpan, depth: depth)
+        func fillColour(at index: Int) -> Color { fillRamp.map { $0[max(0, min($0.count - 1, index))] } ?? fillColor }
 
         // For COLOUR, the unfilled region starts AT the boundary cell rather
         // than after it. That cell is genuinely part-empty — the ramp glyph
@@ -493,11 +501,10 @@ extension TrackRenderer {
         // decoration on the other.
         let emptyRegionStart = fullCount
         let emptySpan = backgroundScaling == .track ? width : width - emptyRegionStart
+        let emptyRamp = hoistedRamp(config.backgroundGradient, span: emptySpan, depth: depth)
         func emptyColour(at cell: Int) -> Color {
-            guard let gradient = config.backgroundGradient, emptySpan > 1 else { return backgroundColor }
-            return gradientColor(
-                gradient, index: backgroundScaling == .track ? cell : cell - emptyRegionStart,
-                span: emptySpan, fallback: backgroundColor, depth: depth)
+            let idx = backgroundScaling == .track ? cell : cell - emptyRegionStart
+            return emptyRamp.map { $0[max(0, min($0.count - 1, idx))] } ?? backgroundColor
         }
 
         var row = ClaimingRow()
@@ -610,14 +617,8 @@ extension TrackRenderer {
 
         // As in `renderConfigured`: the ramp spans the bar or the lit part.
         let gradientSpan = fillScaling == .track ? steps * quantum : targetCells
-        func fillColour(atCell cell: Int) -> Color {
-            guard let gradient = config.fillGradient, gradientSpan > 1 else {
-                return fillColor
-            }
-            return gradientColor(
-                gradient, index: cell, span: gradientSpan,
-                fallback: fillColor, depth: depth)
-        }
+        let fillRamp = hoistedRamp(config.fillGradient, span: gradientSpan, depth: depth)
+        func fillColour(atCell cell: Int) -> Color { fillRamp.map { $0[max(0, min($0.count - 1, cell))] } ?? fillColor }
 
         // The fill: walk the cyclic pattern up to the step boundary.
         //
@@ -848,10 +849,10 @@ extension TrackRenderer {
         // and a wide glyph — a segment can be any string — covers two. Stepping
         // the ramp per character traversed it at half rate and never drew its
         // last stops.
+        let ramp = hoistedRamp(gradient, span: span, depth: depth)
         var column = 0
         for cell in cells {
-            let color = gradientColor(
-                gradient, index: column, span: span, fallback: fallback, depth: depth)
+            let color = ramp.map { $0[max(0, min($0.count - 1, column))] } ?? fallback
             let cellWidth = max(1, cell.terminalWidth)
             row.append(String(cell), cells: cellWidth, ink: color)
             column += cellWidth

@@ -281,11 +281,9 @@ public struct GradientEditorPanel {
         // nearest match has no memory of its neighbours, so the editor's own
         // preview banded on a 256-colour terminal while the track it was
         // configuring did not. See `Color.quantisedRamp(_:count:depth:)`.
-        let cells = (0..<Self.previewWidth).map { index in
-            TrackRenderer.gradientColor(
-                ramp, index: index, span: Self.previewWidth,
-                fallback: ramp.stops.first?.color ?? .palette.accent, depth: ColorDepth.current)
-        }
+        let cells = TrackRenderer.gradientColors(
+            ramp, span: Self.previewWidth,
+            fallback: ramp.stops.first?.color ?? .palette.accent, depth: ColorDepth.current)
         return VStack(spacing: 0) {
             colorCellRow(cells)
             colorCellRow(cells)
@@ -453,11 +451,9 @@ public struct GradientEditorPanel {
     private static let chipStripWidth = 8
 
     @MainActor private func gradientChip(_ ramp: Gradient) -> some View {
-        let cells = (0..<Self.chipStripWidth).map { index in
-            TrackRenderer.gradientColor(
-                ramp, index: index, span: Self.chipStripWidth,
-                fallback: ramp.stops.first?.color ?? .palette.accent, depth: ColorDepth.current)
-        }
+        let cells = TrackRenderer.gradientColors(
+            ramp, span: Self.chipStripWidth,
+            fallback: ramp.stops.first?.color ?? .palette.accent, depth: ColorDepth.current)
         return Button {
             gradient.wrappedValue = Self.applying(ramp, to: gradient.wrappedValue)
             selectedStop = 0
