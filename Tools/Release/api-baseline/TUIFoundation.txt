@@ -3826,14 +3826,19 @@ StatusBarAlignment.trailing | case trailing
 StatusBarItem | conforms to StatusBarItemProtocol
 StatusBarItem | conforms to Swift.Identifiable
 StatusBarItem | struct StatusBarItem
+StatusBarItem.disabled(_:) | func disabled(_ isDisabled: Bool = true) -> StatusBarItem
 StatusBarItem.displayInStatusBar | let displayInStatusBar: Bool
 StatusBarItem.execute() | func execute()
 StatusBarItem.hasAction | var hasAction: Bool { get }
 StatusBarItem.id | let id: String
 StatusBarItem.init(shortcut:label:key:order:displayInStatusBar:action:) | init(shortcut: String, label labelKey: LocalizedStringKey, key: Key? = nil, order: StatusBarItemOrder = .default, displayInStatusBar: Bool = true, action: (() -> Void)? = nil)
 StatusBarItem.init(shortcut:label:key:order:displayInStatusBar:action:) | init<S>(shortcut: String, label: S, key: Key? = nil, order: StatusBarItemOrder = .default, displayInStatusBar: Bool = true, action: (() -> Void)? = nil) where S : StringProtocol
+StatusBarItem.init(shortcut:label:key:order:displayInStatusBar:isOn:) | init(shortcut: String, label labelKey: LocalizedStringKey, key: Key? = nil, order: StatusBarItemOrder = .default, displayInStatusBar: Bool = true, isOn: Binding<Bool>)
+StatusBarItem.init(shortcut:label:key:order:displayInStatusBar:isOn:) | init<S>(shortcut: String, label: S, key: Key? = nil, order: StatusBarItemOrder = .default, displayInStatusBar: Bool = true, isOn: Binding<Bool>) where S : StringProtocol
 StatusBarItem.init(shortcut:label:order:) | init(shortcut: String, label labelKey: LocalizedStringKey, order: StatusBarItemOrder = .default)
 StatusBarItem.init(shortcut:label:order:) | init<S>(shortcut: String, label: S, order: StatusBarItemOrder = .default) where S : StringProtocol
+StatusBarItem.isEnabled | var isEnabled: Bool { get }
+StatusBarItem.isOn | var isOn: Bool? { get }
 StatusBarItem.label | let label: String
 StatusBarItem.matches(_:) | func matches(_ event: KeyEvent) -> Bool
 StatusBarItem.order | let order: StatusBarItemOrder

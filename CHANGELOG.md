@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A status bar item can be on or off, and any item can be disabled.** `StatusBarItem(shortcut: "w", label: "wrap", isOn: $wrapsLines)` draws
+its state as a menu's toggle does, `W ■ wrap` or `W □ wrap`, and its key or a click flips it. `.disabled(_:)` on any item dims it: it still shows
+its state, and its key and a click do nothing. The Status Bar article has examples.
+
 **The list of shortcuts names each command once, with all its keys.** What Tab and F7 both do was two rows, `⇥  Next Control` and `F7  Next
 Control`. It's now one, `⇥ | F7  Next Control`, the main key first and the dividers dimmer than the keys. So are a command given two
 shortcuts, and a status bar item such as `c|C`. Two different commands that happen to have the same name keep a row each.

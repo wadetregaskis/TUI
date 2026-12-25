@@ -854,7 +854,8 @@ extension StatusBarState {
         guard let item = item(taking: event) else { return false }
         // A held key's repeat, for an item that does not repeat, runs nothing
         // and is still taken: it reaches nothing below either
-        // (`KeyboardShortcutRegistry.trigger(for:)`).
+        // (`KeyboardShortcutRegistry.trigger(for:)`). So is a disabled item's
+        // key, which `execute()` runs nothing for.
         if event.phase == .repeat, (item as? StatusBarItem)?.repeats != true { return true }
         item.execute()
         return true

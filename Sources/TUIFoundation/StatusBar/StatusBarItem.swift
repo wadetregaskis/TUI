@@ -7,6 +7,8 @@
 //  Created by LAYERED.work
 //  License: MIT
 
+import TUIView
+
 // MARK: - Status Bar Alignment
 
 /// The horizontal alignment of items within the status bar.
@@ -212,6 +214,13 @@ extension StatusBarItemProtocol {
 /// StatusBarItem(shortcut: "s", label: "save", order: .early) {
 ///     save()
 /// }
+///
+/// // On or off: its state's mark is drawn, and its key or a click flips it
+/// StatusBarItem(shortcut: "w", label: "wrap", isOn: $wrapsLines)
+///
+/// // Shown, dimmed, and not to be chosen now
+/// StatusBarItem(shortcut: "r", label: "run") { run() }
+///     .disabled(isRunning)
 /// ```
 public struct StatusBarItem: StatusBarItemProtocol, Identifiable {
     /// The unique identifier for this item.
@@ -234,6 +243,17 @@ public struct StatusBarItem: StatusBarItemProtocol, Identifiable {
     /// to bind a Shift-variant of a visible shortcut without
     /// adding a separate row to the bar.
     public let displayInStatusBar: Bool
+
+    /// Whether the item can be used: `false` for one shown as disabled
+    /// (``disabled(_:)``), whose key and a click on it do nothing.
+    public private(set) var isEnabled = true
+
+    /// What an item that is on or off shows and flips
+    /// (``init(shortcut:label:key:order:displayInStatusBar:isOn:)-(_,LocalizedStringKey,_,_,_,_)``);
+    /// `nil` for any other. The binding and not its value, so that a bar drawn
+    /// after the value has changed draws what it is then, whether or not the
+    /// view that declares the item has been drawn again.
+    private var state: Binding<Bool>?
 
     /// The action to perform when the shortcut is triggered.
     private let action: (() -> Void)?
@@ -348,6 +368,74 @@ public struct StatusBarItem: StatusBarItemProtocol, Identifiable {
         }
     }
 
+    /// Creates a status bar item that is on or off, with a localized label.
+    ///
+    /// The bar draws the item's state between its key and its label, with the
+    /// marks a toggle has in a menu (``View/toggleCharacterSet(_:)``): `W ■ wrap`
+    /// on, `W □ wrap` off. Its key flips the binding, as does a click on it; a
+    /// held key flips it once.
+    ///
+    /// ```swift
+    /// @State private var wrapsLines = true
+    ///
+    /// LogView(wrapsLines: wrapsLines)
+    ///     .statusBarItems {
+    ///         StatusBarItem(shortcut: "w", label: "wrap", isOn: $wrapsLines)
+    ///     }
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - shortcut: The shortcut key(s) to display.
+    ///   - labelKey: The key for a short description (one word) of what is on
+    ///     or off: "wrap", which the mark completes, rather than "wrap on".
+    ///   - key: The key that flips it (derived from shortcut if not provided).
+    ///   - order: The display order (default: `.default`).
+    ///   - displayInStatusBar: Whether the item is rendered in the status bar
+    ///     (default: `true`).
+    ///   - isOn: The state it shows and flips.
+    public init(
+        shortcut: String,
+        label labelKey: LocalizedStringKey,
+        key: Key? = nil,
+        order: StatusBarItemOrder = .default,
+        displayInStatusBar: Bool = true,
+        isOn: Binding<Bool>
+    ) {
+        self.init(
+            shortcut: shortcut, label: labelKey.localized, key: key, order: order,
+            displayInStatusBar: displayInStatusBar, isOn: isOn)
+    }
+
+    /// Creates a status bar item that is on or off, labelled as written.
+    ///
+    /// - Parameters:
+    ///   - shortcut: The shortcut key(s) to display.
+    ///   - label: A short description (one word) of what is on or off.
+    ///   - key: The key that flips it (derived from shortcut if not provided).
+    ///   - order: The display order (default: `.default`).
+    ///   - displayInStatusBar: Whether the item is rendered in the status bar
+    ///     (default: `true`).
+    ///   - isOn: The state it shows and flips.
+    ///
+    /// Generic over `StringProtocol` for the same reason as
+    /// ``init(shortcut:label:key:order:displayInStatusBar:action:)-(_,S,_,_,_,_)``.
+    @_disfavoredOverload
+    public init<S: StringProtocol>(
+        shortcut: String,
+        label: S,
+        key: Key? = nil,
+        order: StatusBarItemOrder = .default,
+        displayInStatusBar: Bool = true,
+        isOn: Binding<Bool>
+    ) {
+        self.init(
+            shortcut: shortcut, label: label, key: key, order: order, displayInStatusBar: displayInStatusBar,
+            action: { isOn.wrappedValue.toggle() })
+        self.state = isOn
+        // Two states: a key held down would leave it at whichever it stopped on.
+        self.repeats = false
+    }
+
     /// Creates an informational status bar item (no action) with a localized
     /// label.
     ///
@@ -416,17 +504,49 @@ public struct StatusBarItem: StatusBarItemProtocol, Identifiable {
         self.matchesKeys = false
     }
 
-    /// Whether this item has an action to execute.
+    /// Whether this item has an action to execute. A disabled one still has
+    /// its action, and its key; ``execute()`` runs nothing.
     public var hasAction: Bool {
         action != nil
+    }
+
+    /// Whether an item that is on or off is on, as the bar would draw it now;
+    /// `nil` for an item that is neither.
+    public var isOn: Bool? { state?.wrappedValue }
+
+    // R9 (2026-12-24). A disabled item keeps its key, rather than leaving it to
+    // whatever else has it: a dimmed "Q quit" that quits would mislead.
+    /// This item, disabled where `isDisabled` is `true`: the bar still shows
+    /// it, dimmed, with its state if it is on or off, and neither its key nor a
+    /// click on it does anything.
+    ///
+    /// For what the user should see but can't change now, where leaving the
+    /// item out would hide its state or move the items beside it:
+    ///
+    /// ```swift
+    /// StatusBarItem(shortcut: "f", label: "follow", isOn: $follows)
+    ///     .disabled(isReplaying)
+    /// ```
+    ///
+    /// The key is still the item's: it does nothing, rather than what the same
+    /// key does elsewhere. F1's list of shortcuts, which names the keys that do
+    /// something, leaves the item out.
+    ///
+    /// - Parameter isDisabled: Whether the item is disabled.
+    /// - Returns: The item, disabled or not.
+    public func disabled(_ isDisabled: Bool = true) -> Self {
+        var item = self
+        item.isEnabled = !isDisabled
+        return item
     }
 }
 
 // MARK: - Public API
 
 extension StatusBarItem {
-    /// Executes the item's action.
+    /// Executes the item's action, unless it is disabled.
     public func execute() {
+        guard isEnabled else { return }
         if action != nil { AmbientApp.renderState?.noteControlActivated() }
         action?()
     }

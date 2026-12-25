@@ -39,6 +39,37 @@ VStack {
 
 Items are registered per frame during rendering. When a view is removed from the tree, its items automatically disappear from the status bar.
 
+### Items that are on or off
+
+Give an item a binding in place of an action, and it shows whether the thing it names is on. Its key flips it, and so does a click:
+
+```swift
+struct LogPage: View {
+    @State private var wrapsLines = true
+    @State private var follows = false
+    let isReplaying: Bool
+
+    var body: some View {
+        LogView(wrapsLines: wrapsLines, follows: follows)
+            .statusBarItems {
+                StatusBarItem(shortcut: "w", label: "wrap", isOn: $wrapsLines)
+                StatusBarItem(shortcut: "f", label: "follow", isOn: $follows)
+                    .disabled(isReplaying)
+            }
+    }
+}
+```
+
+```
+W ■ wrap  F □ follow
+```
+
+The marks are those a `Toggle` has in a menu, so ``View/toggleCharacterSet(_:)`` changes both. Name what is on or off, "wrap", and let the mark say which.
+
+### Disabled items
+
+`disabled(_:)` on any item, on or off or neither, shows it dimmed. An item that's on or off still shows its state, so it can say "on, and not yours to change now". Neither its key nor a click does anything, and the key isn't passed on to whatever else uses it. The list of shortcuts on F1 leaves the item out.
+
 ## Shortcut Display Symbols
 
 Use ``Shortcut`` to keep displayed shortcut symbols consistent. A key's
@@ -290,7 +321,7 @@ The status bar system has three parts:
 
 ## When the Items Do Not Fit
 
-Items never touch and none is ever cut. A row too narrow closes the gaps between them to one column, then leaves out whole items from the end, the quit item last of all, and blank when not even that fits. An item left out loses only its hint: its key still works.
+Items never touch and none is ever cut. A row too narrow closes the gaps between them to one column, then leaves out whole items from the end, the quit item last of all, and blank when not even that fits. An item left out loses only its hint: its key still works, and flips an item that is on or off. An item's mark goes with its label, never without it.
 
 ## Event Dispatch Priority
 

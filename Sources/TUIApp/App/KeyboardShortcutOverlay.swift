@@ -103,6 +103,12 @@ struct ShortcutOverlayListing: Equatable {
         append(ListedShortcut(keys: [fresh.joined(separator: " ")], title: title), to: section)
     }
 
+    /// Keeps `keys` out of the list from here on: keys that something has, and
+    /// that do nothing now.
+    mutating func withhold(_ keys: [String]) {
+        for key in keys { seen.insert(key.uppercased()) }
+    }
+
     /// Puts `row` under `title`, in the section of that name if there is one.
     private mutating func append(_ row: ListedShortcut, to title: String) {
         if let index = sections.firstIndex(where: { $0.title == title }) {
@@ -154,7 +160,13 @@ extension InputHandler {
         // An item's one-letter key as the bar draws it, not as its string is
         // written: `"k"` is `K` (or `k`), `"K"` is `⇧K`; and `"c|C"` is both.
         for item in statusBar.currentItems {
-            listing.add(ListedShortcut(keys: letterCase.statusBarItemKeys(item.shortcut), title: item.label), to: bar)
+            let keys = letterCase.statusBarItemKeys(item.shortcut)
+            guard item.canBeUsed else {
+                // Its key does nothing, so nothing below has it either.
+                listing.withhold(keys)
+                continue
+            }
+            listing.add(ListedShortcut(keys: keys, title: item.label), to: bar)
         }
 
         addGeneralKeys(to: &listing)

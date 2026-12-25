@@ -337,21 +337,17 @@ private struct _StatusBarCore: View, Renderable {
         let activationOverride = context.environment.statusBar?.activationLabelOverride
         let colours = resolvedColours(in: context.environment.palette)
         let allLayouts = combinedItems.map { item -> ItemLayout in
+            let itemColours = item.canBeUsed ? colours : colours.disabled(on: context.environment.palette)
             let display = renderItemString(
                 item: item,
-                colours: colours,
+                colours: itemColours,
                 escapeOverride: escapeOverride,
                 keys: keys,
                 activationOverride: activationOverride,
                 isHovered: item.id == hoveredID && itemIsClickable(item),
-                legibility: context.environment.legibilityWeight,
-                spelling: context.textSpelling
+                context: context
             )
-            return ItemLayout(
-                item: item,
-                display: display,
-                visibleWidth: display.strippedLength
-            )
+            return ItemLayout(item: item, colours: itemColours, display: display, visibleWidth: display.strippedLength)
         }
         // Whole items, or none: everything below places what is left, so the
         // hit regions and the claims can only name items that were drawn.
@@ -462,6 +458,8 @@ private struct _StatusBarCore: View, Renderable {
     /// pipeline can produce a parallel array of column offsets.
     private struct ItemLayout {
         let item: any StatusBarItemProtocol
+        /// The colours it was drawn in: the bar's, or a disabled item's.
+        let colours: ItemColours
         let display: String
         let visibleWidth: Int
     }
@@ -490,6 +488,13 @@ private struct _StatusBarCore: View, Renderable {
         let highlight: Color
         /// The labels' colour, concrete, carrying the alpha it was given.
         let label: Color
+
+        /// A disabled item's, over `palette`'s page: both its key and its label
+        /// in the label's ink, dimmed as a disabled menu item is.
+        func disabled(on palette: any Palette) -> Self {
+            let ink = label.opacity(ViewConstants.disabledForeground, over: palette.background)
+            return Self(highlight: ink, label: ink)
+        }
     }
 
     /// `highlightColor` and `labelColor`, resolved against `palette`, with a `nil`
@@ -509,7 +514,8 @@ private struct _StatusBarCore: View, Renderable {
     }
 
     /// Renders a single item's `shortcut + " " + label` in `colours` and with the
-    /// escape-label override, the shortcut written as `keys` says.
+    /// escape-label override, the shortcut written as `keys` says; an item that
+    /// is on or off with its mark before the label, `W ■ wrap`.
     /// When `isHovered` is true, the whole item is underlined so the user has a
     /// clear visual confirmation that they're over a clickable target.
     private func renderItemString(
@@ -519,8 +525,10 @@ private struct _StatusBarCore: View, Renderable {
         keys: KeyWriting,
         activationOverride: String?,
         isHovered: Bool,
-        legibility: LegibilityWeight?, spelling: TextSpelling
+        context: RenderContext
     ) -> String {
+        let spelling = context.textSpelling
+        let isEnabled = item.canBeUsed
         // The key spelled as the label is, `⌃Q` as `^Q` where words are
         // spelled in ASCII: folded at output, each symbol was a blank.
         let shortcutStyled = ANSIRenderer.render(
@@ -528,7 +536,8 @@ private struct _StatusBarCore: View, Renderable {
             with: {
                 var textStyle = TextStyle()
                 textStyle.foregroundColor = colours.highlight.opaqueSpelling
-                textStyle.isBold = true
+                // A disabled one's recedes with its label.
+                textStyle.isBold = isEnabled
                 textStyle.isUnderlined = isHovered
                 return textStyle
             }()
@@ -552,22 +561,27 @@ private struct _StatusBarCore: View, Renderable {
             effectiveLabel = item.label
         }
 
+        // The state in a menu toggle's marks, never by colour alone.
+        let state = item.stateMark(in: context.environment).map { $0 + " " }
+
         // Spelled as a `Text` is: the bar draws its labels itself, and the
         // item's width is measured from what this returns.
         let labelStyled = ANSIRenderer.render(
-            " " + TextTransliteration.spelled(effectiveLabel, as: spelling),
+            " " + TextTransliteration.spelled((state ?? "") + effectiveLabel, as: spelling),
             with: {
                 var textStyle = TextStyle()
                 textStyle.foregroundColor = colours.label.opaqueSpelling
                 textStyle.isUnderlined = isHovered
                 // A tier heavier under a bold legibility weight; the shortcut
                 // is bold already, and stays so.
-                textStyle.isBold = legibility.drawsPlainBold
+                textStyle.isBold = context.environment.legibilityWeight.drawsPlainBold
                 return textStyle
             }()
         )
 
-        return shortcutStyled + labelStyled
+        let drawn = shortcutStyled + labelStyled
+        // Where grey can't say it, faint does, as on a disabled control.
+        return isEnabled || !context.disabledWithoutColor ? drawn : ANSIRenderer.applyPersistentDisabled(drawn)
     }
 
     /// Emits a 1-row hit-test region for each item with an
@@ -667,13 +681,13 @@ private struct _StatusBarCore: View, Renderable {
             ).strippedLength
             if let claim = OpacityRegion.claim(
                 offsetX: start, offsetY: rowOffset, width: shortcutWidth, height: 1,
-                ink: colours.highlight)
+                ink: layout.colours.highlight)
             {
                 result.opacityRegions.append(claim)
             }
             if let claim = OpacityRegion.claim(
                 offsetX: start + shortcutWidth, offsetY: rowOffset,
-                width: layout.visibleWidth - shortcutWidth, height: 1, ink: colours.label)
+                width: layout.visibleWidth - shortcutWidth, height: 1, ink: layout.colours.label)
             {
                 result.opacityRegions.append(claim)
             }
@@ -785,9 +799,10 @@ private struct _StatusBarCore: View, Renderable {
     /// key event through ``keyEventDispatcher`` so a click is
     /// equivalent to pressing the key. And the quit item, whose
     /// ⌃Q no trigger key carries: a click on it sends the quit
-    /// shortcut's own event (`StatusBarState.quitShortcut`).
+    /// shortcut's own event (`StatusBarState.quitShortcut`). None that is
+    /// disabled is.
     private func itemIsClickable(_ item: any StatusBarItemProtocol) -> Bool {
-        item.order == .quit || item.hasAction || item.triggerKey != nil
+        item.canBeUsed && (item.order == .quit || item.hasAction || item.triggerKey != nil)
     }
 
     /// The columns between items where the row has room for them, and the
