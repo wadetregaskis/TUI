@@ -204,6 +204,11 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// not moved: 3.5% of a `kitchensink` frame.
     var verticalScrollbarMemo: ScrollbarMemo<ClaimingColumn>?
 
+    /// The last `(id, index)` pair resolved by ``findRowIndex(of:count:idAt:)``:
+    /// checked first on the next lookup so a `scrollTo(id)` and a written
+    /// `selection = id` in the same frame never scan twice.
+    var lastFoundRow: (id: SelectionValue, index: Int)?
+
     /// How many times ``verticalScrollbarMemo`` answered — for the test that
     /// pins it answering.
     var verticalScrollbarMemoHits = 0
@@ -2068,15 +2073,11 @@ extension ItemListHandler {
 
     /// The index of the row whose id equals `id`, or `nil`.
     ///
-    /// Scans `0..<itemCount` through ``idAt`` (``itemIDs`` where a test set
-    /// those instead) — O(total), but
-    /// only ever invoked on focus-lost under an active selection, never per
-    /// frame, so it stays off the hot path — and by a hold, past where
-    /// ``index(of:near:)`` looked first.
+    /// Uses ``findRowIndex(of:count:idAt:)`` through ``idAt`` (``itemIDs`` where
+    /// a test set those instead).
     func index(of id: SelectionValue) -> Int? {
         if let idAt {
-            for index in 0..<itemCount where idAt(index) == id { return index }
-            return nil
+            return findRowIndex(of: id, count: itemCount, idAt: idAt)
         }
         return itemIDs.firstIndex(of: id)
     }

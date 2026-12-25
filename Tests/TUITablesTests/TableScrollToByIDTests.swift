@@ -120,4 +120,48 @@ struct TableScrollToByIDTests {
         let frame = shown(renderFrame(table(rows, box: box), tuiContext: tuiContext, focusManager: focusManager))
         #expect(frame.first == 321, "\(frame)")
     }
+
+    @Test("A million-row table with Comparable struct IDs resolves scrollTo and unsorted fallback")
+    func millionRowComparableAndUnsortedFallback() {
+        struct RowID: Hashable, Sendable, Comparable {
+            let raw: Int
+            static func < (lhs: Self, rhs: Self) -> Bool { lhs.raw < rhs.raw }
+        }
+        struct BigRow: Identifiable, Sendable {
+            let id: RowID
+        }
+
+        let tuiContext = TUIContext()
+        let focusManager = FocusManager()
+        let box = ProxyBox()
+        let count = 1_000_000
+        let rows = (0..<count).map { BigRow(id: RowID(raw: $0)) }
+        let makeTable: ([BigRow]) -> AnyView = { data in
+            AnyView(
+                ScrollViewReader { proxy in
+                    // swiftlint:disable:next redundant_discardable_let
+                    let _ = box.proxy = proxy
+                    Table(data) {
+                        TableColumn("N") { (row: BigRow) in Text(verbatim: "item \(row.id.raw)") }
+                    }
+                    .frame(height: Self.viewport + 2)
+                }
+            )
+        }
+
+        _ = renderFrame(makeTable(rows), tuiContext: tuiContext, focusManager: focusManager)
+        for target in [999_000, 0, 500_123, count - 10] {
+            box.proxy?.scrollTo(RowID(raw: target), anchor: .top)
+            let frame = shown(renderFrame(makeTable(rows), tuiContext: tuiContext, focusManager: focusManager))
+            #expect(frame.first == target, "\(target): \(frame)")
+        }
+
+        // Unsorted Comparable rows: binary search misses, linear fallback still finds the exact row.
+        var unsorted = (0..<200).map { BigRow(id: RowID(raw: $0)) }
+        unsorted.swapAt(5, 180)
+        _ = renderFrame(makeTable(unsorted), tuiContext: tuiContext, focusManager: focusManager)
+        box.proxy?.scrollTo(RowID(raw: 180), anchor: .top)
+        let unsortedFrame = shown(renderFrame(makeTable(unsorted), tuiContext: tuiContext, focusManager: focusManager))
+        #expect(unsortedFrame.first == 180, "\(unsortedFrame)")
+    }
 }

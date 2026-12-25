@@ -3686,24 +3686,24 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // A glide in flight, then the request, then a bound position — each
         // gliding when made inside an animation, as a `List`'s.
         handler.resolveScrollRequests(
-            rowIndex: { rowIndex(of: $0, in: rows) },
+            rowIndex: { rowIndex(of: $0, in: rows, handler: handler) },
             rowKey: { rows.indices.contains($0) ? identityKey(rows[$0].id) : nil }, context: context)
     }
 
     // tablo's report: ~1.1 s a `scrollTo` at a million rows (debug).
     /// The first of `rows` a scroll request names. Where the request was made
-    /// with an id of the rows' own id type, the ids are compared; otherwise each
-    /// row's key, as `ForEach` keys its rows, is compared with the request's.
-    ///
-    /// Comparing keys spells every row's key until the row turns up, and the key
-    /// of an id that is not a string, an integer or a UUID is its description and
-    /// its hash: a million of them, for a long table. Exactly the type, not a
-    /// cast's looser match through an `Optional`, so a row is found by an id as it
-    /// is by its key; and as no two ids of one type share a key, a row no id
-    /// matches is one no key would have.
-    private func rowIndex(of request: ScrollToRequest, in rows: [Value]) -> Int? {
+    /// with an id of the rows' own id type, the ids are resolved via
+    /// ``ItemListHandler/findRowIndex(of:count:idAt:)`` (O(1) cached/integer
+    /// probes, O(log n) binary search for monotonic `Comparable` ids, linear
+    /// fallback); otherwise each row's key is compared with the request's.
+    private func rowIndex(
+        of request: ScrollToRequest, in rows: [Value], handler: ItemListHandler<Value.ID>? = nil
+    ) -> Int? {
         if let wanted = request.id?.value.base, type(of: wanted) == Value.ID.self, let id = wanted as? Value.ID {
-            return rows.firstIndex { $0.id == id }
+            if let handler {
+                return handler.findRowIndex(of: id, count: rows.count) { rows[$0].id }
+            }
+            return ItemListHandler<Value.ID>.findRowIndex(of: id, count: rows.count) { rows[$0].id }
         }
         return rows.firstIndex { identityKey($0.id) == request.key }
     }
