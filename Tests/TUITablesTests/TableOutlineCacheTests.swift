@@ -122,4 +122,25 @@ struct TableOutlineCacheTests {
         lines = frame()
         #expect(lines.contains { $0.contains("added") }, "\(lines)")
     }
+
+    @Test("A single-root array literal keeps its outline across passes and updates row 0 when root fields change")
+    func singleRootKeptAndRefreshesRoot() {
+        struct Named: Identifiable, Equatable {
+            let id: String
+            var label: String
+            var children: [Self]?
+        }
+        let cache = _TableOutlineCache<Named>()
+        let box = StateBox<Set<String>>(["root"])
+        let expansion = OutlineExpansion<Named.ID>(box)
+        let children = [Named(id: "child", label: "Child", children: nil)]
+        let first = cache.outline(
+            of: _TableOutlineRoots([Named(id: "root", label: "Before", children: children)], children: \.children),
+            expansion: expansion)
+        let second = cache.outline(
+            of: _TableOutlineRoots([Named(id: "root", label: "After", children: children)], children: \.children),
+            expansion: expansion)
+        #expect(second === first)
+        #expect(second.values.map(\.label) == ["After", "Child"])
+    }
 }

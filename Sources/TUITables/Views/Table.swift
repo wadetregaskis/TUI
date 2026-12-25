@@ -724,6 +724,10 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// not on the clipboard.
     var uncompactedColumns: [_TableColumnSpec<Value>]?
 
+    /// The first column before ``_TableOutline/disclosing(_:)`` wrapped it,
+    /// allowing ordinal prefix rendering and prefix-free copy/type-select.
+    var undisclosedFirstColumn: _TableColumnSpec<Value>?
+
     /// Set on the copy a pulled table draws its band with
     /// (``renderPulled(context:)``): the first row the band holds, which the
     /// table draws from, with no indicators of its own, whatever it last
@@ -762,15 +766,17 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             outline.onExpansionChange = onOutlineExpansionChange
             data = outline.values
             rowTraits = outline.traits
+            selectionDisabledRows = outline.selectionDisabledRows
+            hasRowMenus = outline.hasRowMenus
             self.outline = outline
             // The loops' insertions among the rows shown, unless the table
             // takes drops between its rows itself (`Table.dropDestination`).
             if dropInsertion == nil { dropInsertion = outline.insertionAction }
             if let first = columns.first {
+                undisclosedFirstColumn = first
                 columns[0] = outline.disclosing(first)
             }
-        }
-        if let traits = rowTraits {
+        } else if let traits = rowTraits {
             selectionDisabledRows = Set(
                 traits.indices.lazy.filter { traits[$0].selectionDisabled == true })
             hasRowMenus = traits.contains { $0.contextMenu != nil }
@@ -3464,7 +3470,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             rows: indices.map { index in
                 columns.enumerated().map { colIndex, column in
                     copiedCell(
-                        of: data[index], in: column, isOutlineColumn: colIndex == 0, probe: probe, width: width)
+                        of: data[index], rowIndex: index, in: column, isOutlineColumn: colIndex == 0, probe: probe,
+                        width: width)
                 }
             })
     }
@@ -3476,9 +3483,20 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// loses the indent and triangle the table puts before its words
     /// (``_TableOutline/prefix(for:)``), as type select's reading does.
     private func copiedCell(
-        of item: Value, in column: _TableColumnSpec<Value>, isOutlineColumn: Bool, probe: RenderContext, width: Int
+        of item: Value, rowIndex: Int, in column: _TableColumnSpec<Value>, isOutlineColumn: Bool,
+        probe: RenderContext, width: Int
     ) -> String {
-        let prefix = isOutlineColumn ? outline?.prefix(for: item.id) : nil
+        if isOutlineColumn, let raw = undisclosedFirstColumn {
+            switch raw.cell {
+            case .string(let extract):
+                return Text(verbatim: extract(item)).copiedCharacters(in: probe)
+            case .text(let make):
+                return make(item, probe).copiedCharacters(in: probe)
+            case .view:
+                break
+            }
+        }
+        let prefix = isOutlineColumn ? outline?.prefix(atRow: rowIndex) : nil
         var cell: String
         switch column.cell {
         case .string(let extract):
@@ -5777,7 +5795,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         probe.environment.renderCache = nil
         return { index, x in
             guard rows.indices.contains(index),
-                let triangle = outline.triangleColumns(for: rows[index].id)
+                let triangle = outline.triangleColumns(atRow: index)
             else { return false }
             let firstLine =
                 cellValue(column, for: rows[index], width: width, context: probe)
@@ -6804,7 +6822,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             }
             return probe.flatMap {
                 typeSelectText(
-                    of: data[index], in: columns[column], isOutlineColumn: column == 0, probe: $0, width: width)
+                    of: data[index], rowIndex: index, in: columns[column], isOutlineColumn: column == 0, probe: $0,
+                    width: width)
             }
         }
         // A cell's text is its whole text (`TypeSelectReading.whole`), kept
@@ -6833,9 +6852,25 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     ///     text they state (`isTypeSelectProbe`).
     ///   - width: The width a view cell is drawn at.
     private func typeSelectText(
-        of item: Value, in column: _TableColumnSpec<Value>, isOutlineColumn: Bool, probe: RenderContext, width: Int
+        of item: Value, rowIndex: Int, in column: _TableColumnSpec<Value>, isOutlineColumn: Bool,
+        probe: RenderContext, width: Int
     ) -> String? {
-        let value = cellValue(column, for: item, width: width, context: probe)
+        let activeColumn: _TableColumnSpec<Value>
+        let stripPrefix: Bool
+        if isOutlineColumn, let raw = undisclosedFirstColumn {
+            switch raw.cell {
+            case .string, .text:
+                activeColumn = raw
+                stripPrefix = false
+            case .view:
+                activeColumn = column
+                stripPrefix = true
+            }
+        } else {
+            activeColumn = column
+            stripPrefix = isOutlineColumn
+        }
+        let value = cellValue(activeColumn, for: item, width: width, context: probe)
         // The cell's first line, found by its byte, not by splitting the cell
         // into an array of lines; its escapes stripped only where it has one;
         // and its spaces trimmed by hand, not by Foundation's
@@ -6849,7 +6884,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // answered to no prefix but "▶", so typing could reach a leaf
         // and never a row with children — a file in a file panel, never a
         // folder (found filming the Document clip, 2026-10-28).
-        if isOutlineColumn, let prefix = outline?.prefix(for: item.id), line.hasPrefix(prefix) {
+        if stripPrefix, let prefix = outline?.prefix(atRow: rowIndex), line.hasPrefix(prefix) {
             line.removeFirst(prefix.count)
         }
         line = line.drop { $0.isWhitespace }
@@ -7671,8 +7706,8 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             let cellContext = isFocused && isSelected ? Self.raised(context) : context
             return compose(
                 rowCells(
-                    for: item, columnWidths: columnWidths, context: cellContext, payload: &payload,
-                    rowBackground: &rowBackground))
+                    for: item, rowIndex: paint.row, columnWidths: columnWidths, context: cellContext,
+                    payload: &payload, rowBackground: &rowBackground))
         }
         let kept = handler.tableRowMemo.entry(for: item.id)
         let rowBox = Self.rowsSignature(of: item)
@@ -7701,7 +7736,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // nothing can skip it — but what they produced settles the question
         // outright, for any row type and any column.
         let cells = rowCells(
-            for: item, columnWidths: columnWidths, context: context, payload: &payload,
+            for: item, rowIndex: paint.row, columnWidths: columnWidths, context: context, payload: &payload,
             rowBackground: &rowBackground)
         // A row its cells give a background is neither served nor kept: the
         // kept line's cells do not say the colour it was drawn on. Such a row
@@ -7761,7 +7796,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         var unused = _TableRowPayload()
         var rowBackground: Color?
         let cells = rowCells(
-            for: item, columnWidths: columnWidths, context: context, payload: &unused,
+            for: item, rowIndex: paint.row, columnWidths: columnWidths, context: context, payload: &unused,
             rowBackground: &rowBackground)
         let fresh = renderRowUncached(
             cells: cells, item: item, paint: paint.withBackground(rowBackground), columnWidths: columnWidths,
@@ -7787,7 +7822,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// — and the colour it asks the row for in `rowBackground`
     /// (``ListRowBackgroundReceiver``).
     private func rowCells(
-        for item: Value, columnWidths: [Int], context: RenderContext,
+        for item: Value, rowIndex: Int, columnWidths: [Int], context: RenderContext,
         payload: inout _TableRowPayload, rowBackground: inout Color?
     ) -> [String] {
         let count = min(columns.count, columnWidths.count)
@@ -7798,6 +7833,35 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         var row: RenderContext?
         for index in 0..<count {
             let column = columns[index]
+            if index == 0, let outline, let raw = undisclosedFirstColumn,
+                column.declarationIndex == raw.declarationIndex
+            {
+                let prefix = outline.prefix(atRow: rowIndex)
+                switch raw.cell {
+                case .string(let extract):
+                    context.renderCache?.rowWork.cellValues &+= 1
+                    cells.append(prefix + extract(item))
+                    continue
+                case .text(let make):
+                    context.renderCache?.rowWork.cellValues &+= 1
+                    let text = make(item, context)
+                    let prefixed =
+                        text.drawsAsPlainString
+                        ? Text(verbatim: prefix + text.content) : text.prefixed(with: prefix)
+                    cells.append(
+                        prefixed.drawsAsPlainString
+                            ? prefixed.content
+                            : Self.cellLines(
+                                TUIView.renderToBuffer(
+                                    prefixed,
+                                    context: cellContext(
+                                        column, for: item, width: columnWidths[index], context: context, in: &row)),
+                                limit: column.lineLimit))
+                    continue
+                case .view:
+                    break
+                }
+            }
             guard case .view = column.cell, !context.isMeasuring else {
                 cells.append(
                     cellValue(column, for: item, width: columnWidths[index], context: context, in: &row))

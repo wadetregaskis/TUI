@@ -24,6 +24,49 @@ import TUILists
 /// Whether an outline row has rows beneath it, and whether they show.
 enum _TableOutlineDisclosure: Equatable {
     case leaf, closed, open
+
+    var code: Int {
+        switch self {
+        case .leaf: 0
+        case .closed: 1
+        case .open: 2
+        }
+    }
+}
+
+/// Cached indent + disclosure prefix strings for depths 0..<32, avoiding
+/// per-row string allocation on outline tables.
+@MainActor
+private enum _TableOutlinePrefixCache {
+    static let maxCachedDepth = 32
+    static let entries: [String] = {
+        let step = DisclosureMetrics.triangleColumnWidth
+        let blank = String.spaces(DisclosureMetrics.glyphSpacing)
+        let leafPad = String.spaces(step)
+        var result: [String] = []
+        result.reserveCapacity(maxCachedDepth * 3)
+        for depth in 0..<maxCachedDepth {
+            let indent = String.spaces(depth * step)
+            result.append(indent + leafPad)
+            result.append(indent + TerminalSymbols.disclosureCollapsed + blank)
+            result.append(indent + TerminalSymbols.disclosureExpanded + blank)
+        }
+        return result
+    }()
+
+    static func prefix(for placement: _TableOutlinePlacement) -> String {
+        if placement.depth >= 0 && placement.depth < maxCachedDepth {
+            return entries[placement.depth * 3 + placement.disclosure.code]
+        }
+        let step = DisclosureMetrics.triangleColumnWidth
+        let indent = String.spaces(placement.depth * step)
+        let blank = String.spaces(DisclosureMetrics.glyphSpacing)
+        switch placement.disclosure {
+        case .leaf: return indent + String.spaces(step)
+        case .closed: return indent + TerminalSymbols.disclosureCollapsed + blank
+        case .open: return indent + TerminalSymbols.disclosureExpanded + blank
+        }
+    }
 }
 
 /// One visible row's place in the tree.
@@ -82,11 +125,17 @@ final class _TableOutline<Value: Identifiable>: OutlineRowActivating {
     typealias Row = _TableOutlineRow
 
     /// The visible rows' values, in the order they are drawn.
-    let values: [Value]
+    var values: [Value]
 
     /// What the row modifiers said about each visible row, parallel to
     /// ``values``, or `nil` when they said nothing about any.
     let traits: [_TableRowTraits]?
+
+    /// Precomputed indices of rows with `.selectionDisabled()` among ``traits``.
+    let selectionDisabledRows: Set<Int>
+
+    /// Precomputed flag indicating whether any row in ``traits`` has a context menu.
+    let hasRowMenus: Bool
 
     /// Where each visible row sits, parallel to ``values``.
     let rows: [Row]
@@ -150,6 +199,14 @@ final class _TableOutline<Value: Identifiable>: OutlineRowActivating {
         self.expansion = expansion
         self.values = flat.values
         self.traits = flat.anyTraits ? flat.traits : nil
+        if flat.anyTraits {
+            self.selectionDisabledRows = Set(
+                flat.traits.indices.lazy.filter { flat.traits[$0].selectionDisabled == true })
+            self.hasRowMenus = flat.traits.contains { $0.contextMenu != nil }
+        } else {
+            self.selectionDisabledRows = []
+            self.hasRowMenus = false
+        }
         self.rows = flat.rows
         self.branchNodes = flat.branchNodes
         self.insertionAction = flat.insertionAction
@@ -299,13 +356,13 @@ final class _TableOutline<Value: Identifiable>: OutlineRowActivating {
     func prefix(for id: Value.ID) -> String {
         // A row this outline does not show draws as a leaf among the roots.
         let placement = row(for: id)?.placement ?? Placement(depth: 0, disclosure: .leaf)
-        let indent = String.spaces(placement.depth * Self.indentStep)
-        let blank = String.spaces(DisclosureMetrics.glyphSpacing)
-        switch placement.disclosure {
-        case .leaf: return indent + String.spaces(Self.indentStep)
-        case .closed: return indent + TerminalSymbols.disclosureCollapsed + blank
-        case .open: return indent + TerminalSymbols.disclosureExpanded + blank
-        }
+        return _TableOutlinePrefixCache.prefix(for: placement)
+    }
+
+    /// O(1) ordinal prefix lookup for row `row`, avoiding ``rowIndices`` construction.
+    func prefix(atRow row: Int) -> String {
+        let placement = rows.indices.contains(row) ? rows[row].placement : Placement(depth: 0, disclosure: .leaf)
+        return _TableOutlinePrefixCache.prefix(for: placement)
     }
 
     /// The cells of a row's first column that toggle it, measured from where
@@ -317,14 +374,23 @@ final class _TableOutline<Value: Identifiable>: OutlineRowActivating {
         return start..<(start + Self.indentStep)
     }
 
+    /// O(1) ordinal triangle column lookup for row `row`, avoiding ``rowIndices`` construction.
+    func triangleColumns(atRow row: Int) -> Range<Int>? {
+        guard rows.indices.contains(row) else { return nil }
+        let placement = rows[row].placement
+        guard placement.disclosure != .leaf else { return nil }
+        let start = placement.depth * Self.indentStep
+        return start..<(start + Self.indentStep)
+    }
+
     /// `column` drawing each row's ``prefix(for:)`` before its cell: the
     /// first column of a hierarchical table, where the tree is drawn.
     ///
     /// The prefix is part of the cell, so everything that reads a cell — the
     /// `.fit` scan, a row's height, the row memo's comparison — reads it too.
     /// The column no longer names a property alone: its text now depends on
-    /// the expansion as well as the row, which is what keeps the memo from
-    /// serving a row whose triangle turned.
+    /// the expansion as well as the row, and comparing tree-node `Equatable`
+    /// values directly would recursively compare child arrays.
     func disclosing(_ column: _TableColumnSpec<Value>) -> _TableColumnSpec<Value> {
         var column = column
         column.namesAProperty = false

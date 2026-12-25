@@ -178,8 +178,19 @@ struct TableOutlinePassTests {
         [Folder("top", children: ["a", "b"].map { name in Folder(name, children: (1...3).map { Folder("\(name)\($0)") }) })]
     }
 
+    /// Two roots, nine rows open (`top` with `a`/`b` and `tail`), so sorting
+    /// them into a fresh array tests multi-root uncomparable buffers rather than
+    /// the single-root reuse path (`TableOutlineCacheTests`).
     private static func entries() -> [Entry] {
-        [Entry(id: "top", children: ["a", "b"].map { name in Entry(id: name, children: (1...3).map { Entry(id: "\(name)\($0)") }) })]
+        [
+            Entry(
+                id: "top",
+                children: [
+                    Entry(id: "a", children: (1...3).map { Entry(id: "a\($0)") }),
+                    Entry(id: "b", children: (1...2).map { Entry(id: "b\($0)") }),
+                ]),
+            Entry(id: "tail"),
+        ]
     }
 
     /// Seen failing without the pass's outline kept: each prepare (the

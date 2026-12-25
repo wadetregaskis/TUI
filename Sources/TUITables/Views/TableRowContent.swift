@@ -78,9 +78,19 @@ public struct _TableRowList<Value: Identifiable> {
     /// a table. When it is set it has one node per value, in order.
     private var builtNodes: [_TableRowNode<Value>]?
 
+    /// Flat per-row traits when `hasTraits && !isTree`, avoiding `_TableRowNode`
+    /// allocation for flat modified tables.
+    private var flatTraits: [_TableRowTraits]?
+
     /// The rows, in order.
     var nodes: [_TableRowNode<Value>] {
-        builtNodes ?? values.map { _TableRowNode(value: $0, children: nil, isExpanded: nil) }
+        if let builtNodes { return builtNodes }
+        if let flatTraits {
+            return zip(values, flatTraits).map { value, traits in
+                _TableRowNode(value: value, children: nil, isExpanded: nil, traits: traits)
+            }
+        }
+        return values.map { _TableRowNode(value: $0, children: nil, isExpanded: nil) }
     }
 
     /// Whether any row has rows beneath it — only then is the table an outline.
@@ -127,12 +137,17 @@ public struct _TableRowList<Value: Identifiable> {
     }
 
     /// The rows' traits, in order, or `nil` when no row modifier reached them.
-    var traits: [_TableRowTraits]? { hasTraits ? nodes.map { $0.traits } : nil }
+    var traits: [_TableRowTraits]? {
+        guard hasTraits else { return nil }
+        if let flatTraits { return flatTraits }
+        return nodes.map { $0.traits }
+    }
 
     /// Appends a row with nothing beneath it.
     mutating func append(_ value: Value) {
         values.append(value)
         builtNodes?.append(_TableRowNode(value: value, children: nil, isExpanded: nil))
+        flatTraits?.append(_TableRowTraits())
     }
 
     /// Appends rows with nothing beneath them.
@@ -140,6 +155,9 @@ public struct _TableRowList<Value: Identifiable> {
         let start = values.endIndex
         values += newValues
         builtNodes? += values[start...].lazy.map { _TableRowNode(value: $0, children: nil, isExpanded: nil) }
+        if flatTraits != nil {
+            flatTraits? += repeatElement(_TableRowTraits(), count: values.count - start)
+        }
     }
 
     /// Appends a row of a tree — a branch, or a leaf beside one — which makes
@@ -157,7 +175,9 @@ public struct _TableRowList<Value: Identifiable> {
         // Into an empty list — content an app writes, its body's rows handed
         // to the fresh list of the branch it opens — the other list is the
         // result as it stands: taken, its arrays shared, not copied row by row.
-        if values.isEmpty, builtNodes == nil, insertions.isEmpty, sectionHeaders.isEmpty, !isTree, !hasTraits {
+        if values.isEmpty, builtNodes == nil, flatTraits == nil, insertions.isEmpty, sectionHeaders.isEmpty, !isTree,
+            !hasTraits
+        {
             self = other
             return
         }
@@ -177,6 +197,13 @@ public struct _TableRowList<Value: Identifiable> {
         if builtNodes != nil || other.builtNodes != nil {
             buildNodes()
             builtNodes? += other.nodes
+        } else if flatTraits != nil || other.flatTraits != nil {
+            if flatTraits == nil { flatTraits = Array(repeating: _TableRowTraits(), count: base) }
+            if let otherTraits = other.flatTraits {
+                flatTraits? += otherTraits
+            } else {
+                flatTraits? += repeatElement(_TableRowTraits(), count: other.values.count)
+            }
         }
         values += other.values
     }
@@ -204,12 +231,21 @@ public struct _TableRowList<Value: Identifiable> {
     @MainActor
     mutating func modifyTraits(_ apply: @escaping (inout _TableRowTraits) -> Void) {
         hasTraits = true
-        builtNodes = nodes.map { $0.applying(apply) }
+        if let nodes = builtNodes {
+            builtNodes = nodes.map { $0.applying(apply) }
+        } else {
+            var traits = flatTraits ?? Array(repeating: _TableRowTraits(), count: values.count)
+            for index in traits.indices { apply(&traits[index]) }
+            flatTraits = traits
+        }
     }
 
     /// Gives every row its node, from here on.
     private mutating func buildNodes() {
-        if builtNodes == nil { builtNodes = nodes }
+        if builtNodes == nil {
+            builtNodes = nodes
+            flatTraits = nil
+        }
     }
 }
 

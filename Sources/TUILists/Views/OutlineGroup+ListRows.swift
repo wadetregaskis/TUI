@@ -54,6 +54,10 @@ final class OutlineVisibleNodes<Element, ID: Hashable> {
     /// The rows that show, in reading order.
     private(set) var nodes: [OutlineNode<Element, ID>] = []
 
+    /// Monotonic version bumped whenever `nodes` changes (or a reused lone
+    /// root's own fields change), used as a cheap row-source signature.
+    private(set) var version: UInt64 = 0
+
     /// The roots the nodes were flattened from, or `nil` when they cannot be
     /// told apart from another tree's (see above), and are not kept.
     private var roots: [Element]?
@@ -74,18 +78,40 @@ final class OutlineVisibleNodes<Element, ID: Hashable> {
         isSameRoot: (_ kept: Element, _ root: Element) -> Bool, flatten: () -> [OutlineNode<Element, ID>]
     ) -> [OutlineNode<Element, ID>] {
         if let kept = self.roots, comparesByStorage, self.keyPaths == keyPaths, kept.count == roots.count,
-            expansionSeen == expansion,
-            kept.withUnsafeBufferPointer({ mine in
+            expansionSeen == expansion
+        {
+            let sameBuffer = kept.withUnsafeBufferPointer { mine in
                 roots.withUnsafeBufferPointer { theirs in unsafe mine.baseAddress == theirs.baseAddress }
-            }) || (roots.count == 1 && isSameRoot(kept[0], roots[0])) {
-            return nodes
+            }
+            if sameBuffer {
+                return nodes
+            }
+            if roots.count == 1 && isSameRoot(kept[0], roots[0]) {
+                if !Self.elementsEqual(kept[0], roots[0]) {
+                    version &+= 1
+                }
+                self.roots = roots
+                if !nodes.isEmpty {
+                    let first = nodes[0]
+                    nodes[0] = OutlineNode(
+                        id: first.id, element: roots[0], depth: first.depth,
+                        isBranch: first.isBranch, isExpanded: first.isExpanded, parent: first.parent)
+                }
+                return nodes
+            }
         }
         nodes = flatten()
+        version &+= 1
         self.roots = comparesByStorage ? roots : nil
         self.keyPaths = keyPaths
         expansionSeen = expansion
         rowIndex = nil
         return nodes
+    }
+
+    private static func elementsEqual(_ lhs: Element, _ rhs: Element) -> Bool {
+        guard let left = lhs as? any Equatable, let right = rhs as? any Equatable else { return false }
+        return AnyEquatableBox(left) == AnyEquatableBox(right)
     }
 
     /// The index of the row the list knows by `rowID`, where each row is named
@@ -176,11 +202,17 @@ struct OutlineRowNames<RowID: Hashable>: OutlineRowNaming {
         // This pass's nodes, not the kept object, which a later pass may
         // flatten again under a list still holding these rows.
         let rows = kept.nodes
+        let ownNames = OutlineRowNames<ID>(rowIndexBase: 0)
         return WindowedListRows(
             count: rows.count, rowID: { index in names.typed(rows, index) },
             make: { index in
                 listRowContent(for: rows[index], listRow: base + index, expansion: expansion, context: context)
-            })
+            },
+            signature: AnyEquatableBox(kept.version),
+            ownIDAt: { index in AnyHashable(rows[index].id) },
+            ownKeyAt: { index in identityKey(rows[index].id) },
+            ownIDType: ID.self,
+            firstRowWithOwnID: { id in kept.index(of: id, names: ownNames) })
     }
 
     /// The kept visible nodes, brought up to date for this pass: what a list's

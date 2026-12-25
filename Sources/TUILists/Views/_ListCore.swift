@@ -4910,10 +4910,16 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
             #if DEBUG
                 warnIfSelectionNamesNoRow(of: outline)
             #endif
-            return RowSource(
+            let source = RowSource(
                 count: rows.count, allContent: true,
+                signature: rows.signature,
                 typeAt: { index in rows.rowID(index).map { .content(id: $0) } ?? .unselectable },
                 make: rows.make)
+            source.ownIDAt = rows.ownIDAt
+            source.ownKeyAt = rows.ownKeyAt
+            source.ownIDType = rows.ownIDType
+            source.firstRowWithOwnID = rows.firstRowWithOwnID
+            return source
         }
 
         // Eager ListRowExtractor (e.g. a ForEach whose ids couldn't all resolve).

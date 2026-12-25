@@ -42,6 +42,10 @@ struct _TableOutlineRoots<Value: Identifiable> {
     /// measures and its draw.
     private let comparesByStorage: Bool
 
+    /// Whether two lone roots represent the same tree (same id and shared
+    /// children buffer), mirroring `OutlineVisibleNodes`.
+    private let isSameRoot: (Value, Value) -> Bool
+
     /// The app's expansion, from `Table(_:children:expansion:)`, or `nil` for
     /// the table to keep its own. Not part of what makes two readings the same
     /// rows: a change to it makes a new outline over the same roots
@@ -60,18 +64,49 @@ struct _TableOutlineRoots<Value: Identifiable> {
         comparesByStorage =
             MemoryLayout<Value>.offset(of: children) != nil
             && !(Value.self is AnyObject.Type) && !(Data.self is AnyObject.Type)
+        isSameRoot = { kept, current in
+            kept.id == current.id && Self.sharesStorage(kept[keyPath: children], current[keyPath: children])
+        }
+    }
+
+    private static func sharesStorage<Data: RandomAccessCollection>(_ mine: Data?, _ theirs: Data?) -> Bool {
+        guard let mine, let theirs else { return mine == nil && theirs == nil }
+        guard mine.count == theirs.count else { return false }
+        let same = mine.withContiguousStorageIfAvailable { mine in
+            theirs.withContiguousStorageIfAvailable { theirs in unsafe mine.baseAddress == theirs.baseAddress }
+        }
+        return same.flatMap { $0 } ?? false
+    }
+
+    enum Match {
+        case none
+        case sameBuffer
+        case singleRoot
     }
 
     /// Whether these are the rows `other` is: one array buffer, held by both,
     /// so neither can have changed it in place, and one key path to the
-    /// children.
-    func hasSameRows(as other: Self) -> Bool {
+    /// children. A single-root array literal `[root]` also matches when the
+    /// root's id and children buffer match.
+    func match(with other: Self) -> Match {
         guard comparesByStorage, other.comparesByStorage, values.count == other.values.count,
             children == other.children
-        else { return false }
-        return values.withUnsafeBufferPointer { mine in
+        else { return .none }
+        if values.withUnsafeBufferPointer({ mine in
             other.values.withUnsafeBufferPointer { theirs in unsafe mine.baseAddress == theirs.baseAddress }
+        }) {
+            return .sameBuffer
         }
+        return values.count == 1 && isSameRoot(values[0], other.values[0]) ? .singleRoot : .none
+    }
+
+    func hasSameRows(as other: Self) -> Bool {
+        match(with: other) != .none
+    }
+
+    static func elementsEqual(_ lhs: Value, _ rhs: Value) -> Bool {
+        guard let left = lhs as? any Equatable, let right = rhs as? any Equatable else { return false }
+        return AnyEquatableBox(left) == AnyEquatableBox(right)
     }
 }
 
@@ -159,10 +194,23 @@ final class _TableOutlineCache<Value: Identifiable> {
     /// The outline of `roots` with the branches `expansion` opens: the one
     /// made last, where neither has changed since.
     func outline(of roots: _TableOutlineRoots<Value>, expansion: OutlineExpansion<Value.ID>) -> _TableOutline<Value> {
-        if !keeps(roots) {
+        let match = self.roots?.match(with: roots) ?? .none
+        switch match {
+        case .none:
             branchIndices = roots.values.indices.filter { roots.isBranch(roots.values[$0]) }
             self.roots = roots
             outline = nil
+        case .sameBuffer:
+            break
+        case .singleRoot:
+            let previousRoot = self.roots?.values.first
+            self.roots = roots
+            if let outline, !outline.values.isEmpty,
+                previousRoot.map({ !_TableOutlineRoots.elementsEqual($0, roots.values[0]) }) ?? true
+            {
+                // Single-root reuse: only mutate row 0 if its non-child fields changed.
+                outline.values[0] = roots.values[0]
+            }
         }
         let reading = expansion.read()
         if let outline, let seen = expansionSeen {

@@ -32,10 +32,39 @@ package struct WindowedListRows<RowID: Hashable> {
     /// Row `index`'s box, made on the call.
     package let make: (Int) -> LazyListRowContent
 
-    package init(count: Int, rowID: @escaping (Int) -> RowID?, make: @escaping (Int) -> LazyListRowContent) {
+    /// Version signature of the rows when they can be compared across passes.
+    package let signature: AnyEquatableBox?
+
+    /// Row `index`'s own identity, independent of the list's `RowID`.
+    package let ownIDAt: ((Int) -> AnyHashable)?
+
+    /// Row `index`'s scroll key, matching `ownIDAt`.
+    package let ownKeyAt: ((Int) -> String)?
+
+    /// The concrete type of the ids returned by `ownIDAt`.
+    package let ownIDType: Any.Type?
+
+    /// O(1) lookup of the first row index matching an `ownIDType` id.
+    package let firstRowWithOwnID: ((AnyHashable) -> Int?)?
+
+    package init(
+        count: Int,
+        rowID: @escaping (Int) -> RowID?,
+        make: @escaping (Int) -> LazyListRowContent,
+        signature: AnyEquatableBox? = nil,
+        ownIDAt: ((Int) -> AnyHashable)? = nil,
+        ownKeyAt: ((Int) -> String)? = nil,
+        ownIDType: Any.Type? = nil,
+        firstRowWithOwnID: ((AnyHashable) -> Int?)? = nil
+    ) {
         self.count = count
         self.rowID = rowID
         self.make = make
+        self.signature = signature
+        self.ownIDAt = ownIDAt
+        self.ownKeyAt = ownKeyAt
+        self.ownIDType = ownIDType
+        self.firstRowWithOwnID = firstRowWithOwnID
     }
 
     /// Every row, each with its box, in order: what the eager rows are. A row
@@ -50,7 +79,10 @@ package struct WindowedListRows<RowID: Hashable> {
     @MainActor
     package func mappingBuffers(_ transform: @escaping (FrameBuffer) -> FrameBuffer) -> Self {
         let make = make
-        return Self(count: count, rowID: rowID, make: { make($0).mapped(transform) })
+        return Self(
+            count: count, rowID: rowID, make: { make($0).mapped(transform) },
+            signature: signature, ownIDAt: ownIDAt, ownKeyAt: ownKeyAt,
+            ownIDType: ownIDType, firstRowWithOwnID: firstRowWithOwnID)
     }
 }
 
