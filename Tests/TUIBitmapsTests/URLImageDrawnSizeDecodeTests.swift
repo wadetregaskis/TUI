@@ -248,7 +248,7 @@ private final class CountingImageServer: Sendable {
                 self.count.withLock { $0 += 1 }
                 var scratch = [UInt8](repeating: 0, count: 1024)
                 _ = unsafe read(client, &scratch, scratch.count)
-                response.withUnsafeBytes { raw in
+                unsafe response.withUnsafeBytes { raw in
                     guard let base = raw.baseAddress else { return }
                     var sent = 0
                     while sent < raw.count {
