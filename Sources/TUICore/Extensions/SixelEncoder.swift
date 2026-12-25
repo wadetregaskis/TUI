@@ -311,62 +311,12 @@ package enum SixelEncoder {
         let (srcBytes, srcByteOverflow) = srcPixels.multipliedReportingOverflow(by: 4)
         guard !srcOverflow, !srcByteOverflow, rgba.count >= srcBytes else { return [] }
         let (dstPixels, dstOverflow) = toWidth.multipliedReportingOverflow(by: toHeight)
-        let (dstBytes, dstByteOverflow) = dstPixels.multipliedReportingOverflow(by: 4)
+        let (_, dstByteOverflow) = dstPixels.multipliedReportingOverflow(by: 4)
         guard !dstOverflow, !dstByteOverflow else { return [] }
         if width == toWidth, height == toHeight { return rgba }
-        func scaled(_ index: Int, _ sourceExtent: Int, _ targetExtent: Int) -> Int {
-            let (product, overflow) = index.multipliedReportingOverflow(by: sourceExtent)
-            if !overflow { return product / targetExtent }
-            return targetExtent.dividingFullWidth(index.multipliedFullWidth(by: sourceExtent)).quotient
-        }
-        return unsafe [UInt8](unsafeUninitializedCapacity: dstBytes) { out, count in
-            rgba.withUnsafeBufferPointer { bytes in
-                var written = 0
-                for y in 0..<toHeight {
-                    let top = scaled(y, height, toHeight)
-                    let bottom = max(top + 1, scaled(y + 1, height, toHeight))
-                    for x in 0..<toWidth {
-                        let left = scaled(x, width, toWidth)
-                        let right = max(left + 1, scaled(x + 1, width, toWidth))
-                        let total = unsafe averaged(bytes, width: width, left: left, right: right, top: top, bottom: bottom)
-                        unsafe out[written] = total.0
-                        unsafe out[written + 1] = total.1
-                        unsafe out[written + 2] = total.2
-                        unsafe out[written + 3] = total.3
-                        written += 4
-                    }
-                }
-            }
-            count = dstBytes
-        }
-    }
-
-    /// The average of a rectangle of pixels, each colour weighted by its alpha,
-    /// as the pixels are not premultiplied: a transparent one, whose colour
-    /// means nothing (decoders write it black), lends none.
-    @inline(__always)
-    private static func averaged(
-        _ bytes: UnsafeBufferPointer<UInt8>, width: Int, left: Int, right: Int, top: Int, bottom: Int
-    ) -> (UInt8, UInt8, UInt8, UInt8) {
-        if right - left == 1, bottom - top == 1 {
-            let offset = (top * width + left) * 4
-            return unsafe (bytes[offset], bytes[offset + 1], bytes[offset + 2], bytes[offset + 3])
-        }
-        var sums = (0, 0, 0, 0)
-        for row in top..<bottom {
-            var offset = (row * width + left) * 4
-            for _ in left..<right {
-                let alpha = unsafe Int(bytes[offset + 3])
-                unsafe sums.0 += Int(bytes[offset]) * alpha
-                unsafe sums.1 += Int(bytes[offset + 1]) * alpha
-                unsafe sums.2 += Int(bytes[offset + 2]) * alpha
-                sums.3 += alpha
-                offset += 4
-            }
-        }
-        guard sums.3 > 0 else { return (0, 0, 0, 0) }
-        let count = (right - left) * (bottom - top)
-        return (UInt8(sums.0 / sums.3), UInt8(sums.1 / sums.3), UInt8(sums.2 / sums.3), UInt8(sums.3 / count))
+        return PixelResampler.resampled(
+            rgba, bytesPerPixel: 4, width: width, height: height,
+            to: toWidth, toHeight, enlargement: .nearest)
     }
 
     // MARK: - The glyphs for a picture its pixels have to wait for

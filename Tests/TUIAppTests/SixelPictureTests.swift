@@ -170,7 +170,7 @@ struct SixelEncoderTests {
     func resamplingTransparency() {
         let rgba: [UInt8] = [255, 255, 255, 255, 0, 0, 0, 0]
         #expect(
-            SixelEncoder.resampled(rgba: rgba, width: 2, height: 1, toWidth: 1, toHeight: 1) == [255, 255, 255, 127] as [UInt8])
+            SixelEncoder.resampled(rgba: rgba, width: 2, height: 1, toWidth: 1, toHeight: 1) == [255, 255, 255, 128] as [UInt8])
         let clear = [UInt8](repeating: 0, count: 8)
         #expect(SixelEncoder.resampled(rgba: clear, width: 2, height: 1, toWidth: 1, toHeight: 1) == [0, 0, 0, 0] as [UInt8])
         // White over a white page is white.
