@@ -35,7 +35,12 @@ extension FrameBuffer {
         var lines = Array(repeating: emptyLine, count: topPadding)
         lines += self.lines
         lines += Array(repeating: emptyLine, count: bottomPadding)
-        return replacingLines(lines, overlayShiftY: topPadding)
+        let preservedWidths = lineWidths.map {
+            Array(repeating: width, count: topPadding) + $0 + Array(repeating: width, count: bottomPadding)
+        }
+        return replacingLines(
+            lines, width: width, uniformWidth: linesAreUniformWidth, lineWidths: preservedWidths,
+            overlayShiftY: topPadding)
     }
 
     /// The vertical twin of
