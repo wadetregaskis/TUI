@@ -125,7 +125,8 @@ public struct AnimatableMacro: MemberMacro, ExtensionMacro {
 
     private static func isAnimatableIgnored(_ element: AttributeListSyntax.Element) -> Bool {
         guard case .attribute(let attribute) = element else { return false }
-        return attribute.attributeName.trimmedDescription.hasSuffix("AnimatableIgnored")
+        let name = attribute.attributeName.trimmedDescription
+        return name == "AnimatableIgnored" || name.hasSuffix(".AnimatableIgnored")
     }
 
     /// The access the conformance's witness needs: the type's own, for a
