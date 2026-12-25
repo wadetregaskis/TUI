@@ -22,10 +22,6 @@ private final class TextBox: @unchecked Sendable {
     init(_ text: String) { self.text = text }
 }
 
-private func ctrl(_ letter: Character) -> KeyEvent {
-    KeyEvent(key: .character(letter), ctrl: true)
-}
-
 private func typed(_ character: Character) -> KeyEvent {
     KeyEvent(key: .character(character))
 }

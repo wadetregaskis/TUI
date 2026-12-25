@@ -22,10 +22,6 @@ private final class TextBox: @unchecked Sendable {
     init(_ text: String) { self.text = text }
 }
 
-private func ctrl(_ letter: Character) -> KeyEvent {
-    KeyEvent(key: .character(letter), ctrl: true)
-}
-
 /// Pastes with nothing in them to insert.
 private let nothings = ["", "\u{1B}", "\u{0}\u{7}"]
 

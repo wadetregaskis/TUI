@@ -258,10 +258,6 @@ struct TextEditorTests {
     // MARK: - Standard / Emacs key bindings
 
     /// A Ctrl+letter chord, as the terminal parser delivers it.
-    private func ctrl(_ character: Character) -> KeyEvent {
-        KeyEvent(key: .character(character), ctrl: true)
-    }
-
     /// An Option/Alt+letter chord.
     private func alt(_ character: Character) -> KeyEvent {
         KeyEvent(key: .character(character), alt: true)

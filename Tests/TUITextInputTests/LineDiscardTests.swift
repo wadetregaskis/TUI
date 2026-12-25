@@ -21,10 +21,6 @@ private final class TextBox: @unchecked Sendable {
     init(_ text: String) { self.text = text }
 }
 
-private func ctrl(_ letter: Character) -> KeyEvent {
-    KeyEvent(key: .character(letter), ctrl: true)
-}
-
 @MainActor
 @Suite("Ctrl-U kills to the start of the line")
 struct LineDiscardTests {

@@ -32,18 +32,18 @@ struct IndicatorAnimationSpeedValueTests {
     /// A sequence's frame is its standard duration divided by the rate, as the
     /// nearest whole number of 1/60 s ticks, and at least one. Halves round up: 7
     /// ticks at 2 is 3.5, and 21 ticks at 2 is 10.5.
-    @Test("At tolerance 0 a frame is the whole number of ticks nearest the standard divided by the rate")
-    func exactIsTheNearestTick() {
-        let cases: [(standard: Int, rate: Double, ticks: Int)] = [
-            (7, 2, 4), (7, 1.1, 6), (7, 0.5, 14),
-            (21, 2, 11), (21, 1.1, 19), (21, 0.5, 42),
-            (7, 400, 1),
+    @Test(
+        "At tolerance 0 a frame is the whole number of ticks nearest the standard divided by the rate",
+        arguments: [
+            (7, 2.0, 4), (7, 1.1, 6), (7, 0.5, 14),
+            (21, 2.0, 11), (21, 1.1, 19), (21, 0.5, 42),
+            (7, 400.0, 1),
         ]
-        for (standard, rate, ticks) in cases {
-            #expect(
-                IndicatorAnimationSpeed(rate).frameTicks(standard: Self.standard(standard)) == ticks,
-                "\(standard) ticks at \(rate)")
-        }
+    )
+    func exactIsTheNearestTick(standard: Int, rate: Double, ticks: Int) {
+        #expect(
+            IndicatorAnimationSpeed(rate).frameTicks(standard: Self.standard(standard)) == ticks,
+            "\(standard) ticks at \(rate)")
     }
 
     /// 7 ticks at 1 ± 0.2 accepts 5.83 to 8.75 ticks. Of 6 (a rate of 1.167) and 8
@@ -105,14 +105,15 @@ struct IndicatorAnimationSpeedValueTests {
         #expect(reports.first?.contains("tolerance must be at least zero and less than") == true, "\(reports)")
     }
 
-    @Test("A usable rate and tolerance are kept as given, unreported")
-    func keepsUsableValues() {
-        for (rate, tolerance) in [(1.0, 0.0), (2.0, 0.1), (0.5, 0.49), (1.05, 0.05), (400.0, 0.0)] {
-            var reports: [String] = []
-            let speed = IndicatorAnimationSpeed(rate, tolerance: tolerance, onRejection: { reports.append($0) })
-            #expect(speed.rate == rate && speed.tolerance == tolerance)
-            #expect(reports.isEmpty, "\(reports)")
-        }
+    @Test(
+        "A usable rate and tolerance are kept as given, unreported",
+        arguments: [(1.0, 0.0), (2.0, 0.1), (0.5, 0.49), (1.05, 0.05), (400.0, 0.0)]
+    )
+    func keepsUsableValues(rate: Double, tolerance: Double) {
+        var reports: [String] = []
+        let speed = IndicatorAnimationSpeed(rate, tolerance: tolerance, onRejection: { reports.append($0) })
+        #expect(speed.rate == rate && speed.tolerance == tolerance)
+        #expect(reports.isEmpty, "\(reports)")
     }
 
     /// A ramp is laid out in frames of its lattice, 2 ticks for a bar and 3 for a

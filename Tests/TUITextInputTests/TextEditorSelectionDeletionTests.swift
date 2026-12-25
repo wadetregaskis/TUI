@@ -26,10 +26,6 @@ private final class TextBox: @unchecked Sendable {
 private let optionBackspace = KeyEvent(key: .backspace, alt: true)
 private let optionDelete = KeyEvent(key: .delete, alt: true)
 
-private func ctrl(_ letter: Character) -> KeyEvent {
-    KeyEvent(key: .character(letter), ctrl: true)
-}
-
 @MainActor
 @Suite("TextEditor's deleting chords take the selection")
 struct TextEditorSelectionDeletionTests {

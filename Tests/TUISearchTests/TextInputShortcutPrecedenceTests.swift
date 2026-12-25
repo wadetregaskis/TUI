@@ -243,10 +243,6 @@ private func play(
         quits: harness.quits.count)
 }
 
-private func ctrl(_ letter: Character) -> KeyEvent {
-    KeyEvent(key: .character(letter), ctrl: true)
-}
-
 private func option(_ letter: Character) -> KeyEvent {
     KeyEvent(key: .character(letter), alt: true, shift: letter.isUppercase)
 }
