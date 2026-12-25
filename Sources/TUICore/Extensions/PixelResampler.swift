@@ -84,14 +84,15 @@ package enum PixelResampler {
         private(set) var spans: [Span] = []
         private(set) var weights: [Float] = []
 
-        init(source: Int, target: Int, enlargement: Enlargement) {
-            spans.reserveCapacity(target)
+        init(source: Int, target: Int, enlargement: Enlargement, window: Range<Int>? = nil) {
+            let range = window ?? 0..<target
+            spans.reserveCapacity(range.count)
             if target < source {
                 // Target pixel `i` covers source `[i × source / target, (i + 1) × source / target)`.
                 // Each bound from an exact integer product, divided once, so a whole ratio's
                 // bounds are whole and its weights exact.
-                weights.reserveCapacity(source + target)
-                for index in 0..<target {
+                weights.reserveCapacity(range.count * (source / Swift.max(1, target) + 2))
+                for index in range {
                     let low = (Double(index) * Double(source)) / Double(target)
                     let high =
                         index == target - 1 ? Double(source) : (Double(index + 1) * Double(source)) / Double(target)
@@ -110,10 +111,10 @@ package enum PixelResampler {
                 }
                 return
             }
-            weights.reserveCapacity(target * 2)
+            weights.reserveCapacity(range.count * 2)
             switch enlargement {
             case .nearest:
-                for index in 0..<target {
+                for index in range {
                     spans.append(Span(start: index * source / target, count: 1, offset: weights.count))
                     weights.append(1)
                 }
@@ -121,7 +122,7 @@ package enum PixelResampler {
                 // The bilinear read's own mapping, transcribed: `x × source / target`, clamped to
                 // the last pixel, the fraction taken from the CLAMPED left neighbour.
                 let ratio = Double(source) / Double(target)
-                for index in 0..<target {
+                for index in range {
                     let position = Double(index) * ratio
                     var left = Int(position)
                     if left > source - 1 { left = source - 1 }
@@ -209,8 +210,8 @@ package enum PixelResampler {
         if unsafe shrink(pixels, bytesPerPixel: bytesPerPixel, size: size, to: target, window: window, into: output) {
             return
         }
-        let across = Axis(source: width, target: target.width, enlargement: enlargement)
-        let down = Axis(source: height, target: target.height, enlargement: enlargement)
+        let across = Axis(source: width, target: target.width, enlargement: enlargement, window: columns)
+        let down = Axis(source: height, target: target.height, enlargement: enlargement, window: rows)
         let rowFloats = columns.count * 4
         // Two filtered source rows, and the sum for the target row being made.
         let lines = UnsafeMutablePointer<Float>.allocate(capacity: rowFloats * 2)
@@ -224,6 +225,8 @@ package enum PixelResampler {
         var heldSecond = -1
         let rowBytes = width * bytesPerPixel
         let windowWidth = columns.count
+        let localColumns = 0..<windowWidth
+        let rowCount = rows.count
         across.spans.withUnsafeBufferPointer { acrossSpans in
             across.weights.withUnsafeBufferPointer { acrossWeights in
                 down.spans.withUnsafeBufferPointer { downSpans in
@@ -235,8 +238,8 @@ package enum PixelResampler {
                         // runs a range's iterator through protocol witnesses, a call or
                         // three per step, and that was most of a debug resample's time.
                         var written = 0
-                        var row = rows.lowerBound
-                        while row < rows.upperBound {
+                        var row = 0
+                        while row < rowCount {
                             let span = unsafe downSpan[row]
                             unsafe sum.update(repeating: 0, count: rowFloats)
                             var tap = 0
@@ -252,7 +255,7 @@ package enum PixelResampler {
                                     slot = heldFirst < heldSecond ? 0 : 1
                                     unsafe filterRow(
                                         pixels + sourceRow * rowBytes, bytesPerPixel: bytesPerPixel,
-                                        spans: acrossSpan, weights: acrossWeight, columns: columns,
+                                        spans: acrossSpan, weights: acrossWeight, columns: localColumns,
                                         into: lines + slot * rowFloats)
                                     if slot == 0 { heldFirst = sourceRow } else { heldSecond = sourceRow }
                                 }

@@ -130,4 +130,35 @@ struct PixelResamplerReferenceTests {
         let general = PixelResampler.resampled(rgb, bytesPerPixel: 3, width: 123, height: 77, to: 31, 19)
         #expect(largestDifference(shrunk, general) <= 1)
     }
+
+    @Test("Windowed axes only build spans for the requested window and match the general RGB path")
+    func windowedAxesSizeAndRGBParity() {
+        let down = PixelResampler.ShrinkingAxis(source: 68, target: 16, window: 4..<8)
+        let across = PixelResampler.ShrinkingAxis(source: 1544, target: 386, window: 100..<102)
+        #expect(down.spans.count == 4)
+        #expect(across.spans.count == 2)
+        #expect(across.weights.count <= 12)
+
+        let generalAxis = PixelResampler.Axis(source: 1544, target: 386, enlargement: .bilinear, window: 100..<102)
+        #expect(generalAxis.spans.count == 2)
+
+        // General path (3-byte RGB) windowed resample matches the corresponding slice of the whole.
+        let rgba = noise(123, 77, seed: 11, opaque: true)
+        var rgb: [UInt8] = []
+        rgb.reserveCapacity(123 * 77 * 3)
+        for pixel in 0..<(123 * 77) { rgb.append(contentsOf: rgba[pixel * 4..<pixel * 4 + 3]) }
+        let whole = PixelResampler.resampled(rgb, bytesPerPixel: 3, width: 123, height: 77, to: 31, 19)
+        let columns = 12..<14
+        let rows = 5..<9
+        let part = PixelResampler.resampled(
+            rgb, bytesPerPixel: 3, width: 123, height: 77, to: 31, 19, columns: columns, rows: rows)
+        var expected: [UInt8] = []
+        for row in rows {
+            for column in columns {
+                let at = (row * 31 + column) * 4
+                expected.append(contentsOf: whole[at..<at + 4])
+            }
+        }
+        #expect(part == expected)
+    }
 }

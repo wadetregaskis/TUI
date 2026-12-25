@@ -60,7 +60,7 @@ extension PixelResampler {
         /// over the greatest common divisor. One for a whole ratio.
         let whole: UInt32
 
-        init(source: Int, target: Int) {
+        init(source: Int, target: Int, window: Range<Int>? = nil) {
             var divisor = source
             var remainder = target
             while remainder != 0 { (divisor, remainder) = (remainder, divisor % remainder) }
@@ -68,10 +68,11 @@ extension PixelResampler {
             let unit = target / divisor
             total = span
             whole = UInt32(unit)
-            spans.reserveCapacity(target)
-            weights.reserveCapacity(source + target)
-            var index = 0
-            while index < target {
+            let range = window ?? 0..<target
+            spans.reserveCapacity(range.count)
+            weights.reserveCapacity(range.count * (span / Swift.max(1, unit) + 2))
+            var index = range.lowerBound
+            while index < range.upperBound {
                 let low = index * span
                 let high = low + span
                 let first = low / unit
@@ -104,12 +105,12 @@ extension PixelResampler {
         let (width, height) = size
         let (columns, rows) = window
         guard bytesPerPixel == 4, target.width <= width, target.height <= height else { return false }
-        let down = ShrinkingAxis(source: height, target: target.height)
+        let down = ShrinkingAxis(source: height, target: target.height, window: rows)
         guard down.total <= largestExactSpan else { return false }
-        let across = ShrinkingAxis(source: width, target: target.width)
+        let across = ShrinkingAxis(source: width, target: target.width, window: columns)
         // The source columns the window's spans read, and one plane of the row for each.
-        let firstColumn = across.spans[columns.lowerBound].start
-        let lastSpan = across.spans[columns.upperBound - 1]
+        let firstColumn = across.spans[0].start
+        let lastSpan = across.spans[columns.count - 1]
         let plane = lastSpan.start + lastSpan.count - firstColumn
         let line = UnsafeMutablePointer<UInt32>.allocate(capacity: plane * 4)
         let sums = UnsafeMutablePointer<Float>.allocate(capacity: columns.count * 4)
@@ -124,6 +125,8 @@ extension PixelResampler {
         let wholeRatio = across.whole == 1 && (2...4).contains(across.total)
             && across.total * down.total <= largestExactSpan ? across.total : 0
         var written = 0
+        let localColumns = 0..<columns.count
+        let rowCount = rows.count
         across.spans.withUnsafeBufferPointer { acrossSpans in
             across.weights.withUnsafeBufferPointer { acrossWeights in
                 down.spans.withUnsafeBufferPointer { downSpans in
@@ -131,8 +134,8 @@ extension PixelResampler {
                         guard let acrossSpan = acrossSpans.baseAddress, let acrossWeight = acrossWeights.baseAddress,
                             let downSpan = downSpans.baseAddress, let downWeight = downWeights.baseAddress
                         else { return }
-                        var row = rows.lowerBound
-                        while row < rows.upperBound {
+                        var row = 0
+                        while row < rowCount {
                             let span = unsafe downSpan[row]
                             let top = unsafe pixels + span.start * rowBytes + firstColumn * 4
                             unsafe sumDown(
@@ -142,7 +145,7 @@ extension PixelResampler {
                                 unsafe sumAcrossWhole(line, plane: plane, ratio: wholeRatio, count: columns.count, into: sums)
                             } else {
                                 unsafe sumAcross(
-                                    line, plane: plane, spans: acrossSpan, weights: acrossWeight, columns: columns,
+                                    line, plane: plane, spans: acrossSpan, weights: acrossWeight, columns: localColumns,
                                     firstColumn: firstColumn, into: sums)
                             }
                             unsafe writePixels(sums, count: columns.count, alphaScale: alphaScale, into: output + written)
