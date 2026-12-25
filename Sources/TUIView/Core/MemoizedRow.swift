@@ -134,15 +134,20 @@ nonisolated package struct _MemoizedRow<Element: Equatable, Source, Content: Vie
     /// view's allocations for a closure box's, one per row per pass.
     private let source: Source
     private let build: (Source) -> Content
+    private let isMemoized: Bool
 
     /// The row view. **Builds it** — call once, and only where the memo has
     /// already missed.
     @MainActor private var content: Content { build(source) }
 
     /// Memoizes `build(source)` under the key `element`.
-    package init(element: Element, source: Source, build: @escaping (Source) -> Content) {
+    package init(
+        element: Element, source: Source, isMemoized: Bool = true,
+        build: @escaping (Source) -> Content
+    ) {
         self.element = element
         self.source = source
+        self.isMemoized = isMemoized
         self.build = build
     }
 
@@ -153,8 +158,8 @@ nonisolated package struct _MemoizedRow<Element: Equatable, Source, Content: Vie
     /// ``init(element:source:build:)``, so a served row never builds its view.
     /// Tests construct rows this way. The identity builder captures nothing, so
     /// it is a static thunk, not an allocation.
-    package init(element: Element, content: Content) where Source == Content {
-        self.init(element: element, source: content, build: { $0 })
+    package init(element: Element, content: Content, isMemoized: Bool = true) where Source == Content {
+        self.init(element: element, source: content, isMemoized: isMemoized, build: { $0 })
     }
 
     @MainActor package var body: Never {
@@ -181,7 +186,8 @@ nonisolated package struct _MemoizedRow<Element: Equatable, Source, Content: Vie
     /// `.equatable()`). It now checks 4,565 of them across 14 of the 21
     /// scenarios.
     @MainActor package func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        renderValueMemoized(
+        guard isMemoized else { return TUIView.renderToBuffer(content, context: context) }
+        return renderValueMemoized(
             key: element, viewType: Content.self, context: context, build: { content },
             rebuild: { rebuiltContent(at: context) }, builder: { pureBuilder },
             render: { TUIView.renderToBuffer($0, context: $1) })
@@ -196,7 +202,8 @@ nonisolated package struct _MemoizedRow<Element: Equatable, Source, Content: Vie
     /// once per row per pass was `ForEach.makeChild`'s 21% of that frame, nearly
     /// all of it thrown away.
     @MainActor package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureValueMemoized(
+        guard isMemoized else { return measureChild(content, proposal: proposal, context: context) }
+        return measureValueMemoized(
             key: element, proposal: proposal, context: context, build: { content },
             rebuild: { rebuiltContent(at: context) }, builder: { pureBuilder },
             measure: { measureChild($0, proposal: proposal, context: $1) })
@@ -207,7 +214,8 @@ nonisolated package struct _MemoizedRow<Element: Equatable, Source, Content: Vie
     /// does: for a caller that can use a kept answer and do without a fresh
     /// one.
     @MainActor package func keptSize(proposal: ProposedViewSize, context: RenderContext) -> ViewSize? {
-        keptValueMemoizedSize(
+        guard isMemoized else { return nil }
+        return keptValueMemoizedSize(
             key: element, proposal: proposal, context: context, build: { content },
             rebuild: { rebuiltContent(at: context) }, builder: { pureBuilder },
             measure: { measureChild($0, proposal: proposal, context: $1) })

@@ -118,4 +118,37 @@ struct FormStaticRowMemoTests {
         app.advance(by: .milliseconds(50))
         #expect(counter.count == afterFirstTab, "static row body should not re-run when walk is unchanged")
     }
+
+    private struct StatefulFormRow: View {
+        @State private var clicks = 0
+
+        var body: some View {
+            Button("RowClicks \(clicks)") { clicks += 1 }
+        }
+    }
+
+    @Test("Static form row @State survives walk memoisation turning off after consecutive renewals")
+    func staticRowStateSurvivesMemoTransition() throws {
+        let model = Model()
+        let app = TestApp(width: 60, height: 16) {
+            VStack {
+                Form {
+                    LabeledContent("Dynamic") { Text(model.label) }
+                    StatefulFormRow()
+                }
+            }
+        }
+
+        try app.click("RowClicks 0")
+        #expect(app.screen.contains("RowClicks 1"))
+
+        // Four consecutive mutations renew walkVersion > 2 times, flipping
+        // `walk.memoisesRows` from true to false; the row's @State must survive.
+        for step in 1...4 {
+            model.label = "Step \(step)"
+            app.advance(by: .milliseconds(50))
+            #expect(app.screen.contains("Step \(step)"))
+            #expect(app.screen.contains("RowClicks 1"), "row @State lost at step \(step): \(app.screen)")
+        }
+    }
 }

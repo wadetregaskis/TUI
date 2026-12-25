@@ -396,7 +396,7 @@ func rewrappedRowView(_ row: _FormRow, pillar: Int, walk: _FormWalkVersion?) -> 
 /// or, for a row no loop or static place keys, inside its modifiers.
 @MainActor
 private func erasedRowView(_ row: _FormRow, pillar: Int, walk: _FormWalkVersion?) -> AnyView {
-    if let walk, walk.memoisesRows, let element = row.memoElement {
+    if let walk, let element = row.memoElement {
         return memoizedRowView(element, row: row, pillar: pillar, walk: walk)
     }
     return unmemoizedRowView(row, pillar: pillar)

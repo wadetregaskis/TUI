@@ -129,6 +129,7 @@ func memoizedRowView(_ element: any Equatable, row: _FormRow, pillar: Int, walk:
                     element: element, pillar: pillar, leadingInset: row.leadingInset, hidesLabel: row.hidesLabel,
                     walk: walk),
                 source: _FormRowSource(row: row, pillar: pillar),
+                isMemoized: walk.memoisesRows,
                 build: { source in unmemoizedRowView(source.row, pillar: source.pillar) }))
     }
     return memoized(element)
@@ -244,7 +245,11 @@ private enum _FormRowShapeKind {
             recheckingUnder: nil, depth: 0, slot: formWalkMarkSlot)
         let contentChanged: Bool =
             if let previous = keeper.lastContent as? Content {
-                !cache.valueHashPlans.valuesEqual(previous, content, strict: false)
+                if cache.valueHashPlans.comparison(for: Content.self) != nil {
+                    !cache.valueHashPlans.valuesEqual(previous, content, strict: false)
+                } else {
+                    !Self.rawBytesMatch(previous, content)
+                }
             } else {
                 true
             }
@@ -276,5 +281,18 @@ private enum _FormRowShapeKind {
                 slot: formWalkMarkSlot)
         }
         return keeper.current
+    }
+
+    /// Byte-for-byte check for uncomparable `Form` content (for example, forms
+    /// containing `ForEach` closures): when the form itself was not rebuilt
+    /// (such as on a hover or tooltip redraw), the stored `Content` matches
+    /// identically and does not spuriously renew the walk version.
+    private static func rawBytesMatch(_ lhs: Content, _ rhs: Content) -> Bool {
+        unsafe withUnsafeBytes(of: lhs) { left in
+            unsafe withUnsafeBytes(of: rhs) { right in
+                guard left.count == right.count else { return false }
+                return unsafe left.elementsEqual(right)
+            }
+        }
     }
 }
