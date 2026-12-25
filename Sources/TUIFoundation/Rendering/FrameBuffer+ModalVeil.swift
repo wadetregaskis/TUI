@@ -118,6 +118,7 @@ extension FrameBuffer {
         // (SGR 2) instead, which every terminal can do without knowing its
         // colours.
         let faint = scrim.rgbComponents == nil
+        let pictureTransform = scrim.rgbComponents.map { Self.modalVeilTransform(toward: $0) }
         let veiledInk = faint ? ink : veil.legible(ink, over: surface, depth: depth)
         let inkCodes = faint ? ["2"] : veiledInk.foregroundCodes(depth: depth)
         let fieldCodes = faint ? [] : veil[surface].backgroundCodes(depth: depth)
@@ -137,27 +138,50 @@ extension FrameBuffer {
             // picture cell's image by.
             var state = SGRState()
             var active = Veil.LineState(foreground: ink, background: surface, emittedForeground: veiledInk)
+            // While inside a run of placeholder cells from one image, its derived
+            // copy's foreground SGR is already active, so subsequent cells append
+            // their placeholder glyph directly and restore the row's ink once at
+            // the end of the run rather than after every cell.
+            var activePictureSource: SGRState.Colour?
+            func endPictureRun() {
+                guard activePictureSource != nil else { return }
+                activePictureSource = nil
+                // Put the row's ink back once for whatever follows the run:
+                // its ink alone, since the picture left the row's veiled field
+                // in force.
+                let ink = state.settingBackground(nil)
+                result += "\u{1B}[39m" + ink.rendered
+            }
             result.reserveCapacity(line.utf8.count + restated.utf8.count * 2)
             line.forEachANSISegment { segment in
                 switch segment {
                 case .visible(let character):
-                    if drawsPictures, let images, let picture = Self.veiledPicture(
-                        character, ink: state.foregroundColour, toward: scrim, store: images)
+                    if drawsPictures, let images, let pictureTransform,
+                        character.unicodeScalars.first == .terminalImagePlaceholder,
+                        let foreground = state.foregroundColour
                     {
-                        // The copy's cell, its id stated, and the row's state put
-                        // back for whatever follows it: the next picture cell's own
-                        // id, or the `ESC[39m` a picture's row ends with. Its ink
-                        // alone: the picture left the row's field in force, veiled,
-                        // and stated again it came back at full strength.
-                        let ink = state.settingBackground(nil)
-                        result += picture + "\u{1B}[39m" + ink.rendered
+                        if activePictureSource == foreground {
+                            result.append(character)
+                        } else if let copyID = Self.veiledPictureCopyID(
+                            character, ink: foreground, transform: pictureTransform, store: images)
+                        {
+                            result +=
+                                "\u{1B}[38;2;\((copyID >> 16) & 0xFF);\((copyID >> 8) & 0xFF);\(copyID & 0xFF)m"
+                            result.append(character)
+                            activePictureSource = foreground
+                        } else {
+                            endPictureRun()
+                            result.append(character)
+                        }
                     } else {
+                        endPictureRun()
                         result.append(character)
                     }
                 // A rendered line's escape segment, not a colour: the rule
                 // matches `.ansi(` wherever it is written.
                 // swiftlint:disable:next framework_colour_literal
                 case .ansi(let sequence, _):
+                    endPictureRun()
                     if drawsPictures { state.apply(sequence) }
                     result += veil.rewriting(
                         sequence, state: &active, defaultForeground: ink, defaultBackground: surface,
@@ -166,6 +190,7 @@ extension FrameBuffer {
                 }
                 return true
             }
+            endPictureRun()
             return result
         }
         let row = { (line: String) in veiled(line, startingWith: lineDefaults, afterAReset: lineDefaults) }
@@ -202,20 +227,18 @@ extension FrameBuffer {
 }
 
 extension FrameBuffer {
-    /// The cell drawing a copy of the picture `character` names in `ink`, veiled
-    /// toward `scrim` as the page's colours are veiled — spelled with its
-    /// copy's id — or `nil` where `character` is no picture's.
-    fileprivate static func veiledPicture(
-        _ character: Character, ink: SGRState.Colour?, toward scrim: Color, store: TerminalImageStore
-    ) -> String? {
+    /// The derived image ID drawing a veiled copy of the picture `character`
+    /// names in `ink`, or `nil` where `character` is no picture's.
+    fileprivate static func veiledPictureCopyID(
+        _ character: Character, ink: SGRState.Colour, transform: ImageTransform, store: TerminalImageStore
+    ) -> KittyGraphics.ImageID? {
         // A pattern reading the ink's channels, not a colour this draws with.
         // swiftlint:disable:next framework_colour_literal
-        guard case .rgb(let red, let green, let blue)? = ink,
+        guard case .rgb(let red, let green, let blue) = ink,
             let picture = KittyGraphics.placeholderCell(
-                character, foreground: (UInt8(clamping: red), UInt8(clamping: green), UInt8(clamping: blue))),
-            let toward = scrim.rgbComponents
+                character, foreground: (UInt8(clamping: red), UInt8(clamping: green), UInt8(clamping: blue)))
         else { return nil }
-        return store.derived(picture, by: modalVeilTransform(toward: toward))?.spelled
+        return store.derived(picture, by: transform)?.id
     }
 }
 
