@@ -62,12 +62,12 @@ struct TaskIDEqualityTests {
         let counter = Counter()
         let tuiContext = TUIContext()
 
-        // The task is spawned, not run inline, so each render needs a
-        // suspension point before its body has actually executed.
+        // The task is spawned, not run inline, so each render awaits the
+        // spawned task's completion deterministically.
         render(Text("x").task(id: first) { counter.value += 1 }, in: tuiContext)
-        for _ in 0..<4 { await Task.yield() }
+        await finishStartedTasks(of: tuiContext.lifecycle)
         render(Text("x").task(id: second) { counter.value += 1 }, in: tuiContext)
-        for _ in 0..<4 { await Task.yield() }
+        await finishStartedTasks(of: tuiContext.lifecycle)
         return counter.value
     }
 
@@ -110,7 +110,7 @@ struct TaskIDEqualityTests {
 
         for _ in 0..<3 {
             render(view(), in: tuiContext)
-            for _ in 0..<4 { await Task.yield() }
+            await finishStartedTasks(of: tuiContext.lifecycle)
         }
 
         #expect(search.value == 1, "the inner task restarted")

@@ -14,6 +14,7 @@ import Testing
 import WinSDK
 
 @testable import TUIApp
+@testable import TUITestSupport
 
 @Suite("Windows console")
 struct WindowsConsoleTests {
@@ -224,7 +225,7 @@ struct WindowsHandOffControlEventTests {
         signals.endHandOff()
         #expect(SignalManager.handler(DWORD(CTRL_C_EVENT)).boolValue)
         // The route hops to the main actor to set the flag.
-        for _ in 0..<100 where !signals.shouldShutdown { await Task.yield() }
+        await settle(until: { signals.shouldShutdown })
         #expect(signals.shouldShutdown)
     }
 
@@ -245,7 +246,7 @@ struct WindowsHandOffControlEventTests {
 struct WindowsSessionEndTests {
     /// The watch's window's bits, once it is made.
     private func window() async throws -> UInt {
-        for _ in 0..<500 where SessionEndWatch.window == 0 { try await Task.sleep(nanoseconds: 10_000_000) }
+        await settle(until: { SessionEndWatch.window != 0 })
         let window = SessionEndWatch.window
         try #require(window != 0, "no window was made")
         return window
@@ -260,7 +261,7 @@ struct WindowsSessionEndTests {
         #expect(unsafe SendMessageW(HWND(bitPattern: window), UINT(WM_QUERYENDSESSION), 0, 0) == 1)
         // A session another program kept from ending.
         _ = unsafe SendMessageW(HWND(bitPattern: window), UINT(WM_ENDSESSION), 0, 0)
-        for _ in 0..<10 { await Task.yield() }
+        await yieldToSpawnedWork()
         #expect(!signals.shouldShutdown)
     }
 
@@ -273,7 +274,7 @@ struct WindowsSessionEndTests {
         // Posted, as the window then waits for a teardown that, here, never
         // ends the process.
         _ = unsafe PostMessageW(HWND(bitPattern: window), UINT(WM_ENDSESSION), 1, 0)
-        for _ in 0..<500 where !signals.shouldShutdown { try await Task.sleep(nanoseconds: 10_000_000) }
+        await settle(until: { signals.shouldShutdown })
         #expect(signals.shouldShutdown)
     }
 }

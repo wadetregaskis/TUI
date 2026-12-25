@@ -228,7 +228,7 @@ struct FocusClockUnityTests {
         // would race the assertion below, and the stale credit is the same
         // either way — in the app it simply lands on top of that cadence.
         timer.restartFocusPhase()
-        for _ in 0..<4 { await Task.yield() }
+        await yieldToSpawnedWork()
 
         // The stale task's cancel lost the race with its own wake, so it woke
         // "successfully". When the clock was a sum of sleeps, that credited its
