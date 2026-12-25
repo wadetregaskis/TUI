@@ -207,7 +207,7 @@ private enum _FormRowShapeKind {
     func rowWidthContext(
         _ row: _FormRow, ordinal: Int, place: Int, walk: _FormWalkVersion?, context: RenderContext
     ) -> RenderContext {
-        guard walk?.memoisesRows == true, row.loopElement != nil else {
+        guard walk?.memoisesRows == true, row.memoElement != nil else {
             return context.withChildIdentity(type: _FormRowWidth.self, index: place)
         }
         let rowContext = context.withChildIdentity(type: _FormRowWidth.self, index: ordinal)

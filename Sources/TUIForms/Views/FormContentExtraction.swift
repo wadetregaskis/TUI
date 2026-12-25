@@ -67,13 +67,18 @@ func formElements<V: View>(from view: V, in walk: RenderContext) -> [_FormElemen
         return extractor.extractFormElements(in: walk)
     }
     if let control = view as? FormControlRow {
-        return [.row(_FormRow(.control(AnyView(view), parts: control.groupedFormRowParts)))]
+        return [.row(_FormRow(.control(AnyView(view), parts: control.groupedFormRowParts), staticPlace: walk.identity))]
     }
     if view is FormButtonRow {
-        return [.row(_FormRow(.button(AnyView(view))))]
+        return [.row(_FormRow(.button(AnyView(view)), staticPlace: walk.identity))]
     }
     if let control = view as? FormFieldControl, let parts = control.formFieldParts(in: walk.environment) {
-        return [.row(_FormRow(.field(label: parts.label, content: parts.control), hidesLabel: walk.environment.controlLabelsAreHidden))]
+        return [
+            .row(
+                _FormRow(
+                    .field(label: parts.label, content: parts.control),
+                    hidesLabel: walk.environment.controlLabelsAreHidden, staticPlace: walk.identity))
+        ]
     }
     if let row = rewrappedRow(view, in: walk) {
         return [.row(row)]
@@ -102,7 +107,7 @@ func formElements<V: View>(from view: V, in walk: RenderContext) -> [_FormElemen
         let body = evaluateCompositeBody(of: view, context: walk)
         return formElements(from: body, in: walk.withChildIdentity(type: V.Body.self))
     }
-    return [.row(_FormRow(.plain(AnyView(view))))]
+    return [.row(_FormRow(.plain(AnyView(view)), staticPlace: walk.identity))]
 }
 
 /// The one row a modifier written on a form row wraps — a labelled row, a
@@ -290,7 +295,12 @@ func formRows(of elements: [_FormElement]) -> [_FormRow] {
 
 @MainActor extension LabeledContent: FormContentExtractor {
     func extractFormElements(in walk: RenderContext) -> [_FormElement] {
-        [.row(_FormRow(.field(label: AnyView(label), content: AnyView(content)), hidesLabel: walk.environment.controlLabelsAreHidden))]
+        [
+            .row(
+                _FormRow(
+                    .field(label: AnyView(label), content: AnyView(content)),
+                    hidesLabel: walk.environment.controlLabelsAreHidden, staticPlace: walk.identity))
+        ]
     }
 }
 
@@ -425,9 +435,32 @@ protocol FormSectionParts {
         let elements = formElements(from: row, in: rowScope)
         // Each row keyed by the element it was made from, as `ForEach` keys
         // its rows anywhere else (`makeChild(for:context:)`), so the form can
-        // serve one whose element is unchanged (`memoizedRowView`).
-        guard let equatable = element as? any Equatable else { return elements }
+        // serve one whose element is unchanged (`memoizedRowView`). Non-Equatable
+        // loop elements clear `staticPlace` so they stay unmemoised.
+        guard let equatable = element as? any Equatable else {
+            return elements.map(clearingStaticPlace)
+        }
         return elements.map { keyedByLoopElement($0, equatable) }
+    }
+}
+
+/// Clears `staticPlace` on rows produced by a `ForEach` over non-`Equatable`
+/// data so they are not memoised as static rows.
+private func clearingStaticPlace(_ element: _FormElement) -> _FormElement {
+    switch element {
+    case .row(var row):
+        row.staticPlace = nil
+        return .row(row)
+    case .section(var section):
+        section.rows = section.rows.map(clearingStaticPlace)
+        if var loop = section.loop {
+            loop.leading = loop.leading.map(clearingStaticPlace)
+            loop.trailing = loop.trailing.map(clearingStaticPlace)
+            section.loop = loop
+        }
+        return .section(section)
+    case .group(let elements, let branch, let rowID):
+        return .group(elements.map(clearingStaticPlace), branch: branch, rowID: rowID)
     }
 }
 

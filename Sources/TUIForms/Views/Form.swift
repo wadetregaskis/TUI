@@ -134,11 +134,24 @@ struct _FormRow {
     /// for a row written out, or made by a loop over data that cannot be
     /// compared: drawn afresh each time, as before.
     var loopElement: (any Equatable)?
+    /// The content-walk identity of a static row (not produced by a `ForEach`),
+    /// which already encodes tuple slots, `if`/`else` branches, sections, and
+    /// composite body descents. Used with `_FormWalkVersion` to memoise static
+    /// rows when nothing the walk read changed.
+    var staticPlace: ViewIdentity?
 
-    init(_ kind: _FormRowKind, alignment: HorizontalAlignment? = nil, hidesLabel: Bool = false) {
+    /// The equatable key used to memoise this row in `_MemoizedRow`, or `nil`
+    /// for a row inside a loop over non-`Equatable` elements.
+    var memoElement: (any Equatable)? { loopElement ?? staticPlace }
+
+    init(
+        _ kind: _FormRowKind, alignment: HorizontalAlignment? = nil, hidesLabel: Bool = false,
+        staticPlace: ViewIdentity? = nil
+    ) {
         self.kind = kind
         self.alignment = alignment
         self.hidesLabel = hidesLabel
+        self.staticPlace = staticPlace
     }
 }
 
@@ -372,7 +385,7 @@ private struct _FormControlRowView: View {
 /// the identity and through the views it always did.
 @MainActor @ViewBuilder
 func rewrappedRowView(_ row: _FormRow, pillar: Int, walk: _FormWalkVersion?) -> some View {
-    if row.rewrap != nil || (walk != nil && row.loopElement != nil) {
+    if row.rewrap != nil || (walk != nil && row.memoElement != nil) {
         erasedRowView(row, pillar: pillar, walk: walk)
     } else {
         baseRowView(row, pillar: pillar)
@@ -380,10 +393,10 @@ func rewrappedRowView(_ row: _FormRow, pillar: Int, walk: _FormWalkVersion?) -> 
 }
 
 /// ``rewrappedRowView(_:pillar:walk:)``'s erased arm: the row in its memo,
-/// or, for a row no loop keys, inside its modifiers.
+/// or, for a row no loop or static place keys, inside its modifiers.
 @MainActor
 private func erasedRowView(_ row: _FormRow, pillar: Int, walk: _FormWalkVersion?) -> AnyView {
-    if let walk, walk.memoisesRows, let element = row.loopElement {
+    if let walk, walk.memoisesRows, let element = row.memoElement {
         return memoizedRowView(element, row: row, pillar: pillar, walk: walk)
     }
     return unmemoizedRowView(row, pillar: pillar)
