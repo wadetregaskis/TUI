@@ -117,4 +117,46 @@ struct CanvasClearCellsTests {
     private static func everyPixelOpaque(_ raster: CanvasRaster) -> Bool {
         (0..<raster.height).allSatisfy { y in (0..<raster.width).allSatisfy { raster[$0, y].alpha == 255 } }
     }
+
+    @Test("ROI-limited blur and clear-preserving transforms match full-canvas results and keep clearCells accurate")
+    func roiBlurAndFiltersMatchFullCanvas() {
+        let boxes: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [
+            (20, 12, 8, 6),     // interior
+            (0, 0, 5, 4),       // top-left edge
+            (58, 28, 6, 4),     // bottom-right edge
+        ]
+        for (bx, by, bw, bh) in boxes {
+            let roi = CanvasRaster(width: 64, height: 32)
+            let full = CanvasRaster(width: 64, height: 32)
+            let rect = [[
+                CGPoint(x: bx, y: by),
+                CGPoint(x: bx + bw, y: by),
+                CGPoint(x: bx + bw, y: by + bh),
+                CGPoint(x: bx, y: by + bh),
+            ]]
+            let paint = CanvasRGBA(red: 200, green: 120, blue: 60, alpha: 220)
+            roi.paint(polygons: rect, evenOdd: false, antialiased: true, source: .flat(paint), opacity: 1, mode: .normal, clip: nil)
+            full.paint(polygons: rect, evenOdd: false, antialiased: true, source: .flat(paint), opacity: 1, mode: .normal, clip: nil)
+            full.transformPixels { _, _, c in c }  // markAll()
+
+            // Clear-preserving transform stays sparse and matches full transform.
+            roi.transformPixels(preservingClear: true) { _, _, c in
+                c.alpha > 0 ? CanvasRGBA(red: 255 &- c.red, green: c.green, blue: c.blue, alpha: c.alpha) : c
+            }
+            full.transformPixels { _, _, c in
+                c.alpha > 0 ? CanvasRGBA(red: 255 &- c.red, green: c.green, blue: c.blue, alpha: c.alpha) : c
+            }
+            #expect(roi.bytes == full.bytes)
+            #expect(roi.clearCells(grid: (2, 2), columns: 32, rows: 16) == Self.fullRead(roi, grid: (2, 2), columns: 32, rows: 16))
+
+            for keepingAlpha in [false, true] {
+                let roiBlurred = roi.blurred(radius: (across: 2.0, down: 1.5), keepingAlpha: keepingAlpha)
+                let fullBlurred = full.blurred(radius: (across: 2.0, down: 1.5), keepingAlpha: keepingAlpha)
+                #expect(roiBlurred.bytes == fullBlurred.bytes, "mismatch for box (\(bx),\(by)) keepingAlpha=\(keepingAlpha)")
+                #expect(
+                    roiBlurred.clearCells(grid: (2, 2), columns: 32, rows: 16)
+                        == Self.fullRead(roiBlurred, grid: (2, 2), columns: 32, rows: 16))
+            }
+        }
+    }
 }

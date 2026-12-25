@@ -200,7 +200,7 @@ extension GraphicsContext {
     private func applying(_ filter: Filter, to drawing: CanvasRaster) -> CanvasRaster {
         switch filter.kind {
         case .multiply, .hueRotation, .saturation, .brightness, .contrast, .invert, .grayscale:
-            drawing.transformPixels { _, _, colour in
+            drawing.transformPixels(preservingClear: true) { _, _, colour in
                 guard colour.alpha > 0 else { return colour }
                 // The drawing's own colour: content, not a framework ink.
                 // swiftlint:disable:next framework_colour_literal
@@ -209,12 +209,15 @@ extension GraphicsContext {
                 return CanvasRGBA(red: rgb.red, green: rgb.green, blue: rgb.blue, alpha: colour.alpha)
             }
         case .colorMatrix(let matrix):
-            drawing.transformPixels { _, _, colour in matrix.applied(to: colour) }
+            drawing.transformPixels(preservingClear: matrix.applied(to: .clear) == .clear) { _, _, colour in
+                matrix.applied(to: colour)
+            }
         case .luminanceToAlpha:
-            drawing.transformPixels { _, _, colour in luminanceAsAlpha(colour) }
+            drawing.transformPixels(preservingClear: true) { _, _, colour in luminanceAsAlpha(colour) }
         case .alphaThreshold(let low, let high, let color):
             let inked = surface.pixel(of: color)
-            drawing.transformPixels { _, _, colour in
+            let preservesClear = !(0 >= low && 0 <= high) || inked == .clear
+            drawing.transformPixels(preservingClear: preservesClear) { _, _, colour in
                 let alpha = Double(colour.alpha) / 255
                 return alpha >= low && alpha <= high ? inked : .clear
             }
@@ -248,9 +251,24 @@ extension GraphicsContext {
             y: Int(cells: Double((offset.y * CGFloat(surface.grid.down) / surface.unitsPerRow).rounded()))
         )
         let cast = CanvasRaster(width: drawing.width, height: drawing.height, isLinear: drawing.isLinear)
-        cast.transformPixels { x, y, _ in
-            let share = Double(drawing[x - shift.x, y - shift.y].alpha) / 255
-            return ink.fading(invert ? 1 - share : share)
+        if !invert && !drawing.touched.everywhere {
+            if let bounds = drawing.touched.pixelBounds {
+                let minX = max(0, bounds.x.lowerBound + shift.x)
+                let maxX = min(drawing.width, bounds.x.upperBound + shift.x)
+                let minY = max(0, bounds.y.lowerBound + shift.y)
+                let maxY = min(drawing.height, bounds.y.upperBound + shift.y)
+                if minX < maxX && minY < maxY {
+                    cast.transformPixels(inX: minX..<maxX, y: minY..<maxY) { x, y, _ in
+                        let share = Double(drawing[x - shift.x, y - shift.y].alpha) / 255
+                        return ink.fading(share)
+                    }
+                }
+            }
+        } else {
+            cast.transformPixels { x, y, _ in
+                let share = Double(drawing[x - shift.x, y - shift.y].alpha) / 255
+                return ink.fading(invert ? 1 - share : share)
+            }
         }
         let blurred = radius > 0 ? cast.blurred(radius: pixelRadius(radius), keepingAlpha: false) : cast
         guard !options.contains(.shadowOnly) else { return blurred }
@@ -276,32 +294,54 @@ extension CanvasRaster {
     func blurred(radius: (across: Double, down: Double), keepingAlpha: Bool) -> CanvasRaster {
         let blurred = CanvasRaster(width: width, height: height, isLinear: isLinear)
         guard width > 0, height > 0 else { return blurred }
-        var channels = [Float](repeating: 0, count: width * height * 4)
-        for y in 0..<height {
-            for x in 0..<width {
-                let colour = self[x, y]
+        let across = Self.boxRadius(for: radius.across)
+        let down = Self.boxRadius(for: radius.down)
+        let roiX: Range<Int>
+        let roiY: Range<Int>
+        if touched.everywhere {
+            roiX = 0..<width
+            roiY = 0..<height
+        } else {
+            guard let bounds = touched.pixelBounds else { return blurred }
+            roiX = max(0, bounds.x.lowerBound - 3 * across)..<min(width, bounds.x.upperBound + 3 * across)
+            roiY = max(0, bounds.y.lowerBound - 3 * down)..<min(height, bounds.y.upperBound + 3 * down)
+        }
+        let roiWidth = roiX.count
+        let roiHeight = roiY.count
+        guard roiWidth > 0, roiHeight > 0 else { return blurred }
+        var channels = [Float](repeating: 0, count: roiWidth * roiHeight * 4)
+        for ly in 0..<roiHeight {
+            let y = roiY.lowerBound + ly
+            for lx in 0..<roiWidth {
+                let colour = self[roiX.lowerBound + lx, y]
                 let alpha = Float(colour.alpha)
-                let index = (y * width + x) * 4
+                let index = (ly * roiWidth + lx) * 4
                 channels[index] = Float(colour.red) * alpha / 255
                 channels[index + 1] = Float(colour.green) * alpha / 255
                 channels[index + 2] = Float(colour.blue) * alpha / 255
                 channels[index + 3] = alpha
             }
         }
-        let across = Self.boxRadius(for: radius.across)
-        let down = Self.boxRadius(for: radius.down)
         for _ in 0..<3 {
-            if across > 0 { Self.boxPass(&channels, count: height, length: width, stride: 4, line: width * 4, radius: across) }
-            if down > 0 { Self.boxPass(&channels, count: width, length: height, stride: width * 4, line: 4, radius: down) }
+            if across > 0 {
+                Self.boxPass(
+                    &channels, count: roiHeight, length: roiWidth, stride: 4, line: roiWidth * 4, radius: across)
+            }
+            if down > 0 {
+                Self.boxPass(
+                    &channels, count: roiWidth, length: roiHeight, stride: roiWidth * 4, line: 4, radius: down)
+            }
         }
-        blurred.transformPixels { x, y, _ in
-            let index = (y * width + x) * 4
+        blurred.transformPixels(inX: roiX, y: roiY) { x, y, _ in
+            let index = ((y - roiY.lowerBound) * roiWidth + (x - roiX.lowerBound)) * 4
             let alpha = channels[index + 3]
             guard alpha > 0 else { return keepingAlpha ? self[x, y] : .clear }
+            let outAlpha = keepingAlpha ? self[x, y].alpha : UInt8.clampedByte(Double(alpha))
+            guard outAlpha > 0 else { return .clear }
             func byte(_ value: Float) -> UInt8 { UInt8.clampedByte(Double(value) * 255 / Double(alpha)) }
             return CanvasRGBA(
                 red: byte(channels[index]), green: byte(channels[index + 1]), blue: byte(channels[index + 2]),
-                alpha: keepingAlpha ? self[x, y].alpha : UInt8.clampedByte(Double(alpha)))
+                alpha: outAlpha)
         }
         return blurred
     }
@@ -321,19 +361,23 @@ extension CanvasRaster {
     ) {
         let weight = 1 / Float(radius * 2 + 1)
         var scratch = [Float](repeating: 0, count: length)
-        for lineIndex in 0..<count {
-            for channel in 0..<4 {
-                let base = lineIndex * line + channel
-                var sum: Float = 0
-                for offset in 0...min(radius, length - 1) { sum += channels[base + offset * stride] }
-                for position in 0..<length {
-                    scratch[position] = sum * weight
-                    let leaving = position - radius
-                    let entering = position + radius + 1
-                    if leaving >= 0 { sum -= channels[base + leaving * stride] }
-                    if entering < length { sum += channels[base + entering * stride] }
+        channels.withUnsafeMutableBufferPointer { data in
+            scratch.withUnsafeMutableBufferPointer { buf in
+                for lineIndex in 0..<count {
+                    for channel in 0..<4 {
+                        let base = lineIndex * line + channel
+                        var sum: Float = 0
+                        for offset in 0...min(radius, length - 1) { sum += unsafe data[base + offset * stride] }
+                        for position in 0..<length {
+                            unsafe buf[position] = sum * weight
+                            let leaving = position - radius
+                            let entering = position + radius + 1
+                            if leaving >= 0 { sum -= unsafe data[base + leaving * stride] }
+                            if entering < length { sum += unsafe data[base + entering * stride] }
+                        }
+                        for position in 0..<length { unsafe data[base + position * stride] = unsafe buf[position] }
+                    }
                 }
-                for position in 0..<length { channels[base + position * stride] = scratch[position] }
             }
         }
     }

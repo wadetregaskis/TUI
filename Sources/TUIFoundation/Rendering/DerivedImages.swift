@@ -652,7 +652,6 @@ struct DerivedImages {
         _ pixels: [UInt8], width: Int, height: Int, radius: (across: Int, down: Int)
     ) -> [UInt8] {
         guard width > 0, height > 0 else { return pixels }
-        var out = pixels
         let alongRows = radius.down == 0
         let reach = alongRows ? radius.across : radius.down
         guard reach > 0 else { return pixels }
@@ -664,8 +663,8 @@ struct DerivedImages {
         // and between the starts of two, in bytes.
         let (length, lines) = alongRows ? (width, height) : (height, width)
         let (step, lineStep) = alongRows ? (4, width * 4) : (width * 4, 4)
-        pixels.withUnsafeBufferPointer { source in
-            out.withUnsafeMutableBufferPointer { target in
+        return unsafe [UInt8](unsafeUninitializedCapacity: pixels.count) { target, initialized in
+            pixels.withUnsafeBufferPointer { source in
                 for line in 0..<lines {
                     let base = line * lineStep
                     func at(_ index: Int) -> Int { base + min(length - 1, max(0, index)) * step }
@@ -692,43 +691,47 @@ struct DerivedImages {
                     }
                 }
             }
+            initialized = pixels.count
         }
-        return out
     }
     /// ``boxBlurred(_:width:height:radius:)`` for a picture with a pixel that
     /// is not opaque: the same running sums, of each colour times its alpha.
     private static func boxBlurredByAlpha(
         _ pixels: [UInt8], width: Int, height: Int, radius: (across: Int, down: Int)
     ) -> [UInt8] {
-        var out = pixels
         let alongRows = radius.down == 0
         let reach = alongRows ? radius.across : radius.down
         let (length, lines) = alongRows ? (width, height) : (height, width)
         let (step, lineStep) = alongRows ? (4, width * 4) : (width * 4, 4)
-        for line in 0..<lines {
-            let base = line * lineStep
-            var sums = (red: 0, green: 0, blue: 0, alpha: 0)
-            func count(_ index: Int, by sign: Int) {
-                let at = base + min(length - 1, max(0, index)) * step
-                let alpha = Int(pixels[at + 3]) * sign
-                sums.red += Int(pixels[at]) * alpha
-                sums.green += Int(pixels[at + 1]) * alpha
-                sums.blue += Int(pixels[at + 2]) * alpha
-                sums.alpha += alpha
+        let denom = 2 * reach + 1
+        return unsafe [UInt8](unsafeUninitializedCapacity: pixels.count) { target, initialized in
+            pixels.withUnsafeBufferPointer { source in
+                for line in 0..<lines {
+                    let base = line * lineStep
+                    var sums = (red: 0, green: 0, blue: 0, alpha: 0)
+                    func count(_ index: Int, by sign: Int) {
+                        let at = base + min(length - 1, max(0, index)) * step
+                        let alpha = Int(unsafe source[at + 3]) * sign
+                        sums.red += Int(unsafe source[at]) * alpha
+                        sums.green += Int(unsafe source[at + 1]) * alpha
+                        sums.blue += Int(unsafe source[at + 2]) * alpha
+                        sums.alpha += alpha
+                    }
+                    for index in -reach...reach { count(index, by: 1) }
+                    for index in 0..<length {
+                        let at = base + index * step
+                        let weight = max(1, sums.alpha)
+                        unsafe target[at] = UInt8(sums.red / weight)
+                        unsafe target[at + 1] = UInt8(sums.green / weight)
+                        unsafe target[at + 2] = UInt8(sums.blue / weight)
+                        unsafe target[at + 3] = UInt8(sums.alpha / denom)
+                        count(index - reach, by: -1)
+                        count(index + reach + 1, by: 1)
+                    }
+                }
             }
-            for index in -reach...reach { count(index, by: 1) }
-            for index in 0..<length {
-                let at = base + index * step
-                let weight = max(1, sums.alpha)
-                out[at] = UInt8(sums.red / weight)
-                out[at + 1] = UInt8(sums.green / weight)
-                out[at + 2] = UInt8(sums.blue / weight)
-                out[at + 3] = UInt8(sums.alpha / (2 * reach + 1))
-                count(index - reach, by: -1)
-                count(index + reach + 1, by: 1)
-            }
+            initialized = pixels.count
         }
-        return out
     }
 }
 

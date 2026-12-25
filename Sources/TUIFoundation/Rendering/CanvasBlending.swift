@@ -19,6 +19,28 @@ extension GraphicsContext.BlendMode {
     /// over). The Porter-Duff operators weigh source and backdrop by the pair
     /// `(Fa, Fb)` of their table.
     func composite(_ source: CanvasRGBA, share: Double, over backdrop: CanvasRGBA, linear: Bool) -> CanvasRGBA {
+        if self == .normal && !linear {
+            let a = (Double(source.alpha) / 255) * share
+            guard a > 0 else { return backdrop }
+            if backdrop.alpha == 0 {
+                return CanvasRGBA(
+                    red: source.red, green: source.green, blue: source.blue,
+                    alpha: UInt8(clamping: Int(clamping: (min(1, a) * 255).rounded())))
+            }
+            let ba = Double(backdrop.alpha) / 255
+            let inv = ba * (1 - a)
+            let alpha = a + inv
+            guard alpha > 0 else { return .clear }
+            func encode(_ s: UInt8, _ b: UInt8) -> UInt8 {
+                let value = min(1, max(0, (a * (Double(s) / 255) + inv * (Double(b) / 255)) / alpha))
+                return UInt8(clamping: Int(clamping: (value * 255).rounded()))
+            }
+            return CanvasRGBA(
+                red: encode(source.red, backdrop.red),
+                green: encode(source.green, backdrop.green),
+                blue: encode(source.blue, backdrop.blue),
+                alpha: UInt8(clamping: Int(clamping: (min(1, alpha) * 255).rounded())))
+        }
         let sa = Double(source.alpha) / 255
         let ba = Double(backdrop.alpha) / 255
         let cs = Self.channels(of: source, linear: linear)

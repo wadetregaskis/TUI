@@ -299,21 +299,26 @@ extension ImagePaintPixels {
         let (fx, fy) = (x - Double(x0), y - Double(y0))
         let (topLeft, topRight) = (pixel(x: x0, y: y0), pixel(x: x1, y: y0))
         let (bottomLeft, bottomRight) = (pixel(x: x0, y: y1), pixel(x: x1, y: y1))
-        /// One channel of the four, weighed by how near each is.
-        func mix(_ value: (CanvasRGBA) -> Double) -> Double {
-            let top = value(topLeft) * (1 - fx) + value(topRight) * fx
-            let bottom = value(bottomLeft) * (1 - fx) + value(bottomRight) * fx
-            return top * (1 - fy) + bottom * fy
-        }
-        func alpha(_ pixel: CanvasRGBA) -> Double { Double(pixel.alpha) }
-        let mixed = mix(alpha)
+        let invFx = 1 - fx
+        let invFy = 1 - fy
+        let a00 = Double(topLeft.alpha)
+        let a10 = Double(topRight.alpha)
+        let a01 = Double(bottomLeft.alpha)
+        let a11 = Double(bottomRight.alpha)
+        let mixed = (a00 * invFx + a10 * fx) * invFy + (a01 * invFx + a11 * fx) * fy
         guard mixed > 0 else { return .clear }
         // A colour counts for as much as it shows: a clear pixel is black, and
         // mixed in by its place alone it darkened the edges of what is beside it.
-        func colour(_ channel: KeyPath<CanvasRGBA, UInt8>) -> UInt8 {
-            UInt8.clampedByte(mix { Double($0[keyPath: channel]) * alpha($0) } / mixed)
+        func colour(_ c00: UInt8, _ c10: UInt8, _ c01: UInt8, _ c11: UInt8) -> UInt8 {
+            let top = Double(c00) * a00 * invFx + Double(c10) * a10 * fx
+            let bottom = Double(c01) * a01 * invFx + Double(c11) * a11 * fx
+            return UInt8.clampedByte((top * invFy + bottom * fy) / mixed)
         }
-        return CanvasRGBA(red: colour(\.red), green: colour(\.green), blue: colour(\.blue), alpha: UInt8.clampedByte(mixed))
+        return CanvasRGBA(
+            red: colour(topLeft.red, topRight.red, bottomLeft.red, bottomRight.red),
+            green: colour(topLeft.green, topRight.green, bottomLeft.green, bottomRight.green),
+            blue: colour(topLeft.blue, topRight.blue, bottomLeft.blue, bottomRight.blue),
+            alpha: UInt8.clampedByte(mixed))
     }
 
     /// The pixel at (`x`, `y`), which must be one of the picture's.

@@ -93,5 +93,28 @@ extension CanvasRaster {
                 (row * Self.side)..<min(height, (row + 1) * Self.side)
             )
         }
+
+        /// The tight pixel bounding box covering all touched tiles, or `nil`
+        /// when no tile has been touched.
+        var pixelBounds: (x: Range<Int>, y: Range<Int>)? {
+            if everywhere { return (0..<width, 0..<height) }
+            guard !tiles.isEmpty else { return nil }
+            var minCol = across
+            var maxCol = 0
+            var minRow = down
+            var maxRow = 0
+            for tile in tiles {
+                let col = tile % across
+                let row = tile / across
+                if col < minCol { minCol = col }
+                if col > maxCol { maxCol = col }
+                if row < minRow { minRow = row }
+                if row > maxRow { maxRow = row }
+            }
+            return (
+                (minCol * Self.side)..<min(width, (maxCol + 1) * Self.side),
+                (minRow * Self.side)..<min(height, (maxRow + 1) * Self.side)
+            )
+        }
     }
 }

@@ -122,11 +122,16 @@ extension Canvas: _PlainMemoizedFrameworkView {}
 /// A signature of a canvas's picture: its pixels, so a frame that draws what
 /// the last did sends nothing.
 private struct CanvasPictureSignature: ImageStoreSignature {
+    struct Bucket: Hashable {
+        let width: Int
+        let height: Int
+    }
+
     let bytes: [UInt8]
     let width: Int
     let height: Int
 
-    var storeBucket: some Hashable { [width, height] }
+    var storeBucket: some Hashable { Bucket(width: width, height: height) }
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.width == rhs.width && lhs.height == rhs.height && TerminalImageStore.samePixels(lhs.bytes, rhs.bytes)

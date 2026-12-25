@@ -105,7 +105,7 @@ final class CanvasRaster {
     let isLinear: Bool
     /// Where anything has been written, so that finding the clear cells costs
     /// what was drawn rather than the whole grid (``clearCells(grid:columns:rows:)``).
-    private var touched: TouchedTiles
+    private(set) var touched: TouchedTiles
 
     /// A grid of `width` × `height` pixels of `fill`.
     init(width: Int, height: Int, fill: CanvasRGBA = .clear, isLinear: Bool = false) {
@@ -197,10 +197,43 @@ final class CanvasRaster {
     }
 
     /// Replaces the pixels, `transform` asked for each — what a filter does.
-    func transformPixels(_ transform: (_ x: Int, _ y: Int, CanvasRGBA) -> CanvasRGBA) {
+    /// When `preservingClear` is true, untouched tiles (guaranteed clear) are
+    /// skipped and `touched` stays restricted to the tiles already written.
+    func transformPixels(
+        preservingClear: Bool = false,
+        _ transform: (_ x: Int, _ y: Int, CanvasRGBA) -> CanvasRGBA
+    ) {
+        if preservingClear && !touched.everywhere {
+            for tile in touched.tiles {
+                let box = touched.pixels(of: tile)
+                for y in box.y {
+                    for x in box.x {
+                        let index = (y * width + x) * 4
+                        store(transform(x, y, load(at: index)), at: index)
+                    }
+                }
+            }
+            return
+        }
         touched.markAll()
         for y in 0..<height {
             for x in 0..<width {
+                let index = (y * width + x) * 4
+                store(transform(x, y, load(at: index)), at: index)
+            }
+        }
+    }
+
+    /// Replaces the pixels within `xRange` × `yRange` and marks only those
+    /// tiles as touched.
+    func transformPixels(
+        inX xRange: Range<Int>, y yRange: Range<Int>,
+        _ transform: (_ x: Int, _ y: Int, CanvasRGBA) -> CanvasRGBA
+    ) {
+        guard !xRange.isEmpty, !yRange.isEmpty else { return }
+        touched.mark(x: xRange, y: yRange)
+        for y in yRange {
+            for x in xRange {
                 let index = (y * width + x) * 4
                 store(transform(x, y, load(at: index)), at: index)
             }
@@ -304,6 +337,29 @@ final class CanvasRaster {
     func paint(layer: CanvasRaster, opacity: Double, mode: GraphicsContext.BlendMode, clip: CanvasMask?) {
         guard layer.width == width, layer.height == height else { return }
         let clears = mode.clearsUnderClearPixels
+        if !clears && !layer.touched.everywhere {
+            guard !layer.touched.tiles.isEmpty else { return }
+            touched.mark(layer.touched)
+            let kept = clip?.alpha
+            layer.bytes.withUnsafeBytes { layerBytes in
+                bytes.withUnsafeMutableBytes { bytes in
+                    for tile in layer.touched.tiles {
+                        let box = layer.touched.pixels(of: tile)
+                        for row in box.y {
+                            for column in box.x {
+                                let pixel = row * width + column
+                                let colour = unsafe CanvasRGBA(
+                                    pattern: layerBytes.loadUnaligned(fromByteOffset: pixel * 4, as: UInt32.self))
+                                guard colour.alpha > 0 else { continue }
+                                let share = opacity * Self.share(keptBy: kept, at: pixel)
+                                unsafe bytes.lay(colour, at: pixel, share: share, mode: mode, isLinear: isLinear)
+                            }
+                        }
+                    }
+                }
+            }
+            return
+        }
         if clears { touched.markAll() } else { touched.mark(layer.touched) }
         let kept = clip?.alpha
         layer.bytes.withUnsafeBytes { layer in

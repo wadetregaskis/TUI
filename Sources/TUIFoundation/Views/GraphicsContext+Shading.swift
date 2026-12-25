@@ -192,10 +192,23 @@ extension GraphicsContext {
             Int(clamping: max(-limit, min(limit, box.minX.rounded(.down)))),
             Int(clamping: max(-limit, min(limit, box.minY.rounded(.down)))))
         let surface = surface
+        let cache = RampPixelCache()
         return .sampled { x, y in
             let entry = sampler.entry(column: x - originX, rowTerm: sampler.rowTerm(y - originY))
-            return surface.pixel(of: sampler.ramp[entry])
+            if entry < cache.pixels.count, let pixel = cache.pixels[entry] { return pixel }
+            if sampler.ramp.count > cache.pixels.count {
+                cache.pixels.append(contentsOf: repeatElement(nil, count: sampler.ramp.count - cache.pixels.count))
+            }
+            let pixel = surface.pixel(of: sampler.ramp[entry])
+            cache.pixels[entry] = pixel
+            return pixel
         }
+    }
+
+    /// Lazily caches resolved `CanvasRGBA` pixels for `RampSampler.ramp`
+    /// entries actually sampled, growing dynamically as `MeshGradient` appends.
+    private final class RampPixelCache {
+        var pixels: [CanvasRGBA?] = []
     }
 
     /// A ramp whose phase at a pixel `phase` says from the point in the
