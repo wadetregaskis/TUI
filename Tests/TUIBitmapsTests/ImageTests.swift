@@ -236,6 +236,8 @@ struct ASCIIConverterTests {
         let lines = converter.convert(image, width: 10, height: 5).lines
 
         #expect(lines.count == 5)
+        #expect(lines.allSatisfy { $0.strippedLength == 10 })
+        #expect(lines.allSatisfy { $0.contains("200;100;50") })
     }
 
     @Test("Fine-block conversion uses two vertical pixels per cell")

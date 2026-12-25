@@ -43,7 +43,7 @@ struct AsyncImageTests {
     }
 
     @Test("The content sees empty, then success, and the image draws without a second load")
-    func loadsToSuccess() async {
+    func loadsToSuccess() async throws {
         let url = cachedURL()
         let harness = InputChainHarness()
         let view = {
@@ -64,7 +64,7 @@ struct AsyncImageTests {
             firstSuccess = drawn
             return true
         })
-        guard let loaded = firstSuccess else { return }
+        let loaded = try #require(firstSuccess)
         #expect(loaded.lines.count >= 3, "the image draws its pixels under the label: \(loaded.lines.map(\.stripped))")
         // The loaded red, drawn at once: an image that was loading again
         // would show its placeholder instead.
@@ -84,6 +84,7 @@ struct AsyncImageTests {
         }
         harness.frame(view())
         await settle(until: { harness.frame(view()).lines.first?.stripped.hasPrefix("failure with error") == true })
+        #expect(harness.frame(view()).lines.first?.stripped.hasPrefix("failure with error") == true)
     }
 
     @Test("The failure phase's error describes itself in words")
