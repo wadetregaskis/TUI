@@ -195,8 +195,8 @@ environment cannot be compared, and the slot then cannot be kept honest.
 > ([RenderCache.swift:1061](../../Sources/TUIView/Rendering/RenderCache.swift)),
 > but it only RETURNS `.incomparable`; it never sets that flag. The only writes
 > are in `EnvironmentModifier`
-> ([Environment.swift:47](../../Sources/TUIView/Environment/Environment.swift)
-> and [:140](../../Sources/TUIView/Environment/Environment.swift)), on the
+> ([EnvironmentModifier.swift](../../Sources/TUIView/Environment/EnvironmentModifier.swift)
+> and [TransformEnvironmentModifier.swift](../../Sources/TUIView/Environment/TransformEnvironmentModifier.swift)), on the
 > strength of its own `.incomparable` arm — and the slot proposed here is not
 > published through that modifier. `_StyleEnvironmentView` publishes it, matches
 > `.changed` alone, and so refuses nothing. Nor does an existential answer `no`
