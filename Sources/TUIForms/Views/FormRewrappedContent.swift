@@ -43,11 +43,12 @@ private func elements<W: ContentRewrapping>(inside wrapper: W, in walk: RenderCo
 }
 
 /// Whether the form reads a view of type `T` through the modifiers a stack
-/// moves onto members (``rewrappedElements(_:in:)``): a loop, a section, or
-/// either under more such modifiers.
+/// moves onto members (``rewrappedElements(_:in:)``): a loop, a section, a
+/// group, a tuple, an `if` / `if`/`else`, or any of those under more such
+/// modifiers.
 @MainActor
 private func readsThroughModifiers<T: View>(_ type: T.Type) -> Bool {
-    if type is any FormRowLoop.Type || type is any FormSectionExtracting.Type { return true }
+    if type is any FormRowLoop.Type || type is any FormContainerExtracting.Type { return true }
     guard let wrapper = type as? any ContentRewrapping.Type else { return false }
     return readsThroughModifiers(wrappedBy: wrapper)
 }
@@ -135,8 +136,14 @@ struct _RewrappedFormRowLoop: FormRowLoop {
     func formRowID(at ordinal: Int) -> AnyHashable { loop.formRowID(at: ordinal) }
 }
 
-/// A `Section`, which a form reads through the modifiers a stack moves onto
-/// members (``rewrappedElements(_:in:)``).
-protocol FormSectionExtracting {}
+/// A structural container (`Section`, `Group`, `TupleView`, `Optional`,
+/// `ConditionalView`, `EmptyView`) that a form reads through the modifiers a
+/// stack moves onto members (``rewrappedElements(_:in:)``).
+protocol FormContainerExtracting {}
 
-@MainActor extension Section: FormSectionExtracting where Parent: View, Content: View, Footer: View {}
+@MainActor extension Section: FormContainerExtracting where Parent: View, Content: View, Footer: View {}
+extension Group: FormContainerExtracting where Content: View {}
+@MainActor extension TupleView: FormContainerExtracting {}
+extension Optional: FormContainerExtracting where Wrapped: View {}
+@MainActor extension ConditionalView: FormContainerExtracting {}
+@MainActor extension EmptyView: FormContainerExtracting {}

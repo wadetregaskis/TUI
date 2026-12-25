@@ -315,4 +315,31 @@ struct FormWrappedSectionTests {
             #expect(modified == bare, "grouped \(grouped), \(name): \(modified)")
         }
     }
+
+    @Test("A Group of form rows under .disabled aligns its labels with sibling rows and disables each row")
+    func disabledGroupAlignsWithSiblingRows() {
+        for grouped in [false, true] {
+            for isDisabled in [false, true] {
+                func styled(_ form: some View) -> [String] {
+                    grouped ? drawn(form.formStyle(.grouped)) : drawn(form.formStyle(.columns))
+                }
+                let inGroup = styled(
+                    Form {
+                        LabeledContent("A longer label") { Text("one") }
+                        Group {
+                            LabeledContent("B") { Text("two") }
+                            LabeledContent("C") { Text("three") }
+                        }
+                        .disabled(isDisabled)
+                    })
+                let bare = styled(
+                    Form {
+                        LabeledContent("A longer label") { Text("one") }
+                        LabeledContent("B") { Text("two") }.disabled(isDisabled)
+                        LabeledContent("C") { Text("three") }.disabled(isDisabled)
+                    })
+                #expect(inGroup == bare, "grouped \(grouped), disabled \(isDisabled): \(inGroup.map(\.stripped))")
+            }
+        }
+    }
 }
