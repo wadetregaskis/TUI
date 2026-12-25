@@ -43,10 +43,13 @@ enum NotificationOverlay {
     static func layers(context: RenderContext, areaWidth: Int, areaHeight: Int) -> [OverlayLayer] {
         // Without an app there is no service, so there is nothing to show.
         guard !context.isMeasuring, let service = context.environment.notificationService else { return [] }
+        var selectable: [ScreenSelection.Toast] = []
         // A window held behind the one in front is drawn into nothing
         // (`ScenePresenter`): the toasts, their timing and their desktop
         // requests are the front window's.
         guard context.environment.focusManager?.isBackdrop != true else { return [] }
+        let selection = context.environment.screenSelection
+        defer { selection?.takeToasts(selectable) }
         // This app draws the service, so a post asks it for a frame.
         service.noteDisplayed(by: context.renderCache?.link)
         // The service is a process-wide object that no memo keys on, and a post
@@ -111,8 +114,16 @@ enum NotificationOverlay {
             var y = origin.y
             for toast in drawn {
                 let isCovered = covered.contains(toast.entry.id)
+                var content = toast.buffer
+                if !isCovered, let selection {
+                    let selected = ScreenSelection.Toast(
+                        id: toast.entry.id.rawValue.uuidString, buffer: content, x: origin.x, y: y,
+                        message: toast.entry.content == nil ? toast.entry.message : nil)
+                    content = selection.highlighting(selected, in: content, palette: context.environment.palette)
+                    selectable.append(selected)
+                }
                 let layer = OverlayLayer(
-                    offsetX: origin.x, offsetY: y, content: toast.buffer,
+                    offsetX: origin.x, offsetY: y, content: content,
                     level: isCovered ? .popover : .notification,
                     zIndex: isCovered ? Self.coveredZIndex : 0)
                 // The fade is the presenter's, from outside the toast, so it takes
@@ -140,6 +151,9 @@ enum NotificationOverlay {
         let reachable = shown.filter { !$0.isDismissed && !covered.contains($0.id) }
             .sorted { $0.postedAtNanos > $1.postedAtNanos }.map(\.id)
         NotificationKeyboard.register(toasts: reachable, service: service, context: context)
+        selection?.focusedToast = { [weak focusManager = context.environment.focusManager] in
+            NotificationKeyboard.focused(among: reachable, focusManager: focusManager)?.rawValue.uuidString
+        }
         return layers
     }
 
@@ -231,6 +245,11 @@ enum NotificationOverlay {
             // its clock waits until the focus leaves it.
             service.setFocused(
                 NotificationKeyboard.focused(among: reachable, focusManager: focusManager), atNanos: now)
+            // And one whose text is being selected, or is: the pointer may have
+            // left it with the drag still going, and what is highlighted and not
+            // yet copied is not to fade out.
+            let selected = context.environment.screenSelection?.current?.toast
+            service.setSelected(reachable.first { $0.rawValue.uuidString == selected }, atNanos: now)
             let drawnHere = Set(entries.map(\.id))
             self.entries = service.activeEntries().filter { drawnHere.contains($0.id) }
             // Made only where something is covered: isolating makes the

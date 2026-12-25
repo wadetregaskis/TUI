@@ -619,9 +619,14 @@ bar names F6 while a toast is up. A keyboard shortcut of your app's on F6
 comes first: F6 runs it, the bar doesn't name F6, and Tab still reaches the
 toasts. One posted with `duration: nil` and no actions gets a Close button.
 
-A toast waits while you read it. While the pointer rests on it, or the focus is
-on it, its time stands still, and once both have left it, it carries on where it
-stopped. One caught as it begins to fade comes back, with a couple of seconds
+A toast's text can be copied. Drag over it to select part of it, then press
+Control-C; or move to the toast with F6 and press Control-C to copy all its text.
+While a toast has the focus, Control-C is the toast's, even where your app has a
+keyboard shortcut on it. See <doc:SelectingText>.
+
+A toast waits while you read it. While the pointer rests on it, the focus is on
+it or some of its text is selected, its time stands still, and once none of them
+is so, it carries on where it stopped. One caught as it begins to fade comes back, with a couple of seconds
 to go.
 
 A ``NotificationLayer`` says whether a toast is drawn above the sheets, alerts

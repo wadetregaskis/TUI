@@ -79,14 +79,23 @@ extension ScreenSelection {
     /// Nor a key the app has a keyboard shortcut of its own on where the focus
     /// is (`appShortcutClaims`): its ⌘C, or a cancel button's Escape, goes on
     /// down the chain to that.
+    ///
+    /// But for a notification with the focus, which the user has gone to: the
+    /// copy key is its, ahead of the app's own shortcut on it, and copies the
+    /// selection, or with none the notification's whole text.
     func handleKey(_ event: KeyEvent, appShortcutClaims: (KeyEvent) -> Bool = { _ in false }) -> Bool? {
         // While its menu is open the keys are the menu's: Escape closes it,
         // Return chooses.
-        guard current?.isHighlighted == true, menuAnchor == nil else { return nil }
+        guard menuAnchor == nil else { return nil }
+        let isHighlighted = current?.isHighlighted == true
         if let copyTrigger, KeyboardShortcut.trigger(for: event) == copyTrigger {
+            // S3 (owner, 2026-12-24): "a simple control-c while the
+            // notification has focus".
+            if copyFromFocusedToast() { return true }
             // Q1215-TABKEY (owner, 2026-12-15): app shortcuts win.
-            return appShortcutClaims(event) ? nil : copySelection()
+            return !isHighlighted || appShortcutClaims(event) ? nil : copySelection()
         }
+        guard isHighlighted else { return nil }
         if event.key == .escape, !event.ctrl, !event.alt, !appShortcutClaims(event) {
             clear()
             return true

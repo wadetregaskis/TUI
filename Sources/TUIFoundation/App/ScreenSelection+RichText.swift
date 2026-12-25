@@ -17,7 +17,7 @@ extension ScreenSelection {
     /// styling as `text/html`. None for an empty selection.
     func representations() -> [ClipboardRepresentation] {
         guard let selection = current, !selection.text.isEmpty else { return [] }
-        return [ClipboardRepresentation(type: "text/html", text: Self.html(of: selection, in: frameLines))]
+        return [ClipboardRepresentation(type: "text/html", text: Self.html(of: selection, in: lines(of: selection)))]
     }
 
     /// A line taken apart into cells as ``cells(of:)`` does, each with the

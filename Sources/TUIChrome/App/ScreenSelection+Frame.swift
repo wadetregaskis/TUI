@@ -61,6 +61,10 @@ extension ScreenSelection {
         frameWidth = width
         frameTop = top
         guard var selection = current else { return buffer }
+        // One on a notification reads the notification
+        // (``highlighting(_:in:palette:)-(Toast,_,_)``), which what comes and
+        // goes under it doesn't change.
+        guard selection.toast == nil else { return buffer }
         let isCovered = underPresentation && surface == nil && menuAnchor == nil
         if resized || changedPresentation || isCovered {
             clear()

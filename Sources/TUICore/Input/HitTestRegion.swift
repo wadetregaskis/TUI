@@ -300,6 +300,13 @@ extension HitTestRegion {
         /// no target.
         package static let presentedSurface = Self(geometryMarkerBit - 7)
 
+        /// The id of a notification's message, or of the views it draws in its
+        /// place, filed by the region alone: the cells a screen selection made
+        /// on the notification keeps to, clear of its glyph, its buttons and
+        /// its border. Eight below the geometry bit. It names no handler and is
+        /// no target.
+        package static let notificationText = Self(geometryMarkerBit - 8)
+
         /// The bit that makes an id a click shield's (``clickShield(over:)``):
         /// one the handler mint, counting up from zero, never reaches, and
         /// below the ids above, which all have the bit beneath the geometry
@@ -345,11 +352,12 @@ extension HitTestRegion {
     }
 
     /// Whether this region names no handler at all — a geometry marker, a
-    /// text's frame, a click shield, a click passage, a divider's edge mark or
-    /// a presented surface's cells — so the mouse dispatcher offers it no event.
+    /// text's frame, a click shield, a click passage, a divider's edge mark, a
+    /// presented surface's cells or a notification's text — so the mouse
+    /// dispatcher offers it no event.
     package var namesNoHandler: Bool {
         isGeometryMarker || isTextFrame || isClickShield || isClickPassage || isDividerEdgeMark
-            || handlerID == .presentedSurface
+            || handlerID == .presentedSurface || handlerID == .notificationText
     }
 
     /// Whether this region is a control's, one a click can land on: a region

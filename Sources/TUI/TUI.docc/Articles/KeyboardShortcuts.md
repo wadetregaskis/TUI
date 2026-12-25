@@ -584,7 +584,7 @@ focused list whatever your shortcuts are, and so does a row shortcut you have mo
 TUI's own uses of a few more keys give way to your shortcut on them in the same way: F10, which lights the menu bar,
 and F6, which moves to the toasts; Escape, where it would go back in a `NavigationStack` or close a window, to your
 cancel button; Shift+F10, which opens a picture's Copy Image; and ⌘C and Escape, which copy and clear a selection made
-on the screen with the pointer. The keys of something that holds the keyboard never do: an open menu's or drop-down's,
+on the screen with the pointer (but ⌘C is a toast's while the toast has the focus, and copies its text). The keys of something that holds the keyboard never do: an open menu's or drop-down's,
 and those of a drag carried from the keyboard.
 
 Only your shortcuts take a chord this way, and only one that is registered: an

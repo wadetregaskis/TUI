@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**You can select and copy a notification's text.** Drag over it, double-click a word, or press F6 to move to the notification and ⌃C to copy
+the whole message. It stays up while its text is selected. A click on it does what it did, and ⌃C is still your app's own while no
+notification has the focus.
+
 **A status bar item can be on or off, and any item can be disabled.** `StatusBarItem(shortcut: "w", label: "wrap", isOn: $wrapsLines)` draws
 its state as a menu's toggle does, `W ■ wrap` or `W □ wrap`, and its key or a click flips it. `.disabled(_:)` on any item dims it: it still shows
 its state, and its key and a click do nothing. The Status Bar article has examples.

@@ -35,13 +35,15 @@ extension _WindowChromeHost {
         let presented = Self.presentations(in: page.overlays)
         let selection = chrome == nil ? nil : context.environment.screenSelection
         let selectsOnSurface = presented.contains { $0.isScreenLevel }
+        // Over a notification too, where that is what the selection is on.
+        let drawsMenuLast = selectsOnSurface || selection?.current?.toast != nil
         if !selectsOnSurface {
             if let selection {
                 page = selection.takeFrame(
                     page, width: area.width, palette: palette, top: top, underPresentation: isModal,
                     presented: presented)
             }
-            page.overlays += selectionMenu
+            if !drawsMenuLast { page.overlays += selectionMenu }
         }
         if !page.overlays.isEmpty {
             // What is presented over the page, counted before the layers are
@@ -58,12 +60,11 @@ extension _WindowChromeHost {
                 token: "floating-layer-run-\(context.identity.path)",
                 forNextStepOf: punched.map { ($0.clock, $0.frameTicks) })
         }
-        guard selectsOnSurface else { return }
-        if let selection {
+        if selectsOnSurface, let selection {
             page = selection.takeFrame(
                 page, width: area.width, palette: palette, top: top, underPresentation: isModal, presented: presented)
         }
-        guard !selectionMenu.isEmpty else { return }
+        guard drawsMenuLast, !selectionMenu.isEmpty else { return }
         page.overlays = selectionMenu
         page = page.compositingOverlays(
             maxWidth: area.width, maxHeight: area.height, palette: palette, images: images)

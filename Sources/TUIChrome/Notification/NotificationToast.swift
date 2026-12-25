@@ -64,11 +64,14 @@ struct NotificationToast: View {
                     // terminal gets in its place (`PlainTerminalText`) keeps.
                     Text(verbatim: glyph).bold().foregroundStyle(entry.style.colour)
                 }
-                if let content = entry.content {
-                    content()
-                } else {
-                    Text(verbatim: entry.message)
+                Group {
+                    if let content = entry.content {
+                        content()
+                    } else {
+                        Text(verbatim: entry.message)
+                    }
                 }
+                .modifier(NotificationTextMark())
             }
             let buttons = Self.buttons(of: entry, in: stringLanguage)
             if !buttons.isEmpty {
@@ -114,6 +117,20 @@ struct NotificationToast: View {
         guard entry.actions.isEmpty, entry.staysUntilDismissed else { return entry.actions }
         let close = LocalizationService.shared.string(for: LocalizationKey.Button.close, in: language)
         return [NotificationAction(verbatim: close, role: .close) {}]
+    }
+}
+
+/// Files the cells of a toast's message, or of the views in its place, for a
+/// screen selection made on the toast to keep to
+/// (``HitTestRegion/HandlerID/notificationText``).
+private struct NotificationTextMark: BufferModifier {
+    func modify(buffer: FrameBuffer, context: RenderContext) -> FrameBuffer {
+        guard !buffer.isEmpty else { return buffer }
+        var marked = buffer
+        marked.hitTestRegions.insert(
+            HitTestRegion(offsetX: 0, offsetY: 0, width: buffer.width, height: buffer.height, handlerID: .notificationText),
+            at: 0)
+        return marked
     }
 }
 

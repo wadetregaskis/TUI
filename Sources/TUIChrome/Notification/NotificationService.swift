@@ -459,11 +459,22 @@ extension NotificationService {
     /// running again (``NotificationEntry/holding(_:atNanos:allowsFadeIn:)``).
     /// Each frame the toasts are drawn.
     func setFocused(_ id: NotificationID?, atNanos now: UInt64) {
+        hold(.focused, on: id, atNanos: now)
+    }
+
+    /// Notes which notification the screen selection is on at `now`, or that
+    /// it is on none, as ``setFocused(_:atNanos:)`` notes the focus.
+    func setSelected(_ id: NotificationID?, atNanos now: UInt64) {
+        hold(.selected, on: id, atNanos: now)
+    }
+
+    /// Puts `hold` on the notification `id`, and takes it off every other.
+    private func hold(_ hold: NotificationHold, on id: NotificationID?, atNanos now: UInt64) {
         storage.state.withLock { state in
             for index in state.entries.indices {
                 let entry = state.entries[index]
                 state.entries[index] =
-                    entry.id == id ? entry.holding(.focused, atNanos: now) : entry.releasing(.focused, atNanos: now)
+                    entry.id == id ? entry.holding(hold, atNanos: now) : entry.releasing(hold, atNanos: now)
             }
         }
     }

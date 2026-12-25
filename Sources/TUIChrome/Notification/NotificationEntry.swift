@@ -247,4 +247,7 @@ struct NotificationHold: OptionSet, Sendable {
 
     /// The focus on it, or on one of its buttons.
     static let focused = Self(rawValue: 1 << 2)
+
+    /// Its text selected, or being selected.
+    static let selected = Self(rawValue: 1 << 3)
 }

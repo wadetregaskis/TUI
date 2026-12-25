@@ -47,6 +47,9 @@ import TUICore
 /// on release (``Scene/textSelectionCopiesOnRelease(_:)``). Escape, any click
 /// and a resize clear the selection.
 ///
+/// A notification's text selects too, on the notification rather than the page
+/// under it (``Toast``).
+///
 /// Costs nothing per frame while nothing is selected but keeping a reference
 /// to the frame's lines and regions (the arrays are shared, not copied) —
 /// and, in the drawing, a region per `Text` (`FrameBuffer.filingTextFrame(context:)`).
@@ -77,6 +80,15 @@ package final class ScreenSelection {
 
         func contains(_ point: Point) -> Bool {
             point.x >= x && point.x < x + width && point.y >= y && point.y < y + height
+        }
+
+        /// The least rectangle over both.
+        func union(_ other: Self) -> Self {
+            let left = min(x, other.x)
+            let top = min(y, other.y)
+            return Self(
+                x: left, y: top, width: max(x + width, other.x + other.width) - left,
+                height: max(y + height, other.y + other.height) - top)
         }
 
         func intersection(_ other: Self) -> Self? {
@@ -136,6 +148,9 @@ package final class ScreenSelection {
         /// swaps the corners, then the distance from the pointer to the
         /// corner it took over.
         var pointerOffset = Point(x: 0, y: 0)
+        /// The notification it is on (``Toast/id``), whose coordinates the rest
+        /// is then in; `nil` for one on the page, a sheet or an alert.
+        package var toast: String?
     }
 
     /// The selection, if there is one.
@@ -178,6 +193,22 @@ package final class ScreenSelection {
     /// ``surface``'s storage: private, under the `package` accessor
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _surface: HitTestRegion?
+
+    /// The notifications of the last frame that nothing covers, the one drawn
+    /// on top last.
+    package var toasts: [Toast] { get { _toasts } set { _toasts = newValue } }
+
+    /// ``toasts``'s storage: private, under the `package` accessor
+    /// (CONTRIBUTING.md, "Crossing a module boundary").
+    private var _toasts: [Toast] = []
+
+    /// The notification the focus is on, or on a button of, by its ``Toast/id``:
+    /// asked as the copy key is pressed.
+    package var focusedToast: () -> String? { get { _focusedToast } set { _focusedToast = newValue } }
+
+    /// ``focusedToast``'s storage: private, under the `package` accessor
+    /// (CONTRIBUTING.md, "Crossing a module boundary").
+    private var _focusedToast: () -> String? = { nil }
 
     /// Whether a presentation has the input, so that nothing beside it is to
     /// be selected.
@@ -270,10 +301,19 @@ package final class ScreenSelection {
     package var contentArea: Rect { Rect(x: 0, y: frameTop, width: frameWidth, height: frameLines.count) }
 
     /// Where a drag that starts at `point`, and nothing else takes, may select:
-    /// the sheet, the cover or the alert there, or the content area with none
-    /// up. `nil` beside one that has the input. All in the screen's coordinates.
+    /// the text of the notification there, the sheet, the cover or the alert
+    /// there, or the content area with none up. `nil` beside one that has the
+    /// input, and on a notification with no text. All in the screen's coordinates.
     func area(at point: Point) -> Rect? {
         let onPage = onPage(point)
+        if let toast = toast(at: onPage) {
+            return toast.text.flatMap { text in
+                Rect(
+                    x: toast.frame.x + text.x, y: toast.frame.y + text.y + frameTop, width: text.width,
+                    height: text.height
+                ).intersection(contentArea)
+            }
+        }
         if let surface, surface.contains(x: onPage.x, y: onPage.y) {
             return Rect(x: surface.offsetX, y: surface.offsetY + frameTop, width: surface.width, height: surface.height)
                 .intersection(contentArea)
@@ -289,13 +329,20 @@ package final class ScreenSelection {
 
 extension ScreenSelection {
     /// Starts a selection at `point`, clipped to `clip` — both the screen's.
+    ///
+    /// A drag from a notification's glyph, or the blanks round its text, starts
+    /// at the text's nearest cell.
     func begin(at point: Point, clip: Rect, shape: Shape, unit: Unit, shift: Bool = false) {
-        guard var clip = clip.intersection(contentArea), clip.contains(point) else { return }
-        let point = onPage(point)
-        clip.y -= frameTop
+        guard var clip = clip.intersection(contentArea) else { return }
+        let toast = toast(at: onPage(point))
+        let start = toast != nil && unit == .character ? clip.clamping(point) : point
+        guard clip.contains(start) else { return }
+        clip.x -= toast?.frame.x ?? 0
+        clip.y -= frameTop + (toast?.frame.y ?? 0)
+        let anchor = toast?.onSurface(onPage(start)) ?? onPage(start)
         current = Selection(
-            anchor: point, head: point, clip: clip, shape: shape, unit: unit, text: "",
-            shownIn: contentArea, shiftHeld: shift)
+            anchor: anchor, head: anchor, clip: clip, shape: shape, unit: unit, text: "",
+            shownIn: contentArea, shiftHeld: shift, toast: toast?.id)
         refreshText()
     }
 
@@ -316,7 +363,7 @@ extension ScreenSelection {
     /// rectangle with Space, which a terminal reports to no mouse gesture.
     func extend(to point: Point, shift: Bool = false) {
         guard var selection = current, selection.isMaking else { return }
-        var point = onPage(point)
+        var point = onSurface(onPage(point), of: selection)
         let clip = selection.clip
         if selection.shape == .rectangle {
             if shift != selection.shiftHeld {
@@ -340,9 +387,11 @@ extension ScreenSelection {
     /// Widens the clip of the selection being made to `clip`, the screen's:
     /// a drag that left a bordered container's interior far enough
     /// (``HeldPress``). The anchor stays; the next ``extend(to:shift:)``
-    /// clamps the head to the new clip.
+    /// clamps the head to the new clip. Never past a notification's text.
     func widen(to clip: Rect) {
-        guard var selection = current, selection.isMaking, var clip = clip.intersection(contentArea) else { return }
+        guard var selection = current, selection.isMaking, selection.toast == nil,
+            var clip = clip.intersection(contentArea)
+        else { return }
         clip.y -= frameTop
         selection.clip = clip
         current = selection
@@ -366,14 +415,17 @@ extension ScreenSelection {
     /// Whether `point`, a cell of the screen, is one of the cells the highlight
     /// is drawn on.
     func highlights(_ point: Point) -> Bool {
-        let point = onPage(point)
         guard let selection = current, selection.isHighlighted, !selection.isMaking,
-            point.y >= 0, point.y < frameLines.count
+            // Not the page's, under a notification.
+            toast(at: onPage(point))?.id == selection.toast
         else { return false }
+        let point = onSurface(onPage(point), of: selection)
+        let lines = lines(of: selection)
+        guard point.y >= 0, point.y < lines.count else { return false }
         var cache: [Int: [Character?]] = [:]
-        let lines = frameLines
+        let regions = regions(of: selection)
         let spans = Self.highlightedSpans(
-            of: selection, frames: frameRegions.textFrames, pictures: frameRegions.pictureRects
+            of: selection, frames: regions.textFrames, pictures: regions.pictureRects
         ) { row in
             if let cached = cache[row] { return cached }
             let cells = row >= 0 && row < lines.count ? Self.cells(of: lines[row]) : []
@@ -415,7 +467,7 @@ extension ScreenSelection {
     /// Re-reads the selection's text from the last frame.
     private func refreshText() {
         guard var selection = current else { return }
-        selection.text = Self.text(of: selection, in: frameLines)
+        selection.text = Self.text(of: selection, in: lines(of: selection))
         current = selection
     }
 }
@@ -445,9 +497,12 @@ extension ScreenSelection {
     /// box-drawing characters a border or a rule is drawn with. A press there
     /// on a list row is the text's.
     func isText(at point: Point) -> Bool {
-        let point = onPage(point)
-        guard point.y >= 0, point.y < frameLines.count, point.x >= 0 else { return false }
-        let cells = Self.cells(of: frameLines[point.y])
+        let page = onPage(point)
+        let toast = toast(at: page)
+        let point = toast?.onSurface(page) ?? page
+        let lines = toast?.lines ?? frameLines
+        guard point.y >= 0, point.y < lines.count, point.x >= 0 else { return false }
+        let cells = Self.cells(of: lines[point.y])
         guard point.x < cells.count else { return false }
         var column = point.x
         // A wide character's second cell is the character's.

@@ -77,6 +77,9 @@ presentation (a sheet, an alert or a menu) that opens or closes.
 While a sheet, a full-screen cover or an alert is up, its text can be selected and copied in the same ways, so someone can copy an error message.
 The page behind it can't be, and a drag that leaves the sheet takes nothing from the page. Text in a popover can't be selected with a drag yet.
 
+A notification's text can be selected too. A drag that starts on it keeps to its text, and takes nothing from the page or from the
+notification's buttons. The notification stays up until the selection is cleared.
+
 Nothing is copied until the user asks, as on a Mac. A scene can copy every
 selection at the release instead, as tmux and iTerm2 do:
 
@@ -103,7 +106,8 @@ hands a paste over with its types too: a picture on the clipboard reaches a
 view's `onPasteCommand(of: [.png])` as a PNG, beside any text.
 
 There is no keyboard route to the screen selection: what it selects is what a
-pointer points at. Text the app means to be copied from the keyboard belongs in
+pointer points at. A notification is the exception: while it has the focus, which F6
+gives it, ⌃C copies all its text, or what is selected if anything is. Text the app means to be copied from the keyboard belongs in
 a ``TextField`` or ``TextEditor``, whose Shift-arrow selection and Ctrl-C are
 the keyboard's. A view of your own that is copied whole, such as a list row or
 a result, takes the Copy command (⌃C) while it has the focus with
