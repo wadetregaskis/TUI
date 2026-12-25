@@ -153,12 +153,91 @@ package final class ScreenSelection {
         package var toast: String?
     }
 
-    /// The selection, if there is one.
-    package var current: Selection? { get { _current } set { _current = newValue } }
+    /// The selection, if there is one. Reading this resolves any deferred drag
+    /// text so callers inspecting `current?.text` mid-drag see the latest
+    /// pointer position without making every pointer event re-parse the screen.
+    package var current: Selection? {
+        get {
+            if _textNeedsRefresh { refreshText() }
+            return _current
+        }
+        set {
+            _current = newValue
+            _textNeedsRefresh = false
+            _verifiedLines = nil
+        }
+    }
 
     /// ``current``'s storage: private, under the `package` accessor
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _current: Selection?
+
+    /// Whether a drag moved the selection since ``Selection/text`` was last
+    /// read from the frame's lines.
+    private var _textNeedsRefresh = false
+
+    /// The covered lines from the last frame where a finished selection's text
+    /// matched: if the next frame's covered lines are equal (an O(1) pointer
+    /// check when rows come from a memo), ``takeFrame`` skips re-parsing them.
+    private var _verifiedLines: (toast: String?, rows: Range<Int>, lines: [String])?
+
+    /// The selection without forcing a deferred text refresh: used by the frame
+    /// pass, which parses each row once and shares its cell cache with the
+    /// highlight.
+    package var selectionForFrame: Selection? {
+        get { _current }
+        set {
+            _current = newValue
+            if newValue == nil {
+                _textNeedsRefresh = false
+                _verifiedLines = nil
+            }
+        }
+    }
+
+    /// Marks the deferred drag text as up to date after the frame pass read it.
+    package func markTextFresh() {
+        _textNeedsRefresh = false
+    }
+
+    /// Whether `selection`'s covered rows in `lines` are identical to the last
+    /// frame where its finished text was verified.
+    package func matchesVerifiedLines(for selection: Selection, in lines: [String]) -> Bool {
+        guard let verified = _verifiedLines, verified.toast == selection.toast else { return false }
+        let rows = Self.coveredRows(of: selection, lineCount: lines.count)
+        guard rows == verified.rows else { return false }
+        for (offset, row) in rows.enumerated() where lines[row] != verified.lines[offset] {
+            return false
+        }
+        return true
+    }
+
+    /// Remembers the covered rows of `lines` that matched a finished selection.
+    package func recordVerifiedLines(for selection: Selection, in lines: [String]) {
+        let rows = Self.coveredRows(of: selection, lineCount: lines.count)
+        _verifiedLines = (selection.toast, rows, Array(lines[rows]))
+    }
+
+    /// Drops any remembered verified lines (when the selection changed or lost
+    /// its highlight).
+    package func clearVerifiedLines() {
+        _verifiedLines = nil
+    }
+
+    private static func coveredRows(of selection: Selection, lineCount: Int) -> Range<Int> {
+        let low: Int
+        let high: Int
+        if selection.unit == .box {
+            low = selection.clip.y
+            high = selection.clip.y + selection.clip.height
+        } else {
+            low = min(selection.anchor.y, selection.head.y)
+            high = max(selection.anchor.y, selection.head.y) + 1
+        }
+        let start = max(0, min(low, lineCount))
+        let end = max(start, min(high, lineCount))
+        return start..<end
+    }
 
     /// The last frame's composited content, each line as written: what a
     /// selection reads. A reference to the frame's own array, kept every frame.
@@ -295,7 +374,7 @@ package final class ScreenSelection {
     private var _menuAnchor: Point?
 
     /// Whether anything is selected.
-    package var hasSelection: Bool { current != nil }
+    package var hasSelection: Bool { _current != nil }
 
     /// The content area of the last frame, in the screen's coordinates.
     package var contentArea: Rect { Rect(x: 0, y: frameTop, width: frameWidth, height: frameLines.count) }
@@ -362,7 +441,7 @@ extension ScreenSelection {
     /// TUI-specific in its trigger: a Mac's screenshot selection moves a
     /// rectangle with Space, which a terminal reports to no mouse gesture.
     func extend(to point: Point, shift: Bool = false) {
-        guard var selection = current, selection.isMaking else { return }
+        guard var selection = _current, selection.isMaking else { return }
         var point = onSurface(onPage(point), of: selection)
         let clip = selection.clip
         if selection.shape == .rectangle {
@@ -380,8 +459,9 @@ extension ScreenSelection {
         } else {
             selection.head = clip.clamping(point)
         }
-        current = selection
-        refreshText()
+        _current = selection
+        _textNeedsRefresh = true
+        _verifiedLines = nil
     }
 
     /// Widens the clip of the selection being made to `clip`, the screen's:
@@ -389,26 +469,30 @@ extension ScreenSelection {
     /// (``HeldPress``). The anchor stays; the next ``extend(to:shift:)``
     /// clamps the head to the new clip. Never past a notification's text.
     func widen(to clip: Rect) {
-        guard var selection = current, selection.isMaking, selection.toast == nil,
+        guard var selection = _current, selection.isMaking, selection.toast == nil,
             var clip = clip.intersection(contentArea)
         else { return }
         clip.y -= frameTop
         selection.clip = clip
-        current = selection
+        _current = selection
+        _textNeedsRefresh = true
+        _verifiedLines = nil
     }
 
     /// Ends the drag making the selection, and copies it if the scene asks.
     func finish() {
-        guard var selection = current, selection.isMaking else { return }
+        guard var selection = _current, selection.isMaking else { return }
         selection.isMaking = false
-        current = selection
+        _current = selection
         refreshText()
-        if copiesOnRelease, let text = current?.text, !text.isEmpty { copy(text, representations()) }
+        if copiesOnRelease, let text = _current?.text, !text.isEmpty { copy(text, representations()) }
     }
 
     /// Drops the selection, and its menu with it.
     package func clear() {
-        current = nil
+        _current = nil
+        _textNeedsRefresh = false
+        _verifiedLines = nil
         _menuAnchor = nil
     }
 
@@ -466,9 +550,10 @@ extension ScreenSelection {
 
     /// Re-reads the selection's text from the last frame.
     private func refreshText() {
-        guard var selection = current else { return }
+        _textNeedsRefresh = false
+        guard var selection = _current else { return }
         selection.text = Self.text(of: selection, in: lines(of: selection))
-        current = selection
+        _current = selection
     }
 }
 
@@ -636,12 +721,17 @@ extension ScreenSelection {
     /// row's trailing blanks dropped, rows joined with line breaks.
     package static func text(of selection: Selection, in lines: [String]) -> String {
         var cache: [Int: [Character?]] = [:]
-        func cellsOf(_ row: Int) -> [Character?] {
+        return text(of: selection) { row in
             if let cached = cache[row] { return cached }
             let cells = row >= 0 && row < lines.count ? Self.cells(of: lines[row]) : []
             cache[row] = cells
             return cells
         }
+    }
+
+    /// The text `selection` covers, reading each row's cells through `cellsOf`
+    /// so callers can share a single per-frame row cache with the highlight.
+    package static func text(of selection: Selection, cells cellsOf: (Int) -> [Character?]) -> String {
         let (start, end) = ends(of: selection, cells: cellsOf)
         var rows: [String] = []
         for row in start.y...max(start.y, end.y) {

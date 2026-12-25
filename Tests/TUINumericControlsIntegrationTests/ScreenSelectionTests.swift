@@ -648,4 +648,21 @@ struct ScreenSelectionTooltipTests {
         #expect(selection.current?.isHighlighted == true)
         #expect(selection.handleKey(KeyEvent(key: .character("c"), ctrl: true)) == true)
     }
+
+    @Test("Ctrl-C mid-drag copies what the pointer reached without an intervening frame")
+    func copyMidDragBeforeFrame() throws {
+        let app = TestApp(Page(), width: 40, height: 11)
+        app.frame(atNanos: 16_666_667)
+        app.frame(atNanos: 33_333_334)
+        let lines = app.screen.lines
+        let row = try #require(lines.firstIndex { $0.contains("alpha") })
+        let col = lines[row][..<(try #require(lines[row].range(of: "alpha")).lowerBound)].count
+        var copied: [String] = []
+        app.services.screenSelection.copy = { text, _ in copied.append(text) }
+        app.send(MouseEvent(button: .left, phase: .pressed, x: col, y: row))
+        // Extend the drag across "alpha beta" without rendering another frame in between.
+        app.send(MouseEvent(button: .left, phase: .dragged, x: col + 9, y: row))
+        #expect(app.services.screenSelection.copySelection() == true)
+        #expect(copied == ["alpha beta"])
+    }
 }

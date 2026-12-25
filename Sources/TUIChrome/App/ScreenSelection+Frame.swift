@@ -60,7 +60,7 @@ extension ScreenSelection {
         if underPresentation, let marker { frameRegions.removeSubrange(..<marker) }
         frameWidth = width
         frameTop = top
-        guard var selection = current else { return buffer }
+        guard var selection = selectionForFrame else { return buffer }
         // One on a notification reads the notification
         // (``highlighting(_:in:palette:)-(Toast,_,_)``), which what comes and
         // goes under it doesn't change.
@@ -73,17 +73,34 @@ extension ScreenSelection {
         // Gone for good, its menu still open over it (below): nothing to
         // follow, and no cells to read again.
         guard selection.isMaking || selection.shownIn != nil else { return buffer }
-        let drawn = Self.text(of: selection, in: frameLines)
+        // Share one row-cell cache between text verification and highlight drawing.
+        var cellCache: [Int: [Character?]] = [:]
+        func cellsOf(_ row: Int) -> [Character?] {
+            if let cached = cellCache[row] { return cached }
+            let cells = row >= 0 && row < frameLines.count ? Self.cells(of: frameLines[row]) : []
+            cellCache[row] = cells
+            return cells
+        }
         let area = contentArea
         if selection.isMaking {
-            selection.text = drawn
+            selection.text = Self.text(of: selection, cells: cellsOf)
             selection.shownIn = area
+            markTextFresh()
+            clearVerifiedLines()
         } else if let shownIn = selection.shownIn {
-            if drawn == selection.text, selection.isHighlighted || area == shownIn {
+            let stillMatches =
+                if selection.isHighlighted, area == shownIn, matchesVerifiedLines(for: selection, in: frameLines) {
+                    true
+                } else {
+                    Self.text(of: selection, cells: cellsOf) == selection.text
+                }
+            if stillMatches, selection.isHighlighted || area == shownIn {
                 selection.isHighlighted = true
                 selection.shownIn = area
+                recordVerifiedLines(for: selection, in: frameLines)
             } else {
                 selection.isHighlighted = false
+                clearVerifiedLines()
                 // The page did not move: the cells changed under it. Gone for
                 // good, so dropped, and no later frame reads its cells — unless
                 // its own menu is open over it, whose Copy copies what was
@@ -97,11 +114,11 @@ extension ScreenSelection {
                 }
             }
         }
-        current = selection
+        selectionForFrame = selection
         guard selection.isHighlighted else { return buffer }
         return Self.highlighting(
             selection, in: buffer, palette: palette, frames: frameRegions.textFrames,
-            pictures: frameRegions.pictureRects)
+            pictures: frameRegions.pictureRects, cells: cellsOf)
     }
 }
 
@@ -131,7 +148,7 @@ extension ScreenSelection {
     @MainActor
     static func highlighting(
         _ selection: Selection, in buffer: FrameBuffer, palette: any Palette, frames: [CellRect] = [],
-        pictures: [CellRect] = []
+        pictures: [CellRect] = [], cells sharedCells: ((Int) -> [Character?])? = nil
     ) -> FrameBuffer {
         let colors = Self.selectionColors(palette: palette, background: nil)
             .resolved(with: palette)
@@ -143,6 +160,7 @@ extension ScreenSelection {
 
         var cache: [Int: [Character?]] = [:]
         func cellsOf(_ row: Int) -> [Character?] {
+            if let sharedCells { return sharedCells(row) }
             if let cached = cache[row] { return cached }
             let cells = row >= 0 && row < buffer.lines.count ? Self.cells(of: buffer.lines[row]) : []
             cache[row] = cells
