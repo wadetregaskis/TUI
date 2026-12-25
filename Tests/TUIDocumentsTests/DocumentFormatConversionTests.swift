@@ -12,7 +12,7 @@ import TUICore
 import TUIFilePanels
 import TUIFoundation
 import TUITesting
-import TUITestSupport
+@testable import TUITestSupport
 
 #if canImport(UniformTypeIdentifiers)
     import UniformTypeIdentifiers
@@ -73,9 +73,7 @@ struct DocumentFormatConversionTests {
 
         // Choosing Replace File writes JSON over the file and updates diskContentType.
         session.answerReplaceFile()
-        for _ in 0..<50 where session.isWriting {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        await settle(until: { !session.isWriting })
         let saved = try String(contentsOf: url, encoding: .utf8)
         #expect(saved == "{\"text\":\"hello\"}")
         #expect(session.diskContentType == .json)
