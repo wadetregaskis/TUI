@@ -39,6 +39,11 @@ struct RowRefusalMemory {
     /// Each refusing row, by key, with the list row it was last found at.
     private var entries: [RowRefusalKey: (row: Int, refusals: RowRefusals)] = [:]
 
+    /// Off-screen rows already probed during the current anchored span that
+    /// refused nothing, keyed by row key to the row index they were verified
+    /// at. Cleared whenever the anchor changes/clears or the row count changes.
+    private var probedClean: [RowRefusalKey: Int] = [:]
+
     /// The row count of the frame last settled: a row kept by its place is
     /// another row once the count changes.
     private var rowCount = 0
@@ -54,6 +59,17 @@ struct RowRefusalMemory {
     /// it already knows refuses.
     func keeps(_ key: RowRefusalKey) -> Bool { entries[key] != nil }
 
+    /// Whether `key` at `row` already has a known answer (either a kept refusal
+    /// or a clean probe at this same row during the current anchored span).
+    func isKnown(_ key: RowRefusalKey, at row: Int) -> Bool {
+        entries[key] != nil || probedClean[key] == row
+    }
+
+    /// Drops the probed-clean cache when the anchored span ends or moves.
+    mutating func clearProbedClean() {
+        probedClean.removeAll()
+    }
+
     /// Settles what is known after a frame: each kept row is found again among
     /// `count` rows (by its key, where the data moved it) or dropped with the
     /// data that held it; a kept row that `hasRendered` without a report is
@@ -68,6 +84,7 @@ struct RowRefusalMemory {
         count: Int, reports: [Int: RowRefusals], keyAt: (Int) -> RowRefusalKey, hasRendered: (Int) -> Bool
     ) {
         defer { rowCount = count }
+        if count != rowCount { probedClean.removeAll() }
         // The list that refuses nothing, which is nearly every list: nothing
         // to find, nothing to drop.
         guard !entries.isEmpty || !reports.isEmpty else { return }
@@ -76,16 +93,26 @@ struct RowRefusalMemory {
         for (key, entry) in entries where reports[entry.row] == nil && hasRendered(entry.row) {
             entries[key] = nil
         }
-        for (row, refusals) in reports { entries[keyAt(row)] = (row, refusals) }
+        for (row, refusals) in reports {
+            let key = keyAt(row)
+            entries[key] = (row, refusals)
+            probedClean[key] = nil
+        }
         publish()
     }
 
     /// Keeps what the row at `row`, keyed `key`, was just found to refuse —
-    /// by a probe the key that acts on it asked for — or forgets it, where it
-    /// refuses nothing. The sets change only at the ``publish()`` that
-    /// follows: a key learns thousands of rows at once.
+    /// by a probe the key that acts on it asked for — or records it as clean
+    /// for the current anchored span. The sets change only at the ``publish()``
+    /// that follows: a key learns thousands of rows at once.
     mutating func learn(_ refusals: RowRefusals, key: RowRefusalKey, row: Int) {
-        entries[key] = refusals.isEmpty ? nil : (row, refusals)
+        if refusals.isEmpty {
+            entries[key] = nil
+            probedClean[key] = row
+        } else {
+            entries[key] = (row, refusals)
+            probedClean[key] = nil
+        }
     }
 
     /// Finds each kept row whose key no longer names the row it was at,

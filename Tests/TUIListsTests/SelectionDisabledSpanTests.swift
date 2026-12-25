@@ -114,4 +114,50 @@ struct SelectionDisabledSpanTests {
             at: 4, event: MouseEvent(button: .left, phase: .released, x: 0, y: 4, shift: true))
         #expect(fixture.selection == [0, 1, 3, 4], "\(fixture.selection.sorted())")
     }
+
+    @Test("Extending a Shift-Down span past the viewport does not re-probe clean off-screen rows quadratically")
+    func shiftDownSpanProbesLinearly() {
+        let items = Array(0..<300)
+        var selection = Set<Int>()
+        var offScreenProbes = 0
+        let tui = TUIContext()
+        var env = EnvironmentValues()
+        let focusManager = FocusManager()
+        env.focusManager = focusManager
+        env.applyRuntimeServices(from: tui)
+
+        func rowView(_ item: Int) -> some View {
+            offScreenProbes += 1
+            return Text("Row \(item)").selectionDisabled(item == 150)
+        }
+
+        func renderFrame() {
+            let list = List(items, id: \.self, selection: Binding(get: { selection }, set: { selection = $0 })) { item in
+                rowView(item)
+            }
+            .frame(height: 10)
+            tui.stateStorage.beginRenderPass()
+            focusManager.beginRenderPass()
+            _ = renderToBuffer(
+                list, context: RenderContext(availableWidth: 30, availableHeight: 12, environment: env, tuiContext: tui))
+            focusManager.endRenderPass()
+            tui.stateStorage.endRenderPass()
+        }
+
+        renderFrame()
+        focusManager.focusNextInSection()
+        renderFrame()
+
+        offScreenProbes = 0
+        for _ in 0..<180 {
+            #expect(focusManager.dispatchKeyEvent(KeyEvent(key: .down, shift: true)))
+            renderFrame()
+        }
+        // Without clean-row caching, 180 Shift-Down steps re-probe ~15,000+ off-screen rows;
+        // with caching, only newly-entered/visible rows are evaluated.
+        #expect(offScreenProbes < 4_000, "evaluated \(offScreenProbes) row bodies over 180 Shift-Down steps")
+        #expect(!selection.contains(150))
+        #expect(selection.contains(0))
+        #expect(selection.contains(180))
+    }
 }

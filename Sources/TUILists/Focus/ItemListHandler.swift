@@ -1332,7 +1332,7 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// plainly clicked, modifier-toggled, or Space-toggled. Shift-clicks and
     /// keyboard range extension both select the whole span between the anchor
     /// and the cursor, re-pivoting around it.
-    var selectionAnchor: Int?
+    var selectionAnchor: Int? { didSet { if selectionAnchor != oldValue { rowRefusalMemory.clearProbedClean() } } }
 
     /// Whether extend mode (`v`) is active: plain movement keys extend the
     /// selection from the anchor instead of just moving the cursor. The

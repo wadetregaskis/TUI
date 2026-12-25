@@ -2294,6 +2294,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         // known. Kept with what earlier frames' rows refused, by row id (owner
         // ruling O-04, 2026-11-21): the cursor row need not be on screen — the
         // wheel scrolls it away — and nor need the rows a bulk key takes.
+        if handler.selectionAnchor == nil { handler.rowRefusalMemory.clearProbedClean() }
         handler.rowRefusalMemory.settle(
             count: source.count, reports: editRestrictions.reports, keyAt: source.refusalKey(at:),
             hasRendered: source.hasRendered)
@@ -2339,7 +2340,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
             guard let handler else { return }
             for row in rows where row < source.count {
                 let key = source.refusalKey(at: row)
-                if !evenIfKept, !source.hasRendered(row), handler.rowRefusalMemory.keeps(key) { continue }
+                if !evenIfKept, !source.hasRendered(row), handler.rowRefusalMemory.isKnown(key, at: row) { continue }
                 source.probeRefusals(at: row)
                 handler.rowRefusalMemory.learn(editRestrictions.refusals(ofRow: row), key: key, row: row)
             }
