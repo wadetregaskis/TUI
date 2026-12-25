@@ -116,7 +116,7 @@ struct SettingsAllProgramsTests {
         let overrides = app.headless.viewPreferenceOverrides
         frame(app)
         press(.f2, in: app)
-        #expect(screen(app).contains("Tick a box to override a setting for this program."), "\(screen(app))")
+        #expect(screen(app).contains("Tick a box to override for this program; unticked follows defaults."), "\(screen(app))")
 
         try chooseInputTab(in: app)
         try tab(to: "tui.settings.focusBreathing", in: app)
@@ -176,7 +176,7 @@ struct SettingsAllProgramsTests {
 
         press(.escape, in: app)
         #expect(app.scenes.isPresentingSettings, "Done leaves the settings for all programs, not the panel")
-        #expect(screen(app).contains("Tick a box to override a setting for this program."), "\(screen(app))")
+        #expect(screen(app).contains("Tick a box to override for this program; unticked follows defaults."), "\(screen(app))")
         #expect(!overrides.isSetForProgram(.preference(.focusBreathing)), "this program keeps nothing of it")
         press(.escape, in: app)
         #expect(!app.scenes.isPresentingSettings)

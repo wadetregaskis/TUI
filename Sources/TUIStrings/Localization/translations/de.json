@@ -206,7 +206,7 @@
   "menu.displaySetByApp": "Die App legt dies selbst fest, eine Auswahl hier wäre nicht zu sehen.",
   "menu.settingsForAllPrograms": "Einstellungen für alle Programme…",
   "menu.settingsForAllProgramsTitle": "Einstellungen für alle Programme",
-  "menu.keptForThisProgramHint": "Ein angekreuztes Kästchen überschreibt die Einstellung für dieses Programm. Ohne Kreuz gilt „Einstellungen für alle Programme“ oder der Standard.",
+  "menu.keptForThisProgramHint": "Ankreuzen überschreibt für dieses Programm; sonst gilt der Standard.",
   "menu.setForAllProgramsHint": "Ein angekreuztes Kästchen legt sie für jedes Programm fest. Ohne Kreuz bleibt sie jedem Programm und dem Computer überlassen.",
   "menu.keepForThisProgram": "Für dieses Programm behalten",
   "menu.setForAllPrograms": "Für alle Programme festlegen",

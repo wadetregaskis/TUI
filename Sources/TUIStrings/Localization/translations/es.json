@@ -206,7 +206,7 @@
   "menu.displaySetByApp": "La app lo define por sí misma, así que una elección aquí no se vería.",
   "menu.settingsForAllPrograms": "Ajustes para todos los programas…",
   "menu.settingsForAllProgramsTitle": "Ajustes para todos los programas",
-  "menu.keptForThisProgramHint": "Una casilla marcada anula el ajuste solo para este programa. Sin marcar, sigue Ajustes para todos los programas o el valor predeterminado.",
+  "menu.keptForThisProgramHint": "Marca para anular en este programa; sin marcar sigue los valores por defecto.",
   "menu.setForAllProgramsHint": "Una casilla marcada lo fija para todos los programas. Sin marcar, queda en manos de cada programa y del ordenador.",
   "menu.keepForThisProgram": "Conservar para este programa",
   "menu.setForAllPrograms": "Fijar para todos los programas",
