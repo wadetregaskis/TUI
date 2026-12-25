@@ -233,21 +233,22 @@ struct SoftWrapLayout: Equatable {
             let budget = max(1, width - 1)
             var rows: [Row] = []
             var start = 0
-            var hasNewline = false
+            var narrow: [UInt8] = []
             for offset in 0..<bytes.count where (0x0A...0x0D).contains(unsafe bytes[offset]) {
-                hasNewline = true
+                if narrow.isEmpty { narrow = [UInt8](repeating: 1, count: bytes.count) }
+                narrow[offset] = 0
                 unsafe Self.appendUnitASCIIParagraph(
                     bytes, from: start, to: offset, budget: budget, tabsHang: true, into: &rows)
                 start = offset + 1
             }
-            if !hasNewline {
+            if narrow.isEmpty {
                 if bytes.count < width { return Self(oneRow: bytes.count, width: width) }
                 let wrapped = unsafe Self.wrapUnitASCII(bytes, budget: budget, tabsHang: true)
                 return Self(unitWidthRows: wrapped, width: width)
             }
             unsafe Self.appendUnitASCIIParagraph(
                 bytes, from: start, to: bytes.count, budget: budget, tabsHang: true, into: &rows)
-            return Self(unitWidthRows: rows, width: width)
+            return Self(rows: rows, widths: WidthWriter(narrow: narrow), width: width)
         }
         if let laid {
             self = laid
@@ -609,6 +610,10 @@ private struct WidthWriter {
 
     init(count: Int) {
         narrow = [UInt8](repeating: 0, count: count)
+    }
+
+    init(narrow: [UInt8]) {
+        self.narrow = narrow
     }
 
     mutating func write(_ cells: Int, at offset: Int) {
