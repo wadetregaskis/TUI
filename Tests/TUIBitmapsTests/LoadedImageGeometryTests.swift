@@ -40,21 +40,13 @@ struct LoadedImageGeometryTests {
     /// A context whose effects are off, exactly as `ViewRenderer` builds one
     /// for a snapshot: the view must not start a real load over the phase these
     /// cases seat, and there is no run loop here to observe one anyway.
-    private static func snapshotContext() -> TUIContext {
-        TUIContext(
-            lifecycle: LifecycleManager(firesEffects: false),
-            keyEventDispatcher: KeyEventDispatcher(),
-            preferences: PreferenceStorage(),
-            stateStorage: StateStorage())
-    }
-
     /// Renders `_ImageCore` with `image` already loaded into it, and returns
     /// the buffer.
     private func rendered(
         _ image: RGBAImage, path: String, width: Int, height: Int,
         configure: (inout EnvironmentValues) -> Void = { _ in }
     ) -> FrameBuffer {
-        let tui = Self.snapshotContext()
+        let tui = makeSnapshotTUIContext()
         var environment = EnvironmentValues()
         environment.focusManager = FocusManager()
         environment.applyRuntimeServices(from: tui)
@@ -109,7 +101,7 @@ struct LoadedImageGeometryTests {
     @Test("Before it loads, a large image reserves the placeholder box")
     func placeholderBeforeLoad() throws {
         let fixture = try BitmapFixture(width: 600, height: 150)
-        let tui = Self.snapshotContext()
+        let tui = makeSnapshotTUIContext()
         var environment = EnvironmentValues()
         environment.focusManager = FocusManager()
         environment.applyRuntimeServices(from: tui)
@@ -129,7 +121,7 @@ struct LoadedImageGeometryTests {
     @Test("A small image draws on its first frame")
     func smallImageDrawsAtOnce() throws {
         let fixture = try BitmapFixture(width: 40, height: 10)
-        let tui = Self.snapshotContext()
+        let tui = makeSnapshotTUIContext()
         var environment = EnvironmentValues()
         environment.focusManager = FocusManager()
         environment.applyRuntimeServices(from: tui)
@@ -167,7 +159,7 @@ struct LoadedImageGeometryTests {
     /// The first frame of `Image(.file(path))` offered `width` × `height`
     /// cells two pixels tall, with no task started.
     private func firstFrame(of path: String, width: Int, height: Int) -> FrameBuffer {
-        let tui = Self.snapshotContext()
+        let tui = makeSnapshotTUIContext()
         var environment = EnvironmentValues()
         environment.focusManager = FocusManager()
         environment.applyRuntimeServices(from: tui)
@@ -185,7 +177,7 @@ struct LoadedImageGeometryTests {
     @Test("A small image is laid out at its own size on its first frame")
     func smallImageLaidOutAtOnce() throws {
         let fixture = try BitmapFixture(width: 40, height: 10)
-        let tui = Self.snapshotContext()
+        let tui = makeSnapshotTUIContext()
         var environment = EnvironmentValues()
         environment.focusManager = FocusManager()
         environment.applyRuntimeServices(from: tui)
@@ -214,7 +206,7 @@ struct LoadedImageGeometryTests {
     func changedSourceLaidOutAtOnce() throws {
         let wide = try BitmapFixture(width: 40, height: 10)
         let tall = try BitmapFixture(width: 40, height: 20)
-        let tui = Self.snapshotContext()
+        let tui = makeSnapshotTUIContext()
         var environment = EnvironmentValues()
         environment.focusManager = FocusManager()
         environment.applyRuntimeServices(from: tui)
@@ -243,7 +235,7 @@ struct LoadedImageGeometryTests {
     @Test("imageSynchronousDecodeLimit(0) loads even a small image in a task")
     func noSynchronousDecode() throws {
         let fixture = try BitmapFixture(width: 40, height: 10)
-        let tui = Self.snapshotContext()
+        let tui = makeSnapshotTUIContext()
         var environment = EnvironmentValues()
         environment.focusManager = FocusManager()
         environment.applyRuntimeServices(from: tui)

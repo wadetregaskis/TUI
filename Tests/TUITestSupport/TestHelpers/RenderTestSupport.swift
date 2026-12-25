@@ -232,4 +232,14 @@ func renderedLines(
     return renderToBuffer(view, context: context).lines.map(\.stripped)
 }
 
+/// Builds a `TUIContext` whose lifecycle manager does not fire effects, for
+/// snapshot/rendering tests that inspect buffers or image stores directly.
+func makeSnapshotTUIContext() -> TUIContext {
+    TUIContext(
+        lifecycle: LifecycleManager(firesEffects: false),
+        keyEventDispatcher: KeyEventDispatcher(),
+        preferences: PreferenceStorage(),
+        stateStorage: StateStorage())
+}
+
 #endif

@@ -32,14 +32,6 @@ struct ImageSourceSwapTests {
 
     /// Effects off, exactly as `ViewRenderer` builds one for a snapshot: the
     /// view must not start a real load over the phase these cases seat.
-    private static func snapshotContext() -> TUIContext {
-        TUIContext(
-            lifecycle: LifecycleManager(firesEffects: false),
-            keyEventDispatcher: KeyEventDispatcher(),
-            preferences: PreferenceStorage(),
-            stateStorage: StateStorage())
-    }
-
     /// Renders `_ImageCore` for `path` with `image` already loaded, through the
     /// GIVEN context — so two calls share one `StateStorage`, one identity and
     /// therefore one cache box, which is the whole point.
@@ -94,7 +86,7 @@ struct ImageSourceSwapTests {
             darkImage.width == lightImage.width && darkImage.height == lightImage.height,
             "the fixtures must be the same size or this proves nothing")
 
-        let tui = Self.snapshotContext()
+        let tui = makeSnapshotTUIContext()
         let first = render(darkImage, path: dark.path, in: tui, width: 16, height: 8)
         let second = render(lightImage, path: light.path, in: tui, width: 16, height: 8)
 
@@ -108,7 +100,7 @@ struct ImageSourceSwapTests {
     func sameSourceStillHits() throws {
         let fixture = try BitmapFixture(width: 16, height: 8)
         let image = try load(fixture)
-        let tui = Self.snapshotContext()
+        let tui = makeSnapshotTUIContext()
         let first = render(image, path: fixture.path, in: tui, width: 16, height: 8)
         let second = render(image, path: fixture.path, in: tui, width: 16, height: 8)
         #expect(first == second)

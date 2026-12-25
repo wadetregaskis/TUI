@@ -226,19 +226,11 @@ struct TrackRasterTests {
 @MainActor
 @Suite("Gradients drawn as pictures")
 struct GradientPictureTests {
-    private static func snapshotContext() -> TUIContext {
-        TUIContext(
-            lifecycle: LifecycleManager(firesEffects: false),
-            keyEventDispatcher: KeyEventDispatcher(),
-            preferences: PreferenceStorage(),
-            stateStorage: StateStorage())
-    }
-
     private func rendered<V: View>(
         _ view: V, width: Int = 20, height: Int = 3, measuring: Bool = false, in shared: TUIContext? = nil,
         configure: (inout EnvironmentValues) -> Void = { _ in }
     ) -> (buffer: FrameBuffer, store: TerminalImageStore) {
-        let tui = shared ?? Self.snapshotContext()
+        let tui = shared ?? makeSnapshotTUIContext()
         var environment = EnvironmentValues()
         environment.focusManager = FocusManager()
         environment.applyRuntimeServices(from: tui)
@@ -507,7 +499,7 @@ struct GradientPictureTests {
             ("a sweep", AnyView(ProgressView().indeterminateStyle(.gradient()))),
         ]
         for (name, view) in views {
-            let tui = Self.snapshotContext()
+            let tui = makeSnapshotTUIContext()
             func sent(under colours: TerminalColors) -> String {
                 TerminalColors.withCurrent(colours) {
                     _ = KittyGraphics.withSupport(true) {

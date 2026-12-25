@@ -79,18 +79,14 @@ struct GroundStyleRestatementTests {
             "\(esc)[48;5;16m", "\(esc)[4m", "\(esc)[2K",
         ]
         let alphabet = Array("ab  ⠋")
-        var seed: UInt64 = 0x0007_5EED
-        func next(_ bound: Int) -> Int {
-            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-            return Int((seed >> 33) % UInt64(bound))
-        }
+        var prng = SeededPRNG(seed: 0x0007_5EED)
         for restatement in restatements {
             for _ in 0..<400 {
                 var frame = ""
                 var cells = 0
-                for _ in 0..<(1 + next(8)) {
-                    if next(2) == 0 { frame += sequences[next(sequences.count)] }
-                    frame.append(alphabet[next(alphabet.count)])
+                for _ in 0..<(1 + prng.next(8)) {
+                    if prng.next(2) == 0 { frame += sequences[prng.next(sequences.count)] }
+                    frame.append(alphabet[prng.next(alphabet.count)])
                     cells += 1
                 }
                 let drawn = "\(esc)[0m" + frame.restatingGroundStyle(style(restatement, cells: cells))

@@ -19,16 +19,8 @@ import Testing
 struct MeshGradientPictureTests {
     private let cell = TerminalCellPixels(width: 16, height: 34)
 
-    private static func snapshotContext() -> TUIContext {
-        TUIContext(
-            lifecycle: LifecycleManager(firesEffects: false),
-            keyEventDispatcher: KeyEventDispatcher(),
-            preferences: PreferenceStorage(),
-            stateStorage: StateStorage())
-    }
-
     private func rendered<V: View>(_ view: V, width: Int = 20, height: Int = 3) -> (FrameBuffer, TerminalImageStore) {
-        let tui = Self.snapshotContext()
+        let tui = makeSnapshotTUIContext()
         var environment = EnvironmentValues()
         environment.focusManager = FocusManager()
         environment.applyRuntimeServices(from: tui)

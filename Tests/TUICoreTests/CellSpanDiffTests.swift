@@ -286,16 +286,12 @@ struct CellSpanDiffTests {
             "\u{1B}[48;5;22m", "\u{1B}[2;38;5;46m", "\u{1B}[0m",
         ]
         let alphabet = Array("abcdef ─│▓·")
-        var seed: UInt64 = 0xC0FF_EE00
-        func next(_ bound: Int) -> Int {
-            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-            return Int((seed >> 33) % UInt64(bound))
-        }
+        var prng = SeededPRNG(seed: 0xC0FF_EE00)
         func row() -> String {
             var content = ""
-            for _ in 0..<(4 + next(30)) {
-                if next(4) == 0 { content += palette[next(palette.count)] }
-                content.append(alphabet[next(alphabet.count)])
+            for _ in 0..<(4 + prng.next(30)) {
+                if prng.next(4) == 0 { content += palette[prng.next(palette.count)] }
+                content.append(alphabet[prng.next(alphabet.count)])
             }
             return built(content + "\u{1B}[0m", width: width)
         }
@@ -402,11 +398,7 @@ struct CellSpanDiffTests {
     @Test("Randomised multi-row frames stay faithful")
     func randomisedRowCarry() {
         let width = 40
-        var seed: UInt64 = 0xBEEF_0042
-        func next(_ bound: Int) -> Int {
-            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-            return Int((seed >> 33) % UInt64(bound))
-        }
+        var prng = SeededPRNG(seed: 0xBEEF_0042)
         let palette = [
             "", "\u{1B}[31m", "\u{1B}[38;5;208m", "\u{1B}[1m", "\u{1B}[7m", "\u{1B}[4m",
             "\u{1B}[48;5;22m", "\u{1B}[0m",
@@ -415,9 +407,9 @@ struct CellSpanDiffTests {
         func frame() -> [String] {
             (0..<8).map { _ in
                 var content = ""
-                for _ in 0..<(6 + next(28)) {
-                    if next(4) == 0 { content += palette[next(palette.count)] }
-                    content.append(alphabet[next(alphabet.count)])
+                for _ in 0..<(6 + prng.next(28)) {
+                    if prng.next(4) == 0 { content += palette[prng.next(palette.count)] }
+                    content.append(alphabet[prng.next(alphabet.count)])
                 }
                 return built(content + "\u{1B}[0m", width: width)
             }
@@ -448,21 +440,17 @@ struct CellSpanDiffTests {
         // The shape that matters most in practice: a row that mostly stays put
         // while a few cells move — a drag, a cursor, a hover tint.
         let width = 64
-        var seed: UInt64 = 0xFACE_D00D
-        func next(_ bound: Int) -> Int {
-            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-            return Int((seed >> 33) % UInt64(bound))
-        }
+        var prng = SeededPRNG(seed: 0xFACE_D00D)
         let alphabet = Array("abcdefghij ─│")
         for sample in 0..<300 {
-            var content = (0..<(20 + next(40))).map { _ in alphabet[next(alphabet.count)] }
+            var content = (0..<(20 + prng.next(40))).map { _ in alphabet[prng.next(alphabet.count)] }
             let before = built(String(content) + "\u{1B}[0m", width: width)
-            for _ in 0..<(1 + next(4)) {
-                content[next(content.count)] = alphabet[next(alphabet.count)]
+            for _ in 0..<(1 + prng.next(4)) {
+                content[prng.next(content.count)] = alphabet[prng.next(alphabet.count)]
             }
             var styled = String(content)
-            if next(2) == 0 {
-                let at = styled.index(styled.startIndex, offsetBy: next(styled.count))
+            if prng.next(2) == 0 {
+                let at = styled.index(styled.startIndex, offsetBy: prng.next(styled.count))
                 styled.insert(contentsOf: "\u{1B}[7m", at: at)
             }
             check(before, built(styled + "\u{1B}[0m", width: width), width: width,

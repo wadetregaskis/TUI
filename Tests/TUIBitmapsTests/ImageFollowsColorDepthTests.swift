@@ -27,14 +27,6 @@ struct ImageFollowsColorDepthTests {
 
     /// Effects off, exactly as `ViewRenderer` builds one for a snapshot: the view must
     /// not start a real load over the phase these cases seat.
-    private static func snapshotContext() -> TUIContext {
-        TUIContext(
-            lifecycle: LifecycleManager(firesEffects: false),
-            keyEventDispatcher: KeyEventDispatcher(),
-            preferences: PreferenceStorage(),
-            stateStorage: StateStorage())
-    }
-
     /// Draws `_ImageCore` as glyphs through `tui` at `depth`, with the picture already
     /// loaded, so two calls through one context share one cache box
     /// (ImageFollowsReportedSlotsTests' recipe).
@@ -68,11 +60,11 @@ struct ImageFollowsColorDepthTests {
     func glyphCacheFollowsTheDepth() throws {
         let fixture = try BitmapFixture(width: 8, height: 4, left: (220, 30, 10), right: (20, 90, 200))
         let image = try PlatformImageLoader().loadImage(from: fixture.path)
-        let shared = Self.snapshotContext()
+        let shared = makeSnapshotTUIContext()
 
         let truecolor = Self.glyphs(image, path: fixture.path, depth: .truecolor, in: shared)
         let downgraded = Self.glyphs(image, path: fixture.path, depth: .palette256, in: shared)
-        let fresh = Self.glyphs(image, path: fixture.path, depth: .palette256, in: Self.snapshotContext())
+        let fresh = Self.glyphs(image, path: fixture.path, depth: .palette256, in: makeSnapshotTUIContext())
         #expect(!truecolor.isEmpty, "the first render drew nothing, so the case is vacuous")
         #expect(fresh != truecolor, "the depth must change the picture, or this proves nothing")
         #expect(downgraded == fresh, "the view drew the true-colour conversion on a 256-colour terminal")

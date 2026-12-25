@@ -27,14 +27,6 @@ struct ImageReloadedPixelsTests {
 
     /// Effects off, exactly as `ViewRenderer` builds one for a snapshot: the view must
     /// not start a real load over the phase these cases seat.
-    private static func snapshotContext() -> TUIContext {
-        TUIContext(
-            lifecycle: LifecycleManager(firesEffects: false),
-            keyEventDispatcher: KeyEventDispatcher(),
-            preferences: PreferenceStorage(),
-            stateStorage: StateStorage())
-    }
-
     /// A picture `width` × `height`, left half `left` and right half `right`.
     private static func picture(
         width: Int, height: Int, left: RGBA, right: RGBA
@@ -83,10 +75,10 @@ struct ImageReloadedPixelsTests {
 
     @Test("Glyphs converted from the old pixels are converted again from the new ones")
     func glyphsFollowTheReload() {
-        let shared = Self.snapshotContext()
+        let shared = makeSnapshotTUIContext()
         let old = KittyGraphics.withSupport(false) { Self.draw(before, in: shared) }
         let reloaded = KittyGraphics.withSupport(false) { Self.draw(after, in: shared) }
-        let fresh = KittyGraphics.withSupport(false) { Self.draw(after, in: Self.snapshotContext()) }
+        let fresh = KittyGraphics.withSupport(false) { Self.draw(after, in: makeSnapshotTUIContext()) }
         #expect(!old.isEmpty, "the first render drew nothing, so the case is vacuous")
         #expect(fresh != old, "the new pixels must draw differently, or this proves nothing")
         #expect(reloaded == fresh, "the view drew the glyphs it had converted from the old pixels")
@@ -94,7 +86,7 @@ struct ImageReloadedPixelsTests {
 
     @Test("A picture sent from the old pixels is sent again from the new ones, and not otherwise")
     func pictureFollowsTheReload() {
-        let tui = Self.snapshotContext()
+        let tui = makeSnapshotTUIContext()
         let cell = TerminalCellPixels(width: 8, height: 16)
         KittyGraphics.withSupport(true) {
             _ = Self.draw(before, in: tui, pixelsCell: cell)

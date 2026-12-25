@@ -156,14 +156,6 @@ struct ScrollViewReservedIndicatorCanvasTests {
 
     /// Effects off, as `ViewRenderer` builds one for a snapshot: nothing may start
     /// a real load over the phase this seats.
-    private static func snapshotContext() -> TUIContext {
-        TUIContext(
-            lifecycle: LifecycleManager(firesEffects: false),
-            keyEventDispatcher: KeyEventDispatcher(),
-            preferences: PreferenceStorage(),
-            stateStorage: StateStorage())
-    }
-
     /// `frames` frames of `view` through `tui`, the last one's lines returned.
     private func frames<V: View>(_ view: V, height: Int, tui: TUIContext, count: Int) -> [String] {
         let focusManager = FocusManager()
@@ -205,9 +197,9 @@ struct ScrollViewReservedIndicatorCanvasTests {
 
         // Where the image's box lives, found by drawing it once; then seated,
         // loaded, in a context of its own, before its first frame there.
-        _ = frames(view, height: 16, tui: Self.snapshotContext(), count: 1)
+        _ = frames(view, height: 16, tui: makeSnapshotTUIContext(), count: 1)
         let identity = try #require(seen.identity, "the probe was never drawn")
-        let tui = Self.snapshotContext()
+        let tui = makeSnapshotTUIContext()
         let phase: StateBox<ImageLoadingPhase> = tui.stateStorage.storage(
             for: StateStorage.StateKey(identity: identity, propertyIndex: 0), default: .loading)
         phase.value = .success(image)

@@ -47,14 +47,6 @@ struct ImageFollowsReportedSlotsTests {
 
     /// Effects off, exactly as `ViewRenderer` builds one for a snapshot: the view must
     /// not start a real load over the phase these cases seat.
-    private static func snapshotContext() -> TUIContext {
-        TUIContext(
-            lifecycle: LifecycleManager(firesEffects: false),
-            keyEventDispatcher: KeyEventDispatcher(),
-            preferences: PreferenceStorage(),
-            stateStorage: StateStorage())
-    }
-
     private static func redPicture(width: Int, height: Int) throws -> (image: RGBAImage, fixture: BitmapFixture) {
         let fixture = try BitmapFixture(width: width, height: height, left: (220, 0, 0), right: (220, 0, 0))
         return (try PlatformImageLoader().loadImage(from: fixture.path), fixture)
@@ -89,14 +81,14 @@ struct ImageFollowsReportedSlotsTests {
     @Test("A picture drawn as glyphs in the slots is converted again when the report changes")
     func glyphCacheFollowsTheReport() throws {
         let (image, fixture) = try Self.redPicture(width: 8, height: 4)
-        let shared = Self.snapshotContext()
+        let shared = makeSnapshotTUIContext()
 
         let unreported = TerminalColors.withCurrent(.unknown) { Self.glyphs(image, path: fixture.path, in: shared) }
         let reported = TerminalColors.withCurrent(Self.appleTerminal) {
             Self.glyphs(image, path: fixture.path, in: shared)
         }
         let fresh = TerminalColors.withCurrent(Self.appleTerminal) {
-            Self.glyphs(image, path: fixture.path, in: Self.snapshotContext())
+            Self.glyphs(image, path: fixture.path, in: makeSnapshotTUIContext())
         }
         #expect(!unreported.isEmpty, "the first render drew nothing, so the case is vacuous")
         #expect(fresh != unreported, "the report must change the picture, or this proves nothing")
@@ -111,7 +103,7 @@ struct ImageFollowsReportedSlotsTests {
     @Test("A picture sent as pixels in the slots is sent again when the report changes, and not otherwise")
     func pixelSignatureFollowsTheReport() throws {
         let (image, fixture) = try Self.redPicture(width: 40, height: 20)
-        let tui = Self.snapshotContext()
+        let tui = makeSnapshotTUIContext()
 
         func draw() {
             var environment = EnvironmentValues()

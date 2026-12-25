@@ -20,10 +20,10 @@ struct PixelResamplerReferenceTests {
 
     /// `width × height` RGBA noise; alpha too unless `opaque`.
     private func noise(_ width: Int, _ height: Int, seed: UInt64, opaque: Bool) -> [UInt8] {
-        var state = seed | 1
+        var prng = SeededPRNG(seed: seed | 1)
         var bytes = [UInt8](repeating: 0, count: width * height * 4)
         for pixel in 0..<(width * height) {
-            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            let state = prng.nextRaw()
             bytes[pixel * 4] = UInt8(truncatingIfNeeded: state >> 16)
             bytes[pixel * 4 + 1] = UInt8(truncatingIfNeeded: state >> 24)
             bytes[pixel * 4 + 2] = UInt8(truncatingIfNeeded: state >> 32)

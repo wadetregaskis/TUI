@@ -288,16 +288,12 @@ struct SGRCollapsingTests {
         palette: [String], seed initialSeed: UInt64, fieldAfterReset: [Int]? = nil
     ) {
         let alphabet = Array("ab  ─ ▓  ")  // deliberately space-heavy
-        var seed = initialSeed
-        func next(_ bound: Int) -> Int {
-            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-            return Int((seed >> 33) % UInt64(bound))
-        }
+        var prng = SeededPRNG(seed: initialSeed)
         for _ in 0..<400 {
             var line = "\(esc)[0m"
-            for _ in 0..<(6 + next(40)) {
-                if next(3) == 0 { line += palette[next(palette.count)] }
-                line.append(alphabet[next(alphabet.count)])
+            for _ in 0..<(6 + prng.next(40)) {
+                if prng.next(3) == 0 { line += palette[prng.next(palette.count)] }
+                line.append(alphabet[prng.next(alphabet.count)])
             }
             check(line + "\(esc)[0m", expectSaving: false, fieldAfterReset: fieldAfterReset)
         }

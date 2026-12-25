@@ -24,14 +24,6 @@ import Testing
 @Suite("Image through terminal graphics")
 struct ImageTerminalGraphicsTests {
 
-    private static func snapshotContext() -> TUIContext {
-        TUIContext(
-            lifecycle: LifecycleManager(firesEffects: false),
-            keyEventDispatcher: KeyEventDispatcher(),
-            preferences: PreferenceStorage(),
-            stateStorage: StateStorage())
-    }
-
     /// Renders `_ImageCore` with `image` already loaded, and hands back both
     /// the buffer and the context's store so a test can see what was owed to
     /// the terminal.
@@ -40,7 +32,7 @@ struct ImageTerminalGraphicsTests {
         measuring: Bool = false,
         configure: (inout EnvironmentValues) -> Void = { _ in }
     ) -> (buffer: FrameBuffer, store: TerminalImageStore) {
-        let tui = Self.snapshotContext()
+        let tui = makeSnapshotTUIContext()
         var environment = EnvironmentValues()
         environment.focusManager = FocusManager()
         environment.applyRuntimeServices(from: tui)
@@ -319,14 +311,6 @@ struct ImageOpacityTests {
 @Suite("Image settings that reach real pixels")
 struct ImageGraphicsSettingsTests {
 
-    private static func snapshotContext() -> TUIContext {
-        TUIContext(
-            lifecycle: LifecycleManager(firesEffects: false),
-            keyEventDispatcher: KeyEventDispatcher(),
-            preferences: PreferenceStorage(),
-            stateStorage: StateStorage())
-    }
-
     /// Renders twice into ONE store, with `first` then `second` applied, and
     /// reports whether the second render re-transmitted.
     private func retransmits(
@@ -335,7 +319,7 @@ struct ImageGraphicsSettingsTests {
     ) throws -> Bool {
         let fixture = try BitmapFixture(width: 40, height: 20)
         let image = try PlatformImageLoader().loadImage(from: fixture.path)
-        let tui = Self.snapshotContext()
+        let tui = makeSnapshotTUIContext()
 
         func draw(_ configure: (inout EnvironmentValues) -> Void) {
             var environment = EnvironmentValues()

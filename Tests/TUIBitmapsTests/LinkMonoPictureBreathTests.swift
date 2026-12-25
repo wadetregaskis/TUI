@@ -45,14 +45,6 @@ struct LinkMonoPictureBreathTests {
         }
     }
 
-    private static func snapshotContext() -> TUIContext {
-        TUIContext(
-            lifecycle: LifecycleManager(firesEffects: false),
-            keyEventDispatcher: KeyEventDispatcher(),
-            preferences: PreferenceStorage(),
-            stateStorage: StateStorage())
-    }
-
     /// One render pass of `view`: what it drew, and how many pictures it sent.
     private func pass(
         _ view: some View, tui: TUIContext, focus: FocusManager,
@@ -93,7 +85,7 @@ struct LinkMonoPictureBreathTests {
     @Test("A focused link sends its mono picture once, and not again while it breathes")
     func breathSendsThePictureOnce() throws {
         let (image, fixture) = try loaded()
-        let tui = Self.snapshotContext()
+        let tui = makeSnapshotTUIContext()
         let focus = FocusManager()
         let view = link(LoadedImage(image: image, path: fixture.path))
 
@@ -112,7 +104,7 @@ struct LinkMonoPictureBreathTests {
     @Test("A breathing link's mono picture is the one a still focus draws")
     func breathHoldsTheRestingInk() throws {
         let (image, fixture) = try loaded()
-        let tui = Self.snapshotContext()
+        let tui = makeSnapshotTUIContext()
         let focus = FocusManager()
         let view = link(LoadedImage(image: image, path: fixture.path))
 
@@ -134,7 +126,7 @@ struct LinkMonoPictureBreathTests {
     @Test("A picture that states its own ink keeps it inside a breathing link")
     func statedInkIsNotHeld() throws {
         let (image, fixture) = try loaded()
-        let tui = Self.snapshotContext()
+        let tui = makeSnapshotTUIContext()
         let focus = FocusManager()
         let red = Color.rgb(230, 40, 40)
         let picture = LoadedImage(image: image, path: fixture.path).foregroundStyle(red)
@@ -156,7 +148,7 @@ struct LinkMonoPictureBreathTests {
     @Test("Without pictures, a breathing link still breathes its mono image's glyphs")
     func glyphsStillBreathe() throws {
         let (image, fixture) = try loaded()
-        let tui = Self.snapshotContext()
+        let tui = makeSnapshotTUIContext()
         let focus = FocusManager()
         let view = link(LoadedImage(image: image, path: fixture.path))
 

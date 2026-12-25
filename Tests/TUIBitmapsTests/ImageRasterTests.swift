@@ -32,14 +32,6 @@ struct ImageRasterTests {
 
     /// Effects off, as a snapshot runs: nothing loads, so a picture draws only
     /// where its loaded phase is already in the state its identity keys.
-    private static func snapshotContext() -> TUIContext {
-        TUIContext(
-            lifecycle: LifecycleManager(firesEffects: false),
-            keyEventDispatcher: KeyEventDispatcher(),
-            preferences: PreferenceStorage(),
-            stateStorage: StateStorage())
-    }
-
     /// One render pass of `image` at the root, through `tui`'s state.
     private func frame(_ image: Image, in tui: TUIContext) -> [String] {
         var environment = EnvironmentValues()
@@ -91,16 +83,16 @@ struct ImageRasterTests {
         // what it draws if its state is lost: the placeholder of a load that
         // starts over.
         func drawn(_ modify: (Image) -> Image) -> [String] {
-            frame(modify(Image(Self.source, decoded: _DecodedImage(Self.pixels))), in: Self.snapshotContext())
+            frame(modify(Image(Self.source, decoded: _DecodedImage(Self.pixels))), in: makeSnapshotTUIContext())
         }
-        let placeholder = frame(Image(Self.source), in: Self.snapshotContext())
+        let placeholder = frame(Image(Self.source), in: makeSnapshotTUIContext())
 
         // Loaded under the image's own `.interpolation(.none)`, then drawn
         // without it, with `.antialiased(false)`, and at `.high`. Each change
         // is a different sampling factor, or none: if any of them moved the
         // picture to another identity, its phase there would be a fresh
         // `.loading`, and that frame would draw the placeholder.
-        let tui = Self.snapshotContext()
+        let tui = makeSnapshotTUIContext()
         let loaded = frame(Image(raster: LoadedOnce()).interpolation(.none), in: tui)
         #expect(loaded == drawn { $0.interpolation(.none) })
         #expect(loaded != placeholder, "the seated phase drew nothing different, so the case is vacuous")

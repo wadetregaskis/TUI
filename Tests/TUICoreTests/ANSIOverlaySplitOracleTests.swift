@@ -43,16 +43,12 @@ struct ANSIOverlaySplitOracleTests {
     ]
 
     private static func randomLines(count: Int, seed: UInt64, of pieces: [String] = Self.pieces) -> [String] {
-        var state = seed
-        func next(_ bound: Int) -> Int {
-            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-            return Int((state >> 33) % UInt64(bound))
-        }
+        var prng = SeededPRNG(seed: seed)
         return (0..<count).map { sample in
             var line = ""
-            for _ in 0..<(2 + next(14 + sample % 10)) { line += pieces[next(pieces.count)] }
+            for _ in 0..<(2 + prng.next(14 + sample % 10)) { line += pieces[prng.next(pieces.count)] }
             // Now and then an unterminated link, which runs to the end of the line.
-            if next(16) == 0 { line += "\u{1B}]8;;https://unterminated" }
+            if prng.next(16) == 0 { line += "\u{1B}]8;;https://unterminated" }
             return line
         }
     }
