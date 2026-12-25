@@ -95,17 +95,35 @@ extension String {
         // one-time-initialization check, and this loop runs per byte of every
         // rebuilt row. Once, per row, it is free.
         let overhangMask = chromeOverhangGateMask
+        let overhangPairs = chromeOverhangUTF8Pairs
         return utf8.withContiguousStorageIfAvailable { buffer -> Bool in
             guard let base = buffer.baseAddress else { return true }
             let count = buffer.count
             var i = 0
             while i < count {
                 let byte = unsafe base[i]
-                if byte >= 0xEF { return true }
-                if byte == 0xE2, i + 1 < count {
+                if byte >= 0xF0 { return true }
+                if byte == 0xEF {
+                    guard i + 2 < count else { return true }
+                    // U+FE0E (VS15) and U+FE0F (VS16): EF B8 8E / EF B8 8F.
+                    if unsafe base[i + 1] == 0xB8 {
+                        let third = unsafe base[i + 2]
+                        if third == 0x8E || third == 0x8F { return true }
+                    }
+                } else if byte == 0xE2 {
+                    guard i + 2 < count else { return true }
                     let next = unsafe base[i + 1]
-                    if next == 0x80 || next == 0x83 { return true }
-                    if overhangMask & (1 &<< UInt64(next & 0x3F)) != 0 { return true }
+                    let third = unsafe base[i + 2]
+                    // U+200C (ZWNJ) / U+200D (ZWJ): E2 80 8C / E2 80 8D.
+                    if next == 0x80 {
+                        if third == 0x8C || third == 0x8D { return true }
+                    } else if next == 0x83 {
+                        // U+20E3 (combining enclosing keycap): E2 83 A3.
+                        if third == 0xA3 { return true }
+                    } else if overhangMask & (1 &<< UInt64(next & 0x3F)) != 0 {
+                        let pair = (UInt16(next) << 8) | UInt16(third)
+                        if overhangPairs.contains(pair) { return true }
+                    }
                 }
                 i += 1
             }

@@ -235,6 +235,17 @@ let chromeOverhangGateMask: UInt64 = TerminalWidthTraits.ChromeOverhang.allCases
         mask |= 1 << UInt64((value >> 6) & 0x3F)
     }
 
+/// Exact `(secondByte << 8) | thirdByte` pairs for every 3-byte `0xE2` scalar
+/// in ``chromeOverhangUnion``, derived from the tables so the byte gate and
+/// overhang tables cannot drift.
+let chromeOverhangUTF8Pairs: [UInt16] = TerminalWidthTraits.ChromeOverhang.allCases
+    .flatMap(\.codepoints)
+    .map { value in
+        let second = UInt16(0x80 | ((value >> 6) & 0x3F))
+        let third = UInt16(0x80 | (value & 0x3F))
+        return (second << 8) | third
+    }
+
 extension Character {
     /// Whether this cluster is a single chrome scalar whose ink overhangs the
     /// one cell every measured host advances it — claimed two, advanced one.

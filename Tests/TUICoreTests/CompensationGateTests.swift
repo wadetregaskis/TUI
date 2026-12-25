@@ -26,14 +26,23 @@ import TUIWidthCorpus
 @Suite("Compensation gate")
 struct CompensationGateTests {
 
-    /// Every walk gated by `utf8MayNeedCompensation`, by name.
+    /// Every walk gated by `utf8MayNeedCompensation` alone, by name.
     private static let walks: [(String, @Sendable (String) -> String)] = [
         ("apple", { $0.withTerminalAppCursorCompensation() }),
         ("iterm2", { $0.withITerm2CursorCompensation() }),
         ("ghostty", { $0.withGhosttyCursorCompensation() }),
         ("warp", { $0.withWarpCursorCompensation() }),
         ("tmux", { $0.withTmuxCursorCompensation() }),
+        ("gnome", { $0.withGnomeTerminalCursorCompensation() }),
+        ("windows terminal", { $0.withWindowsTerminalCursorCompensation() }),
+        ("overhang", { $0.withChromeOverhangCompensation() }),
         ("skin-tone fallback", { $0.withSkinToneFallback() }),
+    ]
+
+    /// Walks gated by `utf8MayNeedCompensation || utf8MayHoldSpacingMark`.
+    private static let spacingMarkWalks: [(String, @Sendable (String) -> String)] = [
+        ("xterm.js", { $0.withXtermJSCursorCompensation() }),
+        ("windows console", { $0.withWindowsConsoleCursorCompensation() }),
     ]
 
     private func check(_ text: String, _ label: @autoclosure () -> String) {
@@ -42,6 +51,13 @@ struct CompensationGateTests {
             #expect(
                 walk(text) == text,
                 "\(label()): the gate skipped a string the \(host) walk rewrites")
+        }
+        if !text.utf8MayHoldSpacingMark {
+            for (host, walk) in Self.spacingMarkWalks {
+                #expect(
+                    walk(text) == text,
+                    "\(label()): the gate skipped a string the \(host) walk rewrites")
+            }
         }
         #expect(
             !text.containsTerminalAppCursorAdvanceQuirk,
@@ -65,7 +81,8 @@ struct CompensationGateTests {
     func sweepIsCovered() {
         var scalars: [Unicode.Scalar] = []
         for value in 0x2000...0x2FFF { append(value, to: &scalars) }
-        for value in stride(from: 0x3000, through: 0xFFFF, by: 7) {
+        for value in 0xF000...0xFFFF { append(value, to: &scalars) }
+        for value in stride(from: 0x3000, through: 0xEFFF, by: 7) {
             append(value, to: &scalars)
         }
         for value in stride(from: 0x1F000, through: 0x1FBFF, by: 3) {
@@ -91,9 +108,14 @@ struct CompensationGateTests {
         #expect(!"╰──── ▲ ▼ ◀ ▶ ────╯".utf8MayNeedCompensation)
         #expect(!"│ 日本語のテキスト │".utf8MayNeedCompensation)
         #expect(!"█▓▒░ progress ░▒▓█".utf8MayNeedCompensation)
-        // …and one that must NOT be.
+        // Common punctuation, arrows, and CJK fullwidth punctuation are skipped too.
+        #expect(!"Truncated… • a–b — “quoted” ‘single’ ← ↑ → ↓ ，！（ ）".utf8MayNeedCompensation)
+        // …and ones that must NOT be.
         #expect("│ 👍🏽 │".utf8MayNeedCompensation)
         #expect("│ ❤️ │".utf8MayNeedCompensation)
         #expect("│ 1️⃣ │".utf8MayNeedCompensation)
+        #expect("│ a\u{200D}b │".utf8MayNeedCompensation)
+        #expect("│ ↵ │".utf8MayNeedCompensation)
+        #expect("│ ⌘ │".utf8MayNeedCompensation)
     }
 }
