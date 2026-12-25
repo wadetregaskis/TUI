@@ -376,6 +376,8 @@ extension EnvironmentValues {
         detached.scrollObservers = ScrollObservers()
         detached.dismissalGate = nil
         detached.menuRowSink = nil
+        detached.menuMarkColumn = 0
+        detached.menuRowHasMark = false
         detached.assignedFocusID = nil
         detached.assignedKeyboardShortcut = nil
         detached.focusHandoffOffer = nil

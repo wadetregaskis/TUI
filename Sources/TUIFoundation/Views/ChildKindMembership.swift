@@ -24,6 +24,10 @@ package enum ChildKind: Hashable {
     /// is none (``MenuSectionDrawing``) — an `.inline` `Picker` — or one under
     /// wrappers round it: what a menu looks for beside its sections.
     case menuSection
+    /// A view that draws a mark before its label in a menu
+    /// (``MenuMarkDrawing``) — a `Toggle`, an `.inline` `Picker` — or one under
+    /// wrappers round it: what a menu looks for to line its labels up.
+    case menuMark
     /// A row a loop or an outline makes, keyed by its element: a container
     /// that places its looped rows to give them their selection values
     /// (`FlattenedRowIDs`) must know which of its views can make one.
@@ -99,8 +103,8 @@ func mayHandOver<V: View>(_ kind: ChildKind, _ type: V.Type, visited: inout Set<
     switch kind {
     case .section: if isSectionType(type) { return true }
     case .keyedRow: if type is any KeyedLoop.Type { return true }
-    case .menuSection:
-        if type is any MenuSectionDrawing.Type { return true }
+    case .menuSection, .menuMark:
+        if kind == .menuMark ? type is any MenuMarkDrawing.Type : type is any MenuSectionDrawing.Type { return true }
         // Through a wrapper round one view, which the menu looks through to
         // find it (`.pickerStyle(.inline)` written on the picker): it is one
         // child, not a provider, so the walk below would stop at it.
@@ -108,7 +112,7 @@ func mayHandOver<V: View>(_ kind: ChildKind, _ type: V.Type, visited: inout Set<
             return singleWrappedMayHandOver(kind, wrapper, visited: &visited)
         }
         // And through the body of a view of the app's own that is one view,
-        // which the menu evaluates to find it (`menuSectionDrawing`).
+        // which the menu evaluates to find it (`menuItem(of:in:answer:)`).
         if V.Body.self != Never.self, !(type is any ChildViewProvider.Type), !(type is any Renderable.Type) {
             guard visited.insert(ObjectIdentifier(type)).inserted else { return false }
             return mayHandOver(kind, V.Body.self, visited: &visited)
@@ -228,6 +232,8 @@ extension Group: ChildKindsKnowing where Content: View {
 /// one: no view of it is a child of the container's, and it is no section type
 /// (one counts none), nor a wrapper the menu looks through. So a lazy stack of
 /// erased rows keeps no section scope, as before an `AnyView` was a provider.
+/// A mark such a row draws in a menu is found all the same: the row is one
+/// child, and the menu looks into it.
 @MainActor extension ForEach: ChildKindsKnowing where Content: View {
     static func mayHandOver(_ kind: ChildKind, visited: inout Set<ObjectIdentifier>) -> Bool {
         if kind == .section || kind == .menuSection, Content.self is any ChildViewProvider.Type,

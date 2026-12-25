@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**In a menu with a toggle or a picker's choices in it, every label starts in the same column.** An item with no mark was drawn from the
+menu's edge, so its label sat to the left of the toggles' beside it. It's now set in by the width of the mark, in every kind of menu, as macOS
+does. A menu with no marks in it looks as it did.
+
 **A view inside `.userResizable` is drawn again only when it changes.** A layout that measured the resizable view had all of its content
 drawn to do it, `.equatable()` views that hadn't changed included, so a game's board was painted whole whenever anything beside it moved.
 

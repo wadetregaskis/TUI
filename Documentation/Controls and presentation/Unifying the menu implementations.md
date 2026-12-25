@@ -179,6 +179,38 @@ Picker's own — see "Also landed" above for what that cost in width. Only the
 inline style still has a renderer of its own, `renderMenuColumn`
 (`MenuPopover.swift:36`, reached from `_InlineMenuCore.swift:63`).
 
+## One column of labels (S2, owner, 2026-12-24)
+
+A toggle's row draws its mark and a blank before its label, and a menu's inline
+picker the same, so in a menu of both kinds the plain items' labels began two
+cells to the left of the marked ones'. Now a row with no mark leaves the mark's
+width blank, wherever some row of the same menu has one (`MenuMarkColumn`):
+
+```
+│   Reload      ⌃R │
+│ ■ Wrap           │
+│ □ Ruler          │
+│   Zoom         ▸ │
+│──────────────────│
+│  Pane            │
+│   Close          │
+```
+
+- **Each menu decides for itself**, a submenu apart from the menu it is in, and
+  one with no marks is drawn as before, to the byte: the goldens did not move.
+- **The question is asked before the rows are drawn**, since every row must know
+  the answer: by type first (`mayHandOver(.menuMark, …)`), so that a menu of
+  buttons builds nothing to be asked, then by walking the rows a type leaves in
+  doubt (`AnyView`, a loop's row, a view of the app's own). A mark that walk
+  can't see, one in a custom style's body say, costs the alignment and nothing
+  else.
+- **The blank is part of the row**: the highlight and the hit area span it, and
+  it counts towards the menu's width, so the keys' column moves with it.
+- **A section's heading and a line of plain text move with the labels**, one
+  cell to their left as in any menu.
+- The mark's width is the toggle's own (`ToggleCharacterSet.mark(isOn:)`), so a
+  menu whose marks are wider sets its labels in further.
+
 ---
 
 ## Verifying

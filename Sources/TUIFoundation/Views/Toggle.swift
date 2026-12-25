@@ -396,7 +396,8 @@ extension View {
 /// and a control that does not claim one draws on a line the arrows and the
 /// click map both walk past. Choosing the row flips the binding and closes the
 /// menu; ``View/menuActionDismissBehavior(_:)`` set to `.disabled` is what makes
-/// it a sticky toggle instead.
+/// it a sticky toggle instead. The menu's other items leave the mark's width
+/// blank, so every label in it starts in the same column.
 ///
 /// Two things have no row to draw into and so do not apply there: a custom
 /// ``ToggleStyle`` (a menu draws menu items, as SwiftUI's does) and

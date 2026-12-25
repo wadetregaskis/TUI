@@ -132,7 +132,7 @@ func measureMenuColumn(
 /// row.
 @MainActor
 private func menuColumnBody(_ items: some View) -> some View {
-    VStack(alignment: .leading, spacing: 0) { _MenuSectionedItems(items: items) }
+    VStack(alignment: .leading, spacing: 0) { _MenuSectionedItems(items: items, isHeaded: true) }
         .buttonStyle(_MenuItemButtonStyle())
         .padding(.horizontal, 1)
 }

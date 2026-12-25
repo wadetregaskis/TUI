@@ -306,6 +306,15 @@ extension Picker: View {}
     }
 }
 
+/// And its options are rows of that menu that keep a column for the check
+/// beside the selected one, so every item's label starts after one
+/// (``MenuMarkDrawing``).
+@MainActor extension Picker: MenuMarkDrawing {
+    package func menuMarkWidth(in context: RenderContext) -> Int? {
+        drawsAsMenuSection(in: context) ? DropdownMenu.selectedMarkerWidth : nil
+    }
+}
+
 // MARK: - Convenience Initializer
 
 extension Picker where Label == Text {

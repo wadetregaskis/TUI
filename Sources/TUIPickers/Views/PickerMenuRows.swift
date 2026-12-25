@@ -38,6 +38,7 @@ struct _PickerMenuRows<SelectionValue: Hashable>: View {
 
     @Environment(\.undoManager) private var undoManager
     @Environment(\.paletteSelectionEffect) private var selectionEffect
+    @Environment(\.menuMarkColumn) private var menuMarkColumn
     @State private var undo = ControlValueUndo()
 
     @ViewBuilder var body: some View {
@@ -56,9 +57,17 @@ struct _PickerMenuRows<SelectionValue: Hashable>: View {
                     row(entries[index])
                 }
             }
+            // Every option keeps the column its check is drawn in, and a
+            // title over them starts past it, as a section's header does.
+            .environment(\.menuMarkColumn, markColumn)
+            .environment(\.menuRowHasMark, true)
             .disabled(isDisabled)
         }
     }
+
+    /// The column the checks are drawn in: the menu's, where another of its
+    /// items draws a wider mark.
+    private var markColumn: Int { max(menuMarkColumn, DropdownMenu.selectedMarkerWidth) }
 
     /// The entries that are options, for a row of them side by side, which
     /// has no room for a divider or a title.
@@ -107,7 +116,9 @@ struct _PickerMenuRows<SelectionValue: Hashable>: View {
             } label: {
                 HStack(spacing: 1) {
                     // Verbatim: a glyph, not display text.
-                    Text(verbatim: isSelected ? DropdownMenu.selectedMarker : " ")
+                    Text(
+                        verbatim: MenuMarkColumn.filling(
+                            isSelected ? DropdownMenu.selectedMarker : "", column: markColumn))
                     label
                 }
             }
@@ -137,11 +148,17 @@ struct _PickerInlineMenuSection<Label: View, SelectionValue: Hashable>: View {
 
     @Environment(\.menuPlacesSectionSeparators) private var separatorsPlaced
     @Environment(\.controlLabelsAreHidden) private var labelsHidden
+    @Environment(\.menuMarkColumn) private var menuMarkColumn
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if !separatorsPlaced { Divider() }
-            if !labelsHidden { _MenuSectionHeader(header: label) }
+            if !labelsHidden {
+                // Past the column of checks its options keep, found by the
+                // menu or not.
+                _MenuSectionHeader(header: label)
+                    .environment(\.menuMarkColumn, max(menuMarkColumn, DropdownMenu.selectedMarkerWidth))
+            }
             rows
             if !separatorsPlaced { Divider() }
         }

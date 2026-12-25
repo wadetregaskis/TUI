@@ -34,8 +34,7 @@ extension _ButtonStyleBody {
         if ButtonFaceFamily(environment) == .blank {
             marked = !isOn ? label : TerminalClient.drawsBold ? AnyView(label.bold()) : AnyView(label.bold().underline())
         } else {
-            let glyphs = environment.effectiveToggleCharacterSet
-            let mark = glyphs.openBracket + (isOn ? glyphs.onMark : glyphs.offMark) + glyphs.closeBracket
+            let mark = environment.effectiveToggleCharacterSet.mark(isOn: isOn)
             let shown = isOn ? AnyView(label.bold()) : label
             marked = AnyView(
                 HStack(spacing: 1) {

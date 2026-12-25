@@ -708,8 +708,9 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
     @MainActor
     private func menuRow(context: RenderContext) -> some View {
         let binding = context.undoable(isOn, propertyIndex: StateIndex.undo)
-        let marks = context.environment.effectiveToggleCharacterSet
-        let mark = binding.wrappedValue ? marks.onMark : marks.offMark
+        let mark = context.spelled(context.environment.effectiveToggleCharacterSet.mark(isOn: binding.wrappedValue))
+        // Filled to the menu's column of marks, a wider one's among them.
+        let filled = MenuMarkColumn.filling(mark, column: context.environment.menuMarkColumn)
         return Button {
             binding.wrappedValue.toggle()
         } label: {
@@ -717,7 +718,7 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
                 // Verbatim: these are glyphs, not display text, and a
                 // `LocalizedStringKey` lookup on "■" would be a dictionary miss
                 // on every frame of every menu.
-                Text(verbatim: marks.openBracket + mark + marks.closeBracket)
+                Text(verbatim: filled)
                 label
             }
         }
@@ -729,7 +730,9 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
     /// label's `@State`, and the row's `Button` keeps its focus id, hover and
     /// press boxes there.
     private func menuRowContext(_ context: RenderContext) -> RenderContext {
-        context.withChildIdentity(erasedType: Label.self, index: ChildIndex.menuRow)
+        var row = context.withChildIdentity(erasedType: Label.self, index: ChildIndex.menuRow)
+        row.environment.menuRowHasMark = true
+        return row
     }
 
     /// What this toggle's focus and pointer state is, registering it with the

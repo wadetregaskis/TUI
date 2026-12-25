@@ -150,6 +150,13 @@ public struct ToggleCharacterSet: Sendable, Hashable {
         return "\u{229F}" + String.spaces(max(0, onMark.strippedLength - 1))
     }
 
+    /// The mark of a state drawn beside a label, where there is no checkbox to
+    /// colour, in its brackets where the set has them: `■` or `□`, `[x]` or
+    /// `[ ]`.
+    package func mark(isOn: Bool) -> String {
+        openBracket + (isOn ? onMark : offMark) + closeBracket
+    }
+
     /// Whether every glyph of the set is ASCII, so a terminal sent plain text
     /// draws it as it is.
     var isASCII: Bool {

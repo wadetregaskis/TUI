@@ -42,18 +42,21 @@ nonisolated package struct _MenuPaletteRow<Content: View>: View, Renderable, Lay
     }
 
     @MainActor package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureChild(row, proposal: proposal, context: rowContext(context))
+        measureChild(row(context), proposal: proposal, context: rowContext(context))
     }
 
     @MainActor package func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        TUIView.renderToBuffer(row, context: rowContext(context))
+        TUIView.renderToBuffer(row(context), context: rowContext(context))
     }
 
     /// The cells, side by side, each showing its label's icon where it has
-    /// one, as a palette in a macOS menu does.
-    @MainActor private var row: some View {
+    /// one, as a palette in a macOS menu does. After the menu's column of
+    /// marks, where it has one, so the first cell's label starts where the
+    /// other items' do.
+    @MainActor private func row(_ context: RenderContext) -> some View {
         HStack(spacing: 0) { content }
             .labelStyle(.iconOnly)
+            .padding(.leading, MenuMarkColumn.lead(context.environment.menuMarkColumn))
     }
 
     /// The row's context: its cells hug their labels, each with the same
@@ -65,6 +68,8 @@ nonisolated package struct _MenuPaletteRow<Content: View>: View, Renderable, Lay
         row.environment.menuRowWidth = nil
         row.environment.menuRowInset = 1
         row.environment.menuPaletteRow = context.identity
+        // Spent on the row, before its first cell.
+        row.environment.menuMarkColumn = 0
         return row
     }
 }

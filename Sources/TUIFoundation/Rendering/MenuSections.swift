@@ -32,8 +32,15 @@ import TUIView
 /// over as it was, at the identity it had — one a menu sets off as a section
 /// though it is none (``MenuSectionDrawing``, an `.inline` `Picker`) between
 /// separators of the section's kind, which it is told not to draw itself.
+///
+/// Where one of the items draws a mark before its label, every label starts
+/// after a column kept for the marks (``aligningLabels(_:context:)``).
 struct _MenuSectionedItems<Items: View>: View, Renderable, Layoutable, ChildViewProvider {
     let items: Items
+
+    /// Whether the items open with a heading over the menu, up to the first
+    /// separator: an inline menu's label.
+    var isHeaded = false
 
     var body: Never {
         fatalError("_MenuSectionedItems renders via Renderable")
@@ -51,6 +58,11 @@ struct _MenuSectionedItems<Items: View>: View, Renderable, Layoutable, ChildView
     }
 
     func childViews(context: RenderContext) -> [ChildView] {
+        aligningLabels(sectionedRows(context: context), context: context)
+    }
+
+    /// The menu's rows, its sections set off.
+    private func sectionedRows(context: RenderContext) -> [ChildView] {
         // The type says whether a section — or a view a menu sets off as one —
         // can be among the items at all, so a menu of buttons resolves them
         // exactly as it always did.
@@ -207,21 +219,37 @@ package protocol MenuSectionDrawing {
 @MainActor
 private func menuSectionDrawing(of child: ChildView, in context: RenderContext) -> Bool {
     guard typeMayDrawAsMenuSection(child.wrappedView) else { return false }
+    return menuItem(of: child, in: context) { view, scope in
+        (view as? any MenuSectionDrawing)?.drawsAsMenuSection(in: scope)
+    } ?? false
+}
+
+/// What `answer` says of the view `child` is to the menu — the first one it
+/// answers for, going in through the wrappers round it that say the context
+/// they lay it out in, an `AnyView`, the memo round a loop's row, and the body
+/// of a view of the app's own that is one view — or `nil` where it answers for
+/// none.
+@MainActor
+func menuItem<Answer>(
+    of child: ChildView, in context: RenderContext, answer: (any View, RenderContext) -> Answer?
+) -> Answer? {
     var view: any View = child.wrappedView
     var scope = child.renderContext(under: context)
     while true {
-        if let drawing = view as? any MenuSectionDrawing { return drawing.drawsAsMenuSection(in: scope) }
+        if let answered = answer(view, scope) { return answered }
         if let wrapper = view as? any SingleContentWrapper {
-            guard let inner = wrapper.wrappedContentContext(scope) else { return false }
+            guard let inner = wrapper.wrappedContentContext(scope) else { return nil }
             view = wrapper.wrappedContent
             scope = inner
         } else if let erased = view as? AnyView {
             view = erased.erasedView
+        } else if let memo = view as? any _ValueMemoWrapping {
+            view = memo.memoizedContent
         } else if let body = CompositeBody(of: view, in: scope) {
             view = body.view
             scope = body.scope
         } else {
-            return false
+            return nil
         }
     }
 }
@@ -252,6 +280,9 @@ extension EnvironmentValues {
 /// no row, as a `Divider` does not. Also the title over an inline `Picker`'s
 /// options in a menu, and over a section of a `Picker`'s submenu
 /// (TUIPickers).
+///
+/// It starts where the labels of the menu's items do, after its column of
+/// marks (``EnvironmentValues/menuMarkColumn``).
 nonisolated package struct _MenuSectionHeader: View, Renderable, Layoutable {
     let header: any View
 
@@ -266,10 +297,22 @@ nonisolated package struct _MenuSectionHeader: View, Renderable, Layoutable {
     }
 
     @MainActor package func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        TUIView.renderToBuffer(header, context: sectionChromeContext(context, .sectionHeader))
+        TUIView.renderToBuffer(setIn(context), context: sectionChromeContext(context, .sectionHeader))
     }
 
     @MainActor package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureChild(header, proposal: proposal, context: sectionChromeContext(context, .sectionHeader))
+        measureChild(setIn(context), proposal: proposal, context: sectionChromeContext(context, .sectionHeader))
+    }
+
+    /// The header, set in past the menu's marks where it has any.
+    @MainActor private func setIn(_ context: RenderContext) -> any View {
+        let lead = MenuMarkColumn.lead(context.environment.menuMarkColumn)
+        guard lead > 0 else { return header }
+        func padded<V: View>(_ view: V) -> any View {
+            ModifiedView(
+                content: view,
+                modifier: PaddingModifier(insets: EdgeInsets(top: 0, leading: lead, bottom: 0, trailing: 0)))
+        }
+        return padded(header)
     }
 }

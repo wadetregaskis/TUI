@@ -37,6 +37,9 @@ package enum DropdownMenu {
     /// The marker drawn beside a menu's current value (✓).
     package static let selectedMarker = "\u{2713}"
 
+    /// The cells of ``selectedMarker``, one however it is spelled.
+    package static let selectedMarkerWidth = 1
+
     /// One row of a drop-down menu.
     enum Row {
         /// A selectable option. The string is the row's interior text,

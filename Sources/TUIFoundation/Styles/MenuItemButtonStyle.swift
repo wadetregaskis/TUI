@@ -77,6 +77,8 @@ private struct _MenuItemRowBar: View, Renderable, Layoutable {
             palette: context.environment.palette,
             menuRowWidth: context.environment.menuRowWidth,
             menuRowInset: context.environment.menuRowInset,
+            lead: context.environment.menuRowHasMark
+                ? 0 : MenuMarkColumn.lead(context.environment.menuMarkColumn),
             hint: hint(in: context))
     }
 
@@ -157,6 +159,12 @@ private struct _MenuItemRow: View {
     let menuRowWidth: Int?
     let menuRowInset: Int
 
+    /// The blank cells before the label: the menu's column of marks and the
+    /// cell after it, in a menu with marks whose row this is draws none
+    /// (``EnvironmentValues/menuMarkColumn``). Part of the row, so its
+    /// highlight and its hit region span them.
+    let lead: Int
+
     /// The button's key equivalent, printed at the trailing edge the way a
     /// menu item's key equivalent is on every desktop platform; empty for a
     /// button without one. Formatted by ``_MenuItemRowBar``, which has the
@@ -190,7 +198,7 @@ private struct _MenuItemRow: View {
         // itself, and it is absent during the sizing pass, so the rows hug
         // while the menu is being measured and fill once it is being drawn.
         HStack(spacing: 0) {
-            row.frame(width: labelWidth, alignment: .leading)
+            leadingRow.frame(width: labelWidth, alignment: .leading)
             if !hint.isEmpty {
                 // The gap before the hint is the frame's, not a leading space
                 // in the string: the frame is what right-aligns the hint into
@@ -200,6 +208,17 @@ private struct _MenuItemRow: View {
                     .foregroundStyle(hintForeground)
                     .frame(width: hintWidth, alignment: .trailing)
             }
+        }
+    }
+
+    /// The label after its ``lead``, which a label too long for the menu wraps
+    /// clear of. As it was where there is none, the common case.
+    @ViewBuilder
+    private var leadingRow: some View {
+        if lead > 0 {
+            row.padding(.leading, lead)
+        } else {
+            row
         }
     }
 
