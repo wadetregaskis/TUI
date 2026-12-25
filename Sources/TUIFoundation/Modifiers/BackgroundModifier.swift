@@ -127,9 +127,9 @@ nonisolated package struct BackgroundModifier<S: ShapeStyle>: BufferModifier {
             // about cells this modifier did not touch.
             if resolved.alpha == 0 { return buffer }
             var filledBuffer = buffer.replacingLines(
-                buffer.lines.map {
-                    filled($0.padToVisibleWidth(width), with: resolved.opaqueSpelling)
-                })
+                buffer.lines.enumerated().map {
+                    filled($1.padToVisibleWidth(width, knownVisibleWidth: buffer.knownWidth(ofRow: $0, line: $1)), with: resolved.opaqueSpelling)
+                }, width: width, uniformWidth: true)
             // The rectangle is exactly what was painted: every row was padded to
             // `width` just above, so the claim and the paint agree by
             // construction. A FIELD claim only — the content's own ink is already
@@ -289,8 +289,8 @@ nonisolated package struct BackgroundModifier<S: ShapeStyle>: BufferModifier {
         // show (decisions B95); `nil` everywhere else, which costs this check.
         var halfRows = GradientHalfRows(paint: paint, sampler: sampler, opaque: opaque, extent: extent, context: context)
         let lines = buffer.lines.enumerated().map { row, line in
-            halfRows?.row(line.padToVisibleWidth(width), row: row, width: width, oneSample: paintedRow, escape: escape)
-                ?? paintedRow(line.padToVisibleWidth(width), row: row)
+            let padded = line.padToVisibleWidth(width, knownVisibleWidth: buffer.knownWidth(ofRow: row, line: line))
+            return halfRows?.row(padded, row: row, width: width, oneSample: paintedRow, escape: escape) ?? paintedRow(padded, row: row)
         }
 
         // Background colouring is a styling pass — content stays in
@@ -299,7 +299,7 @@ nonisolated package struct BackgroundModifier<S: ShapeStyle>: BufferModifier {
         // FrameBuffer(lines:) initializer here would silently drop
         // the child's regions, breaking clicks on any control with a
         // .background() modifier applied to it.
-        var ramped = buffer.replacingLines(lines)
+        var ramped = buffer.replacingLines(lines, width: width, uniformWidth: true)
         // FIELD claims only, as the flat arm makes: the content's own ink is
         // already in these lines and a background says nothing about it.
         //
@@ -396,7 +396,7 @@ nonisolated package struct BackgroundModifier<S: ShapeStyle>: BufferModifier {
                 tiles: true,
                 pixels: { (picture.pixels(), picture.format, picture.width, picture.height) })
         else { return nil }
-        return buffer.replacingLines(lines)
+        return buffer.replacingLines(lines, width: width, uniformWidth: true)
     }
 
     // A fill under its content: "Opacity as composition" §105.
