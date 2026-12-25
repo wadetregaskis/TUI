@@ -737,6 +737,10 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
     /// writes there as it resolves it.
     let menuTarget: TextEditingMenuTarget
 
+    /// `true` when backing a ``SecureField`` (masked bullets, no undo export,
+    /// no suggestion combo box, `.secureField` style cascade).
+    var isSecureField = false
+
     /// Minimum width for the text field content area. Small, so an explicit
     /// narrow `.frame(width:)` is honoured (e.g. a 0–255 / "100%" numeric field
     /// that only needs room for a few characters plus the cursor); fields without
@@ -821,7 +825,7 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
 
         let persistedFocusID = FocusRegistration.persistFocusID(
             context: context, explicitFocusID: focusID,
-            defaultPrefix: "textfield", propertyIndex: StateIndex.focusID)
+            defaultPrefix: isSecureField ? "securefield" : "textfield", propertyIndex: StateIndex.focusID)
 
         let handler = resolveHandler(
             persistedFocusID: persistedFocusID,
@@ -864,27 +868,25 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
 
         // Input suggestions (``View/textInputSuggestions(_:)``): sync the
         // handler's completions and reserve two trailing columns for the ▾
-        // affordance that marks the field as a combo box.
-        let suggestionMenu = TextFieldSuggestions.prepare(
-            isDisabled: isDisabled, handler: handler, currentText: currentText,
-            isFocused: isFocused, context: context)
+        // affordance that marks the field as a combo box. Never on SecureField.
+        let suggestionMenu =
+            isSecureField
+            ? nil
+            : TextFieldSuggestions.prepare(
+                isDisabled: isDisabled, handler: handler, currentText: currentText,
+                isFocused: isFocused, context: context)
         let textWidth =
             suggestionMenu != nil ? max(minContentWidth, contentWidth - 2) : contentWidth
 
         // Build the text field content using shared renderer. The entered text
-        // takes a `.style(.control(.textField))` cascade foreground, else the
-        // `.foregroundStyle(_:)` in force.
-        let stated = TextFieldContentRenderer.statedContentForeground(for: .textField, in: context.environment)
-        // A text field draws what was typed, mapping tabs to spaces, and control
-        // characters and line breaks to replacement characters (\u{FFFD}) — or, redacted, a
-        // glyph for every character, as a SecureField masks.
-        let displayCharacter =
-            TextFieldHandler.redactedDisplay(context.environment.effectiveRedactionReasons)
-            ?? TextFieldHandler.singleLineDisplayCharacter
+        // takes a `.style(.control(.textField))` (or `.secureField`) cascade
+        // foreground, else the `.foregroundStyle(_:)` in force.
+        let stated = TextFieldContentRenderer.statedContentForeground(
+            for: isSecureField ? .secureField : .textField, in: context.environment)
         let renderer = TextFieldContentRenderer(
             prompt: prompt,
             isDisabled: isDisabled,
-            displayCharacter: displayCharacter,
+            displayCharacter: displayCharacter(in: context.environment),
             surface: chrome.surface,
             contentForeground: stated,
             cursorSpeed: context.environment.indicatorAnimationSpeeds.speed(for: .textCursor),
@@ -947,7 +949,7 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
         // column; dragging selects. Hover rides on the same region. Shared with
         // SecureField. No-op while measuring or disabled.
         if !isDisabled {
-            Self.attachMouse(
+            attachMouse(
                 to: &buffer, context: context, handler: handler,
                 persistedFocusID: persistedFocusID, hoverBox: hoverBox, chrome: chrome,
                 textWidth: textWidth, hasSuggestions: suggestionMenu != nil)
@@ -973,7 +975,15 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
     /// the miss coming. The cap is chrome with no click behaviour of its own, so nothing
     /// is taken from anything else — a press on it used to focus the field and drop the
     /// caret at the end, which is not what someone reaching for the arrow meant.
-    private static func attachMouse(
+    /// How this field maps each character to its drawn glyph: mask bullets for
+    /// `SecureField`, redacted glyphs when redacted, or single-line text display.
+    private func displayCharacter(in environment: EnvironmentValues) -> (Character) -> Character {
+        if isSecureField { return { _ in TerminalSymbols.maskBullet } }
+        return TextFieldHandler.redactedDisplay(environment.effectiveRedactionReasons)
+            ?? TextFieldHandler.singleLineDisplayCharacter
+    }
+
+    private func attachMouse(
         to buffer: inout FrameBuffer, context: RenderContext, handler: TextFieldHandler,
         persistedFocusID: String, hoverBox: StateBox<Bool>, chrome: FieldChrome,
         textWidth: Int, hasSuggestions: Bool
@@ -989,9 +999,7 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
             persistedFocusID: persistedFocusID,
             hoverBox: hoverBox,
             contentWidth: textWidth,
-            // As drawn: a redacted field's glyphs (``TextFieldHandler/redactedDisplay(_:keepingLineBreaks:)``).
-            displayCharacter: TextFieldHandler.redactedDisplay(context.environment.effectiveRedactionReasons)
-                ?? TextFieldHandler.singleLineDisplayCharacter,
+            displayCharacter: displayCharacter(in: context.environment),
             leadingCapWidth: leading,
             disclosureRange: disclosureRange)
     }
@@ -1060,7 +1068,7 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
         // cut, no kill to yank, a word motion one character, a double-click
         // selecting all of it (the owner, 2026-11-10: hidden text "should not
         // reveal its contents in any way"; ``TextFieldHandler/isSecure``).
-        handler.isSecure = context.environment.effectiveRedactionReasons.replacesContent
+        handler.isSecure = isSecureField || context.environment.effectiveRedactionReasons.replacesContent
         menuTarget.handler = handler
         // Compose the per-field closure with any cascading `.onSubmit(of:)` in
         // scope that matches this field's role (.text by default). Stays nil when
@@ -1075,10 +1083,10 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
         handler.textContentType = context.environment.textContentType
         // The app's undo manager, which the field's edits are registered with,
         // and where the field leaves them when it goes away. `SecureField`
-        // resolves its own handler and leaves both nil: a secure field's typing
-        // is not something to undo from elsewhere.
-        handler.undoManager = context.environment.undoManager
-        handler.departedUndoSteps = context.environment.departedUndoSteps
+        // leaves both nil: a secure field's typing is not something to undo from
+        // elsewhere.
+        handler.undoManager = isSecureField ? nil : context.environment.undoManager
+        handler.departedUndoSteps = isSecureField ? nil : context.environment.departedUndoSteps
         handler.selectionAffinity = context.environment.textSelectionAffinity
         // One line until a vertical field's render says otherwise, so a field
         // that changes axis between frames does not keep the old one's keys.
@@ -1096,7 +1104,7 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
         // not go on offering undos that do nothing.
         if !context.isMeasuring { handler.followAppWriteInHistory(drawnInPass: stateStorage.currentPass, under: context.environment.transaction) }
         // The app's selection is taken by the render that draws it.
-        if !context.isMeasuring { handler.exchangeSelectionWithApp(context: context) }
+        if !isSecureField, !context.isMeasuring { handler.exchangeSelectionWithApp(context: context) }
         return handler
     }
 }

@@ -127,13 +127,19 @@ public struct SecureField<Label: View> {
     /// The content and behavior of this view.
     @MainActor @ViewBuilder public var body: some View {
         _StyledFieldFrame(
-            content: _SecureFieldCore(
+            content: _TextFieldCore(
+                label: label,
                 text: text,
                 prompt: fieldPrompt(prompt, title: label, titleIsPlaceholder: titleIsPlaceholder),
                 focusID: focusID,
                 isDisabled: isDisabled,
                 onSubmitAction: onSubmitAction,
-                menuTarget: menuTarget
+                returnCommitAction: nil,
+                onEditingChangedAction: nil,
+                axis: .horizontal,
+                selection: nil,
+                menuTarget: menuTarget,
+                isSecureField: true
             )
         )
         .textEditingMenu(menuTarget, isDisabled: isDisabled)
@@ -307,235 +313,5 @@ extension SecureField {
         var copy = self
         copy.focusID = id
         return copy
-    }
-}
-
-// MARK: - Internal Core View
-
-/// StateStorage property indices for ``_SecureFieldCore``.
-/// Lifted out of the struct to mirror the
-/// ``_TextFieldCore`` arrangement and keep the indices
-/// named.
-private enum SecureFieldStateIndex {
-    static let handler = 0
-    static let focusID = 1
-    static let isHovered = 2
-}
-
-/// Internal view that handles the actual rendering of SecureField.
-private struct _SecureFieldCore: View, Renderable, Layoutable {
-    let text: Binding<String>
-    /// The placeholder, a `var` for the reason `_TextFieldCore`'s is.
-    var prompt: Text?
-    let focusID: String?
-    let isDisabled: Bool
-    let onSubmitAction: (() -> Void)?
-    /// Where the field's context menu finds the handler.
-    let menuTarget: TextEditingMenuTarget
-
-    private typealias StateIndex = SecureFieldStateIndex
-
-    /// Minimum width for the secure field content area. Small, so an explicit
-    /// narrow `.frame(width:)` is honoured; unframed fields open at
-    /// ``defaultContentWidth``.
-    private let minContentWidth = 3
-
-    /// Default visible width for the secure field content area when no proposal is given.
-    private let defaultContentWidth = 20
-
-    var body: Never {
-        fatalError("_SecureFieldCore renders via Renderable")
-    }
-
-    /// Returns the size this secure field needs.
-    ///
-    /// SecureField is width-flexible: it has a minimum width but expands
-    /// to fill available horizontal space in HStack.
-    func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        // The rendered field is `openCap + content + closeCap`, so the total
-        // width is the content width plus the two caps. Report that total so a
-        // parent (e.g. HStack) allocates the field accurately. A `.plain` field
-        // draws no caps; the count comes from the style through the one helper
-        // both passes use.
-        let capWidth = FieldChrome.width(
-            for: context.environment.textFieldStyle, drawsCaps: context.environment.controlSize.drawsEndCaps)
-        let proposedTotal = proposal.width ?? (defaultContentWidth + capWidth)
-        return ViewSize(
-            width: max(minContentWidth + capWidth, proposedTotal),
-            height: 1,
-            isWidthFlexible: true,
-            isHeightFlexible: false
-        )
-    }
-
-    func submitVerb(for handler: TextFieldHandler, isFocused: Bool, in context: RenderContext) -> String? {
-        guard isFocused, !context.isMeasuring, handler.onSubmit != nil else { return nil }
-        return context.environment.localizationService.frameworkReading(
-            LocalizationKey.StatusBar.submit.rawValue, in: context.environment.stringLanguage
-        ).text
-    }
-
-    func resolveHandler(
-        persistedFocusID: String, stateStorage: StateStorage, isDisabled: Bool, context: RenderContext
-    ) -> TextFieldHandler {
-        let handlerKey = StateStorage.StateKey(
-            identity: context.identity, propertyIndex: StateIndex.handler)
-        let handlerBox: StateBox<TextFieldHandler> = stateStorage.storage(
-            for: handlerKey,
-            default: TextFieldHandler(
-                focusID: persistedFocusID,
-                text: text,
-                canBeFocused: !isDisabled,
-                clipboard: context.environment.clipboardAccess,
-                bell: context.environment.terminalBell
-            )
-        )
-        let handler = handlerBox.value
-        handler.text = text
-        handler.canBeFocused = !isDisabled
-        handler.declinesAutomaticFocus = context.environment.declinesAutomaticFocus
-        handler.isSecure = true
-        menuTarget.handler = handler
-        handler.onSubmit = combinedSubmitAction(
-            perField: onSubmitAction,
-            cascading: context.environment.submitActions,
-            role: context.environment.submitTriggerRole)
-        handler.textContentType = context.environment.textContentType
-        handler.clampCursorPosition()
-        if !context.isMeasuring {
-            handler.followAppWriteInHistory(
-                drawnInPass: stateStorage.currentPass, under: context.environment.transaction)
-        }
-        return handler
-    }
-
-    func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        // A live placeholder read at the frame's date, as `_TextFieldCore` reads one.
-        if let read = prompt?.readingLive(declaringIn: context, measuring: false) {
-            var copy = self
-            copy.prompt = read
-            return copy.renderToBuffer(context: context)
-        }
-        let isDisabled = self.isDisabled || !context.environment.isEnabled
-        let stateStorage = context.stateStorage!
-        let palette = context.environment.palette
-        let cursorStyle = context.environment.textCursorStyle
-
-        // SecureField expands to fill available width, less whatever chrome the
-        // style draws (two cap cells, or none for `.plain`).
-        let chrome = FieldChrome(isHovered: false, in: context.environment)
-        let contentWidth = max(minContentWidth, context.availableWidth - chrome.width)
-
-        let persistedFocusID = FocusRegistration.persistFocusID(
-            context: context,
-            explicitFocusID: focusID,
-            defaultPrefix: "securefield",
-            propertyIndex: StateIndex.focusID
-        )
-
-        let handler = resolveHandler(
-            persistedFocusID: persistedFocusID, stateStorage: stateStorage, isDisabled: isDisabled, context: context)
-        FocusRegistration.register(
-            context: context, handler: handler, focusID: persistedFocusID)
-        let isFocused = FocusRegistration.isFocused(context: context, focusID: persistedFocusID)
-        // Return submits, when the field or an enclosing `.onSubmit` gave it
-        // something to submit to.
-        FocusRegistration.publishActivationLabel(
-            submitVerb(for: handler, isFocused: isFocused, in: context), context: context, isFocused: isFocused)
-
-        // Hover state persists across renders; the dispatcher
-        // flips it on .entered / .exited events synthesised
-        // from motion. Disabled / focused fields suppress the
-        // visual effect — same suppression as TextField.
-        let hoverKey = StateStorage.StateKey(
-            identity: context.identity, propertyIndex: StateIndex.isHovered)
-        let hoverBox: StateBox<Bool> = stateStorage.storage(
-            for: hoverKey, default: false)
-        let isHovered = !isDisabled && hoverBox.value
-
-        let currentText = text.wrappedValue
-
-        // Build the secure field content using shared renderer
-        // The entered text takes a `.style(.control(.secureField))` cascade
-        // foreground, else the `.foregroundStyle(_:)` in force, as a TextField's does.
-        let stated = TextFieldContentRenderer.statedContentForeground(for: .secureField, in: context.environment)
-        let renderer = TextFieldContentRenderer(
-            prompt: prompt,
-            isDisabled: isDisabled,
-            displayCharacter: { _ in TerminalSymbols.maskBullet },
-            surface: chrome.surface,
-            contentForeground: stated,
-            cursorSpeed: context.environment.indicatorAnimationSpeeds.speed(for: .textCursor),
-            appearsActive: context.environment.appearsActive,
-            legibilityWeight: context.environment.legibilityWeight,
-            promptSpelling: context.textSpelling,
-            promptEnvironment: currentText.isEmpty && prompt != nil ? context.environment : nil,
-            promptRedaction: context.environment.effectiveRedactionReasons
-        )
-
-        let fieldContent = renderer.buildContent(
-            text: currentText,
-            cursorPosition: handler.cursorPosition,
-            selectionRange: handler.selectionRange,
-            isFocused: isFocused,
-            palette: palette,
-            cursorStyle: cursorStyle,
-            cursorTimer: context.environment.cursorTimer,
-            cursorTiming: context.environment.indicatorCycleTiming,
-            contentWidth: contentWidth,
-            // The bullets stay where the last frame drew them, as a field's text does.
-            keptScroll: isFocused ? handler.drawnScrollCells : nil
-        )
-
-        // The caps are half-block glyphs painted in the field surface — they
-        // read as the field's rounded ends on any palette, and hover tints them
-        // toward the accent so the affordance reads as "I'm clickable", the same
-        // visual language as TextField. A focused field shows the bump too —
-        // focus is drawn by the caret, not by the caps, so the two never ask
-        // for the same cell. A `.plain` field has no caps at all.
-        let hoveredChrome = FieldChrome(isHovered: isHovered, in: context.environment)
-        var buffer = FrameBuffer(
-            text: hoveredChrome.open + fieldContent.line + hoveredChrome.close)
-
-        // The caret animates itself — see the note in TextField. Past the
-        // opening cap, which is the only chrome before the content.
-        // And where the run loop parks the terminal's cursor, past the cap too.
-        if !context.isMeasuring {
-            if let caret = fieldContent.caret { buffer.animatedCells = [caret.shifted(byX: chrome.leadingCells, y: 0)] }
-            handler.insertionPoint = fieldContent.insertionColumn.map { CellPoint(x: chrome.leadingCells + $0, y: 0) }
-            handler.drawnScrollCells = fieldContent.scrollStart
-        }
-
-        // The content's translucent colours, shifted by exactly what the caret is
-        // shifted by — both are in the content's own frame, and the opening cap is
-        // the only chrome before it. A faded `.style(.control(.textField))` foreground, or a
-        // theme that faded the field surface, arrives here rather than being spent
-        // on the escape. §30.
-        buffer.opacityRegions += fieldContent.claims.map {
-            $0.shifted(byX: chrome.leadingCells, y: 0)
-        }
-        // The caps, which the content renderer knows nothing about — `hoveredChrome`'s,
-        // because that is the chrome actually drawn, and asked of the finished line's
-        // width because the trailing cap sits at its end. `TextField`'s twin, through
-        // the same `FieldChrome.claims(lineWidth:)`: this file and that one have
-        // drifted before, which is why the arithmetic is not repeated in either.
-        buffer.opacityRegions += hoveredChrome.claims(lineWidth: buffer.width)
-
-        // Mouse: click focuses the field and drops the caret at the clicked
-        // column (masked cells map to indices just like TextField); dragging
-        // selects. Hover rides on the same region. Shared with TextField.
-        if !isDisabled {
-            TextFieldMouseHandler.register(
-                buffer: &buffer,
-                context: context,
-                handler: handler,
-                persistedFocusID: persistedFocusID,
-                hoverBox: hoverBox,
-                contentWidth: contentWidth,
-                displayCharacter: { _ in TerminalSymbols.maskBullet },
-                leadingCapWidth: chrome.leadingCells)
-        }
-
-        return buffer.fadedTextInput(if: isDisabled, text: stated, context: context)
     }
 }
