@@ -33,8 +33,103 @@ extension GraphicsContext {
             var claims: [OpacityRegion] = []
         }
 
-        /// Row → column → cell.
-        private(set) var rows: [Int: [Int: Cell]] = [:]
+        /// One row of glyphs stored contiguously from `firstColumn`
+        /// (`cells[column - firstColumn]`), eliminating per-glyph `Dictionary`
+        /// hashing while allocating only the column span actually written.
+        private struct RowSpan {
+            var firstColumn: Int
+            var cells: [Cell?]
+            var glyphCount: Int
+
+            var isEmpty: Bool { glyphCount == 0 }
+            var endColumn: Int { firstColumn + cells.count }
+
+            init(firstColumn: Int, cell: Cell) {
+                self.firstColumn = firstColumn
+                self.cells = [cell]
+                self.glyphCount = 1
+            }
+
+            subscript(column: Int) -> Cell? {
+                let index = column - firstColumn
+                guard index >= 0, index < cells.count else { return nil }
+                return cells[index]
+            }
+
+            mutating func remove(at column: Int) {
+                let index = column - firstColumn
+                guard index >= 0, index < cells.count, cells[index] != nil else { return }
+                cells[index] = nil
+                glyphCount -= 1
+            }
+
+            mutating func place(_ cell: Cell, at column: Int) {
+                if let before = self[column - 1], before.width > 1 { remove(at: column - 1) }
+                for covered in column..<(column + cell.width) where covered != column { remove(at: covered) }
+                if cells.isEmpty {
+                    firstColumn = column
+                    cells = [cell]
+                    glyphCount = 1
+                    return
+                }
+                if column < firstColumn {
+                    let prepend = firstColumn - column
+                    var grown: [Cell?] = []
+                    grown.reserveCapacity(prepend + cells.count)
+                    grown.append(cell)
+                    if prepend > 1 { grown.append(contentsOf: repeatElement(nil, count: prepend - 1)) }
+                    grown.append(contentsOf: cells)
+                    cells = grown
+                    firstColumn = column
+                    glyphCount += 1
+                    return
+                }
+                let index = column - firstColumn
+                if index >= cells.count {
+                    let gap = index - cells.count
+                    if gap > 0 { cells.append(contentsOf: repeatElement(nil, count: gap)) }
+                    cells.append(cell)
+                    glyphCount += 1
+                    return
+                }
+                if cells[index] == nil { glyphCount += 1 }
+                cells[index] = cell
+            }
+
+            /// Dictionary view of this row for test inspection.
+            var asDictionary: [Int: Cell] {
+                var out: [Int: Cell] = [:]
+                out.reserveCapacity(glyphCount)
+                for (offset, cell) in cells.enumerated() {
+                    if let cell { out[firstColumn + offset] = cell }
+                }
+                return out
+            }
+        }
+
+        /// Dense row storage for clipped canvases (`0..<frame.rows`), allocated
+        /// lazily on the first glyph write so paint-only canvases pay nothing.
+        private var frameRows: [RowSpan?] = []
+        /// Sparse row storage for unclipped text surfaces (which can overhang
+        /// the frame by `reach`).
+        private var sparseRows: [Int: RowSpan] = [:]
+        /// Whether any glyph has been written to this surface.
+        private var hasGlyphRows = false
+
+        /// Row → column → cell dictionary view (used by tests).
+        var rows: [Int: [Int: Cell]] {
+            var out: [Int: [Int: Cell]] = [:]
+            if clipsToFrame {
+                for (row, span) in frameRows.enumerated() {
+                    if let span, !span.isEmpty { out[row] = span.asDictionary }
+                }
+            } else {
+                for (row, span) in sparseRows where !span.isEmpty {
+                    out[row] = span.asDictionary
+                }
+            }
+            return out
+        }
 
         /// How far past a text's frame a glyph may be drawn, in columns and
         /// rows: farther is past any screen a person reads, and the buffer
@@ -197,24 +292,32 @@ extension GraphicsContext {
             // a cell short where it cut the wide glyph.
             if clipsToFrame {
                 guard column >= 0, row >= 0, column + cell.width <= frame.columns, row < frame.rows else { return }
+                if frameRows.isEmpty {
+                    frameRows = Array(repeating: nil, count: frame.rows)
+                }
+                if frameRows[row] == nil {
+                    frameRows[row] = RowSpan(firstColumn: column, cell: cell)
+                } else {
+                    frameRows[row]?.place(cell, at: column)
+                }
+                hasGlyphRows = true
+                return
             }
-            // The row taken out, not copied: `var line = rows[row]` was a second
-            // reference to the row's storage, so the first change to it copied
-            // the whole row, every glyph, O(k) a glyph in a row of k (H-86,
-            // LEAF-4). Taken out, `line` is the storage's one reference and
-            // changes in place.
-            var line = rows.removeValue(forKey: row) ?? [:]
-            Self.place(cell, at: column, in: &line)
-            rows[row] = line
+            if var line = sparseRows.removeValue(forKey: row) {
+                line.place(cell, at: column)
+                sparseRows[row] = line
+            } else {
+                sparseRows[row] = RowSpan(firstColumn: column, cell: cell)
+            }
+            hasGlyphRows = true
         }
 
-        /// Writes `cell` at `column` of `line`. A wide glyph covers the cell
-        /// after it, and a glyph written over either half of a wide one
-        /// removes it.
-        private static func place(_ cell: Cell, at column: Int, in line: inout [Int: Cell]) {
-            if let before = line[column - 1], before.width > 1 { line[column - 1] = nil }
-            for covered in column..<(column + cell.width) where covered != column { line[covered] = nil }
-            line[column] = cell
+        private func rowSpan(at row: Int) -> RowSpan? {
+            if clipsToFrame {
+                guard row >= 0, row < frameRows.count else { return nil }
+                return frameRows[row]
+            }
+            return sparseRows[row]
         }
 
         /// How much of a glyph's cell a paint must hide to cover the glyph:
@@ -247,20 +350,22 @@ extension GraphicsContext {
 
         /// Whether a glyph lies in `cells`, or a wide one reaches into them.
         func hasGlyphs(in cells: CellBox) -> Bool {
-            guard !rows.isEmpty, !cells.columns.isEmpty else { return false }
+            guard hasGlyphRows, !cells.columns.isEmpty else { return false }
             for row in cells.rows {
-                guard let line = rows[row], !line.isEmpty else { continue }
-                let found =
-                    line.count < cells.columns.count
-                    ? line.keys.contains { cells.columns.contains($0) } : cells.columns.contains { line[$0] != nil }
-                if found || Self.wideGlyph(before: cells.columns.lowerBound, in: line) { return true }
+                guard let line = rowSpan(at: row), !line.isEmpty else { continue }
+                let low = max(line.firstColumn, cells.columns.lowerBound)
+                let high = min(line.endColumn, cells.columns.upperBound)
+                if low < high {
+                    for column in low..<high where line[column] != nil { return true }
+                }
+                if Self.wideGlyph(before: cells.columns.lowerBound, in: line) { return true }
             }
             return false
         }
 
         /// Whether a glyph that starts in the column before `column` takes
         /// that one too.
-        private static func wideGlyph(before column: Int, in line: [Int: Cell]) -> Bool {
+        private static func wideGlyph(before column: Int, in line: RowSpan) -> Bool {
             (line[column - 1]?.width ?? 1) > 1
         }
 
@@ -275,10 +380,16 @@ extension GraphicsContext {
             olderThan serial: Int, newerThan: Int = 0, in cells: CellBox? = nil,
             share: (_ column: Int, _ row: Int) -> Double
         ) {
-            guard !rows.isEmpty else { return }
+            guard hasGlyphRows else { return }
             guard let cells else {
-                for row in Array(rows.keys) {
-                    coverGlyphs(inRow: row, columns: nil, olderThan: serial, newerThan: newerThan, share: share)
+                if clipsToFrame {
+                    for row in frameRows.indices where frameRows[row]?.isEmpty == false {
+                        coverGlyphs(inRow: row, columns: nil, olderThan: serial, newerThan: newerThan, share: share)
+                    }
+                } else {
+                    for row in Array(sparseRows.keys) {
+                        coverGlyphs(inRow: row, columns: nil, olderThan: serial, newerThan: newerThan, share: share)
+                    }
                 }
                 return
             }
@@ -294,41 +405,53 @@ extension GraphicsContext {
             inRow row: Int, columns: Range<Int>?, olderThan serial: Int, newerThan: Int,
             share: (_ column: Int, _ row: Int) -> Double
         ) {
+            guard let line = rowSpan(at: row), !line.isEmpty else { return }
             var covered: [Int] = []
-            if let line = rows[row] {
-                func asks(_ cell: Cell, at column: Int) -> Bool {
-                    guard cell.serial > newerThan, cell.serial < serial else { return false }
-                    var taken = column..<(column + max(1, cell.width))
-                    if let columns { taken = taken.clamped(to: columns) }
-                    guard !taken.isEmpty else { return false }
-                    glyphsAsked += 1
-                    return taken.contains { share($0, row) >= Self.coveringShare }
-                }
-                if let columns, columns.count < line.count {
-                    // Fewer columns than glyphs: look each up, and the one
-                    // before them, whose glyph may be wide.
-                    for column in (columns.lowerBound - 1)..<columns.upperBound {
-                        if let cell = line[column], asks(cell, at: column) { covered.append(column) }
-                    }
-                } else {
-                    for (column, cell) in line where asks(cell, at: column) { covered.append(column) }
+            func asks(_ cell: Cell, at column: Int) -> Bool {
+                guard cell.serial > newerThan, cell.serial < serial else { return false }
+                var taken = column..<(column + max(1, cell.width))
+                if let columns { taken = taken.clamped(to: columns) }
+                guard !taken.isEmpty else { return false }
+                glyphsAsked += 1
+                return taken.contains { share($0, row) >= Self.coveringShare }
+            }
+            let scanStart = columns.map { max(line.firstColumn, $0.lowerBound - 1) } ?? line.firstColumn
+            let scanEnd = columns.map { min(line.endColumn, $0.upperBound) } ?? line.endColumn
+            if scanStart < scanEnd {
+                for column in scanStart..<scanEnd {
+                    if let cell = line[column], asks(cell, at: column) { covered.append(column) }
                 }
             }
-            // Out of the walk, so the row is not shared and is changed in place.
-            for column in covered { rows[row]?[column] = nil }
+            guard !covered.isEmpty else { return }
+            if clipsToFrame {
+                for column in covered { frameRows[row]?.remove(at: column) }
+            } else {
+                for column in covered { sparseRows[row]?.remove(at: column) }
+            }
         }
 
         /// The extent drawn: the smallest rectangle holding every cell
         /// written and the frame, `width` × `height` at the origin.
         func extent(including width: Int, _ height: Int) -> (minX: Int, minY: Int, maxX: Int, maxY: Int) {
             var extent = (minX: 0, minY: 0, maxX: width, maxY: height)
-            for (row, line) in rows {
-                for (column, cell) in line {
+            guard hasGlyphRows else { return extent }
+            func fold(row: Int, line: RowSpan) {
+                guard !line.isEmpty else { return }
+                for (offset, cell) in line.cells.enumerated() {
+                    guard let cell else { continue }
+                    let column = line.firstColumn + offset
                     extent.minX = min(extent.minX, column)
                     extent.maxX = max(extent.maxX, column + cell.width)
                     extent.minY = min(extent.minY, row)
                     extent.maxY = max(extent.maxY, row + 1)
                 }
+            }
+            if clipsToFrame {
+                for (row, line) in frameRows.enumerated() {
+                    if let line { fold(row: row, line: line) }
+                }
+            } else {
+                for (row, line) in sparseRows { fold(row: row, line: line) }
             }
             return extent
         }
@@ -368,9 +491,9 @@ extension GraphicsContext {
             var column = start
             var drawnWidth = 0
             var claims: [OpacityRegion] = []
-            let cells = rows[row] ?? [:]
+            let cells = rowSpan(at: row)
             while column < end {
-                guard let cell = cells[column] else {
+                guard let cell = cells?[column] else {
                     if !state.isDefault {
                         line.append(contentsOf: "\u{1B}[0m".utf8)
                         state = SGRState()
@@ -467,11 +590,13 @@ extension GraphicsContext {
         func glyphs(
             over base: FrameBuffer, origin: (x: Int, y: Int) = (0, 0), samplingPictureBackground: Bool = false
         ) -> FrameBuffer {
+            guard hasGlyphRows else { return base }
             var runs: [FrameBuffer.RowOverlay] = []
-            for (row, cells) in rows.sorted(by: { $0.key < $1.key }) {
-                var column = cells.keys.min() ?? 0
-                let last = cells.keys.max() ?? -1
-                while column <= last {
+            func appendRuns(row: Int, cells: RowSpan) {
+                guard !cells.isEmpty else { return }
+                var column = cells.firstColumn
+                let limit = cells.endColumn
+                while column < limit {
                     guard cells[column] != nil else {
                         column += 1
                         continue
@@ -484,6 +609,15 @@ extension GraphicsContext {
                             row: row - origin.y, column: column - origin.x, line: run.text, width: end - column,
                             opacityRegions: run.claims))
                     column = end
+                }
+            }
+            if clipsToFrame {
+                for (row, cells) in frameRows.enumerated() {
+                    if let cells { appendRuns(row: row, cells: cells) }
+                }
+            } else {
+                for (row, cells) in sparseRows.sorted(by: { $0.key < $1.key }) {
+                    appendRuns(row: row, cells: cells)
                 }
             }
             // Laid as one composite a run would lay each, a row's line read
