@@ -35,8 +35,12 @@ struct SGRStateBackgroundStatementTests {
         ("\u{1B}[58;5;4m", nil),
         // An incomplete extended background is consumed and ignored.
         ("\u{1B}[48;5m", nil),
-        // Not SGR at all.
+        // Not SGR at all (including non-CSI escapes and private CSI sequences ending in 'm').
         ("\u{1B}[2K", nil),
+        ("\u{1B}]8;;https://swift-tui.com", nil),
+        ("\u{1B}_Ga=T;AAAAm", nil),
+        ("\u{1B}m", nil),
+        ("\u{1B}[>4;2m", nil),
         // The last statement wins, as it does in the state.
         ("\u{1B}[0;48;5;21m", .colour),
         ("\u{1B}[44;0m", .reset),
@@ -55,5 +59,22 @@ struct SGRStateBackgroundStatementTests {
         #expect(reported.applyReportingBackground(sequence) == statement, "\(sequence.debugDescription)")
         applied.apply(sequence)
         #expect(reported == applied, "\(sequence.debugDescription)")
+    }
+
+    @Test(
+        "Non-SGR escapes ending in m leave SGRState untouched",
+        arguments: [
+            "\u{1B}]8;;https://swift-tui.com",
+            "\u{1B}_Ga=T;AAAAm",
+            "\u{1B}m",
+            "\u{1B}[>4;2m",
+        ]
+    )
+    func nonSGREscapesEndingInMLeaveStateUntouched(sequence: String) {
+        var before = SGRState()
+        before.apply("\u{1B}[1;38;5;82;48;5;196m")
+        var after = before
+        #expect(after.applyReportingBackground(sequence) == nil)
+        #expect(after == before)
     }
 }

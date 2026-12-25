@@ -368,12 +368,16 @@ package struct SGRState: Sendable, Equatable {
         _ bytes: UnsafeBufferPointer<UInt8>, noting writes: inout Writes
     ) -> BackgroundStatement? {
         let count = bytes.count
-        guard count > 0, unsafe bytes[count - 1] == 0x6D else { return nil }  // 'm'
-        // The parameters run from after '[' to before 'm'; a sequence with no
-        // '[' has no parameters, which is the same as an empty list.
-        var cursor = 0
-        while cursor < count, unsafe bytes[cursor] != 0x5B { cursor += 1 }  // '['
-        if cursor < count { cursor += 1 }
+        guard count >= 3, unsafe bytes[0] == 0x1B, unsafe bytes[1] == 0x5B,
+            unsafe bytes[count - 1] == 0x6D
+        else { return nil }
+        // CSI private-parameter sequences (e.g. `ESC[>4;2m`, `ESC[?4m`) are
+        // not SGR and must not mutate styling state.
+        if count > 3 {
+            let first = unsafe bytes[2]
+            if first >= 0x3C && first <= 0x3F { return nil }
+        }
+        var cursor = 2
         let end = count - 1
         var statement: BackgroundStatement?
         var group = ExtendedColour()
