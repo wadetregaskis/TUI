@@ -171,15 +171,23 @@ extension String {
         // replace is single-byte UTF-8 (< 0x80), so a raw contiguous-byte scan is
         // correct and far cheaper than walking the `UnicodeScalarView` (whose
         // per-element index validation showed up in render profiling).
-        // A C1 scalar encodes as `C2 8x`/`C2 9x`, so its lead byte is what the
-        // byte scan can see; `C2` also leads U+00A0…U+00BF (a no-break space,
-        // `©`, `°`), which merely sends such a line down the scalar walk.
+        // A C1 scalar encodes as `C2 80`…`C2 9F`; `C2 A0`…`C2 BF` are ordinary
+        // printable/punctuation scalars (`·`, `°`, `©`, `£`, NBSP) and stay on
+        // the zero-allocation fast path.
         let hasStray =
             utf8.withContiguousStorageIfAvailable { buffer -> Bool in
-                // `contains(where:)`, not a `for unsafe … where` loop: that loop in this closure crashes the
-                // type checker of Swift 6.2 and 6.3 (report "for unsafe in a withContiguousStorageIfAvailable
-                // closure crashes the type checker", 2026-11-02).
-                unsafe buffer.contains { byte in (byte < 0x20 && byte != 0x1B) || byte == 0x7F || byte == 0xC2 }
+                // Index loop, not `for unsafe … where`: that loop in this closure crashes
+                // the type checker of Swift 6.2 and 6.3.
+                let count = buffer.count
+                guard let base = buffer.baseAddress else { return false }
+                var i = 0
+                while i < count {
+                    let byte = unsafe base[i]
+                    if (byte < 0x20 && byte != 0x1B) || byte == 0x7F { return true }
+                    if byte == 0xC2, i + 1 < count, unsafe base[i + 1] < 0xA0 { return true }
+                    i += 1
+                }
+                return false
             } ?? unicodeScalars.contains { isStray($0.value) }
         guard hasStray else { return self }
 

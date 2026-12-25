@@ -45,7 +45,10 @@ struct SanitizedForTerminalRowTests {
         #expect("a\u{9B}2Jb".sanitizedForTerminalRow() == "a 2Jb")  // 8-bit CSI
         #expect("a\u{80}b".sanitizedForTerminalRow() == "a b")
         #expect("a\u{9F}b".sanitizedForTerminalRow() == "a b")
-        // The lead byte also begins U+00A0…U+00BF, which are content.
+        // The lead byte also begins U+00A0…U+00BF, which are content and stay on the fast path.
+        let printableC2 = String(repeating: "a·b°c£d©\u{A0}", count: 4)
+        let sanitized = printableC2.sanitizedForTerminalRow()
+        #expect(sanitized == printableC2)
         #expect("a\u{A0}b©°".sanitizedForTerminalRow() == "a\u{A0}b©°")
     }
 
