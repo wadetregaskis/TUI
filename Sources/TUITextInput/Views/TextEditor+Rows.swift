@@ -62,12 +62,20 @@ extension _TextEditorCore {
                             return layout.cells(inRow: rowInLine, before: lower)
                                 ..< layout.cells(inRow: rowInLine, before: upper)
                         }
-                // The find bar's matches on this row, as its cells.
-                let matches = handler.findColumns(ofLine: line).compactMap { matched -> Range<Int>? in
+                // The find bar's matches on this row, as its cells (binary-searched
+                // so a long wrapped line with thousands of matches costs O(log M + visible)).
+                let lineMatches = handler.findColumns(ofLine: line)
+                var matches: [Range<Int>] = []
+                let firstMatch = FindMatchSet.firstIndex(in: lineMatches, endingAfter: span.start)
+                for matched in lineMatches[firstMatch...] {
+                    if matched.lowerBound >= end { break }
                     let lower = max(matched.lowerBound, span.start)
                     let upper = min(matched.upperBound, end)
-                    guard lower < upper else { return nil }
-                    return layout.cells(inRow: rowInLine, before: lower) ..< layout.cells(inRow: rowInLine, before: upper)
+                    if lower < upper {
+                        matches.append(
+                            layout.cells(inRow: rowInLine, before: lower)
+                                ..< layout.cells(inRow: rowInLine, before: upper))
+                    }
                 }
                 // The line's styles, in this row's columns.
                 let styles = EditorStyledRun.clipping(handler.styles(ofLine: line), toColumns: span.start, end)
@@ -149,10 +157,14 @@ extension _TextEditorCore {
                 // the one its last cell is in.
                 let shown = cells.start(atOrBefore: windowStart).index...cells.index(
                     atColumn: windowStart + width, in: lineChars)
-                let matches = handler.findColumns(ofLine: lineIndex).compactMap { matched -> Range<Int>? in
-                    guard matched.upperBound > shown.lowerBound, matched.lowerBound <= shown.upperBound else { return nil }
-                    return cells.column(of: matched.lowerBound, in: lineChars)
-                        ..< cells.column(of: matched.upperBound, in: lineChars)
+                let lineMatches = handler.findColumns(ofLine: lineIndex)
+                var matches: [Range<Int>] = []
+                let firstMatch = FindMatchSet.firstIndex(in: lineMatches, endingAfter: shown.lowerBound)
+                for matched in lineMatches[firstMatch...] {
+                    if matched.lowerBound > shown.upperBound { break }
+                    matches.append(
+                        cells.column(of: matched.lowerBound, in: lineChars)
+                            ..< cells.column(of: matched.upperBound, in: lineChars))
                 }
                 rendered = styledRow(
                     lineChars[...], tabWidth: tabWidth, scrollColumn: handler.scrollColumn, leadingCells: aligned,
