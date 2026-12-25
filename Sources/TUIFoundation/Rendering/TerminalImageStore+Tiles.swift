@@ -83,7 +83,22 @@ extension TerminalImageStore {
             var hasher = Hasher()
             hasher.combine(width)
             hasher.combine(height)
-            bytes.withUnsafeBytes { unsafe hasher.combine(bytes: $0) }
+            hasher.combine(bytes.count)
+            // Small tiles hash whole; large strips sample 256 evenly spaced
+            // 8-byte words (plus first and last words) while `==` remains exact.
+            if bytes.count <= 4_096 {
+                bytes.withUnsafeBytes { unsafe hasher.combine(bytes: $0) }
+            } else {
+                let sampleCount = 256
+                let lastWord = bytes.count - 8
+                bytes.withUnsafeBytes { raw in
+                    for i in 0..<sampleCount {
+                        let offset = (i * lastWord) / (sampleCount - 1)
+                        let word = unsafe raw.loadUnaligned(fromByteOffset: offset, as: UInt64.self)
+                        hasher.combine(word)
+                    }
+                }
+            }
             hash = hasher.finalize()
         }
 

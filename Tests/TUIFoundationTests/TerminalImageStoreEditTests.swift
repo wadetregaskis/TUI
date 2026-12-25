@@ -409,4 +409,18 @@ struct TerminalImageStoreEditTests {
         let splitBytes = boxes.reduce(0) { $0 + $1.pixels.count }
         #expect(splitBytes == 2 * 16 * 17 * stride, "1,632 B vs 78,744 B for a single spanning box (48× reduction)")
     }
+
+    @Test("Sampled TileSignature hash keeps exact byte equality across large strips")
+    func sampledTileSignatureKeepsExactEquality() {
+        let base = [UInt8](repeating: 0x33, count: 64_000)
+        var modified = base
+        // Pick an interior byte between sample strides so even if hashes collide, `==` distinguishes them.
+        modified[137] = 0x34
+        let sigA = TerminalImageStore.TileSignature(width: 200, height: 100, format: .rgb, bytes: base)
+        let sigB = TerminalImageStore.TileSignature(width: 200, height: 100, format: .rgb, bytes: base)
+        let sigC = TerminalImageStore.TileSignature(width: 200, height: 100, format: .rgb, bytes: modified)
+        #expect(sigA == sigB)
+        #expect(sigA.hash == sigB.hash)
+        #expect(sigA != sigC)
+    }
 }
