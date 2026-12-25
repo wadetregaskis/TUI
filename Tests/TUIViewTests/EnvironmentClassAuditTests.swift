@@ -97,6 +97,10 @@ struct EnvironmentClassAuditTests {
         // search field's scope picker. Whether a memo between the two can skip
         // a reader whose box changed is not established (hunt FENV-11, 2026-11-28).
         "DialogSuppression": "provider-kept (@State), its label and binding refreshed each body; read by a dialog as it draws",
+        "FileDialogCustomizationSink":
+            "provider-kept (DocumentWindow); fileDialog* modifiers on the document content write into it as they render, read when opening panels",
+        "FocusableStopCapture":
+            "per-render box created by ContextMenuModifier so an inner .focusable() shares its Tab stop; read during child render, not retained by memos",
         "SearchScopeBar": "provider-kept (@State), its picker refreshed each body; read by the searchable's field as it draws",
         // Declared neutral at the key (EnvironmentStampTests lists them).
         "AnimationScheduler": "neutral key", "CursorTimer": "neutral key", "FocusManager": "neutral key",
