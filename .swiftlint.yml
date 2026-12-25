@@ -542,7 +542,7 @@ custom_rules:
       - "Sources/TUI(Core|Styling|Image|AppKit|Macros|MacrosPlugin|WidthCorpus)/"
       - "Sources/TUIColorPicker/Views/(SwatchPalettes|ColorPickerPanel|_ColorPickerBody|ColorPicker|GradientEditorPanel)\\.swift$"
       - "Sources/TUICurveEditors/Views/(ToneCurveEditorPanel|ChannelCurveEditorPanel)\\.swift$"
-      - "Sources/TUIFoundation/Rendering/OpacityBlend\\.swift$"
+      - "Sources/TUIFoundation/Rendering/OpacityBlend(\\+SGRState)?\\.swift$"
       - "Sources/TUIApp/Rendering/TerminalColorQuery\\.swift$"
       - "Sources/TUIFoundation/Modifiers/OpacityModifier\\.swift$"
       - "Sources/TUIEffects/Modifiers/(ColorEffectModifiers|OpacityFade)\\.swift$"
