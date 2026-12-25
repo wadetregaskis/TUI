@@ -255,13 +255,16 @@ public final class URLImageCache: Sendable {
         _ key: String, maxPixelCount: Int?, load: @escaping @Sendable () async throws -> RGBAImage
     ) async throws -> RGBAImage {
         try await loads.value(
-            for: LoadKey(key: key, maxPixelCount: maxPixelCount), held: { get(key) },
+            for: LoadKey(key: key, maxPixelCount: maxPixelCount), held: { entry(key)?.image },
             land: { [self] image in keep(key, image: image) }, load: load)
     }
 
-    /// How many callers wait on a load of `key` under way, under any limit.
+    /// How many callers wait on a load or download of `key` under way, under any limit.
     package func loadersWaiting(on key: String) -> Int {
-        loads.waiting { $0.key == key }
+        let prefix = key + "#1/"
+        return max(
+            downloads.waiting { $0 == key },
+            loads.waiting { $0.key == key || $0.key.hasPrefix(prefix) })
     }
 
     /// Files `image` under `key`, unless the cache holds a picture there

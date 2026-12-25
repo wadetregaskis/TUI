@@ -324,7 +324,7 @@ extension _ImageCore {
         // Honour a whole image pre-populated directly in the cache (e.g.
         // callers/tests that called `cache.set(url, image:)` without encoded
         // bytes on hand).
-        if let cache, cache.encodedData(urlString) == nil, let whole = cache.get(urlString) {
+        if let cache, cache.encodedData(urlString) == nil, let whole = cache.entry(urlString)?.image {
             if let limit = maxPixelCount, whole.width * whole.height > limit {
                 throw ImageLoadError.imageTooLarge(pixelCount: whole.width * whole.height, limit: limit)
             }
@@ -344,7 +344,10 @@ extension _ImageCore {
         }
         let loader = PlatformImageLoader()
         let size = try loader.pictureSize(of: data, maxPixelCount: maxPixelCount)
-        let reduction = settings.reductionForSize?(size) ?? settings.reduction
+        // Tiny pictures (<= 4 KiB whole RGBA) decode whole without paying for
+        // reduction or keeping separate `#1/n` cache entries.
+        let reduction =
+            size.width * size.height <= 1_024 ? 1 : (settings.reductionForSize?(size) ?? settings.reduction)
         let key = PlatformImageLoader.reducedKey(urlString, by: reduction)
         let image: RGBAImage
         if let cache {
