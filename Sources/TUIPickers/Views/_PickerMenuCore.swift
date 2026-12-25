@@ -212,7 +212,7 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
 
         // Never open with no options to draw: `resolveHandler` closes it.
         let isOpen = handler.isOpen
-        publishOpenEscapeLabel(context: context, isOpen: isOpen)
+        publishOpenEscapeLabel(context: context, isOpen: isOpen, handler: handler, isFocused: isFocused)
         // Return opens the closed drop-down, and picks from the open one.
         let language = context.environment.stringLanguage
         let chooseLabel = LocalizationService.shared.string(for: LocalizationKey.StatusBar.choose, in: language)
@@ -301,7 +301,41 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         // screen, which sent the drag and release live onto whatever lay
         // beneath it, and later back open with its options.
         if isDisabled || itemValues.isEmpty { handler.isOpen = false }
+        if !context.isMeasuring {
+            syncPresentedBinding(handler, isDisabled: isDisabled, context: context)
+        }
         return handler
+    }
+
+    /// Syncs `handler.isOpen` two-way with ``EnvironmentValues/menuPresented``.
+    private func syncPresentedBinding(
+        _ handler: _PickerMenuHandler, isDisabled: Bool, context: RenderContext
+    ) {
+        let binding = context.environment.menuPresented
+        handler.presentedBinding = binding
+        guard let binding else {
+            handler.lastBoundPresented = nil
+            return
+        }
+        context.environment.volatileReadTracker?.recordRenderSideEffect()
+        let bound = binding.wrappedValue
+        let canOpen = !isDisabled && !handler.itemValues.isEmpty
+        if bound != handler.lastBoundPresented {
+            handler.lastBoundPresented = bound
+            if bound, canOpen, !handler.isOpen {
+                handler.isOpen = true
+                handler.highlightedIndex = handler.itemValues.firstIndex(of: handler.selection.wrappedValue)
+                    ?? handler.itemValues.indices.first
+            } else if !bound, handler.isOpen {
+                handler.isOpen = false
+            } else if bound, !canOpen {
+                binding.wrappedValue = false
+                handler.lastBoundPresented = false
+            }
+        } else if bound != handler.isOpen {
+            binding.wrappedValue = handler.isOpen
+            handler.lastBoundPresented = handler.isOpen
+        }
     }
 
     /// Fetches the hover StateBox.
@@ -322,7 +356,7 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
     /// that discoverable in the status bar without changing
     /// which handler fires.
     private func publishOpenEscapeLabel(
-        context: RenderContext, isOpen: Bool
+        context: RenderContext, isOpen: Bool, handler: _PickerMenuHandler, isFocused: Bool
     ) {
         guard isOpen, !context.isMeasuring else { return }
         context.environment.statusBar?.escapeLabelOverride =
@@ -336,8 +370,17 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         // outright (the picker's own keys ride the focus system, layer 3),
         // and the bar's item actions are suppressed for the frame.
         context.environment.statusBar?.itemActionsSuppressed = true
-        context.environment.keyEventDispatcher?.grabInput(
-            sectionID: "picker-dropdown-\(context.identity.path)")
+        let sectionID = "picker-dropdown-\(context.identity.path)"
+        context.environment.keyEventDispatcher?.grabInput(sectionID: sectionID)
+        // When opened programmatically via `.menuPresented(_:)` while unfocused
+        // (e.g. from a table row key while the picker is `.focusable(false)`),
+        // route keys and type-select directly to the handler on the grabbed
+        // section without stealing focus from the enclosing view.
+        if !isFocused {
+            context.environment.keyEventDispatcher?.addHandler(sectionID: sectionID) { event in
+                handler.handleKeyEvent(event)
+            }
+        }
     }
 
     // MARK: - Mouse handler wiring

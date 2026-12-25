@@ -15,10 +15,18 @@ final class MenuPopupState {
     /// Whether the menu is currently shown.
     var isOpen = false {
         didSet {
-            guard oldValue != isOpen, let stateBox else { return }
-            stateBox.value = self
+            guard oldValue != isOpen else { return }
+            lastBoundPresented = isOpen
+            if let presentedBinding, presentedBinding.wrappedValue != isOpen {
+                presentedBinding.wrappedValue = isOpen
+            }
+            if let stateBox { stateBox.value = self }
         }
     }
+    /// The `.menuPresented(_:)` binding attached on the latest render pass.
+    var presentedBinding: Binding<Bool>?
+    /// The last value synced with ``presentedBinding``.
+    var lastBoundPresented: Bool?
     /// The open menu's highlight and its rows — see ``MenuPopupController``.
     let controller = MenuPopupController()
     /// Back-reference to the owning `StateBox`, so flipping ``isOpen`` bumps the
@@ -117,6 +125,9 @@ struct _MenuPopupCore: View, Renderable, Layoutable {
             return FrameBuffer()
         }
         let state = state(in: context)
+        if !context.isMeasuring {
+            syncPresentedBinding(state, context: context)
+        }
         if !context.environment.isEnabled, state.isOpen { state.close() }
         let sectionID = "menu-\(context.identity.path)"
         // Keep the box alive across the run loop's per-frame StateStorage GC.
@@ -148,6 +159,34 @@ struct _MenuPopupCore: View, Renderable, Layoutable {
             anchor: MenuAnchor(x: 0, y: buffer.height, controlHeight: buffer.height),
             dismiss: { state.close() }, context: context)
         return buffer
+    }
+
+    /// Syncs `state.isOpen` two-way with ``EnvironmentValues/menuPresented``.
+    private func syncPresentedBinding(_ state: MenuPopupState, context: RenderContext) {
+        let binding = context.environment.menuPresented
+        state.presentedBinding = binding
+        guard let binding else {
+            state.lastBoundPresented = nil
+            return
+        }
+        context.environment.volatileReadTracker?.recordRenderSideEffect()
+        let bound = binding.wrappedValue
+        if bound != state.lastBoundPresented {
+            state.lastBoundPresented = bound
+            if bound, context.environment.isEnabled, !state.isOpen {
+                state.isOpen = true
+                state.controller.opened(withSelection: true)
+                context.environment.menuOpenAction?()
+            } else if !bound, state.isOpen {
+                state.close()
+            } else if bound, !context.environment.isEnabled {
+                binding.wrappedValue = false
+                state.lastBoundPresented = false
+            }
+        } else if bound != state.isOpen {
+            binding.wrappedValue = state.isOpen
+            state.lastBoundPresented = state.isOpen
+        }
     }
 
     /// This menu as a row of the pop-up menu it is written in.

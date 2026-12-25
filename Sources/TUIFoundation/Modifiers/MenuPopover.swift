@@ -343,8 +343,10 @@ package func presentMenuPopover<Items: View>(
         .withAvailableWidth(context.environment.terminalWidth)
         .withAvailableHeight(context.environment.overlayContentHeight)
     menuContext.environment.activeFocusSectionID = sectionID
-    // A menu opened from inside this one is no menu bar's.
+    // A menu opened from inside this one is no menu bar's, and does not
+    // inherit an outer control's `.menuPresented(_:)` binding.
     menuContext.environment.menuBarStep = nil
+    menuContext.environment.menuPresented = nil
     menuContext.leavePresenter()
     menuContext.environment.dismissMenu = DismissMenuAction(action: dismiss)
     // Explicitly NOT the top-border ●: that mark reads as "this titled
