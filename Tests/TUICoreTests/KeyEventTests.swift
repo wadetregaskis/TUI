@@ -168,10 +168,27 @@ struct KeyEventParseTests {
         #expect(KeyEvent.parse(unsigned) != nil)
     }
 
-    @Test("Parse enter (carriage return)")
-    func parseEnter() {
-        let event = KeyEvent.parse([0x0D])
-        #expect(event?.key == .enter)
+    @Test(
+        "Parse single-byte, Alt-prefixed, and UTF-8 keys",
+        arguments: [
+            ([UInt8(0x0D)], KeyEvent(key: .enter)),
+            ([0x09], KeyEvent(key: .tab)),
+            ([0x7F], KeyEvent(key: .backspace)),
+            ([0x08], KeyEvent(key: .backspace)),
+            ([0x41], KeyEvent(key: .character("A"), shift: true)),
+            ([0x61], KeyEvent(key: .character("a"))),
+            ([0x20], KeyEvent(key: .space)),
+            ([0x01], KeyEvent(key: .character("a"), ctrl: true)),
+            ([0x03], KeyEvent(key: .character("c"), ctrl: true)),
+            ([0x1A], KeyEvent(key: .character("z"), ctrl: true)),
+            ([0x1B, 0x61], KeyEvent(key: .character("a"), alt: true)),
+            ([0x1B, 0x0D], KeyEvent(key: .enter, alt: true)),
+            ([0xC3, 0xBC], KeyEvent(key: .character("ü"))),
+            ([0xF0, 0x9F, 0x98, 0x80], KeyEvent(key: .character("😀"))),
+        ]
+    )
+    func parseBasicBytes(bytes: [UInt8], expected: KeyEvent) {
+        #expect(KeyEvent.parse(bytes) == expected)
     }
 
     /// Return sends CR in raw mode; LF is Ctrl-J (owner ruling B63-CTRLJ),
@@ -183,194 +200,35 @@ struct KeyEventParseTests {
         #expect(event?.legacyControlEquivalent?.key == .enter)
     }
 
-    @Test("Parse tab")
-    func parseTab() {
-        let event = KeyEvent.parse([0x09])
-        #expect(event?.key == .tab)
+    // MARK: Arrow, Navigation & Extended CSI Sequences
+
+    @Test(
+        "Parse CSI arrow, navigation, and extended keys",
+        arguments: [
+            ("[A", KeyEvent(key: .up)),
+            ("[B", KeyEvent(key: .down)),
+            ("[C", KeyEvent(key: .right)),
+            ("[D", KeyEvent(key: .left)),
+            ("[H", KeyEvent(key: .home)),
+            ("[F", KeyEvent(key: .end)),
+            ("[Z", KeyEvent(key: .tab, shift: true)),
+            ("[1~", KeyEvent(key: .home)),
+            ("[3~", KeyEvent(key: .delete)),
+            ("[4~", KeyEvent(key: .end)),
+            ("[5~", KeyEvent(key: .pageUp)),
+            ("[6~", KeyEvent(key: .pageDown)),
+        ]
+    )
+    func parseCSINavigationKeys(tail: String, expected: KeyEvent) {
+        #expect(KeyEvent.parse([0x1B] + Array(tail.utf8)) == expected)
     }
 
-    @Test("Parse backspace (0x7F)")
-    func parseBackspaceDelete() {
-        let event = KeyEvent.parse([0x7F])
-        #expect(event?.key == .backspace)
-    }
-
-    @Test("Parse backspace (0x08)")
-    func parseBackspace() {
-        let event = KeyEvent.parse([0x08])
-        #expect(event?.key == .backspace)
-    }
-
-    @Test("Parse printable character")
-    func parsePrintable() {
-        let event = KeyEvent.parse([0x41])  // 'A'
-        #expect(event?.key == .character("A"))
-        #expect(event?.shift == true)
-    }
-
-    @Test("Parse lowercase character")
-    func parseLowercase() {
-        let event = KeyEvent.parse([0x61])  // 'a'
-        #expect(event?.key == .character("a"))
-        #expect(event?.shift == false)
-    }
-
-    @Test("Parse space character")
-    func parseSpace() {
-        let event = KeyEvent.parse([0x20])
-        #expect(event?.key == .space)
-    }
-
-    @Test("Parse Ctrl+A")
-    func parseCtrlA() {
-        let event = KeyEvent.parse([0x01])
-        #expect(event?.key == .character("a"))
-        #expect(event?.ctrl == true)
-    }
-
-    @Test("Parse Ctrl+C")
-    func parseCtrlC() {
-        let event = KeyEvent.parse([0x03])
-        #expect(event?.key == .character("c"))
-        #expect(event?.ctrl == true)
-    }
-
-    @Test("Parse Ctrl+Z")
-    func parseCtrlZ() {
-        let event = KeyEvent.parse([0x1A])
-        #expect(event?.key == .character("z"))
-        #expect(event?.ctrl == true)
-    }
-
-    // MARK: Arrow Keys (CSI Sequences)
-
-    @Test("Parse arrow up (ESC [ A)")
-    func parseArrowUp() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x41])
-        #expect(event?.key == .up)
-    }
-
-    @Test("Parse arrow down (ESC [ B)")
-    func parseArrowDown() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x42])
-        #expect(event?.key == .down)
-    }
-
-    @Test("Parse arrow right (ESC [ C)")
-    func parseArrowRight() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x43])
-        #expect(event?.key == .right)
-    }
-
-    @Test("Parse arrow left (ESC [ D)")
-    func parseArrowLeft() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x44])
-        #expect(event?.key == .left)
-    }
-
-    // MARK: Navigation Keys
-
-    @Test("Parse home (ESC [ H)")
-    func parseHome() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x48])
-        #expect(event?.key == .home)
-    }
-
-    @Test("Parse end (ESC [ F)")
-    func parseEnd() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x46])
-        #expect(event?.key == .end)
-    }
-
-    // MARK: Extended Keys (ESC [ n ~)
-
-    @Test("Parse home via extended (ESC [ 1 ~)")
-    func parseHomeExtended() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x31, 0x7E])
-        #expect(event?.key == .home)
-    }
-
-    @Test("Parse delete (ESC [ 3 ~)")
-    func parseDelete() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x33, 0x7E])
-        #expect(event?.key == .delete)
-    }
-
-    @Test("Parse end via extended (ESC [ 4 ~)")
-    func parseEndExtended() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x34, 0x7E])
-        #expect(event?.key == .end)
-    }
-
-    @Test("Parse page up (ESC [ 5 ~)")
-    func parsePageUp() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x35, 0x7E])
-        #expect(event?.key == .pageUp)
-    }
-
-    @Test("Parse page down (ESC [ 6 ~)")
-    func parsePageDown() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x36, 0x7E])
-        #expect(event?.key == .pageDown)
-    }
-
-    @Test("Parse insert returns nil (ESC [ 2 ~)")
-    func parseInsertReturnsNil() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x32, 0x7E])
-        #expect(event == nil)
-    }
-
-    // MARK: Alt+Key
-
-    @Test("Parse Alt+a")
-    func parseAltA() {
-        let event = KeyEvent.parse([0x1B, 0x61])  // ESC + 'a'
-        #expect(event?.key == .character("a"))
-        #expect(event?.alt == true)
-    }
-
-    @Test("Parse Alt+Enter")
-    func parseAltEnter() {
-        let event = KeyEvent.parse([0x1B, 0x0D])  // ESC + CR
-        #expect(event?.key == .enter)
-        #expect(event?.alt == true)
-    }
-
-    // MARK: UTF-8
-
-    @Test("Parse UTF-8 multi-byte character")
-    func parseUtf8() {
-        // "ü" = 0xC3 0xBC
-        let event = KeyEvent.parse([0xC3, 0xBC])
-        #expect(event?.key == .character("ü"))
-    }
-
-    @Test("Parse emoji UTF-8")
-    func parseEmoji() {
-        // "😀" = 0xF0 0x9F 0x98 0x80
-        let event = KeyEvent.parse([0xF0, 0x9F, 0x98, 0x80])
-        #expect(event?.key == .character("😀"))
-    }
-
-    // MARK: Edge Cases
-
-    @Test("Parse incomplete CSI returns nil")
-    func parseIncompleteCSI() {
-        let event = KeyEvent.parse([0x1B, 0x5B])
-        #expect(event == nil)
-    }
-
-    @Test("Parse Shift+Tab (CSI Z) returns tab with shift")
-    func parseShiftTab() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x5A])  // ESC [ Z
-        #expect(event?.key == .tab)
-        #expect(event?.shift == true)
-    }
-
-    @Test("Parse unknown CSI final byte returns nil")
-    func parseUnknownCSI() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x58])  // ESC [ X (not a valid sequence)
-        #expect(event == nil)
+    @Test(
+        "Parse unrecognised or incomplete CSI sequences returns nil",
+        arguments: ["[", "[X", "[2~"]
+    )
+    func parseInvalidCSIReturnsNil(tail: String) {
+        #expect(KeyEvent.parse([0x1B] + Array(tail.utf8)) == nil)
     }
 
     // MARK: ESC and a byte in one read (owner ruling CORE2-12 (b), 2026-11-23)
@@ -415,90 +273,33 @@ struct KeyEventParseTests {
 
     // MARK: - Modifier Keys (CSI with modifiers)
 
-    @Test("Parse Shift+Up (ESC [ 1 ; 2 A)")
-    func parseShiftUp() {
-        // ESC [ 1 ; 2 A = 0x1B 0x5B 0x31 0x3B 0x32 0x41
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x31, 0x3B, 0x32, 0x41])
-        #expect(event?.key == .up)
-        #expect(event?.shift == true)
-        #expect(event?.ctrl == false)
-        #expect(event?.alt == false)
-    }
-
-    @Test("Parse Shift+Down (ESC [ 1 ; 2 B)")
-    func parseShiftDown() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x31, 0x3B, 0x32, 0x42])
-        #expect(event?.key == .down)
-        #expect(event?.shift == true)
-    }
-
-    @Test("Parse Shift+Right (ESC [ 1 ; 2 C)")
-    func parseShiftRight() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x31, 0x3B, 0x32, 0x43])
-        #expect(event?.key == .right)
-        #expect(event?.shift == true)
-    }
-
-    @Test("Parse Shift+Left (ESC [ 1 ; 2 D)")
-    func parseShiftLeft() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x31, 0x3B, 0x32, 0x44])
-        #expect(event?.key == .left)
-        #expect(event?.shift == true)
-    }
-
-    @Test("Parse Shift+Home (ESC [ 1 ; 2 H)")
-    func parseShiftHome() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x31, 0x3B, 0x32, 0x48])
-        #expect(event?.key == .home)
-        #expect(event?.shift == true)
-    }
-
-    @Test("Parse Shift+End (ESC [ 1 ; 2 F)")
-    func parseShiftEnd() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x31, 0x3B, 0x32, 0x46])
-        #expect(event?.key == .end)
-        #expect(event?.shift == true)
-    }
-
-    @Test("Parse Alt+Up (ESC [ 1 ; 3 A)")
-    func parseAltUp() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x31, 0x3B, 0x33, 0x41])
-        #expect(event?.key == .up)
-        #expect(event?.alt == true)
-        #expect(event?.shift == false)
-    }
-
-    /// A terminal set to "use Option as Meta" reports Option in xterm's FOURTH
-    /// modifier bit rather than its Alt bit, so ⌥→ is `ESC[1;9C`. There is no
-    /// separate Meta on a Mac keyboard for it to mean instead, and the
-    /// ESC-prefixed spelling of the same setting (`ESC ESC [ C`) has always
-    /// decoded to alt — so the two spellings have to agree, or a ⌥-chord
-    /// arrives as the bare key on half the terminals that can send it.
-    @Test("Parse Meta+Right (ESC [ 1 ; 9 C) as alt — Option-as-Meta")
-    func parseMetaRight() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x31, 0x3B, 0x39, 0x43])
-        #expect(event?.key == .right)
-        #expect(event?.alt == true)
-        #expect(event?.shift == false)
-        #expect(event?.ctrl == false)
-    }
-
-    @Test("Parse Meta+Left (ESC [ 1 ; 9 D) as alt")
-    func parseMetaLeft() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x31, 0x3B, 0x39, 0x44])
-        #expect(event?.key == .left)
-        #expect(event?.alt == true)
-    }
-
-    /// Meta rides alongside the other three, so the combinations have to keep
-    /// their own bits as well: 10 = Meta+Shift, 13 = Meta+Ctrl.
-    @Test("Meta combines with the other modifiers (ESC [ 1 ; 10 C, ESC [ 1 ; 13 C)")
-    func parseMetaCombinations() {
-        let shifted = KeyEvent.parse([0x1B, 0x5B, 0x31, 0x3B, 0x31, 0x30, 0x43])
-        #expect(shifted == KeyEvent(key: .right, alt: true, shift: true))
-
-        let controlled = KeyEvent.parse([0x1B, 0x5B, 0x31, 0x3B, 0x31, 0x33, 0x43])
-        #expect(controlled == KeyEvent(key: .right, ctrl: true, alt: true))
+    /// Modified CSI cursor, navigation, and extended keys — including xterm's
+    /// Option-as-Meta modifier bit (9 = Meta, 10 = Meta+Shift, 13 = Meta+Ctrl).
+    @Test(
+        "Parse CSI sequences with modifier parameters",
+        arguments: [
+            ("[1;2A", KeyEvent(key: .up, shift: true)),
+            ("[1;2B", KeyEvent(key: .down, shift: true)),
+            ("[1;2C", KeyEvent(key: .right, shift: true)),
+            ("[1;2D", KeyEvent(key: .left, shift: true)),
+            ("[1;2H", KeyEvent(key: .home, shift: true)),
+            ("[1;2F", KeyEvent(key: .end, shift: true)),
+            ("[1;3A", KeyEvent(key: .up, alt: true)),
+            ("[1;9C", KeyEvent(key: .right, alt: true)),
+            ("[1;9D", KeyEvent(key: .left, alt: true)),
+            ("[1;10C", KeyEvent(key: .right, alt: true, shift: true)),
+            ("[1;13C", KeyEvent(key: .right, ctrl: true, alt: true)),
+            ("[1;5A", KeyEvent(key: .up, ctrl: true)),
+            ("[1;6A", KeyEvent(key: .up, ctrl: true, shift: true)),
+            ("[1;4D", KeyEvent(key: .left, alt: true, shift: true)),
+            ("[1;4C", KeyEvent(key: .right, alt: true, shift: true)),
+            ("[1;8C", KeyEvent(key: .right, ctrl: true, alt: true, shift: true)),
+            ("[3;2~", KeyEvent(key: .delete, shift: true)),
+            ("[5;5~", KeyEvent(key: .pageUp, ctrl: true)),
+        ]
+    )
+    func parseModifiedCSISequences(tail: String, expected: KeyEvent) {
+        #expect(KeyEvent.parse([0x1B] + Array(tail.utf8)) == expected)
     }
 
     /// The ESC-prefixed and CSI-parameter spellings of Option are the same
@@ -511,98 +312,22 @@ struct KeyEventParseTests {
         #expect(csi == escPrefixed)
         #expect(csi == xtermAlt)
     }
-
-    @Test("Parse Ctrl+Up (ESC [ 1 ; 5 A)")
-    func parseCtrlUp() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x31, 0x3B, 0x35, 0x41])
-        #expect(event?.key == .up)
-        #expect(event?.ctrl == true)
-        #expect(event?.shift == false)
-    }
-
-    @Test("Parse Shift+Ctrl+Up (ESC [ 1 ; 6 A)")
-    func parseShiftCtrlUp() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x31, 0x3B, 0x36, 0x41])
-        #expect(event?.key == .up)
-        #expect(event?.shift == true)
-        #expect(event?.ctrl == true)
-        #expect(event?.alt == false)
-    }
-
-    @Test("Parse Shift+Alt+Left (ESC [ 1 ; 4 D) — word-select navigation")
-    func parseShiftAltLeft() {
-        // This is the form modifyCursorKeys=2 enables for Shift+Option+Left;
-        // the TextField handler routes it to word-boundary selection.
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x31, 0x3B, 0x34, 0x44])
-        #expect(event?.key == .left)
-        #expect(event?.shift == true)
-        #expect(event?.alt == true)
-        #expect(event?.ctrl == false)
-    }
-
-    @Test("Parse Shift+Alt+Right (ESC [ 1 ; 4 C) — word-select navigation")
-    func parseShiftAltRight() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x31, 0x3B, 0x34, 0x43])
-        #expect(event?.key == .right)
-        #expect(event?.shift == true)
-        #expect(event?.alt == true)
-        #expect(event?.ctrl == false)
-    }
-
-    @Test("Parse Shift+Alt+Ctrl+Right (ESC [ 1 ; 8 C)")
-    func parseShiftAltCtrlRight() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x31, 0x3B, 0x38, 0x43])
-        #expect(event?.key == .right)
-        #expect(event?.shift == true)
-        #expect(event?.alt == true)
-        #expect(event?.ctrl == true)
-    }
-
-    @Test("Parse Shift+Delete (ESC [ 3 ; 2 ~)")
-    func parseShiftDelete() {
-        // ESC [ 3 ; 2 ~ = 0x1B 0x5B 0x33 0x3B 0x32 0x7E
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x33, 0x3B, 0x32, 0x7E])
-        #expect(event?.key == .delete)
-        #expect(event?.shift == true)
-    }
-
-    @Test("Parse Ctrl+PageUp (ESC [ 5 ; 5 ~)")
-    func parseCtrlPageUp() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x35, 0x3B, 0x35, 0x7E])
-        #expect(event?.key == .pageUp)
-        #expect(event?.ctrl == true)
-    }
-
-    @Test("Arrow without modifier has no modifiers set")
-    func arrowWithoutModifier() {
-        let event = KeyEvent.parse([0x1B, 0x5B, 0x41])  // ESC [ A
-        #expect(event?.key == .up)
-        #expect(event?.shift == false)
-        #expect(event?.ctrl == false)
-        #expect(event?.alt == false)
-    }
 }
 
 @Suite("Meta-prefixed sequences (option as meta key)")
 struct MetaPrefixedKeyTests {
     private let esc: UInt8 = 0x1B
 
-    @Test("ESC ESC [ Z decodes as alt+shift+tab (Option-Shift-Tab)")
-    func metaShiftTab() {
-        let event = KeyEvent.parse([esc, esc] + Array("[Z".utf8))
-        #expect(event == KeyEvent(key: .tab, alt: true, shift: true))
-    }
-
-    @Test("ESC ESC [ A decodes as alt+up")
-    func metaUp() {
-        let event = KeyEvent.parse([esc, esc] + Array("[A".utf8))
-        #expect(event == KeyEvent(key: .up, alt: true))
-    }
-
-    @Test("ESC ESC alone decodes as alt+escape")
-    func metaEscape() {
-        let event = KeyEvent.parse([esc, esc])
-        #expect(event == KeyEvent(key: .escape, alt: true))
+    @Test(
+        "ESC ESC prefixes decode with alt",
+        arguments: [
+            ("[Z", KeyEvent(key: .tab, alt: true, shift: true)),
+            ("[A", KeyEvent(key: .up, alt: true)),
+            ("", KeyEvent(key: .escape, alt: true)),
+        ]
+    )
+    func metaPrefixedSequences(tail: String, expected: KeyEvent) {
+        #expect(KeyEvent.parse([esc, esc] + Array(tail.utf8)) == expected)
     }
 }
 

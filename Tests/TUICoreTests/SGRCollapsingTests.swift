@@ -187,11 +187,12 @@ struct SGRCollapsingTests {
             "and stays on the far side of the styling that preceded it")
     }
 
-    @Test("A line with nothing to merge is returned untouched")
-    func nothingToDo() {
-        for line in ["plain text", "\(esc)[31mred\(esc)[0m", "", "\(esc)[0m"] {
-            #expect(line.collapsingAdjacentSGR() == line, "\(line.debugDescription) was rewritten")
-        }
+    @Test(
+        "A line with nothing to merge is returned untouched",
+        arguments: ["plain text", "\u{1B}[31mred\u{1B}[0m", "", "\u{1B}[0m"]
+    )
+    func nothingToDo(line: String) {
+        #expect(line.collapsingAdjacentSGR() == line, "\(line.debugDescription) was rewritten")
     }
 
     @Test("Styling the line's unknown start that a reset undoes before any cell is dropped")
@@ -249,18 +250,16 @@ struct SGRCollapsingTests {
             "the background went back to default over the spaces and must be said so")
     }
 
-    @Test("Underline, strikethrough, blink and reverse are ink on an empty cell")
-    func inkingAttributesAreNotHeld() {
-        for attribute in [4, 5, 6, 7, 9] {
-            // Turning one ON over the spaces must reach them: each of these
-            // paints a blank cell.
-            let line = "\(esc)[0mab\(esc)[\(attribute)m   \(esc)[0mcd"
-            check(line, expectSaving: false)
-            let collapsed = line.collapsingAdjacentSGR()
-            #expect(
-                collapsed.contains("\(esc)[\(attribute)m"),
-                "SGR \(attribute) draws on a space and must not be held: \(collapsed.debugDescription)")
-        }
+    @Test("Underline, strikethrough, blink and reverse are ink on an empty cell", arguments: [4, 5, 6, 7, 9])
+    func inkingAttributesAreNotHeld(attribute: Int) {
+        // Turning one ON over the spaces must reach them: each of these
+        // paints a blank cell.
+        let line = "\(esc)[0mab\(esc)[\(attribute)m   \(esc)[0mcd"
+        check(line, expectSaving: false)
+        let collapsed = line.collapsingAdjacentSGR()
+        #expect(
+            collapsed.contains("\(esc)[\(attribute)m"),
+            "SGR \(attribute) draws on a space and must not be held: \(collapsed.debugDescription)")
     }
 
     @Test("With ink in force the foreground colours it, so a change reaches the blanks")
@@ -285,15 +284,11 @@ struct SGRCollapsingTests {
             "expected the colour to land on `cd`, got \(collapsed.debugDescription)")
     }
 
-    @Test("Randomised rows with blanks stay faithful")
-    func randomisedBlankHolding() {
-        let palette = [
-            "", "\(esc)[0m", "\(esc)[31m", "\(esc)[38;5;22m", "\(esc)[1m", "\(esc)[4m",
-            "\(esc)[7m", "\(esc)[9m", "\(esc)[41m", "\(esc)[48;5;16m", "\(esc)[39m",
-            "\(esc)[49m", "\(esc)[24m", "\(esc)[27m", "\(esc)[22m",
-        ]
+    private func checkRandomisedRows(
+        palette: [String], seed initialSeed: UInt64, fieldAfterReset: [Int]? = nil
+    ) {
         let alphabet = Array("ab  ─ ▓  ")  // deliberately space-heavy
-        var seed: UInt64 = 0x5EED_1234
+        var seed = initialSeed
         func next(_ bound: Int) -> Int {
             seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
             return Int((seed >> 33) % UInt64(bound))
@@ -304,8 +299,20 @@ struct SGRCollapsingTests {
                 if next(3) == 0 { line += palette[next(palette.count)] }
                 line.append(alphabet[next(alphabet.count)])
             }
-            check(line + "\(esc)[0m", expectSaving: false)
+            check(line + "\(esc)[0m", expectSaving: false, fieldAfterReset: fieldAfterReset)
         }
+    }
+
+    @Test("Randomised rows with blanks stay faithful")
+    func randomisedBlankHolding() {
+        checkRandomisedRows(
+            palette: [
+                "", "\(esc)[0m", "\(esc)[31m", "\(esc)[38;5;22m", "\(esc)[1m", "\(esc)[4m",
+                "\(esc)[7m", "\(esc)[9m", "\(esc)[41m", "\(esc)[48;5;16m", "\(esc)[39m",
+                "\(esc)[49m", "\(esc)[24m", "\(esc)[27m", "\(esc)[22m",
+            ],
+            seed: 0x5EED_1234
+        )
     }
 
     // MARK: - A row the writer has yet to finish
@@ -347,24 +354,14 @@ struct SGRCollapsingTests {
 
     @Test("Randomised unfinished rows stay faithful")
     func randomisedUnfinishedRows() {
-        let palette = [
-            "", "\(esc)[0m", "\(esc)[31m", "\(esc)[38;5;22m", "\(esc)[1m", "\(esc)[4m",
-            "\(esc)[7m", "\(esc)[41m", "\(esc)[48;5;16m", "\(esc)[39m", "\(esc)[49m",
-            "\(esc)[0;49m", "\(esc)[0;31m", "\(esc)[24m", "\(esc)[27m",
-        ]
-        let alphabet = Array("ab  ─ ▓  ")
-        var seed: UInt64 = 0x0049_5EED
-        func next(_ bound: Int) -> Int {
-            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-            return Int((seed >> 33) % UInt64(bound))
-        }
-        for _ in 0..<400 {
-            var line = "\(esc)[0m"
-            for _ in 0..<(6 + next(40)) {
-                if next(3) == 0 { line += palette[next(palette.count)] }
-                line.append(alphabet[next(alphabet.count)])
-            }
-            check(line + "\(esc)[0m", expectSaving: false, fieldAfterReset: page)
-        }
+        checkRandomisedRows(
+            palette: [
+                "", "\(esc)[0m", "\(esc)[31m", "\(esc)[38;5;22m", "\(esc)[1m", "\(esc)[4m",
+                "\(esc)[7m", "\(esc)[41m", "\(esc)[48;5;16m", "\(esc)[39m", "\(esc)[49m",
+                "\(esc)[0;49m", "\(esc)[0;31m", "\(esc)[24m", "\(esc)[27m",
+            ],
+            seed: 0x0049_5EED,
+            fieldAfterReset: page
+        )
     }
 }

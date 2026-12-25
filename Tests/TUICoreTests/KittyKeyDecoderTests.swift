@@ -376,89 +376,76 @@ struct KittyKeyDecoderTests {
 
     // MARK: Functional keys
 
-    @Test("Escape, Return, Tab and Backspace by their C0 numbers")
-    func controlKeys() {
-        #expect(decode("27u") == key(KeyEvent(key: .escape)))
-        #expect(decode("13u") == key(KeyEvent(key: .enter)))
-        #expect(decode("13;2u") == key(KeyEvent(key: .enter, shift: true)))
-        #expect(decode("9;2u") == key(KeyEvent(key: .tab, shift: true)))
-        #expect(decode("127u") == key(KeyEvent(key: .backspace)))
+    @Test(
+        "Functional, keypad, and private-use key reports decode to their KeyEvent",
+        arguments: [
+            // C0 control keys
+            ("27u", KeyEvent(key: .escape)),
+            ("13u", KeyEvent(key: .enter)),
+            ("13;2u", KeyEvent(key: .enter, shift: true)),
+            ("9;2u", KeyEvent(key: .tab, shift: true)),
+            ("127u", KeyEvent(key: .backspace)),
+            // Letter form
+            ("A", KeyEvent(key: .up)),
+            ("1;2D", KeyEvent(key: .left, shift: true)),
+            ("1;5H", KeyEvent(key: .home, ctrl: true)),
+            ("P", KeyEvent(key: .f1)),
+            ("1;2S", KeyEvent(key: .f4, shift: true)),
+            // Tilde form
+            ("3~", KeyEvent(key: .delete)),
+            ("13~", KeyEvent(key: .f3)),
+            ("24;5~", KeyEvent(key: .f12, ctrl: true)),
+            ("7~", KeyEvent(key: .home)),
+            // Keypad
+            ("57404;129;53u", KeyEvent(key: .character("5"), numericPad: true)),
+            ("57414u", KeyEvent(key: .enter, numericPad: true)),
+            ("57419u", KeyEvent(key: .up, numericPad: true)),
+            // Private-use F13–F20 and Menu
+            ("57376u", KeyEvent(key: .f13)),
+            ("57363u", KeyEvent(key: .menu)),
+        ]
+    )
+    func functionalAndKeypadReports(body: String, expected: KeyEvent) {
+        #expect(decode(body) == key(expected))
     }
 
-    @Test("Arrows, Home, End and F1, F2, F4 in the letter form")
-    func letterForm() {
-        #expect(decode("A") == key(KeyEvent(key: .up)))
-        #expect(decode("1;2D") == key(KeyEvent(key: .left, shift: true)))
-        #expect(decode("1;5H") == key(KeyEvent(key: .home, ctrl: true)))
-        #expect(decode("P") == key(KeyEvent(key: .f1)))
-        #expect(decode("1;2S") == key(KeyEvent(key: .f4, shift: true)))
-    }
-
-    @Test("The tilde form, F3 included, and Insert dropped")
-    func tildeForm() {
-        #expect(decode("3~") == key(KeyEvent(key: .delete)))
-        #expect(decode("13~") == key(KeyEvent(key: .f3)))
-        #expect(decode("24;5~") == key(KeyEvent(key: .f12, ctrl: true)))
-        #expect(decode("7~") == key(KeyEvent(key: .home)))
-        #expect(decode("2~")?.isEmpty == true)
-    }
-
-    @Test("Keypad keys are reported as the keypad")
-    func keypad() {
-        #expect(decode("57404;129;53u") == key(KeyEvent(key: .character("5"), numericPad: true)))
-        #expect(decode("57414u") == key(KeyEvent(key: .enter, numericPad: true)))
-        #expect(decode("57419u") == key(KeyEvent(key: .up, numericPad: true)))
-    }
-
-    @Test("F13 to F20 and Menu by their private-use numbers; keys TUI has no key for are dropped")
-    func privateUseKeys() {
-        #expect(decode("57376u") == key(KeyEvent(key: .f13)))
-        #expect(decode("57363u") == key(KeyEvent(key: .menu)))
-        #expect(decode("57361u")?.isEmpty == true)  // Print Screen
-        #expect(decode("57430u")?.isEmpty == true)  // Play/Pause
+    @Test(
+        "Keys TUI has no Key case for decode to an empty event list",
+        arguments: ["2~", "57361u", "57430u"]
+    )
+    func unsupportedFunctionalKeysDecodeEmpty(body: String) {
+        #expect(decode(body)?.isEmpty == true)
     }
 
     // MARK: Modifier keys
 
-    @Test("A modifier key on its own reports the state it leaves")
-    func modifierKeys() {
-        #expect(decode("57441;2u") == [.modifierKeys(ModifierKeyState(shift: true))])
-        #expect(decode("57441;1:3u") == [.modifierKeys(ModifierKeyState())])
-        // Pressing Option with Shift held.
-        #expect(
-            decode("57443;4u") == [.modifierKeys(ModifierKeyState(shift: true, option: true))])
-        // ⌘, as Super.
-        #expect(decode("57444;9u") == [.modifierKeys(ModifierKeyState(command: true))])
-    }
-
-    @Test("A modifier key's own bit follows its event, whatever the terminal reported")
-    func modifierKeyOwnBit() {
-        // A terminal reporting the state from before the event.
-        #expect(decode("57442;1u") == [.modifierKeys(ModifierKeyState(control: true))])
-        #expect(decode("57442;5:3u") == [.modifierKeys(ModifierKeyState())])
-    }
-
-    @Test("Caps Lock's key reports the lock state as the terminal gives it")
-    func capsLockKey() {
-        #expect(decode("57358;65u") == [.modifierKeys(ModifierKeyState(capsLock: true))])
+    @Test(
+        "Standalone modifier key reports emit the resulting ModifierKeyState",
+        arguments: [
+            ("57441;2u", ModifierKeyState(shift: true)),
+            ("57441;1:3u", ModifierKeyState()),
+            ("57443;4u", ModifierKeyState(shift: true, option: true)),
+            ("57444;9u", ModifierKeyState(command: true)),
+            // A terminal reporting the state from before the event: own bit follows event.
+            ("57442;1u", ModifierKeyState(control: true)),
+            ("57442;5:3u", ModifierKeyState()),
+            ("57358;65u", ModifierKeyState(capsLock: true)),
+        ]
+    )
+    func modifierKeyReports(body: String, expected: ModifierKeyState) {
+        #expect(decode(body) == [.modifierKeys(expected)])
     }
 
     // MARK: Not keys
 
-    @Test("Replies and mouse reports are not key reports")
-    func repliesAreNotKeys() {
-        #expect(decode("?31u") == nil)
-        #expect(decode("<0;10;5M") == nil)
-        #expect(decode(">1u") == nil)
-        #expect(decode("?62;22c") == nil)
-        #expect(decode("24;80R") == nil)
-    }
-
-    @Test("Malformed numbers are dropped")
-    func malformed() {
-        #expect(decode("-97u") == nil)
-        #expect(decode("99999999999999999999999u") == nil)
-        #expect(decode("97;999u") == nil)
-        #expect(decode("1114112u") == nil)  // beyond U+10FFFF
+    @Test(
+        "Replies, mouse reports, and malformed numbers are not key reports",
+        arguments: [
+            "?31u", "<0;10;5M", ">1u", "?62;22c", "24;80R",
+            "-97u", "99999999999999999999999u", "97;999u", "1114112u",
+        ]
+    )
+    func nonKeyAndMalformedReportsReturnNil(body: String) {
+        #expect(decode(body) == nil)
     }
 }
