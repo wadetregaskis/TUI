@@ -349,4 +349,40 @@ struct TerminalPlayedImageTests {
         #expect(each > 200, "\(each) a tick, naming 32 cells")
         #expect(handed == 0)
     }
+
+    @Test("Two views of the same plays:1 GIF appearing at different times each play their own pass")
+    func secondViewOfFinishedAnimationPlaysItsOwnPass() async throws {
+        let path = try threeFrames(repeats: nil).write()
+        let page = Page()
+        page.isThere = false
+        try await KittyGraphics.withPlaysFramesItself(true) {
+            let app = HeadlessApp(
+                PageApp {
+                    HStack(spacing: 1) {
+                        self.picture(path)
+                        if page.isThere { self.picture(path) }
+                    }
+                }, width: 30, height: 10)
+            app.recordsGraphics = true
+            try await untilPlaying(app, at: 0)
+            let firstDone = untilHandedOver(app, from: 0)
+            // Let the first view's single play finish before the second appears.
+            let secondStart = firstDone + milli(500)
+            page.isThere = true
+            app.clearGraphicsWritten()
+            try await untilPlaying(app, at: secondStart)
+            let firstFrame = app.graphicsWritten
+            #expect(firstFrame.contains(",r=1,z=100,q=2"), "second view must initialize its own player: \(firstFrame)")
+
+            let secondStep = try #require(app.nextWake(after: secondStart))
+            let toSecond = written(by: app) { draw(app, at: secondStep) }
+            #expect(toSecond.contains("a=f,X=1,z=200,q=2"), "second view must send frame 2")
+            #expect(toSecond.contains(",c=2,q=2"), "second view must select frame 2")
+
+            let thirdStep = try #require(app.nextWake(after: secondStep))
+            let toThird = written(by: app) { draw(app, at: thirdStep) }
+            #expect(toThird.contains("a=f,X=1,z=100,q=2"), "second view must send frame 3")
+            #expect(toThird.contains(",c=3,q=2"), "second view must select frame 3")
+        }
+    }
 }

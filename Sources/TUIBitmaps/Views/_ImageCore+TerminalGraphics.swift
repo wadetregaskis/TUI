@@ -253,7 +253,8 @@ extension _ImageCore {
             edgeContrast: edgeContrast, dithering: dithering,
             monoInk: mono.ink, monoPaper: mono.paper,
             terminalColors: TerminalColors.current, cropsToFill: fit == .crop, inkThreshold: inkThreshold,
-            adjustments: adjustments, posterizationLevels: posterizationLevels)
+            adjustments: adjustments, posterizationLevels: posterizationLevels,
+            playbackToken: playing?.inTerminal != nil ? token : nil)
         signature = Self.settledSignature(
             signature, rawImage: rawImage, fit: fit, token: token, viewToken: viewToken,
             wanted: (wantedWidth, wantedHeight), store: store, context: context)

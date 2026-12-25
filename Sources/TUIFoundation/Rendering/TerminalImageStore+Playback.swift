@@ -43,7 +43,11 @@ struct PlayedPicture {
     var runningSince: Int64 = 0
     /// Whether anything has read this image's pixels, which are its first frame's.
     var wasCopied = false
-    var whenCopied: (() -> Void)?
+    /// Callbacks keyed by holder token so every view sharing one played image
+    /// hears if a copy was made.
+    var whenCopied: [String: () -> Void] = [:]
+    /// Approximate pixel bytes this played animation holds in the terminal.
+    var totalBytes: Int = 0
 
     /// The `v` to run with, or `nil` if its plays are over. A terminal plays `v - 1`
     /// passes counting the one it is in, `v = 1` being for ever, and stopping it
@@ -80,6 +84,15 @@ extension TerminalImageStore {
         return played[id]?.isHandedOver == true
     }
 
+    /// Total pixel bytes currently held in the terminal by played animations,
+    /// excluding any image already associated with `token`.
+    package func playedTerminalBytes(excludingToken token: String) -> Int {
+        let excludedID = entries[token]
+        return played.reduce(0) { sum, entry in
+            entry.key == excludedID ? sum : sum &+ entry.value.totalBytes
+        }
+    }
+
     /// Brings the picture `token` draws up to frame `index`: the frames it does not
     /// have yet, one at a clock tick and several only after the picture was sent
     /// again part way through; that frame selected; and, once it has them all, the
@@ -93,9 +106,13 @@ extension TerminalImageStore {
         var picture =
             played[id] ?? {
                 pending += KittyGraphics.frameGap(id: id, frame: 1, milliseconds: Self.milliseconds(delayNanos(0)))
-                return PlayedPicture(durationNanos: timing.durationNanos, plays: timing.plays)
+                let (px, pxOvf) = size.width.multipliedReportingOverflow(by: size.height)
+                let (frameBytes, fbOvf) = px.multipliedReportingOverflow(by: 4)
+                let (total, totOvf) = frameBytes.multipliedReportingOverflow(by: max(1, timing.frameCount))
+                let bytes = (pxOvf || fbOvf || totOvf) ? Int.max : total
+                return PlayedPicture(durationNanos: timing.durationNanos, plays: timing.plays, totalBytes: bytes)
             }()
-        picture.whenCopied = whenCopied
+        picture.whenCopied[token] = whenCopied
         guard !picture.isHandedOver else {
             played[id] = picture
             return
@@ -133,9 +150,9 @@ extension TerminalImageStore {
     package func updatePlayedPictures(onScreen lines: [String], nowNanos: Int64) {
         guard !played.isEmpty else { return }
         for (id, picture) in played where picture.wasCopied {
-            picture.whenCopied?()
+            for callback in picture.whenCopied.values { callback() }
             played[id]?.wasCopied = false
-            played[id]?.whenCopied = nil
+            played[id]?.whenCopied.removeAll()
         }
         guard played.values.contains(where: \.isHandedOver) else { return }
         var shown = Set<KittyGraphics.ImageID>()

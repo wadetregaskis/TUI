@@ -142,6 +142,13 @@ struct TerminalImageSignature: Equatable {
     /// (`View.imagePosterization(levels:)`), which changes the pixels in every
     /// mode — and, with it, what ``dithering`` does at true colour.
     var posterizationLevels: Int?
+
+    /// The holder token for an animation played by the terminal itself, or
+    /// `nil` for stills and host-clock-driven animations. Each terminal-played
+    /// view gets its own `PlayedPicture` image ID so two views never fight over
+    /// `shownFrame`, `isHandedOver`, or `isRunning`, while remaining invariant
+    /// across scroll-off/pause/resume for a single view.
+    var playbackToken: String?
 }
 
 extension TerminalImageSignature {

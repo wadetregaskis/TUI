@@ -301,8 +301,9 @@ extension _ImageCore {
             store?.release(token: token)
         }
         let position = animation.position(atElapsed: elapsed)
-        let inTerminal = playsInTerminal(animation, playback: playback, context: context)
         let terminalToken = ImageAnimationPlayback.frameToken("image-\(context.identity.path)", 0)
+        let inTerminal = playsInTerminal(
+            animation, playback: playback, terminalToken: terminalToken, context: context)
         if playback.owesTerminalRelease {
             playback.owesTerminalRelease = false
             store?.release(token: terminalToken)
@@ -339,7 +340,7 @@ extension _ImageCore {
     /// pixels; and within what ``ImageAnimationPlayback/terminalByteBudget`` leaves
     /// in the terminal, all of it being there at once.
     private func playsInTerminal(
-        _ animation: AnimatedImage, playback: ImageAnimationPlayback, context: RenderContext
+        _ animation: AnimatedImage, playback: ImageAnimationPlayback, terminalToken: String, context: RenderContext
     ) -> Bool {
         guard KittyGraphics.playsFramesItself, KittyGraphics.isSupported, !KittyGraphics.drawsPicturesByClassicPlacement,
             !KittyGraphics.drawsPicturesBySixel, context.environment.terminalGraphics, !isTemplate,
@@ -347,8 +348,11 @@ extension _ImageCore {
         else { return false }
         let (pixelCount, pixelOverflow) = first.image.width.multipliedReportingOverflow(by: first.image.height)
         let (frameBytes, byteOverflow) = pixelCount.multipliedReportingOverflow(by: 4)
-        guard !pixelOverflow, !byteOverflow else { return false }
-        return frameBytes <= ImageAnimationPlayback.terminalByteBudget / animation.frames.count
+        let (totalBytes, totalOverflow) = frameBytes.multipliedReportingOverflow(by: animation.frames.count)
+        guard !pixelOverflow, !byteOverflow, !totalOverflow else { return false }
+        let otherBytes = context.environment.terminalImageStore?.playedTerminalBytes(excludingToken: terminalToken) ?? 0
+        let (combined, combinedOverflow) = totalBytes.addingReportingOverflow(otherBytes)
+        return !combinedOverflow && combined <= ImageAnimationPlayback.terminalByteBudget
     }
 
     /// `picture` as this view's drawing, watched for whether a scroll view shows
