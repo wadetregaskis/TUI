@@ -38,15 +38,20 @@ extension Color {
         return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
     }
 
+    /// One linear-light value (`0...1`) encoded to an sRGB value (`0...1`).
+    @inlinable
+    package static func sRGBEncoded(_ value: Double) -> Double {
+        let clamped = value.isNaN ? 0 : min(1, max(0, value))
+        return clamped <= 0.0031308 ? clamped * 12.92 : 1.055 * pow(clamped, 1 / 2.4) - 0.055
+    }
+
     /// One linear-light value (`0...1`) encoded back to an sRGB channel.
     ///
     /// The inverse of ``linearChannel(_:)``, with rounding to the nearest
     /// representable byte rather than truncation.
     @inlinable
     package static func encodedChannel(_ value: Double) -> UInt8 {
-        let clamped = value.isNaN ? 0 : min(1, max(0, value))
-        let encoded = clamped <= 0.0031308 ? clamped * 12.92 : 1.055 * pow(clamped, 1 / 2.4) - 0.055
-        return UInt8.clampedByte(encoded * 255)
+        UInt8.clampedByte(sRGBEncoded(value) * 255)
     }
 
     // The numbers and the reversal: `Documentation/Colour and styling/Opacity as

@@ -127,18 +127,15 @@ extension GraphicsContext.BlendMode {
     }
 
     private static func decode(_ channel: UInt8, _ linear: Bool) -> Double {
-        let encoded = Double(channel) / 255
-        guard linear else { return encoded }
-        return encoded <= 0.04045 ? encoded / 12.92 : pow((encoded + 0.055) / 1.055, 2.4)
+        linear ? Color.linearChannel(channel) : Double(channel) / 255
     }
 
     /// Premultiplied channels and their alpha, as a pixel.
     private static func pixel(_ red: Double, _ green: Double, _ blue: Double, _ alpha: Double, _ linear: Bool) -> CanvasRGBA {
         guard alpha > 0 else { return .clear }
         func encode(_ premultiplied: Double) -> UInt8 {
-            var value = min(1, max(0, premultiplied / alpha))
-            if linear { value = value <= 0.0031308 ? value * 12.92 : 1.055 * pow(value, 1 / 2.4) - 0.055 }
-            return UInt8(clamping: Int(clamping: (value * 255).rounded()))
+            let value = min(1, max(0, premultiplied / alpha))
+            return linear ? Color.encodedChannel(value) : UInt8(clamping: Int(clamping: (value * 255).rounded()))
         }
         return CanvasRGBA(
             red: encode(red), green: encode(green), blue: encode(blue),

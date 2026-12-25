@@ -261,14 +261,9 @@ extension GraphicsContext {
         let (a, b) = (surface.pixel(of: stops[after - 1].color), surface.pixel(of: stops[after].color))
         let span = stops[after].location - stops[after - 1].location
         let t = span > 0 ? (phase - stops[after - 1].location) / span : 1
-        func decode(_ channel: UInt8) -> Double {
-            let encoded = Double(channel) / 255
-            return encoded <= 0.04045 ? encoded / 12.92 : pow((encoded + 0.055) / 1.055, 2.4)
-        }
         func mix(_ x: UInt8, _ y: UInt8) -> UInt8 {
-            let value = decode(x) + (decode(y) - decode(x)) * t
-            let encoded = value <= 0.0031308 ? value * 12.92 : 1.055 * pow(value, 1 / 2.4) - 0.055
-            return UInt8.clampedByte(min(1, max(0, encoded)) * 255)
+            let start = Color.linearChannel(x)
+            return Color.encodedChannel(start + (Color.linearChannel(y) - start) * t)
         }
         return CanvasRGBA(
             red: mix(a.red, b.red), green: mix(a.green, b.green), blue: mix(a.blue, b.blue),

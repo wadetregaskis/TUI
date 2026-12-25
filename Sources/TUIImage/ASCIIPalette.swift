@@ -583,9 +583,6 @@ public struct ASCIIPalette: Sendable, Equatable {
     /// need for a general OKLab → sRGB conversion this module would otherwise
     /// have to carry.
     private static func sRGBFromLightness(_ lightness: Double) -> Double {
-        let linear = lightness * lightness * lightness
-        return linear <= 0.0031308
-            ? linear * 12.92
-            : 1.055 * pow(linear, 1.0 / 2.4) - 0.055
+        Color.sRGBEncoded(lightness * lightness * lightness)
     }
 }
