@@ -400,7 +400,7 @@ once". Three relations are older than the layers, and stay as they were:
 ### Editing them
 
 Each of TUI's settings in the panel has a box before it saying whether this level sets it. In the
-panel as it opens, the level is this program: a ticked box keeps the setting for this program, and the value shown is
+panel as it opens, the level is this program: ticking a box overrides the setting for this program (unticked, it follows Settings for All Programs or the default), and the value shown is
 the one in force. **Settings for All Programs…** switches TUI's tabs to the person's settings for all programs, and
 **Done** switches back. At either level:
 

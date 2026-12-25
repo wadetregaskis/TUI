@@ -237,7 +237,7 @@ extension LocalizationService {
       "menu.displaySetByApp": "The app sets this itself, so a choice here would not show.",
       "menu.settingsForAllPrograms": "Settings for All Programs…",
       "menu.settingsForAllProgramsTitle": "Settings for All Programs",
-      "menu.keptForThisProgramHint": "A ticked box keeps the setting for this program.",
+      "menu.keptForThisProgramHint": "Tick a box to override a setting for this program. Unticked, it follows Settings for All Programs or the default.",
       "menu.setForAllProgramsHint": "A ticked box sets it for every program. Unticked, it's left to each program and the computer.",
       "menu.keepForThisProgram": "Keep for This Program",
       "menu.setForAllPrograms": "Set for All Programs",
