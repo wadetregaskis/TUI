@@ -67,9 +67,17 @@ private struct ActionRow: Equatable {
 @Suite("Which rows can be re-checked by their value")
 struct RowEligibilityTests {
 
-    @Test("An Equatable row of plain values can be re-checked")
-    func plain() {
-        #expect(RevalidationState().eligibility(ofRowsOf: PlainRow.self) == .eligible)
+    @Test(
+        "Equatable rows of plain values, reference models, Bindable, or closures are eligible",
+        arguments: [
+            ("PlainRow", PlainRow.self as Any.Type),
+            ("ModelRow", ModelRow.self),
+            ("BindableRow", BindableRow.self),
+            ("ActionRow", ActionRow.self),
+        ]
+    )
+    func eligibleRowShapes(label: String, type: Any.Type) {
+        #expect(RevalidationState().eligibility(ofRowsOf: type) == .eligible, "\(label)")
     }
 
     @Test("A row that is not Equatable cannot: there is no == to re-check it by")
@@ -77,38 +85,28 @@ struct RowEligibilityTests {
         #expect(RevalidationState().eligibility(ofRowsOf: NotEquatableRow.self) == .notEquatable)
     }
 
-    @Test("A Binding is refused, held directly or inside a field")
-    func bindings() {
-        let state = RevalidationState()
-        guard case .refused(.readsItsSource)? = Optional(state.eligibility(ofRowsOf: BindingRow.self)) else {
-            Issue.record("a row holding a Binding was accepted: \(state.eligibility(ofRowsOf: BindingRow.self))")
-            return
-        }
-        guard case .refused(.readsItsSource)? = Optional(state.eligibility(ofRowsOf: NestedBindingRow.self)) else {
-            Issue.record("a Binding in an optional field was accepted")
+    @Test(
+        "A Binding is refused, held directly or inside a field",
+        arguments: [
+            ("BindingRow", BindingRow.self as Any.Type),
+            ("NestedBindingRow", NestedBindingRow.self),
+        ]
+    )
+    func bindings(label: String, type: Any.Type) {
+        let eligibility = RevalidationState().eligibility(ofRowsOf: type)
+        guard case .refused(.readsItsSource) = eligibility else {
+            Issue.record("\(label) was accepted: \(eligibility)")
             return
         }
     }
 
     @Test("An existential is refused: a hand-written == over it cannot see all of it")
     func existential() {
-        guard case .refused(.existential)? = Optional(RevalidationState().eligibility(ofRowsOf: ExistentialRow.self))
-        else {
-            Issue.record("a row holding an existential was accepted")
+        let eligibility = RevalidationState().eligibility(ofRowsOf: ExistentialRow.self)
+        guard case .refused(.existential) = eligibility else {
+            Issue.record("a row holding an existential was accepted: \(eligibility)")
             return
         }
-    }
-
-    @Test("A model held by reference, or through Bindable, is accepted: its reads are observed where they are made")
-    func models() {
-        let state = RevalidationState()
-        #expect(state.eligibility(ofRowsOf: ModelRow.self) == .eligible)
-        #expect(state.eligibility(ofRowsOf: BindableRow.self) == .eligible)
-    }
-
-    @Test("A closure is accepted: an action is the app's == to cover, as SwiftUI's is")
-    func closure() {
-        #expect(RevalidationState().eligibility(ofRowsOf: ActionRow.self) == .eligible)
     }
 
     @Test("Each type is decided once")
