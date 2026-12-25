@@ -49,7 +49,7 @@ nonisolated struct SafeAreaInsetModifier<Base: View, Inset: View>: View {
     /// One function for both passes, so the measure and the render cannot
     /// disagree about what either child was offered.
     @MainActor private func plan(_ proposal: ProposedViewSize, context: RenderContext)
-        -> (inset: ViewSize, base: ViewSize, baseContext: RenderContext, gap: Int)
+        -> (inset: ViewSize, baseProposal: ProposedViewSize, baseContext: RenderContext, gap: Int)
     {
         let insetProposal =
             stacksVertically
@@ -75,8 +75,7 @@ nonisolated struct SafeAreaInsetModifier<Base: View, Inset: View>: View {
         } else {
             baseContext.availableWidth = max(0, context.availableWidth - along - gap)
         }
-        let baseSize = measureChild(base, proposal: baseProposal, context: baseContext)
-        return (insetSize, baseSize, baseContext, gap)
+        return (insetSize, baseProposal, baseContext, gap)
     }
 }
 
@@ -85,7 +84,8 @@ nonisolated struct SafeAreaInsetModifier<Base: View, Inset: View>: View {
     /// the two across it — measured in SwiftUI, a bar wider than its view
     /// makes the result the bar's width.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        let (insetSize, baseSize, _, gap) = plan(proposal, context: context)
+        let (insetSize, baseProposal, baseContext, gap) = plan(proposal, context: context)
+        let baseSize = measureChild(base, proposal: baseProposal, context: baseContext)
         if stacksVertically {
             return ViewSize(
                 width: max(baseSize.width, insetSize.width),
