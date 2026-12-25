@@ -288,8 +288,8 @@ private enum _FormRowShapeKind {
     /// (such as on a hover or tooltip redraw), the stored `Content` matches
     /// identically and does not spuriously renew the walk version.
     private static func rawBytesMatch(_ lhs: Content, _ rhs: Content) -> Bool {
-        unsafe withUnsafeBytes(of: lhs) { left in
-            unsafe withUnsafeBytes(of: rhs) { right in
+        withUnsafeBytes(of: lhs) { left in
+            withUnsafeBytes(of: rhs) { right in
                 guard left.count == right.count else { return false }
                 return unsafe left.elementsEqual(right)
             }
