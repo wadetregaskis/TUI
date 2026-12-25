@@ -242,9 +242,10 @@ private struct _CanvasCore<Symbols: View>: View, Renderable, Layoutable {
         guard
             let lines = graphics.store.placeholderRows(
                 token: graphics.token, signature: signature, columns: columns, rows: rows,
-                // A board or chart redrawn as it changes: only its changed tiles are sent.
-                tiles: true,
-                pixels: { (opaque ? Self.opaqueBytes(bytes) : bytes, opaque ? .rgb : .rgba, width, height) })
+                // A board or chart redrawn as it changes: only its changed tiles are sent, and only those
+                // changed strips are converted from RGBA to RGB when the raster is opaque.
+                tiles: true, convertsOpaqueToRGB: opaque,
+                pixels: { (bytes, .rgba, width, height) })
         else { return nil }
         let buffer =
             opaque
@@ -253,20 +254,5 @@ private struct _CanvasCore<Symbols: View>: View, Renderable, Layoutable {
             : FrameBuffer(
                 picture: lines, punchingClear: raster.clearCells(grid: grid, columns: columns, rows: rows), columns: columns)
         return surface.glyphs(over: buffer, samplingPictureBackground: true)
-    }
-
-    // Profiled (fun's Toadie in pixels): checked subscripts made this 3% of the app's time, for a copy.
-    private static func opaqueBytes(_ rgba: [UInt8]) -> [UInt8] {
-        let pixels = rgba.count / 4
-        return unsafe [UInt8](unsafeUninitializedCapacity: pixels * 3) { rgb, count in
-            rgba.withUnsafeBufferPointer { source in
-                for pixel in 0..<pixels {
-                    unsafe rgb[pixel * 3] = unsafe source[pixel * 4]
-                    unsafe rgb[pixel * 3 + 1] = unsafe source[pixel * 4 + 1]
-                    unsafe rgb[pixel * 3 + 2] = unsafe source[pixel * 4 + 2]
-                }
-            }
-            count = pixels * 3
-        }
     }
 }

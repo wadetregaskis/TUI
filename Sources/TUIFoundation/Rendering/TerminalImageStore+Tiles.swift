@@ -58,6 +58,9 @@ extension TerminalImageStore {
         /// whose pixels are the same next time is its rows again, not sliced,
         /// hashed or looked up.
         let payload: TilePixels
+        /// The pixel format transmitted for each tile (`.rgb` when opaque RGBA
+        /// input was converted per strip, otherwise `payload.format`).
+        let tileFormat: KittyGraphics.PixelFormat
         let tileCells: [[String]]
     }
 
@@ -98,9 +101,12 @@ extension TerminalImageStore {
     /// divide into its cells. `payload` is the picture's pixels, made at most once.
     func tiledRows(
         token: String, signature wanted: AnyImageSignature, columns: Int, rows: Int, keepsOwnPixels: Bool,
+        convertsOpaqueToRGB: Bool = false,
         payload: () -> TilePixels
     ) -> [String]? {
-        if let picture = tiled[token], picture.signature == wanted, picture.columns == columns, picture.rows == rows {
+        if let picture = tiled[token], picture.signature == wanted, picture.columns == columns, picture.rows == rows,
+            picture.tileFormat == (convertsOpaqueToRGB && picture.payload.format == .rgba ? .rgb : picture.payload.format)
+        {
             return picture.cells
         }
         guard rows > Self.tileRows || changesInOneTile(token: token, signature: wanted, columns: columns, rows: rows)
@@ -114,12 +120,15 @@ extension TerminalImageStore {
             pixels.bytes.count >= stride * pixels.height
         else { return nil }
         let down = pixels.height / rows
+        let convertsToRGB = convertsOpaqueToRGB && pixels.format == .rgba
+        let wantedTileFormat: KittyGraphics.PixelFormat = convertsToRGB ? .rgb : pixels.format
         // The last frame's picture, if it was this one's size: a tile whose pixels it shares is that tile again,
         // neither sliced, hashed nor looked up. Profiled (fun's Toadie in pixels, 160 x 48 at 16 x 34-pixel cells):
         // doing that for every tile of every changed frame, unchanged tiles and all, was 40% of the app's time.
         let before = tiled[token].flatMap { picture in
             picture.columns == columns && picture.rows == rows && picture.payload.width == pixels.width
                 && picture.payload.height == pixels.height && picture.payload.format == pixels.format
+                && picture.tileFormat == wantedTileFormat
                 ? picture : nil
         }
 
@@ -134,10 +143,13 @@ extension TerminalImageStore {
                 changed.append(nil)
                 continue
             }
+            let tileBytes =
+                convertsToRGB
+                ? Self.rgbBytes(droppingAlphaFrom: pixels.bytes, in: slice)
+                : Array(pixels.bytes[slice])
             changed.append(
                 TileSignature(
-                    width: pixels.width, height: height * down, format: pixels.format,
-                    bytes: Array(pixels.bytes[slice])))
+                    width: pixels.width, height: height * down, format: wantedTileFormat, bytes: tileBytes))
         }
 
         // The images those tiles want that the terminal already has, pinned while the picture is sent: what moves
@@ -189,8 +201,28 @@ extension TerminalImageStore {
         }
         tiled[token] = TiledPicture(
             signature: wanted, columns: columns, rows: rows, tileTokens: tokens, cells: lines,
-            payload: pixels, tileCells: tileCells)
+            payload: pixels, tileFormat: wantedTileFormat, tileCells: tileCells)
         return lines
+    }
+
+    // Profiled (fun's Toadie in pixels): checked subscripts made this 3% of the app's time, for a copy.
+    /// Drops the alpha channel from RGBA `rgba` (whole, or the byte slice `range`) into a tight RGB buffer.
+    static func rgbBytes(droppingAlphaFrom rgba: [UInt8], in range: Range<Int>? = nil) -> [UInt8] {
+        let bounds = range ?? 0..<rgba.count
+        let pixels = bounds.count / 4
+        return unsafe [UInt8](unsafeUninitializedCapacity: pixels * 3) { rgb, count in
+            rgba.withUnsafeBufferPointer { source in
+                let start = bounds.lowerBound
+                for pixel in 0..<pixels {
+                    let src = start + pixel * 4
+                    let dst = pixel * 3
+                    unsafe rgb[dst] = unsafe source[src]
+                    unsafe rgb[dst + 1] = unsafe source[src + 1]
+                    unsafe rgb[dst + 2] = unsafe source[src + 2]
+                }
+            }
+            count = pixels * 3
+        }
     }
 
     /// Whether a picture that fits in one tile is one that changes where it stands: `token` drew another in the

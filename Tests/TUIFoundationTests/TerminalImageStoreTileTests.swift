@@ -228,4 +228,56 @@ struct TerminalImageStoreTileTests {
             pixels: { ([UInt8](repeating: 0x80, count: 32 * 16 * 2), .rgba, 32, 16) })
         #expect(count("a=t,", in: store.takePending()) <= 1, "no tiles")
     }
+
+    @Test("Opaque tiled RGBA input transmits RGB tiles, shares RGBA storage, and reuses unchanged strips")
+    func opaqueTiledConvertsOnlyChangedStrips() throws {
+        let store = TerminalImageStore()
+        let firstPicture = Picture(columns: 16, rows: 12, marked: [0, 16 * 32 + 1])
+        let firstBytes = firstPicture.bytes
+        _ = store.placeholderRows(
+            token: "a", signature: firstPicture, columns: firstPicture.columns, rows: firstPicture.rows,
+            tiles: true, convertsOpaqueToRGB: true,
+            pixels: { (firstBytes, .rgba, firstPicture.width, firstPicture.height) })
+        let initialPending = store.takePending()
+        #expect(count("f=24,", in: initialPending) == 3, "all three tiles transmitted as 24-bit RGB")
+        #expect(count("f=32,", in: initialPending) == 0)
+
+        let keptAddress = try #require(store.tiled["a"]).payload.bytes.withUnsafeBufferPointer { $0.baseAddress }
+        let inputAddress = firstBytes.withUnsafeBufferPointer { $0.baseAddress }
+        #expect(unsafe keptAddress == inputAddress, "tiled payload shares the RGBA buffer without copying")
+
+        // Mutate one pixel in the bottom tile only: only that tile is converted and transmitted as RGB.
+        let secondPicture = Picture(columns: 16, rows: 12, marked: [0, 16 * 32 + 2])
+        _ = store.placeholderRows(
+            token: "a", signature: secondPicture, columns: secondPicture.columns, rows: secondPicture.rows,
+            tiles: true, convertsOpaqueToRGB: true,
+            pixels: { (secondPicture.bytes, .rgba, secondPicture.width, secondPicture.height) })
+        let updatePending = store.takePending()
+        #expect(count("a=t,", in: updatePending) == 1)
+        #expect(count("f=24,", in: updatePending) == 1)
+        #expect(count("a=d", in: store.takeDeletes()) == 1)
+
+        // Flipping opacity to translucent at the same dimensions replaces all tiles cleanly as RGBA.
+        let translucent = Picture(columns: 16, rows: 12, marked: [0, 16 * 32 + 2])
+        _ = store.placeholderRows(
+            token: "a", signature: translucent, columns: translucent.columns, rows: translucent.rows,
+            tiles: true, convertsOpaqueToRGB: false,
+            pixels: { (translucent.bytes, .rgba, translucent.width, translucent.height) })
+        let flipPending = store.takePending()
+        #expect(count("f=32,", in: flipPending) == 3, "opacity change replaces every tile with RGBA")
+        #expect(count("f=24,", in: flipPending) == 0)
+    }
+
+    @Test("Untiled small opaque RGBA input still transmits as RGB")
+    func opaqueUntiledConvertsWholeToRGB() {
+        let store = TerminalImageStore()
+        let small = Picture(columns: 16, rows: 4, marked: [0])
+        _ = store.placeholderRows(
+            token: "a", signature: small, columns: small.columns, rows: small.rows,
+            tiles: true, convertsOpaqueToRGB: true,
+            pixels: { (small.bytes, .rgba, small.width, small.height) })
+        let pending = store.takePending()
+        #expect(count("f=24,", in: pending) == 1)
+        #expect(count("f=32,", in: pending) == 0)
+    }
 }

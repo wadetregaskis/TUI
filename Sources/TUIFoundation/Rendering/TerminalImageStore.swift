@@ -322,11 +322,13 @@ package final class TerminalImageStore {
     package func placeholderRows<Signature: ImageStoreSignature>(
         token: String, signature: Signature,
         columns: Int, rows: Int, keepsOwnPixels: Bool = true, tiles: Bool = false,
+        convertsOpaqueToRGB: Bool = false,
         pixels: () -> (bytes: [UInt8], format: KittyGraphics.PixelFormat, width: Int, height: Int)
     ) -> [String]? {
         placeholderRows(
             token: token, signature: AnyImageSignature(signature), bucket: { AnyHashable(signature.storeBucket) },
-            columns: columns, rows: rows, keepsOwnPixels: keepsOwnPixels, tiles: tiles, pixels: pixels)
+            columns: columns, rows: rows, keepsOwnPixels: keepsOwnPixels, tiles: tiles,
+            convertsOpaqueToRGB: convertsOpaqueToRGB, pixels: pixels)
     }
 
     /// ``placeholderRows(token:signature:columns:rows:pixels:)``, with the
@@ -337,6 +339,7 @@ package final class TerminalImageStore {
     func placeholderRows(
         token: String, signature wanted: AnyImageSignature, bucket: () -> AnyHashable,
         columns: Int, rows: Int, keepsOwnPixels: Bool, tiles: Bool = false,
+        convertsOpaqueToRGB: Bool = false,
         pixels: () -> (bytes: [UInt8], format: KittyGraphics.PixelFormat, width: Int, height: Int)
     ) -> [String]? {
         guard columns > 0, rows > 0,
@@ -357,7 +360,7 @@ package final class TerminalImageStore {
         if tiles, !KittyGraphics.drawsPicturesBySixel,
             let lines = tiledRows(
                 token: token, signature: wanted, columns: columns, rows: rows, keepsOwnPixels: keepsOwnPixels,
-                payload: payload)
+                convertsOpaqueToRGB: convertsOpaqueToRGB, payload: payload)
         {
             return lines
         }
@@ -428,7 +431,11 @@ package final class TerminalImageStore {
         let cells = KittyGraphics.placeholderRows(id: id, columns: columns, rows: rows)
         guard !cells.isEmpty else { return nil }
 
-        let payload = payload()
+        let rawPayload = payload()
+        let payload: TilePixels =
+            convertsOpaqueToRGB && rawPayload.format == .rgba
+            ? (Self.rgbBytes(droppingAlphaFrom: rawPayload.bytes), .rgb, rawPayload.width, rawPayload.height)
+            : rawPayload
         // Deflated where the terminal said it would take it — a photograph
         // gains a little, a gradient rendered as pixels gains an order of
         // magnitude — and raw everywhere else. See ``KittyGraphics/isCompressionSupported``.
