@@ -65,6 +65,14 @@ extension GraphicsContext {
             return
         }
         guard let device = invertibleDevice else { return }
+        // Fast path: 1:1 unscaled, unrotated non-template image with no filters copies pixels directly without
+        // per-pixel inverse-transform sampling (matching package `draw(_ pixels:in:)`).
+        if image.image.templateRenderingMode != .template, filters.isEmpty,
+            Self.wholePixelPlace(of: pixels, in: rect, device: device) != nil
+        {
+            draw(pixels, in: rect)
+            return
+        }
         let picture = pictureSource(pixels, rect: rect, device: device, smooth: image.image.interpolationQuality != Image.Interpolation.none)
         var source = picture
         if image.image.templateRenderingMode == .template {
