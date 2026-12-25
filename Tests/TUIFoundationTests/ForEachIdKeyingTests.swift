@@ -96,4 +96,18 @@ struct ForEachIdKeyingTests {
             .filter { !$0.isEmpty }
         #expect(secondLines == ["before"], "row @State should persist across equal-id update, got \(secondLines)")
     }
+
+    @Test("AnyHashable(5) and AnyHashable(\"5\") keep distinct row state in ForEach")
+    func anyHashableIntAndStringStayDistinct() {
+        let items: [AnyHashable] = [AnyHashable(5), AnyHashable("5")]
+        let view = VStack {
+            ForEach(items, id: \.self) { item in
+                Row(label: item.base is Int ? "int" : "str")
+            }
+        }
+        let lines = renderToBuffer(view, context: makeRenderContext(width: 20, height: 4))
+            .lines.map(\.stripped).map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        #expect(lines == ["int", "str"], "AnyHashable(5) and AnyHashable(\"5\") must not share @State, got \(lines)")
+    }
 }
