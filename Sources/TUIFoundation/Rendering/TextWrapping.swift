@@ -87,16 +87,27 @@ package enum TextWrapping {
         if let hit = cache[WrapKey(text: text, width: width)] { return hit }
         let wrapped = uncachedWrapMeasured(text, width: width)
         if width > 0, wrapped.lines.count == 1, wrapped.lines[0] == text {
-            if unwrapped.count >= cacheLimit { unwrapped.removeAll(keepingCapacity: true) }
+            let entryBytes = text.utf8.count + 64
+            if unwrapped.count >= cacheLimit || unwrappedBytes + entryBytes > tableByteLimit {
+                unwrapped.removeAll(keepingCapacity: true)
+                unwrappedBytes = 0
+            }
             unwrapped[text] = wrapped
+            unwrappedBytes += entryBytes
             return wrapped
         }
-        // A flat cap rather than an LRU: entries are small, a frame's working
-        // set is far below this, and a cliff-edge flush costs one re-wrap of
-        // whatever is still on screen. Tracking recency would cost more than
-        // it saves at this size.
-        if cache.count >= cacheLimit { cache.removeAll(keepingCapacity: true) }
+        // A flat cap (both by entry count and by bytes) rather than an LRU:
+        // short entries are small, a frame's working set is far below this,
+        // and a byte cap stops a streaming multi-kilobyte `Text` from
+        // retaining tens of megabytes while keeping the current frame's wrap
+        // cached (even when a single text exceeds `tableByteLimit`).
+        let entryBytes = text.utf8.count * 2 + wrapped.lines.count * 32 + 64
+        if cache.count >= cacheLimit || cacheBytes + entryBytes > tableByteLimit {
+            cache.removeAll(keepingCapacity: true)
+            cacheBytes = 0
+        }
         cache[WrapKey(text: text, width: width)] = wrapped
+        cacheBytes += entryBytes
         return wrapped
     }
 
@@ -118,8 +129,12 @@ package enum TextWrapping {
     }
 
     private static let cacheLimit = 4096
+    /// Maximum estimated bytes held by each memo table before flushing.
+    static let tableByteLimit = 4 << 20
     private static var cache: [WrapKey: Wrapped] = [:]
+    private static var cacheBytes = 0
     private static var fitCache: [FitKey: Wrapped] = [:]
+    private static var fitCacheBytes = 0
 
     /// The wrap of a text that came back from one AS ITSELF — one line, byte
     /// for byte — keyed by the text alone.
@@ -148,6 +163,10 @@ package enum TextWrapping {
     /// a CJK run. And dropped by ``dropMemosIfClaimMoved()`` with the others,
     /// because a width is exactly what a host's claim changes.
     private static var unwrapped: [String: Wrapped] = [:]
+    private static var unwrappedBytes = 0
+
+    /// Estimated bytes currently retained across all three wrap memos.
+    static var memoByteCount: Int { cacheBytes + fitCacheBytes + unwrappedBytes }
 
     /// The `TerminalWidthTraits.generation` both memos were filled under.
     ///
@@ -174,16 +193,21 @@ package enum TextWrapping {
         let generation = TerminalWidthTraits.generation
         guard generation != memoizedUnderWidthGeneration else { return }
         memoizedUnderWidthGeneration = generation
-        cache.removeAll()
-        fitCache.removeAll()
-        unwrapped.removeAll()
+        resetMemos()
     }
 
     /// Clears the wrap and fit memos. For tests that want to measure cold.
     static func clearWrapCache() {
+        resetMemos()
+    }
+
+    private static func resetMemos() {
         cache.removeAll()
+        cacheBytes = 0
         fitCache.removeAll()
+        fitCacheBytes = 0
         unwrapped.removeAll()
+        unwrappedBytes = 0
     }
 
     private static func uncachedWrapMeasured(_ text: String, width: Int) -> Wrapped {
@@ -289,8 +313,13 @@ package enum TextWrapping {
         if let hit = fitCache[key] { return hit }
         let result = uncachedFitMeasured(
             text, width: width, maxLines: maxLines, mode: mode, atWordBoundary: atWordBoundary)
-        if fitCache.count >= cacheLimit { fitCache.removeAll(keepingCapacity: true) }
+        let entryBytes = text.utf8.count * 2 + result.lines.count * 32 + 64
+        if fitCache.count >= cacheLimit || fitCacheBytes + entryBytes > tableByteLimit {
+            fitCache.removeAll(keepingCapacity: true)
+            fitCacheBytes = 0
+        }
         fitCache[key] = result
+        fitCacheBytes += entryBytes
         return result
     }
 
