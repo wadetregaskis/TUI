@@ -39,7 +39,7 @@ struct ListFooterInitTests {
     }
 
     private func lines(_ view: some View, in context: RenderContext) -> [String] {
-        renderToBuffer(view, context: context).lines.map(\.stripped)
+        renderedLines(view, in: context)
     }
 
     /// The footer text sits below a `├───┤` rule, which is the whole visible

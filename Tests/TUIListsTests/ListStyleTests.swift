@@ -13,63 +13,20 @@ import Testing
 
 @Suite("List Style Tests")
 struct ListStyleTests {
-    // MARK: - Plain List Style Tests
+    // MARK: - Built-in List Style Properties
 
-    @Test("PlainListStyle has no border")
-    func testPlainListStyleNoBorder() {
-        let style = PlainListStyle()
-        #expect(!style.showsBorder)
-    }
-
-    @Test("PlainListStyle has zero padding")
-    func testPlainListStyleZeroPadding() {
-        let style = PlainListStyle()
-        #expect(style.rowPadding == EdgeInsets(all: 0))
-    }
-
-    @Test("PlainListStyle has no alternating rows")
-    func testPlainListStyleNoAlternating() {
-        let style = PlainListStyle()
-        #expect(!style.alternatingRowColors)
-    }
-
-    // MARK: - Inset Grouped List Style Tests
-
-    @Test("InsetGroupedListStyle has border")
-    func testInsetGroupedListStyleHasBorder() {
-        let style = InsetGroupedListStyle()
-        #expect(style.showsBorder)
-    }
-
-    @Test("InsetGroupedListStyle has no container padding")
-    func testInsetGroupedListStylePadding() {
-        // Row padding is handled internally by List's renderRow() method,
-        // not by ContainerView, so row backgrounds extend to the borders.
-        let style = InsetGroupedListStyle()
-        let expectedPadding = EdgeInsets(all: 0)
+    @Test(
+        "Built-in list styles expose expected border, padding, and alternating defaults",
+        arguments: [
+            (false, EdgeInsets(all: 0), false),
+            (true, EdgeInsets(all: 0), false),
+        ]
+    )
+    func builtInListStyleProperties(showsBorder: Bool, expectedPadding: EdgeInsets, alternating: Bool) {
+        let style: any ListStyle = showsBorder ? InsetGroupedListStyle() : PlainListStyle()
+        #expect(style.showsBorder == showsBorder)
         #expect(style.rowPadding == expectedPadding)
-    }
-
-    @Test("InsetGroupedListStyle has no alternating rows by default")
-    func testInsetGroupedListStyleAlternating() {
-        let style = InsetGroupedListStyle()
-        #expect(!style.alternatingRowColors)
-    }
-
-    // MARK: - Direct Instantiation Tests
-
-    @Test("PlainListStyle instantiation works")
-    func testPlainInstantiation() {
-        let style = PlainListStyle()
-        #expect(!style.showsBorder)
-        #expect(!style.alternatingRowColors)
-    }
-
-    @Test("InsetGroupedListStyle instantiation works")
-    func testInsetGroupedInstantiation() {
-        let style = InsetGroupedListStyle()
-        #expect(style.showsBorder)
-        #expect(!style.alternatingRowColors)
+        #expect(style.alternatingRowColors == alternating)
     }
 
     // MARK: - Environment Integration
@@ -149,8 +106,8 @@ struct ListStyleTests {
         }
         .listStyle(style)
         .frame(height: 6)
-        let lines = renderToBuffer(list, context: makeRenderContext(width: 30, height: 8)).lines
-        return stripped ? lines.map { $0.stripped } : lines
+        let buffer = renderToBuffer(list, context: makeRenderContext(width: 30, height: 8))
+        return stripped ? buffer.strippedLines : buffer.lines
     }
 
     @Test("PlainListStyle renders no border glyphs")

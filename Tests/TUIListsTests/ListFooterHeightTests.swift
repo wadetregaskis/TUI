@@ -27,7 +27,7 @@ struct ListFooterHeightTests {
     private static let rows = (0..<20).map { "row \($0)" }
 
     private func lines(_ view: some View, in context: RenderContext) -> [String] {
-        renderToBuffer(view, context: context).lines.map(\.stripped)
+        renderedLines(view, in: context)
     }
 
     @Test("A footer that wraps to two lines does not hide the last row")

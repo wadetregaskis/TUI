@@ -21,8 +21,7 @@ import TUIGrid
 struct GridTests {
 
     private func lines(_ view: some View, width: Int = 60, height: Int = 12) -> [String] {
-        renderToBuffer(view, context: makeRenderContext(width: width, height: height))
-            .lines.map(\.stripped)
+        renderedLines(view, width: width, height: height, bare: false)
     }
 
     @Test("Columns are as wide as their widest cell, across rows")

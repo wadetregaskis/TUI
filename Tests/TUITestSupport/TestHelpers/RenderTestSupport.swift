@@ -218,6 +218,17 @@ func renderedBeforeAndAfterFlip<Host: View>(
     return (before.joined(separator: "\n"), after.joined(separator: "\n"))
 }
 
+extension FrameBuffer {
+    /// This buffer's lines with ANSI escape sequences stripped.
+    var strippedLines: [String] { lines.map(\.stripped) }
+}
+
+/// Renders `view` into a buffer using `context` and returns its lines with ANSI styling stripped.
+@MainActor
+func renderedLines(_ view: some View, in context: RenderContext) -> [String] {
+    renderToBuffer(view, context: context).strippedLines
+}
+
 /// Renders `view` into a buffer and returns its lines with ANSI styling stripped.
 @MainActor
 func renderedLines(
@@ -229,7 +240,7 @@ func renderedLines(
     let context = bare
         ? makeBareRenderContext(width: width, height: height)
         : makeRenderContext(width: width, height: height)
-    return renderToBuffer(view, context: context).lines.map(\.stripped)
+    return renderedLines(view, in: context)
 }
 
 /// Builds a `TUIContext` whose lifecycle manager does not fire effects, for
