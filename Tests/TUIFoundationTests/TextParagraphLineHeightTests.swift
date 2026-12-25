@@ -91,7 +91,9 @@ struct TextParagraphLineHeightTests {
         #expect(try LineHeightProbe.drawnRows(named) == rows, "\(named)")
     }
 
-    @Test("Which of Core Text's line-height presets equal a multiple (LH-LOOSE's evidence, printed)")
+    @Test(
+        "Which of Core Text's line-height presets equal a multiple (LH-LOOSE's evidence, printed)",
+        .disabled("Report-only diagnostic; enable when inspecting output manually"))
     func presetsAgainstMultiples() {
         #if canImport(CoreText)
             if #available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *) {

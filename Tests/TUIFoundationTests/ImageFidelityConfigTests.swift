@@ -63,7 +63,9 @@ struct ImageFidelityConfigTests {
 
     // MARK: - Report (not an assertion; run with --filter to eyeball the modes)
 
-    @Test("Report: synthetic scene through each shape-aware charset")
+    @Test(
+        "Report: synthetic scene through each shape-aware charset",
+        .disabled("Report-only diagnostic; enable when inspecting output manually"))
     func shapeModeReport() {
         // A ball (curved edges), a diagonal bar, and a horizontal gradient —
         // the three features the shape matcher exists for.

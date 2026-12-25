@@ -153,7 +153,9 @@ struct AlignmentBoxSquishTests {
         }
     }
 
-    @Test("Print squeezed Content Alignment row mirroring the FULL demo nesting")
+    @Test(
+        "Print squeezed Content Alignment row mirroring the FULL demo nesting",
+        .disabled("Report-only diagnostic; enable when inspecting output manually"))
     func printNestedAlignmentRowWithDemoSection() {
         // DemoSection adds a title row above its content. The two sections
         // sit beside each other in an HStack, so the row's children are the
@@ -223,7 +225,9 @@ struct AlignmentBoxSquishTests {
         }
     }
 
-    @Test("Print squeezed Content Alignment row mirroring the demo nesting")
+    @Test(
+        "Print squeezed Content Alignment row mirroring the demo nesting",
+        .disabled("Report-only diagnostic; enable when inspecting output manually"))
     func printNestedAlignmentRow() {
         // Wraps the alignment row inside the same outer HStack as the demo
         // page (it sits beside a Panel column), so we exercise the

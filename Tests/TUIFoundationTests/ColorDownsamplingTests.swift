@@ -218,7 +218,9 @@ struct ANSIRendererExplicitDepthTests {
 struct HuePreservingQuantisationTests {
 
     /// Prints the chosen entries for the shipped pale palette tones.
-    @Test("Report: quantisation of the Terminal-profile pale tones")
+    @Test(
+        "Report: quantisation of the Terminal-profile pale tones",
+        .disabled("Report-only diagnostic; enable when inspecting output manually"))
     func report() {
         let cases: [(String, Color)] = [
             ("SolidColors bg #F2DEC9", .rgb(242, 222, 201)),

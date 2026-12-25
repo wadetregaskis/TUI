@@ -57,7 +57,9 @@ struct FaintLevelsAuditTests {
         }
     }
 
-    @Test("Report: each faint level's ink at 16 and 256 colours, against the page")
+    @Test(
+        "Report: each faint level's ink at 16 and 256 colours, against the page",
+        .disabled("Report-only diagnostic; enable when inspecting output manually"))
     func report() {
         for depth in [ColorDepth.basic16, .palette256] {
             print("== \(depth) ==")

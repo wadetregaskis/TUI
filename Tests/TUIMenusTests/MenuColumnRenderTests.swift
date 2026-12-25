@@ -88,9 +88,7 @@ struct MenuColumnRenderTests {
 
     @Test("Inline menu: rendered frame")
     func inlineGolden() {
-        let (tui, context) = harness()
         let view = Menu("Actions") { mixedItems }.menuStyle(.inline)
-        _ = renderArmed(view, tui: tui, context: context)
         assertSnapshot("menu-column-inline", width: 44, height: 20, of: view)
     }
 

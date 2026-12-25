@@ -673,20 +673,3 @@ struct RadioButtonGroupHandlerTests {
         #expect(handler.focusedIndex == before, "cross-axis Shift+Down doesn't move within the group")
     }
 }
-
-// MARK: - Radio Button Orientation Tests
-
-@MainActor
-@Suite("RadioButtonOrientation Tests")
-struct RadioButtonOrientationTests {
-
-    @Test("RadioButtonOrientation has vertical and horizontal cases")
-    func orientationCases() {
-        let vertical: RadioButtonOrientation = .vertical
-        let horizontal: RadioButtonOrientation = .horizontal
-
-        #expect(vertical == .vertical)
-        #expect(horizontal == .horizontal)
-        #expect(vertical != horizontal)
-    }
-}
