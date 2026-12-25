@@ -42,7 +42,7 @@ package struct ANSIRowCells: Sendable {
     private var marks: [UInt64] = []
 
     /// Which entry of ``styles`` is in force at each column.
-    private var styleRun: [Int] = []
+    private var styleRun: [UInt16] = []
 
     /// The distinct styles the row passes through, in the order it reaches
     /// them. Indices into this, rather than a style per column: a row has a
@@ -68,7 +68,7 @@ package struct ANSIRowCells: Sendable {
     private mutating func takeApart(_ bytes: UnsafeBufferPointer<UInt8>) -> Bool {
         var state = SGRState()
         styles.append(state)
-        var currentRun = 0
+        var currentRun: UInt16 = 0
         var stateChanged = false
         var index = 0
         while index < bytes.count {
@@ -109,8 +109,9 @@ package struct ANSIRowCells: Sendable {
                 (scalar, mark) = (decoded, carried)
             }
             if stateChanged {
+                guard styles.count <= Int(UInt16.max) else { return false }
                 styles.append(state)
-                currentRun = styles.count - 1
+                currentRun = UInt16(styles.count - 1)
                 stateChanged = false
             }
             cells.append(scalar)
@@ -250,7 +251,7 @@ package struct ANSIRowCells: Sendable {
         // one per cell. Two answers per pair, because what counts as the same
         // styling depends on whether the cell has a glyph in it —
         // ``SGRState/paintsBlankCellsIdentically(to:)``.
-        var lastPair = (-1, -1)
+        var lastPair: UInt32 = .max
         var lastPairEqual = true
         var lastPairBlankEqual = true
         for column in columns {
@@ -258,13 +259,15 @@ package struct ANSIRowCells: Sendable {
                 body(column)
                 continue
             }
-            let pair = (styleRun[column], previous.styleRun[column])
+            let run = styleRun[column]
+            let previousRun = previous.styleRun[column]
+            let pair = (UInt32(run) << 16) | UInt32(previousRun)
             if pair != lastPair {
                 lastPair = pair
-                lastPairEqual = styles[pair.0] == previous.styles[pair.1]
+                lastPairEqual = styles[Int(run)] == previous.styles[Int(previousRun)]
                 lastPairBlankEqual =
                     lastPairEqual
-                    || styles[pair.0].paintsBlankCellsIdentically(to: previous.styles[pair.1])
+                    || styles[Int(run)].paintsBlankCellsIdentically(to: previous.styles[Int(previousRun)])
             }
             // A space shows only what its styling PAINTS, which is much less
             // than what its styling says. Most of a terminal UI is blank cells
@@ -316,8 +319,9 @@ package struct ANSIRowCells: Sendable {
             content.removeAll(keepingCapacity: true)
             var run = -1
             for column in lower...upper {
-                if styleRun[column] != run {
-                    run = styleRun[column]
+                let columnRun = Int(styleRun[column])
+                if columnRun != run {
+                    run = columnRun
                     let style = styles[run]
                     if let emitted {
                         style.appendRendered(changingFrom: emitted, to: &content)
@@ -381,8 +385,9 @@ extension ANSIRowCells {
                     bytes += utf8Width(of: bridged)
                 }
             }
-            if styleRun[column] != run {
-                run = styleRun[column]
+            let columnRun = Int(styleRun[column])
+            if columnRun != run {
+                run = columnRun
                 if let inForce, inForce != styles[run] { bytes += 12 }
                 inForce = styles[run]
             }
@@ -407,14 +412,18 @@ extension ANSIRowCells {
             if let source, column < source.cells.count {
                 spliced.cells[column] = source.cells[column]
                 if !spliced.marks.isEmpty { spliced.marks[column] = source.mark(at: column) }
-                let oldRun = source.styleRun[column]
+                let oldRun = Int(source.styleRun[column])
                 var newRun = remap[oldRun]
                 if newRun < 0 {
+                    guard spliced.styles.count <= Int(UInt16.max) else {
+                        spliced.cells[column] = Self.unknownCell
+                        continue
+                    }
                     newRun = spliced.styles.count
                     spliced.styles.append(source.styles[oldRun])
                     remap[oldRun] = newRun
                 }
-                spliced.styleRun[column] = newRun
+                spliced.styleRun[column] = UInt16(newRun)
             } else {
                 spliced.cells[column] = Self.unknownCell
             }
