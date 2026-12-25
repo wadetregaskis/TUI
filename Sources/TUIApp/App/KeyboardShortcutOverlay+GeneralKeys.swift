@@ -41,12 +41,14 @@ extension InputHandler {
             add(key, .settings)
         }
         add(ScreenRedraw.key, .redraw)
-        // A row for each key: two side by side widen the keys' column, and at 80
-        // columns that costs the list its second column.
-        let focusKeys = (statusBar.focusMovingKeys(backwards: false), statusBar.focusMovingKeys(backwards: true))
-        for key in [Key.tab, .f7] {
-            for event in focusKeys.0 where event.key == key { add(key, .shortcutsNextControl, shift: event.shift) }
-            for event in focusKeys.1 where event.key == key { add(key, .shortcutsPreviousControl, shift: event.shift) }
+        // Each a row for both its keys, Tab first.
+        for backwards in [false, true] {
+            let keys = statusBar.focusMovingKeys(backwards: backwards).compactMap(\.displayString)
+            let title = service.string(for: backwards ? LocalizationKey.Menu.shortcutsPreviousControl : .shortcutsNextControl)
+            listing.add(
+                ListedShortcut(
+                    keys: keys.map(letterCase.spelling), title: title, command: .moveFocus(backwards: backwards)),
+                to: general)
         }
         if focusHasContextMenu { add(.f10, .shortcutsContextMenu, shift: true) }
         if focusManager.scrollsWithPagingKeys {
@@ -76,7 +78,7 @@ extension InputHandler {
                 quit.label == QuitShortcut.ctrlQ.label
                 ? service.string(for: LocalizationKey.Dialog.quitAction) : quit.label.capitalizingFirstLetter
             listing.add(
-                ListedShortcut(key: letterCase.statusBarItemKey(quit.shortcutSymbol), title: title), to: general)
+                ListedShortcut(keys: [letterCase.statusBarItemKey(quit.shortcutSymbol)], title: title), to: general)
         }
     }
 
@@ -89,7 +91,7 @@ extension InputHandler {
         func add(_ command: UndoCommand, _ title: LocalizationKey.Menu) {
             guard let key = undoKeys.hint(for: command, sparing: field) else { return }
             listing.add(
-                ListedShortcut(key: letterCase.statusBarItemKey(key), title: service.string(for: title)), to: general)
+                ListedShortcut(keys: [letterCase.statusBarItemKey(key)], title: service.string(for: title)), to: general)
         }
         if undoManager?.canUndo == true { add(.undo, .undo) }
         if undoManager?.canRedo == true { add(.redo, .redo) }
@@ -100,7 +102,7 @@ extension InputHandler {
         guard !undoes, field == nil, !appTakes(suspend), let key = suspend.displayString else { return }
         listing.add(
             ListedShortcut(
-                key: letterCase.spelling(key), title: service.string(for: LocalizationKey.Menu.shortcutsSuspend)),
+                keys: [letterCase.spelling(key)], title: service.string(for: LocalizationKey.Menu.shortcutsSuspend)),
             to: general)
         #endif
     }

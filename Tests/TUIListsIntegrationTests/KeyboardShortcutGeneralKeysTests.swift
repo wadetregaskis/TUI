@@ -107,16 +107,17 @@ struct KeyboardShortcutGeneralKeysTests {
     /// The keys the list has beside `title`, first to last.
     private func keys(for title: String, in app: TestApp) -> [String] {
         app.screen.lines.filter { $0.contains("  " + title) }.compactMap { line in
-            line.components(separatedBy: "  " + title)[0].split(separator: " ").last.map(String.init)
+            line.components(separatedBy: "  " + title)[0].components(separatedBy: "  ").last?
+                .trimmingCharacters(in: CharacterSet(charactersIn: "│ "))
         }
     }
 
-    @Test("F7 and Shift-F7 are named after Tab and Shift-Tab")
+    @Test("F7 and Shift-F7 are named beside Tab and Shift-Tab, in one row")
     func focusKeys() {
         let app = launched(TallPageApp())
         press(.f1, in: app)
-        #expect(keys(for: "Next Control", in: app) == ["⇥", "F7"], "\(app.screen)")
-        #expect(keys(for: "Previous Control", in: app) == ["⇧⇥", "⇧F7"], "\(app.screen)")
+        #expect(keys(for: "Next Control", in: app) == ["⇥ | F7"], "\(app.screen)")
+        #expect(keys(for: "Previous Control", in: app) == ["⇧⇥ | ⇧F7"], "\(app.screen)")
     }
 
     @Test("A key the app has isn't named for the focus")

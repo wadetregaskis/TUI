@@ -76,6 +76,24 @@ public enum KeyLetterCase: Hashable, Sendable, CaseIterable {
         guard letter.isUppercase, letter.lowercased().count == 1 else { return shortcut }
         return "⇧" + shortcut
     }
+
+    /// The keys `shortcut`, a ``StatusBarItem``'s, names, each as
+    /// ``statusBarItemKey(_:)`` draws it: an item for either of two keys writes
+    /// them with a bar between, and `"c|C"` is `C` and `⇧C`. A bar with nothing
+    /// before it, or nothing after it, is the key itself: `"|"`, `"a||"`.
+    package func statusBarItemKeys(_ shortcut: String) -> [String] {
+        var keys: [String] = []
+        var key = ""
+        for index in shortcut.indices {
+            if shortcut[index] == "|", !key.isEmpty, shortcut.index(after: index) < shortcut.endIndex {
+                keys.append(key)
+                key = ""
+            } else {
+                key.append(shortcut[index])
+            }
+        }
+        return (keys + [key]).map(statusBarItemKey)
+    }
 }
 
 // MARK: - Environment

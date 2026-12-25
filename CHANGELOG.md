@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**The list of shortcuts names each command once, with all its keys.** What Tab and F7 both do was two rows, `⇥  Next Control` and `F7  Next
+Control`. It's now one, `⇥ | F7  Next Control`, the main key first and the dividers dimmer than the keys. So are a command given two
+shortcuts, and a status bar item such as `c|C`. Two different commands that happen to have the same name keep a row each.
+
 **In a menu with a toggle or a picker's choices in it, every label starts in the same column.** An item with no mark was drawn from the
 menu's edge, so its label sat to the left of the toggles' beside it. It's now set in by the width of the mark, in every kind of menu, as macOS
 does. A menu with no marks in it looks as it did.

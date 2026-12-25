@@ -434,6 +434,8 @@ package final class KeyboardShortcutRegistry {
     /// called, in the order they registered: what was on the screen when the
     /// frame was drawn, by the rules ``trigger(for:activePane:reachesPage:modalSection:)``
     /// fires by, so each key appears once, under whatever a press would reach.
+    /// A row for each key: a registration on two is two rows, its
+    /// ``ListedShortcut/command`` the same.
     ///
     /// Only what registers here. An `onKeyEvent` handler, or an `onKeyPress`
     /// with no `label`, is a closure that nothing can ask what it answers to;
@@ -474,8 +476,16 @@ package final class KeyboardShortcutRegistry {
             if let standsInFor = name.standsInFor, triggers.contains(standsInFor) { continue }
             named.append((trigger, name))
         }
-        return named.sorted { $0.name.serial < $1.name.serial }.map {
-            ListedShortcut(key: KeySymbols.trigger($0.trigger), title: $0.name.title(), menu: $0.name.menu)
+        // A registration on its key and on the real ⌘ too is on two triggers:
+        // the key a menu draws beside it first.
+        func rank(_ trigger: KeyboardShortcut.Trigger) -> Int {
+            if case .key(_, let modifiers) = trigger, modifiers.contains(.command) { return 1 }
+            return 0
+        }
+        return named.sorted { ($0.name.serial, rank($0.trigger)) < ($1.name.serial, rank($1.trigger)) }.map {
+            ListedShortcut(
+                keys: [KeySymbols.trigger($0.trigger)], title: $0.name.title(), menu: $0.name.menu,
+                command: .registration($0.name.serial))
         }
     }
 
@@ -605,21 +615,5 @@ package final class KeyboardShortcutRegistry {
         return actions[trigger] != nil || defaults[trigger] != nil
             || paneActions.values.contains { $0[trigger] != nil }
             || paneDefaults.values.contains { $0[trigger] != nil }
-    }
-}
-
-// MARK: - Listing
-
-/// One shortcut in force: its key as it is drawn, what it is called, and the
-/// menu it is on, or `nil` for the page's.
-package struct ListedShortcut: Equatable, Sendable {
-    package let key: String
-    package let title: String
-    package let menu: String?
-
-    package init(key: String, title: String, menu: String? = nil) {
-        self.key = key
-        self.title = title
-        self.menu = menu
     }
 }

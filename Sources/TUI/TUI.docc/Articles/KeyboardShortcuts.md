@@ -708,6 +708,9 @@ you. Each comes from what the framework already knows, under a heading:
 | Status Bar | Its items, those of `.statusBarItems` among them |
 | General | TUI's own keys: F1, F2 and F5; Tab and F7, and with Shift, which move the focus; ⇧F10 where the focused view has a contextual menu; ⇞ and ⇟ on a page that scrolls; ⇧← and ⇧→ in a table whose columns don't fit; F6 while a notification is up; the help keys where a view on the screen has help; F10 with a menu bar; and Escape, undo, redo and the quit key where neither a menu nor the status bar names them |
 
+A command with several keys has one row, its main key first and a dim `|` between them: `⇥ | F7  Next Control`. So has a status bar item
+named by a pair of keys, such as `"c|C"`. Two commands that only share a name have a row each.
+
 "In force" is meant strictly. A disabled control isn't listed, though a menu shows
 its key, dimmed, on its item. A key the page and
 a menu both bind is listed as the page's, and a key appears once. Over a sheet or

@@ -150,6 +150,45 @@ struct ShortcutOverlayColumns: Equatable {
     }
 }
 
+// MARK: - The Keys' Column
+
+/// How wide a section's rows are: their keys and their titles.
+struct ShortcutSectionWidths: Equatable {
+    /// The widest row's keys, all on one line.
+    let keys: Int
+    /// The widest row's keys, one to a line where a row has several, each but
+    /// the last with the divider after it.
+    let brokenKeys: Int
+    /// The widest title.
+    let titles: Int
+
+    /// The widths of `rows`, their keys as their `Text`s spell them.
+    init(_ rows: [ListedShortcut], spelling: TextSpelling) {
+        func width(_ text: String) -> Int { TextTransliteration.spelled(text, as: spelling).strippedLength }
+        let divider = width(ListedShortcut.keySeparator) - 1
+        keys = rows.map { width($0.key) }.max() ?? 0
+        brokenKeys = rows.map { row in
+            max(row.keys.dropLast().map { width($0) + divider }.max() ?? 0, row.keys.last.map(width) ?? 0)
+        }.max() ?? 0
+        titles = rows.map(\.title.strippedLength).max() ?? 0
+    }
+
+    /// A row's width with its keys in a column of `keys` cells, and two cells
+    /// after it.
+    func width(keys: Int) -> Int { keys + 2 + titles }
+
+    /// How wide each of `sections`, drawn one above another in a column of
+    /// `width` cells, has its keys' column: all the same, so their titles line
+    /// up, where every section has room for that, and each its own where one
+    /// hasn't. A section too wide even so has its keys broken over lines, one
+    /// to a line, before its titles are.
+    static func keyColumns(of sections: [Self], width: Int) -> [Int] {
+        let widest = sections.map(\.keys).max() ?? 0
+        if sections.allSatisfy({ $0.width(keys: widest) <= width }) { return sections.map { _ in widest } }
+        return sections.map { $0.width(keys: $0.keys) <= width ? $0.keys : $0.brokenKeys }
+    }
+}
+
 // MARK: - The Columns Drawn
 
 /// The list's sections in columns of one width, laid out
@@ -161,8 +200,6 @@ struct ShortcutOverlayColumns: Equatable {
 /// is too tall. No state of its own.
 struct _ShortcutOverlayColumnsCore: View, Renderable, Layoutable {
     let listing: ShortcutOverlayListing
-    /// The keys' column's width, in every column, so the columns line up.
-    let keyWidth: Int
     /// The rows the dialog shows of its body without scrolling.
     let visibleHeight: Int
 
@@ -173,12 +210,15 @@ struct _ShortcutOverlayColumnsCore: View, Renderable, Layoutable {
 
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureChild(
-            arranged(width: proposal.width ?? context.availableWidth, measuring: true), proposal: proposal,
-            context: context)
+            arranged(width: proposal.width ?? context.availableWidth, measuring: true, spelling: context.environment.textSpelling),
+            proposal: proposal, context: context)
     }
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        TUIView.renderToBuffer(arranged(width: context.availableWidth, measuring: context.isMeasuring), context: context)
+        TUIView.renderToBuffer(
+            arranged(
+                width: context.availableWidth, measuring: context.isMeasuring, spelling: context.environment.textSpelling),
+            context: context)
     }
 
     /// The columns for `width` cells.
@@ -190,26 +230,28 @@ struct _ShortcutOverlayColumnsCore: View, Renderable, Layoutable {
     /// gap where it had been measured. So a layout too tall for the dialog is
     /// measured for a column less and a blank column after it: drawn in the
     /// width that leaves, it lays out the same.
-    private func arranged(width: Int, measuring: Bool) -> some View {
-        var laidOut = layout(width: width)
+    private func arranged(width: Int, measuring: Bool, spelling: TextSpelling) -> some View {
+        let widths = listing.sections.map { ShortcutSectionWidths($0.rows, spelling: spelling) }
+        var laidOut = layout(width: width, sectionWidths: widths)
         var reserved = 0
         if measuring, laidOut.columns.height > visibleHeight, width > 1 {
-            laidOut = layout(width: width - 1)
+            laidOut = layout(width: width - 1, sectionWidths: widths)
             reserved = 1
         }
         let sections = listing.sections
         let pieces = laidOut.columns.columns
-        let keyWidth = keyWidth
         let shownWidth = min(laidOut.columnWidth, max(1, width - reserved))
         let headings = laidOut.headings
         return HStack(alignment: .top, spacing: Self.gap) {
             ForEach(pieces.indices, id: \.self) { column in
+                let keyWidths = ShortcutSectionWidths.keyColumns(
+                    of: pieces[column].map { widths[$0.section] }, width: shownWidth)
                 VStack(alignment: .leading, spacing: 1) {
                     ForEach(pieces[column].indices, id: \.self) { index in
                         let piece = pieces[column][index]
                         ShortcutOverlaySectionView(
                             title: headings(piece), rows: Array(sections[piece.section].rows[piece.rows]),
-                            keyWidth: keyWidth)
+                            keyWidth: keyWidths[index])
                     }
                 }
                 .frame(width: shownWidth, alignment: .leading)
@@ -220,17 +262,19 @@ struct _ShortcutOverlayColumnsCore: View, Renderable, Layoutable {
 
     /// The sections laid out in columns for `width` cells, how wide each
     /// column is, and the heading over each piece.
-    private func layout(width: Int) -> (
+    private func layout(width: Int, sectionWidths: [ShortcutSectionWidths]) -> (
         columns: ShortcutOverlayColumns, columnWidth: Int,
         headings: (ShortcutOverlayColumns.Piece) -> String
     ) {
         let sections = listing.sections
         let continued = LocalizationService.shared.string(for: LocalizationKey.Menu.shortcutsContinued)
         let carriedOn = sections.map { continued.replacingOccurrences(of: "%@", with: $0.title) }
-        // A section's width: its heading's, or its widest row's, the keys in
-        // their column and two cells after it.
-        let widths: [Int] = sections.map { section in
-            max(section.title.strippedLength, keyWidth + 2 + (section.rows.map(\.title.strippedLength).max() ?? 0))
+        // A section's width: its heading's, or its rows', by its own keys.
+        // By the widest keys in the list, one command's `⇧⇥ | ⇧F7` widened
+        // every section, and cost the list a column of the two that 80 cells
+        // hold.
+        let widths: [Int] = zip(sections, sectionWidths).map { section, widths in
+            max(section.title.strippedLength, widths.width(keys: widths.keys))
         }
         func columns(_ columnWidth: Int) -> ShortcutOverlayColumns {
             let fitting: Int = (max(0, width) + Self.gap) / (columnWidth + Self.gap)

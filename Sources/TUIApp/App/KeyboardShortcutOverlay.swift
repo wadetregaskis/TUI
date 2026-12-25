@@ -66,15 +66,29 @@ struct ShortcutOverlayListing: Equatable {
     private var seen = Set<String>()
 
     /// Adds `row` under `title`, in the section of that name if there is one,
-    /// unless an earlier row names its key: one key, one row, the first being
+    /// less each key an earlier row names: one key, one row, the first being
     /// the one with a name people know it by (a menu's Quit before the status
     /// bar's).
+    ///
+    /// And one command, one row: its keys join those of the row above it in the
+    /// section that is the same command's, called the same thing
+    /// (``ListedShortcut/command``). Two commands that only share a name stay
+    /// two rows.
     ///
     /// Compared in upper case, so a letter pressed alone is one key whichever
     /// case it is written in (``KeyLetterCase``); Shift is a `⇧` of its own.
     mutating func add(_ row: ListedShortcut, to title: String) {
-        guard !row.key.isEmpty, !row.title.isEmpty, seen.insert(row.key.uppercased()).inserted else { return }
-        append(row, to: title)
+        guard !row.title.isEmpty else { return }
+        var row = row
+        row.keys = row.keys.filter { !$0.isEmpty && seen.insert($0.uppercased()).inserted }
+        guard !row.keys.isEmpty else { return }
+        if let command = row.command, let section = sections.firstIndex(where: { $0.title == title }),
+            let same = sections[section].rows.firstIndex(where: { $0.command == command && $0.title == row.title })
+        {
+            sections[section].rows[same].keys += row.keys
+        } else {
+            append(row, to: title)
+        }
     }
 
     // Owner's ruling A-KEYHELP-1: a labelled `onKeyPress` lists its keys in one row.
@@ -86,7 +100,7 @@ struct ShortcutOverlayListing: Equatable {
         guard !title.isEmpty else { return }
         let fresh = keys.filter { !$0.isEmpty && seen.insert($0.uppercased()).inserted }
         guard !fresh.isEmpty else { return }
-        append(ListedShortcut(key: fresh.joined(separator: " "), title: title), to: section)
+        append(ListedShortcut(keys: [fresh.joined(separator: " ")], title: title), to: section)
     }
 
     /// Puts `row` under `title`, in the section of that name if there is one.
@@ -96,12 +110,6 @@ struct ShortcutOverlayListing: Equatable {
         } else {
             sections.append(Section(title: title, rows: [row]))
         }
-    }
-
-    /// The width in cells of the widest key, the width of the keys' column, as
-    /// the keys' `Text`s spell them (`spelling`).
-    func keyColumnWidth(spelling: TextSpelling) -> Int {
-        sections.lazy.flatMap(\.rows).map { TextTransliteration.spelled($0.key, as: spelling).strippedLength }.max() ?? 0
     }
 }
 
@@ -128,7 +136,8 @@ extension InputHandler {
         let letterCase = statusBar.itemKeyLetterCase
         for row in shortcuts {
             listing.add(
-                ListedShortcut(key: letterCase.spelling(row.key), title: row.title, menu: row.menu),
+                ListedShortcut(
+                    keys: row.keys.map(letterCase.spelling), title: row.title, menu: row.menu, command: row.command),
                 to: row.menu ?? page)
         }
         // A labelled `onKeyPress` on the screen, in the page's section, after
@@ -143,9 +152,9 @@ extension InputHandler {
 
         let bar = service.string(for: LocalizationKey.Menu.shortcutsStatusBar)
         // An item's one-letter key as the bar draws it, not as its string is
-        // written: `"k"` is `K` (or `k`), `"K"` is `⇧K`.
+        // written: `"k"` is `K` (or `k`), `"K"` is `⇧K`; and `"c|C"` is both.
         for item in statusBar.currentItems {
-            listing.add(ListedShortcut(key: letterCase.statusBarItemKey(item.shortcut), title: item.label), to: bar)
+            listing.add(ListedShortcut(keys: letterCase.statusBarItemKeys(item.shortcut), title: item.label), to: bar)
         }
 
         addGeneralKeys(to: &listing)
@@ -324,10 +333,8 @@ private struct _KeyboardShortcutOverlayContent: View, Renderable, Layoutable {
             context: context
         ).height - 1
         let listing = overlay.listing
-        let keyWidth = listing.keyColumnWidth(spelling: context.environment.textSpelling)
         return box {
-            _ShortcutOverlayColumnsCore(
-                listing: listing, keyWidth: keyWidth, visibleHeight: max(1, available.height - chrome))
+            _ShortcutOverlayColumnsCore(listing: listing, visibleHeight: max(1, available.height - chrome))
         }
         // As wide as the columns want, up to the window: the columns, not a
         // comfortable line length, are what this dialog is made of.
@@ -348,7 +355,7 @@ private struct _KeyboardShortcutOverlayContent: View, Renderable, Layoutable {
 }
 
 /// One section, or the part of one a column shows: its heading, in bold, and a
-/// row for each key, the keys in a column of their own.
+/// row for each command, the keys in a column of their own.
 struct ShortcutOverlaySectionView: View {
     let title: String
     let rows: [ListedShortcut]
@@ -359,10 +366,19 @@ struct ShortcutOverlaySectionView: View {
             Text(verbatim: title).bold()
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 HStack(alignment: .top, spacing: 2) {
-                    Text(verbatim: row.key).frame(width: keyWidth, alignment: .trailing)
+                    keys(of: row).frame(width: keyWidth, alignment: .trailing)
                     Text(verbatim: row.title)
                 }
             }
+        }
+    }
+
+    /// The keys of `row`, what parts them dimmer than they are, so it isn't
+    /// taken for a key: ``ListedShortcut/key``, inked.
+    private func keys(of row: ListedShortcut) -> Text {
+        let separator = Text(verbatim: ListedShortcut.keySeparator).foregroundStyle(.tertiary)
+        return row.keys.dropFirst().reduce(Text(verbatim: row.keys.first ?? "")) { keys, key in
+            Text("\(keys)\(separator)\(Text(verbatim: key))")
         }
     }
 }
