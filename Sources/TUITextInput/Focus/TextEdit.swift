@@ -147,8 +147,7 @@ struct TextEdit: Equatable {
         }
         guard found.holds else { return nil }
         // Bytes, not `Data`: whether they are UTF-8 of their own is the question.
-        // swiftlint:disable:next optional_data_string_conversion
-        if found.aligned, String(decoding: putting, as: UTF8.self).utf8.elementsEqual(putting) {
+        if found.aligned, String.utf8Decoded(putting).utf8.elementsEqual(putting) {
             return EditorLayout.splicing(source, bytes: offset..<end, with: putting)
         }
         return splicedAsBytes(source, at: offset, removing: expecting.count, putting: putting)

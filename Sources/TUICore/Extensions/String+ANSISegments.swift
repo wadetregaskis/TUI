@@ -401,8 +401,7 @@ extension String {
             index = after
         }
         guard index < run.count else { return true }
-        // swiftlint:disable:next optional_data_string_conversion - no `Data`; whole scalars of valid UTF-8
-        let rest = unsafe String(decoding: UnsafeBufferPointer(rebasing: run[index...]), as: UTF8.self)
+        let rest = unsafe Self.utf8Decoded(UnsafeBufferPointer(rebasing: run[index...]))
         // `body` is called in the `where`: once a character, stopping the walk
         // where it asks to.
         for character in rest where !body(character) { return false }

@@ -59,8 +59,7 @@ enum SixelGeometryQuery {
     /// The numbers in `bytes`: a register count clamped to what a palette can use, and
     /// a cell, where they came.
     static func parse(_ bytes: [UInt8]) -> (registers: Int?, cell: TerminalCellPixels?) {
-        // swiftlint:disable:next optional_data_string_conversion - no `Data`; a reply is ASCII or it matches nothing
-        let text = String(decoding: bytes, as: UTF8.self)
+        let text = String.utf8Decoded(bytes)
         var registers: Int?
         var cell: TerminalCellPixels?
         for part in text.split(separator: "\u{1B}") {

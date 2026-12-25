@@ -279,8 +279,7 @@ extension String {
         /// which is one `Character`, and a `String` subscript may not split one.
         func prefixBytes(_ count: Int) -> String {
             // The lint rule is about `Data`, and there is none.
-            // swiftlint:disable:next optional_data_string_conversion
-            unsafe String(decoding: UnsafeBufferPointer(rebasing: bytes[..<count]), as: UTF8.self)
+            unsafe Self.utf8Decoded(UnsafeBufferPointer(rebasing: bytes[..<count]))
         }
 
         // Where the escape being read began — a CSI is entered only from the
@@ -359,8 +358,7 @@ extension String {
     ) -> String {
         guard let lastSGR = unsafe lastSGR, !lastSGR.isEmpty, unsafe !isSGRReset(lastSGR) else {
             // The lint rule is about `Data`, and there is none.
-            // swiftlint:disable:next optional_data_string_conversion
-            return unsafe String(decoding: UnsafeBufferPointer(rebasing: bytes[..<count]), as: UTF8.self)
+            return unsafe Self.utf8Decoded(UnsafeBufferPointer(rebasing: bytes[..<count]))
         }
         return String(unsafeUninitializedCapacity: count + 4) { buffer in
             guard let base = buffer.baseAddress, let from = bytes.baseAddress else { return 0 }
@@ -1070,7 +1068,6 @@ extension String {
         }
         guard !result.isEmpty else { return nil }
         unsafe result.append(contentsOf: line[copied...])
-        // swiftlint:disable:next optional_data_string_conversion - no `Data`; whole scalars of valid UTF-8
-        return String(decoding: result, as: UTF8.self)
+        return Self.utf8Decoded(result)
     }
 }

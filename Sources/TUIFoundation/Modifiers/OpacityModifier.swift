@@ -369,8 +369,7 @@ package enum SGRColorRewrite {
         utf8 sequence: UnsafeBufferPointer<UInt8>, _ report: (ColorSlot, Color?) -> Void
     ) {
         if unsafe readingNumericColors(utf8: sequence, report) { return }
-        // swiftlint:disable:next optional_data_string_conversion - no `Data`; whole scalars of valid UTF-8
-        unsafe readingColors(String(decoding: sequence, as: UTF8.self), report)
+        unsafe readingColors(String.utf8Decoded(sequence), report)
     }
 
     /// Reports every colour `sequence` names, in order, WITHOUT rewriting it.

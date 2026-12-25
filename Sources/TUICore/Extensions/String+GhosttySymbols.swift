@@ -43,8 +43,7 @@ extension String {
             copied = space + 1
         }
         out += bytes[copied...]
-        // swiftlint:disable:next optional_data_string_conversion - no `Data`; spaces replaced in valid UTF-8
-        return String(decoding: out, as: UTF8.self)
+        return Self.utf8Decoded(out)
     }
 
     /// Whether a byte here could begin a symbol ``keepingSymbolsInTheirCells()`` looks for: most rows have none.

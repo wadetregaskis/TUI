@@ -463,8 +463,7 @@ extension EditorLayout {
         spliced.reserveCapacity(utf8.count - span.count + inserted.count)
         spliced.append(contentsOf: source[..<lower])
         // Bytes, not `Data`: whole lines' UTF-8, from their characters.
-        // swiftlint:disable:next optional_data_string_conversion
-        spliced.append(contentsOf: String(decoding: inserted, as: UTF8.self))
+        spliced.append(contentsOf: String.utf8Decoded(inserted))
         spliced.append(contentsOf: source[upper...])
         return spliced
     }

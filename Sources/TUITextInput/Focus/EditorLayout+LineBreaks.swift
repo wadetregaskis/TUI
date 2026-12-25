@@ -167,8 +167,7 @@ extension EditorLayout {
                 if upper > lower, unsafe bytes[upper] == 0x0A, unsafe bytes[upper - 1] == 0x0D { upper -= 1 }
             }
             // Whole lines of a string's own bytes: valid UTF-8.
-            // swiftlint:disable:next optional_data_string_conversion
-            let line = unsafe String(decoding: UnsafeBufferPointer(rebasing: bytes[lower..<upper]), as: UTF8.self)
+            let line = unsafe String.utf8Decoded(UnsafeBufferPointer(rebasing: bytes[lower..<upper]))
             lines.append(TextCharacters(line))
             index += 1
         }

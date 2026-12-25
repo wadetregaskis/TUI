@@ -99,7 +99,6 @@ extension FrameBuffer {
             column = hole.upperBound
         }
         write(column..<columns)
-        // swiftlint:disable:next optional_data_string_conversion - no `Data`; whole scalars of valid UTF-8
-        return String(decoding: punched, as: UTF8.self)
+        return String.utf8Decoded(punched)
     }
 }

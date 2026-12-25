@@ -280,8 +280,7 @@ extension String {
                     // the escape it followed lands after it. A zero-width mark
                     // binds to the glyph before it whatever sits between, and
                     // stays where it was.
-                    // swiftlint:disable:next optional_data_string_conversion - no `Data`; whole scalars of valid UTF-8
-                    if unsafe String(decoding: fused, as: UTF8.self).strippedLength > 0 { reconcile() }
+                    if unsafe Self.utf8Decoded(fused).strippedLength > 0 { reconcile() }
                     unsafe result.append(contentsOf: fused)
                 }
                 index = fusedEnd
@@ -301,8 +300,7 @@ extension String {
         // leaking into whatever is drawn next — so the line always ends
         // reconciled, printable characters or not.
         reconcile()
-        // swiftlint:disable:next optional_data_string_conversion - no `Data`; whole scalars of valid UTF-8
-        return String(decoding: result, as: UTF8.self)
+        return Self.utf8Decoded(result)
     }
 
     /// Whether the cell beginning at byte `index` is a space and nothing else:

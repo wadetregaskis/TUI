@@ -37,8 +37,7 @@ extension SGRState {
         func append(to parameters: inout String, introducer: Int) {
             var bytes: [UInt8] = []
             append(to: &bytes, introducer: introducer)
-            // swiftlint:disable:next optional_data_string_conversion - no `Data`; ASCII
-            parameters += String(decoding: bytes, as: UTF8.self)
+            parameters += String.utf8Decoded(bytes)
         }
 
         /// Appends the parameters to a sequence under construction, as UTF-8.

@@ -129,8 +129,7 @@ final class OutputSpoolLines {
             if let stream = currentStream, lineNumber >= range.lowerBound {
                 // What a program prints need not be UTF-8: shown with
                 // replacement characters where it is not, never dropped.
-                // swiftlint:disable:next optional_data_string_conversion
-                read.append(CapturedLine(stream: stream, text: String(decoding: current, as: UTF8.self)))
+                read.append(CapturedLine(stream: stream, text: String.utf8Decoded(current)))
             }
             lineNumber += 1
             current.removeAll(keepingCapacity: true)

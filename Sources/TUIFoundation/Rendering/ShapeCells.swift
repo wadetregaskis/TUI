@@ -107,8 +107,7 @@ struct ShapeCells {
             if styledOpen {
                 line.append(contentsOf: reset)
             }
-            // swiftlint:disable:next optional_data_string_conversion - no `Data`; whole scalars of valid UTF-8
-            lines.append(String(decoding: line, as: UTF8.self))
+            lines.append(String.utf8Decoded(line))
         }
         // Every row is `width` cells, one glyph a cell: said, so a composite
         // over these cells can go in place (`FrameBuffer.composite(with:at:)`).

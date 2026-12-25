@@ -114,8 +114,7 @@ struct BufferFind {
             }
         } else {
             // Whole scalars of a buffer's own bytes: valid UTF-8.
-            // swiftlint:disable:next optional_data_string_conversion
-            let text = String(decoding: line.bytes, as: UTF8.self)
+            let text = String.utf8Decoded(line.bytes)
             search(text, bytes: 0..<line.bytes.count, startingAt: line.start, into: &found)
         }
         line.bytes.removeAll(keepingCapacity: true)

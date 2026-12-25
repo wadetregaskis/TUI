@@ -92,8 +92,7 @@ enum EditorStorage {
             let utf8 = text.utf8
             if let line = utf8.withContiguousStorageIfAvailable({ buffer in
                 // Whole lines of a string's own bytes: valid UTF-8.
-                // swiftlint:disable:next optional_data_string_conversion
-                TextCharacters(unsafe String(decoding: UnsafeBufferPointer(rebasing: buffer[range]), as: UTF8.self))
+                TextCharacters(unsafe String.utf8Decoded(UnsafeBufferPointer(rebasing: buffer[range])))
             }) {
                 return line
             }
@@ -143,8 +142,7 @@ enum EditorStorage {
             return .string(EditorLayout.splicing(text, bytes: span, with: inserted))
         case .buffer(var buffer):
             // Bytes, not `Data`: whole lines' UTF-8, from their characters.
-            // swiftlint:disable:next optional_data_string_conversion
-            buffer.replaceSubrange(Self.indices(span), with: String(decoding: inserted, as: UTF8.self))
+            buffer.replaceSubrange(Self.indices(span), with: String.utf8Decoded(inserted))
             return .buffer(buffer)
         }
     }

@@ -447,8 +447,7 @@ package struct SGRState: Sendable, Equatable {
         switch parameter {
         case .text(let range):
             guard unsafe !applySubparameters(bytes, range, statement: &statement, noting: &writes) else { return }
-            // swiftlint:disable:next optional_data_string_conversion
-            passthrough.append(unsafe String(decoding: UnsafeBufferPointer(rebasing: bytes[range]), as: UTF8.self))
+            passthrough.append(unsafe String.utf8Decoded(UnsafeBufferPointer(rebasing: bytes[range])))
         case .number(let value):
             apply(value, group: &group, statement: &statement, noting: &writes)
         }
@@ -653,8 +652,7 @@ package struct SGRState: Sendable, Equatable {
     public var parameters: String {
         var bytes: [UInt8] = []
         appendParameters(to: &bytes)
-        // swiftlint:disable:next optional_data_string_conversion - no `Data`; whole scalars of valid UTF-8
-        return String(decoding: bytes, as: UTF8.self)
+        return String.utf8Decoded(bytes)
     }
 
     /// Appends ``parameters`` to `bytes`, as UTF-8.
@@ -708,8 +706,7 @@ package struct SGRState: Sendable, Equatable {
     public func rendered(changingFrom previous: Self) -> String {
         var bytes: [UInt8] = []
         appendRendered(changingFrom: previous, to: &bytes)
-        // swiftlint:disable:next optional_data_string_conversion - no `Data`; whole scalars of valid UTF-8
-        return String(decoding: bytes, as: UTF8.self)
+        return String.utf8Decoded(bytes)
     }
 
     // Profiled (Stress app-shapes/pixel-timeline-scroll, 200 × 50, release): the

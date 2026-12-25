@@ -404,8 +404,7 @@ private struct OverlaySplitScan {
     /// cluster; `range` begins and ends at scalar boundaries.
     private static func text(_ bytes: UnsafeBufferPointer<UInt8>, _ range: Range<Int>) -> String {
         // The lint rule is about `Data`, and there is none.
-        // swiftlint:disable:next optional_data_string_conversion
-        unsafe String(decoding: UnsafeBufferPointer(rebasing: bytes[range]), as: UTF8.self)
+        unsafe String.utf8Decoded(UnsafeBufferPointer(rebasing: bytes[range]))
     }
 
     /// The field a cell where the overlay lands shows, read once.
@@ -433,8 +432,7 @@ private struct OverlaySplitScan {
             let upper = utf8.index(lower, offsetBy: range.count)
             // Never `nil` (both ends are scalar boundaries); decoded if it were. The
             // lint rule is about `Data`, and there is none.
-            // swiftlint:disable:next optional_data_string_conversion
-            return String(utf8[lower..<upper]) ?? String(decoding: utf8[lower..<upper], as: UTF8.self)
+            return String(utf8[lower..<upper]) ?? String.utf8Decoded(utf8[lower..<upper])
         }
         // A line SHORTER than the overlay's column never reaches the cut, so its
         // link is still open at its end — and the overlay is composited straight

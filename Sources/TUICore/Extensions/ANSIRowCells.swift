@@ -328,8 +328,7 @@ package struct ANSIRowCells: Sendable {
                 }
                 appendUTF8(of: column, to: &content)
             }
-            // swiftlint:disable:next optional_data_string_conversion - no `Data`; whole scalars of valid UTF-8
-            spans.append(ANSICellSpan(column: lower, content: String(decoding: content, as: UTF8.self)))
+            spans.append(ANSICellSpan(column: lower, content: String.utf8Decoded(content)))
         }
         return spans
     }

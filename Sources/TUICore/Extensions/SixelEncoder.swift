@@ -236,8 +236,7 @@ package enum SixelEncoder {
         }
         appendBands(of: registers, width: width, height: height, colours: palette.count, to: &out)
         appendASCII("\u{1B}\\", to: &out)
-        // swiftlint:disable:next optional_data_string_conversion - no `Data`; ASCII this just wrote
-        return String(decoding: out, as: UTF8.self)
+        return String.utf8Decoded(out)
     }
 
     private static func appendASCII(_ text: String, to out: inout [UInt8]) {
@@ -422,8 +421,7 @@ extension KittyGraphics {
                 }
             }
             if sawCell, let eraseAt { out.removeSubrange(eraseAt..<(eraseAt + erase.count)) }
-            // swiftlint:disable:next optional_data_string_conversion - no `Data`; whole scalars of valid UTF-8
-            return String(decoding: out, as: UTF8.self)
+            return String.utf8Decoded(out)
         }
     }
 }

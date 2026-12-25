@@ -64,8 +64,7 @@ extension SGRState {
             let parameters = unsafe UnsafeBufferPointer(rebasing: bytes[2..<(bytes.count - 1)])
             guard let after = unsafe endOfLastReset(inParameters: parameters) else { return nil }
             guard after < parameters.count else { return "" }
-            // swiftlint:disable:next optional_data_string_conversion
-            return unsafe String(decoding: UnsafeBufferPointer(rebasing: parameters[after...]), as: UTF8.self)
+            return unsafe String.utf8Decoded(UnsafeBufferPointer(rebasing: parameters[after...]))
         }
         if let contiguous = sequence.utf8.withContiguousStorageIfAvailable({ unsafe read($0) }) { return contiguous }
         return Array(sequence.utf8).withUnsafeBufferPointer { unsafe read($0) }

@@ -8,6 +8,8 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import TUICore
+
 // Owner ruling B86, 2026-10-26: the whole table rather than the 140 common
 // ones TUI carried before. The SF Symbols table's measurement is in
 // `Documentation/Swift language/Baking a large static lookup table in Swift.md`.
@@ -43,8 +45,7 @@ enum HTMLEntities {
             }
             var end = position
             while unsafe blob[end] != 0 { end += 1 }
-            // swiftlint:disable:next optional_data_string_conversion - no `Data`: whole scalars of valid UTF-8
-            return unsafe Array(String(decoding: UnsafeBufferPointer(rebasing: blob[position..<end]), as: UTF8.self).unicodeScalars)
+            return unsafe Array(String.utf8Decoded(UnsafeBufferPointer(rebasing: blob[position..<end])).unicodeScalars)
         }
     }
 }

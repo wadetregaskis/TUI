@@ -156,8 +156,7 @@ struct FilePanelPreview: View {
         }
         if let text = utf8Text(from: data, truncated: truncated) { return text }
         guard declaredText else { return nil }
-        // swiftlint:disable:next optional_data_string_conversion
-        return String(decoding: data, as: UTF8.self)
+        return String.utf8Decoded(data)
     }
 
     /// The byte offset just past `data`'s `count`th line ending (a CR LF one

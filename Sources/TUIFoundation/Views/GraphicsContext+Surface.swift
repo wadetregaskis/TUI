@@ -400,8 +400,7 @@ extension GraphicsContext {
                 drawnWidth = column - start
             }
             if !state.isDefault { line.append(contentsOf: "\u{1B}[0m".utf8) }
-            // swiftlint:disable:next optional_data_string_conversion - no `Data`; whole characters of valid UTF-8
-            return (String(decoding: line, as: UTF8.self), drawnWidth, claims)
+            return (String.utf8Decoded(line), drawnWidth, claims)
         }
 
         /// The mean colour of the raster pixels under cell `(column, row)`

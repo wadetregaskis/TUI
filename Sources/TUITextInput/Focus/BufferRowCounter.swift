@@ -87,8 +87,7 @@ struct BufferRowCounter {
             return UInt32(clamping: unsafe SoftWrapLayout.rowCount(ofPlain: bytes.assumingMemoryBound(to: UInt8.self), budget: budget))
         }
         // Whole scalars of a buffer's own bytes: valid UTF-8.
-        // swiftlint:disable:next optional_data_string_conversion
-        let line = TextCharacters(unsafe String(decoding: bytes, as: UTF8.self))
+        let line = TextCharacters(unsafe String.utf8Decoded(bytes))
         return UInt32(clamping: SoftWrapLayout.rowCount(of: line, width: width, tabWidth: tabWidth))
     }
 

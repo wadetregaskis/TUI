@@ -52,8 +52,7 @@ extension EditorLayout {
         bytes += edit.inserted
         storage.appendBytes(in: end..<upper, to: &bytes)
         // Bytes, not `Data`: lines' UTF-8 and an edit's, which the text was.
-        // swiftlint:disable:next optional_data_string_conversion
-        let spliced = String(decoding: bytes, as: UTF8.self)
+        let spliced = String.utf8Decoded(bytes)
         let breaks = Self.lineBreaks(in: spliced)
         // One line, or lines broken as the text's are.
         guard breaks.starts.count == 1 || (breaks.isUniform && breaks.ending == lineEnding) else { return nil }
