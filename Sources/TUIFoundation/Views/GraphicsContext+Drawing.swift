@@ -185,6 +185,14 @@ extension GraphicsContext {
         switch source {
         case .flat(let colour):
             return Double(colour.alpha) / 255
+        case .byRow(let rowColour):
+            var total = 0
+            for y in (row * grid.down)..<((row + 1) * grid.down) { total += Int(rowColour(y).alpha) }
+            return Double(total) / Double(255 * grid.down)
+        case .byColumn:
+            var total = 0
+            for x in (column * grid.across)..<((column + 1) * grid.across) { total += Int(source.colour(x, 0).alpha) }
+            return Double(total) / Double(255 * grid.across)
         case .sampled, .blocks:
             var total = 0
             for y in (row * grid.down)..<((row + 1) * grid.down) {

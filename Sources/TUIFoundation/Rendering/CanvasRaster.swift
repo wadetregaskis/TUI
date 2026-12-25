@@ -33,6 +33,8 @@ struct CanvasRGBA: Equatable, Sendable {
 /// What a draw paints with, asked for its colour at a pixel of the grid.
 enum CanvasSource {
     case flat(CanvasRGBA)
+    case byRow((_ y: Int) -> CanvasRGBA)
+    case byColumn([CanvasRGBA], fallback: (_ x: Int) -> CanvasRGBA)
     case sampled((_ x: Int, _ y: Int) -> CanvasRGBA)
     case blocks(CanvasBlocks)
 
@@ -40,6 +42,9 @@ enum CanvasSource {
     func mapped(_ transform: @escaping (CanvasRGBA) -> CanvasRGBA) -> Self {
         switch self {
         case .flat(let colour): .flat(transform(colour))
+        case .byRow(let row): .byRow { transform(row($0)) }
+        case .byColumn(let columns, let fallback):
+            .byColumn(columns.map(transform), fallback: { transform(fallback($0)) })
         case .sampled(let sample): .sampled { transform(sample($0, $1)) }
         case .blocks(let blocks):
             if let mapped = blocks.mapped(transform) { .blocks(mapped) } else { .sampled { transform(blocks.colour($0, $1)) } }
@@ -278,6 +283,9 @@ final class CanvasRaster {
         }
         // The runs are painted as they are found, so no pixel's count is kept.
         let kept = clip?.alpha
+        let job = ScanJob(
+            shifted: shifted, evenOdd: evenOdd, box: box, samples: samples,
+            strengths: strengths, mode: mode, kept: kept)
         switch source {
         case .flat(let colour):
             // Laid normally in encoded sRGB, a clear colour changes nothing.
@@ -292,6 +300,10 @@ final class CanvasRaster {
                     }
                 }
             }
+        case .byRow(let rowColour):
+            paintByRow(job, rowColour: rowColour)
+        case .byColumn(let columns, let fallback):
+            paintByColumn(job, columns: columns, fallback: fallback)
         case .sampled(let sample):
             bytes.withUnsafeMutableBytes { bytes in
                 CoverageScan.rows(of: shifted, evenOdd: evenOdd, width: boxWidth, height: boxHeight, samples: samples) { row, runs in
@@ -402,6 +414,89 @@ final class CanvasRaster {
         guard share > 0 else { return }
         let colour = source.colour(x, y)
         bytes.withUnsafeMutableBytes { unsafe $0.lay(colour, at: y * width + x, share: share, mode: mode, isLinear: isLinear) }
+    }
+
+    private struct ScanJob {
+        let shifted: [[CGPoint]]
+        let evenOdd: Bool
+        let box: (minX: Int, minY: Int, maxX: Int, maxY: Int)
+        let samples: Int
+        let strengths: [Double]
+        let mode: GraphicsContext.BlendMode
+        let kept: [UInt8]?
+        var boxWidth: Int { box.maxX - box.minX }
+        var boxHeight: Int { box.maxY - box.minY }
+    }
+
+    private func paintByRow(_ job: ScanJob, rowColour: (_ y: Int) -> CanvasRGBA) {
+        bytes.withUnsafeMutableBytes { bytes in
+            CoverageScan.rows(
+                of: job.shifted, evenOdd: job.evenOdd, width: job.boxWidth, height: job.boxHeight, samples: job.samples
+            ) { row, runs in
+                let y = job.box.minY + row
+                let colour = rowColour(y)
+                if job.mode == .normal, colour.alpha == 0, !isLinear { return }
+                let start = y * width + job.box.minX
+                for run in runs where job.strengths[run.count] > 0 {
+                    let strength = job.strengths[run.count]
+                    let pixels = (start + run.pixels.lowerBound)..<(start + run.pixels.upperBound)
+                    if job.mode == .normal, colour.alpha == 255, strength >= 1, job.kept == nil {
+                        unsafe bytes.fill(pixels, with: colour)
+                    } else {
+                        for pixel in pixels {
+                            let share = strength * Self.share(keptBy: job.kept, at: pixel)
+                            guard share > 0 else { continue }
+                            unsafe bytes.lay(colour, at: pixel, share: share, mode: job.mode, isLinear: isLinear)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func paintByColumn(_ job: ScanJob, columns: [CanvasRGBA], fallback: (_ x: Int) -> CanvasRGBA) {
+        var slice: [CanvasRGBA] = []
+        slice.reserveCapacity(job.boxWidth)
+        var packed: [UInt8] = []
+        packed.reserveCapacity(job.boxWidth * 4)
+        var allOpaque = true
+        for x in job.box.minX..<job.box.maxX {
+            let colour = x >= 0 && x < columns.count ? columns[x] : fallback(x)
+            slice.append(colour)
+            packed.append(colour.red)
+            packed.append(colour.green)
+            packed.append(colour.blue)
+            packed.append(colour.alpha)
+            if colour.alpha != 255 { allOpaque = false }
+        }
+        packed.withUnsafeBytes { packedBytes in
+            bytes.withUnsafeMutableBytes { bytes in
+                CoverageScan.rows(
+                    of: job.shifted, evenOdd: job.evenOdd, width: job.boxWidth, height: job.boxHeight,
+                    samples: job.samples
+                ) { row, runs in
+                    let y = job.box.minY + row
+                    let rowStart = y * width + job.box.minX
+                    for run in runs where job.strengths[run.count] > 0 {
+                        let strength = job.strengths[run.count]
+                        if job.mode == .normal, allOpaque, strength >= 1, job.kept == nil,
+                            let dstBase = bytes.baseAddress, let srcBase = packedBytes.baseAddress
+                        {
+                            let count = run.pixels.upperBound - run.pixels.lowerBound
+                            unsafe dstBase.advanced(by: (rowStart + run.pixels.lowerBound) * 4)
+                                .copyMemory(from: srcBase.advanced(by: run.pixels.lowerBound * 4), byteCount: count * 4)
+                            continue
+                        }
+                        for localX in run.pixels {
+                            let pixel = rowStart + localX
+                            let share = strength * Self.share(keptBy: job.kept, at: pixel)
+                            guard share > 0 else { continue }
+                            unsafe bytes.lay(slice[localX], at: pixel, share: share, mode: job.mode, isLinear: isLinear)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /// The share of `pixel` that a clip of shares `kept` keeps: all, with none.

@@ -141,11 +141,7 @@ extension GraphicsContext {
         case .paint(let paint):
             return source(of: paint, bounds: bounds())
         case .linear(let gradient, let start, let end, let options):
-            let (dx, dy) = (end.x - start.x, end.y - start.y)
-            let length = dx * dx + dy * dy
-            return gradientSource(gradient, options: options) { point in
-                length > 0 ? Double(((point.x - start.x) * dx + (point.y - start.y) * dy) / length) : 0
-            }
+            return linearGradientSource(gradient, start: start, end: end, options: options)
         case .radial(let gradient, let center, let radii, let options):
             let (startRadius, span) = (radii.start, radii.end - radii.start)
             return gradientSource(gradient, options: options) { point in
@@ -211,6 +207,35 @@ extension GraphicsContext {
         var pixels: [CanvasRGBA?] = []
     }
 
+    /// A linear ramp, specialised to `.byRow` (upright) or `.byColumn` (level)
+    /// when the device transform has no rotation/shear and the ramp axis aligns
+    /// with one coordinate axis, so each row or column evaluates the ramp once.
+    private func linearGradientSource(
+        _ gradient: Gradient, start: CGPoint, end: CGPoint, options: GradientOptions
+    ) -> CanvasSource {
+        let (dx, dy) = (end.x - start.x, end.y - start.y)
+        let length = dx * dx + dy * dy
+        let phase: (CGPoint) -> Double = { point in
+            length > 0 ? Double(((point.x - start.x) * dx + (point.y - start.y) * dy) / length) : 0
+        }
+        let table = rampTable(gradient, linear: options.contains(.linearColor))
+        let combined = transform.concatenating(surface.deviceMatrix)
+        let det = combined.a * combined.d - combined.b * combined.c
+        guard det.isFinite, abs(det) > 1e-12 else { return .flat(table[0]) }
+        let inverse = combined.inverted()
+        let sample = Self.gradientSampler(table: table, inverse: inverse, options: options, phase: phase)
+        if inverse.b == 0 && inverse.c == 0 {
+            if dx == 0 {
+                return .byRow { y in sample(0, y) }
+            }
+            if dy == 0 {
+                let columns = (0..<target.width).map { sample($0, 0) }
+                return .byColumn(columns, fallback: { sample($0, 0) })
+            }
+        }
+        return .sampled(sample)
+    }
+
     /// A ramp whose phase at a pixel `phase` says from the point in the
     /// context's coordinates.
     private func gradientSource(
@@ -221,9 +246,16 @@ extension GraphicsContext {
         let det = combined.a * combined.d - combined.b * combined.c
         guard det.isFinite, abs(det) > 1e-12 else { return .flat(table[0]) }
         let inverse = combined.inverted()
+        return .sampled(Self.gradientSampler(table: table, inverse: inverse, options: options, phase: phase))
+    }
+
+    private static func gradientSampler(
+        table: [CanvasRGBA], inverse: CGAffineTransform, options: GradientOptions,
+        phase: @escaping (CGPoint) -> Double
+    ) -> (_ x: Int, _ y: Int) -> CanvasRGBA {
         let (mirrors, repeats) = (options.contains(.mirror), options.contains(.repeat))
         let lastStep = Double(table.count - 1)
-        return .sampled { (x: Int, y: Int) -> CanvasRGBA in
+        return { (x: Int, y: Int) -> CanvasRGBA in
             let point = CGPoint(x: CGFloat(x) + 0.5, y: CGFloat(y) + 0.5).applying(inverse)
             var t: Double = phase(point)
             guard t.isFinite else { return table[0] }

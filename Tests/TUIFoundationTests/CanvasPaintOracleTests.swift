@@ -145,9 +145,23 @@ struct CanvasPaintOracleTests {
     private static func paint(random: inout ScanRandom, width: Int, height: Int) -> Paint {
         func byte() -> UInt8 { UInt8(truncatingIfNeeded: random.next()) }
         let source: CanvasSource =
-            switch random.next() % 4 {
+            switch random.next() % 6 {
             case 0, 1: .flat(CanvasRGBA(red: byte(), green: byte(), blue: byte(), alpha: 255))
             case 2: .flat(CanvasRGBA(red: byte(), green: byte(), blue: byte(), alpha: byte()))
+            case 3:
+                .byRow { y in
+                    CanvasRGBA(
+                        red: UInt8(truncatingIfNeeded: y * 9), green: 120, blue: UInt8(truncatingIfNeeded: y * 5),
+                        alpha: y.isMultiple(of: 3) ? 255 : UInt8(truncatingIfNeeded: y * 17))
+                }
+            case 4:
+                .byColumn(
+                    (0..<width).map { x in
+                        CanvasRGBA(
+                            red: UInt8(truncatingIfNeeded: x * 7), green: 80, blue: UInt8(truncatingIfNeeded: x * 3),
+                            alpha: x.isMultiple(of: 2) ? 255 : UInt8(truncatingIfNeeded: x * 19))
+                    },
+                    fallback: { _ in .clear })
             default:
                 .sampled { x, y in
                     CanvasRGBA(
