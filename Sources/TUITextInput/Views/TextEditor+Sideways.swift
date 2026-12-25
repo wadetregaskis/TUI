@@ -77,6 +77,7 @@ extension _TextEditorCore {
             // From where the person left it, where a size forced another
             // scroll on an earlier frame and this one is at a new size.
             handler.resumeChosenScroll(width: fitted.contentWidth, height: fitted.height, in: nil)
+            applyScrollPositionRequest(to: handler, lineCount: layout.lines.count, context: context)
             // Followed again while the lines the scroll brought on screen,
             // read now, add blank rows (`TextEditorHandler.lineGaps(for:)`) or
             // a bar: twice for the bars at most, as they are only added.

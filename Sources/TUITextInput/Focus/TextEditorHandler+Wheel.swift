@@ -32,6 +32,7 @@ extension TextEditorHandler {
             guard moved != top else { return false }
             scrollSideways(toRow: moved, in: rows)
         }
+        allowsTopOverscroll = false
         isWheelScrolled = true
         return true
     }
@@ -39,11 +40,14 @@ extension TextEditorHandler {
     /// Keeps a wheel-scrolled top row in range — the text may have shrunk
     /// under it — without moving it to the caret.
     func clampWheelScroll(height: Int, in rows: WrappedRows?) {
+        let effectiveHeight = allowsTopOverscroll ? 1 : height
         guard let rows else {
             let spaced = sidewaysRows()
-            scrollSideways(toRow: max(0, min(sidewaysTopRow(in: spaced), spaced.rowCount - height)), in: spaced)
+            scrollSideways(
+                toRow: max(0, min(sidewaysTopRow(in: spaced), max(0, spaced.rowCount - effectiveHeight))),
+                in: spaced)
             return
         }
-        scroll(toRow: rows.clampedTop(topRow(in: rows), height: height), in: rows)
+        scroll(toRow: rows.clampedTop(topRow(in: rows), height: effectiveHeight), in: rows)
     }
 }

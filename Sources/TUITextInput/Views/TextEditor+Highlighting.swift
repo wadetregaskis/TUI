@@ -73,7 +73,7 @@ extension _TextEditorCore {
     }
 
     /// The lines `window` shows, from its first row's to its last's.
-    private func visibleLines(_ window: Window, handler: TextEditorHandler, height: Int) -> Range<Int> {
+    func visibleLines(_ window: Window, handler: TextEditorHandler, height: Int) -> Range<Int> {
         let last = window.offset + max(1, height) - 1
         if let rows = window.rows {
             return rows.placement(ofRow: window.offset).line..<(rows.placement(ofRow: last).line + 1)

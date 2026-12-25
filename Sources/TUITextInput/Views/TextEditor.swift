@@ -656,6 +656,7 @@ struct _TextEditorCore: View, Renderable, Layoutable {
             handler.insertionPoint = handler.drawnInsertionPoint(
                 column: window.caretColumn, rows: window.rows, width: contentWidth, height: textHeight)
             syncHighlighter(handler, window: window, height: textHeight, context: context)
+            reportScrollPosition(handler, window: window, height: textHeight, context: context)
         }
 
         // A subtle field background so the editor reads as a text field (like
@@ -864,6 +865,7 @@ struct _TextEditorCore: View, Renderable, Layoutable {
             // scroll on an earlier frame and this one is at a new size: the
             // same character at the top, wherever this width wraps its line.
             handler.resumeChosenScroll(width: contentWidth, height: height, in: rows)
+            applyScrollPositionRequest(to: handler, lineCount: lines.count, context: context)
             // Followed again while the lines the scroll brought on screen,
             // read now (`TextEditorHandler.lineGaps(for:)`), add blank rows.
             for _ in 0..<3 {
@@ -928,6 +930,7 @@ struct _TextEditorCore: View, Renderable, Layoutable {
     func followCursor(
         _ handler: TextEditorHandler, cursorDisplayColumn: Int, caretCells: Int = 1, width: Int, height: Int
     ) {
+        handler.allowsTopOverscroll = false
         // In rows: each line one, a paragraph's line height's blank rows after it.
         let rows = handler.sidewaysRows()
         var top = handler.sidewaysTopRow(in: rows)

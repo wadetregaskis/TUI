@@ -57,6 +57,14 @@ final class TextEditorHandler: PersistedFocusable {
     /// is beside the text).
     var isPointerOver = false
 
+    /// The last `(topLine, requestToken)` observed on
+    /// `EnvironmentValues.textEditorScrollPosition`.
+    var lastScrollPosition: (topLine: Int?, requestToken: UInt64)?
+
+    /// Whether programmatic scroll-to-line may keep a line from the final
+    /// screenful at the top row by allowing blank space past the end of text.
+    var allowsTopOverscroll = false
+
     /// Whether the binding refused a write since ``watchForRefusedWrite()``
     /// (``write(_:)``).
     var refusedWrite = false

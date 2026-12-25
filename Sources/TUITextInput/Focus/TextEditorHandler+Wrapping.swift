@@ -112,6 +112,7 @@ extension TextEditorHandler {
     /// change of width — a resize, the scroll bar's column arriving — keeps the
     /// top paragraph where it was rather than the row number.
     func followCaretRow(in rows: WrappedRows, height: Int) {
+        allowsTopOverscroll = false
         var top = topRow(in: rows)
         let caret = caretRow(in: rows)
         if caret < top {
