@@ -293,10 +293,15 @@ enum ShapeStroker {
     }
 
     /// Precomputed 24-sided unit circle for the default round join/cap count.
-    private static let unitCircle24: [CGPoint] = (0..<24).map { index in
-        let angle = 2 * Double.pi * Double(index) / 24
-        return CGPoint(x: cos(angle), y: sin(angle))
-    }
+    private static let unitCircle24: [CGPoint] = {
+        var points: [CGPoint] = []
+        points.reserveCapacity(24)
+        for index in 0..<24 {
+            let angle: Double = 2.0 * Double.pi * Double(index) / 24.0
+            points.append(CGPoint(x: cos(angle), y: sin(angle)))
+        }
+        return points
+    }()
 
     /// A circle of `radius` round `centre`, as a polygon of `segments` sides.
     private static func circle(at centre: CGPoint, radius: CGFloat, segments: Int) -> [CGPoint] {
