@@ -139,16 +139,29 @@ enum ShapeBoxCells {
         let unitsPerQuadrantRow = CGFloat(aspect / 2)
         let polygons = path.contours(tolerance: 0.05).map { $0.points.map { CGPoint(x: $0.x * 2, y: $0.y / unitsPerQuadrantRow) } }
         let coverage = ShapeCoverage(polygons: polygons, evenOdd: false, width: columns * 2, height: rows * 2)
+        let counts = coverage.counts
+        let stride = coverage.width
+        let samplesSquared = coverage.samples * coverage.samples
+        let halfThreshold = (samplesSquared + 1) / 2
+        let wholeThreshold = samplesSquared * 2
         for row in 0..<rows {
+            let topRow = (row * 2) * stride
+            let bottomRow = topRow + stride
             for column in 0..<columns {
-                var bits = 0
-                var total = 0.0
-                for (bit, (dx, dy)) in [(0, 0), (1, 0), (0, 1), (1, 1)].enumerated() {
-                    let covered = coverage.coverage(x: column * 2 + dx, y: row * 2 + dy)
-                    total += covered
-                    if covered >= 0.5 { bits |= 1 << bit }
-                }
-                if wholeCells { bits = total / 4 >= 0.5 ? 15 : 0 }
+                let cx = column * 2
+                let c00 = Int(counts[topRow + cx])
+                let c10 = Int(counts[topRow + cx + 1])
+                let c01 = Int(counts[bottomRow + cx])
+                let c11 = Int(counts[bottomRow + cx + 1])
+                var bits =
+                    if wholeCells {
+                        (c00 + c10 + c01 + c11) >= wholeThreshold ? 15 : 0
+                    } else {
+                        (c00 >= halfThreshold ? 1 : 0)
+                            | (c10 >= halfThreshold ? 2 : 0)
+                            | (c01 >= halfThreshold ? 4 : 0)
+                            | (c11 >= halfThreshold ? 8 : 0)
+                    }
                 bits = cut(bits, column: column, row: row, columns: columns, rows: rows, corners: corners, wholeCells: wholeCells)
                 guard bits != 0 else { continue }
                 if bits == 15, let halves {
