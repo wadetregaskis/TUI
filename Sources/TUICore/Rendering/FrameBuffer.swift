@@ -953,24 +953,9 @@ extension FrameBuffer {
             // faded subtree clamped to no rows is exactly a line-empty overlay
             // whose only payload is its opacity region, and this returned
             // `self` for it while `composite(with:at:)` lifted the region.
-            guard !overlay.overlays.isEmpty || !overlay.hitTestRegions.isEmpty
-                || !overlay.animatedCells.isEmpty || !overlay.opacityRegions.isEmpty
-            else {
-                return self
-            }
+            guard overlay.hasNonLinePayloads else { return self }
             var result = self
-            result.appendOverlays(of: overlay, shiftedByX: position.x, y: position.y)
-            result.appendHitTestRegions(of: overlay, shiftedByX: position.x, y: position.y)
-            // …and the runs, which the guard above already tests for and this
-            // did not lift. The in-place twin `composite(with:at:)` does lift
-            // them, so the two disagreed about a zero-size overlay carrying an
-            // animation: through this path the run was dropped, and a dropped
-            // run is not a lost animation but a FROZEN one, since the loop keeps
-            // the clock alive only from the runs that reach the final buffer.
-            result.animatedCells.append(
-                contentsOf: overlay.shiftedRuns(groundedOn: nil, byX: position.x, y: position.y))
-            result.opacityRegions.append(
-                contentsOf: overlay.shiftedOpacityRegions(byX: position.x, y: position.y))
+            result.liftNonLinePayloads(from: overlay, shiftedByX: position.x, y: position.y)
             return result
         }
 
@@ -1136,6 +1121,17 @@ extension FrameBuffer {
         composite(with: overlay, at: position, terminalForeground: { nil })
     }
 
+    private var hasNonLinePayloads: Bool {
+        !overlays.isEmpty || !hitTestRegions.isEmpty || !animatedCells.isEmpty || !opacityRegions.isEmpty
+    }
+
+    private mutating func liftNonLinePayloads(from overlay: Self, shiftedByX dx: Int, y dy: Int) {
+        appendOverlays(of: overlay, shiftedByX: dx, y: dy)
+        appendHitTestRegions(of: overlay, shiftedByX: dx, y: dy)
+        animatedCells.append(contentsOf: overlay.shiftedRuns(groundedOn: nil, byX: dx, y: dy))
+        opacityRegions.append(contentsOf: overlay.shiftedOpacityRegions(byX: dx, y: dy))
+    }
+
     /// ``composite(with:at:)`` with the RGB the terminal reported for its own
     /// foreground, where the caller knows one, and for an overlay that already
     /// states every field it needs (`overlayIsPainted`, drawn over nothing of
@@ -1145,16 +1141,9 @@ extension FrameBuffer {
         terminalForeground: () -> SGRState.Colour?
     ) {
         guard !overlay.isEmpty else {
-            // No visible cells, but nested layers and hit regions still lift.
-            guard !overlay.overlays.isEmpty || !overlay.hitTestRegions.isEmpty
-                || !overlay.animatedCells.isEmpty || !overlay.opacityRegions.isEmpty
-            else { return }
-            appendOverlays(of: overlay, shiftedByX: position.x, y: position.y)
-            appendHitTestRegions(of: overlay, shiftedByX: position.x, y: position.y)
-            animatedCells.append(
-                contentsOf: overlay.shiftedRuns(groundedOn: nil, byX: position.x, y: position.y))
-            opacityRegions.append(
-                contentsOf: overlay.shiftedOpacityRegions(byX: position.x, y: position.y))
+            // No visible cells, but nested layers, hit regions, animated runs, and opacity regions still lift.
+            guard overlay.hasNonLinePayloads else { return }
+            liftNonLinePayloads(from: overlay, shiftedByX: position.x, y: position.y)
             return
         }
         guard linesAreUniformWidth else {
