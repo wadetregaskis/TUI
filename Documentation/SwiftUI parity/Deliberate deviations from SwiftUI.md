@@ -339,7 +339,7 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   reached as a `VStack` is, and a program written for SwiftUI only gains:
   the focus lands where the eager stack would put it.
 - **Decided:** [§2.8](<SwiftUI compatibility guide.md#28-lazy-stacks-window-the-render-list-is-the-scalable-container>),
-  [LazyGrids.swift](../../Sources/TUIGrid/Views/LazyGrids.swift#L246-L249).
+  [LazyVGrid.swift](../../Sources/TUIGrid/Views/LazyVGrid.swift).
   LAZY-EDGE approved by the owner on 2026-11-17: the stack walks in from the
   edge by last frame's Tab order, synchronously and with no cap, and keeps
   "nothing to focus" until its rows' data changes. The same goes for a control
