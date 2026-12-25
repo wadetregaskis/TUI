@@ -548,7 +548,6 @@ struct _Color256GridCore: View, Renderable {
         markGlyph: String = _SwatchGridCore.selectionMark
     ) -> String {
         let color = Color.palette256(UInt8(index))
-        let foreground = ContrastingLabel.on(color, palette: palette)
         if let mark {
             // A check, centred on the swatch, in the palette's readable ink for the
             // swatch so it shows on any colour; when focused it animates (per
@@ -559,6 +558,7 @@ struct _Color256GridCore: View, Renderable {
                 foreground: mark.color, background: color, bold: mark.isBold)
         }
         if showNumbers {
+            let foreground = ContrastingLabel.on(color, palette: palette)
             // The index is text: `numbersBold` under a bold legibility weight.
             return ANSIRenderer.colorize(
                 centred(String(index), in: cellWidth), foreground: foreground, background: color, bold: numbersBold)
