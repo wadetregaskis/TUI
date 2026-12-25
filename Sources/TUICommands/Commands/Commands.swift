@@ -124,14 +124,22 @@ extension Group: _CommandsPrimitive where Content: Commands {
 
 /// Several commands written one after another in a builder: they hand over
 /// their menus and groups in order.
-struct _TupleCommands: Commands, _CommandsPrimitive {
-    /// Collects every member, captured where their types were known.
-    let collectMembers: @MainActor (inout CommandsCollector) -> Void
+nonisolated struct _TupleCommands<each Member: Commands>: Commands, _CommandsPrimitive {
+    /// The members, in order.
+    let members: (repeat each Member)
 
-    var body: Never { fatalError("_TupleCommands hands its commands over itself") }
+    init(_ member: repeat each Member) {
+        members = (repeat each member)
+    }
 
-    func collectCommands(into collector: inout CommandsCollector) {
-        collectMembers(&collector)
+    @MainActor var body: Never { fatalError("_TupleCommands hands its commands over itself") }
+
+    @MainActor func collectCommands(into collector: inout CommandsCollector) {
+        var index = 0
+        for member in repeat each members {
+            collector.step(index, member)
+            index += 1
+        }
     }
 }
 

@@ -77,33 +77,21 @@ extension CommandsBuilder {
     public static func buildBlock<C0: Commands, C1: Commands>(
         _ c0: C0, _ c1: C1
     ) -> some Commands {
-        _TupleCommands { commands in
-            commands.step(0, c0)
-            commands.step(1, c1)
-        }
+        _TupleCommands(c0, c1)
     }
 
     /// Combines three commands.
     public static func buildBlock<C0: Commands, C1: Commands, C2: Commands>(
         _ c0: C0, _ c1: C1, _ c2: C2
     ) -> some Commands {
-        _TupleCommands { commands in
-            commands.step(0, c0)
-            commands.step(1, c1)
-            commands.step(2, c2)
-        }
+        _TupleCommands(c0, c1, c2)
     }
 
     /// Combines four commands.
     public static func buildBlock<C0: Commands, C1: Commands, C2: Commands, C3: Commands>(
         _ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3
     ) -> some Commands {
-        _TupleCommands { commands in
-            commands.step(0, c0)
-            commands.step(1, c1)
-            commands.step(2, c2)
-            commands.step(3, c3)
-        }
+        _TupleCommands(c0, c1, c2, c3)
     }
 
     /// Combines five commands.
@@ -112,13 +100,7 @@ extension CommandsBuilder {
     >(
         _ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3, _ c4: C4
     ) -> some Commands {
-        _TupleCommands { commands in
-            commands.step(0, c0)
-            commands.step(1, c1)
-            commands.step(2, c2)
-            commands.step(3, c3)
-            commands.step(4, c4)
-        }
+        _TupleCommands(c0, c1, c2, c3, c4)
     }
 
     /// Combines six commands.
@@ -127,14 +109,7 @@ extension CommandsBuilder {
     >(
         _ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3, _ c4: C4, _ c5: C5
     ) -> some Commands {
-        _TupleCommands { commands in
-            commands.step(0, c0)
-            commands.step(1, c1)
-            commands.step(2, c2)
-            commands.step(3, c3)
-            commands.step(4, c4)
-            commands.step(5, c5)
-        }
+        _TupleCommands(c0, c1, c2, c3, c4, c5)
     }
 
     /// Combines seven commands.
@@ -143,15 +118,7 @@ extension CommandsBuilder {
     >(
         _ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3, _ c4: C4, _ c5: C5, _ c6: C6
     ) -> some Commands {
-        _TupleCommands { commands in
-            commands.step(0, c0)
-            commands.step(1, c1)
-            commands.step(2, c2)
-            commands.step(3, c3)
-            commands.step(4, c4)
-            commands.step(5, c5)
-            commands.step(6, c6)
-        }
+        _TupleCommands(c0, c1, c2, c3, c4, c5, c6)
     }
 
     /// Combines eight commands.
@@ -160,16 +127,7 @@ extension CommandsBuilder {
     >(
         _ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3, _ c4: C4, _ c5: C5, _ c6: C6, _ c7: C7
     ) -> some Commands {
-        _TupleCommands { commands in
-            commands.step(0, c0)
-            commands.step(1, c1)
-            commands.step(2, c2)
-            commands.step(3, c3)
-            commands.step(4, c4)
-            commands.step(5, c5)
-            commands.step(6, c6)
-            commands.step(7, c7)
-        }
+        _TupleCommands(c0, c1, c2, c3, c4, c5, c6, c7)
     }
 
     /// Combines nine commands.
@@ -179,17 +137,7 @@ extension CommandsBuilder {
     >(
         _ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3, _ c4: C4, _ c5: C5, _ c6: C6, _ c7: C7, _ c8: C8
     ) -> some Commands {
-        _TupleCommands { commands in
-            commands.step(0, c0)
-            commands.step(1, c1)
-            commands.step(2, c2)
-            commands.step(3, c3)
-            commands.step(4, c4)
-            commands.step(5, c5)
-            commands.step(6, c6)
-            commands.step(7, c7)
-            commands.step(8, c8)
-        }
+        _TupleCommands(c0, c1, c2, c3, c4, c5, c6, c7, c8)
     }
 
     /// Combines ten commands.
@@ -199,18 +147,7 @@ extension CommandsBuilder {
     >(
         _ c0: C0, _ c1: C1, _ c2: C2, _ c3: C3, _ c4: C4, _ c5: C5, _ c6: C6, _ c7: C7, _ c8: C8, _ c9: C9
     ) -> some Commands {
-        _TupleCommands { commands in
-            commands.step(0, c0)
-            commands.step(1, c1)
-            commands.step(2, c2)
-            commands.step(3, c3)
-            commands.step(4, c4)
-            commands.step(5, c5)
-            commands.step(6, c6)
-            commands.step(7, c7)
-            commands.step(8, c8)
-            commands.step(9, c9)
-        }
+        _TupleCommands(c0, c1, c2, c3, c4, c5, c6, c7, c8, c9)
     }
 }
 
