@@ -186,7 +186,7 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
         var dividerPending = false
         for entry in entries {
             switch entry {
-            case .option(let tag, let label, let isDisabled):
+            case .option(let tag, let label, let isDisabled, _):
                 options.append(
                     Option(
                         tag: tag, label: label, isDisabled: isDisabled,

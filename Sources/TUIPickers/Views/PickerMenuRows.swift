@@ -39,6 +39,7 @@ struct _PickerMenuRows<SelectionValue: Hashable>: View {
     @Environment(\.undoManager) private var undoManager
     @Environment(\.paletteSelectionEffect) private var selectionEffect
     @Environment(\.menuMarkColumn) private var menuMarkColumn
+    @Environment(\.rendersForRegistrationsOnly) private var rendersForRegistrationsOnly
     @State private var undo = ControlValueUndo()
 
     @ViewBuilder var body: some View {
@@ -83,10 +84,10 @@ struct _PickerMenuRows<SelectionValue: Hashable>: View {
     /// its symbol variant where that names one.
     @ViewBuilder
     private func cell(_ entry: _PickerEntry<SelectionValue>) -> some View {
-        if case .option(let tag, let label, let isDisabled) = entry {
+        if case .option(let tag, let label, let isDisabled, let shortcut) = entry {
             let selection = undo.binding(self.selection, coalescing: false, manager: undoManager)
             let isSelected = !isMixed && self.selection.wrappedValue == tag
-            Button {
+            let button = Button {
                 selection.wrappedValue = tag
             } label: {
                 if isSelected {
@@ -102,27 +103,49 @@ struct _PickerMenuRows<SelectionValue: Hashable>: View {
                 }
             }
             .disabled(isDisabled)
+            if let shortcut {
+                if shortcut.registers {
+                    button.keyboardShortcut(shortcut.shortcut)
+                } else {
+                    button.keyboardShortcutHint(shortcut.shortcut)
+                }
+            } else {
+                button
+            }
         }
     }
 
     @ViewBuilder
     private func row(_ entry: _PickerEntry<SelectionValue>) -> some View {
         switch entry {
-        case .option(let tag, let label, let isDisabled):
+        case .option(let tag, let label, let isDisabled, let shortcut):
             let selection = undo.binding(self.selection, coalescing: false, manager: undoManager)
             let isSelected = !isMixed && self.selection.wrappedValue == tag
-            Button {
+            let button = Button {
                 selection.wrappedValue = tag
             } label: {
-                HStack(spacing: 1) {
-                    // Verbatim: a glyph, not display text.
-                    Text(
-                        verbatim: MenuMarkColumn.filling(
-                            isSelected ? DropdownMenu.selectedMarker : "", column: markColumn))
+                if rendersForRegistrationsOnly {
                     label
+                } else {
+                    HStack(spacing: 1) {
+                        // Verbatim: a glyph, not display text.
+                        Text(
+                            verbatim: MenuMarkColumn.filling(
+                                isSelected ? DropdownMenu.selectedMarker : "", column: markColumn))
+                        label
+                    }
                 }
             }
             .disabled(isDisabled)
+            if let shortcut {
+                if shortcut.registers {
+                    button.keyboardShortcut(shortcut.shortcut)
+                } else {
+                    button.keyboardShortcutHint(shortcut.shortcut)
+                }
+            } else {
+                button
+            }
         case .divider:
             Divider()
         case .title(let title):

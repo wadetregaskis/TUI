@@ -48,16 +48,21 @@ struct _PickerOptionsReader<SelectionValue: Hashable, Content: View, Built: View
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         // In a render for the keyboard shortcuts it registers alone — a menu
-        // bar's closed menu, every walk, or a closed submenu's items — a picker
-        // has none to register: it is neither a `Button` nor a `Toggle`, the
-        // only controls that claim one (`KeyboardShortcutRegistrar`), and
-        // outside a pop-up column (which such a render never is) it draws its
-        // options as labels, not as rows. Everything else it registers goes
-        // to that render's throwaway channels. So it draws nothing there,
-        // rather than resolving its options and drawing every label: the
-        // display commands' pickers were 13% of a frame of an app with a
-        // menu bar.
-        if context.environment.rendersForRegistrationsOnly { return FrameBuffer() }
+        // bar's closed menu, every walk, or a closed submenu's items — skip
+        // resolving options when `Content`'s type cannot carry a keyboard
+        // shortcut (e.g. display-commands pickers over plain Text tags, which
+        // were 13% of a frame of an app with a menu bar). When `Content` may
+        // carry shortcuts on its options, resolve and render the menu rows so
+        // their Buttons register their shortcuts and F1 hints.
+        if context.environment.rendersForRegistrationsOnly {
+            guard Self.mayCarryKeyboardShortcut(Content.self) else { return FrameBuffer() }
+            let resolved = resolvedEntries(in: context)
+            guard resolved.contains(where: {
+                if case .option(_, _, _, let shortcut) = $0 { return shortcut != nil }
+                return false
+            }) else { return FrameBuffer() }
+            return TUIView.renderToBuffer(build(resolved, true), context: builtScope(context))
+        }
         return TUIView.renderToBuffer(
             build(resolvedEntries(in: context), context.environment.isInPopUpMenu), context: builtScope(context))
     }
@@ -106,7 +111,9 @@ struct _PickerOptionsReader<SelectionValue: Hashable, Content: View, Built: View
                     entries.append(.divider)
                 } else if let tag = member.containerValues.tag(for: SelectionValue.self) {
                     entries.append(
-                        .option(tag: tag, label: AnyView(member), isDisabled: member.isSelectionDisabled))
+                        .option(
+                            tag: tag, label: AnyView(member), isDisabled: member.isSelectionDisabled,
+                            shortcut: member.optionKeyboardShortcut))
                 } else {
                     // SwiftUI shows every member as an item, tagged or not
                     // (measured); a picker that can only select by tag leaves
@@ -123,6 +130,25 @@ struct _PickerOptionsReader<SelectionValue: Hashable, Content: View, Built: View
             if case .divider = entry { return true }
             return false
         }
+    }
+
+    /// Type-only check for whether `Content` can contain a `.keyboardShortcut`
+    /// or `.keyboardShortcutHint` modifier on an option, so display-commands
+    /// pickers without shortcuts skip `rendersForRegistrationsOnly` at O(1).
+    private static func mayCarryKeyboardShortcut(_ type: any View.Type) -> Bool {
+        if let known = type as? any _ShortcutCapabilityType.Type {
+            return known.mayCarryOptionShortcut
+        }
+        if let wrapper = type as? any SingleContentWrapper.Type {
+            return mayCarryWrapperContentShortcut(wrapper)
+        }
+        // Unknown user composite view: allow checking.
+        return true
+    }
+
+    private static func mayCarryWrapperContentShortcut<W: SingleContentWrapper>(_ _: W.Type) -> Bool {
+        if W.self is any KeyboardShortcutBinding.Type { return true }
+        return mayCarryKeyboardShortcut(W.WrappedContent.self)
     }
 
     /// A section header's members as one title view: the member itself where
@@ -144,4 +170,75 @@ final class _PickerResolvedEntries<SelectionValue: Hashable> {
     let entries: [_PickerEntry<SelectionValue>]
 
     init(_ entries: [_PickerEntry<SelectionValue>]) { self.entries = entries }
+}
+
+@MainActor
+private protocol _ShortcutCapabilityType {
+    static var mayCarryOptionShortcut: Bool { get }
+}
+
+@MainActor extension Text: _ShortcutCapabilityType {
+    static var mayCarryOptionShortcut: Bool { false }
+}
+
+@MainActor extension EmptyView: _ShortcutCapabilityType {
+    static var mayCarryOptionShortcut: Bool { false }
+}
+
+@MainActor extension Divider: _ShortcutCapabilityType {
+    static var mayCarryOptionShortcut: Bool { false }
+}
+
+@MainActor extension Spacer: _ShortcutCapabilityType {
+    static var mayCarryOptionShortcut: Bool { false }
+}
+
+@MainActor extension ForEach: _ShortcutCapabilityType where Content: View {
+    static var mayCarryOptionShortcut: Bool {
+        _PickerOptionsReader<Int, EmptyView, EmptyView>.mayCarryShortcutType(Content.self)
+    }
+}
+
+@MainActor extension Group: _ShortcutCapabilityType where Content: View {
+    static var mayCarryOptionShortcut: Bool {
+        _PickerOptionsReader<Int, EmptyView, EmptyView>.mayCarryShortcutType(Content.self)
+    }
+}
+
+@MainActor extension Section: _ShortcutCapabilityType where Parent: View, Content: View, Footer: View {
+    static var mayCarryOptionShortcut: Bool {
+        _PickerOptionsReader<Int, EmptyView, EmptyView>.mayCarryShortcutType(Content.self)
+    }
+}
+
+@MainActor extension Optional: _ShortcutCapabilityType where Wrapped: View {
+    static var mayCarryOptionShortcut: Bool {
+        _PickerOptionsReader<Int, EmptyView, EmptyView>.mayCarryShortcutType(Wrapped.self)
+    }
+}
+
+@MainActor extension ConditionalView: _ShortcutCapabilityType {
+    static var mayCarryOptionShortcut: Bool {
+        _PickerOptionsReader<Int, EmptyView, EmptyView>.mayCarryShortcutType(TrueContent.self)
+            || _PickerOptionsReader<Int, EmptyView, EmptyView>.mayCarryShortcutType(FalseContent.self)
+    }
+}
+
+@MainActor extension TupleView: _ShortcutCapabilityType {
+    static var mayCarryOptionShortcut: Bool {
+        var found = false
+        func check<T: View>(_: T.Type) {
+            if !found, _PickerOptionsReader<Int, EmptyView, EmptyView>.mayCarryShortcutType(T.self) {
+                found = true
+            }
+        }
+        repeat check((each V).self)
+        return found
+    }
+}
+
+extension _PickerOptionsReader {
+    static func mayCarryShortcutType(_ type: any View.Type) -> Bool {
+        mayCarryKeyboardShortcut(type)
+    }
 }

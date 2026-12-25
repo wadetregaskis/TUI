@@ -118,7 +118,7 @@ struct _PickerOptionsScreen<SelectionValue: Hashable>: View {
     @ViewBuilder
     private func row(_ entry: _PickerEntry<SelectionValue>) -> some View {
         switch entry {
-        case .option(let tag, let label, let isDisabled):
+        case .option(let tag, let label, let isDisabled, _):
             let selection = undo.binding(self.selection, coalescing: false, manager: undoManager)
             let isSelected = !isMixed && self.selection.wrappedValue == tag
             let dismiss = dismiss

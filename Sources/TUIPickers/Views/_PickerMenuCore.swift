@@ -154,7 +154,7 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
     private func dropdownEntries(labels: [String?]) -> [DropdownMenu.Entry] {
         entries.indices.map { index in
             switch entries[index] {
-            case .option(let tag, _, _):
+            case .option(let tag, _, _, _):
                 return .option(label: labels[index] ?? "", isSelected: !isMixed && tag == selection.wrappedValue)
             case .divider:
                 return .divider

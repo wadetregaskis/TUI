@@ -227,6 +227,11 @@ enum KeyboardShortcutRegistrar {
         guard words.isEmpty, let label else { return { words } }
         var reading = context
         reading.isMeasuring = true
+        reading.environment.rendersForRegistrationsOnly = false
+        if reading.availableWidth <= 0 { reading.availableWidth = max(80, context.environment.terminalWidth) }
+        if reading.availableHeight <= 0 { reading.availableHeight = max(24, context.environment.overlayContentHeight) }
+        reading.hasExplicitWidth = false
+        reading.hasExplicitHeight = false
         return {
             MainActor.assumeIsolated {
                 TUIView.renderToBuffer(label, context: reading).lines.map(\.stripped)
@@ -380,6 +385,10 @@ package protocol KeyboardShortcutBinding {
     /// The fallback bound (``View/keyboardShortcutFallback(_:)-(KeyboardShortcut?)``):
     /// `nil` for `.keyboardShortcutFallback(nil)`, and for a shortcut.
     var boundFallback: KeyboardShortcut? { get }
+
+    /// The hint stated (``View/keyboardShortcutHint(_:)``): `nil` for a bound
+    /// shortcut or a fallback.
+    var hintedShortcut: KeyboardShortcut? { get }
 }
 
 @MainActor extension KeyboardShortcutModifier: KeyboardShortcutBinding {
@@ -392,6 +401,65 @@ package protocol KeyboardShortcutBinding {
         guard let assignment, isFallback else { return nil }
         return assignment.shortcut
     }
+
+    package var hintedShortcut: KeyboardShortcut? {
+        guard let assignment, !assignment.registers, !isFallback else { return nil }
+        return assignment.shortcut
+    }
+}
+
+/// A keyboard shortcut or display-only shortcut hint read from a picker option's
+/// `Subview` (``Subview/optionKeyboardShortcut``).
+package struct SubviewKeyboardShortcut {
+    package let shortcut: KeyboardShortcut
+    package let registers: Bool
+
+    package init(shortcut: KeyboardShortcut, registers: Bool) {
+        self.shortcut = shortcut
+        self.registers = registers
+    }
+}
+
+extension Subview {
+    /// The keyboard shortcut or display-only shortcut hint written on this
+    /// member (`.keyboardShortcut(_:)` or `.keyboardShortcutHint(_:)`), read
+    /// through any `SingleContentWrapper` modifiers such as `.tag(_:)`.
+    @MainActor package var optionKeyboardShortcut: SubviewKeyboardShortcut? {
+        var current = memberView
+        while type(of: current) == AnyView.self, let erased = current as? AnyView { current = erased.erasedView }
+        if !mayCarryKeyboardShortcut(type(of: current)) {
+            guard let memo = current as? any _ValueMemoWrapping, mayCarryKeyboardShortcut(memo.memoizedContentType)
+            else { return nil }
+            current = memo.memoizedContent
+        }
+        var found: SubviewKeyboardShortcut?
+        while true {
+            if let binding = current as? any KeyboardShortcutBinding {
+                if let bound = binding.boundShortcut {
+                    found = SubviewKeyboardShortcut(shortcut: bound, registers: true)
+                } else if let hinted = binding.hintedShortcut {
+                    found = SubviewKeyboardShortcut(shortcut: hinted, registers: false)
+                }
+            }
+            guard let wrapper = current as? any SingleContentWrapper else { return found }
+            current = wrapper.wrappedContent
+        }
+    }
+}
+
+@MainActor
+private func mayCarryKeyboardShortcut(_ type: any View.Type) -> Bool {
+    var current = type
+    while true {
+        if current is any KeyboardShortcutBinding.Type { return true }
+        guard let wrapper = current as? any SingleContentWrapper.Type else { return false }
+        current = wrappedShortcutContentType(of: wrapper)
+    }
+}
+
+@MainActor
+private func wrappedShortcutContentType<Wrapper: SingleContentWrapper>(of _: Wrapper.Type) -> any View.Type {
+    Wrapper.WrappedContent.self
 }
 
 // MARK: - Removal Transitions
