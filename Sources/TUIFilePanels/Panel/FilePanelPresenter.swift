@@ -103,6 +103,7 @@ struct FilePanelPresenter<Content: View> {
 
     @MainActor @ViewBuilder var body: some View {
         content
+            .environment(\.fileDialogCustomizationSink, nil)
             .sheet(isPresented: sheetBinding, onDismiss: dismissed) {
                 // Built only while the sheet is presented, so the request is
                 // made when it is.

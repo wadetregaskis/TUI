@@ -24,41 +24,43 @@ import TUIFoundation
 /// so each is an environment value the presenting modifier reads, when it
 /// presents a panel. A change while a panel is up applies the next time one
 /// is presented, as `allowedContentTypes` does.
-struct FileDialogCustomization: Equatable {
+package struct FileDialogCustomization: Equatable {
     /// The text a panel shows above its folder, like a title.
-    var message: String?
-    var messageSource: LocalizedTextSource?
+    package var message: String?
+    package var messageSource: LocalizedTextSource?
 
     /// The confirmation button's label.
-    var confirmationLabel: String?
-    var confirmationLabelSource: LocalizedTextSource?
+    package var confirmationLabel: String?
+    package var confirmationLabelSource: LocalizedTextSource?
 
     /// The label of a save panel's name field (`fileExporterFilenameLabel(_:)`).
-    var filenameLabel: String?
-    var filenameLabelSource: LocalizedTextSource?
+    package var filenameLabel: String?
+    package var filenameLabelSource: LocalizedTextSource?
 
     /// The folder a panel opens on.
-    var defaultDirectory: URL?
+    package var defaultDirectory: URL?
 
     /// How a panel presents the file system.
-    var browserOptions: FileDialogBrowserOptions = []
+    package var browserOptions: FileDialogBrowserOptions = []
 
     /// The test a URL must pass to be chosen.
-    var urlEnabled: URLEnabled?
+    package var urlEnabled: URLEnabled?
 
     /// Whether a chosen symbolic link is handed back as itself.
-    var importsUnresolvedAliases = false
+    package var importsUnresolvedAliases = false
 
     /// The name a panel's state is kept under, across presentations and launches.
-    var customizationID: String?
+    package var customizationID: String?
 
     /// Whether a panel shows its file-type pop-up
     /// (`fileDialogContentTypePicker(_:)`).
-    var contentTypePicker: Visibility = .automatic
+    package var contentTypePicker: Visibility = .automatic
 
     /// Whether a panel says it browses another machine than the user's
     /// (`fileDialogRemoteNotice(_:)`).
-    var remoteNotice: Visibility = .automatic
+    package var remoteNotice: Visibility = .automatic
+
+    package init() {}
 
     /// A `fileDialogURLEnabled(_:)` predicate, by the identity of the box the
     /// modifier keeps it in: a `Predicate` cannot be compared, and an
@@ -67,14 +69,14 @@ struct FileDialogCustomization: Equatable {
     /// when it is presented, never while anything draws, so an identity that
     /// does not change says all a memo needs to know (as
     /// `SelectionContextMenu`'s closures are handed down).
-    struct URLEnabled: Equatable {
+    package struct URLEnabled: Equatable {
         /// The box the modifier keeps.
         let box: Box
 
         /// The predicate the box holds now.
         var predicate: Predicate<URL> { box.predicate }
 
-        static func == (lhs: Self, rhs: Self) -> Bool { lhs.box === rhs.box }
+        package static func == (lhs: Self, rhs: Self) -> Bool { lhs.box === rhs.box }
 
         /// The predicate a modifier's latest body gave it. Main-actor state:
         /// written by a body, read by a presentation.
@@ -88,15 +90,80 @@ struct FileDialogCustomization: Equatable {
     }
 }
 
+/// Captures `fileDialog*` customizations written on a `DocumentGroup`'s editor
+/// view so the enclosing `DocumentWindow` can forward them to its Open and
+/// Save panels.
+@MainActor
+package final class FileDialogCustomizationSink {
+    package var latest: FileDialogCustomization?
+    package init() {}
+}
+
+private struct FileDialogCustomizationSinkKey: EnvironmentKey {
+    static let defaultValue: FileDialogCustomizationSink? = nil
+}
+
 private struct FileDialogCustomizationKey: EnvironmentKey {
     static var defaultValue: FileDialogCustomization { FileDialogCustomization() }
 }
 
 extension EnvironmentValues {
     /// What the `fileDialog` modifiers above have set.
-    var fileDialogCustomization: FileDialogCustomization {
+    package var fileDialogCustomization: FileDialogCustomization {
         get { self[FileDialogCustomizationKey.self] }
         set { self[FileDialogCustomizationKey.self] = newValue }
+    }
+
+    /// Sink provided by `DocumentWindow` to receive `fileDialog*` modifiers
+    /// applied to its document content view.
+    package var fileDialogCustomizationSink: FileDialogCustomizationSink? {
+        get { self[FileDialogCustomizationSinkKey.self] }
+        set { self[FileDialogCustomizationSinkKey.self] = newValue }
+    }
+}
+
+/// Applies a mutation to `EnvironmentValues.fileDialogCustomization` and
+/// forwards the result to any enclosing `DocumentWindow`'s
+/// ``FileDialogCustomizationSink``.
+nonisolated struct FileDialogCustomizationModifier<Content: View>: View {
+    let content: Content
+    let mutate: @Sendable (inout FileDialogCustomization) -> Void
+
+    @MainActor var body: Never {
+        fatalError("FileDialogCustomizationModifier renders via Renderable")
+    }
+}
+
+@MainActor extension FileDialogCustomizationModifier: Renderable, Layoutable {
+    func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+        measureChild(content, proposal: proposal, context: context)
+    }
+
+    func renderToBuffer(context: RenderContext) -> FrameBuffer {
+        var childContext = context
+        mutate(&childContext.environment.fileDialogCustomization)
+        if !context.isMeasuring, let sink = childContext.environment.fileDialogCustomizationSink {
+            sink.latest = childContext.environment.fileDialogCustomization
+        }
+        return TUIView.renderToBuffer(content, context: childContext)
+    }
+}
+
+@MainActor extension FileDialogCustomizationModifier: ContentRewrapping {
+    var wrappedContent: Content { content }
+    func rewrapping<V: View>(_ view: V) -> any View {
+        FileDialogCustomizationModifier<V>(content: view, mutate: mutate)
+    }
+}
+
+@MainActor extension FileDialogCustomizationModifier: ChildViewProvider where Content: ChildViewProvider {}
+@MainActor extension FileDialogCustomizationModifier: GridRowProviding where Content: GridRowProviding {}
+
+extension View {
+    nonisolated func customizingFileDialog(
+        _ mutate: @escaping @Sendable (inout FileDialogCustomization) -> Void
+    ) -> some View {
+        FileDialogCustomizationModifier(content: self, mutate: mutate)
     }
 }
 
@@ -113,7 +180,7 @@ extension View {
     nonisolated public func fileDialogMessage(_ message: Text?) -> some View {
         let source = message?.localization
         let resolved = message?.content
-        return transformEnvironment(\.fileDialogCustomization) {
+        return customizingFileDialog {
             $0.message = resolved
             $0.messageSource = source
         }
@@ -125,7 +192,7 @@ extension View {
     /// - Parameter messageKey: The key of the localised message to show.
     nonisolated public func fileDialogMessage(_ messageKey: LocalizedStringKey) -> some View {
         let resolved = messageKey.resolvedLocalizedTitle
-        return transformEnvironment(\.fileDialogCustomization) {
+        return customizingFileDialog {
             $0.message = resolved.plain
             $0.messageSource = resolved.source
         }
@@ -137,7 +204,7 @@ extension View {
     @_disfavoredOverload
     nonisolated public func fileDialogMessage<S: StringProtocol>(_ message: S) -> some View {
         let message = String(message)
-        return transformEnvironment(\.fileDialogCustomization) {
+        return customizingFileDialog {
             $0.message = message
             $0.messageSource = nil
         }
@@ -151,7 +218,7 @@ extension View {
     nonisolated public func fileDialogConfirmationLabel(_ label: Text?) -> some View {
         let source = label?.localization
         let resolved = label?.content
-        return transformEnvironment(\.fileDialogCustomization) {
+        return customizingFileDialog {
             $0.confirmationLabel = resolved
             $0.confirmationLabelSource = source
         }
@@ -163,7 +230,7 @@ extension View {
     /// - Parameter labelKey: The key of the localised label.
     nonisolated public func fileDialogConfirmationLabel(_ labelKey: LocalizedStringKey) -> some View {
         let resolved = labelKey.resolvedLocalizedTitle
-        return transformEnvironment(\.fileDialogCustomization) {
+        return customizingFileDialog {
             $0.confirmationLabel = resolved.plain
             $0.confirmationLabelSource = resolved.source
         }
@@ -176,7 +243,7 @@ extension View {
     @_disfavoredOverload
     nonisolated public func fileDialogConfirmationLabel<S: StringProtocol>(_ label: S) -> some View {
         let label = String(label)
-        return transformEnvironment(\.fileDialogCustomization) {
+        return customizingFileDialog {
             $0.confirmationLabel = label
             $0.confirmationLabelSource = nil
         }
@@ -192,7 +259,7 @@ extension View {
     /// - Parameter defaultDirectory: The folder to open on; `nil` leaves the
     ///   choice to the panel.
     nonisolated public func fileDialogDefaultDirectory(_ defaultDirectory: URL?) -> some View {
-        transformEnvironment(\.fileDialogCustomization) { $0.defaultDirectory = defaultDirectory }
+        customizingFileDialog { $0.defaultDirectory = defaultDirectory }
     }
 
     /// Sets how the file panels beneath this view list the file system.
@@ -205,7 +272,7 @@ extension View {
     ///
     /// - Parameter options: The listing options the panels use.
     nonisolated public func fileDialogBrowserOptions(_ options: FileDialogBrowserOptions) -> some View {
-        transformEnvironment(\.fileDialogCustomization) { $0.browserOptions = options }
+        customizingFileDialog { $0.browserOptions = options }
     }
 
     /// Sets whether the file panels beneath this view hand back a link the
@@ -218,7 +285,7 @@ extension View {
     /// - Parameter imports: `true` to receive the link's own URL; `false` to
     ///   receive the URL of the item it leads to.
     nonisolated public func fileDialogImportsUnresolvedAliases(_ imports: Bool) -> some View {
-        transformEnvironment(\.fileDialogCustomization) { $0.importsUnresolvedAliases = imports }
+        customizingFileDialog { $0.importsUnresolvedAliases = imports }
     }
 
     /// Names the file panels beneath this view, so each remembers how the
@@ -234,7 +301,7 @@ extension View {
     ///
     /// - Parameter id: The name the panels' settings are kept under.
     nonisolated public func fileDialogCustomizationID(_ id: String) -> some View {
-        transformEnvironment(\.fileDialogCustomization) { $0.customizationID = id }
+        customizingFileDialog { $0.customizationID = id }
     }
 
     /// Shows or hides the file-type pop-up of the `fileImporter` or
@@ -259,7 +326,7 @@ extension View {
     ///   type and All Files); `.hidden` never. A panel that takes every type,
     ///   or chooses a folder, has none to show.
     nonisolated public func fileDialogContentTypePicker(_ visibility: Visibility) -> some View {
-        transformEnvironment(\.fileDialogCustomization) { $0.contentTypePicker = visibility }
+        customizingFileDialog { $0.contentTypePicker = visibility }
     }
 
     /// Shows or hides the line the `fileImporter`, `fileExporter` and
@@ -288,7 +355,7 @@ extension View {
     ///   cannot be asked, which may be attached from anywhere — so the line
     ///   may then be wrong at the desk. `.hidden` never shows it.
     nonisolated public func fileDialogRemoteNotice(_ visibility: Visibility) -> some View {
-        transformEnvironment(\.fileDialogCustomization) { $0.remoteNotice = visibility }
+        customizingFileDialog { $0.remoteNotice = visibility }
     }
 
     /// Decides, item by item, which files the `fileImporter` and `fileMover`
