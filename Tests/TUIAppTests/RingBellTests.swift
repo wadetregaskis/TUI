@@ -105,7 +105,13 @@ struct RingBellTests {
     }
 
     @Test("Outside a running app the action does nothing")
-    func outsideAnApp() {
+    mutating func outsideAnApp() {
+        let (app, _) = launched()
+        app.services.appState.didRender()
         EnvironmentValues().ringBell()
+        #expect(!app.services.appState.needsRender)
+        frame(app)
+        #expect(app.bellsWritten == 0)
+        #expect(app.hostWrites.isEmpty)
     }
 }

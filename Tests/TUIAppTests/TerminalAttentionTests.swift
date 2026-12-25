@@ -149,17 +149,28 @@ struct TerminalAttentionTests {
         #expect(app.hostWrites == [Self.notification("Done]0;pwned next"), Self.notification(" 4;1;50 files copied")])
     }
 
-    @Test("The notification's spelling: a leading digit is sent after a space; nothing but spaces is none")
-    func spelling() {
-        #expect(TerminalHostState.notification("Ready") == Self.notification("Ready"))
-        #expect(TerminalHostState.notification("3 files") == Self.notification(" 3 files"))
-        #expect(TerminalHostState.notification("x 3") == Self.notification("x 3"))
-        #expect(TerminalHostState.notification("\t\n") == nil)
-        #expect(TerminalHostState.notification("") == nil)
+    @Test(
+        "The notification's spelling: a leading digit is sent after a space; nothing but spaces is none",
+        arguments: [
+            ("Ready", "\u{1B}]9;Ready\u{1B}\\"),
+            ("3 files", "\u{1B}]9; 3 files\u{1B}\\"),
+            ("x 3", "\u{1B}]9;x 3\u{1B}\\"),
+            ("\t\n", nil),
+            ("", nil),
+        ] as [(String, String?)]
+    )
+    func spelling(message: String, expected: String?) {
+        #expect(TerminalHostState.notification(message) == expected)
     }
 
     @Test("Outside a running app the action does nothing")
-    func outsideAnApp() {
+    mutating func outsideAnApp() {
+        let (app, _) = launched(postsNotifications: true)
+        app.services.appState.didRender()
         EnvironmentValues().requestAttention("nobody hears this")
+        #expect(!app.services.appState.needsRender)
+        frame(app)
+        #expect(app.bellsWritten == 0)
+        #expect(app.hostWrites.isEmpty)
     }
 }
