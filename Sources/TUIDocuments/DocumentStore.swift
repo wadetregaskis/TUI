@@ -128,7 +128,11 @@ final class FileDocumentStore<Document: FileDocument>: DocumentStore {
                 self.document = value
                 session.noteEdit()
             })
-        return FileDocumentConfiguration(document: binding, fileURL: session.fileURL, isEditable: session.isEditable)
+        let typeBinding = Binding<UTType>(
+            get: { session.contentType },
+            set: { session.setContentType($0) })
+        return FileDocumentConfiguration(
+            document: binding, fileURL: session.fileURL, isEditable: session.isEditable, contentType: typeBinding)
     }
 }
 
@@ -279,7 +283,10 @@ final class ReferenceDocumentStore<Document: ReferenceFileDocument>: DocumentSto
                 write()
                 session.noteEdit()
             })
+        let typeBinding = Binding<UTType>(
+            get: { session.contentType },
+            set: { session.setContentType($0) })
         return ReferenceFileDocumentConfiguration(
-            document: object, fileURL: session.fileURL, isEditable: session.isEditable)
+            document: object, fileURL: session.fileURL, isEditable: session.isEditable, contentType: typeBinding)
     }
 }

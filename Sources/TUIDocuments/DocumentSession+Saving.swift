@@ -204,6 +204,9 @@ extension DocumentSession {
         guard let fileURL else { return nil }
         let writable = store.writableContentTypes
         guard !writable.isEmpty else { return TypeInPlace(type: .data, changesFormat: false) }
+        if let diskContentType, contentType != diskContentType, writable.contains(contentType) {
+            return TypeInPlace(type: contentType, changesFormat: true)
+        }
         if writable.contains(contentType) { return TypeInPlace(type: contentType, changesFormat: false) }
         if let named = SaveName.namedType(for: fileURL.lastPathComponent, among: writable) {
             return TypeInPlace(type: named, changesFormat: false)
@@ -225,11 +228,12 @@ extension DocumentSession {
     /// the panel comes; a file the panel itself chose is the person's answer
     /// already.
     private func formatQuestion(for request: SaveRequest) -> FormatQuestion? {
+        let onDisk = diskContentType ?? contentType
         guard let inPlace = typeSavedInPlace else {
-            return request.url == nil ? FormatQuestion(present: contentType, inPlace: nil) : nil
+            return request.url == nil ? FormatQuestion(present: onDisk, inPlace: nil) : nil
         }
         guard inPlace.changesFormat, !permitsFormatChange else { return nil }
-        return FormatQuestion(present: contentType, inPlace: inPlace.type)
+        return FormatQuestion(present: onDisk, inPlace: inPlace.type)
     }
 
     /// Writes the document, keeping it edited if it changed meanwhile, and goes

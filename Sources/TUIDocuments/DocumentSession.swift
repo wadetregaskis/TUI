@@ -32,8 +32,15 @@ final class DocumentSession {
     /// The document's file; `nil` for one never saved.
     private(set) var fileURL: URL?
 
-    /// The type it was read as or last saved as, or a new one's.
+    /// The type it was read as or last saved as, or a new one's, or the
+    /// writable format the app converted the open document to in place.
     private(set) var contentType: UTType
+
+    /// The format currently stored in ``fileURL`` on disk (`nil` for an
+    /// untitled document). Differs from ``contentType`` when the app converts
+    /// the document's format in place, so Save asks before replacing the file
+    /// and Save As… proposes the new format's extension.
+    private(set) var diskContentType: UTType?
 
     /// The folder of the last file opened or saved, which a new document's save
     /// panel opens on too.
@@ -162,18 +169,36 @@ final class DocumentSession {
 
     /// What ``EnvironmentValues/documentConfiguration`` says.
     var configuration: DocumentConfiguration? {
-        store.hasDocument ? DocumentConfiguration(isEditable: isEditable, fileURL: fileURL) : nil
+        store.hasDocument ? DocumentConfiguration(isEditable: isEditable, fileURL: fileURL, contentType: contentType) : nil
     }
 
     /// The name the save panel offers: the file's, or the word for a
     /// document with none, with its type's extension where that is not the
-    /// first type the app writes. The panel gives a bare name the first's, so
-    /// a new document of another type was saved as the first.
+    /// first type the app writes — or when the open document's format has been
+    /// changed in place from ``diskContentType``.
     var nameToSaveAs: String {
-        if let fileURL { return fileURL.lastPathComponent }
         let writable = store.writableContentTypes
+        if let fileURL {
+            let base = fileURL.lastPathComponent
+            if let diskContentType, contentType != diskContentType, writable.contains(contentType) {
+                return SaveName.renamed(base, as: contentType, among: writable)
+            }
+            return base
+        }
         guard contentType != writable.first, writable.contains(contentType) else { return name }
         return SaveName.renamed(name, as: contentType, among: writable)
+    }
+
+    /// Changes the open document's target format in place (for example when
+    /// converting a property list to JSON in the window).
+    func setContentType(_ newType: UTType) {
+        guard isEditable, newType != contentType else { return }
+        let writable = store.writableContentTypes
+        guard writable.isEmpty || writable.contains(newType) else { return }
+        contentType = newType
+        permitsFormatChange = false
+        noteEdit()
+        watch(contentType: newType)
     }
 
     // MARK: Edits
@@ -291,6 +316,7 @@ final class DocumentSession {
         noteSavedFolder(of: url)
         fileURL = url
         contentType = type
+        diskContentType = type
         isFileWritable = true
         isEdited = editCount != edits
         fileState = DocumentFileState(of: url)
@@ -329,6 +355,7 @@ final class DocumentSession {
         fileURL = url
         if let url { lastFolder = url.deletingLastPathComponent() }
         contentType = type
+        diskContentType = url != nil ? type : nil
         isEdited = false
         isFileWritable = url.map { FileManager.default.isWritableFile(atPath: $0.path) } ?? true
         documentNumber &+= 1

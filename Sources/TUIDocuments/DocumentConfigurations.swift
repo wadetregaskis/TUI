@@ -11,6 +11,10 @@ import Foundation
 import TUIFilePanels
 import TUIFoundation
 
+#if canImport(UniformTypeIdentifiers)
+    import UniformTypeIdentifiers
+#endif
+
 // MARK: - FileDocumentConfiguration
 
 /// An open value-type document, with its file and whether it can be changed.
@@ -32,11 +36,20 @@ public struct FileDocumentConfiguration<Document: FileDocument> {
     /// that cannot be written.
     public var isEditable: Bool
 
+    /// The document's current content type (TUI-specific).
+    ///
+    /// Setting this to another type in ``FileDocument/writableContentTypes``
+    /// marks the document as edited, causes Save to ask before replacing a
+    /// file saved in another format (Save As…, Replace File, or Cancel), and
+    /// makes Save As… propose the new type's filename extension.
+    @Binding public var contentType: UTType
+
     /// Module-made, as SwiftUI's has no public initializer.
-    init(document: Binding<Document>, fileURL: URL?, isEditable: Bool) {
+    init(document: Binding<Document>, fileURL: URL?, isEditable: Bool, contentType: Binding<UTType>) {
         self._document = document
         self.fileURL = fileURL
         self.isEditable = isEditable
+        self._contentType = contentType
     }
 }
 
@@ -64,11 +77,23 @@ public struct ReferenceFileDocumentConfiguration<Document: ReferenceFileDocument
     /// that cannot be written.
     public var isEditable: Bool
 
+    /// The document's current content type (TUI-specific).
+    ///
+    /// Setting this to another type in ``ReferenceFileDocument/writableContentTypes``
+    /// marks the document as edited, causes Save to ask before replacing a
+    /// file saved in another format (Save As…, Replace File, or Cancel), and
+    /// makes Save As… propose the new type's filename extension.
+    @Binding public var contentType: UTType
+
     /// Module-made, as SwiftUI's has no public initializer.
-    init(document: ReferenceFileDocumentObject<Document>, fileURL: URL?, isEditable: Bool) {
+    init(
+        document: ReferenceFileDocumentObject<Document>, fileURL: URL?, isEditable: Bool,
+        contentType: Binding<UTType>
+    ) {
         self._document = document
         self.fileURL = fileURL
         self.isEditable = isEditable
+        self._contentType = contentType
     }
 }
 
@@ -118,6 +143,9 @@ public struct DocumentConfiguration: Sendable, Equatable {
 
     /// Where the document is saved, or `nil` if it has never been saved.
     public let fileURL: URL?
+
+    /// The document's current content type (TUI-specific).
+    public let contentType: UTType
 }
 
 private struct DocumentConfigurationKey: EnvironmentKey {
