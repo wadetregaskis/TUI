@@ -15,16 +15,9 @@ extension KittyGraphics {
     ///
     /// **Defaults to `false`**, so a host nobody asked goes on being sent each frame.
     package static var playsFramesItself: Bool {
-        get { taskPlaysFramesItself ?? processPlaysFramesItself.load(ordering: .relaxed) }
-        set { processPlaysFramesItself.store(newValue, ordering: .relaxed) }
+        get { TerminalCapabilityFlags.isSet(.kittyPlaysFrames) }
+        set { TerminalCapabilityFlags.setProcessWide(.kittyPlaysFrames, newValue) }
     }
-
-    /// Atomic for the reason ``isSupported`` gives: written during startup and
-    /// read by whoever draws after.
-    private static let processPlaysFramesItself = Atomic(false)
-
-    /// A task-scoped pin, bound by ``withPlaysFramesItself(_:operation:)``.
-    @TaskLocal private static var taskPlaysFramesItself: Bool?
 
     /// Runs `operation` with ``playsFramesItself`` pinned on this task only: tests
     /// run in parallel.
@@ -38,7 +31,7 @@ extension KittyGraphics {
     nonisolated(nonsending) package static func withPlaysFramesItself<T>(
         _ plays: Bool, operation: nonisolated(nonsending) () async throws -> T
     ) async rethrows -> T {
-        try await $taskPlaysFramesItself.withValue(plays, operation: operation)
+        try await TerminalCapabilityFlags.withFlag(.kittyPlaysFrames, plays, operation: operation)
     }
 
     /// The escapes adding a frame to picture `id`, after those it has, shown for

@@ -333,17 +333,9 @@ extension TerminalHyperlink {
     /// sequence the host ignores costs a link that does nothing, so the safe
     /// answer before anybody has published one is "no links", not "links".
     public static var isSupported: Bool {
-        get { taskSupported ?? processSupported.load(ordering: .relaxed) }
-        set { processSupported.store(newValue, ordering: .relaxed) }
+        get { TerminalCapabilityFlags.isSet(.hyperlinkSupported) }
+        set { TerminalCapabilityFlags.setProcessWide(.hyperlinkSupported, newValue) }
     }
-
-    /// Atomic because anything may read it, whatever thread sets it: it is set
-    /// during startup and read by whoever draws after. Relaxed, since no other
-    /// memory is published with it. A read costs what a plain load does.
-    private static let processSupported = Atomic(false)
-
-    /// A task-scoped pin, bound by ``withSupport(_:operation:)``.
-    @TaskLocal private static var taskSupported: Bool?
 
     /// Runs `operation` with ``isSupported`` pinned on this task only.
     ///
@@ -354,7 +346,7 @@ extension TerminalHyperlink {
     public static func withSupport<T>(
         _ supported: Bool, operation: () throws -> T
     ) rethrows -> T {
-        try $taskSupported.withValue(supported, operation: operation)
+        try TerminalCapabilityFlags.withFlag(.hyperlinkSupported, supported, operation: operation)
     }
 }
 

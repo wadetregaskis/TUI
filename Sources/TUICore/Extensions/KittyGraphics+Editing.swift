@@ -17,22 +17,15 @@ extension KittyGraphics {
     ///
     /// **Defaults to `false`**, so a host nobody asked is sent a changed picture as a new one.
     package static var editsPictures: Bool {
-        get { taskEditsPictures ?? processEditsPictures.load(ordering: .relaxed) }
-        set { processEditsPictures.store(newValue, ordering: .relaxed) }
+        get { TerminalCapabilityFlags.isSet(.kittyEditsPictures) }
+        set { TerminalCapabilityFlags.setProcessWide(.kittyEditsPictures, newValue) }
     }
-
-    /// Atomic for the reason ``isSupported`` gives: written during startup and
-    /// read by whoever draws after.
-    private static let processEditsPictures = Atomic(false)
-
-    /// A task-scoped pin, bound by ``withEditsPictures(_:operation:)``.
-    @TaskLocal private static var taskEditsPictures: Bool?
 
     /// Runs `operation` with ``editsPictures`` pinned on this task only: tests run in
     /// parallel.
     @discardableResult
     package static func withEditsPictures<T>(_ edits: Bool, operation: () throws -> T) rethrows -> T {
-        try $taskEditsPictures.withValue(edits, operation: operation)
+        try TerminalCapabilityFlags.withFlag(.kittyEditsPictures, edits, operation: operation)
     }
 
     /// The escapes that draw `pixels`, `width` × `height` of them, over picture `id` at

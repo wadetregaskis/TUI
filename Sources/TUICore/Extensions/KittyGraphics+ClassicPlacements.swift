@@ -108,8 +108,8 @@ extension KittyGraphics {
     /// is still clipped, scrolled and composited as cells are. Asked of the
     /// terminal, as ``isSupported`` is. **Defaults to `false`.**
     package static var drawsPicturesByClassicPlacement: Bool {
-        get { taskClassicPlacements ?? processClassicPlacements.load(ordering: .relaxed) }
-        set { processClassicPlacements.store(newValue, ordering: .relaxed) }
+        get { TerminalCapabilityFlags.isSet(.kittyClassicPlacements) }
+        set { TerminalCapabilityFlags.setProcessWide(.kittyClassicPlacements, newValue) }
     }
 
     /// Whether such a host honours a placement's source rectangle: a table, as no
@@ -117,33 +117,22 @@ extension KittyGraphics {
     /// every crop. Where it is `false`, a rectangle of a picture is sent as an image
     /// of its own. **Defaults to `true`**, the protocol's word.
     package static var classicPlacementsCrop: Bool {
-        get { taskClassicPlacementsCrop ?? processClassicPlacementsCrop.load(ordering: .relaxed) }
-        set { processClassicPlacementsCrop.store(newValue, ordering: .relaxed) }
+        get { TerminalCapabilityFlags.isSet(.kittyClassicPlacementsCrop) }
+        set { TerminalCapabilityFlags.setProcessWide(.kittyClassicPlacementsCrop, newValue) }
     }
-
-    /// Atomic for the reason ``isSupported`` gives: written during startup and
-    /// read by whoever draws after.
-    private static let processClassicPlacements = Atomic(false)
-    private static let processClassicPlacementsCrop = Atomic(true)
-
-    /// A task-scoped pin, bound by ``withClassicPlacements(_:operation:)``.
-    @TaskLocal private static var taskClassicPlacements: Bool?
-
-    /// A task-scoped pin, bound by ``withClassicPlacementsCrop(_:operation:)``.
-    @TaskLocal private static var taskClassicPlacementsCrop: Bool?
 
     /// Runs `operation` with ``classicPlacementsCrop`` pinned on this task only:
     /// tests run in parallel.
     @discardableResult
     package static func withClassicPlacementsCrop<T>(_ crops: Bool, operation: () throws -> T) rethrows -> T {
-        try $taskClassicPlacementsCrop.withValue(crops, operation: operation)
+        try TerminalCapabilityFlags.withFlag(.kittyClassicPlacementsCrop, crops, operation: operation)
     }
 
     /// Runs `operation` with `drawsPicturesByClassicPlacement` pinned on this
     /// task only: tests run in parallel.
     @discardableResult
     package static func withClassicPlacements<T>(_ drawn: Bool, operation: () throws -> T) rethrows -> T {
-        try $taskClassicPlacements.withValue(drawn, operation: operation)
+        try TerminalCapabilityFlags.withFlag(.kittyClassicPlacements, drawn, operation: operation)
     }
 }
 
@@ -171,22 +160,15 @@ extension KittyGraphics {
     /// row; elsewhere it is a rule line of its own. **Defaults to `false`**,
     /// so a list renders as it always has wherever nothing answered.
     public static var isHairlineSupported: Bool {
-        get { taskHairlineSupported ?? processHairlineSupported.load(ordering: .relaxed) }
-        set { processHairlineSupported.store(newValue, ordering: .relaxed) }
+        get { TerminalCapabilityFlags.isSet(.kittyHairline) }
+        set { TerminalCapabilityFlags.setProcessWide(.kittyHairline, newValue) }
     }
-
-    /// Atomic for the reason ``isSupported`` gives: written during startup and
-    /// read by whoever draws after.
-    private static let processHairlineSupported = Atomic(false)
-
-    /// A task-scoped pin, bound by ``withHairlineSupport(_:operation:)``.
-    @TaskLocal private static var taskHairlineSupported: Bool?
 
     /// Runs `operation` with ``isHairlineSupported`` pinned on this task
     /// only, for the reason `withSupport(_:compression:operation:)` is
     /// task-local: tests run in parallel.
     @discardableResult
     public static func withHairlineSupport<T>(_ supported: Bool, operation: () throws -> T) rethrows -> T {
-        try $taskHairlineSupported.withValue(supported, operation: operation)
+        try TerminalCapabilityFlags.withFlag(.kittyHairline, supported, operation: operation)
     }
 }

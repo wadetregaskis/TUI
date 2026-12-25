@@ -367,16 +367,9 @@ extension KittyGraphics {
     /// has drawn every image in this framework until now and still draws them
     /// wherever nothing answered (Apple Terminal among them).
     public static var isSupported: Bool {
-        get { taskSupported ?? processSupported.load(ordering: .relaxed) }
-        set { processSupported.store(newValue, ordering: .relaxed) }
+        get { TerminalCapabilityFlags.isSet(.kittySupported) }
+        set { TerminalCapabilityFlags.setProcessWide(.kittySupported, newValue) }
     }
-
-    /// Atomic for the reason ``TerminalHyperlink/isSupported`` gives: written
-    /// during startup and read by whoever draws after.
-    private static let processSupported = Atomic(false)
-
-    /// A task-scoped pin, bound by `withSupport(_:compression:operation:)`.
-    @TaskLocal private static var taskSupported: Bool?
 
     /// Whether the terminal also takes a transmission deflated (`o=z`) — asked
     /// at startup alongside the placement, and ANDed with `SystemZlib`
@@ -390,13 +383,9 @@ extension KittyGraphics {
     /// Under `q=2` an unsupported `o=z` is a picture that never appears, so
     /// this is `false` until the terminal said otherwise.
     public static var isCompressionSupported: Bool {
-        get { taskCompressionSupported ?? processCompressionSupported.load(ordering: .relaxed) }
-        set { processCompressionSupported.store(newValue, ordering: .relaxed) }
+        get { TerminalCapabilityFlags.isSet(.kittyCompression) }
+        set { TerminalCapabilityFlags.setProcessWide(.kittyCompression, newValue) }
     }
-
-    private static let processCompressionSupported = Atomic(false)
-
-    @TaskLocal private static var taskCompressionSupported: Bool?
 
     /// Runs `operation` with ``isSupported`` — and, when given,
     /// ``isCompressionSupported`` — pinned on this task only.
@@ -409,10 +398,8 @@ extension KittyGraphics {
     public static func withSupport<T>(
         _ supported: Bool, compression: Bool? = nil, operation: () throws -> T
     ) rethrows -> T {
-        try $taskSupported.withValue(supported) {
-            try $taskCompressionSupported.withValue(
-                compression ?? taskCompressionSupported, operation: operation)
-        }
+        try TerminalCapabilityFlags.withFlags(
+            .kittySupported, supported, .kittyCompression, compression, operation: operation)
     }
 
     /// Runs `operation` with ``isSupported`` — and, when given,
@@ -427,9 +414,7 @@ extension KittyGraphics {
         _ supported: Bool, compression: Bool? = nil,
         operation: nonisolated(nonsending) () async throws -> T
     ) async rethrows -> T {
-        try await $taskSupported.withValue(supported) {
-            try await $taskCompressionSupported.withValue(
-                compression ?? taskCompressionSupported, operation: operation)
-        }
+        try await TerminalCapabilityFlags.withFlags(
+            .kittySupported, supported, .kittyCompression, compression, operation: operation)
     }
 }
