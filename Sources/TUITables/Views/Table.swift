@@ -7710,7 +7710,7 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                     payload: &payload, rowBackground: &rowBackground))
         }
         let kept = handler.tableRowMemo.entry(for: item.id)
-        let rowBox = Self.rowsSignature(of: item)
+        let rowBox = handler.tableRowMemo.namesItsValues ? Self.rowsSignature(of: item) : nil
         // A row that moved to the other parity changes its stripe, which
         // neither its cells nor its selection say — and which `atParity`
         // serves as kept at that parity, or draws there again from the cells
