@@ -47,10 +47,7 @@ nonisolated package struct ObjectEnvironmentModifier<Content: View, T: Observabl
 
 @MainActor extension ObjectEnvironmentModifier: Renderable {
     public func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        var modifiedEnvironment = context.environment
-        modifiedEnvironment[observable: T.self] = object
-        let modifiedContext = context.withDerivedEnvironment(modifiedEnvironment)
-        return TUIView.renderToBuffer(content, context: modifiedContext)
+        TUIView.renderToBuffer(content, context: objectContext(context))
     }
 }
 

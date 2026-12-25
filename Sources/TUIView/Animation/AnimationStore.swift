@@ -570,13 +570,8 @@ extension AnimationStore {
             // Unchanged. Retire a finished animation so the next frame does not
             // have to ask again, and so the loop stops rendering for it, at
             // what this frame presents: with every animation over, the target.
-            if let running = record.animation, running.isFinished(at: elapsed(record, nowNanos)),
-                Self.earlierFinished(record, at: nowNanos)
-            {
-                store(
-                    Record(from: presented, target: recorded, animation: nil, startNanos: nowNanos),
-                    for: key, isMeasuring: readOnly)
-            }
+            _ = retireIfFinished(
+                record, presented: presented, target: recorded, for: key, nowNanos: nowNanos, readOnly: readOnly)
             return presented
         }
 
@@ -641,13 +636,10 @@ extension AnimationStore {
             // An arrival over is retired as a value's is, at what it presented,
             // so a view that arrived under an animation does not keep the store
             // unsettled (``presentsEveryTarget``) for as long as it stays.
-            if let running = record.animation, running.isFinished(at: elapsed(record, nowNanos)),
-                Self.earlierFinished(record, at: nowNanos)
+            if !retireIfFinished(
+                record, presented: phase, target: target, for: key, nowNanos: nowNanos, readOnly: readOnly,
+                logs: keptByMemos), !readOnly
             {
-                store(
-                    Record(from: phase, target: target, animation: nil, startNanos: nowNanos),
-                    for: key, isMeasuring: readOnly, logs: keptByMemos)
-            } else if !readOnly {
                 // Logged on every ask, as `value(for:…)` logs (VIEWS-4).
                 if keptByMemos { logDeclaration(key) }
                 if record.lastPass != pass, let index = records.index(forKey: key) { noteAsked(at: index) }
@@ -665,6 +657,21 @@ extension AnimationStore {
             for: key, isMeasuring: readOnly, logs: keptByMemos)
         noteStarted(animation, at: nowNanos, key: key, isMeasuring: readOnly)
         return 0
+    }
+
+    /// Retires `record` at `presented` if its running animation and any earlier
+    /// additive layers have finished at `nowNanos`, returning `true` if retired.
+    private func retireIfFinished(
+        _ record: Record, presented: Any, target: Any, for key: Key, nowNanos: Int64,
+        readOnly: Bool, logs: Bool = true
+    ) -> Bool {
+        guard let running = record.animation, running.isFinished(at: elapsed(record, nowNanos)),
+            Self.earlierFinished(record, at: nowNanos)
+        else { return false }
+        store(
+            Record(from: presented, target: target, animation: nil, startNanos: nowNanos),
+            for: key, isMeasuring: readOnly, logs: logs)
+        return true
     }
 
     /// Declares the arrival at `key` again this pass, as its view would had
