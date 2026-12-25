@@ -136,4 +136,30 @@ struct WrappedRowsLazyTests {
         #expect(count > 0 && count <= 64, "made \(count) of 2,000 lines")
         #expect(try #require(frames.handler).layout().lines.count == 2_000)
     }
+
+    @Test("A multi-line paste counts replaced lines without laying out every pasted line")
+    func multiLinePasteCountsWithoutLayingOutAllLines() throws {
+        let frames = Frames(width: 30, height: 8)
+        let box = Box(Self.document)
+        let editor = TextEditor(text: Binding(get: { box.value }, set: { box.value = $0 }))
+        _ = frames.pass { renderToBuffer(editor, context: frames.context) }
+        _ = frames.pass { renderToBuffer(editor, context: frames.context) }
+        let handler = try #require(frames.handler)
+
+        let pasted = (0..<500).map { "pasted \($0)\t日本語 é line that wraps across width" }.joined(separator: "\n") + "\n"
+        #expect(handler.handleKeyEvent(KeyEvent(key: .paste(pasted))))
+        _ = frames.pass { renderToBuffer(editor, context: frames.context) }
+
+        let laidOutAfterPaste = try #require(Self.laidOut(by: handler))
+        #expect(laidOutAfterPaste <= 32, "laid out \(laidOutAfterPaste) lines after pasting 500 lines")
+
+        let layout = handler.layout()
+        #expect(layout.lines.count == 2_500)
+        for wrapping in layout.wrappings {
+            #expect(
+                wrapping.rows.rowStarts
+                    == WrappedRows.rowStarts(of: layout.lines, width: wrapping.rows.width, tabWidth: wrapping.tabWidth)
+            )
+        }
+    }
 }

@@ -289,6 +289,56 @@ final class RowCounts {
         EditorLayout.shift(&array, from: replaced.lowerBound + 1 + ends.count, by: shift)
     }
 
+    /// The lines `replaced` given way to `replacement` of `source`, counted
+    /// without building per-line `SoftWrapLayout`s: from the buffer's chunks or
+    /// the text's bytes where available, otherwise via
+    /// ``SoftWrapLayout/rowCount(of:width:tabWidth:)``.
+    func replace(_ replaced: Range<Int>, withLines replacement: Range<Int>, source: Source) {
+        let lineShift = replacement.count - replaced.count
+        let wasCounted = replaced.upperBound <= counted
+        lineCount += lineShift
+        self.source = source
+        if tree != nil {
+            if wasCounted {
+                tree?.replaceRows(ofLines: replaced, with: rows(ofBufferLines: replacement))
+            } else if replaced.lowerBound < counted {
+                tree?.replace(replaced.lowerBound..<counted, with: SummedTree())
+            }
+            return
+        }
+        guard wasCounted else {
+            array.removeSubrange(min(array.count, replaced.lowerBound + 1)...)
+            return
+        }
+        var ends = [Int](repeating: 0, count: replacement.count)
+        let startRow = array[replaced.lowerBound]
+        if !replacement.isEmpty {
+            let lines = source.lines
+            let fromBytes: Bool? =
+                lines.isReadFromText && source.characterStarts.count == lineCount && lines.count == lineCount
+                ? unsafe lines.storage.withContiguousBytes { bytes in
+                    ends.withUnsafeMutableBufferPointer { out in
+                        unsafe countLines(
+                            replacement, in: bytes, source: source, startingAt: startRow,
+                            into: out, destinationOffset: 0)
+                    }
+                    return true
+                } : nil
+            if fromBytes == nil {
+                let budget = max(1, width)
+                var next = startRow
+                for (offset, line) in replacement.enumerated() {
+                    next += SoftWrapLayout.rowCount(of: lines.uncached(line), width: budget, tabWidth: tabWidth)
+                    ends[offset] = next
+                }
+            }
+        }
+        let endRow = ends.last ?? startRow
+        let shift = endRow - array[replaced.upperBound]
+        array.replaceSubrange((replaced.lowerBound + 1)..<(replaced.upperBound + 1), with: ends)
+        EditorLayout.shift(&array, from: replaced.lowerBound + 1 + ends.count, by: shift)
+    }
+
     /// Counts the lines `range`, the next after those counted.
     private func countLines(_ range: Range<Int>) {
         guard !range.isEmpty else { return }
@@ -307,15 +357,20 @@ final class RowCounts {
             return
         }
         let lines = source.lines
+        let startRow = array[range.lowerBound]
         let fromBytes: Bool? =
             lines.isReadFromText && source.characterStarts.count == lineCount && lines.count == lineCount
             ? unsafe lines.storage.withContiguousBytes { bytes in
-                unsafe countLines(range, in: bytes, source: source)
+                array.withUnsafeMutableBufferPointer { out in
+                    unsafe countLines(
+                        range, in: bytes, source: source, startingAt: startRow,
+                        into: out, destinationOffset: range.lowerBound + 1)
+                }
                 return true
             } : nil
         guard fromBytes == nil else { return }
         let budget = max(1, width)
-        var rows = array[range.lowerBound]
+        var rows = startRow
         for line in range {
             rows += SoftWrapLayout.rowCount(of: lines.uncached(line), width: budget, tabWidth: tabWidth)
             array[line + 1] = rows
@@ -331,8 +386,16 @@ final class RowCounts {
         return BufferRowCounter(width: width, tabWidth: tabWidth).rows(ofLines: range, in: buffer)
     }
 
-    /// ``countLines(_:)`` from the text's bytes, `bytes`.
-    private func countLines(_ range: Range<Int>, in bytes: UnsafeBufferPointer<UInt8>, source: Source) {
+    /// ``countLines(_:)`` from the text's bytes, `bytes`, writing cumulative
+    /// row ends starting at `destinationOffset` in `out`.
+    private func countLines(
+        _ range: Range<Int>,
+        in bytes: UnsafeBufferPointer<UInt8>,
+        source: Source,
+        startingAt initialRows: Int,
+        into out: UnsafeMutableBufferPointer<Int>,
+        destinationOffset: Int
+    ) {
         let count = lineCount
         let total = bytes.count
         let budget = SoftWrapLayout.budget(ofWidth: width)
@@ -350,40 +413,40 @@ final class RowCounts {
         // The next tab, vertical tab and form feed: never before the line
         // being counted.
         var (tab, verticalTab, formFeed) = (next(0x09, from: firstByte), next(0x0B, from: firstByte), next(0x0C, from: firstByte))
-        var rows = array[range.lowerBound]
+        var rows = initialRows
         // Through the arrays' buffers: subscripted, each read a call and a
         // check in a debug build.
         lines.starts.withUnsafeBufferPointer { lineStarts in
             source.characterStarts.withUnsafeBufferPointer { characterStarts in
-                array.withUnsafeMutableBufferPointer { out in
-                    var line = range.lowerBound
-                    while line < range.upperBound {
-                        let start = unsafe lineStarts[line]
-                        let nextStart = line + 1 < count ? unsafe lineStarts[line + 1] : total
-                        var end = nextStart
-                        let characters: Int
-                        if line + 1 < count {
-                            end -= unsafe Self.breakLength(endingAt: nextStart, from: start, in: bytes)
-                            characters = unsafe characterStarts[line + 1] - characterStarts[line] - 1
-                        } else {
-                            characters = lines.uncached(line).count
-                        }
-                        if end - start == characters, tab >= end, verticalTab >= end, formFeed >= end {
-                            if characters <= budget {
-                                rows += 1
-                            } else {
-                                rows += unsafe SoftWrapLayout.rowCount(
-                                    ofPlain: UnsafeBufferPointer(rebasing: bytes[start..<end]), budget: budget)
-                            }
-                        } else {
-                            rows += SoftWrapLayout.rowCount(of: lines.uncached(line), width: width, tabWidth: tabWidth)
-                        }
-                        unsafe out[line + 1] = rows
-                        if tab < nextStart { tab = next(0x09, from: nextStart) }
-                        if verticalTab < nextStart { verticalTab = next(0x0B, from: nextStart) }
-                        if formFeed < nextStart { formFeed = next(0x0C, from: nextStart) }
-                        line += 1
+                var line = range.lowerBound
+                var dest = destinationOffset
+                while line < range.upperBound {
+                    let start = unsafe lineStarts[line]
+                    let nextStart = line + 1 < count ? unsafe lineStarts[line + 1] : total
+                    var end = nextStart
+                    let characters: Int
+                    if line + 1 < count {
+                        end -= unsafe Self.breakLength(endingAt: nextStart, from: start, in: bytes)
+                        characters = unsafe characterStarts[line + 1] - characterStarts[line] - 1
+                    } else {
+                        characters = lines.uncached(line).count
                     }
+                    if end - start == characters, tab >= end, verticalTab >= end, formFeed >= end {
+                        if characters <= budget {
+                            rows += 1
+                        } else {
+                            rows += unsafe SoftWrapLayout.rowCount(
+                                ofPlain: UnsafeBufferPointer(rebasing: bytes[start..<end]), budget: budget)
+                        }
+                    } else {
+                        rows += SoftWrapLayout.rowCount(of: lines.uncached(line), width: width, tabWidth: tabWidth)
+                    }
+                    unsafe out[dest] = rows
+                    if tab < nextStart { tab = next(0x09, from: nextStart) }
+                    if verticalTab < nextStart { verticalTab = next(0x0B, from: nextStart) }
+                    if formFeed < nextStart { formFeed = next(0x0C, from: nextStart) }
+                    line += 1
+                    dest += 1
                 }
             }
         }

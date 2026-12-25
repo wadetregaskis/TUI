@@ -198,12 +198,9 @@ struct WrappedRows {
         // Only an unspaced wrapping is kept across an edit: its spaced rows
         // are made again from it (``spaced(by:)``).
         assert(gaps == nil, "an edit replaces the lines of unspaced rows")
-        let isCounted = replaced.upperBound <= counts.counted
-        let layouts =
-            isCounted ? newLines.lines[replacement].map { SoftWrapLayout($0, width: width, tabWidth: tabWidth) } : []
-        lines.replace(replaced, with: layouts, count: replacement.count, of: newLines.lines)
+        lines.replace(replaced, with: [], count: replacement.count, of: newLines.lines)
         if !isKnownUniquelyReferenced(&counts) { counts = counts.copy() }
-        counts.replace(replaced, with: isCounted ? layouts.map(\.rowCount) : Array(repeating: 1, count: replacement.count), source: newLines)
+        counts.replace(replaced, withLines: replacement, source: newLines)
     }
 
     /// The row a line's `rowInLine` is, among all of them.
