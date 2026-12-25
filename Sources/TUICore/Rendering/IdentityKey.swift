@@ -6,6 +6,56 @@
 
 import Foundation
 
+// MARK: - Per-app identity key table
+
+/// Maps arbitrary `Hashable` row identifiers (those not covered by the
+/// one-to-one primitive fast paths or ``IdentityKeySpelling``) to stable string
+/// keys by `Hashable` equality (`==`), without consulting `String(describing:)`.
+///
+/// Each ``AppRenderState`` owns its own table so parallel apps and tests never
+/// share state. Bounded to ``maxEntries`` so long-running apps cannot grow
+/// without limit.
+@MainActor
+package final class IdentityKeyTable {
+    private struct BucketKey: Hashable {
+        let typeID: ObjectIdentifier
+        let hash: Int
+    }
+
+    private static let maxEntries = 65_536
+    private var buckets: [BucketKey: [(value: AnyHashable, key: String)]] = [:]
+    private var count = 0
+
+    nonisolated package init() {}
+
+    func key(for value: AnyHashable, type: Any.Type) -> String {
+        let typeID = ObjectIdentifier(type)
+        let hash = value.hashValue
+        let bucketKey = BucketKey(typeID: typeID, hash: hash)
+        if let entries = buckets[bucketKey] {
+            for item in entries where item.value == value {
+                return item.key
+            }
+        }
+        if count >= Self.maxEntries {
+            buckets.removeAll(keepingCapacity: true)
+            count = 0
+        }
+        let slot = buckets[bucketKey]?.count ?? 0
+        let typeHex = String(UInt(bitPattern: typeID), radix: 36)
+        let hashHex = String(UInt(bitPattern: hash), radix: 36)
+        let key = slot == 0 ? "#\(typeHex)#\(hashHex)" : "#\(typeHex)#\(hashHex)#\(slot)"
+        buckets[bucketKey, default: []].append((value, key))
+        count += 1
+        return key
+    }
+}
+
+/// Bounded fallback table used only when ``identityKey(_:)`` is called outside
+/// any running app (e.g. standalone unit tests without a `TestApp`).
+@MainActor
+private let detachedIdentityKeyTable = IdentityKeyTable()
+
 // MARK: - Element identity keys
 
 /// The stable string key for a data element's `id`.
@@ -53,6 +103,7 @@ import Foundation
 /// - Parameter id: The element's identifier.
 /// - Returns: The key: `String(describing: id)`, followed by `#` and the id's
 ///   hash value unless its type describes each value differently.
+@MainActor
 package func identityKey<ID>(_ id: ID) -> String {
     if ID.self == String.self, let value = id as? String { return value }
     if ID.self == Int.self, let value = id as? Int { return String(value) }
@@ -68,6 +119,7 @@ package func identityKey<ID>(_ id: ID) -> String {
 
 /// ``identityKey(_:)`` past its static fast paths: the id's dynamic type
 /// decides, so `5`, `5 as Any` and `AnyHashable(5)` key alike.
+@MainActor
 private func erasedIdentityKey(_ id: Any) -> String {
     let type = Swift.type(of: id)
     if type == AnyHashable.self, let erased = id as? AnyHashable { return erasedIdentityKey(erased.base) }
@@ -75,10 +127,10 @@ private func erasedIdentityKey(_ id: Any) -> String {
     if type == Int.self, let value = id as? Int { return String(value) }
     if type == UUID.self, let value = id as? UUID { return value.uuidString }
     if let spelled = id as? any IdentityKeySpelling { return spelled.identityKey }
-    let description = String(describing: id)
-    if describesEachValueDifferently(type) { return description }
-    guard let hashable = id as? AnyHashable else { return description }
-    return description + "#" + String(hashable.hashValue, radix: 36)
+    if describesEachValueDifferently(type) { return String(describing: id) }
+    guard let hashable = id as? AnyHashable else { return String(describing: id) }
+    let table = AmbientApp.renderState?.identityKeyTable ?? detachedIdentityKeyTable
+    return table.key(for: hashable, type: type)
 }
 
 // PROFILE-ROUND-3 (2026-12-05): the Time Profiler trace behind this.
@@ -100,6 +152,7 @@ private func erasedIdentityKey(_ id: Any) -> String {
 ///
 /// - Important: The spelling must be one-to-one with the id's values, as a
 ///   key is: two distinct ids that spell alike share a row's `@State`.
+@MainActor
 package protocol IdentityKeySpelling: Hashable {
     /// The key: distinct for distinct values, the same for equal ones.
     var identityKey: String { get }

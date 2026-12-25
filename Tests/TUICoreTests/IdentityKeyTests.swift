@@ -9,6 +9,7 @@ import Testing
 
 @testable import TUICore
 
+@MainActor
 @Suite("identityKey")
 struct IdentityKeyTests {
 
@@ -36,14 +37,16 @@ struct IdentityKeyTests {
     @Test("optionals are not unwrapped by the fast path")
     func optionalIdsKeepTheirDescription() {
         let optional: Int? = 5
-        #expect(identityKey(optional).hasPrefix("Optional(5)#"))
+        #expect(identityKey(optional) == identityKey(Optional(5)))
         #expect(identityKey(optional) != identityKey(5))
 
         let none: Int? = nil
-        #expect(identityKey(none).hasPrefix("nil#"))
+        #expect(identityKey(none) == identityKey(Int?.none))
+        #expect(identityKey(none) != identityKey(optional))
 
         let optionalString: String? = "row"
-        #expect(identityKey(optionalString).hasPrefix("Optional(\"row\")#"))
+        #expect(identityKey(optionalString) == identityKey(Optional("row")))
+        #expect(identityKey(optionalString) != identityKey("row"))
     }
 
     /// An `AnyHashable` id is keyed as the value it wraps, so a scroll target
@@ -74,12 +77,47 @@ struct IdentityKeyTests {
         #expect(identityKey(true) == "true")
         #expect(identityKey(Character("x")) == "x")
 
-        #expect(identityKey(Kind.alpha).hasPrefix("alpha#"))
+        let alpha = Kind.alpha
+        #expect(identityKey(Kind.alpha) == identityKey(alpha))
         #expect(identityKey(Kind.alpha) != identityKey(Kind.beta))
-        #expect(identityKey(Composite(section: 1, row: 2)).hasPrefix("Composite(section: 1, row: 2)#"))
-        #expect(identityKey(3.5).hasPrefix("3.5#"))
+        let composite = Composite(section: 1, row: 2)
+        #expect(identityKey(Composite(section: 1, row: 2)) == identityKey(composite))
+        #expect(identityKey(Composite(section: 1, row: 2)) != identityKey(Composite(section: 1, row: 3)))
         let half = 3.5
         #expect(identityKey(3.5) == identityKey(half), "a key is stable")
+        #expect(identityKey(3.5) != identityKey(3.25))
+    }
+
+    @Test("equal Hashable ids with different String(describing:) share one key")
+    func equalIdsWithDifferentDescriptionsShareKey() {
+        struct Item: Hashable {
+            let id: Int
+            var title: String
+            static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+            func hash(into hasher: inout Hasher) { hasher.combine(id) }
+        }
+        let before = Item(id: 1, title: "alpha")
+        let after = Item(id: 1, title: "beta")
+        #expect(String(describing: before) != String(describing: after))
+        #expect(identityKey(before) == identityKey(after))
+        #expect(identityKey(before) != identityKey(Item(id: 2, title: "alpha")))
+
+        // Equal Sets share one key regardless of insertion/hash order.
+        #expect(identityKey(Set([1, 2, 3])) == identityKey(Set([3, 1, 2])))
+    }
+
+    @Test("unequal Hashable ids with identical hashValue get distinct keys")
+    func collidingHashesStayDistinct() {
+        struct Colliding: Hashable {
+            let value: Int
+            func hash(into hasher: inout Hasher) { hasher.combine(0) }
+        }
+        let a = Colliding(value: 1)
+        let b = Colliding(value: 2)
+        #expect(a.hashValue == b.hashValue)
+        #expect(identityKey(a) != identityKey(b))
+        #expect(identityKey(a) == identityKey(Colliding(value: 1)))
+        #expect(identityKey(b) == identityKey(Colliding(value: 2)))
     }
 
     /// An id that spells its own key is keyed by that spelling, not by its

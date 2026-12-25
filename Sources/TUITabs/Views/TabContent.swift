@@ -190,7 +190,7 @@ struct _RawTab {
     /// place, closing the first of three documents' tabs gave the third tab
     /// the second's `@State`, focus and scroll position, and the second the
     /// first's.
-    var identityKey: String { structuralKey ?? TUICore.identityKey(value) }
+    @MainActor var identityKey: String { structuralKey ?? TUICore.identityKey(value) }
 
     /// What the tab view files what it remembers of the tab under, its
     /// measured size above all: the tab's value, or for a tab declared

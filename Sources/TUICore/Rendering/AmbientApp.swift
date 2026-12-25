@@ -54,6 +54,10 @@ package protocol AppRenderState: AnyObject, Sendable {
     /// The locale ``rootLanguage`` is the language of, for the numbers in those
     /// words, or `nil` where the root states none.
     var rootLocale: Locale? { get }
+
+    /// The per-app table mapping non-trivially-spelled `Hashable` ids to stable
+    /// identity keys by `==` equality rather than `String(describing:)`.
+    var identityKeyTable: IdentityKeyTable { get }
 }
 
 // MARK: - Ambient App

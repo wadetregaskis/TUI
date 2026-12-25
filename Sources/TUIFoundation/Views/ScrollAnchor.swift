@@ -49,7 +49,7 @@ package typealias ErasedScrollAnchor = ScrollAnchor<AnyHashable>
 extension ErasedScrollAnchor {
     /// The stable row key this anchor names, in the same spelling `ForEach`
     /// builds its child keys with — or `nil` for the non-identity cases.
-    var rowKey: String? {
+    @MainActor var rowKey: String? {
         if case .row(let id) = self { return identityKey(id.base) }
         return nil
     }

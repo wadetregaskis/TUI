@@ -266,7 +266,7 @@ extension View {
         @ViewBuilder content: @escaping () -> Modal
     ) -> some View {
         modalPresentation(
-            isPresented: isPresented, style: .sheet, itemKey: nil, onDismiss: onDismiss, modal: content)
+            isPresented: isPresented, style: .sheet, itemID: nil, onDismiss: onDismiss, modal: content)
     }
 
     // Compiler bug report "a chain of opaque results ending at a private
@@ -309,13 +309,13 @@ extension View {
     nonisolated func modalPresentation<Modal: View>(
         isPresented: Binding<Bool>,
         style: ModalPresentationModifier<Self, Modal>.Style,
-        itemKey: String?,
+        itemID: AnyHashable? = nil,
         isAboutAnItem: Bool = false,
         onDismiss: (() -> Void)?,
         modal: @escaping () -> Modal
     ) -> some View {
         _AdaptiveModal(
-            base: self, isPresented: isPresented, modal: modal, style: style, itemKey: itemKey,
+            base: self, isPresented: isPresented, modal: modal, style: style, itemID: itemID,
             postsDockWhileDismissed: !isAboutAnItem, onDismiss: onDismiss)
     }
 
@@ -405,7 +405,7 @@ extension View {
         return modalPresentation(
             isPresented: isPresented,
             style: .sheet,
-            itemKey: shown.map { identityKey($0.id) },
+            itemID: shown.map { AnyHashable($0.id) },
             isAboutAnItem: true,
             onDismiss: onDismiss,
             modal: { shown.map(content) })
@@ -427,7 +427,7 @@ struct _AdaptiveModal<Base: View, Modal: View> {
     let isPresented: Binding<Bool>
     let modal: () -> Modal
     let style: ModalPresentationModifier<Base, Modal>.Style
-    let itemKey: String?
+    let itemID: AnyHashable?
     let postsDockWhileDismissed: Bool
     /// Run on the presented → dismissed transition, or `nil` for none.
     let onDismiss: (() -> Void)?
@@ -443,7 +443,7 @@ struct _AdaptiveModal<Base: View, Modal: View> {
             style: style,
             sizeClasses: PresentationSizeClasses(horizontal: horizontalSizeClass, vertical: verticalSizeClass),
             postsDockWhileDismissed: postsDockWhileDismissed,
-            itemKey: itemKey,
+            itemKey: itemID.map { identityKey($0) },
             onDismissWithHost: onDismiss)
         if let onDismiss {
             // On the app's binding, not the presenter's: a sheet that becomes a
@@ -478,7 +478,7 @@ extension _AdaptiveModal: View {}
             case .fullScreen: .fullScreen
             }
         return _AdaptiveModal<V, Modal>(
-            base: row, isPresented: isPresented, modal: modal, style: style, itemKey: itemKey,
+            base: row, isPresented: isPresented, modal: modal, style: style, itemID: itemID,
             postsDockWhileDismissed: postsDockWhileDismissed, onDismiss: onDismiss)
     }
 }
@@ -513,7 +513,7 @@ extension View {
         @ViewBuilder content: @escaping () -> Content
     ) -> some View {
         modalPresentation(
-            isPresented: isPresented, style: .fullScreen, itemKey: nil, onDismiss: onDismiss, modal: content)
+            isPresented: isPresented, style: .fullScreen, itemID: nil, onDismiss: onDismiss, modal: content)
     }
 
     // Deviation W17: per-item state, as for sheet(item:).
@@ -548,7 +548,7 @@ extension View {
         return modalPresentation(
             isPresented: isPresented,
             style: .fullScreen,
-            itemKey: shown.map { identityKey($0.id) },
+            itemID: shown.map { AnyHashable($0.id) },
             isAboutAnItem: true,
             onDismiss: onDismiss,
             modal: { shown.map(content) })

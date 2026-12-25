@@ -15,6 +15,7 @@ import Testing
 /// `session/settings`'s main thread (PROFILE-ROUND-3). The spelling must stay
 /// one-to-one, or two rows share a row's `@State` (`FormLoopRowIdentityTests`
 /// holds the rows to their elements).
+@MainActor
 @Suite("A form row's identity key")
 struct FormRowIdentityKeyTests {
     @Test("is spelled from the id's parts")

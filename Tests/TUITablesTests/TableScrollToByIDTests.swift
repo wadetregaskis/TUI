@@ -113,9 +113,9 @@ struct TableScrollToByIDTests {
         let box = ProxyBox()
         let rows = (0..<500).map { Record(id: RecordID(number: $0, note: "stored")) }
         _ = renderFrame(table(rows, box: box), tuiContext: tuiContext, focusManager: focusManager)
-        // Equal to the row's id, described otherwise: its identity key is not the row's.
+        // Equal to the row's id, described otherwise.
         let asked = RecordID(number: 321, note: "asked")
-        #expect(identityKey(asked) != identityKey(rows[321].id))
+        #expect(String(describing: asked) != String(describing: rows[321].id))
         box.proxy?.scrollTo(asked, anchor: .top)
         let frame = shown(renderFrame(table(rows, box: box), tuiContext: tuiContext, focusManager: focusManager))
         #expect(frame.first == 321, "\(frame)")

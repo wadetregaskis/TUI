@@ -98,7 +98,7 @@ extension View {
         return _AdaptivePopover(
             base: self, isPresented: isPresented, popover: { shown.map(content) },
             attachmentAnchor: attachmentAnchor, arrowEdge: arrowEdge ?? .bottom,
-            itemKey: shown.map { identityKey($0.id) })
+            itemID: shown.map { AnyHashable($0.id) })
     }
 }
 
@@ -127,10 +127,11 @@ package struct _AdaptivePopover<Base: View, Popover: View> {
     let attachmentAnchor: PopoverAttachmentAnchor
     let arrowEdge: Edge
     let itemKey: String?
+    let itemID: AnyHashable?
 
     package init(
         base: Base, isPresented: Binding<Bool>, popover: @escaping () -> Popover,
-        attachmentAnchor: PopoverAttachmentAnchor, arrowEdge: Edge, itemKey: String?
+        attachmentAnchor: PopoverAttachmentAnchor, arrowEdge: Edge, itemKey: String? = nil, itemID: AnyHashable? = nil
     ) {
         self.base = base
         self.isPresented = isPresented
@@ -138,12 +139,14 @@ package struct _AdaptivePopover<Base: View, Popover: View> {
         self.attachmentAnchor = attachmentAnchor
         self.arrowEdge = arrowEdge
         self.itemKey = itemKey
+        self.itemID = itemID
     }
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     @MainActor @ViewBuilder package var body: some View {
+        let resolvedItemKey = itemID.map { identityKey($0) } ?? itemKey
         let popover = isPresented.wrappedValue ? self.popover() : nil
         let form =
             popover.map { popoverForm(of: $0, horizontal: horizontalSizeClass, vertical: verticalSizeClass) }
@@ -152,11 +155,11 @@ package struct _AdaptivePopover<Base: View, Popover: View> {
             content: ModalPresentationModifier(
                 content: ModalPresentationModifier(
                     content: base, isPresented: isPresented(as: .sheet, when: form), modal: { popover },
-                    style: .sheet, postsDockWhileDismissed: false, itemKey: itemKey),
+                    style: .sheet, postsDockWhileDismissed: false, itemKey: resolvedItemKey),
                 isPresented: isPresented(as: .fullScreenCover, when: form), modal: { popover }, style: .fullScreen,
-                itemKey: itemKey),
+                itemKey: resolvedItemKey),
             isPresented: isPresented(as: .popover, when: form), popover: popover,
-            attachmentAnchor: attachmentAnchor, arrowEdge: arrowEdge, itemKey: itemKey)
+            attachmentAnchor: attachmentAnchor, arrowEdge: arrowEdge, itemKey: resolvedItemKey)
     }
 
     /// `isPresented` as `wanted` sees it: presented when it is, and the form
@@ -181,6 +184,6 @@ extension _AdaptivePopover: View {}
     package func rewrappingFormRow<V: View>(_ row: V) -> any View {
         _AdaptivePopover<V, Popover>(
             base: row, isPresented: isPresented, popover: popover, attachmentAnchor: attachmentAnchor,
-            arrowEdge: arrowEdge, itemKey: itemKey)
+            arrowEdge: arrowEdge, itemKey: itemKey, itemID: itemID)
     }
 }

@@ -132,6 +132,7 @@ extension StackWindowState {
 /// The designated row key in scope, if the effective anchor mode names one.
 /// `nil` covers both "no binding" and "bound to an edge or to Window" — only
 /// `.row(id)` designates.
+@MainActor
 func designatedRowKey(context: RenderContext) -> String? {
     let mode = ScrollAnchorMode.effective(
         boundAnchor: context.environment.anchorPosition?.wrappedValue,

@@ -104,6 +104,9 @@ package final class AppState: Sendable {
     /// Lock protecting all mutable state.
     private let lock = Lock(initialState: StateData())
 
+    /// Per-app table spelling arbitrary `Hashable` row ids by `==` equality.
+    package let identityKeyTable = IdentityKeyTable()
+
     /// Creates a new app state instance.
     public init() {}
 }

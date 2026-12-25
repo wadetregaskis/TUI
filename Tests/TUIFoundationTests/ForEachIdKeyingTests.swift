@@ -66,4 +66,34 @@ struct ForEachIdKeyingTests {
         enum Kind: Hashable { case alpha }
         #expect(identityKey(AnyHashable(Kind.alpha).base) == identityKey(Kind.alpha))
     }
+
+    @Test("A row keeps its @State when its Hashable id is equal but describes itself differently")
+    func equalIdWithChangedDescriptionKeepsRowState() {
+        struct Item: Hashable {
+            let id: Int
+            var title: String
+            static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+            func hash(into hasher: inout Hasher) { hasher.combine(id) }
+        }
+        let context = makeRenderContext(width: 20, height: 4)
+        let firstView = VStack {
+            ForEach([Item(id: 1, title: "before")], id: \.self) { item in
+                Row(label: item.title)
+            }
+        }
+        let firstLines = renderToBuffer(firstView, context: context)
+            .lines.map(\.stripped).map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        #expect(firstLines == ["before"])
+
+        let secondView = VStack {
+            ForEach([Item(id: 1, title: "after")], id: \.self) { item in
+                Row(label: item.title)
+            }
+        }
+        let secondLines = renderToBuffer(secondView, context: context)
+            .lines.map(\.stripped).map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        #expect(secondLines == ["before"], "row @State should persist across equal-id update, got \(secondLines)")
+    }
 }

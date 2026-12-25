@@ -19,12 +19,13 @@ nonisolated private struct _IDModifier<ID: Hashable>: BufferModifier {
     /// passes unmoved (``BufferModifier/_keepsContentGeometry``).
     @MainActor static var _keepsContentGeometry: Bool { true }
 
-    let key: String
-
     /// The id itself, which ``key`` is the string of: what a scroll view
     /// reports back to a `.scrollPosition(id:)` binding when this view is the
     /// one it shows.
     let id: ID
+
+    /// The stable string key for ``id``, resolved on the main actor.
+    @MainActor private var key: String { identityKey(id) }
 
     /// The witness that makes this key readable from outside the modified
     /// view, where `adjustContext` alone leaves no trace of it: a container
@@ -91,6 +92,6 @@ extension View {
     /// - Parameter id: A value that identifies this view.
     /// - Returns: A view with the given identity bound to it.
     nonisolated public func id<ID: Hashable>(_ id: ID) -> some View {
-        modifier(_IDModifier(key: identityKey(id), id: id))
+        modifier(_IDModifier(id: id))
     }
 }
