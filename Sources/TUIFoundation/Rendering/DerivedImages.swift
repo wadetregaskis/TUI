@@ -128,21 +128,26 @@ struct DerivedImages {
 
     /// A picture's small copy, as RGBA bytes, made when it's first asked for.
     ///
-    /// Most pictures never have a copy, and a game's board is a hundred tiles
-    /// or more sent again as it moves: making a small copy of each was 5% of
-    /// fun's Lightfoot, and nothing faded or frosted one of them.
+    /// Most pictures never have a copy, and a game's board is strips or tiles
+    /// sent again as it moves: making a small copy of each was 5% of fun's
+    /// Lightfoot, and nothing faded or frosted one of them. Eagerly downsampled
+    /// only when neither the caller (`TileSignature`) nor ``Source/full`` holds
+    /// the original pixels and the buffer exceeds ``heldPixelLimit``.
     private final class SmallCopy {
         private var original: (bytes: [UInt8], format: KittyGraphics.PixelFormat, width: Int, height: Int)?
         private let size: (width: Int, height: Int)
         private var made: [UInt8] = []
 
+        var isMade: Bool { original == nil }
+
         init(
             of pixels: (bytes: [UInt8], format: KittyGraphics.PixelFormat, width: Int, height: Int),
-            size: (width: Int, height: Int)
+            size: (width: Int, height: Int),
+            eager: Bool
         ) {
             original = pixels
             self.size = size
-            if pixels.bytes.count > DerivedImages.heldPixelLimit { _ = self.pixels }
+            if eager { _ = self.pixels }
         }
 
         var pixels: [UInt8] {
@@ -231,6 +236,11 @@ struct DerivedImages {
         origins[id]
     }
 
+    /// Whether picture `id`'s small copy has already been downsampled (for tests).
+    func hasMadeSmallCopy(of id: KittyGraphics.ImageID) -> Bool {
+        sources[id]?.small.isMade ?? false
+    }
+
     // MARK: - Pictures
 
     /// Keeps a small copy of picture `id`, from the pixels it was transmitted
@@ -240,13 +250,18 @@ struct DerivedImages {
         _ id: KittyGraphics.ImageID, columns: Int, rows: Int,
         pixels: (bytes: [UInt8], format: KittyGraphics.PixelFormat, width: Int, height: Int),
         pixelsPerCell: (across: Int, down: Int) = (Self.pixelsAcross, Self.pixelsDown),
-        keepsOwnPixels: Bool = true
+        keepsOwnPixels: Bool = true,
+        pixelsHeldByCaller: Bool = false
     ) {
+        let keepsFull =
+            keepsOwnPixels
+            && (pixels.width * pixels.height * 4 <= Self.fullPixelLimit || !KittyGraphics.classicPlacementsCrop)
+        let eager = !pixelsHeldByCaller && !keepsFull && pixels.bytes.count > Self.heldPixelLimit
         var source = Source(
             columns: columns, rows: rows, across: pixelsPerCell.across, down: pixelsPerCell.down,
             small: SmallCopy(
-                of: pixels, size: (columns * pixelsPerCell.across, rows * pixelsPerCell.down)))
-        if keepsOwnPixels, pixels.width * pixels.height * 4 <= Self.fullPixelLimit || !KittyGraphics.classicPlacementsCrop {
+                of: pixels, size: (columns * pixelsPerCell.across, rows * pixelsPerCell.down), eager: eager))
+        if keepsFull {
             source.full = FullCopy(of: pixels)
         }
         sources[id] = source
@@ -290,7 +305,8 @@ struct DerivedImages {
             columns: columns, rows: rows, across: source.across, down: source.down,
             small: SmallCopy(
                 of: (source.pixels, .rgba, source.width, source.height),
-                size: (columns * source.across, rows * source.down)))
+                size: (columns * source.across, rows * source.down),
+                eager: false))
         // The same picture in a new box: its own pixels still are its pixels.
         resized.full = source.full
         sources[id] = resized

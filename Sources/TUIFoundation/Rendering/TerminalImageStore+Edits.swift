@@ -45,7 +45,7 @@ extension TerminalImageStore {
         // What its copies will be made from, should it have any.
         derivedImages.remember(
             id, columns: slot.columns, rows: slot.rows, pixels: (new.bytes, new.format, new.width, new.height),
-            keepsOwnPixels: keepsOwnPixels)
+            keepsOwnPixels: keepsOwnPixels, pixelsHeldByCaller: true)
         refile(id, as: wanted, in: slot)
         return image.cells
     }

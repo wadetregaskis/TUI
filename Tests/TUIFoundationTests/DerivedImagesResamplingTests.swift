@@ -55,4 +55,31 @@ struct DerivedImagesResamplingTests {
         #expect(DerivedImages.rgba(([1, 2, 3, 4, 5], .rgb, 2, 1)) == [1, 2, 3, 255])
         #expect(DerivedImages.rgba(([9, 8, 7, 6], .rgba, 1, 1)) == [9, 8, 7, 6])
     }
+
+    @Test("Wide strips and pictures under fullPixelLimit keep SmallCopy lazy; dropped frames over 256 KB downsample eagerly")
+    func smallCopyLazinessPolicy() {
+        var derived = DerivedImages()
+        // 1544 x 68 RGB = 314,976 bytes (> 256 KB heldPixelLimit, < 4 MB fullPixelLimit).
+        let stripBytes = [UInt8](repeating: 42, count: 1544 * 68 * 3)
+        let strip = (bytes: stripBytes, format: KittyGraphics.PixelFormat.rgb, width: 1544, height: 68)
+
+        // Caller holds the tile bytes (TileSignature): stays lazy even if keepsOwnPixels is false.
+        derived.remember(1, columns: 193, rows: 4, pixels: strip, keepsOwnPixels: false, pixelsHeldByCaller: true)
+        #expect(!derived.hasMadeSmallCopy(of: 1))
+
+        // Ordinary picture under fullPixelLimit (keepsOwnPixels: true): source.full retains pixels, so SmallCopy stays lazy.
+        derived.remember(2, columns: 193, rows: 4, pixels: strip, keepsOwnPixels: true, pixelsHeldByCaller: false)
+        #expect(!derived.hasMadeSmallCopy(of: 2))
+
+        // Playing picture frame that drops its own pixels (> 256 KB): SmallCopy downsamples eagerly so original can go.
+        derived.remember(3, columns: 193, rows: 4, pixels: strip, keepsOwnPixels: false, pixelsHeldByCaller: false)
+        #expect(derived.hasMadeSmallCopy(of: 3))
+
+        // Picture over fullPixelLimit (4 MB) when cropping is supported and caller doesn't hold pixels: eager.
+        let huge = (bytes: [UInt8](repeating: 7, count: 1025 * 1025 * 4), format: KittyGraphics.PixelFormat.rgba, width: 1025, height: 1025)
+        KittyGraphics.withClassicPlacementsCrop(true) {
+            derived.remember(4, columns: 100, rows: 50, pixels: huge, keepsOwnPixels: true, pixelsHeldByCaller: false)
+            #expect(derived.hasMadeSmallCopy(of: 4))
+        }
+    }
 }

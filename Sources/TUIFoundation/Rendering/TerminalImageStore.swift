@@ -450,7 +450,9 @@ package final class TerminalImageStore {
             unsent.insert(id)
         }
         pending += KittyGraphics.placement(id: id, columns: columns, rows: rows)
-        derivedImages.remember(id, columns: columns, rows: rows, pixels: payload, keepsOwnPixels: keepsOwnPixels)
+        derivedImages.remember(
+            id, columns: columns, rows: rows, pixels: payload, keepsOwnPixels: keepsOwnPixels,
+            pixelsHeldByCaller: wanted.value is TileSignature)
         file(
             Image(
                 id: id, signature: wanted, slot: slot, arrival: nextArrival, cells: cells,
