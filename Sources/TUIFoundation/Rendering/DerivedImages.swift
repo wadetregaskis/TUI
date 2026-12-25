@@ -154,6 +154,35 @@ struct DerivedImages {
         }
     }
 
+    /// A picture's full-resolution RGBA pixels, widened lazily from the sent
+    /// bytes only when an unblurred copy, crop, or backdrop cell asks for them.
+    /// Until then, an opaque RGB picture shares the sent buffer with zero extra
+    /// allocation and zero widening walk on every tile edit.
+    private final class FullCopy {
+        let width: Int
+        let height: Int
+        private var original: (bytes: [UInt8], format: KittyGraphics.PixelFormat)?
+        private var widened: [UInt8] = []
+
+        init(of pixels: (bytes: [UInt8], format: KittyGraphics.PixelFormat, width: Int, height: Int)) {
+            width = pixels.width
+            height = pixels.height
+            if pixels.format.stride == 4 {
+                widened = pixels.bytes
+            } else {
+                original = (pixels.bytes, pixels.format)
+            }
+        }
+
+        var rgba: (bytes: [UInt8], width: Int, height: Int) {
+            if let original {
+                widened = DerivedImages.rgba((original.bytes, original.format, width, height))
+                self.original = nil
+            }
+            return (widened, width, height)
+        }
+    }
+
     /// A picture's small copy, and its derived copies.
     private struct Source {
         let columns: Int
@@ -165,8 +194,9 @@ struct DerivedImages {
         var down = DerivedImages.pixelsDown
         let small: SmallCopy
         var pixels: [UInt8] { small.pixels }
-        /// The picture's own pixels, as RGBA, where they fit ``DerivedImages/fullPixelLimit``.
-        var full: (bytes: [UInt8], width: Int, height: Int)?
+        /// The picture's own pixels, widened lazily to RGBA when asked, where
+        /// they fit ``DerivedImages/fullPixelLimit``.
+        var full: FullCopy?
         var copies: [ImageTransform: Copy] = [:]
         /// The transforms in the order they were made, oldest first.
         var order: [ImageTransform] = []
@@ -217,7 +247,7 @@ struct DerivedImages {
             small: SmallCopy(
                 of: pixels, size: (columns * pixelsPerCell.across, rows * pixelsPerCell.down)))
         if keepsOwnPixels, pixels.width * pixels.height * 4 <= Self.fullPixelLimit || !KittyGraphics.classicPlacementsCrop {
-            source.full = (Self.rgba(pixels), pixels.width, pixels.height)
+            source.full = FullCopy(of: pixels)
         }
         sources[id] = source
     }
@@ -341,7 +371,7 @@ struct DerivedImages {
         // Sixel has no images to hold, so only the size is of use: `cropped` changes
         // the pixels of what it cuts.
         let sendsNothing = KittyGraphics.drawsPicturesBySixel
-        if !transform.blurs, keepsDetail, let full = source.full {
+        if !transform.blurs, keepsDetail, let full = source.full?.rgba {
             if !sendsNothing {
                 escapes += KittyGraphics.transmit(
                     pixels: Self.applying(transform, to: full.bytes, width: full.width, height: full.height),
@@ -415,7 +445,7 @@ struct DerivedImages {
             Self.cutting(image, x: x, y: y, width: width, height: height, sent: sent)
         }
         if let source = sources[id] {
-            return cut(source.full ?? (source.pixels, source.width, source.height))
+            return cut(source.full?.rgba ?? (source.pixels, source.width, source.height))
         }
         guard let origin = origins[id], let source = sources[origin.source],
             let copy = source.copies[origin.transform]
@@ -423,7 +453,7 @@ struct DerivedImages {
         // As ``make(of:by:as:inFrame:)`` chose, or finer than it sent where it made
         // the copy small: an unblurred copy changes each pixel alone, so changing
         // only the pixels cut is the same as cutting the changed ones.
-        if !origin.transform.blurs, let full = source.full, let part = cut(full) {
+        if !origin.transform.blurs, let full = source.full?.rgba, let part = cut(full) {
             let changed = Self.applying(origin.transform, to: part.bytes, width: part.width, height: part.height)
             return (changed, part.width, part.height)
         }
@@ -612,7 +642,7 @@ struct DerivedImages {
         let image: (bytes: [UInt8], width: Int, height: Int)
         if let known = sources[id] {
             source = known
-            image = known.full ?? (known.pixels, known.width, known.height)
+            image = known.full?.rgba ?? (known.pixels, known.width, known.height)
         } else if let origin = origins[id], let known = sources[origin.source],
             let copy = known.copies[origin.transform]
         {
