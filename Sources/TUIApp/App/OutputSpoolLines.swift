@@ -8,6 +8,7 @@
 //  License: MIT
 
 import Foundation
+import TUICore
 
 #if !canImport(WASILibc)
 

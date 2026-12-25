@@ -9,6 +9,7 @@
 //  License: MIT
 
 import Foundation
+import TUICore
 
 extension EditorLayout {
     /// The text's line breaks: where each line starts, in bytes; the ending

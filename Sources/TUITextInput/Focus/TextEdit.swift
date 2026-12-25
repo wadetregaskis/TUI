@@ -8,6 +8,7 @@
 //  License: MIT
 
 import Foundation
+import TUICore
 
 extension TextEdit: UndoableTextEdit {
     // Named, as a buffer's edit is a `TextEdit` too (`TextEdit+TextBuffer.swift`).

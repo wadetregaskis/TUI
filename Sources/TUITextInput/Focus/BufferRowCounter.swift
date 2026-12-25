@@ -9,6 +9,7 @@
 //  License: MIT
 
 import Foundation
+import TUICore
 
 /// Counts the rows of a ``TextBuffer``'s lines at one width, from its chunks'
 /// bytes: a line of ASCII with no tab, vertical tab or form feed in it is told

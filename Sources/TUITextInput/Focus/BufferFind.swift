@@ -9,6 +9,7 @@
 //  License: MIT
 
 import Foundation
+import TUICore
 
 /// A search of a ``TextBuffer`` for a query, for the matches a search of the
 /// same text as one `String` finds (``FindMatchSet/search(_:options:in:bytes:)``).

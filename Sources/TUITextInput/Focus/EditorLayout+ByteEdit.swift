@@ -10,6 +10,7 @@
 //  License: MIT
 
 import Foundation
+import TUICore
 
 extension EditorLayout {
     /// The lines `edit`, a byte edit of this layout's text, leaves: the lines

@@ -9,6 +9,7 @@
 //  License: MIT
 
 import Foundation
+import TUICore
 
 // B-CHUNK-7 (TEXT-BINDING-1 (c), stage 3): an enum rather than a generic
 // parameter, so the editor's code is compiled once; a switch a line read is
