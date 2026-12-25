@@ -6,6 +6,7 @@
 
 import Foundation
 import TUIFoundation
+import TUITerminalHost
 
 #if os(Windows)
     import WinSDK
@@ -63,13 +64,7 @@ struct SystemURLOpener: URLOpenerBackend {
             let opener = Self.opener(
                 environment: ProcessInfo.processInfo.environment, exists: FileManager.default.fileExists(atPath:))
         else { return false }
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: opener)
-        process.arguments = [url.absoluteString]
-        process.standardInput = FileHandle.nullDevice
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        return (try? process.run()) != nil
+        return BoundedProcess.launchNullIO(executable: opener, arguments: [url.absoluteString])
         #endif
     }
 

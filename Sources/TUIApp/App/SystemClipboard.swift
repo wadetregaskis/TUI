@@ -7,6 +7,7 @@
 import Foundation
 import TUICore
 import TUIFoundation
+import TUITerminalHost
 
 #if canImport(Darwin)
     import Darwin
@@ -351,15 +352,9 @@ enum SystemClipboard {
 
         // Reap within the deadline; a child that outlives it is wedged — kill
         // it rather than leave a zombie holding the clipboard hostage.
-        while process.isRunning {
-            if MonotonicClock.nowNanoseconds >= limit {
-                process.terminate()
-                return nil
-            }
-            Thread.sleep(forTimeInterval: 0.002)
-        }
-
-        guard wroteEverything, readEverything, process.terminationStatus == 0 else { return nil }
+        guard BoundedProcess.waitForExit(process, untilNanoseconds: limit),
+            wroteEverything, readEverything, process.terminationStatus == 0
+        else { return nil }
         return output
     }
 

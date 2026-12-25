@@ -905,14 +905,9 @@ package enum TerminalHost {
             return nil  // not on PATH, or exec refused
         }
         let deadline = MonotonicClock.nowNanoseconds &+ UInt64(max(0, timeoutMilliseconds)) &* 1_000_000
-        while process.isRunning {
-            if MonotonicClock.nowNanoseconds >= deadline {
-                process.terminate()
-                return nil
-            }
-            Thread.sleep(forTimeInterval: 0.002)
+        guard BoundedProcess.waitForExit(process, untilNanoseconds: deadline), process.terminationStatus == 0 else {
+            return nil
         }
-        guard process.terminationStatus == 0 else { return nil }
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         return String(data: data, encoding: .utf8)
         #endif

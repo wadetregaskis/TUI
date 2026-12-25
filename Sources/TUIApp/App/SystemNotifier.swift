@@ -11,6 +11,7 @@
 import Foundation
 import TUICore
 import TUIFoundation
+import TUITerminalHost
 
 /// This machine's own notifications — AppleScript's `display notification`
 /// through `osascript` on macOS, `notify-send` (D-Bus) on a Linux desktop, and
@@ -248,13 +249,7 @@ struct SystemNotifier: SystemNotificationBackend {
     /// none of the person's keys. Nothing on wasip1, which makes no processes.
     private static func launchProcess(_ executable: String, _ arguments: [String]) {
         #if !canImport(WASILibc)
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: executable)
-        process.arguments = arguments
-        process.standardInput = FileHandle.nullDevice
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        try? process.run()
+        BoundedProcess.launchNullIO(executable: executable, arguments: arguments)
         #endif
     }
 }
