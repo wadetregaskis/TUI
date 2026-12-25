@@ -20,18 +20,16 @@ struct TableRowKeySpellingTests {
         var count = 0
     }
 
-    /// An id of an app's own, which says how often it's described.
-    private struct ID: Hashable, CustomStringConvertible {
+    /// An id of an app's own, which says how often it's keyed through `IdentityKeyTable`.
+    private struct ID: Hashable {
         let number: Int
         let spellings: Spellings
 
-        var description: String {
-            spellings.count += 1
-            return "row \(number)"
-        }
-
         static func == (left: Self, right: Self) -> Bool { left.number == right.number }
-        func hash(into hasher: inout Hasher) { hasher.combine(number) }
+        func hash(into hasher: inout Hasher) {
+            spellings.count += 1
+            hasher.combine(number)
+        }
     }
 
     private struct Row: Identifiable {
