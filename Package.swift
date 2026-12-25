@@ -73,8 +73,9 @@ let package = Package(
         // ModuleIndex page lists every public name with its module and product.
         //
         // TUIApp: `App`, `Scene`, `WindowGroup` and the Scene modifiers, the run loop and the terminal
-        // (POSIX: it has no Windows build), and `renderOnce`. Every app needs it, beside the products of the
-        // views it uses; a library of views does not. Re-exports TUIChrome and TUIFoundation.
+        // console layer (POSIX on Unix, Win32 console on Windows), and `renderOnce`. Every app needs it,
+        // beside the products of the views it uses; a library of views does not. Re-exports TUIChrome and
+        // TUIFoundation.
         .library(name: "TUIApp", targets: ["TUIApp"]),
         // TUIFoundation: what every module below is built on and re-exports: `View` and `Text`, the
         // stacks, `ScrollView`, `Button`, `Toggle`, `Label`, `Image(systemName:)`, layout, state, the
@@ -89,7 +90,7 @@ let package = Package(
         // TUIChrome: what is drawn around the content: the `StatusBar` view and `.statusBarItems`, the
         // toolbars, the notifications, tooltips and `.help`. TUIApp and TUIPresentation re-export it,
         // so an app rarely names it; a product of its own lets a library that adds a toolbar item or a status
-        // bar item depend on it without TUIApp's console layer, which has no Windows build.
+        // bar item depend on it without pulling in TUIApp's run loop and console layer.
         .library(name: "TUIChrome", targets: ["TUIChrome"]),
         // TUIColorPicker: `ColorPicker` and `ColorPickerPanel` with its swatches, and
         // `GradientEditorPanel`. Re-exports TUINumericControls, TUIPresentation, TUITabs and
@@ -183,8 +184,8 @@ let package = Package(
         .executable(name: "tui-environment-docs", targets: ["TUIEnvironmentDocsTool"]),
 
         // ── Low-level (no deps) ─────────────────────────────────────────────────────────────────────────
-        // The four modules beneath TUIFoundation: products of their own since before the split, and the
-        // four that build on Windows today. TUIFoundation is built on TUICore, TUIStyling and
+        // The four modules beneath TUIFoundation: products of their own since before the split.
+        // TUIFoundation is built on TUICore, TUIStyling and
         // TUIView and re-exports them; TUIImage is the bitmap path's (TUIBitmaps, TUICurveEditors
         // and TUIAppKit use it). TUIView re-exports TUICore and TUIStyling, and TUIImage
         // TUIStyling, the modules their API names (decisions B-C9B-3), so a client of either product
@@ -328,8 +329,8 @@ let package = Package(
         // (`ViewRenderer`, `FrameDiffWriter`, `renderOnce`). Nothing in TUIFoundation may use it
         // (Tools/ModuleMap's upward check), so the umbrella re-exports it, not TUIFoundation; it re-exports
         // TUIFoundation in turn (Sources/TUIApp/Exports.swift), and TUIChrome since step B5b (below):
-        // the run loop draws the window chrome, the status bar and the notifications around the content. POSIX
-        // by design: no Windows step builds it (CLAUDE.md).
+        // the run loop draws the window chrome, the status bar and the notifications around the content.
+        // The console layer isolates its POSIX and Win32 implementations behind platform conditionals.
         .target(
             name: "TUIApp",
             // TUIPresentation for the alert the quit keys ask with (QuitConfirmation.swift): every app has
@@ -370,8 +371,7 @@ let package = Package(
         // not link: the presenter reaches them through a hook that names nothing of this module (`OverlayScene`),
         // so an app that declares neither links none of it. Nothing in TUIFoundation may use it
         // (Tools/ModuleMap's upward check), so the umbrella re-exports it. It re-exports TUIApp,
-        // TUIFoundation and TUIPresentation (Sources/TUIScenes/Exports.swift). Like TUIApp it has no
-        // Windows build.
+        // TUIFoundation and TUIPresentation (Sources/TUIScenes/Exports.swift).
         .target(
             name: "TUIScenes",
             dependencies: ["TUIApp", "TUIFoundation", "TUIPresentation"],
