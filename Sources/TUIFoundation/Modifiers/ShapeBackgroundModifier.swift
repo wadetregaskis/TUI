@@ -46,10 +46,37 @@ nonisolated struct _ShapeBackground<Content: View, S: Shape, Style: ShapeStyle>:
 @MainActor extension _ShapeBackground: Renderable {
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         var base = TUIView.renderToBuffer(content, context: context.raisingBackgroundProminence(under: style))
-        if base.width > 0, base.height > 0 { base.opacityRegions += claims(over: base, context: context) }
+        if base.width > 0, base.height > 0 {
+            if ColorDepth.current != .noColor, !context.isMeasuring,
+                context.environment.scrollContentWindow == nil, !context.placesChildren,
+                !(base.isEmpty && base.overlays.isEmpty && base.hitTestRegions.isEmpty)
+            {
+                return compositeSingleDraw(under: &base, context: context)
+            }
+            base.opacityRegions += claims(over: base, context: context)
+        }
         return compositeLayer(
             shape.fill(style, style: fillStyle), under: base, alignment: .center, context: context,
             modifierType: Self.self)
+    }
+
+    /// Draws the shape fill once, derives blank-cell glyph claims from the
+    /// same `ShapeCells`, and composites the already-drawn fill under `base`.
+    private func compositeSingleDraw(under base: inout FrameBuffer, context: RenderContext) -> FrameBuffer {
+        var shapeContext = layerContext(context, modifierType: Self.self)
+        shapeContext.availableWidth = base.width
+        shapeContext.availableHeight = base.height
+        let core = _ShapeCore(shape: shape, style: style, drawing: .fill(fillStyle))
+        let (cells, layerBuffer) = core.renderCellsAndBuffer(
+            context: shapeContext.withChildIdentity(type: _ShapeCore<S, Style>.self))
+        base.opacityRegions += base.claimsShowingGlyphs(of: cells)
+        if layerBuffer.isEmpty, layerBuffer.overlays.isEmpty, layerBuffer.hitTestRegions.isEmpty {
+            return base
+        }
+        let offset = (
+            x: Alignment.center.horizontal.childOffset(childWidth: layerBuffer.width, in: base.width),
+            y: Alignment.center.vertical.childOffset(childHeight: layerBuffer.height, in: base.height))
+        return compositeDrawnLayer(layerBuffer, at: offset, under: base, context: context, modifierType: Self.self)
     }
 
     /// The claims that let the fill's glyphs show through `base`'s blank

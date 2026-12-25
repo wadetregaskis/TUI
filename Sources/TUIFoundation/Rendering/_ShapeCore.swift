@@ -136,9 +136,18 @@ struct _ShapeCore<Content: Shape, Style: ShapeStyle>: View, Renderable, Layoutab
     }
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
+        renderCellsAndBuffer(context: context).buffer
+    }
+
+    /// Draws the shape once and returns both its `ShapeCells` and the final
+    /// shadow-cast `FrameBuffer`, so `_ShapeBackground` can inspect the fill's
+    /// glyphs for blank-cell claims without running `ShapeCells.drawing` twice.
+    func renderCellsAndBuffer(context: RenderContext) -> (cells: ShapeCells, buffer: FrameBuffer) {
         let columns = max(0, context.availableWidth)
         let rows = max(0, context.availableHeight)
-        guard columns > 0, rows > 0 else { return FrameBuffer(lines: []) }
+        guard columns > 0, rows > 0 else {
+            return (ShapeCells(width: 0, height: 0), FrameBuffer(lines: []))
+        }
         let environment = context.environment
         let aspect = environment.imageCellAspect
         let paint = PaintAnimation.resolving(
@@ -155,7 +164,7 @@ struct _ShapeCore<Content: Shape, Style: ShapeStyle>: View, Renderable, Layoutab
             spellsASCII: context.textSpelling.isASCII)
         // A shadowed style's shadows, cast from the cells the shape drew — its
         // fill's, or its stroke's (``ShapeStyle/shadow(_:)``).
-        return cells.buffer().castingShadows(of: paint, context: context, owner: Self.self)
+        return (cells, cells.buffer().castingShadows(of: paint, context: context, owner: Self.self))
     }
 
     /// The style's paint in `environment` — the palette's border for a
