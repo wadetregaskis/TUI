@@ -226,6 +226,35 @@ nonisolated public struct AlertPanel<Actions: View>: View {
 ///
 /// This separation ensures `AlertPanel.body` returns a real `View`, allowing
 /// environment modifiers like `.foregroundStyle()` to propagate correctly.
+private protocol _AlertContainerCall {
+    associatedtype Output
+    @MainActor func call<Footer: View>(footer: Footer?) -> Output
+}
+
+private struct _MeasureAlertContainer<Content: View>: _AlertContainerCall {
+    let title: String
+    let config: ContainerConfig
+    let content: Content
+    let proposal: ProposedViewSize
+    let context: RenderContext
+
+    @MainActor func call<Footer: View>(footer: Footer?) -> ViewSize {
+        measureContainer(
+            title: title, config: config, content: content, footer: footer, proposal: proposal, context: context)
+    }
+}
+
+private struct _RenderAlertContainer<Content: View>: _AlertContainerCall {
+    let title: String
+    let config: ContainerConfig
+    let content: Content
+    let context: RenderContext
+
+    @MainActor func call<Footer: View>(footer: Footer?) -> FrameBuffer {
+        renderContainer(title: title, config: config, content: content, footer: footer, context: context)
+    }
+}
+
 struct _AlertPanelCore<Actions: View>: View, Renderable, Layoutable {
     let title: String
     let message: String
@@ -254,9 +283,11 @@ struct _AlertPanelCore<Actions: View>: View, Renderable, Layoutable {
         if let width = proposal.width {
             alertProposal = ProposedViewSize(width: min(width, Self.maxWidth), height: proposal.height)
         }
-        return measureContainer(
-            title: resolvedTitle(context), config: resolvedConfig(context), content: messageBody(context),
-            footer: resolvedFooter(context), proposal: alertProposal, context: alertContext)
+        return withResolvedFooter(
+            context: context,
+            call: _MeasureAlertContainer(
+                title: resolvedTitle(context), config: resolvedConfig(context), content: messageBody(context),
+                proposal: alertProposal, context: alertContext))
     }
 
     /// Draws the alert, marked as a box (``FrameBuffer/markDividerEdge(_:drawnIn:)``),
@@ -272,42 +303,30 @@ struct _AlertPanelCore<Actions: View>: View, Renderable, Layoutable {
         var alertContext = context
         alertContext.availableWidth = min(context.availableWidth, Self.maxWidth)
 
-        return renderContainer(
-            title: resolvedTitle(context), config: resolvedConfig(context), content: messageBody(context),
-            footer: resolvedFooter(context), context: alertContext)
+        return withResolvedFooter(
+            context: context,
+            call: _RenderAlertContainer(
+                title: resolvedTitle(context), config: resolvedConfig(context), content: messageBody(context),
+                context: alertContext))
     }
 
-    /// The footer view for this alert: the suppression-toggle footer when a
-    /// `dialogSuppression` binding is active, otherwise the action buttons
-    /// (vertical column or horizontal row), or `nil` when neither is present.
-    private func resolvedFooter(_ context: RenderContext) -> _AlertPanelFooter? {
+    /// Dispatches the concrete footer view directly to `measureContainer` or
+    /// `renderContainer` without introducing an intermediate composite `View`.
+    private func withResolvedFooter<Call: _AlertContainerCall>(
+        context: RenderContext, call: Call
+    ) -> Call.Output {
         let buttons = alertActions(from: actions, in: context)
-        let suppression = context.environment.dialogSuppression
-        guard suppression != nil || !buttons.isEmpty else { return nil }
-        return _AlertPanelFooter(
-            buttons: buttons, verticalButtons: verticalButtons, confirmationOrder: confirmationOrder,
-            suppression: suppression)
-    }
-
-    /// The resolved footer for ``_AlertPanelCore``: suppression toggle +
-    /// buttons, vertical button column, or horizontal button row.
-    private struct _AlertPanelFooter: View {
-        let buttons: [AlertAction]
-        let verticalButtons: Bool
-        let confirmationOrder: Bool
-        let suppression: DialogSuppression?
-
-        var body: some View {
-            if let suppression {
-                _AlertFooter(
+        if let suppression = context.environment.dialogSuppression {
+            return call.call(
+                footer: _AlertFooter(
                     buttons: buttons, verticalButtons: verticalButtons, confirmationOrder: confirmationOrder,
-                    suppression: suppression)
-            } else if verticalButtons {
-                AlertButtonColumn(actions: buttons)
-            } else {
-                AlertButtonRow(actions: buttons, confirmationOrder: confirmationOrder)
-            }
+                    suppression: suppression))
         }
+        if verticalButtons {
+            return call.call(footer: buttons.isEmpty ? nil : AlertButtonColumn(actions: buttons))
+        }
+        return call.call(
+            footer: buttons.isEmpty ? nil : AlertButtonRow(actions: buttons, confirmationOrder: confirmationOrder))
     }
 
     // VS-16 advances: Documentation/Terminals/Terminal compatibility survey.md.
