@@ -254,28 +254,9 @@ struct _AlertPanelCore<Actions: View>: View, Renderable, Layoutable {
         if let width = proposal.width {
             alertProposal = ProposedViewSize(width: min(width, Self.maxWidth), height: proposal.height)
         }
-        let buttons = alertActions(from: actions, in: context)
-        let config = resolvedConfig(context)
-        let shownTitle = resolvedTitle(context)
-        let body = messageBody(context)
-        if let suppression = context.environment.dialogSuppression {
-            return measureContainer(
-                title: shownTitle, config: config, content: body,
-                footer: _AlertFooter(
-                    buttons: buttons, verticalButtons: verticalButtons, confirmationOrder: confirmationOrder,
-                    suppression: suppression),
-                proposal: alertProposal, context: alertContext)
-        }
-        if verticalButtons {
-            return measureContainer(
-                title: shownTitle, config: config, content: body,
-                footer: buttons.isEmpty ? nil : AlertButtonColumn(actions: buttons),
-                proposal: alertProposal, context: alertContext)
-        }
         return measureContainer(
-            title: shownTitle, config: config, content: body,
-            footer: buttons.isEmpty ? nil : AlertButtonRow(actions: buttons, confirmationOrder: confirmationOrder),
-            proposal: alertProposal, context: alertContext)
+            title: resolvedTitle(context), config: resolvedConfig(context), content: messageBody(context),
+            footer: resolvedFooter(context), proposal: alertProposal, context: alertContext)
     }
 
     /// Draws the alert, marked as a box (``FrameBuffer/markDividerEdge(_:drawnIn:)``),
@@ -291,30 +272,42 @@ struct _AlertPanelCore<Actions: View>: View, Renderable, Layoutable {
         var alertContext = context
         alertContext.availableWidth = min(context.availableWidth, Self.maxWidth)
 
-        let buttons = alertActions(from: actions, in: context)
-        let config = resolvedConfig(context)
-        let shownTitle = resolvedTitle(context)
-        let body = messageBody(context)
-        // A suppression toggle needs the footer that draws it above the
-        // buttons; without one the buttons are the footer, as they always were.
-        if let suppression = context.environment.dialogSuppression {
-            return renderContainer(
-                title: shownTitle, config: config, content: body,
-                footer: _AlertFooter(
-                    buttons: buttons, verticalButtons: verticalButtons, confirmationOrder: confirmationOrder,
-                    suppression: suppression),
-                context: alertContext)
-        }
-        if verticalButtons {
-            return renderContainer(
-                title: shownTitle, config: config, content: body,
-                footer: buttons.isEmpty ? nil : AlertButtonColumn(actions: buttons),
-                context: alertContext)
-        }
         return renderContainer(
-            title: shownTitle, config: config, content: body,
-            footer: buttons.isEmpty ? nil : AlertButtonRow(actions: buttons, confirmationOrder: confirmationOrder),
-            context: alertContext)
+            title: resolvedTitle(context), config: resolvedConfig(context), content: messageBody(context),
+            footer: resolvedFooter(context), context: alertContext)
+    }
+
+    /// The footer view for this alert: the suppression-toggle footer when a
+    /// `dialogSuppression` binding is active, otherwise the action buttons
+    /// (vertical column or horizontal row), or `nil` when neither is present.
+    private func resolvedFooter(_ context: RenderContext) -> _AlertPanelFooter? {
+        let buttons = alertActions(from: actions, in: context)
+        let suppression = context.environment.dialogSuppression
+        guard suppression != nil || !buttons.isEmpty else { return nil }
+        return _AlertPanelFooter(
+            buttons: buttons, verticalButtons: verticalButtons, confirmationOrder: confirmationOrder,
+            suppression: suppression)
+    }
+
+    /// The resolved footer for ``_AlertPanelCore``: suppression toggle +
+    /// buttons, vertical button column, or horizontal button row.
+    private struct _AlertPanelFooter: View {
+        let buttons: [AlertAction]
+        let verticalButtons: Bool
+        let confirmationOrder: Bool
+        let suppression: DialogSuppression?
+
+        var body: some View {
+            if let suppression {
+                _AlertFooter(
+                    buttons: buttons, verticalButtons: verticalButtons, confirmationOrder: confirmationOrder,
+                    suppression: suppression)
+            } else if verticalButtons {
+                AlertButtonColumn(actions: buttons)
+            } else {
+                AlertButtonRow(actions: buttons, confirmationOrder: confirmationOrder)
+            }
+        }
     }
 
     // VS-16 advances: Documentation/Terminals/Terminal compatibility survey.md.
