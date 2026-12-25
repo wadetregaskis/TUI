@@ -185,6 +185,11 @@ nonisolated struct FocusableModifier<Content: View>: View {
                 contentContext.environment.focusStopPictures = nil
             }
         }
+        contentContext.environment.outerFocusStop = focusID.map { OuterFocusStop(id: $0, identity: context.identity) }
+        if let focusID, let capture = context.environment.enclosingContextMenuFocusCapture, capture.focusID == nil {
+            capture.focusID = focusID
+        }
+        contentContext.environment.enclosingContextMenuFocusCapture = nil
 
         var buffer = TUIView.renderToBuffer(content, context: contentContext)
 
@@ -402,3 +407,40 @@ nonisolated struct FocusableModifier<Content: View>: View {
 /// Body deliberately empty: ``GridRowProviding`` has the whole implementation
 /// for a ``ContentRewrapping`` wrapper.
 @MainActor extension FocusableModifier: GridRowProviding where Content: GridRowProviding {}
+
+struct OuterFocusStop: Equatable {
+    let id: String
+    let identity: ViewIdentity
+}
+
+private struct OuterFocusStopKey: EnvironmentKey {
+    static let defaultValue: OuterFocusStop? = nil
+}
+
+/// Box passed down by an enclosing `ContextMenuModifier` so an inner
+/// `.focusable()` can share its focus stop with the context menu instead of
+/// creating a second Tab stop.
+@MainActor
+final class FocusableStopCapture {
+    var focusID: String?
+}
+
+private struct EnclosingContextMenuFocusCaptureKey: EnvironmentKey {
+    static let defaultValue: FocusableStopCapture? = nil
+}
+
+extension EnvironmentValues {
+    /// The focus stop of an immediately enclosing `.focusable()` modifier
+    /// (matched by `ViewIdentity` so it never leaks across container children),
+    /// allowing a `.contextMenu` inside `.focusable()` to share that stop
+    /// instead of registering a duplicate Tab stop.
+    var outerFocusStop: OuterFocusStop? {
+        get { self[OuterFocusStopKey.self] }
+        set { self[OuterFocusStopKey.self] = newValue }
+    }
+
+    var enclosingContextMenuFocusCapture: FocusableStopCapture? {
+        get { self[EnclosingContextMenuFocusCaptureKey.self] }
+        set { self[EnclosingContextMenuFocusCaptureKey.self] = newValue }
+    }
+}

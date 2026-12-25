@@ -33,6 +33,14 @@ package final class ContextMenuState {
     /// the focus stop is filed as before the content draws again.
     package var contentWasDisabled: Bool { get { _contentWasDisabled } set { _contentWasDisabled = newValue } }
 
+    /// Whether the content registered focus stops of its own (e.g. `.focusable()`
+    /// or an interactive control) the last time it drew, so the context menu
+    /// shares those stops instead of adding a redundant Tab stop of its own.
+    package var contentHasOwnStops: Bool {
+        get { _contentHasOwnStops }
+        set { _contentHasOwnStops = newValue }
+    }
+
     // The storage under the `package` accessors: private (CONTRIBUTING.md,
     // "Crossing a module boundary").
     private var _isOpen = false
@@ -41,6 +49,7 @@ package final class ContextMenuState {
     private var _openedByKeyboard = false
     private var _needsSectionTeardown = false
     private var _contentWasDisabled = false
+    private var _contentHasOwnStops = false
 
     /// No arguments, spelled out because the implicit initializer is internal
     /// and TUIMenus makes these, for `contextMenu(menuItems:)`, TUILists,

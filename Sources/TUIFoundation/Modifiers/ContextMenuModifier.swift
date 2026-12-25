@@ -180,28 +180,25 @@ private enum StateIndex {
             // `EnvironmentValues.isFocused`).
             var isFocused: Bool?
             var stop: ActionHandler?
+            let resolvedOuterStopID = matchingOuterStopID(in: context)
             if !context.isMeasuring {
-                // Tearing down the section a closed menu left behind is a side
-                // effect no memo can make again, and only the first closed frame
-                // after a menu has one. Every other closed frame registers only
-                // what a memo replays — the focus stop, the Shift+F10 handler,
-                // the click trigger — so a row carrying a context menu can be
-                // served rather than composed on every frame. It never was: the
-                // side effect was declared on every frame, so a list of
-                // documents each with a menu served no row at all.
-                state.tearDownSectionIfNeeded(sectionID: sectionID, in: context)
-                // In a list row the list is the stop, and its Shift+F10 opens
-                // the cursor row's menu: the row reports it rather than being a
-                // stop of its own ahead of, or among, the list's rows.
-                if keyboardRoute == .ownStop, !reportsToListRow(stateBox: stateBox, context: context) {
-                    stop = attachKeyboardTrigger(stateBox: stateBox, context: context)
-                    isFocused = stop.map { FocusRegistration.isFocused(context: context, focusID: $0.focusID) } ?? false
-                }
+                (stop, isFocused) = prepareClosedFocusStop(
+                    stateBox: stateBox, sectionID: sectionID, outerStopID: resolvedOuterStopID,
+                    isEnabled: isEnabled, context: context)
             }
             // Published the way `.focusable()` publishes it, so a memo inside
             // the content sees the change; the bare assignment this replaced
             // served the unfocused frame after Tab arrived.
             let unpublishedContext = contentContext
+            // Clear `outerFocusStop` for descendants so nested controls don't
+            // mistake an ancestor's `.focusable()` for their own.
+            contentContext.environment.outerFocusStop = nil
+            // Capture an inner `.focusable()` modifier's focus ID (without
+            // hijacking a `Table`/`List`'s own Shift+F10 row menus).
+            let focusableCapture: FocusableStopCapture? =
+                (!context.isMeasuring && keyboardRoute == .ownStop && resolvedOuterStopID == nil)
+                ? FocusableStopCapture() : nil
+            contentContext.environment.enclosingContextMenuFocusCapture = focusableCapture
             // Noted only where the content is told it holds the focus: the one
             // drawing that may be drawn again, below.
             let checkpoint = isFocused == true ? RenderWalkCheckpoint(context: contentContext) : nil
@@ -209,40 +206,17 @@ private enum StateIndex {
             FocusRegistration.publishIsFocused(isFocused, context: context, into: &contentContext)
             var buffer = TUIView.renderToBuffer(content, context: contentContext)
             context.noteDepartureDrawnWhole(of: Content.self, at: contentContext.identity, by: Self.self)
-            if !context.isMeasuring, keyboardRoute == .ownStop {
-                noteContentDisabling(of: buffer, state: state, stop: stop, context: context)
-                // Content that has just disabled itself in its own `body` was
-                // told it held the focus, since the stop could not know before
-                // it drew; the stop loses the focus as this pass ends. It is
-                // drawn once more, told it does not, so that no frame shows a
-                // disabled view as focused, with what the first drawing
-                // registered and held back put back first. Only on the frame it
-                // disables itself while focused: after it the stop is filed
-                // unfocusable.
-                if let checkpoint, stop?.canBeFocused == false {
-                    checkpoint.rollBack(context: contentContext)
-                    var unfocusedContext = unpublishedContext
-                    FocusRegistration.publishIsFocused(false, context: context, into: &unfocusedContext)
-                    buffer = TUIView.renderToBuffer(content, context: unfocusedContext)
-                }
-            }
+            let sharedContentFocusID = reconcileClosedContent(
+                buffer: &buffer, stateBox: stateBox, stop: stop, capturedID: focusableCapture?.focusID,
+                checkpoint: checkpoint, unpublishedContext: unpublishedContext,
+                isEnabled: isEnabled, context: context)
             // The click focuses the stop only where it can hold the focus: a
             // stop that cannot would be an intent left waiting for it.
-            let focusID = stop?.canBeFocused == true ? stop?.focusID : nil
-            if !context.isMeasuring, keyboardRoute != .ownStop, isEnabled {
-                attachContentStopsTrigger(stateBox: stateBox, regions: buffer.hitTestRegions, context: context)
-            }
-            if !context.isMeasuring, keyboardRoute == .contentStopRegions {
-                if isEnabled {
-                    ContextMenuPresentation.attachTriggerOverStops(to: &buffer, stateBox: stateBox, context: context)
-                }
-            } else if !context.isMeasuring, keyboardRoute == .ownStop || isEnabled {
-                // The secondary click opens an app's menu on a disabled view
-                // too, because SwiftUI's does (`Tools/SwiftUIProbes/Context
-                // menu on a disabled view (Q-A)/`).
-                ContextMenuPresentation.attachTrigger(
-                    to: &buffer, stateBox: stateBox, focusID: focusID, context: context)
-            }
+            let focusID = sharedContentFocusID
+                ?? resolvedOuterStopID
+                ?? (stop?.canBeFocused == true ? stop?.focusID : nil)
+            attachClosedTriggers(
+                to: &buffer, stateBox: stateBox, focusID: focusID, isEnabled: isEnabled, context: context)
             return buffer
         }
         if !context.isMeasuring { state.needsSectionTeardown = true }
@@ -262,6 +236,88 @@ private enum StateIndex {
             menuItems, over: &baseBuffer, stateBox: stateBox, sectionID: sectionID,
             overStopsOnly: keyboardRoute == .contentStopRegions, context: context)
         return baseBuffer
+    }
+
+    private func matchingOuterStopID(in context: RenderContext) -> String? {
+        guard let outer = context.environment.outerFocusStop, outer.identity == context.identity else { return nil }
+        return outer.id
+    }
+
+    private func prepareClosedFocusStop(
+        stateBox: StateBox<ContextMenuState>, sectionID: String, outerStopID: String?,
+        isEnabled: Bool, context: RenderContext
+    ) -> (stop: ActionHandler?, isFocused: Bool?) {
+        let state = stateBox.value
+        state.tearDownSectionIfNeeded(sectionID: sectionID, in: context)
+        guard keyboardRoute == .ownStop, !reportsToListRow(stateBox: stateBox, context: context) else {
+            return (nil, nil)
+        }
+        if let outerStopID {
+            if isEnabled {
+                registerOpenKey(
+                    stateBox: stateBox, focusIDs: [outerStopID],
+                    onOpen: context.environment.menuOpenAction, context: context)
+            }
+            return (nil, nil)
+        }
+        guard !state.contentHasOwnStops else { return (nil, nil) }
+        let stop = attachKeyboardTrigger(stateBox: stateBox, context: context)
+        let focused = stop.map { FocusRegistration.isFocused(context: context, focusID: $0.focusID) } ?? false
+        return (stop, focused)
+    }
+
+    private func reconcileClosedContent(
+        buffer: inout FrameBuffer, stateBox: StateBox<ContextMenuState>, stop: ActionHandler?,
+        capturedID: String?, checkpoint: RenderWalkCheckpoint?, unpublishedContext: RenderContext,
+        isEnabled: Bool, context: RenderContext
+    ) -> String? {
+        guard !context.isMeasuring, keyboardRoute == .ownStop else { return nil }
+        let state = stateBox.value
+        noteContentDisabling(of: buffer, state: state, stop: stop, context: context)
+        var sharedContentFocusID: String?
+        if let capturedID {
+            stop?.canBeFocused = false
+            sharedContentFocusID = capturedID
+            if isEnabled {
+                registerOpenKey(
+                    stateBox: stateBox, focusIDs: [capturedID],
+                    onOpen: context.environment.menuOpenAction, context: context)
+            }
+            if !state.contentHasOwnStops {
+                state.contentHasOwnStops = true
+                context.requestWake(token: "contextmenu-stops-\(context.identity.path)", afterSeconds: 0)
+            }
+        } else if state.contentHasOwnStops {
+            state.contentHasOwnStops = false
+            context.requestWake(token: "contextmenu-stops-\(context.identity.path)", afterSeconds: 0)
+        }
+        if let checkpoint, stop?.canBeFocused == false {
+            checkpoint.rollBack(context: unpublishedContext)
+            var unfocusedContext = unpublishedContext
+            unfocusedContext.environment.outerFocusStop = nil
+            unfocusedContext.environment.enclosingContextMenuFocusCapture = nil
+            FocusRegistration.publishIsFocused(false, context: context, into: &unfocusedContext)
+            buffer = TUIView.renderToBuffer(content, context: unfocusedContext)
+        }
+        return sharedContentFocusID
+    }
+
+    private func attachClosedTriggers(
+        to buffer: inout FrameBuffer, stateBox: StateBox<ContextMenuState>, focusID: String?,
+        isEnabled: Bool, context: RenderContext
+    ) {
+        guard !context.isMeasuring else { return }
+        if keyboardRoute != .ownStop, isEnabled {
+            attachContentStopsTrigger(stateBox: stateBox, regions: buffer.hitTestRegions, context: context)
+        }
+        if keyboardRoute == .contentStopRegions {
+            if isEnabled {
+                ContextMenuPresentation.attachTriggerOverStops(to: &buffer, stateBox: stateBox, context: context)
+            }
+        } else if keyboardRoute == .ownStop || isEnabled {
+            ContextMenuPresentation.attachTrigger(
+                to: &buffer, stateBox: stateBox, focusID: focusID, context: context)
+        }
     }
 
     /// Reports this menu to the list row it is in, if it is in one, for the
@@ -360,14 +416,19 @@ private enum StateIndex {
     /// They are the ids its hit-test regions carry, which is how an enclosing
     /// `ScrollView` finds them too. Content with none has no keyboard route to
     /// the menu, as it has none to anything else.
-    private func attachContentStopsTrigger(
-        stateBox: StateBox<ContextMenuState>, regions: [HitTestRegion], context: RenderContext
-    ) {
-        guard context.environment.focusManager != nil, context.environment.isEnabled else { return }
+    private static func contentStopIDs(in regions: [HitTestRegion]) -> [String] {
         var focusIDs: [String] = []
         for case let focusID? in regions.map(\.focusID) where !focusIDs.contains(focusID) {
             focusIDs.append(focusID)
         }
+        return focusIDs
+    }
+
+    private func attachContentStopsTrigger(
+        stateBox: StateBox<ContextMenuState>, regions: [HitTestRegion], context: RenderContext
+    ) {
+        guard context.environment.focusManager != nil, context.environment.isEnabled else { return }
+        let focusIDs = Self.contentStopIDs(in: regions)
         guard !focusIDs.isEmpty else { return }
         registerOpenKey(
             stateBox: stateBox, focusIDs: focusIDs, onOpen: context.environment.menuOpenAction, context: context)
