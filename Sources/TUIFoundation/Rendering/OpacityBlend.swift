@@ -1175,9 +1175,13 @@ extension SGRState.Colour {
         case .indexed(let index):
             return Color.palette256(index)
         case .named(let code):
-            let isBright = code >= 90
-            let slot = Int(code) - (isBright ? 90 : 30)
-            return SGRColorRewrite.basicColor(base: slot, isBright: isBright)
+            switch code {
+            case 30...37: return SGRColorRewrite.basicColor(base: Int(code) - 30, isBright: false)
+            case 40...47: return SGRColorRewrite.basicColor(base: Int(code) - 40, isBright: false)
+            case 90...97: return SGRColorRewrite.basicColor(base: Int(code) - 90, isBright: true)
+            case 100...107: return SGRColorRewrite.basicColor(base: Int(code) - 100, isBright: true)
+            default: return nil
+            }
         }
     }
 }
