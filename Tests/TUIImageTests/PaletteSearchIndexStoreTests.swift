@@ -60,4 +60,23 @@ struct PaletteSearchIndexStoreTests {
             #expect(served, "a lookup of a built index waited on another palette's build")
         }
     #endif
+
+    @Test("A derived adaptive palette skips building a search index below the lookup threshold, then reuses a cached one")
+    func derivedLookupThresholdPolicy() {
+        let uniqueDerived = ASCIIPalette(
+            (0..<24).map { Color.rgb(UInt8($0 * 7 + 3), 131, 47) },
+            mapping: .nearestColor, adaptive: nil, isDerived: true
+        )
+        #expect(uniqueDerived.consultedSearchIndex(forLookups: 12_600) == nil)
+        #expect(ASCIIPalette.SearchIndexCache.cachedIndex(for: uniqueDerived.entries) == nil)
+
+        // Above the threshold it builds and caches; later small lookups reuse the cached index.
+        #expect(uniqueDerived.consultedSearchIndex(forLookups: ASCIIPalette.derivedIndexLookupThreshold) != nil)
+        #expect(ASCIIPalette.SearchIndexCache.cachedIndex(for: uniqueDerived.entries) != nil)
+        #expect(uniqueDerived.consultedSearchIndex(forLookups: 1) != nil)
+
+        // A non-derived fixed palette still builds even for small lookup counts.
+        let uniqueFixed = ASCIIPalette((0..<24).map { Color.rgb(UInt8($0 * 7 + 5), 137, 53) })
+        #expect(uniqueFixed.consultedSearchIndex(forLookups: 100) != nil)
+    }
 }

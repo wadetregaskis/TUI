@@ -17,7 +17,7 @@ extension ASCIIConverter {
     /// one-at-a-time form of `PixelQuantiser`. Same answer either way: this is
     /// that type with the resolution paid per call.
     func cellColor(for pixel: RGBA, mode: ASCIIColorMode) -> Color? {
-        CellColours(mode: mode).color(for: pixel)
+        CellColours(mode: mode, lookups: 1).color(for: pixel)
     }
 
     /// Which of the terminal's 24 grey-ramp steps a pixel takes: 0 for palette
@@ -113,7 +113,7 @@ struct CellColours {
     ///   Read at true colour only, where a cell that averages several pixels
     ///   (braille's dots, a shape-matched cell) would otherwise draw a colour
     ///   between two levels. Every other mode quantises the cell itself.
-    init(mode: ASCIIColorMode, posterizationLevels: Int? = nil) {
+    init(mode: ASCIIColorMode, posterizationLevels: Int? = nil, lookups: Int? = nil) {
         levels = mode == .trueColor ? posterizationLevels.map { ChannelLevels(count: $0).table } ?? [] : []
         switch mode {
         case .trueColor: kind = levels.isEmpty ? .trueColor : .posterized
@@ -125,7 +125,7 @@ struct CellColours {
         // the same question `PixelQuantiser` asks of the same enum.
         let searched = kind == .palette ? mode.searchedPalette : nil
         palette = searched ?? .ansi16
-        index = searched?.consultedSearchIndex
+        index = lookups.map { searched?.consultedSearchIndex(forLookups: $0) } ?? searched?.consultedSearchIndex
     }
 
     // Opacity as composition §42: the image glyph path carries alpha.

@@ -912,7 +912,7 @@ extension ASCIIConverter {
     ) -> ASCIIArt {
         let ramp = characterRamp
         // The mode resolved once for the whole picture — see `CellColours`.
-        let colours = CellColours(mode: mode, posterizationLevels: posterizationLevels)
+        let colours = CellColours(mode: mode, posterizationLevels: posterizationLevels, lookups: width * height)
         // Edge tracing is independent of shape matching: it asks where the
         // PICTURE has a strong gradient, which the luminance renderer can
         // answer as well as the shape one — from the cells around each cell
@@ -1015,7 +1015,7 @@ extension ASCIIConverter {
         monoThreshold: Double
     ) -> ASCIIArt {
         // The mode resolved once for the whole picture — see `CellColours`.
-        let colours = CellColours(mode: mode, posterizationLevels: posterizationLevels)
+        let colours = CellColours(mode: mode, posterizationLevels: posterizationLevels, lookups: width * height)
         var lines = [String]()
         var coverage = CoverageMap()
         var uncovered = CoverageMap()

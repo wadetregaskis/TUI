@@ -53,7 +53,7 @@ extension ASCIIConverter {
         let scaledThreshold = monoThreshold >= 255 ? 255_001 : Int(clamping: monoThreshold * 1000)
         let usesOrderedTone = !mode.isMono && statedInkThreshold == nil
         let ordered = Self.brailleOrderedThresholds
-        let colours = CellColours(mode: mode, posterizationLevels: posterizationLevels)
+        let colours = CellColours(mode: mode, posterizationLevels: posterizationLevels, lookups: width * height)
 
         return image.pixels.withUnsafeBufferPointer { buffer -> ASCIIArt in
             var lines = [String]()

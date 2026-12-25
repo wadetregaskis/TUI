@@ -112,7 +112,7 @@ extension ASCIIPalette {
         case .leastError: chosen = histogram.leastError(adaptive.count, within: lattice)
         }
         guard !chosen.isEmpty else { return self }
-        return Self(chosen, mapping: mapping)
+        return Self(chosen, mapping: mapping, adaptive: nil, isDerived: true)
     }
 
     // MARK: - The histogram both methods read

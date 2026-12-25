@@ -218,6 +218,10 @@ extension ASCIIPalette {
         return search.index(for: self)
     }
 
+    /// Minimum lookup count before a picture-derived adaptive palette pays to
+    /// build a 32,768-cell search index instead of walking entries linearly.
+    static let derivedIndexLookupThreshold = 25_000
+
     /// The index ``nearestIndex(to:)`` will actually consult, or `nil` where it
     /// consults none — what a loop asking per cell or per pixel resolves ONCE
     /// and hands to `nearestIndex(to:using:)`.
@@ -234,6 +238,18 @@ extension ASCIIPalette {
         return searchIndex
     }
 
+    /// ``consultedSearchIndex`` for a caller that knows it will make `lookups`
+    /// queries: uses an already-cached index if present, otherwise skips
+    /// building a 32,768-cell index for a picture-derived adaptive palette when
+    /// walking is cheaper than building.
+    func consultedSearchIndex(forLookups lookups: Int) -> SearchIndex? {
+        guard mapping == .nearestColor, entries.count > Self.indexedEntryThreshold else { return nil }
+        guard entries.count <= Self.indexableEntryLimit else { return nil }
+        if let cached = search.cachedIndex(for: self) { return cached }
+        if isDerived, lookups < Self.derivedIndexLookupThreshold { return nil }
+        return searchIndex
+    }
+
     /// The per-instance memo, and the process-wide cache behind it.
     ///
     /// A reference held by every copy of the palette, so the first search
@@ -242,6 +258,15 @@ extension ASCIIPalette {
     /// keeps the last few, the way `Color.quantisedRamp` keeps ramps.
     final class SearchIndexHandle: Sendable {
         private let index = Mutex<SearchIndex?>(nil)
+
+        func cachedIndex(for palette: ASCIIPalette) -> SearchIndex? {
+            index.withLock { index in
+                if let index { return index }
+                guard let cached = SearchIndexCache.cachedIndex(for: palette.entries) else { return nil }
+                index = cached
+                return cached
+            }
+        }
 
         func index(for palette: ASCIIPalette) -> SearchIndex {
             index.withLock { index in
@@ -306,6 +331,13 @@ extension ASCIIPalette {
         ///
         /// Two palettes spelled differently that measure the same now share an
         /// index, which is right for the same reason: they search identically.
+        /// Returns an already-built index for `entries` without triggering a build.
+        static func cachedIndex(for entries: [Entry]) -> SearchIndex? {
+            let key = entries.map { UInt32($0.rgba.r) << 16 | UInt32($0.rgba.g) << 8 | UInt32($0.rgba.b) }
+            let slot = state.withLock { $0.slots[key] }
+            return slot?.index.withLock { $0 }
+        }
+
         static func index(
             for entries: [Entry], build: ([Entry]) -> SearchIndex = { SearchIndex(entries: $0) }
         ) -> SearchIndex {

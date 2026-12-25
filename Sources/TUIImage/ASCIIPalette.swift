@@ -114,6 +114,11 @@ public struct ASCIIPalette: Sendable, Equatable {
     /// become a photograph's own colours.
     let adaptive: Adaptive?
 
+    /// Whether this palette was derived from a single picture via ``derived(from:depth:)``.
+    /// Not part of ``Equatable``: it only guides whether building a 32,768-cell
+    /// search index pays off for a small lookup count.
+    let isDerived: Bool
+
     /// The exact-search index for a palette large enough to want one — see
     /// ``SearchIndex``. A reference, so every copy shares one; not part of
     /// ``Equatable``, which is about the colours.
@@ -150,7 +155,7 @@ public struct ASCIIPalette: Sendable, Equatable {
         self.init(colors, mapping: mapping, adaptive: nil)
     }
 
-    init(_ colors: [Color], mapping: ASCIIPaletteMapping, adaptive: Adaptive?) {
+    init(_ colors: [Color], mapping: ASCIIPaletteMapping, adaptive: Adaptive?, isDerived: Bool = false) {
         // Alpha is DROPPED here, on purpose and in one place.
         //
         // This module spells colours itself — `sgrParameters(at:background:)` and
@@ -176,11 +181,14 @@ public struct ASCIIPalette: Sendable, Equatable {
         self.entries = entries
         self.byTone = entries.indices.sorted { entries[$0].tone < entries[$1].tone }
         self.adaptive = adaptive
+        self.isDerived = isDerived
     }
 
     /// This palette, spent as a tonal ramp instead of as a set of candidates.
     /// See ``ASCIIPaletteMapping/toneRamp``.
-    public func asToneRamp() -> Self { Self(colors, mapping: .toneRamp, adaptive: adaptive) }
+    public func asToneRamp() -> Self {
+        Self(colors, mapping: .toneRamp, adaptive: adaptive, isDerived: isDerived)
+    }
 
     // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
     @_implements(Equatable, ==(_:_:))
@@ -326,7 +334,7 @@ public struct ASCIIPalette: Sendable, Equatable {
     public func resolved(with palette: any Palette) -> Self {
         // The adaptation survives: resolving says what a colour IS, and an
         // adaptive palette's stand-in greys are not the colours it will draw.
-        Self(colors.map { $0.resolve(with: palette) }, mapping: mapping, adaptive: adaptive)
+        Self(colors.map { $0.resolve(with: palette) }, mapping: mapping, adaptive: adaptive, isDerived: isDerived)
     }
 
     // MARK: - Mapping
@@ -536,12 +544,14 @@ public struct ASCIIPalette: Sendable, Equatable {
             // Still the same colours — a `.palette256` entry downsamples to
             // itself — so ``ansi256`` stays itself here, and keeps its table.
             return Self(
-                colors.map { $0.downsampledToPalette256() }, mapping: mapping, adaptive: adaptive)
+                colors.map { $0.downsampledToPalette256() }, mapping: mapping, adaptive: adaptive,
+                isDerived: isDerived)
         case .basic16:
             // Not there: these are sixteen NAMED colours now, and `Color`'s
             // 256-colour quantiser cannot answer with one of them.
             return Self(
-                colors.map { $0.downsampledToANSI16() }, mapping: mapping, adaptive: adaptive)
+                colors.map { $0.downsampledToANSI16() }, mapping: mapping, adaptive: adaptive,
+                isDerived: isDerived)
         }
     }
 
