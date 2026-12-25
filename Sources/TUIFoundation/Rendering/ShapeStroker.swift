@@ -109,15 +109,23 @@ enum ShapeStroker {
         let d1 = CGPoint(x: n1.y, y: -n1.x)
         let turn = d0.x * d1.y - d0.y * d1.x
         guard abs(turn) > 1e-12 || d0.x * d1.x + d0.y * d1.y < 0 else { return }
-        if style.lineJoin == .round {
-            pieces.append(circle(at: vertex, radius: halfWidth, segments: roundSegments))
-            return
-        }
+        let cosine = n0.x * n1.x + n0.y * n1.y
         // The outer side is the one the line turns away from.
         let side: CGFloat = turn > 0 ? -1 : 1
         let outer0 = CGPoint(x: vertex.x + n0.x * halfWidth * side, y: vertex.y + n0.y * halfWidth * side)
         let outer1 = CGPoint(x: vertex.x + n1.x * halfWidth * side, y: vertex.y + n1.y * halfWidth * side)
-        let cosine = n0.x * n1.x + n0.y * n1.y
+        if style.lineJoin == .round {
+            // For shallow curve-flattening bends whose arc sagitta above the
+            // bevel is <= 0.01 px (well under the 0.05 px curve-flattening
+            // tolerance), the 3-edge bevel triangle is indistinguishable from a
+            // 24-edge circle and cuts edges on smooth curves by ~4x.
+            if cosine > 0, halfWidth * (1 - ((1 + min(1, cosine)) / 2).squareRoot()) <= 0.01 {
+                pieces.append([vertex, outer0, outer1])
+            } else {
+                pieces.append(circle(at: vertex, radius: halfWidth, segments: roundSegments))
+            }
+            return
+        }
         if style.lineJoin == .miter, cosine > -1 + 1e-9 {
             // The miter's length over the line width is 1 / sin(α/2), α the
             // angle between the segments — CoreGraphics' miter limit's measure.
@@ -284,9 +292,18 @@ enum ShapeStroker {
         return CGPoint(x: -(b.y - a.y) / length, y: (b.x - a.x) / length)
     }
 
+    /// Precomputed 24-sided unit circle for the default round join/cap count.
+    private static let unitCircle24: [CGPoint] = (0..<24).map { index in
+        let angle = 2 * Double.pi * Double(index) / 24
+        return CGPoint(x: cos(angle), y: sin(angle))
+    }
+
     /// A circle of `radius` round `centre`, as a polygon of `segments` sides.
     private static func circle(at centre: CGPoint, radius: CGFloat, segments: Int) -> [CGPoint] {
         let sides = max(8, segments)
+        if sides == 24 {
+            return unitCircle24.map { CGPoint(x: centre.x + radius * $0.x, y: centre.y + radius * $0.y) }
+        }
         return (0..<sides).map { index in
             let angle = 2 * Double.pi * Double(index) / Double(sides)
             return CGPoint(x: centre.x + radius * cos(angle), y: centre.y + radius * sin(angle))
