@@ -16,6 +16,7 @@ import Observation
 import Testing
 
 @testable import TUIApp
+@testable import TUIAppTestSupport
 @testable import TUICore
 @testable import TUIFoundation
 @testable import TUITestSupport
@@ -52,14 +53,6 @@ private struct Board: View, @MainActor Equatable {
     }
 }
 
-private struct PageApp<Content: View>: App {
-    let page: @MainActor () -> Content
-    /// `App`'s requirement; these apps are built with ``init(_:)``.
-    init() { self.page = { fatalError("built with init(_:)") } }
-    init(@ViewBuilder _ page: @escaping @MainActor () -> Content) { self.page = page }
-    var body: some Scene { WindowGroup { page() } }
-}
-
 @MainActor
 @Suite("A canvas picture is served from the render memo")
 struct CanvasPictureMemoTests {
@@ -72,7 +65,7 @@ struct CanvasPictureMemoTests {
         let page = Page()
         let draws = Draws()
         let app = HeadlessApp(
-            PageApp {
+            ViewHostApp {
                 VStack(spacing: 0) {
                     Text("tick \(page.tick)")
                     if page.isThere { Board(shade: 90, draws: draws).equatable() }

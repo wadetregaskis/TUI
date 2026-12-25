@@ -24,22 +24,11 @@ import Testing
 @Suite("Input parser: nested meta prefixes and wrapped legacy coordinates")
 struct ParserNestedEdgeTests {
 
-    /// Reference box so the read closure and the test share one byte queue.
-    private final class ByteBox { var bytes: [UInt8] = [] }
-
     /// A terminal reading whatever has been staged; returns it and a setter
     /// that stages more.
     private func makeTerminal() -> (Terminal, ([UInt8]) -> Void) {
-        let terminal = Terminal()
-        terminal.readsAtThePollsPace()
-        let box = ByteBox()
-        unsafe terminal.readSource = { buffer in
-            let count = min(box.bytes.count, buffer.count)
-            for index in 0..<count { unsafe buffer[index] = box.bytes[index] }
-            box.bytes.removeFirst(count)
-            return count
-        }
-        return (terminal, { box.bytes.append(contentsOf: $0) })
+        let (terminal, input) = ScriptedTerminalInput.makeTerminal()
+        return (terminal, { input.stage($0) })
     }
 
     /// Pumps `readEvent()` until it has returned nothing sixteen times running.

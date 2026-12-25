@@ -19,16 +19,7 @@ struct WindowSizeReportTests {
 
     /// A terminal whose input is `bytes`.
     private func terminal(reading bytes: [UInt8]) -> Terminal {
-        let terminal = Terminal()
-        terminal.readsAtThePollsPace()
-        var remaining = bytes
-        unsafe terminal.readSource = { buffer in
-            let count = min(remaining.count, buffer.count)
-            for index in 0..<count { unsafe buffer[index] = remaining[index] }
-            remaining.removeFirst(count)
-            return count
-        }
-        return terminal
+        ScriptedTerminalInput.makeTerminal(bytes: bytes).0
     }
 
     @Test("It gives the size, is not an event, and hides nothing behind it")

@@ -21,20 +21,9 @@ struct MetaStringIntroducerTests {
 
     /// A terminal reading whatever is staged, one read per stage.
     private func makeTerminal() -> (Terminal, ([UInt8]) -> Void) {
-        let terminal = Terminal()
-        terminal.readsAtThePollsPace()
-        let box = Box()
-        unsafe terminal.readSource = { buffer in
-            guard !box.bytes.isEmpty else { return 0 }
-            let count = min(box.bytes.count, buffer.count)
-            for index in 0..<count { unsafe buffer[index] = box.bytes[index] }
-            box.bytes.removeFirst(count)
-            return count
-        }
-        return (terminal, { box.bytes.append(contentsOf: $0) })
+        let (terminal, input) = ScriptedTerminalInput.makeTerminal()
+        return (terminal, { input.stage($0) })
     }
-
-    private final class Box { var bytes: [UInt8] = [] }
 
     /// Every event `pumps` reads produce, nils dropped.
     private func events(_ terminal: Terminal, pumps: Int = 12) -> [TerminalInput] {

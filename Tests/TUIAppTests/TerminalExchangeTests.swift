@@ -7,6 +7,7 @@
 import Testing
 
 @testable import TUIApp
+@testable import TUIAppTestSupport
 @testable import TUIFoundation
 @testable import TUITestSupport
 
@@ -21,31 +22,12 @@ import Testing
 @Suite("Terminal startup exchanges")
 struct TerminalExchangeTests {
 
-    /// The terminal's side: replies staged as reads, and the requests it was
-    /// sent.
-    private final class ScriptedTerminal {
-        var reads: [[UInt8]] = []
-        var requests: [String] = []
-        var readCount = 0
-    }
-
     private static let fence = "\u{1B}[0n"
 
-    private func makeTerminal(reads: [String]) -> (Terminal, ScriptedTerminal) {
+    private func makeTerminal(reads: [String]) -> (Terminal, ScriptedTerminalChunks) {
         let terminal = Terminal()
-        let script = ScriptedTerminal()
-        script.reads = reads.map { Array($0.utf8) }
-        unsafe terminal.readSource = { buffer in
-            script.readCount += 1
-            guard !script.reads.isEmpty else { return 0 }
-            let chunk = script.reads.removeFirst()
-            precondition(chunk.count <= buffer.count, "a staged read larger than the buffer")
-            for (index, byte) in chunk.enumerated() { unsafe buffer[index] = byte }
-            return chunk.count
-        }
-        terminal.exchangeTransport = .init(
-            send: { script.requests.append($0) },
-            waitForInput: { _ in true })
+        let script = ScriptedTerminalChunks(reads: reads)
+        script.attach(to: terminal)
         return (terminal, script)
     }
 

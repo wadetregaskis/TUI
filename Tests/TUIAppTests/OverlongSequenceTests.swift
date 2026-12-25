@@ -23,41 +23,17 @@ import Testing
 @Suite("An over-long escape sequence is not typing")
 struct OverlongSequenceTests {
 
-    /// Bytes waiting to be read, at most `readLimit` of them per read and
-    /// never across an offset in `boundaries`.
-    private final class Source {
-        var bytes: [UInt8] = []
-        var offset = 0
-        let readLimit: Int
-        let boundaries: [Int]
-
-        init(readLimit: Int, boundaries: [Int]) {
-            self.readLimit = readLimit
-            self.boundaries = boundaries
-        }
-
-        var isDry: Bool { offset == bytes.count }
-
-        func read(into buffer: UnsafeMutableBufferPointer<UInt8>) -> Int {
-            var count = min(bytes.count - offset, buffer.count, readLimit)
-            if let next = boundaries.first(where: { $0 > offset }) { count = min(count, next - offset) }
-            for index in 0..<count { unsafe buffer[index] = bytes[offset + index] }
-            offset += count
-            return count
-        }
-    }
-
-    private func makeTerminal(readLimit: Int = .max, boundaries: [Int] = []) -> (Terminal, Source) {
+    private func makeTerminal(readLimit: Int = .max, boundaries: [Int] = []) -> (Terminal, ScriptedByteStream) {
         let terminal = Terminal()
         terminal.readsAtThePollsPace()
-        let source = Source(readLimit: readLimit, boundaries: boundaries)
-        unsafe terminal.readSource = { unsafe source.read(into: $0) }
+        let source = ScriptedByteStream(bytes: [], readLimit: readLimit, boundaries: boundaries)
+        source.attach(to: terminal)
         return (terminal, source)
     }
 
     /// Pumps `readEvent()` until the source is dry and nothing is delivered
     /// for a while.
-    private func drain(_ terminal: Terminal, _ source: Source) -> [TerminalInput] {
+    private func drain(_ terminal: Terminal, _ source: ScriptedByteStream) -> [TerminalInput] {
         var events: [TerminalInput] = []
         var quiet = 0
         var pumps = 0
@@ -224,7 +200,7 @@ struct OverlongSequenceTests {
     // its first version got wrong.
 
     /// Every other pass a `j`, as a key held to auto-repeat is read.
-    private func typeWhileWaiting(_ terminal: Terminal, _ source: Source, passes: Int) -> [TerminalInput] {
+    private func typeWhileWaiting(_ terminal: Terminal, _ source: ScriptedByteStream, passes: Int) -> [TerminalInput] {
         var events: [TerminalInput] = []
         for pass in 0..<passes {
             if pass.isMultiple(of: 2) { source.bytes += Self.bytes("j") }
@@ -234,7 +210,7 @@ struct OverlongSequenceTests {
     }
 
     /// Pumps `readEvent()` until the parser holds nothing, then reads one `b`.
-    private func waitOutThenType(_ terminal: Terminal, _ source: Source) -> [TerminalInput] {
+    private func waitOutThenType(_ terminal: Terminal, _ source: ScriptedByteStream) -> [TerminalInput] {
         var events: [TerminalInput] = []
         var pumps = 0
         while terminal.hasPendingInput, pumps < 200 {

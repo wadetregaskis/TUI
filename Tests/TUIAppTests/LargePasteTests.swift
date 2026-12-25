@@ -30,52 +30,20 @@ import WinSDK
 @Suite("A paste of any size")
 struct LargePasteTests {
 
-    /// Bytes to be read, and where each read must stop: after at most
-    /// `readLimit` bytes, and never across an offset in `boundaries`.
-    ///
-    /// Reads from an offset rather than removing from the front, so feeding
-    /// megabytes costs a pass, not a pass per read.
-    private final class Source {
-        var bytes: [UInt8]
-        var offset = 0
-        let readLimit: Int
-        let boundaries: [Int]
-
-        init(bytes: [UInt8], readLimit: Int, boundaries: [Int]) {
-            self.bytes = bytes
-            self.readLimit = readLimit
-            self.boundaries = boundaries
-        }
-
-        var isDry: Bool { offset == bytes.count }
-
-        func read(into buffer: UnsafeMutableBufferPointer<UInt8>) -> Int {
-            var count = min(bytes.count - offset, buffer.count, readLimit)
-            if let next = boundaries.first(where: { $0 > offset }) { count = min(count, next - offset) }
-            guard count > 0, let destination = buffer.baseAddress else { return 0 }
-            bytes.withUnsafeBufferPointer { source in
-                // swiftlint:disable:next force_unwrapping
-                unsafe destination.update(from: source.baseAddress! + offset, count: count)
-            }
-            offset += count
-            return count
-        }
-    }
-
-    /// A terminal reading `bytes` in reads `Source` shapes.
+    /// A terminal reading `bytes` in reads `ScriptedByteStream` shapes.
     private static func makeTerminal(
         feeding bytes: [UInt8], readLimit: Int = .max, boundaries: [Int] = []
-    ) -> (Terminal, Source) {
+    ) -> (Terminal, ScriptedByteStream) {
         let terminal = Terminal()
         terminal.readsAtThePollsPace()
-        let source = Source(bytes: bytes, readLimit: readLimit, boundaries: boundaries)
-        unsafe terminal.readSource = { unsafe source.read(into: $0) }
+        let source = ScriptedByteStream(bytes: bytes, readLimit: readLimit, boundaries: boundaries)
+        source.attach(to: terminal)
         return (terminal, source)
     }
 
     /// Pumps `readEvent()` until the source is dry and nothing has been
     /// delivered for a while; returns the events.
-    private func drain(_ terminal: Terminal, _ source: Source) -> [TerminalInput] {
+    private func drain(_ terminal: Terminal, _ source: ScriptedByteStream) -> [TerminalInput] {
         var events: [TerminalInput] = []
         var quiet = 0
         var pumps = 0

@@ -7,6 +7,7 @@
 import Testing
 
 @testable import TUIApp
+@testable import TUIAppTestSupport
 @testable import TUICore
 @testable import TUIFoundation
 
@@ -20,8 +21,13 @@ import Testing
 @Suite("The input parser's waits are timed on the clock")
 struct ParserWaitClockTests {
     /// What the next read returns, and the instant the parser reads.
+    @MainActor
     private final class Script {
-        var bytes: [UInt8] = []
+        let input = ScriptedTerminalInput()
+        var bytes: [UInt8] {
+            get { input.bytes }
+            set { input.bytes = newValue }
+        }
         var now: UInt64 = 1_000_000_000
 
         func advance(milliseconds: UInt64) { now += milliseconds * 1_000_000 }
@@ -30,13 +36,7 @@ struct ParserWaitClockTests {
     private func makeTerminal() -> (Terminal, Script) {
         let terminal = Terminal()
         let script = Script()
-        unsafe terminal.readSource = { buffer in
-            guard !script.bytes.isEmpty else { return 0 }
-            let count = min(script.bytes.count, buffer.count)
-            for index in 0..<count { unsafe buffer[index] = script.bytes[index] }
-            script.bytes.removeFirst(count)
-            return count
-        }
+        script.input.attach(to: terminal)
         terminal.nowNanos = { script.now }
         return (terminal, script)
     }
