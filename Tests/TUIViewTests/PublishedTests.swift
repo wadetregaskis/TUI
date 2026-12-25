@@ -120,4 +120,74 @@ struct ObservationTrackingTests {
         model.name = "changed"
         #expect(!appState.needsRender)
     }
+
+    @Test("observingFrameReads requests a frame when tracked property changes and ignores untracked")
+    func observingFrameReadsNotifiesCache() {
+        let model = TestModel()
+        let appState = AppState()
+        let cache = RenderCache()
+        cache.link.requestFrames(from: appState)
+        let root = ViewIdentity(path: "Root/Frame")
+
+        let read = observingFrameReads(cache: cache, identity: root) { model.count }
+        #expect(read == 0)
+        #expect(!appState.needsRender)
+
+        // Untracked property leaves the app state quiet.
+        model.name = "untouched"
+        #expect(!appState.needsRender)
+
+        // Tracked property asks the app state for a frame without invalidating cached entries.
+        model.count = 7
+        #expect(appState.needsRender)
+        #expect(cache.link.drain().identities.isEmpty)
+    }
+
+    @Test("observingAppBody queues soft invalidation at root on tracked property change")
+    func observingAppBodyRechecksRoot() {
+        let model = TestModel()
+        let appState = AppState()
+        let cache = RenderCache()
+        cache.link.requestFrames(from: appState)
+        let root = ViewIdentity(path: "Root/AppBody")
+
+        let read = observingAppBody(cache: cache, identity: root) { model.name }
+        #expect(read == "test")
+        #expect(!appState.needsRender)
+
+        model.count = 99
+        #expect(!appState.needsRender)
+
+        model.name = "updated"
+        #expect(appState.needsRender)
+        let pending = cache.link.drain()
+        #expect(pending.identities == [root])
+        #expect(pending.softOnly == [root])
+    }
+
+    @Test("BindingReads captures @Observable reads made through Binding during a walk")
+    func bindingReadsTrackObservableAccess() {
+        let model = TestModel()
+        let appState = AppState()
+        let cache = RenderCache()
+        cache.link.requestFrames(from: appState)
+        let root = ViewIdentity(path: "Root/BindingWalk")
+        let binding = Binding(get: { model.count }, set: { model.count = $0 })
+
+        BindingReads.begin()
+        _ = binding.wrappedValue
+        let reads = BindingReads.end()
+        #expect(!reads.isEmpty)
+
+        observingFrameReads(cache: cache, identity: root) {
+            for read in reads { read() }
+        }
+        #expect(!appState.needsRender)
+
+        model.name = "untracked"
+        #expect(!appState.needsRender)
+
+        model.count = 123
+        #expect(appState.needsRender)
+    }
 }
