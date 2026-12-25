@@ -102,8 +102,30 @@ enum InterprocessLock {
         private static func waitForLock(on descriptor: Int32) -> Bool {
             let wait = SharedWait()
             Thread.detachNewThread {
-                // Anything else that ends it is a lock that can't be had.
-                while flock(descriptor, LOCK_EX) != 0, errno == EINTR {}
+                #if os(Linux)
+                    // Linux's flock wakes waiters without a FIFO queue, so a
+                    // tight-looping writer that closes and re-locks within
+                    // microseconds can win repeatedly over a sleeping waiter.
+                    // Spin briefly with non-blocking flock + sched_yield to
+                    // catch the microsecond release window before parking on a
+                    // blocking flock.
+                    let spinDeadline = ContinuousClock.now + .milliseconds(25)
+                    var acquired = false
+                    while ContinuousClock.now < spinDeadline {
+                        if flock(descriptor, LOCK_EX | LOCK_NB) == 0 {
+                            acquired = true
+                            break
+                        }
+                        if errno != EWOULDBLOCK, errno != EINTR { break }
+                        _ = sched_yield()
+                    }
+                    if !acquired {
+                        while flock(descriptor, LOCK_EX) != 0, errno == EINTR {}
+                    }
+                #else
+                    // Anything else that ends it is a lock that can't be had.
+                    while flock(descriptor, LOCK_EX) != 0, errno == EINTR {}
+                #endif
                 let isAbandoned = wait.state.withLock { state in
                     if state == .abandoned { return true }
                     state = .over
