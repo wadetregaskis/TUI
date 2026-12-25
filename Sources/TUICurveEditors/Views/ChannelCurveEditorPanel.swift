@@ -328,25 +328,10 @@ public struct ChannelCurveEditorPanel {
     ///
     /// Over the CELLS for the same reason ``plot`` is over the rows.
     @MainActor private var markerRow: some View {
-        let points = ramp.points
-        let selection = clampedSelection
-        var owner: [Int: Int] = [:]
-        for (index, point) in points.enumerated() {
-            owner[Self.column(forInput: point.input)] = index
-        }
-        let cells: [Color?] = (0..<Self.plotWidth).map { column in
-            guard let index = owner[column] else { return nil }
-            return index == selection ? .palette.accent : .palette.foregroundTertiary
-        }
-        return HStack(spacing: 0) {
-            ForEach(Array(cells.enumerated()), id: \.offset) { _, color in
-                if let color {
-                    Text(verbatim: TerminalSymbols.toneCurveStop).foregroundStyle(color)
-                } else {
-                    Text(verbatim: " ")
-                }
-            }
-        }
+        let columns = ramp.points.map { Self.column(forInput: $0.input) }
+        let cells = _CurveEditorHelpers.markerCells(
+            width: Self.plotWidth, columns: columns, selected: clampedSelection)
+        return _CurveEditorHelpers.markerStrip(cells: cells)
         // From the press: a press on a marker grabs it.
         .gesture(
             DragGesture(minimumDistance: 0)

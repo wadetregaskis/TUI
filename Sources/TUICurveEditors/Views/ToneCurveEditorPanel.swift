@@ -301,29 +301,10 @@ public struct ToneCurveEditorPanel {
     /// at whatever it drew first. `GradientEditorPanel`'s preview shipped that
     /// bug once; this one had it for the length of one commit.
     @MainActor private var markerRow: some View {
-        let list = ordered
-        let selection = clampedSelection
-        var owner: [Int: Int] = [:]
-        for (index, stop) in list.enumerated() {
-            // Later stops win a shared cell, which is only reachable when two
-            // sit within one cell of each other; the ◀ ▶ buttons still select
-            // the one the marker is hiding.
-            owner[Self.column(forTone: Self.position(of: stop))] = index
-        }
-        let cells: [Color?] = (0..<Self.stripWidth).map { column in
-            guard let index = owner[column] else { return nil }
-            return index == selection ? .palette.accent : .palette.foregroundTertiary
-        }
-        return HStack(spacing: 0) {
-            Text(verbatim: "").frame(width: Self.gutter, alignment: .leading)
-            ForEach(Array(cells.enumerated()), id: \.offset) { _, color in
-                if let color {
-                    Text(verbatim: TerminalSymbols.toneCurveStop).foregroundStyle(color)
-                } else {
-                    Text(verbatim: " ")
-                }
-            }
-        }
+        let columns = ordered.map { Self.column(forTone: Self.position(of: $0)) }
+        let cells = _CurveEditorHelpers.markerCells(
+            width: Self.stripWidth, columns: columns, selected: clampedSelection)
+        return _CurveEditorHelpers.markerStrip(cells: cells, gutter: Self.gutter)
     }
 
     // MARK: Stops

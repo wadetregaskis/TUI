@@ -328,8 +328,9 @@ struct _SwatchGridCore: View, Renderable {
     /// check here", in the colour this frame of the cycle calls for. One
     /// parameter rather than an `isCursor` flag beside a colour, so the two
     /// cannot disagree.
-    private func cellText(
-        _ color: Color, cellWidth: Int, palette: any Palette,
+    /// Renders one colour swatch cell, with an optional centred selection mark.
+    static func cellText(
+        _ color: Color, cellWidth: Int,
         mark: (color: Color, isBold: Bool)?, markGlyph: String = Self.selectionMark
     ) -> String {
         guard let mark else {
@@ -338,6 +339,13 @@ struct _SwatchGridCore: View, Renderable {
         return ANSIRenderer.colorize(
             Self.centred(markGlyph, in: cellWidth),
             foreground: mark.color, background: color, bold: mark.isBold)
+    }
+
+    private func cellText(
+        _ color: Color, cellWidth: Int, palette: any Palette,
+        mark: (color: Color, isBold: Bool)?, markGlyph: String = Self.selectionMark
+    ) -> String {
+        Self.cellText(color, cellWidth: cellWidth, mark: mark, markGlyph: markGlyph)
     }
 
     /// Centres `text` within `width` cells (a trailing-biased split for odd gaps).

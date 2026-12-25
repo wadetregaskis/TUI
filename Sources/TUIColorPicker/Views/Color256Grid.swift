@@ -548,31 +548,14 @@ struct _Color256GridCore: View, Renderable {
         markGlyph: String = _SwatchGridCore.selectionMark
     ) -> String {
         let color = Color.palette256(UInt8(index))
-        if let mark {
-            // A check, centred on the swatch, in the palette's readable ink for the
-            // swatch so it shows on any colour; when focused it animates (per
-            // `.selectionIndicatorStyle`) between the swatch colour and that ink,
-            // and is bold.
-            return ANSIRenderer.colorize(
-                centred(markGlyph, in: cellWidth),
-                foreground: mark.color, background: color, bold: mark.isBold)
+        if mark != nil || !showNumbers {
+            return _SwatchGridCore.cellText(color, cellWidth: cellWidth, mark: mark, markGlyph: markGlyph)
         }
-        if showNumbers {
-            let foreground = ContrastingLabel.on(color, palette: palette)
-            // The index is text: `numbersBold` under a bold legibility weight.
-            return ANSIRenderer.colorize(
-                centred(String(index), in: cellWidth), foreground: foreground, background: color, bold: numbersBold)
-        }
-        return ANSIRenderer.colorize(String.spaces(cellWidth), background: color)
-    }
-
-    /// Centres `text` within `width` cells (a trailing-biased split for odd gaps).
-    private static func centred(_ text: String, in width: Int) -> String {
-        let length = text.count
-        guard width > length else { return text }
-        let left = (width - length) / 2
-        return String.spaces(left) + text
-            + String.spaces(width - length - left)
+        let foreground = ContrastingLabel.on(color, palette: palette)
+        // The index is text: `numbersBold` under a bold legibility weight.
+        return ANSIRenderer.colorize(
+            _SwatchGridCore.centred(String(index), in: cellWidth),
+            foreground: foreground, background: color, bold: numbersBold)
     }
 
     /// The palette index of `color` if it is a 256-palette colour, else nil.
