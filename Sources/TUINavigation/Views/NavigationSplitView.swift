@@ -828,22 +828,10 @@ extension _NavigationSplitViewCore {
                 handleHint(hides: true, sidebar: column == .sidebar, context: context, toggleState: toggleState),
                 context: context, isFocused: focusManager.isFocused(id: sectionID))
         }
-        // Before the registration, as `FocusRegistrar.register` does it: where
-        // the divider drew, which is what `onKeyPress` asks to decide whether
-        // the focus is inside its view. The split view draws its dividers
-        // itself, so the divider's focus changes nothing drawn below it.
-        focusManager.noteFocusIdentity(
-            context.identity, for: sectionID, cachedIn: context.renderCache, drawnBelow: false)
-        focusManager.register(handler, inSection: sectionID)
-        // The one focusable in the framework that does NOT go through
-        // `FocusRegistration.register` — it registers into a section this view
-        // owns, with a handler it persists itself — so anything hung off that
-        // seam has to be repeated here or silently misses this control alone.
-        // `help(_:)` is the first such thing: without this, `.help` on a split
-        // divider works on hover and does nothing on the keyboard, which is the
-        // failure mode `Documentation/Historical/SwiftUI parity process/Completing the SwiftUI API.md` predicted for
-        // exactly this site.
-        FocusRegistration.publishHelpText(context: context, focusID: sectionID)
+        // Route through `FocusRegistration` in the divider's own section so
+        // help text, EffectJournal replay, and future registration hooks apply
+        // here automatically without claiming column focus offers.
+        FocusRegistration.registerInOwnSection(context: context, handler: handler, sectionID: sectionID)
 
         // Drawing only — see `RenderContext.indicatesFocus(_:)`. `isActive`
         // breathes the divider's background and nothing else reads it: the drag

@@ -218,6 +218,22 @@ package enum FocusRegistration {
         publishHelpText(context: context, focusID: focusID)
     }
 
+    /// Registers a chrome handler (such as a split-view divider or reveal edge)
+    /// into a focus section the view owns, without claiming ancestor focus
+    /// offers (`assignedFocusID`, `preferredFocusOffer`, `focusHandoffOffer`)
+    /// meant for the view's content.
+    @MainActor
+    package static func registerInOwnSection(
+        context: RenderContext, handler: Focusable, sectionID: String
+    ) {
+        var ownContext = context
+        ownContext.environment.activeFocusSectionID = sectionID
+        ownContext.environment.assignedFocusID = nil
+        ownContext.environment.preferredFocusOffer = nil
+        ownContext.environment.focusHandoffOffer = nil
+        register(context: ownContext, handler: handler, focusID: sectionID)
+    }
+
     // Kept out of line for the `@inlinable` register in module split step A3;
     // `PersistedFocusable` became `package` in step B4.
     /// Re-points a persisted handler at the id its control declares this frame.

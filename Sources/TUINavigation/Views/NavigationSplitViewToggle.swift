@@ -150,7 +150,7 @@ final class SplitViewToggleState {
 
 /// Drives the ▶ edge column: Return or Space brings the nearest hidden column
 /// back, as a click on it does.
-final class _SplitEdgeHandler: CommandChordScreening {
+final class _SplitEdgeHandler: CommandChordScreening, FocusDrawnOnlyAtItself {
     let focusID: String
     var canBeFocused = true
 
@@ -346,12 +346,7 @@ extension _NavigationSplitViewCore {
             default: _SplitEdgeHandler(focusID: sectionID)
         ).value
         handler.reveal = revealAction(toggleState: toggleState)
-        focusManager.noteFocusIdentity(
-            context.identity, for: sectionID, cachedIn: context.renderCache, drawnBelow: false)
-        focusManager.register(handler, inSection: sectionID)
-        // The same things `wireDivider` repeats from
-        // `FocusRegistration.register`, which this bypasses for the same reason.
-        FocusRegistration.publishHelpText(context: context, focusID: sectionID)
+        FocusRegistration.registerInOwnSection(context: context, handler: handler, sectionID: sectionID)
         // ▶ brings the sidebar back unless a three-column split is down to its
         // detail column, when it brings the content column back first.
         let visibility = columnVisibility?.wrappedValue ?? toggleState.visibility
