@@ -66,7 +66,7 @@ struct LiftedDragPreviewFadeTests {
                 row[column].background == "\u{1B}[48;2;\(card.red);\(card.green);\(card.blue)m",
                 "column \(column) is on \(row[column].background.debugDescription)")
             #expect(
-                row[column].ink == .rgb(Int(ink.red), Int(ink.green), Int(ink.blue)),
+                row[column].ink == .rgb(ink.red, ink.green, ink.blue),
                 "column \(column) is in \(String(describing: row[column].ink))")
         }
     }

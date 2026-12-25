@@ -77,7 +77,7 @@ struct ToastFadeBlendTests {
     private func fieldColour(_ line: String, _ column: Int) -> [Int]? {
         guard case .rgb(let red, let green, let blue) = line.ansiSGRStateAt(visibleColumn: column).backgroundColour
         else { return nil }
-        return [red, green, blue]
+        return [Int(red), Int(green), Int(blue)]
     }
 
     /// The text of the rows the toast covers, cut to its columns.

@@ -108,8 +108,8 @@ struct FadeInsideAPainterTests {
             return
         }
         let ink = try #require(
-            Color.rgb(UInt8(red), UInt8(green), UInt8(blue)).opacity(0.3, over: drawnBlue).rgbComponents)
-        #expect(row[0].ink == .rgb(Int(ink.red), Int(ink.green), Int(ink.blue)))
+            Color.rgb(red, green, blue).opacity(0.3, over: drawnBlue).rgbComponents)
+        #expect(row[0].ink == .rgb(ink.red, ink.green, ink.blue))
     }
 
     /// A painter inside the painter: a focused list's cursor row reverses the
@@ -197,7 +197,7 @@ struct FadeInsideAPainterTests {
                     continue
                 }
                 let mixed = own.opacity(0.3, over: Self.colour(ofField: under[0].background))
-                let spelled = mixed.rgbComponents.map { ShownColour.colour(.rgb(Int($0.red), Int($0.green), Int($0.blue))) }
+                let spelled = mixed.rgbComponents.map { ShownColour.colour(.rgb($0.red, $0.green, $0.blue)) }
                 expected.replaceSubrange(
                     start..<(start + 4), with: [spelled ?? under[0].shownField] + under.dropFirst().map(\.shownField))
             }
@@ -236,7 +236,7 @@ struct FadeInsideAPainterTests {
         let surface = try #require(palette.background.rgbComponents)
         #expect(x.background == Self.spelled(surface), "x is drawn on \(x.background.debugDescription)")
         let ink = try #require(palette.foreground.opacity(0.3, over: palette.background).rgbComponents)
-        #expect(x.ink == .rgb(Int(ink.red), Int(ink.green), Int(ink.blue)))
+        #expect(x.ink == .rgb(ink.red, ink.green, ink.blue))
     }
 
     /// A popover paints its own surface — a `.background` around its content — so

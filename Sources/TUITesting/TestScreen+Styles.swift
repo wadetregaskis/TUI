@@ -95,11 +95,11 @@ extension TestScreen.CellStyle {
 extension TestScreen.CellStyle.Colour {
     init(_ colour: SGRState.Colour) {
         switch colour {
-        case .named(let code): self = .named(code)
-        case .indexed(let index): self = .indexed(index)
+        case .named(let code): self = .named(Int(code))
+        case .indexed(let index): self = .indexed(Int(index))
         // Not ink: a colour read back off the screen, as the terminal was sent it.
         // swiftlint:disable:next framework_colour_literal
-        case .rgb(let red, let green, let blue): self = .rgb(red: red, green: green, blue: blue)
+        case .rgb(let red, let green, let blue): self = .rgb(red: Int(red), green: Int(green), blue: Int(blue))
         }
     }
 }

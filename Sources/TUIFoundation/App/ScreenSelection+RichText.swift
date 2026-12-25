@@ -113,18 +113,19 @@ extension ScreenSelection {
         // content, not ink a control draws with.
         // swiftlint:disable framework_colour_literal
         switch colour {
-        case .named(let code):
+        case .named(let rawCode):
+            let code = Int(rawCode)
             let base = background ? 40 : 30
             let slot: Int? =
                 (base...(base + 7)).contains(code) ? code - base
                 : ((base + 60)...(base + 67)).contains(code) ? code - base - 52 : nil
             rgb = slot.flatMap { ANSIColor(rawValue: UInt8($0)) }.flatMap { Color.ansi($0).rgbComponents }
-        case .indexed(let index) where (0...15).contains(index):
-            rgb = ANSIColor(rawValue: UInt8(index)).flatMap { Color.ansi($0).rgbComponents }
+        case .indexed(let index) where index <= 15:
+            rgb = ANSIColor(rawValue: index).flatMap { Color.ansi($0).rgbComponents }
         case .indexed(let index):
-            rgb = (16...255).contains(index) ? Color.palette256ToRGB(UInt8(index)) : nil
+            rgb = Color.palette256ToRGB(index)
         case .rgb(let red, let green, let blue):
-            rgb = (UInt8(clamping: red), UInt8(clamping: green), UInt8(clamping: blue))
+            rgb = (red, green, blue)
         }
         // swiftlint:enable framework_colour_literal
         return rgb.map(RichTextHTML.hex)

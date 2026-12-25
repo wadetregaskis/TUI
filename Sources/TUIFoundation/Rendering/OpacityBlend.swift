@@ -1171,12 +1171,12 @@ extension SGRState.Colour {
     package func asColor() -> Color? {
         switch self {
         case .rgb(let red, let green, let blue):
-            return Color.rgb(UInt8(clamping: red), UInt8(clamping: green), UInt8(clamping: blue))
+            return Color.rgb(red, green, blue)
         case .indexed(let index):
-            return UInt8(exactly: index).map(Color.palette256)
+            return Color.palette256(index)
         case .named(let code):
             let isBright = code >= 90
-            let slot = code - (isBright ? 90 : 30)
+            let slot = Int(code) - (isBright ? 90 : 30)
             return SGRColorRewrite.basicColor(base: slot, isBright: isBright)
         }
     }
@@ -1210,14 +1210,14 @@ extension Color {
     package func sgrForeground(depth: ColorDepth) -> SGRState.Colour {
         assert(isOpaque, "translucent colour reached sgrForeground: alpha \(alpha)")
         switch downsampled(to: depth).value {
-        case .ansi(let slot): return .named(Int(slot.foregroundCode))
-        case .palette256(let index): return .indexed(Int(index))
-        case .rgb(let red, let green, let blue): return .rgb(Int(red), Int(green), Int(blue))
-        case .terminalDefault, .terminalForeground: return .named(Int(ANSIColor.defaultForegroundCode))
+        case .ansi(let slot): return .named(UInt8(slot.foregroundCode))
+        case .palette256(let index): return .indexed(index)
+        case .rgb(let red, let green, let blue): return .rgb(red, green, blue)
+        case .terminalDefault, .terminalForeground: return .named(UInt8(ANSIColor.defaultForegroundCode))
         // The other slot: the reported RGB, quantised, or this slot's own default
         // while there is none, as `foregroundCodes` spells it.
         case .terminalBackground:
-            guard let paper = rgbComponents else { return .named(Int(ANSIColor.defaultForegroundCode)) }
+            guard let paper = rgbComponents else { return .named(UInt8(ANSIColor.defaultForegroundCode)) }
             return Self.rgb(paper.red, paper.green, paper.blue).sgrForeground(depth: depth)
         case .semantic:
             fatalError(
@@ -1244,14 +1244,14 @@ extension Color {
     package func sgrBackground(depth: ColorDepth) -> SGRState.Colour {
         assert(isOpaque, "translucent colour reached sgrBackground: alpha \(alpha)")
         switch downsampled(to: depth).value {
-        case .ansi(let slot): return .named(Int(slot.backgroundCode))
-        case .palette256(let index): return .indexed(Int(index))
-        case .rgb(let red, let green, let blue): return .rgb(Int(red), Int(green), Int(blue))
-        case .terminalDefault, .terminalBackground: return .named(Int(ANSIColor.defaultBackgroundCode))
+        case .ansi(let slot): return .named(UInt8(slot.backgroundCode))
+        case .palette256(let index): return .indexed(index)
+        case .rgb(let red, let green, let blue): return .rgb(red, green, blue)
+        case .terminalDefault, .terminalBackground: return .named(UInt8(ANSIColor.defaultBackgroundCode))
         // The other slot: the reported RGB, quantised, or this slot's own default
         // while there is none, as `backgroundCodes` spells it.
         case .terminalForeground:
-            guard let ink = rgbComponents else { return .named(Int(ANSIColor.defaultBackgroundCode)) }
+            guard let ink = rgbComponents else { return .named(UInt8(ANSIColor.defaultBackgroundCode)) }
             return Self.rgb(ink.red, ink.green, ink.blue).sgrBackground(depth: depth)
         case .semantic:
             fatalError(

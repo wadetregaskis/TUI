@@ -436,9 +436,15 @@ package struct SGRState: Sendable, Equatable {
                 group.count += 1
                 guard group.count == group.needed else { return }
                 if group.valid {
-                    let colour: Colour =
-                        group.selector == 5 ? .indexed(group.first) : .rgb(group.first, group.second, group.third)
-                    setExtendedColour(colour, introducer: group.introducer, statement: &statement, noting: &writes)
+                    if group.selector == 5, let index = UInt8(exactly: group.first) {
+                        setExtendedColour(.indexed(index), introducer: group.introducer, statement: &statement, noting: &writes)
+                    } else if group.selector == 2,
+                        let red = UInt8(exactly: group.first), let green = UInt8(exactly: group.second),
+                        let blue = UInt8(exactly: group.third)
+                    {
+                        setExtendedColour(
+                            .rgb(red, green, blue), introducer: group.introducer, statement: &statement, noting: &writes)
+                    }
                 }
                 group = ExtendedColour()
                 return
@@ -465,13 +471,13 @@ package struct SGRState: Sendable, Equatable {
         case 1...9, 21, 22, 23, 24, 25, 27, 28, 29, 59:
             applyAttribute(value, noting: &writes)
         case 30...37, 90...97:
-            foreground = .named(value)
+            foreground = .named(UInt8(value))
             writes.foreground = false
         case 39:
             foreground = nil
             writes.foreground = true
         case 40...47, 100...107:
-            background = .named(value)
+            background = .named(UInt8(value))
             statement = .colour
             writes.background = false
         case 49:
@@ -601,13 +607,19 @@ package struct SGRState: Sendable, Equatable {
         var colour: Colour? {
             switch (values.0, count) {
             case (5, 2):
-                guard let index = values.1 else { return nil }
+                guard let raw = values.1, let index = UInt8(exactly: raw) else { return nil }
                 return .indexed(index)
             case (2, 4):
-                guard let red = values.1, let green = values.2, let blue = values.3 else { return nil }
+                guard let rawRed = values.1, let rawGreen = values.2, let rawBlue = values.3,
+                    let red = UInt8(exactly: rawRed), let green = UInt8(exactly: rawGreen),
+                    let blue = UInt8(exactly: rawBlue)
+                else { return nil }
                 return .rgb(red, green, blue)
             case (2, 5):
-                guard let red = values.2, let green = values.3, let blue = values.4 else { return nil }
+                guard let rawRed = values.2, let rawGreen = values.3, let rawBlue = values.4,
+                    let red = UInt8(exactly: rawRed), let green = UInt8(exactly: rawGreen),
+                    let blue = UInt8(exactly: rawBlue)
+                else { return nil }
                 return .rgb(red, green, blue)
             default:
                 return nil
@@ -913,7 +925,7 @@ package struct SGRState: Sendable, Equatable {
     /// The underline colour in force, where it is a palette index, which is how
     /// a Kitty placeholder cell names a placement.
     package var underlineColourIndex: Int? {
-        if case .indexed(let index)? = underlineColour { return index }
+        if case .indexed(let index)? = underlineColour { return Int(index) }
         return nil
     }
 

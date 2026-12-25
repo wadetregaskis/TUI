@@ -78,7 +78,7 @@ struct TranslucentFillFieldTests {
     private static func ink(_ colour: Color) -> SGRState.Colour? {
         guard let rgb = colour.resolve(with: makeRenderContext(width: 4, height: 1).environment.palette).rgbComponents
         else { return nil }
-        return .rgb(Int(rgb.red), Int(rgb.green), Int(rgb.blue))
+        return .rgb(rgb.red, rgb.green, rgb.blue)
     }
 
     // MARK: - The reported shape

@@ -84,6 +84,6 @@ struct ShadowScreen {
 
     private static func level(_ colour: SGRState.Colour?) -> Int? {
         guard case .rgb(let red, let green, let blue) = colour else { return nil }
-        return max(red, green, blue)
+        return Int(max(red, green, blue))
     }
 }

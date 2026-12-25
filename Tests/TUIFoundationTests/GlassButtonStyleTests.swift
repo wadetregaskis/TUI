@@ -30,7 +30,7 @@ struct GlassButtonStyleTests {
 
     /// The ink `colour` is drawn in at 24-bit depth, as a cell reads it back.
     private func ink(_ colour: Color) -> SGRState.Colour? {
-        colour.resolve(with: SystemPalette.green).rgbComponents.map { .rgb(Int($0.red), Int($0.green), Int($0.blue)) }
+        colour.resolve(with: SystemPalette.green).rgbComponents.map { .rgb($0.red, $0.green, $0.blue) }
     }
 
     /// `view` drawn unfocused: a focused button's face breathes the accent,

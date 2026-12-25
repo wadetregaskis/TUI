@@ -778,7 +778,7 @@ extension FrameBuffer {
         // The terminal's own reported foreground, re-spelled for the state that holds
         // fields: a measured colour, not ink this framework chose.
         // swiftlint:disable:next framework_colour_literal
-        return .rgb(Int(ink.red), Int(ink.green), Int(ink.blue))
+        return .rgb(ink.red, ink.green, ink.blue)
     }
 }
 

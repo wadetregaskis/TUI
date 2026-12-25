@@ -81,7 +81,7 @@ struct TranslucentVeilTests {
             ).rgbComponents)
         #expect(row.prefix(5).map(\.glyph) == ["h", "e", "l", "l", "o"] as [Character])
         #expect(
-            row[0].ink == .rgb(Int(ink.red), Int(ink.green), Int(ink.blue)),
+            row[0].ink == .rgb(ink.red, ink.green, ink.blue),
             "h is in \(String(describing: row[0].ink))")
     }
 }

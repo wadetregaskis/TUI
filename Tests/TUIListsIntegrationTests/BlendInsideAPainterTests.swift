@@ -65,7 +65,7 @@ struct BlendInsideAPainterTests {
                 else { continue }
                 let product = try #require(Self.cyan.blending(.multiply, at: 1, over: field).rgbComponents)
                 #expect(
-                    drawn.ink == .rgb(Int(product.red), Int(product.green), Int(product.blue)),
+                    drawn.ink == .rgb(product.red, product.green, product.blue),
                     "\(painter) row \(row) column \(column): \(drawn.shown), the cyan times \(under.shown)")
                 multiplied += 1
             }

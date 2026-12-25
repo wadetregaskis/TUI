@@ -215,13 +215,13 @@ public struct GraphicsContext {
             // swiftlint:disable framework_colour_literal
             switch raw {
             case .rgb(let red, let green, let blue):
-                return Color.rgb(UInt8(clamping: red), UInt8(clamping: green), UInt8(clamping: blue))
+                return Color.rgb(red, green, blue)
             case .indexed(let index):
-                return UInt8(exactly: index).map(Color.palette256)
+                return Color.palette256(index)
             case .named(let code):
                 let base = background ? 40 : 30
                 let isBright = code >= 90
-                let slot = code - (isBright ? base + 60 : base)
+                let slot = Int(code) - (isBright ? base + 60 : base)
                 return SGRColorRewrite.basicColor(base: slot, isBright: isBright)
             case nil:
                 guard !background else { return nil }

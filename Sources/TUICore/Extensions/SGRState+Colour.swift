@@ -19,9 +19,9 @@ extension SGRState {
     /// hands down. The CASES are the whole of the package surface; every method
     /// below stays internal to this module.
     package enum Colour: Sendable, Equatable {
-        case named(Int)
-        case indexed(Int)
-        case rgb(Int, Int, Int)
+        case named(UInt8)
+        case indexed(UInt8)
+        case rgb(UInt8, UInt8, UInt8)
 
         /// The parameters as `apply` would have been given them.
         func codes(introducer: Int) -> [String] {
@@ -44,19 +44,19 @@ extension SGRState {
         func append(to bytes: inout [UInt8], introducer: Int) {
             switch self {
             case .named(let code):
-                bytes.appendDecimal(code)
+                bytes.appendDecimal(Int(code))
             case .indexed(let index):
                 bytes.appendDecimal(introducer)
                 bytes.append(contentsOf: [0x3B, 0x35, 0x3B])  // ;5;
-                bytes.appendDecimal(index)
+                bytes.appendDecimal(Int(index))
             case .rgb(let red, let green, let blue):
                 bytes.appendDecimal(introducer)
                 bytes.append(contentsOf: [0x3B, 0x32, 0x3B])  // ;2;
-                bytes.appendDecimal(red)
+                bytes.appendDecimal(Int(red))
                 bytes.append(0x3B)
-                bytes.appendDecimal(green)
+                bytes.appendDecimal(Int(green))
                 bytes.append(0x3B)
-                bytes.appendDecimal(blue)
+                bytes.appendDecimal(Int(blue))
             }
         }
 
@@ -132,14 +132,14 @@ extension SGRState {
         init?(parameters: [String]) {
             switch parameters.count {
             case 1:
-                guard let code = Int(parameters[0]) else { return nil }
+                guard let code = UInt8(parameters[0]) else { return nil }
                 self = .named(code)
             case 3:
-                guard parameters[1] == "5", let index = Int(parameters[2]) else { return nil }
+                guard parameters[1] == "5", let index = UInt8(parameters[2]) else { return nil }
                 self = .indexed(index)
             case 5:
-                guard parameters[1] == "2", let red = Int(parameters[2]), let green = Int(parameters[3]),
-                    let blue = Int(parameters[4])
+                guard parameters[1] == "2", let red = UInt8(parameters[2]), let green = UInt8(parameters[3]),
+                    let blue = UInt8(parameters[4])
                 else { return nil }
                 self = .rgb(red, green, blue)
             default:

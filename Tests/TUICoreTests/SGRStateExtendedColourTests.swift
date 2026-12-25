@@ -55,4 +55,24 @@ struct SGRStateExtendedColourTests {
         state.apply("\u{1B}[48;2;1;2;3m")
         #expect(state.rendered == "\u{1B}[38;5;104;48;2;1;2;3m")
     }
+
+    @Test("Out-of-byte extended colours are dropped cleanly without corrupting neighbours")
+    func outOfByteExtendedColoursAreDropped() {
+        var state = SGRState()
+        state.apply("\u{1B}[38;5;300m")
+        state.apply("\u{1B}[32m")
+        #expect(state.rendered == "\u{1B}[32m")
+
+        var rgb = SGRState()
+        rgb.apply("\u{1B}[48;2;300;0;0m")
+        rgb.apply("\u{1B}[41m")
+        #expect(rgb.rendered == "\u{1B}[41m")
+    }
+
+    @Test("SGRState and SGRState.Colour stay compact")
+    func compactMemoryLayout() {
+        #expect(MemoryLayout<SGRState.Colour>.size == 4)
+        #expect(MemoryLayout<SGRState.Colour?>.size == 4)
+        #expect(MemoryLayout<SGRState>.size <= 32, "got \(MemoryLayout<SGRState>.size) bytes")
+    }
 }

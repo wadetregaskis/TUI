@@ -133,7 +133,7 @@ struct CompositorOverNothingTests {
         }
         let faded = try #require(
             Color.rgb(UInt8(red), UInt8(green), UInt8(blue)).opacity(alpha, over: colour).rgbComponents)
-        return .rgb(Int(faded.red), Int(faded.green), Int(faded.blue))
+        return .rgb(faded.red, faded.green, faded.blue)
     }
 
     /// The reported shape: the `ZStack` composites the label over its blank canvas,
@@ -356,7 +356,7 @@ struct CompositorOverNothingTests {
         #expect(row[4].background == (try Self.field(landed)))
         #expect(row[0].background == row[4].background, "a is on \(row[0].background)")
         let ink = try #require(Self.green.opacity(0.4, over: landed).rgbComponents)
-        #expect(row[0].ink == .rgb(Int(ink.red), Int(ink.green), Int(ink.blue)), "a is \(row[0].shown)")
+        #expect(row[0].ink == .rgb(ink.red, ink.green, ink.blue), "a is \(row[0].shown)")
     }
 
     /// The same at the root, where the page is behind the colour: the label's ink is
@@ -373,7 +373,7 @@ struct CompositorOverNothingTests {
         #expect(row[4].background == "\u{1B}[48;2;2;5;103m")
         #expect(row[0].background == row[4].background, "a is on \(row[0].background)")
         let ink = try #require(Self.green.opacity(0.4, over: Color.rgb(2, 5, 103)).rgbComponents)
-        #expect(row[0].ink == .rgb(Int(ink.red), Int(ink.green), Int(ink.blue)), "a is \(row[0].shown)")
+        #expect(row[0].ink == .rgb(ink.red, ink.green, ink.blue), "a is \(row[0].shown)")
     }
 
     /// Faded inverted text under a label inside a painter: a reversal of an ink with an
