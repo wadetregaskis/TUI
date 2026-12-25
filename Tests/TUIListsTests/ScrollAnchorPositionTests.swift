@@ -353,7 +353,10 @@ struct ScrollAnchorPositionTests {
         handler.itemIDs = ["a", "b", "c"]
         handler.declaredAnchorMode = .bottom
         handler.focusedIndex = 1
-        handler.handleSelectionKey(.space)  // must not trap
+        handler.handleSelectionKey(.space)
+        #expect(handler.focusedIndex == 1)
+        #expect(handler.singleSelection == nil)
+        #expect(handler.scrollOffset == 0)
     }
 
     // MARK: - Rendering through the modifier

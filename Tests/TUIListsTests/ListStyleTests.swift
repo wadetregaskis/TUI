@@ -119,14 +119,14 @@ struct ListStyleTests {
 
     @Test("PlainListStyle is Sendable")
     func testPlainListStyleSendable() {
-        let style = PlainListStyle()
-        let _: PlainListStyle = style
+        let style: any Sendable = PlainListStyle()
+        #expect(style is PlainListStyle)
     }
 
     @Test("InsetGroupedListStyle is Sendable")
     func testInsetGroupedListStyleSendable() {
-        let style = InsetGroupedListStyle()
-        let _: InsetGroupedListStyle = style
+        let style: any Sendable = InsetGroupedListStyle()
+        #expect(style is InsetGroupedListStyle)
     }
 
     // MARK: - Border rendering (plain vs. bordered)
