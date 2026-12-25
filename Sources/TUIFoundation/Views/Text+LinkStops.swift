@@ -400,15 +400,10 @@ private struct _TextLinksCore: View, Renderable {
             .resolve(with: palette)
         let ends = BorderRenderer.breathEnds(from: resting, on: context.environment.enclosingSurface)
         let cycle = context.environment.selectionEmphasis.cycle(true)
-        var buffer = BreathingLabel.draw(ends: ends, cycle: cycle, indicating: true, isMeasuring: false) { colour in
-            text.recolouringLink(from: run, to: colour).rendered(context: context, linkSpans: nil, routesLinks: false)
-        }
-        // The breath's runs come after the text's own; only the link's rows
-        // need one.
-        let own = buffer.animatedCells.prefix(ownRuns)
         if context.statesWithoutColor || context.focusHoldsStill {
-            // A run replaying the breath over the reversal would undo it.
-            buffer.animatedCells = Array(own)
+            // Reversed spans replace any breath, so skip rendering the 16 breath frames entirely.
+            var buffer = text.recolouringLink(from: run, to: ends.bright)
+                .rendered(context: context, linkSpans: nil, routesLinks: false)
             for span in spans {
                 buffer = buffer.reversedWithoutBreath(
                     if: true, rows: span.row..<(span.row + 1), columns: span.column..<(span.column + span.width),
@@ -416,6 +411,12 @@ private struct _TextLinksCore: View, Renderable {
             }
             return buffer
         }
+        var buffer = BreathingLabel.draw(ends: ends, cycle: cycle, indicating: true, isMeasuring: false) { colour in
+            text.recolouringLink(from: run, to: colour).rendered(context: context, linkSpans: nil, routesLinks: false)
+        }
+        // The breath's runs come after the text's own; only the link's rows
+        // need one.
+        let own = buffer.animatedCells.prefix(ownRuns)
         let rows = Set(spans.map(\.row))
         let breath = buffer.animatedCells.dropFirst(ownRuns).filter { rows.contains($0.offsetY) }
         buffer.animatedCells = Array(own) + breath
