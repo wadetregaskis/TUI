@@ -68,6 +68,14 @@ extension Table {
     /// rows it draws, with an expansion of the table's or of the app's alike.
     /// A SwiftUI port drops the argument and goes back to row content.
     ///
+    /// ## Performance on large trees
+    ///
+    /// Prefer a stored `children` property (or cached array) over a computed
+    /// property that builds a fresh child collection on each access: the table
+    /// reads `children` for every visited node when building or comparing its
+    /// outline, so a stored property avoids repeated per-node allocations on
+    /// large trees.
+    ///
     /// - Parameters:
     ///   - data: The top-level rows' data; each element is a row and its subtree.
     ///   - children: A key path to a row's children, or `nil` for a leaf.
