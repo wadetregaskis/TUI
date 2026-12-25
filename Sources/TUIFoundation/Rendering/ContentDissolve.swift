@@ -69,12 +69,16 @@ struct ContentDissolve {
         return dissolved(buffer, context: context)
     }
 
+    private enum StateIndex {
+        static let dissolve = 0
+    }
+
     @MainActor
     private static func dissolved(_ buffer: FrameBuffer, context: RenderContext) -> FrameBuffer {
         guard let storage = context.stateStorage else { return buffer }
         let place = context.withChildIdentity(erasedType: Self.self, index: 0)
         storage.markActive(place.identity)
-        let key = StateStorage.StateKey(identity: place.identity, propertyIndex: 0)
+        let key = StateStorage.StateKey(identity: place.identity, propertyIndex: StateIndex.dissolve)
         var record: Self = storage.trackedValue(for: key) ?? Self()
         let frame = context.environment.animationFrame
         let now = frame.nowNanos
