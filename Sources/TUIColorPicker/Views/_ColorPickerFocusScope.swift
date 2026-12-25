@@ -5,7 +5,7 @@
 //  License: MIT
 
 import TUICore
-import TUIView
+import TUIFoundation
 
 /// Supplies this subtree's `context.identity.path` as a stable scope prefix
 /// for child focus IDs without inserting an extra structural view identity.
@@ -19,6 +19,6 @@ struct _ColorPickerFocusScope<Content: View>: View, Renderable, Layoutable {
     }
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        TUIView.renderToBuffer(build(context.identity.path), context: context)
+        TUIFoundation.renderToBuffer(build(context.identity.path), context: context)
     }
 }

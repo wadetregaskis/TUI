@@ -7,9 +7,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
-import TUICore
 import TUIFoundation
-import TUIView
 
 /// Shared helpers for curve-editor marker rows and axis markers.
 enum _CurveEditorHelpers {
