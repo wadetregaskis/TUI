@@ -70,6 +70,11 @@ final class _FormWalkVersion: Equatable, Sendable {
 @MainActor
 final class _FormWalkVersionKeeper {
     var current = _FormWalkVersion(memoisesRows: true)
+    /// The `Form.content` value from the pass ``current`` was minted for,
+    /// compared via `ValueHashPlans.valuesEqual(..., strict: false)` so a parent
+    /// rebuilding `Form` with changed plain data (without clearing the walk's
+    /// cache mark) renews the version instead of serving frozen static rows.
+    var lastContent: Any?
     /// The pass ``current`` was decided in: a form asked again in the same
     /// pass (its windowed columns, once a measure and once the draw) is
     /// handed the same version.
@@ -237,7 +242,13 @@ private enum _FormRowShapeKind {
             identity: walk, view: keeper.current, contextWidth: 0, contextHeight: 0, gradientFrame: nil,
             surfaceBackground: nil, effectScope: .none, animationMustBeCurrent: false, rebuild: {},
             recheckingUnder: nil, depth: 0, slot: formWalkMarkSlot)
-        let renewed = marked == nil
+        let contentChanged: Bool =
+            if let previous = keeper.lastContent as? Content {
+                !cache.valueHashPlans.valuesEqual(previous, content, strict: false)
+            } else {
+                true
+            }
+        let renewed = marked == nil || contentChanged
         let memoises: Bool
         let pass = stateStorage.currentPass
         if keeper.decidedPass == pass {
@@ -258,6 +269,7 @@ private enum _FormRowShapeKind {
         }
         if renewed || memoises != keeper.current.memoisesRows {
             keeper.current = _FormWalkVersion(memoisesRows: memoises)
+            keeper.lastContent = content
             cache.store(
                 identity: walk, view: keeper.current, buffer: FrameBuffer(), contextWidth: 0, contextHeight: 0,
                 gradientFrame: nil, surfaceBackground: nil, recorded: (effects: [], scope: .none, lease: nil),
