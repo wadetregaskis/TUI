@@ -65,4 +65,39 @@ struct PaletteInsideTintTests {
         #expect(accent == expected, "palette.accent should resolve semantic tint against inner palette")
         #expect(tintPaint == .color(expected), "tintPaint should re-resolve semantic tint against inner palette")
     }
+
+    @Test("A .palette(_:) inside .tint(.red) keeps .red on both palette.accent and tintPaint")
+    func paletteInsideTintPreservesOuterTint() {
+        var accent: Color?
+        var tintPaint: Paint?
+        let view = AccentProbe { a, p in
+            accent = a
+            tintPaint = p
+        }
+        .palette(SystemPalette(.green))
+        .tint(.red)
+
+        _ = renderToBuffer(view, context: makeRenderContext(width: 40, height: 10))
+        let expectedRed = Color.red.resolve(with: SystemPalette(.green))
+        #expect(accent == expectedRed, "palette.accent should preserve outer .tint(.red), got \(String(describing: accent))")
+        #expect(tintPaint == .color(expectedRed), "tintPaint should match palette.accent, got \(String(describing: tintPaint))")
+    }
+
+    @Test("A .palette(_:) inside a semantic .tint(.palette.success) re-resolves tintPaint against the new palette")
+    func paletteInsideSemanticTintReResolvesTintPaint() throws {
+        var accent: Color?
+        var tintPaint: Paint?
+        let inner = try #require(PaletteRegistry.phosphorPresets.first)
+        let view = AccentProbe { a, p in
+            accent = a
+            tintPaint = p
+        }
+        .palette(inner)
+        .tint(.palette.success)
+
+        _ = renderToBuffer(view, context: makeRenderContext(width: 40, height: 10))
+        let expected = Color.palette.success.resolve(with: inner)
+        #expect(accent == expected, "palette.accent should resolve semantic tint against inner palette")
+        #expect(tintPaint == .color(expected), "tintPaint should re-resolve semantic tint against inner palette")
+    }
 }

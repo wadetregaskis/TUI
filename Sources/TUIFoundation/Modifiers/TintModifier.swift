@@ -264,6 +264,72 @@ extension View {
     }
 }
 
+// MARK: - Palette modifier
+
+/// Applies a ``Palette`` to its content's subtree while preserving any
+/// inherited `.tint(_:)` (see ``TintedPalette/applyBasePalette(_:to:)``).
+nonisolated package struct PaletteModifier<Content: View>: View {
+    package let content: Content
+    package let palette: any Palette
+
+    package init(content: Content, palette: any Palette) {
+        self.content = content
+        self.palette = palette
+    }
+
+    @MainActor package var body: some View { content }
+
+    @MainActor
+    private func modifiedContext(_ context: RenderContext) -> RenderContext {
+        var incomparable = false
+        if let cache = context.renderCache {
+            switch cache.noteAppliedEnvironment(
+                ComparablePalette(palette), identity: context.identity, keyPath: \EnvironmentValues.palette,
+                depth: context.environmentApplicationDepth)
+            {
+            case .changed:
+                cache.clearAffected(by: context.identity, keepingSizes: true)
+            case .incomparable:
+                incomparable = true
+            case .first, .unchanged:
+                break
+            }
+        }
+        var environment = context.environment
+        if incomparable {
+            context.environment.volatileReadTracker?.recordRenderSideEffect()
+            environment.hasUncomparableEnvironmentValue = true
+            context.renderCache?.bodyKeep.noteUnservableEnvironment()
+        }
+        TintedPalette.applyBasePalette(palette, to: &environment)
+        var modified = context.withDerivedEnvironment(environment)
+        modified.environmentApplicationDepth += 1
+        return modified
+    }
+}
+
+@MainActor extension PaletteModifier: Renderable {
+    package func renderToBuffer(context: RenderContext) -> FrameBuffer {
+        TUIView.renderToBuffer(content, context: modifiedContext(context))
+    }
+}
+
+@MainActor extension PaletteModifier: Layoutable {
+    package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+        measureChild(content, proposal: proposal, context: modifiedContext(context))
+    }
+}
+
+@MainActor extension PaletteModifier: ContentRewrapping {
+    package var wrappedContent: Content { content }
+
+    package func wrappedContentContext(_ context: RenderContext) -> RenderContext? { modifiedContext(context) }
+
+    package func rewrapping<V: View>(_ view: V) -> any View {
+        PaletteModifier<V>(content: view, palette: palette)
+    }
+}
+
 /// Body deliberately empty: `ChildViewProvider` has the whole implementation
 /// for a ``SingleContentWrapper``.
 @MainActor extension TintModifier: ChildViewProvider where Content: ChildViewProvider {}

@@ -25,6 +25,13 @@ extension EnvironmentModifier: AnyEnvironmentModifierNode {
     fileprivate var anyEnvironmentContent: Any { content }
 }
 
+@MainActor
+extension PaletteModifier: AnyEnvironmentModifierNode {
+    fileprivate var anyEnvironmentKeyPath: AnyKeyPath { \EnvironmentValues.palette }
+    fileprivate var anyEnvironmentValue: Any { palette }
+    fileprivate var anyEnvironmentContent: Any { content }
+}
+
 /// The end of every scene's modifier chain.
 ///
 /// A `.palette(...)` on the window group's root VIEW is honoured as if it had

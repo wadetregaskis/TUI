@@ -136,6 +136,6 @@ extension View {
     /// - Parameter palette: The palette to apply.
     /// - Returns: A view with the palette applied.
     nonisolated public func palette(_ palette: any Palette) -> some View {
-        environment(\.palette, palette)
+        PaletteModifier(content: self, palette: palette)
     }
 }
