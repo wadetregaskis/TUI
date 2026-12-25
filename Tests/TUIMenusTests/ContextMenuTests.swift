@@ -8,6 +8,7 @@ import Testing
 import TUICore
 
 @testable import TUIApp
+@testable import TUIAppTestSupport
 @testable import TUIFoundation
 import TUIMenus
 @testable import TUITestSupport
@@ -52,20 +53,6 @@ struct ContextMenuTests {
             availableWidth: 40, availableHeight: 12, environment: environment, tuiContext: tui)
     }
 
-    /// Renders `view` and arms the mouse dispatcher with the resulting regions.
-    private func renderArmed(
-        _ view: some View, tui: TUIContext, focusManager: FocusManager, context: RenderContext
-    ) -> FrameBuffer {
-        tui.mouseEventDispatcher.beginRenderPass()
-        tui.keyEventDispatcher.clearHandlers()
-        tui.stateStorage.beginRenderPass()
-        tui.renderCache.beginRenderPass()
-        focusManager.beginRenderPass()
-        let buffer = renderToBuffer(view, context: context)
-        tui.mouseEventDispatcher.setRegions(buffer.hitTestRegions)
-        return buffer
-    }
-
     /// The modifier's persisted state box (it renders at the root identity).
     private func menuState(_ tui: TUIContext, _ context: RenderContext) -> ContextMenuState {
         tui.stateStorage.storage(
@@ -94,10 +81,10 @@ struct ContextMenuTests {
             let tui = TUIContext()
             let focusManager = FocusManager()
             let context = context(tui, focusManager: focusManager)
-            _ = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+            _ = renderArmed(view, tui: tui, context: context)
             _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .right, phase: .pressed, x: 3, y: 0))
             _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .right, phase: .released, x: 3, y: 0))
-            return renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+            return renderArmed(view, tui: tui, context: context)
         }
         let plain = open(targetView())
         let previewed = open(
@@ -123,7 +110,7 @@ struct ContextMenuTests {
         let context = context(tui, focusManager: focusManager)
         let view = targetView()
 
-        _ = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+        _ = renderArmed(view, tui: tui, context: context)
         _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .right, phase: .pressed, x: 3, y: 0))
         _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .right, phase: .released, x: 3, y: 0))
 
@@ -132,7 +119,7 @@ struct ContextMenuTests {
         #expect(state.anchorX == 3 && state.anchorY == 0, "the menu anchors at the click cell")
 
         // Re-render: the open menu floats as a popover overlay.
-        let opened = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+        let opened = renderArmed(view, tui: tui, context: context)
         #expect(!opened.overlays.isEmpty, "the open menu renders a popover overlay")
     }
 
@@ -151,10 +138,10 @@ struct ContextMenuTests {
             Divider()
             Button("Delete") {}
         }
-        _ = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+        _ = renderArmed(view, tui: tui, context: context)
         _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .right, phase: .pressed, x: 3, y: 0))
         _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .right, phase: .released, x: 3, y: 0))
-        let opened = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+        let opened = renderArmed(view, tui: tui, context: context)
 
         let popover = try #require(opened.overlays.first).content
         #expect(
@@ -174,10 +161,10 @@ struct ContextMenuTests {
         let focusManager = FocusManager()
         let context = context(tui, focusManager: focusManager)
         let view = targetView()
-        _ = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+        _ = renderArmed(view, tui: tui, context: context)
         _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .right, phase: .pressed, x: 3, y: 0))
         _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .right, phase: .released, x: 3, y: 0))
-        let opened = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+        let opened = renderArmed(view, tui: tui, context: context)
 
         let popover = try #require(opened.overlays.first).content
         let rows = popover.lines.map(\.stripped).filter { $0.contains("Cut") || $0.contains("Copy") }
@@ -198,7 +185,7 @@ struct ContextMenuTests {
         let context = context(tui, focusManager: focusManager)
         let view = targetView()
 
-        _ = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+        _ = renderArmed(view, tui: tui, context: context)
         _ = tui.mouseEventDispatcher.dispatch(
             MouseEvent(button: .left, phase: .pressed, x: 2, y: 0, ctrl: true))
         _ = tui.mouseEventDispatcher.dispatch(
@@ -213,7 +200,7 @@ struct ContextMenuTests {
         let context = context(tui, focusManager: focusManager)
         let view = targetView()
 
-        _ = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+        _ = renderArmed(view, tui: tui, context: context)
         _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .left, phase: .pressed, x: 3, y: 0))
         _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .left, phase: .released, x: 3, y: 0))
         #expect(menuState(tui, context).isOpen == false)
@@ -224,7 +211,7 @@ struct ContextMenuTests {
         let tui = TUIContext()
         let focusManager = FocusManager()
         let context = context(tui, focusManager: focusManager)
-        let buffer = renderArmed(targetView(), tui: tui, focusManager: focusManager, context: context)
+        let buffer = renderArmed(targetView(), tui: tui, context: context)
         #expect(buffer.overlays.isEmpty)
     }
 
@@ -237,10 +224,10 @@ struct ContextMenuTests {
         let context = context(tui, focusManager: focusManager)
         let view = targetView()
 
-        _ = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+        _ = renderArmed(view, tui: tui, context: context)
         _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .right, phase: .pressed, x: 1, y: 0))
         _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .right, phase: .released, x: 1, y: 0))
-        _ = renderArmed(view, tui: tui, focusManager: focusManager, context: context)  // open frame
+        _ = renderArmed(view, tui: tui, context: context)  // open frame
         #expect(menuState(tui, context).isOpen == true)
 
         // Escape reaches the menu's registered key handler.
@@ -248,7 +235,7 @@ struct ContextMenuTests {
         #expect(menuState(tui, context).isOpen == false)
 
         // The next (closed) render tears the menu's focus section down.
-        _ = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+        _ = renderArmed(view, tui: tui, context: context)
         #expect(
             focusManager.section(id: "contextmenu-\(context.identity.path)") == nil,
             "the menu's focus section is removed when it closes")
@@ -322,12 +309,12 @@ struct ContextMenuTests {
     private func chooseFirstRow(
         of view: some View, tui: TUIContext, focusManager: FocusManager, context: RenderContext
     ) -> Bool {
-        _ = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+        _ = renderArmed(view, tui: tui, context: context)
         _ = focusManager.dispatchKeyEvent(KeyEvent(key: .tab))
         _ = tui.keyEventDispatcher.dispatch(KeyEvent(key: .f10, shift: true))
         // The menu's own key handlers are attached BY the render that presents
         // it, so the frame has to happen before Return can reach them.
-        _ = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+        _ = renderArmed(view, tui: tui, context: context)
         _ = tui.keyEventDispatcher.dispatch(KeyEvent(key: .enter))
         return menuState(tui, context).isOpen
     }
@@ -395,9 +382,9 @@ struct ContextMenuTests {
 
         // And the ordinary sibling below it still closes the menu: Down moves the
         // highlight onto it, Return chooses it.
-        _ = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+        _ = renderArmed(view, tui: tui, context: context)
         _ = tui.keyEventDispatcher.dispatch(KeyEvent(key: .down))
-        _ = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+        _ = renderArmed(view, tui: tui, context: context)
         _ = tui.keyEventDispatcher.dispatch(KeyEvent(key: .enter))
         #expect(toggled == 1, "the second row is a different button")
         #expect(!menuState(tui, context).isOpen, "and it dismisses, as any item does")
@@ -529,7 +516,7 @@ struct ContextMenuTests {
         var ran = false
         let view = Button("Go") { ran = true }.contextMenu { Button("Cut") {} }
 
-        _ = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+        _ = renderArmed(view, tui: tui, context: context)
         _ = tui.mouseEventDispatcher.dispatch(MouseEvent(button: .left, phase: .pressed, x: 2, y: 0))
         _ = tui.mouseEventDispatcher.dispatch(
             MouseEvent(button: .left, phase: .released, x: 2, y: 0))
@@ -552,7 +539,7 @@ struct ContextMenuTests {
                 Button("Cut") {}
                 Button("Copy") {}
             }
-            let closed = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+            let closed = renderArmed(view, tui: tui, context: context)
             if byKeyboard {
                 _ = tui.keyEventDispatcher.dispatch(KeyEvent(key: .f10, shift: true))
             } else {
@@ -561,7 +548,7 @@ struct ContextMenuTests {
                 _ = tui.mouseEventDispatcher.dispatch(
                     MouseEvent(button: .right, phase: .released, x: 4, y: 0))
             }
-            let opened = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+            let opened = renderArmed(view, tui: tui, context: context)
             return (try #require(opened.overlays.first), closed.width)
         }
 
@@ -592,13 +579,13 @@ struct ContextMenuTests {
             Button("Copy") {}
         }
 
-        _ = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+        _ = renderArmed(view, tui: tui, context: context)
         #expect(tui.keyEventDispatcher.dispatch(KeyEvent(key: .f10, shift: true)), "opens")
-        let opened = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+        let opened = renderArmed(view, tui: tui, context: context)
         #expect(!opened.overlays.isEmpty, "the menu is up")
 
         #expect(tui.keyEventDispatcher.dispatch(KeyEvent(key: .f10, shift: true)), "closes")
-        let closed = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+        let closed = renderArmed(view, tui: tui, context: context)
         #expect(closed.overlays.isEmpty, "and the same key put it away")
     }
 
@@ -627,20 +614,20 @@ struct ContextMenuTests {
             }
         }
 
-        _ = renderArmed(page, tui: tui, focusManager: focusManager, context: context)
+        _ = renderArmed(page, tui: tui, context: context)
         // The Menu's handler is live while nothing is presented.
         #expect(tui.keyEventDispatcher.dispatch(KeyEvent(key: .down)))
         #expect(selection.index == 1, "sanity: the sibling does follow Down normally")
 
         // Open the context menu by right-clicking the Text, then re-render so the
         // pop-up is up and the grab is in force.
-        let first = renderArmed(page, tui: tui, focusManager: focusManager, context: context)
+        let first = renderArmed(page, tui: tui, context: context)
         let targetRow = first.lines.firstIndex { $0.stripped.contains("Right-click me") } ?? 0
         _ = tui.mouseEventDispatcher.dispatch(
             MouseEvent(button: .right, phase: .pressed, x: 3, y: targetRow))
         _ = tui.mouseEventDispatcher.dispatch(
             MouseEvent(button: .right, phase: .released, x: 3, y: targetRow))
-        let opened = renderArmed(page, tui: tui, focusManager: focusManager, context: context)
+        let opened = renderArmed(page, tui: tui, context: context)
         #expect(!opened.overlays.isEmpty, "sanity: the pop-up is actually up")
 
         let before = selection.index
@@ -674,13 +661,13 @@ struct ContextMenuTests {
                 .first { $0 == "yes" || $0 == "no" }
         }
 
-        let unfocused = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+        let unfocused = renderArmed(view, tui: tui, context: context)
         #expect(report(unfocused) == "no", "the Button ahead of it holds the focus")
 
         let target = try #require(
             focusManager.registeredFocusIDsInActiveSection().first { $0 != "elsewhere" })
         focusManager.focus(id: target)
-        let focused = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+        let focused = renderArmed(view, tui: tui, context: context)
         #expect(report(focused) == "yes")
     }
 
@@ -695,13 +682,13 @@ struct ContextMenuTests {
         let context = context(tui, focusManager: focusManager)
         let view = targetView()
 
-        _ = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+        _ = renderArmed(view, tui: tui, context: context)
         _ = tui.mouseEventDispatcher.dispatch(
             MouseEvent(button: .right, phase: .pressed, x: 3, y: 0))
         _ = tui.mouseEventDispatcher.dispatch(
             MouseEvent(button: .right, phase: .released, x: 3, y: 0))
         let popup = try #require(
-            renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+            renderArmed(view, tui: tui, context: context)
                 .overlays.first?.content)
 
         #expect(
@@ -747,12 +734,12 @@ struct ContextMenuTests {
             Button("Duplicate") {}.keyboardShortcut("v")
         }
 
-        _ = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+        _ = renderArmed(view, tui: tui, context: context)
         _ = tui.mouseEventDispatcher.dispatch(
             MouseEvent(button: .right, phase: .pressed, x: 3, y: 0))
         _ = tui.mouseEventDispatcher.dispatch(
             MouseEvent(button: .right, phase: .released, x: 3, y: 0))
-        let opened = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+        let opened = renderArmed(view, tui: tui, context: context)
         let lines = (opened.overlays.first?.content.lines ?? []).map(\.stripped)
         let rendered = lines.joined(separator: "\n")
 
@@ -775,7 +762,7 @@ struct ContextMenuTests {
         let context = context(tui, focusManager: focusManager)
         let view = targetView()
 
-        _ = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+        _ = renderArmed(view, tui: tui, context: context)
         // The target is a focus stop, so Tab can reach it — without that there
         // is no keyboard route to a menu at all.
         _ = focusManager.dispatchKeyEvent(KeyEvent(key: .tab))
@@ -787,7 +774,7 @@ struct ContextMenuTests {
 
         // Plain F10 is somebody else's business.
         state.isOpen = false
-        _ = renderArmed(view, tui: tui, focusManager: focusManager, context: context)
+        _ = renderArmed(view, tui: tui, context: context)
         #expect(!tui.keyEventDispatcher.dispatch(KeyEvent(key: .f10)))
         #expect(state.isOpen == false)
     }

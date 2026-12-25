@@ -19,6 +19,7 @@ import Testing
 import TUICore
 
 @testable import TUIApp
+@testable import TUIAppTestSupport
 @testable import TUIDragAndDrop
 @testable import TUIFoundation
 import TUIMenus
@@ -49,28 +50,6 @@ struct MenuPressTrackingTests {
         let context = RenderContext(
             availableWidth: width, availableHeight: height, environment: environment, tuiContext: tui)
         return (tui, context)
-    }
-
-    /// Renders a full frame and arms the dispatcher with the COMPOSITED regions,
-    /// as the run loop does — an open menu's rows live inside its overlay until
-    /// the overlays are flattened.
-    @discardableResult
-    private func renderArmed(_ view: some View, tui: TUIContext, context: RenderContext)
-        -> FrameBuffer
-    {
-        tui.mouseEventDispatcher.beginRenderPass()
-        tui.keyEventDispatcher.clearHandlers()
-        tui.stateStorage.beginRenderPass()
-        tui.renderCache.beginRenderPass()
-        context.environment.focusManager?.beginRenderPass()
-        let buffer = renderToBuffer(view, context: context)
-        let composited = buffer.compositingOverlays(
-            maxWidth: context.availableWidth, maxHeight: context.availableHeight,
-            palette: context.environment.palette)
-        tui.mouseEventDispatcher.setRegions(composited.hitTestRegions)
-        tui.stateStorage.endRenderPass()
-        context.environment.focusManager?.endRenderPass()
-        return buffer
     }
 
     /// A left press, with the input source stamped the way `App.run`'s event

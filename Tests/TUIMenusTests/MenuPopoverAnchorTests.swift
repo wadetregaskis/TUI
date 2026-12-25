@@ -16,6 +16,7 @@ import Testing
 import TUICore
 
 @testable import TUIApp
+@testable import TUIAppTestSupport
 @testable import TUIFoundation
 import TUIMenus
 @testable import TUITestSupport
@@ -36,24 +37,6 @@ struct MenuPopoverAnchorTests {
                 availableWidth: width, availableHeight: height, environment: environment,
                 tuiContext: tui)
         )
-    }
-
-    private func renderArmed(_ view: some View, tui: TUIContext, context: RenderContext)
-        -> FrameBuffer
-    {
-        tui.mouseEventDispatcher.beginRenderPass()
-        tui.keyEventDispatcher.clearHandlers()
-        tui.stateStorage.beginRenderPass()
-        tui.renderCache.beginRenderPass()
-        context.environment.focusManager?.beginRenderPass()
-        let buffer = renderToBuffer(view, context: context)
-        let composited = buffer.compositingOverlays(
-            maxWidth: context.availableWidth, maxHeight: context.availableHeight,
-            palette: context.environment.palette)
-        tui.mouseEventDispatcher.setRegions(composited.hitTestRegions)
-        tui.stateStorage.endRenderPass()
-        context.environment.focusManager?.endRenderPass()
-        return buffer
     }
 
     /// A page whose `Menu` trigger is the LAST row a short ScrollView can show.

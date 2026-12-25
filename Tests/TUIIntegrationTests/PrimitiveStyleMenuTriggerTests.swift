@@ -15,6 +15,7 @@ import Testing
 import TUICore
 
 @testable import TUIApp
+@testable import TUIAppTestSupport
 @testable import TUIFoundation
 import TUIMenus
 @testable import TUITestSupport
@@ -35,25 +36,6 @@ struct PrimitiveStyleMenuTriggerTests {
             RenderContext(
                 availableWidth: width, availableHeight: height, environment: environment, tuiContext: tui)
         )
-    }
-
-    /// Renders a full frame and arms the dispatcher with the composited
-    /// regions, as the run loop does (`MenuPressTrackingTests.renderArmed`).
-    @discardableResult
-    private func renderArmed(_ view: some View, tui: TUIContext, context: RenderContext) -> FrameBuffer {
-        tui.mouseEventDispatcher.beginRenderPass()
-        tui.keyEventDispatcher.clearHandlers()
-        tui.stateStorage.beginRenderPass()
-        tui.renderCache.beginRenderPass()
-        context.environment.focusManager?.beginRenderPass()
-        let buffer = renderToBuffer(view, context: context)
-        let composited = buffer.compositingOverlays(
-            maxWidth: context.availableWidth, maxHeight: context.availableHeight,
-            palette: context.environment.palette)
-        tui.mouseEventDispatcher.setRegions(composited.hitTestRegions)
-        tui.stateStorage.endRenderPass()
-        context.environment.focusManager?.endRenderPass()
-        return buffer
     }
 
     @Test("Under .glass, pressing a pop-up menu's label opens it before the button comes back up")

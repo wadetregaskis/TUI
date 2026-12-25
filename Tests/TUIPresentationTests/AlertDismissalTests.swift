@@ -18,6 +18,7 @@ import Testing
 import TUICore
 
 @testable import TUIApp
+@testable import TUIAppTestSupport
 @testable import TUIFoundation
 import TUIPresentation
 @testable import TUITestSupport
@@ -57,30 +58,6 @@ struct AlertDismissalTests {
         )
     }
 
-    /// Renders a frame, arms the dispatcher with the COMPOSITED regions as the
-    /// run loop does, and returns the composited buffer — which is the only
-    /// thing whose coordinates are the screen's. An alert overlay is `centered`,
-    /// so its own `offsetX`/`offsetY` are 0 and mean nothing until the
-    /// compositor has placed it.
-    @discardableResult
-    private func renderArmed(_ view: some View, tui: TUIContext, context: RenderContext)
-        -> FrameBuffer
-    {
-        tui.mouseEventDispatcher.beginRenderPass()
-        tui.keyEventDispatcher.clearHandlers()
-        tui.stateStorage.beginRenderPass()
-        tui.renderCache.beginRenderPass()
-        context.environment.focusManager?.beginRenderPass()
-        let buffer = renderToBuffer(view, context: context)
-        let composited = buffer.compositingOverlays(
-            maxWidth: context.availableWidth, maxHeight: context.availableHeight,
-            palette: context.environment.palette)
-        tui.mouseEventDispatcher.setRegions(composited.hitTestRegions)
-        tui.stateStorage.endRenderPass()
-        context.environment.focusManager?.endRenderPass()
-        return composited
-    }
-
     /// Where the action button labelled `label` sits on the composited screen.
     ///
     /// The LAST line carrying the word, because the buttons are at the bottom
@@ -116,7 +93,7 @@ struct AlertDismissalTests {
             },
             message: { Text("This cannot be undone.") })
 
-        let open = renderArmed(view, tui: tui, context: context)
+        let open = renderArmed(view, tui: tui, context: context, returningComposited: true)
         let target = try actionRow(open, "Delete")
         _ = tui.mouseEventDispatcher.dispatch(
             MouseEvent(button: .left, phase: .pressed, x: target.x, y: target.y))
@@ -125,7 +102,7 @@ struct AlertDismissalTests {
 
         #expect(chose == "Delete", "the caller's action still runs")
         #expect(!presented.value, "…and the dialog closes behind it")
-        let after = renderArmed(view, tui: tui, context: context)
+        let after = renderArmed(view, tui: tui, context: context, returningComposited: true)
         #expect(
             !after.lines.contains { $0.stripped.contains("Delete this item?") },
             "so the next frame no longer draws it: \(after.lines.map(\.stripped))")
@@ -145,7 +122,7 @@ struct AlertDismissalTests {
                 "Sure?", isPresented: presented.binding,
                 actions: { Button("Yes") {} })
 
-        let closed = renderArmed(view, tui: tui, context: context)
+        let closed = renderArmed(view, tui: tui, context: context, returningComposited: true)
         let region = try #require(closed.hitTestRegions.last)
         _ = tui.mouseEventDispatcher.dispatch(
             MouseEvent(button: .left, phase: .pressed, x: region.offsetX, y: region.offsetY))
@@ -172,7 +149,7 @@ struct AlertDismissalTests {
                 actions: { Button("Delete", role: .destructive) { chose = "Delete" } })
             .menuActionDismissBehavior(.disabled)
 
-        let open = renderArmed(view, tui: tui, context: context)
+        let open = renderArmed(view, tui: tui, context: context, returningComposited: true)
         let target = try actionRow(open, "Delete")
         _ = tui.mouseEventDispatcher.dispatch(
             MouseEvent(button: .left, phase: .pressed, x: target.x, y: target.y))
@@ -215,7 +192,7 @@ struct AlertDismissalTests {
                     Button("Cancel", role: .cancel) {}
                 }, message: { Text("Really?") })
 
-        let screen = renderArmed(AnyView(view), tui: tui, context: context)
+        let screen = renderArmed(AnyView(view), tui: tui, context: context, returningComposited: true)
         let focusIDs = Set(screen.hitTestRegions.compactMap(\.focusID))
         #expect(
             focusIDs.count == 2,

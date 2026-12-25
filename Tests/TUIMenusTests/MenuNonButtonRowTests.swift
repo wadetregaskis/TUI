@@ -17,6 +17,7 @@ import Testing
 import TUICore
 
 @testable import TUIApp
+@testable import TUIAppTestSupport
 @testable import TUIFoundation
 import TUIMenus
 @testable import TUITestSupport
@@ -41,29 +42,6 @@ struct MenuNonButtonRowTests {
                 availableWidth: width, availableHeight: height, environment: environment,
                 tuiContext: tui)
         )
-    }
-
-    /// Renders `view` through a full frame and arms the mouse dispatcher, so a
-    /// following click lands on the regions this frame published.
-    private func renderArmed(_ view: some View, tui: TUIContext, context: RenderContext)
-        -> FrameBuffer
-    {
-        tui.mouseEventDispatcher.beginRenderPass()
-        tui.keyEventDispatcher.clearHandlers()
-        tui.stateStorage.beginRenderPass()
-        tui.renderCache.beginRenderPass()
-        context.environment.focusManager?.beginRenderPass()
-        let buffer = renderToBuffer(view, context: context)
-        // Composite before arming: a presented menu's regions live inside its
-        // overlay until the overlays are flattened, which is what the run loop
-        // does before it hands the frame to the dispatcher.
-        let composited = buffer.compositingOverlays(
-            maxWidth: context.availableWidth, maxHeight: context.availableHeight,
-            palette: context.environment.palette)
-        tui.mouseEventDispatcher.setRegions(composited.hitTestRegions)
-        context.environment.focusManager?.endRenderPass()
-        tui.stateStorage.endRenderPass()
-        return buffer
     }
 
     /// Opens `view`'s pop-up from the KEYBOARD, so it comes up with its first

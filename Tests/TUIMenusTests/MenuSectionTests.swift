@@ -17,6 +17,7 @@ import Testing
 import TUICore
 
 @testable import TUIApp
+@testable import TUIAppTestSupport
 @testable import TUIFoundation
 import TUIMenus
 @testable import TUITestSupport
@@ -43,22 +44,6 @@ struct MenuSectionTests {
                 availableWidth: width, availableHeight: height, environment: environment,
                 tuiContext: tui)
         )
-    }
-
-    private func renderArmed(_ view: some View, tui: TUIContext, context: RenderContext) -> FrameBuffer {
-        tui.mouseEventDispatcher.beginRenderPass()
-        tui.keyEventDispatcher.clearHandlers()
-        tui.stateStorage.beginRenderPass()
-        tui.renderCache.beginRenderPass()
-        context.environment.focusManager?.beginRenderPass()
-        let buffer = renderToBuffer(view, context: context)
-        let composited = buffer.compositingOverlays(
-            maxWidth: context.availableWidth, maxHeight: context.availableHeight,
-            palette: context.environment.palette)
-        tui.mouseEventDispatcher.setRegions(composited.hitTestRegions)
-        context.environment.focusManager?.endRenderPass()
-        tui.stateStorage.endRenderPass()
-        return buffer
     }
 
     @ViewBuilder
