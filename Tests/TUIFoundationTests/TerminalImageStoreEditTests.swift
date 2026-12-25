@@ -381,4 +381,32 @@ struct TerminalImageStoreEditTests {
         #expect(change.pixels == pixel)
         #expect(TerminalImageStore.change(from: signature(tile), to: signature(tile)) == nil)
     }
+
+    @Test("Two disjoint edits at opposite ends of a wide strip split into two tight boxes")
+    func disjointStripEditsSplitIntoSeparateBoxes() {
+        let width = 1_544
+        let height = 17
+        let stride = 3
+        let oldBytes = Array(repeating: UInt8(0x20), count: width * height * stride)
+        var newBytes = oldBytes
+        // Edit two 16×17 sprites at x = 0 and x = 1528.
+        for y in 0..<height {
+            for x in 0..<16 {
+                let offset = (y * width + x) * stride
+                newBytes[offset] = 0xFF
+            }
+            for x in (width - 16)..<width {
+                let offset = (y * width + x) * stride
+                newBytes[offset + 1] = 0xEE
+            }
+        }
+        let oldSig = TerminalImageStore.TileSignature(width: width, height: height, format: .rgb, bytes: oldBytes)
+        let newSig = TerminalImageStore.TileSignature(width: width, height: height, format: .rgb, bytes: newBytes)
+        let boxes = TerminalImageStore.changes(from: oldSig, to: newSig)
+        #expect(boxes.count == 2)
+        #expect((boxes[0].x, boxes[0].y, boxes[0].width, boxes[0].height) == (0, 0, 16, 17))
+        #expect((boxes[1].x, boxes[1].y, boxes[1].width, boxes[1].height) == (width - 16, 0, 16, 17))
+        let splitBytes = boxes.reduce(0) { $0 + $1.pixels.count }
+        #expect(splitBytes == 2 * 16 * 17 * stride, "1,632 B vs 78,744 B for a single spanning box (48× reduction)")
+    }
 }
