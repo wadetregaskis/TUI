@@ -17,35 +17,6 @@ import TUIImage
 
 extension _ImageCore {
 
-    /// The image as **real pixels**, if this terminal will place one in its
-    /// cell grid — or `nil`, which means "draw it out of glyphs, as always".
-    ///
-    /// What comes back is ordinary text: `columns` × `rows` cells of Unicode
-    /// placeholders that the terminal replaces with parts of the picture. It
-    /// measures, clips, scrolls, composites and diffs exactly like the glyph
-    /// rendering it replaces, so nothing downstream of here knows the
-    /// difference. See ``KittyGraphics``.
-    ///
-    /// ## The six gates, and why each is separate
-    ///
-    /// - **`isSupported`** — the startup handshake's answer. Default `false`,
-    ///   so a terminal nobody asked draws glyphs.
-    /// - **`terminalGraphics`** — the app's preference. The glyph renderer is
-    ///   a look and not only a fallback; see ``View/terminalGraphics(_:)``.
-    /// - **`!isMeasuring`** — transmitting is a side effect, and a measure
-    ///   pass that renders (a Card sizing its container, a Table probing a
-    ///   multi-line cell) must not put an image in the terminal for a branch
-    ///   that may never be drawn. The measured SIZE is unaffected: both paths
-    ///   produce the same cell box, because both ask
-    ///   ``ASCIIConverter/targetSize(imageWidth:imageHeight:maxWidth:maxHeight:contentMode:overrideAspectRatio:cellAspect:)``.
-    /// - **a store** — `nil` in a headless render, where there is no terminal
-    ///   to transmit to.
-    /// - **mono's two colours** — a `.mono` picture whose ink or paper has no
-    ///   RGB (the terminal's own colours before it reports them) cannot be baked
-    ///   into pixels, and glyphs can spell it. See `ImageMonoColours.pixels`.
-    /// - **the store's own answer** — `nil` for an extent past what
-    ///   placeholders can address (297 cells; there is no combining mark for
-    ///   the 298th column).
     /// The resolution to send `rawImage` at for `wanted` pixels: as many,
     /// but never more than the picture HAS. The terminal fits the image to the
     /// placement rectangle, so upscaling before transmission buys nothing and
@@ -143,6 +114,35 @@ extension _ImageCore {
         }
     }
 
+    /// The image as **real pixels**, if this terminal will place one in its
+    /// cell grid — or `nil`, which means "draw it out of glyphs, as always".
+    ///
+    /// What comes back is ordinary text: `columns` × `rows` cells of Unicode
+    /// placeholders that the terminal replaces with parts of the picture. It
+    /// measures, clips, scrolls, composites and diffs exactly like the glyph
+    /// rendering it replaces, so nothing downstream of here knows the
+    /// difference. See ``KittyGraphics``.
+    ///
+    /// ## The six gates, and why each is separate
+    ///
+    /// - **`isSupported`** — the startup handshake's answer. Default `false`,
+    ///   so a terminal nobody asked draws glyphs.
+    /// - **`terminalGraphics`** — the app's preference. The glyph renderer is
+    ///   a look and not only a fallback; see ``View/terminalGraphics(_:)``.
+    /// - **`!isMeasuring`** — transmitting is a side effect, and a measure
+    ///   pass that renders (a Card sizing its container, a Table probing a
+    ///   multi-line cell) must not put an image in the terminal for a branch
+    ///   that may never be drawn. The measured SIZE is unaffected: both paths
+    ///   produce the same cell box, because both ask
+    ///   ``ASCIIConverter/targetSize(imageWidth:imageHeight:maxWidth:maxHeight:contentMode:overrideAspectRatio:cellAspect:)``.
+    /// - **a store** — `nil` in a headless render, where there is no terminal
+    ///   to transmit to.
+    /// - **mono's two colours** — a `.mono` picture whose ink or paper has no
+    ///   RGB (the terminal's own colours before it reports them) cannot be baked
+    ///   into pixels, and glyphs can spell it. See `ImageMonoColours.pixels`.
+    /// - **the store's own answer** — `nil` for an extent past what
+    ///   placeholders can address (297 cells; there is no combining mark for
+    ///   the 298th column).
     ///
     /// `canvas` is the size `rawImage` is laid out as, where that is not its
     /// own: a playing picture's file, or a picture decoded smaller than it is.

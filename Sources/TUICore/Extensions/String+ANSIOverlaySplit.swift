@@ -236,13 +236,9 @@ private struct OverlaySplitScan {
                 continue
             }
             let sequence = unsafe String.escapeSequenceEnd(startingAt: index, in: bytes)
-            // The byte rules end an `ESC (` family at its final BYTE, and the scalar
-            // walk this split was at its final scalar: the two differ only for a
-            // final outside ASCII, whose continuation bytes are taken with it.
-            var end = sequence.end
-            while end < bytes.count, unsafe bytes[end] & 0xC0 == 0x80 { end += 1 }
-            unsafe escape(bytes, from: index, to: end, isSGR: sequence.isSGR, terminalForeground: terminalForeground)
-            index = end
+            unsafe escape(
+                bytes, from: index, to: sequence.end, isSGR: sequence.isSGR, terminalForeground: terminalForeground)
+            index = sequence.end
         }
         return index
     }
