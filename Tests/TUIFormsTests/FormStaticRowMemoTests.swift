@@ -10,8 +10,6 @@
 
 import Observation
 import Testing
-import TUIApp
-import TUICore
 @testable import TUIForms
 import TUIFoundation
 import TUITesting
