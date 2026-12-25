@@ -13,10 +13,13 @@ import Testing
 struct BadgeModifierTests {
     // MARK: - Int Badge Tests
 
-    @Test("Badge with count 5 displays")
-    func testIntBadgeDisplaysCount() {
-        let badge = BadgeValue.int(5)
-        #expect(badge.displayText == "5")
+    @Test(
+        "Non-zero int badges display their count",
+        arguments: [(5, "5"), (-1, "-1"), (999, "999")]
+    )
+    func testIntBadgeDisplaysCount(count: Int, expected: String) {
+        let badge = BadgeValue.int(count)
+        #expect(badge.displayText == expected)
         #expect(!badge.isHidden)
     }
 
@@ -26,107 +29,38 @@ struct BadgeModifierTests {
         #expect(badge.isHidden)
     }
 
-    @Test("Badge with negative count displays")
-    func testIntBadgeNegativeDisplays() {
-        let badge = BadgeValue.int(-1)
-        #expect(badge.displayText == "-1")
-        #expect(!badge.isHidden)
-    }
-
-    @Test("Badge with large count displays")
-    func testIntBadgeLargeCount() {
-        let badge = BadgeValue.int(999)
-        #expect(badge.displayText == "999")
-        #expect(!badge.isHidden)
-    }
-
     // MARK: - String Badge Tests
 
-    @Test("Badge with string displays text")
-    func testStringBadgeDisplaysText() {
-        let badge = BadgeValue.string("New")
-        #expect(badge.displayText == "New")
+    @Test(
+        "Non-empty string badges display their text",
+        arguments: ["New", "   ", "●○▸", "123", String(repeating: "x", count: 50)]
+    )
+    func testStringBadgeDisplaysText(text: String) {
+        let badge = BadgeValue.string(text)
+        #expect(badge.displayText == text)
         #expect(!badge.isHidden)
     }
 
-    @Test("Badge with nil string hides")
-    func testStringBadgeNilHides() {
-        let badge = BadgeValue.string(String?(nil))
+    @Test("Nil and empty string badges hide", arguments: [String?.none, .some("")])
+    func testStringBadgeHides(text: String?) {
+        let badge = BadgeValue.string(text)
         #expect(badge.isHidden)
-    }
-
-    @Test("Badge with empty string hides")
-    func testStringBadgeEmptyHides() {
-        let badge = BadgeValue.string("")
-        #expect(badge.isHidden)
-    }
-
-    @Test("Badge with whitespace string displays")
-    func testStringBadgeWhitespaceDisplays() {
-        let badge = BadgeValue.string("   ")
-        #expect(badge.displayText == "   ")
-        #expect(!badge.isHidden)
     }
 
     // MARK: - Equatable Tests
 
-    @Test("Equal int badges")
-    func testEqualIntBadges() {
-        let badge1 = BadgeValue.int(5)
-        let badge2 = BadgeValue.int(5)
-        #expect(badge1 == badge2)
-    }
-
-    @Test("Different int badges")
-    func testDifferentIntBadges() {
-        let badge1 = BadgeValue.int(5)
-        let badge2 = BadgeValue.int(3)
-        #expect(badge1 != badge2)
-    }
-
-    @Test("Equal string badges")
-    func testEqualStringBadges() {
-        let badge1 = BadgeValue.string("New")
-        let badge2 = BadgeValue.string("New")
-        #expect(badge1 == badge2)
-    }
-
-    @Test("Different string badges")
-    func testDifferentStringBadges() {
-        let badge1 = BadgeValue.string("New")
-        let badge2 = BadgeValue.string("Updated")
-        #expect(badge1 != badge2)
-    }
-
-    @Test("Int and string badges are not equal")
-    func testIntAndStringBadgesNotEqual() {
-        let badge1 = BadgeValue.int(5)
-        let badge2 = BadgeValue.string("5")
-        #expect(badge1 != badge2)
-    }
-
-    // MARK: - Edge Cases
-
-    @Test("Badge displayText with special characters")
-    func testBadgeSpecialCharacters() {
-        let badge = BadgeValue.string("●○▸")
-        #expect(badge.displayText == "●○▸")
-        #expect(!badge.isHidden)
-    }
-
-    @Test("Badge displayText with numbers")
-    func testBadgeNumbers() {
-        let badge = BadgeValue.string("123")
-        #expect(badge.displayText == "123")
-        #expect(!badge.isHidden)
-    }
-
-    @Test("Badge with very long string")
-    func testBadgeLongString() {
-        let longString = String(repeating: "x", count: 50)
-        let badge = BadgeValue.string(longString)
-        #expect(badge.displayText == longString)
-        #expect(!badge.isHidden)
+    @Test(
+        "BadgeValue equality",
+        arguments: [
+            (BadgeValue.int(5), BadgeValue.int(5), true),
+            (BadgeValue.int(5), BadgeValue.int(3), false),
+            (BadgeValue.string("New"), BadgeValue.string("New"), true),
+            (BadgeValue.string("New"), BadgeValue.string("Updated"), false),
+            (BadgeValue.int(5), BadgeValue.string("5"), false),
+        ]
+    )
+    func testBadgeEquality(lhs: BadgeValue, rhs: BadgeValue, equal: Bool) {
+        #expect((lhs == rhs) == equal)
     }
 
     // MARK: - Environment Integration
@@ -156,7 +90,8 @@ struct BadgeModifierTests {
     @Test("BadgeValue is Sendable")
     func testBadgeValueSendable() {
         let badge = BadgeValue.int(5)
-        let _: BadgeValue = badge  // Type check
+        let _: any Sendable = badge
+        #expect(badge == .int(5))
     }
 
     @Test("Badge displayText terminal width differs from count for wide characters")

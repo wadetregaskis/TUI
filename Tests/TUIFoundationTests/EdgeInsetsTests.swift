@@ -47,28 +47,19 @@ struct EdgeInsetsTests {
 @Suite("Edge.Set Tests")
 struct EdgeSetTests {
 
-    @Test("Edge.Set.all contains all edges")
-    func edgeAll() {
-        #expect(Edge.Set.all.contains(.top))
-        #expect(Edge.Set.all.contains(.leading))
-        #expect(Edge.Set.all.contains(.bottom))
-        #expect(Edge.Set.all.contains(.trailing))
-    }
-
-    @Test("Edge.Set.horizontal contains leading and trailing")
-    func edgeHorizontal() {
-        #expect(Edge.Set.horizontal.contains(.leading))
-        #expect(Edge.Set.horizontal.contains(.trailing))
-        #expect(!Edge.Set.horizontal.contains(.top))
-        #expect(!Edge.Set.horizontal.contains(.bottom))
-    }
-
-    @Test("Edge.Set.vertical contains top and bottom")
-    func edgeVertical() {
-        #expect(Edge.Set.vertical.contains(.top))
-        #expect(Edge.Set.vertical.contains(.bottom))
-        #expect(!Edge.Set.vertical.contains(.leading))
-        #expect(!Edge.Set.vertical.contains(.trailing))
+    @Test(
+        "Named Edge.Set presets contain their expected edges",
+        arguments: [
+            (Edge.Set.all, true, true, true, true),
+            (.horizontal, false, true, false, true),
+            (.vertical, true, false, true, false),
+        ]
+    )
+    func edgeSetPresets(set: Edge.Set, top: Bool, leading: Bool, bottom: Bool, trailing: Bool) {
+        #expect(set.contains(.top) == top)
+        #expect(set.contains(.leading) == leading)
+        #expect(set.contains(.bottom) == bottom)
+        #expect(set.contains(.trailing) == trailing)
     }
 
     @Test("Edge enumerates its four cases")

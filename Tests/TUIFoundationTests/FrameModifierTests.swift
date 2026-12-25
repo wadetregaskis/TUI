@@ -9,13 +9,6 @@ import Testing
 @testable import TUIFoundation
 @testable import TUITestSupport
 
-// MARK: - Test Helpers
-
-/// Creates a default render context for testing.
-private func testContext(width: Int = 40, height: Int = 24) -> RenderContext {
-    makeBareRenderContext(width: width, height: height)
-}
-
 // MARK: - FrameModifier Tests
 
 @MainActor
@@ -43,121 +36,63 @@ struct FrameModifierTests {
         #expect(frame.contentTargetHeight(availableHeight: 24) == 0)
         // Positive constraints are untouched.
         #expect(frame.contentTargetWidth(availableWidth: 40) != 40)
-        let buffer = renderToBuffer(frame, context: testContext())
+        let buffer = renderToBuffer(frame, context: makeBareRenderContext())
         #expect(buffer.width >= 0 && buffer.height >= 0)
     }
 
-    @Test("FlexibleFrameView with maxWidth infinity fills available width")
-    func frameMaxWidthInfinity() {
+    @Test(
+        "FlexibleFrameView width constraints resolve against available width",
+        arguments: [
+            (Int?.none, FrameDimension?.some(.infinity), 30, 30),
+            (nil, .fixed(10), 40, 10),
+            (10, nil, 40, 10),
+            // When availableWidth (5) < minWidth (20), minWidth still wins over .infinity.
+            (20, .infinity, 5, 20),
+        ]
+    )
+    func frameWidthConstraints(
+        minWidth: Int?, maxWidth: FrameDimension?, availableWidth: Int, expectedWidth: Int
+    ) {
         let frame = FlexibleFrameView(
-            content: Text("Hi"),
-            minWidth: nil,
+            content: Text("Short"),
+            minWidth: minWidth,
             idealWidth: nil,
-            maxWidth: .infinity,
+            maxWidth: maxWidth,
             minHeight: nil,
             idealHeight: nil,
             maxHeight: nil,
-            alignment: .center
+            alignment: .leading
         )
-        let context = testContext(width: 30)
-        let buffer = frame.renderToBuffer(context: context)
-
-        #expect(buffer.width == 30)
+        let buffer = frame.renderToBuffer(context: makeBareRenderContext(width: availableWidth))
+        #expect(buffer.width == expectedWidth)
     }
 
-    @Test("FlexibleFrameView with fixed maxWidth fills up to it")
-    func frameFixedMaxWidth() {
+    @Test(
+        "FlexibleFrameView height constraints resolve against available height",
+        arguments: [
+            (Int?.some(5), FrameDimension?.none, 24, 5),
+            // When availableHeight (3) < minHeight (10), minHeight still wins over .infinity.
+            (10, .infinity, 3, 10),
+            // Both bounds stated: takes offered height clamped between them.
+            (5, .fixed(10), 24, 10),
+            (nil, .infinity, 10, 10),
+        ]
+    )
+    func frameHeightConstraints(
+        minHeight: Int?, maxHeight: FrameDimension?, availableHeight: Int, expectedHeight: Int
+    ) {
         let frame = FlexibleFrameView(
             content: Text("Short"),
             minWidth: nil,
             idealWidth: nil,
-            maxWidth: .fixed(10),
-            minHeight: nil,
-            idealHeight: nil,
-            maxHeight: nil,
-            alignment: .leading
-        )
-        let context = testContext(width: 40)
-        let buffer = frame.renderToBuffer(context: context)
-
-        // Content "Short" is 5 chars; the frame fills its offer up to the
-        // maximum, as SwiftUI's does.
-        #expect(buffer.width == 10)
-    }
-
-    @Test("FlexibleFrameView with minWidth enforces minimum")
-    func frameMinWidth() {
-        let frame = FlexibleFrameView(
-            content: Text("Hi"),
-            minWidth: 10,
-            idealWidth: nil,
             maxWidth: nil,
-            minHeight: nil,
+            minHeight: minHeight,
             idealHeight: nil,
-            maxHeight: nil,
-            alignment: .leading
-        )
-        let context = testContext(width: 40)
-        let buffer = frame.renderToBuffer(context: context)
-
-        #expect(buffer.width >= 10)
-    }
-
-    @Test("FlexibleFrameView with minHeight enforces minimum")
-    func frameMinHeight() {
-        let frame = FlexibleFrameView(
-            content: Text("Hi"),
-            minWidth: nil,
-            idealWidth: nil,
-            maxWidth: nil,
-            minHeight: 5,
-            idealHeight: nil,
-            maxHeight: nil,
+            maxHeight: maxHeight,
             alignment: .top
         )
-        let context = testContext()
-        let buffer = frame.renderToBuffer(context: context)
-
-        #expect(buffer.height >= 5)
-    }
-
-    @Test("FlexibleFrameView with minWidth and maxWidth infinity respects minWidth when availableWidth is smaller")
-    func frameMinWidthWithInfinityRespected() {
-        // When availableWidth (5) < minWidth (20), the infinity expansion should
-        // not violate the minWidth constraint — final width must be >= minWidth.
-        let frame = FlexibleFrameView(
-            content: Text("Hi"),
-            minWidth: 20,
-            idealWidth: nil,
-            maxWidth: .infinity,
-            minHeight: nil,
-            idealHeight: nil,
-            maxHeight: nil,
-            alignment: .leading
-        )
-        let context = testContext(width: 5)
-        let buffer = frame.renderToBuffer(context: context)
-
-        #expect(buffer.width >= 20, "minWidth should be respected even when maxWidth is .infinity and availableWidth < minWidth")
-    }
-
-    @Test("FlexibleFrameView with minHeight and maxHeight infinity respects minHeight when availableHeight is smaller")
-    func frameMinHeightWithInfinityRespected() {
-        let frame = FlexibleFrameView(
-            content: Text("Hi"),
-            minWidth: nil,
-            idealWidth: nil,
-            maxWidth: nil,
-            minHeight: 10,
-            idealHeight: nil,
-            maxHeight: .infinity,
-            alignment: .top
-        )
-        var context = testContext()
-        context.availableHeight = 3
-        let buffer = frame.renderToBuffer(context: context)
-
-        #expect(buffer.height >= 10, "minHeight should be respected even when maxHeight is .infinity and availableHeight < minHeight")
+        let buffer = frame.renderToBuffer(context: makeBareRenderContext(height: availableHeight))
+        #expect(buffer.height == expectedHeight)
     }
 
     @Test("FlexibleFrameView alignment center")
@@ -172,8 +107,7 @@ struct FrameModifierTests {
             maxHeight: nil,
             alignment: .center
         )
-        let context = testContext()
-        let buffer = frame.renderToBuffer(context: context)
+        let buffer = frame.renderToBuffer(context: makeBareRenderContext())
 
         #expect(buffer.width >= 10)
         #expect(buffer.height >= 3)
@@ -198,8 +132,7 @@ struct FrameModifierTests {
             maxHeight: nil,
             alignment: .trailing
         )
-        let context = testContext()
-        let buffer = frame.renderToBuffer(context: context)
+        let buffer = frame.renderToBuffer(context: makeBareRenderContext())
 
         // "Hi" should be right-aligned within 10 chars
         let line = buffer.lines[0]
@@ -218,53 +151,12 @@ struct FrameModifierTests {
             maxHeight: nil,
             alignment: .bottom
         )
-        let context = testContext()
-        let buffer = frame.renderToBuffer(context: context)
+        let buffer = frame.renderToBuffer(context: makeBareRenderContext())
 
         #expect(buffer.height >= 3)
         // Content on last line
         let lastLine = buffer.lines[buffer.height - 1]
         #expect(lastLine.contains("Hi"))
-    }
-
-    @Test("FlexibleFrameView with a minimum and maximum height fills its offer between them")
-    func frameMaxHeight() {
-        // Both bounds stated, the frame takes the height it is offered held
-        // between them, as SwiftUI's does: 24 lines offered, 10 taken.
-        let frame = FlexibleFrameView(
-            content: Text("Short"),
-            minWidth: nil,
-            idealWidth: nil,
-            maxWidth: nil,
-            minHeight: 5,
-            idealHeight: nil,
-            maxHeight: .fixed(10),
-            alignment: .top
-        )
-        let context = testContext()
-        let buffer = frame.renderToBuffer(context: context)
-
-        #expect(buffer.height == 10)
-    }
-
-    @Test("FlexibleFrameView maxHeight infinity fills available space")
-    func frameMaxHeightInfinity() {
-        let frame = FlexibleFrameView(
-            content: Text("Hi"),
-            minWidth: nil,
-            idealWidth: nil,
-            maxWidth: nil,
-            minHeight: nil,
-            idealHeight: nil,
-            maxHeight: .infinity,
-            alignment: .top
-        )
-        var context = testContext()
-        context.availableHeight = 10
-        let buffer = frame.renderToBuffer(context: context)
-
-        // Should expand to fill available height
-        #expect(buffer.height == 10)
     }
 
     @Test("A frame larger than a ragged Text places it as one block, its lines by the Text's own alignment")
@@ -276,8 +168,8 @@ struct FrameModifierTests {
         // than the Text with a centred or trailing alignment.
         let text = Text("aaaa\nbb")
         func render(_ view: some View) -> [String] {
-            renderToBuffer(view, context: testContext(width: 20, height: 6)).lines.prefix(5).map { line in
-                var text = line.stripped
+            renderedLines(view, width: 20, height: 6).prefix(5).map { line in
+                var text = line
                 while text.last == " " { text.removeLast() }
                 return text
             }

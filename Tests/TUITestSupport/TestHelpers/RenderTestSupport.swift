@@ -62,6 +62,12 @@ func makeRenderContext(width: Int = 80, height: Int = 24) -> RenderContext {
 /// - Parameters:
 ///   - width: The available width for layout. Defaults to 40.
 ///   - height: The available height for layout. Defaults to 24.
+/// - Returns: A render context with only a backing TUI context.
+func makeBareRenderContext(width: Int = 40, height: Int = 24) -> RenderContext {
+    RenderContext(availableWidth: width, availableHeight: height, tuiContext: TUIContext())
+        .isolatingRenderCache()
+}
+
 /// Builds a context that mimics being inside a ScrollView: a tall measure
 /// canvas plus a published `scrollViewportSize` for the visible area, so a
 /// `.imageFitTarget(.viewport)` image sizes to the viewport rather than the
@@ -74,12 +80,6 @@ func makeScrollContext(viewport: (Int, Int)) -> RenderContext {
         availableWidth: viewport.0, availableHeight: 4096,
         environment: environment, tuiContext: TUIContext()
     ).isolatingRenderCache()
-}
-
-/// - Returns: A render context with only a backing TUI context.
-func makeBareRenderContext(width: Int = 40, height: Int = 24) -> RenderContext {
-    RenderContext(availableWidth: width, availableHeight: height, tuiContext: TUIContext())
-        .isolatingRenderCache()
 }
 
 /// Builds a render context (as ``makeRenderContext(width:height:)``) and then
@@ -216,6 +216,20 @@ func renderedBeforeAndAfterFlip<Host: View>(
     let before = renderToBuffer(host(true), context: ctx).lines.map(\.stripped)
     let after = renderToBuffer(host(false), context: ctx).lines.map(\.stripped)
     return (before.joined(separator: "\n"), after.joined(separator: "\n"))
+}
+
+/// Renders `view` into a buffer and returns its lines with ANSI styling stripped.
+@MainActor
+func renderedLines(
+    _ view: some View,
+    width: Int = 40,
+    height: Int = 24,
+    bare: Bool = true
+) -> [String] {
+    let context = bare
+        ? makeBareRenderContext(width: width, height: height)
+        : makeRenderContext(width: width, height: height)
+    return renderToBuffer(view, context: context).lines.map(\.stripped)
 }
 
 #endif
