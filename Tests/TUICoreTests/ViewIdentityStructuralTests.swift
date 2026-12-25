@@ -171,4 +171,34 @@ struct ViewIdentityStructuralTests {
         #expect(id == deepIdentity())
         #expect(!id.path.isEmpty)
     }
+
+    @Test("Folded structural hashes spread cleanly across wide, deep, keyed, and branched trees")
+    func foldedHashesAvoidCollisions() {
+        let root = ViewIdentity(rootType: TypeA.self)
+        var hashes: Set<Int> = []
+        var count = 0
+        // Distinguish unindexed vs index 0 on the same type.
+        let unindexed = root.child(type: TypeB.self)
+        let indexedZero = root.child(type: TypeB.self, index: 0)
+        #expect(unindexed.node.cachedHash != indexedZero.node.cachedHash)
+        // Wide + nested + keyed + branched identities (4,000 distinct nodes).
+        for i in 0..<500 {
+            let row = root.child(type: TypeB.self, index: i)
+            let cells = [
+                row,
+                row.child(type: TypeC.self),
+                row.child(type: TypeC.self, index: 0),
+                row.child(type: TypeC.self, index: 1),
+                row.branch("if-\(i)"),
+                ViewIdentity(node: IdentityNode(parent: row.node, step: .keyed(TypeC.self, key: "\(i)"))),
+                ViewIdentity(node: IdentityNode(parent: row.node, step: .keyed(TypeC.self, key: "k-\(i)"))),
+                row.child(type: TypeA.self, index: i).child(type: TypeB.self, index: i + 1),
+            ]
+            for id in cells {
+                hashes.insert(id.node.cachedHash)
+                count += 1
+            }
+        }
+        #expect(hashes.count == count)
+    }
 }

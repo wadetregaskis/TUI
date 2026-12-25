@@ -492,25 +492,34 @@ final class IdentityNode: Sendable {
         }
         self.step = step
         self.depth = (parent?.depth ?? -1) + 1
-        var hasher = Hasher()
-        hasher.combine(parent?.cachedHash ?? 0)
+        var acc = mixHashWord(hashFoldSeed, UInt64(bitPattern: Int64(parent?.cachedHash ?? 0)))
         switch step {
         case .typed(let type, let index):
-            hasher.combine(0)
-            hasher.combine(ObjectIdentifier(type))
-            hasher.combine(index)
+            acc = mixHashWord(acc, 0)
+            acc = mixHashWord(acc, UInt64(UInt(bitPattern: ObjectIdentifier(type))))
+            if let index {
+                acc = mixHashWord(mixHashWord(acc, 1), UInt64(bitPattern: Int64(index)))
+            } else {
+                acc = mixHashWord(acc, 0)
+            }
         case .branch(let label):
-            hasher.combine(1)
+            acc = mixHashWord(acc, 1)
+            var hasher = Hasher()
             hasher.combine(label)
+            acc = mixHashWord(acc, UInt64(bitPattern: Int64(hasher.finalize())))
         case .raw(let raw):
-            hasher.combine(2)
+            acc = mixHashWord(acc, 2)
+            var hasher = Hasher()
             hasher.combine(raw)
+            acc = mixHashWord(acc, UInt64(bitPattern: Int64(hasher.finalize())))
         case .keyed(let type, let key):
-            hasher.combine(3)
-            hasher.combine(ObjectIdentifier(type))
+            acc = mixHashWord(acc, 3)
+            acc = mixHashWord(acc, UInt64(UInt(bitPattern: ObjectIdentifier(type))))
+            var hasher = Hasher()
             hasher.combine(key)
+            acc = mixHashWord(acc, UInt64(bitPattern: Int64(hasher.finalize())))
         }
-        self.cachedHash = hasher.finalize()
+        self.cachedHash = finalizeHashWord(acc)
     }
 
     /// Returns a child node, or `self` once ``maxDepth`` is reached (cap).

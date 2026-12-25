@@ -18,8 +18,9 @@
 /// cache keys, not a hash table exposed to untrusted input. So the fields are
 /// folded here and the result handed to `Hasher` as a single value, which keeps
 /// the conformance honest (still seeded, still `Hashable`) at one round.
+@inlinable
 @inline(__always)
-func mixHashWord(_ accumulated: UInt64, _ value: UInt64) -> UInt64 {
+package func mixHashWord(_ accumulated: UInt64, _ value: UInt64) -> UInt64 {
     var mixed = (accumulated ^ value) &* 0x0000_0100_0000_01b3
     mixed ^= mixed >> 29
     return mixed
@@ -39,15 +40,17 @@ func mixHashWord(_ accumulated: UInt64, _ value: UInt64) -> UInt64 {
 /// runtime precondition and the wasm CI lane only compiles. On a 64-bit target
 /// this spelling is the same no-op bit reinterpretation as before, so the
 /// earlier measurements still stand.
+@inlinable
 @inline(__always)
-func finalizeHashWord(_ value: UInt64) -> Int {
+package func finalizeHashWord(_ value: UInt64) -> Int {
     Int(truncatingIfNeeded: finalizeHashWord64(value))
 }
 
 /// ``finalizeHashWord(_:)`` kept at 64 bits on every platform, for a code
 /// that is itself a key rather than a `Dictionary`'s bucket hint.
+@inlinable
 @inline(__always)
-func finalizeHashWord64(_ value: UInt64) -> UInt64 {
+package func finalizeHashWord64(_ value: UInt64) -> UInt64 {
     var mixed = value
     mixed ^= mixed >> 30
     mixed = mixed &* 0xbf58_476d_1ce4_e5b9
@@ -58,4 +61,6 @@ func finalizeHashWord64(_ value: UInt64) -> UInt64 {
 }
 
 /// The seed every fold starts from — FNV's offset basis.
-let hashFoldSeed: UInt64 = 0xcbf2_9ce4_8422_2325
+@inlinable
+@inline(__always)
+package var hashFoldSeed: UInt64 { 0xcbf2_9ce4_8422_2325 }
