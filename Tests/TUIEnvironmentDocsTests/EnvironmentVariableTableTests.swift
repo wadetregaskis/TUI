@@ -169,11 +169,10 @@ struct EnvironmentVariableTableTests {
 
     /// The text between `<!-- tui-environment-docs: name -->` and the matching end in the page.
     private func generatedBlock(_ name: String, in page: String) throws -> String {
-        let start = "<!-- tui-environment-docs: \(name) -->\n"
-        let end = "<!-- /tui-environment-docs -->"
-        let opening = try #require(page.range(of: start), "The page has no block \(name)")
-        let closing = try #require(page.range(of: end, range: opening.upperBound..<page.endIndex))
-        return String(page[opening.upperBound..<closing.lowerBound])
+        let range = try #require(
+            TUIEnvironmentDocsMarkers.blockRange(named: name, in: page),
+            "The page has no block \(name)")
+        return String(page[range])
     }
 
     /// What holds the page to the table. The table in the page is what a person reads,
