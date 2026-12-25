@@ -71,6 +71,9 @@ package final class _DecodedImage: @unchecked Sendable {  // swiftlint:disable:t
     /// Then nothing here holds them: the view drawing them holds them while it
     /// draws (``ImagePixelPin``), and reads them back from `cache` after.
     let cachedPicture: CachedPicture?
+    /// The reduced picture these pixels come from, when decoded small without a
+    /// cache keeping them (so the view still knows the picture's full size).
+    let reducedPicture: ReducedPicture?
     private let cache: URLImageCache?
 
     /// The load's own pixels, kept until the view has first drawn them, and
@@ -115,6 +118,22 @@ package final class _DecodedImage: @unchecked Sendable {  // swiftlint:disable:t
         self.draw = { pixels }
         self.pointSizing = .scale(Self.sanitized(scale))
         self.cachedPicture = nil
+        self.reducedPicture = nil
+        self.cache = nil
+    }
+
+    /// A reduced picture decoded without a cache keeping it, at `scale` pixels
+    /// per point — an ``AsyncImage``'s load when the cache limit is zero or
+    /// smaller than the picture.
+    init(reduced picture: ReducedPicture, scale: Double = 1) {
+        self.isLoad = true
+        self.owner = nil
+        self.drawn = Mutex(picture.image)
+        self.landedPixels = Mutex(nil)
+        self.draw = { picture.image }
+        self.pointSizing = .scale(Self.sanitized(scale))
+        self.cachedPicture = nil
+        self.reducedPicture = picture
         self.cache = nil
     }
 
@@ -134,6 +153,7 @@ package final class _DecodedImage: @unchecked Sendable {  // swiftlint:disable:t
         self.draw = { picture.pixels(in: cache) ?? RGBAImage(width: 0, height: 0, pixels: []) }
         self.pointSizing = .scale(Self.sanitized(scale))
         self.cachedPicture = picture
+        self.reducedPicture = nil
         self.cache = cache
     }
 
@@ -146,6 +166,7 @@ package final class _DecodedImage: @unchecked Sendable {  // swiftlint:disable:t
         self.landedPixels = Mutex(nil)
         self.draw = draw
         self.cachedPicture = nil
+        self.reducedPicture = nil
         self.cache = nil
         switch pointSizing {
         case .scale(let scale): self.pointSizing = .scale(Self.sanitized(scale))
@@ -174,7 +195,9 @@ package final class _DecodedImage: @unchecked Sendable {  // swiftlint:disable:t
     /// The phase a view drawing this image starts in: loaded, its pixels
     /// held here, or kept by the cache.
     var phase: ImageLoadingPhase {
-        cachedPicture.map { .cached($0) } ?? .success(pixels)
+        if let cachedPicture { return .cached(cachedPicture) }
+        if let reducedPicture { return .reduced(reducedPicture) }
+        return .success(pixels)
     }
 
     /// The load's own pixels of `picture`, until the view has first drawn them.
@@ -195,6 +218,9 @@ package final class _DecodedImage: @unchecked Sendable {  // swiftlint:disable:t
         if let cachedPicture {
             return _DecodedImage(
                 cached: cachedPicture, in: cache, scale: scale, landedPixels: landedPixels.withLock { $0 })
+        }
+        if let reducedPicture {
+            return _DecodedImage(reduced: reducedPicture, scale: scale)
         }
         return _DecodedImage(pixels, scale: scale, isLoad: isLoad)
     }
@@ -457,11 +483,13 @@ private struct _AsyncImageCore<Content: View>: View, Renderable, Layoutable {
         }
         guard let url else { return }
         let address = url.absoluteString
+        let reductionForSize = Self.initialReductionTarget(context: context)
         let settings = _ImageCore.LoadSettings(
             maxPixelCount: context.environment.imageMaxPixelCount,
             urlTimeout: context.environment.imageURLTimeout,
             urlCache: context.environment.resolvedURLImageCache,
-            maxDownloadByteCount: context.environment.imageMaxDownloadByteCount)
+            maxDownloadByteCount: context.environment.imageMaxDownloadByteCount,
+            reductionForSize: reductionForSize)
         let transaction = self.transaction
         let scale = self.scale
         lifecycle.startTask(token: token, priority: .userInitiated) {
@@ -476,7 +504,7 @@ private struct _AsyncImageCore<Content: View>: View, Renderable, Layoutable {
                 switch loaded.phase {
                 case .success(let pixels): next = .loaded(_DecodedImage(pixels, scale: scale, isLoad: true), address)
                 case .reduced(let picture):
-                    next = .loaded(_DecodedImage(picture.image, scale: scale, isLoad: true), address)
+                    next = .loaded(_DecodedImage(reduced: picture, scale: scale), address)
                 case .cached(let picture):
                     next = .loaded(
                         _DecodedImage(cached: picture, in: settings.urlCache, scale: scale, landedPixels: loaded.pixels),
@@ -486,6 +514,44 @@ private struct _AsyncImageCore<Content: View>: View, Renderable, Layoutable {
                 }
                 withTransaction(transaction) { box.value = next }
             }
+        }
+    }
+
+    /// Power-of-two reduction covering `AsyncImage`'s own box when bounded
+    /// and not sizing at natural points; `_ImageCore` still re-decodes from
+    /// cached encoded bytes if the rendered `Image` needs a finer size.
+    private static func initialReductionTarget(
+        context: RenderContext
+    ) -> (@Sendable ((width: Int, height: Int)) -> Int)? {
+        let width = context.availableWidth
+        let height = context.availableHeight
+        let env = context.environment
+        guard width > 0, height > 0, !isNaturalExtentBudget(width), !isNaturalExtentBudget(height),
+            env.imageCellPoints == nil
+        else { return nil }
+        var perCell = ASCIIConverter(
+            characterSet: env.imageCharacterSet, shapeAware: env.imageShapeAware,
+            supersampling: env.imageSupersampling
+        ).samplesPerCell
+        if KittyGraphics.isSupported, env.terminalGraphics, env.terminalImageStore != nil {
+            let cell = _ImageCore.boundedCellPixels(env.imageCellPixels)
+            perCell = (max(perCell.x, cell.width), max(perCell.y, cell.height))
+        }
+        let cellAspect = env.imageCellAspect
+        let finalPerCell = perCell
+        return { size in
+            let cells = _ImageCore.cellBox(
+                imageSize: size, maxSize: (width, height),
+                stretches: false, contentMode: .fit, aspectRatio: nil, cellAspect: cellAspect,
+                unbounded: (false, false))
+            let neededWidth = cells.width.multipliedReportingOverflow(by: finalPerCell.x)
+            let neededHeight = cells.height.multipliedReportingOverflow(by: finalPerCell.y)
+            return PlatformImageLoader.reduction(
+                of: size,
+                covering: (
+                    neededWidth.overflow ? .max : neededWidth.partialValue,
+                    neededHeight.overflow ? .max : neededHeight.partialValue
+                ))
         }
     }
 }

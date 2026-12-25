@@ -167,4 +167,54 @@ extension PlatformImageLoader {
                 data: Self.fileBytes(atPath: path), maxPixelCount: maxPixelCount, reducedBy: reduction)
         #endif
     }
+
+    /// ``pictureSize(atPath:maxPixelCount:)`` of encoded image bytes in memory.
+    package func pictureSize(of data: Data, maxPixelCount: Int?) throws -> (width: Int, height: Int) {
+        #if canImport(ImageIO)
+            if let pdf = Self.pdfDocument(data: data) {
+                let page = try Self.firstPage(of: pdf, maxPixelCount: maxPixelCount)
+                return (page.width, page.height)
+            }
+            guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+                case let (_, properties)? = Self.largestImage(in: source, fitting: maxPixelCount)
+            else {
+                throw ImageLoadError.decodingFailed("ImageIO could not read the image data")
+            }
+            let (width, height, orientation) = try Self.declaredSize(properties, maxPixelCount: maxPixelCount)
+            guard width > 0, height > 0 else {
+                throw ImageLoadError.decodingFailed("ImageIO could not read the size of the image data")
+            }
+            return (5...8).contains(orientation) ? (height, width) : (width, height)
+        #else
+            #if os(Windows)
+                do {
+                    return try pictureSizeWithWIC(data: data, maxPixelCount: maxPixelCount)
+                } catch let error as ImageLoadError {
+                    if case .imageTooLarge = error { throw error }
+                }
+            #endif
+            return try Self.stbDeclaredSize(of: data, maxPixelCount: maxPixelCount)
+        #endif
+    }
+
+    /// ``loadImage(from:maxPixelCount:reducedBy:)`` of encoded image bytes in
+    /// memory: decoded at `reduction` of its size each way, and returning its
+    /// full `width` and `height`.
+    package func loadImage(
+        from data: Data, maxPixelCount: Int?, reducedBy reduction: Int
+    ) throws -> (image: RGBAImage, width: Int, height: Int) {
+        let reduction = min(max(1, reduction), Self.maximumReduction)
+        #if canImport(ImageIO)
+            if let pdf = Self.pdfDocument(data: data) {
+                return try decodePDF(pdf, maxPixelCount: maxPixelCount, reducedBy: reduction)
+            }
+            return try decodeWithImageIO(
+                CGImageSourceCreateWithData(data as CFData, nil),
+                describing: "image data", maxPixelCount: maxPixelCount, reducedBy: reduction)
+        #elseif os(Windows)
+            return try decodeOnWindows(data: data, maxPixelCount: maxPixelCount, reducedBy: reduction)
+        #else
+            return try decodeWithSTB(data: data, maxPixelCount: maxPixelCount, reducedBy: reduction)
+        #endif
+    }
 }

@@ -238,7 +238,7 @@ struct _ImageCore: View, Renderable, Layoutable {
     /// Multiplies a non-zero cell dimension by the zoom factor (rounded,
     /// floored at 1); empty boxes (`<= 0`) stay empty so zero proposals match
     /// `renderToBuffer`'s empty `FrameBuffer()`.
-    static func zoomed(_ value: Int, _ factor: Double) -> Int {
+    nonisolated static func zoomed(_ value: Int, _ factor: Double) -> Int {
         guard value > 0 else { return 0 }
         return factor == 1 ? value : max(1, Int(cells: (Double(value) * factor).rounded()))
     }
@@ -321,6 +321,10 @@ struct _ImageCore: View, Renderable, Layoutable {
             // A frame that only says the image is there says it so a memo can
             // say it again; one that changes anything declares a side effect,
             // and the memos decline it (`manageLoadLifecycle`).
+            let ownerBox: StateBox<_DecodedImage?> = stateStorage.storage(
+                for: StateStorage.StateKey(identity: identity, propertyIndex: StateIndex.decodedOwner),
+                default: nil)
+            let ownerChanged = ownerBox.value?.owner !== decoded?.owner
             manageLoadLifecycle(
                 context: context, lifecycle: lifecycle, token: token,
                 phaseBox: phaseBox, lastSourceBox: lastSourceBox,
@@ -329,16 +333,16 @@ struct _ImageCore: View, Renderable, Layoutable {
                     urlCache: context.environment.resolvedURLImageCache,
                     synchronousDecodeLimit: context.environment.imageSynchronousDecodeLimit,
                     reduction: reduced.reduction, pictureSize: reduced.size,
-                    maxDownloadByteCount: context.environment.imageMaxDownloadByteCount),
+                    maxDownloadByteCount: context.environment.imageMaxDownloadByteCount,
+                    reductionForSize: reduced.size == nil
+                        ? reductionTarget(space: (renderWidth, renderHeight), zoom: zoom, context: context) : nil),
                 imageStore: context.environment.terminalImageStore, pin: pin.value,
-                playback: animationPlayback(context: context).value, loads: decoded == nil, measured: measured,
+                playback: animationPlayback(context: context).value, loads: decoded == nil,
+                canReloadAtNewSize: canReduceSource, ownerChanged: ownerChanged, measured: measured,
                 fileState: reduced.size == nil ? nil : fileDecodeState(context: context)?.value)
             // Written only when the owner changes, as the source is: a write
             // asks for a frame.
-            let ownerBox: StateBox<_DecodedImage?> = stateStorage.storage(
-                for: StateStorage.StateKey(identity: identity, propertyIndex: StateIndex.decodedOwner),
-                default: nil)
-            if ownerBox.value?.owner !== decoded?.owner {
+            if ownerChanged {
                 ownerBox.value = decoded
                 context.environment.volatileReadTracker?.recordRenderSideEffect()
             }
@@ -486,6 +490,9 @@ extension _ImageCore {
         /// The most bytes a download may be (`imageMaxDownloadByteCount`), or
         /// `nil` for no limit.
         var maxDownloadByteCount: Int?
+        /// Computes the power-of-two reduction for a remote URL once its
+        /// header size has been read from the downloaded bytes.
+        var reductionForSize: (@Sendable ((width: Int, height: Int)) -> Int)?
     }
 
     /// Render-pass-only load management: resets the phase on a source change,
@@ -510,6 +517,8 @@ extension _ImageCore {
         pin: ImagePixelPin? = nil,
         playback: ImageAnimationPlayback? = nil,
         loads: Bool,
+        canReloadAtNewSize: Bool = false,
+        ownerChanged: Bool = true,
         measured: ImageLoadingPhase? = nil,
         fileState: FileDecodeState? = nil
     ) {
@@ -541,8 +550,11 @@ extension _ImageCore {
         // A row coming back after the cache let its picture go loads it again
         // from above, an `AsyncImage`'s load: a new decode under the same
         // source, which the phase has to follow, or the view goes on asking the
-        // cache for the old one.
-        if let decoded, case .cached(let held) = phaseBox.value, decoded.cachedPicture?.decode !== held.decode {
+        // cache for the old one. Only when `ownerChanged` is true so a
+        // box-resize reload on the same `AsyncImage` load is not overwritten.
+        if let decoded, ownerChanged, case .cached(let held) = phaseBox.value,
+            decoded.cachedPicture?.decode !== held.decode
+        {
             phaseBox.value = decoded.phase
             changes = true
         }
@@ -574,7 +586,7 @@ extension _ImageCore {
             } else if needsPixels, let measured {
                 // A measure on this frame decoded it already.
                 phaseBox.value = measured
-            } else if needsPixels, case .file(let path) = source,
+            } else if needsPixels, let path = source.filePath,
                 let decoded = Self.smallFilePhase(path: path, settings: settings)
             {
                 phaseBox.value = decoded
@@ -616,7 +628,7 @@ extension _ImageCore {
 
         // Pixels decoded for another box than this one: a box grown past what
         // they hold, or shrunk well inside it, loads the picture at its size.
-        if loads, let fileState, let held = phaseBox.value.reduction, held != settings.reduction {
+        if canReloadAtNewSize, let fileState, let held = phaseBox.value.reduction, held != settings.reduction {
             changes = true
             reloadAtNewSize(
                 settings: settings, phaseBox: phaseBox, state: fileState, lifecycle: lifecycle, token: token, pin: pin)
@@ -658,26 +670,16 @@ extension _ImageCore {
     static func loadPhase(
         source: ImageSource, settings: LoadSettings
     ) async -> FinishedLoad? {
-        let loader = PlatformImageLoader()
         do {
-            let rawImage: RGBAImage
-            switch source {
-            case .file(let path):
-                // At the size its box wants (``decodeFile(path:settings:)``),
+            if let path = source.filePath {
+                // At the size its box wants (``decodeFile(path:source:settings:)``),
                 // joined with any other view's load of it.
-                return try await decodeFileJoined(path: path, settings: settings)
-            case .url(let urlString):
-                rawImage = try await loader.loadImage(
-                    fromURL: urlString,
-                    cache: settings.urlCache,
-                    timeout: settings.urlTimeout,
-                    maxPixelCount: settings.maxPixelCount,
-                    maxDownloadByteCount: settings.maxDownloadByteCount
-                )
+                return try await decodeFileJoined(path: path, source: source, settings: settings)
             }
-            // Store the raw image — or where the cache keeps it, if it does;
-            // conversion happens per render pass.
-            return FinishedLoad(phase: .loaded(rawImage, from: source, cache: settings.urlCache), pixels: rawImage)
+            if case .url(let urlString) = source {
+                return try await decodeURLJoined(urlString: urlString, settings: settings)
+            }
+            return nil
         } catch is CancellationError {
             return nil
         } catch let loadError as ImageLoadError {

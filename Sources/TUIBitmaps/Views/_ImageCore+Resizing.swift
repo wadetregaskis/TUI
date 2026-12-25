@@ -122,7 +122,7 @@ extension _ImageCore {
     /// The most cells an image takes on either axis at its natural size: more
     /// than any terminal shows, and the bound that keeps the arithmetic, and the
     /// conversion, finite for a picture tens of thousands of pixels across.
-    static let maximumNaturalCells = 4_096
+    nonisolated static let maximumNaturalCells = 4_096
 
     /// The cells a loaded image draws in, given at most `maxWidth` ×
     /// `maxHeight`.
@@ -135,10 +135,24 @@ extension _ImageCore {
         imageWidth: Int, imageHeight: Int, maxWidth: Int, maxHeight: Int,
         stretches: Bool, contentMode: ContentMode, aspectRatio: Double?, cellAspect: Double
     ) -> (width: Int, height: Int) {
+        cellBox(
+            imageSize: (imageWidth, imageHeight), maxSize: (maxWidth, maxHeight),
+            stretches: stretches, contentMode: contentMode, aspectRatio: aspectRatio, cellAspect: cellAspect,
+            unbounded: (isNaturalExtentBudget(maxWidth), isNaturalExtentBudget(maxHeight)))
+    }
+
+    /// ``cellBox(imageWidth:imageHeight:maxWidth:maxHeight:stretches:contentMode:aspectRatio:cellAspect:)``
+    /// with pre-evaluated natural-extent budget flags so background decode
+    /// tasks can compute reductions off the main actor.
+    nonisolated static func cellBox(
+        imageSize: (width: Int, height: Int), maxSize: (width: Int, height: Int),
+        stretches: Bool, contentMode: ContentMode, aspectRatio: Double?, cellAspect: Double,
+        unbounded: (width: Bool, height: Bool)
+    ) -> (width: Int, height: Int) {
         func fitted(maxHeight: Int?) -> (width: Int, height: Int) {
             let size = ASCIIConverter.targetSize(
-                imageWidth: imageWidth, imageHeight: imageHeight,
-                maxWidth: maxWidth, maxHeight: maxHeight,
+                imageWidth: imageSize.width, imageHeight: imageSize.height,
+                maxWidth: maxSize.width, maxHeight: maxHeight,
                 contentMode: stretches ? .fit : contentMode,
                 overrideAspectRatio: aspectRatio, cellAspect: cellAspect)
             // Held as at the natural size: the converter clamps an extreme
@@ -147,13 +161,13 @@ extension _ImageCore {
             func held(_ cells: Int) -> Int { Swift.min(cells, Self.maximumNaturalCells) }
             return (held(size.width), held(size.height))
         }
-        guard maxWidth > 0, maxHeight > 0 else { return (0, 0) }
-        guard stretches else { return fitted(maxHeight: maxHeight) }
-        switch (isNaturalExtentBudget(maxWidth), isNaturalExtentBudget(maxHeight)) {
-        case (false, false): return (maxWidth, maxHeight)
-        case (true, false): return (fitted(maxHeight: maxHeight).width, maxHeight)
-        case (false, true): return (maxWidth, fitted(maxHeight: nil).height)
-        case (true, true): return fitted(maxHeight: maxHeight)
+        guard maxSize.width > 0, maxSize.height > 0 else { return (0, 0) }
+        guard stretches else { return fitted(maxHeight: maxSize.height) }
+        switch unbounded {
+        case (false, false): return (maxSize.width, maxSize.height)
+        case (true, false): return (fitted(maxHeight: maxSize.height).width, maxSize.height)
+        case (false, true): return (maxSize.width, fitted(maxHeight: nil).height)
+        case (true, true): return fitted(maxHeight: maxSize.height)
         }
     }
 }

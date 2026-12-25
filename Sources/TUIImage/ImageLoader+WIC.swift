@@ -116,6 +116,16 @@ extension PlatformImageLoader {
         }
     }
 
+    /// ``pictureSizeWithWIC(path:maxPixelCount:)`` of a file's bytes.
+    func pictureSizeWithWIC(data: Data, maxPixelCount: Int?) throws -> (width: Int, height: Int) {
+        try unsafe WICSession.run { session in
+            let decoder = try unsafe session.decoder(data: data)
+            let (frame, width, height, orientation) = try unsafe session.chosenFrame(of: decoder, maxPixelCount: maxPixelCount)
+            unsafe session.release(frame)
+            return Self.wicTransform(forOrientation: orientation).quarterTurns % 2 == 1 ? (height, width) : (width, height)
+        }
+    }
+
     /// The decode ``loadImage(from:maxPixelCount:)`` makes on Windows: WIC's,
     /// and stb_image's where WIC has no decoder for the picture or cannot
     /// decode it (stb_image reads TGA, HDR, PSD and PNM, which WIC does not).
@@ -133,13 +143,20 @@ extension PlatformImageLoader {
     }
 
     /// ``decodeOnWindows(path:maxPixelCount:reducedBy:)`` of a file's bytes.
-    func decodeOnWindows(data: Data, maxPixelCount: Int?) throws -> RGBAImage {
+    func decodeOnWindows(
+        data: Data, maxPixelCount: Int?, reducedBy reduction: Int = 1
+    ) throws -> (image: RGBAImage, width: Int, height: Int) {
         do {
-            return try decodeWithWIC(data: data, maxPixelCount: maxPixelCount).image
+            return try decodeWithWIC(data: data, maxPixelCount: maxPixelCount, reducedBy: reduction)
         } catch let error as ImageLoadError {
             if case .imageTooLarge = error { throw error }
-            return try decodeWithSTB(data: data, maxPixelCount: maxPixelCount).image
+            return try decodeWithSTB(data: data, maxPixelCount: maxPixelCount, reducedBy: reduction)
         }
+    }
+
+    /// ``decodeOnWindows(path:maxPixelCount:reducedBy:)`` of a file's bytes, whole.
+    func decodeOnWindows(data: Data, maxPixelCount: Int?) throws -> RGBAImage {
+        try decodeOnWindows(data: data, maxPixelCount: maxPixelCount, reducedBy: 1).image
     }
 }
 

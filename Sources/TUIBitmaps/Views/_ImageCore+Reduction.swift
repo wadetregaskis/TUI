@@ -81,10 +81,10 @@ extension _ImageCore {
 
     /// The size of this view's file's picture, whole, read from its header
     /// (``PlatformImageLoader/pictureSize(atPath:maxPixelCount:)``) — `nil` for
-    /// a URL, an image that came decoded, a file that cannot be read, or one
-    /// past the pixel limit, which its load will say.
+    /// a remote URL, an image that came decoded, a file that cannot be read, or
+    /// one past the pixel limit, which its load will say.
     func headerSize(context: RenderContext) -> (width: Int, height: Int)? {
-        guard decoded == nil, case .file(let path) = source, let key = CachedPicture.key(of: source),
+        guard decoded == nil, let path = source.filePath, let key = CachedPicture.key(of: source),
             let state = fileDecodeState(context: context)
         else { return nil }
         let limit = context.environment.imageMaxPixelCount
@@ -93,10 +93,14 @@ extension _ImageCore {
         }
     }
 
-    /// The reduction this view's file's picture of `size` pixels is decoded
-    /// at to be drawn into `space`, and the size, or 1 and `nil` where it is
-    /// decoded whole: a URL, an image that came decoded, a file whose size
-    /// cannot be read.
+    /// Whether this view's picture came from a reloadable file or URL source
+    /// (`Image(file:/url:)` or an `AsyncImage`'s load), rather than
+    /// app-supplied in-memory pixels.
+    var canReduceSource: Bool { decoded == nil || decoded?.isLoad == true }
+
+    /// The reduction this view's picture of `size` pixels is decoded at to be
+    /// drawn into `space`, and the size, or 1 and `nil` where its size is not
+    /// yet known (a remote URL before its first download) or it came decoded.
     ///
     /// `phase` is the view's, and `lastSource` what it was loaded from: a
     /// phase left from another source says nothing about this one's size.
@@ -104,7 +108,7 @@ extension _ImageCore {
         phase: ImageLoadingPhase, lastSource: ImageSource?, space: (width: Int, height: Int), zoom: Double,
         context: RenderContext
     ) -> (reduction: Int, size: (width: Int, height: Int)?) {
-        guard decoded == nil, case .file = source else { return (1, nil) }
+        guard canReduceSource else { return (1, nil) }
         let current = lastSource == nil || lastSource == source ? phase : .loading
         // A load that failed has nothing to size until its source changes.
         if case .failure = current { return (1, nil) }
@@ -113,6 +117,64 @@ extension _ImageCore {
             ofPicture: size, in: space, zoom: zoom, environment: context.environment,
             state: fileDecodeState(context: context)?.value)
         return (reduction, size)
+    }
+
+    /// A `Sendable` closure that computes the reduction for a remote URL's
+    /// picture once its header size has been read from the downloaded bytes.
+    func reductionTarget(
+        space: (width: Int, height: Int), zoom: Double, context: RenderContext
+    ) -> (@Sendable ((width: Int, height: Int)) -> Int)? {
+        guard decoded == nil, source.filePath == nil,
+            effectiveResizing(in: context.environment)?.slices != true
+        else { return nil }
+        let environment = context.environment
+        let state = fileDecodeState(context: context)?.value
+        let characterSet = environment.imageCharacterSet
+        let shapeAware = environment.imageShapeAware
+        let supersampling = environment.imageSupersampling
+        var perCell =
+            state?.samplesPerCell(characterSet: characterSet, shapeAware: shapeAware, supersampling: supersampling)
+            ?? ASCIIConverter(characterSet: characterSet, shapeAware: shapeAware, supersampling: supersampling)
+            .samplesPerCell
+        if !isTemplate, KittyGraphics.isSupported, environment.terminalGraphics, environment.terminalImageStore != nil {
+            let cell = Self.boundedCellPixels(environment.imageCellPixels)
+            perCell = (max(perCell.x, cell.width), max(perCell.y, cell.height))
+        }
+        let naturalCellPoints =
+            resizing == nil && environment.imageFitTarget == .naturalSize
+            ? environment.imageCellPoints : nil
+        let stretches = effectiveResizing(in: environment) != nil
+        let contentMode = environment.imageContentMode
+        let aspectRatio = environment.imageAspectRatio
+        let cellAspect = environment.imageCellAspect
+        let unboundedWidth = isNaturalExtentBudget(space.width)
+        let unboundedHeight = isNaturalExtentBudget(space.height)
+        let finalPerCell = perCell
+        return { size in
+            let cells: (width: Int, height: Int)
+            if let cell = naturalCellPoints, size.width > 0, size.height > 0 {
+                func count(_ points: Double, _ cellSize: Double) -> Int {
+                    let value = (points / cellSize).rounded()
+                    guard value.isFinite else { return 1 }
+                    return min(Self.maximumNaturalCells, max(1, Int(clamping: value)))
+                }
+                let natural = (count(Double(size.width), cell.width), count(Double(size.height), cell.height))
+                cells = (Self.zoomed(natural.0, zoom), Self.zoomed(natural.1, zoom))
+            } else {
+                cells = Self.cellBox(
+                    imageSize: size, maxSize: space,
+                    stretches: stretches, contentMode: contentMode, aspectRatio: aspectRatio, cellAspect: cellAspect,
+                    unbounded: (unboundedWidth, unboundedHeight))
+            }
+            let neededWidth = cells.width.multipliedReportingOverflow(by: finalPerCell.x)
+            let neededHeight = cells.height.multipliedReportingOverflow(by: finalPerCell.y)
+            return PlatformImageLoader.reduction(
+                of: size,
+                covering: (
+                    neededWidth.overflow ? .max : neededWidth.partialValue,
+                    neededHeight.overflow ? .max : neededHeight.partialValue
+                ))
+        }
     }
 
     /// How far a picture of `size` pixels, drawn into `space` cells at
@@ -132,12 +194,12 @@ extension _ImageCore {
     /// transmission already sizes what it sends (``pixelSize(of:fitting:)``).
     ///
     /// Never reduced: an image in slices, whose caps are cut in its own
-    /// pixels, and anything but a file.
+    /// pixels, or one that came already decoded.
     func reduction(
         ofPicture size: (width: Int, height: Int), in space: (width: Int, height: Int), zoom: Double,
         environment: EnvironmentValues, state: FileDecodeState? = nil
     ) -> Int {
-        guard decoded == nil, case .file = source, effectiveResizing(in: environment)?.slices != true else { return 1 }
+        guard canReduceSource, effectiveResizing(in: environment)?.slices != true else { return 1 }
         let cells = wholeCells(ofPixels: size, in: space, zoom: zoom, environment: environment)
         let characterSet = environment.imageCharacterSet
         let shapeAware = environment.imageShapeAware
@@ -186,8 +248,10 @@ extension _ImageCore {
     ///
     /// - Throws: `ImageLoadError` if the file cannot be read, decoded, or is
     ///   past the pixel limit.
-    nonisolated static func decodeFile(path: String, settings: LoadSettings) throws -> FinishedLoad {
-        let source = ImageSource.file(path)
+    nonisolated static func decodeFile(
+        path: String, source: ImageSource? = nil, settings: LoadSettings
+    ) throws -> FinishedLoad {
+        let source = source ?? ImageSource.file(path)
         guard settings.reduction > 1 else {
             let image = try PlatformImageLoader().loadImage(
                 from: path, cache: settings.urlCache, maxPixelCount: settings.maxPixelCount)
@@ -216,7 +280,7 @@ extension _ImageCore {
             pixels: image)
     }
 
-    /// ``decodeFile(path:settings:)`` in a task: joined with any other load of
+    /// ``decodeFile(path:source:settings:)`` in a task: joined with any other load of
     /// the file at this size through the same cache under way, so views
     /// showing one large file decode it once
     /// (``URLImageCache/joinedLoad(_:maxPixelCount:load:)``).
@@ -228,12 +292,14 @@ extension _ImageCore {
     /// - Throws: `ImageLoadError` if the file cannot be read, decoded, or is
     ///   past the pixel limit; `CancellationError` if the task was cancelled
     ///   while it waited on another's load.
-    nonisolated static func decodeFileJoined(path: String, settings: LoadSettings) async throws -> FinishedLoad {
-        let source = ImageSource.file(path)
+    nonisolated static func decodeFileJoined(
+        path: String, source: ImageSource? = nil, settings: LoadSettings
+    ) async throws -> FinishedLoad {
+        let source = source ?? ImageSource.file(path)
         let size = settings.reduction > 1 ? settings.pictureSize : nil
         guard let cache = settings.urlCache, settings.reduction == 1 || size != nil,
             let key = CachedPicture.key(of: source, reducedBy: settings.reduction)
-        else { return try decodeFile(path: path, settings: settings) }
+        else { return try decodeFile(path: path, source: source, settings: settings) }
         let maxPixelCount = settings.maxPixelCount
         let reduction = settings.reduction
         let image = try await cache.joinedLoad(key, maxPixelCount: maxPixelCount) {
@@ -248,10 +314,57 @@ extension _ImageCore {
             phase: .loaded(image, from: source, cache: cache, size: size, reduction: reduction), pixels: image)
     }
 
+    /// Downloads (or reuses cached encoded bytes for) a remote URL and decodes
+    /// it at the power-of-two reduction covering its box, filing both the
+    /// encoded bytes and the reduced decode in `settings.urlCache`.
+    nonisolated static func decodeURLJoined(urlString: String, settings: LoadSettings) async throws -> FinishedLoad {
+        let source = ImageSource.url(urlString)
+        let cache = settings.urlCache
+        let maxPixelCount = settings.maxPixelCount
+        // Honour a whole image pre-populated directly in the cache (e.g.
+        // callers/tests that called `cache.set(url, image:)` without encoded
+        // bytes on hand).
+        if let cache, cache.encodedData(urlString) == nil, let whole = cache.get(urlString) {
+            if let limit = maxPixelCount, whole.width * whole.height > limit {
+                throw ImageLoadError.imageTooLarge(pixelCount: whole.width * whole.height, limit: limit)
+            }
+            return FinishedLoad(phase: .loaded(whole, from: source, cache: cache), pixels: whole)
+        }
+        let data: Data
+        if let cache {
+            let timeout = settings.urlTimeout
+            let byteLimit = settings.maxDownloadByteCount
+            data = try await cache.joinedDownload(urlString) {
+                try await PlatformImageLoader.downloadBytes(
+                    fromURL: urlString, timeout: timeout, byteLimit: byteLimit)
+            }
+        } else {
+            data = try await PlatformImageLoader.downloadBytes(
+                fromURL: urlString, timeout: settings.urlTimeout, byteLimit: settings.maxDownloadByteCount)
+        }
+        let loader = PlatformImageLoader()
+        let size = try loader.pictureSize(of: data, maxPixelCount: maxPixelCount)
+        let reduction = settings.reductionForSize?(size) ?? settings.reduction
+        let key = PlatformImageLoader.reducedKey(urlString, by: reduction)
+        let image: RGBAImage
+        if let cache {
+            image = try await cache.joinedLoad(key, maxPixelCount: maxPixelCount) {
+                try PlatformImageLoader().loadImage(
+                    from: data, maxPixelCount: maxPixelCount, reducedBy: reduction
+                ).image
+            }
+        } else {
+            image = try loader.loadImage(from: data, maxPixelCount: maxPixelCount, reducedBy: reduction).image
+        }
+        return FinishedLoad(
+            phase: .loaded(image, from: source, cache: cache, size: size, reduction: reduction), pixels: image)
+    }
+
     /// Loads the picture again at `settings.reduction`, its box needing
     /// another size than the one it holds: from the cache, or decoded on this
-    /// frame for a small file, or in a task for a larger one, the view drawing
-    /// what it holds — scaled — until it lands.
+    /// frame for a small file, or in a task for a larger file or a URL (which
+    /// decodes from cached encoded bytes without hitting the network again),
+    /// the view drawing what it holds — scaled — until it lands.
     ///
     /// Both ways: a picture drawn larger needs more pixels than it holds, and
     /// one drawn smaller keeps fewer than it holds. Only across a power of
@@ -262,11 +375,11 @@ extension _ImageCore {
         settings: LoadSettings, phaseBox: StateBox<ImageLoadingPhase>, state: FileDecodeState,
         lifecycle: LifecycleManager, token: String, pin: ImagePixelPin?
     ) {
-        guard case .file(let path) = source, state.loadingReduction != settings.reduction else { return }
+        guard state.loadingReduction != settings.reduction else { return }
         if let landed = Self.cachedPhase(
             of: source, cache: settings.urlCache, maxPixelCount: settings.maxPixelCount,
             reduction: settings.reduction, size: settings.pictureSize)
-            ?? Self.smallFilePhase(path: path, settings: settings)
+            ?? source.filePath.flatMap({ Self.smallFilePhase(path: $0, settings: settings) })
         {
             lifecycle.cancelTask(token: token)
             state.loadingReduction = nil

@@ -17,6 +17,15 @@ public enum ImageSource: Sendable, Equatable {
 
     /// Load from a URL (cached per session).
     case url(String)
+
+    /// The local file path this source reads from, whether written as `.file`
+    /// or as a `file:` URL; `nil` for remote URLs.
+    var filePath: String? {
+        switch self {
+        case .file(let path): path
+        case .url(let address): PlatformImageLoader.filePath(ofURL: address)
+        }
+    }
 }
 
 // MARK: - Image Loading Phase
@@ -141,17 +150,16 @@ struct CachedPicture: Sendable {
     }
 
     /// The key `source`'s picture decoded at `reduction` of its size is
-    /// cached under (``PlatformImageLoader/cacheKey(forFile:reducedBy:)``);
-    /// a URL's picture is only ever whole.
+    /// cached under (``PlatformImageLoader/cacheKey(forFile:reducedBy:)`` for
+    /// files and `file:` URLs, ``PlatformImageLoader/reducedKey(_:by:)`` for
+    /// remote URLs).
     static func key(of source: ImageSource, reducedBy reduction: Int) -> String? {
         switch source {
         case .url(let address):
-            if reduction > 1 {
-                nil
-            } else if let path = PlatformImageLoader.filePath(ofURL: address) {
-                PlatformImageLoader.cacheKey(forFile: path)
+            if let path = PlatformImageLoader.filePath(ofURL: address) {
+                PlatformImageLoader.cacheKey(forFile: path, reducedBy: reduction)
             } else {
-                address
+                PlatformImageLoader.reducedKey(address, by: reduction)
             }
         case .file(let path): PlatformImageLoader.cacheKey(forFile: path, reducedBy: reduction)
         }
