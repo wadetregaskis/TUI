@@ -58,7 +58,7 @@ struct LineCells {
         var (column, isPlain) = (0, true)
         // An ASCII line from its bytes, as a wrap reads it (`SoftWrapLayout`).
         let readBytes: Void? = unsafe line.withASCIIBytes { bytes in
-            if bytes.isEmpty || (bytes.baseAddress.map { unsafe memchr($0, 0x09, bytes.count) == nil } ?? false) {
+            if unsafe bytes.isEmpty || (bytes.baseAddress.map { unsafe memchr($0, 0x09, bytes.count) == nil } ?? false) {
                 column = bytes.count
                 return
             }
