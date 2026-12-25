@@ -540,7 +540,7 @@ custom_rules:
       - "Sources/TUI[A-Za-z]*/.*\\.swift$"
     excluded:
       - "Sources/TUI(Core|Styling|Image|AppKit|Macros|MacrosPlugin|WidthCorpus)/"
-      - "Sources/TUIColorPicker/Views/(SwatchPalettes|ColorPickerPanel|ColorPicker|GradientEditorPanel)\\.swift$"
+      - "Sources/TUIColorPicker/Views/(SwatchPalettes|ColorPickerPanel|_ColorPickerBody|ColorPicker|GradientEditorPanel)\\.swift$"
       - "Sources/TUICurveEditors/Views/(ToneCurveEditorPanel|ChannelCurveEditorPanel)\\.swift$"
       - "Sources/TUIFoundation/Rendering/OpacityBlend\\.swift$"
       - "Sources/TUIApp/Rendering/TerminalColorQuery\\.swift$"
