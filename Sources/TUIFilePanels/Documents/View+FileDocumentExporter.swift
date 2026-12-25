@@ -46,21 +46,15 @@ extension View {
         isPresented: Binding<Bool>, document: D?, contentTypes: [UTType] = [], defaultFilename: String? = nil,
         onCompletion: @escaping (Result<URL, any Error>) -> Void, onCancellation: @escaping () -> Void = {}
     ) -> some View {
-        let types = contentTypes.isEmpty ? D.writableContentTypes : contentTypes
-        let shown = Binding<Bool>(
-            get: { isPresented.wrappedValue && document != nil },
-            set: { isPresented.wrappedValue = $0 })
-        return FilePanelPresenter(
-            content: self, isPresented: shown,
-            request: { .save(contentTypes: types, defaultFilename: defaultFilename) },
-            onChoose: { urls in
-                guard let document, let url = urls.first else { return }
-                let type = SaveName.type(for: url.lastPathComponent, among: types) ?? .data
-                Task { @MainActor in
-                    onCompletion(await FileDocumentWrite.write(document, as: type, to: url))
-                }
+        exportSingleDocument(
+            isPresented: isPresented, hasDocument: document != nil,
+            contentTypes: contentTypes.isEmpty ? D.writableContentTypes : contentTypes,
+            defaultFilename: defaultFilename,
+            write: { type, url in
+                guard let document else { return nil }
+                return await FileDocumentWrite.write(document, as: type, to: url)
             },
-            onCancel: onCancellation)
+            onCompletion: onCompletion, onCancellation: onCancellation)
     }
 
     /// Shows a save panel, so the user can write a `FileDocument` to a file
@@ -116,22 +110,13 @@ extension View {
         onCompletion: @escaping (Result<[URL], any Error>) -> Void, onCancellation: @escaping () -> Void = {}
     ) -> some View where C.Element: FileDocument {
         let types = contentTypes.isEmpty ? C.Element.writableContentTypes : contentTypes
-        let shown = Binding<Bool>(
-            get: { isPresented.wrappedValue && !documents.isEmpty },
-            set: { isPresented.wrappedValue = $0 })
-        return FilePanelPresenter(
-            content: self, isPresented: shown, request: { .saveInto() },
-            onChooseWithLanguage: { folders, language in
-                guard let folder = folders.first else { return }
-                let all = Array(documents)
-                let names = ExportNames.names(
-                    Array(repeating: nil, count: all.count), contentTypes: Array(repeating: types, count: all.count),
-                    in: folder, language: language)
-                Task { @MainActor in
-                    onCompletion(await FileDocumentWrite.write(all, named: names, as: types, into: folder))
-                }
+        let all = Array(documents)
+        return exportMultipleDocuments(
+            isPresented: isPresented, count: all.count, contentTypes: types,
+            write: { names, folder in
+                await FileDocumentWrite.write(all, named: names, as: types, into: folder)
             },
-            onCancel: onCancellation)
+            onCompletion: onCompletion, onCancellation: onCancellation)
     }
 
     /// Shows a panel where the user chooses a folder to save several
@@ -155,5 +140,48 @@ extension View {
         fileExporter(
             isPresented: isPresented, documents: documents, contentTypes: [contentType],
             onCompletion: onCompletion, onCancellation: {})
+    }
+
+    @MainActor func exportSingleDocument(
+        isPresented: Binding<Bool>, hasDocument: Bool, contentTypes: [UTType], defaultFilename: String?,
+        write: @escaping @MainActor (UTType, URL) async -> Result<URL, any Error>?,
+        onCompletion: @escaping (Result<URL, any Error>) -> Void, onCancellation: @escaping () -> Void
+    ) -> some View {
+        let shown = Binding<Bool>(
+            get: { isPresented.wrappedValue && hasDocument },
+            set: { isPresented.wrappedValue = $0 })
+        return FilePanelPresenter(
+            content: self, isPresented: shown,
+            request: { .save(contentTypes: contentTypes, defaultFilename: defaultFilename) },
+            onChoose: { urls in
+                guard let url = urls.first else { return }
+                let type = SaveName.type(for: url.lastPathComponent, among: contentTypes) ?? .data
+                Task { @MainActor in
+                    if let result = await write(type, url) { onCompletion(result) }
+                }
+            },
+            onCancel: onCancellation)
+    }
+
+    @MainActor func exportMultipleDocuments(
+        isPresented: Binding<Bool>, count: Int, contentTypes: [UTType],
+        write: @escaping @MainActor ([String], URL) async -> Result<[URL], any Error>,
+        onCompletion: @escaping (Result<[URL], any Error>) -> Void, onCancellation: @escaping () -> Void
+    ) -> some View {
+        let shown = Binding<Bool>(
+            get: { isPresented.wrappedValue && count > 0 },
+            set: { isPresented.wrappedValue = $0 })
+        return FilePanelPresenter(
+            content: self, isPresented: shown, request: { .saveInto() },
+            onChooseWithLanguage: { folders, language in
+                guard let folder = folders.first else { return }
+                let names = ExportNames.names(
+                    Array(repeating: nil, count: count), contentTypes: Array(repeating: contentTypes, count: count),
+                    in: folder, language: language)
+                Task { @MainActor in
+                    onCompletion(await write(names, folder))
+                }
+            },
+            onCancel: onCancellation)
     }
 }
