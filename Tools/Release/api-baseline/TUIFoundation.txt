@@ -4963,6 +4963,7 @@ View.materialActiveAppearance(_:) | nonisolated func materialActiveAppearance(_ 
 View.materialFrost(_:) | nonisolated func materialFrost(_ frost: MaterialFrost) -> some View
 View.materialFrostResolution(_:) | nonisolated func materialFrostResolution(_ resolution: MaterialFrostResolution) -> some View
 View.menuActionDismissBehavior(_:) | nonisolated func menuActionDismissBehavior(_ behavior: MenuActionDismissBehavior) -> some View
+View.menuPresented(_:) | nonisolated func menuPresented(_ isPresented: Binding<Bool>) -> some View
 View.modifier(_:) | nonisolated func modifier<M>(_ modifier: M) -> ModifiedView<Self, M> where M : BufferModifier
 View.modifierKeyAlternate(_:_:) | nonisolated func modifierKeyAlternate<V>(_ modifiers: EventModifiers, @ViewBuilder _ alternate: () -> V) -> some View where V : View
 View.monospaced(_:) | nonisolated func monospaced(_ isActive: Bool = true) -> some View

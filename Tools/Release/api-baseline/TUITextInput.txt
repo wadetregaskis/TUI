@@ -102,6 +102,14 @@ TextEditorMark | struct TextEditorMark
 TextEditorMark.attributes | var attributes: AttributeContainer
 TextEditorMark.init(_:attributes:) | init(_ range: Range<String.Index>, attributes: AttributeContainer)
 TextEditorMark.range | var range: Range<String.Index>
+TextEditorScrollPosition | conforms to Swift.Equatable
+TextEditorScrollPosition | conforms to Swift.Sendable
+TextEditorScrollPosition | struct TextEditorScrollPosition
+TextEditorScrollPosition.allowsOverscroll | var allowsOverscroll: Bool
+TextEditorScrollPosition.init(topLine:allowsOverscroll:) | init(topLine: Int? = nil, allowsOverscroll: Bool = false)
+TextEditorScrollPosition.scrollTo(line:allowsOverscroll:) | mutating func scrollTo(line: Int, allowsOverscroll: Bool = false)
+TextEditorScrollPosition.topLine | var topLine: Int?
+TextEditorScrollPosition.visibleLines | var visibleLines: Range<Int>? { get }
 TextEditorStyle | @MainActor @preconcurrency protocol TextEditorStyle
 TextEditorStyle.Body | associatedtype Body : View
 TextEditorStyle.Configuration | typealias Configuration = TextEditorStyleConfiguration
@@ -146,6 +154,7 @@ View.textCursor(_:) | nonisolated func textCursor(_ style: TextCursorStyle) -> s
 View.textCursor(_:animation:) | nonisolated func textCursor(_ shape: TextCursorStyle.Shape, animation: TextCursorStyle.Animation = .pulse) -> some View
 View.textEditorIndentation(_:) | nonisolated func textEditorIndentation(_ indent: String?) -> some View
 View.textEditorMarks(_:in:) | nonisolated func textEditorMarks(_ marks: [TextEditorMark], in text: String) -> some View
+View.textEditorScrollPosition(_:) | nonisolated func textEditorScrollPosition(_ position: Binding<TextEditorScrollPosition>) -> some View
 View.textEditorStyle(_:) | nonisolated func textEditorStyle<S>(_ style: S) -> some View where S : TextEditorStyle
 View.textEditorWrapsLines(_:) | nonisolated func textEditorWrapsLines(_ wraps: Bool = true) -> some View
 View.textFieldStyle(_:) | nonisolated func textFieldStyle<S>(_ style: S) -> some View where S : TextFieldStyle

@@ -3,6 +3,7 @@
 DocumentConfiguration | conforms to Swift.Equatable
 DocumentConfiguration | conforms to Swift.Sendable
 DocumentConfiguration | struct DocumentConfiguration
+DocumentConfiguration.contentType | let contentType: UTType
 DocumentConfiguration.fileURL | let fileURL: URL?
 DocumentConfiguration.isEditable | let isEditable: Bool
 DocumentGroup | conforms to Scene [where Document : Copyable, Document : Escapable, Content : View]
@@ -16,6 +17,7 @@ EnvironmentValues.documentConfiguration | var documentConfiguration: DocumentCon
 EnvironmentValues.newDocument | var newDocument: NewDocumentAction { get set }
 EnvironmentValues.openDocument | var openDocument: OpenDocumentAction { get set }
 FileDocumentConfiguration | struct FileDocumentConfiguration<Document> where Document : FileDocument
+FileDocumentConfiguration.contentType | @Binding var contentType: UTType { get nonmutating set }
 FileDocumentConfiguration.document | @Binding var document: Document { get nonmutating set }
 FileDocumentConfiguration.fileURL | var fileURL: URL?
 FileDocumentConfiguration.isEditable | var isEditable: Bool
@@ -33,6 +35,7 @@ OpenDocumentAction._isEqual(_:_:) | static func _isEqual(_ lhs: OpenDocumentActi
 OpenDocumentAction.callAsFunction(at:) | @MainActor func callAsFunction(at url: URL) async throws
 ReferenceFileDocumentConfiguration | @MainActor @preconcurrency struct ReferenceFileDocumentConfiguration<Document> where Document : ReferenceFileDocument
 ReferenceFileDocumentConfiguration | conforms to Swift.Sendable
+ReferenceFileDocumentConfiguration.contentType | @Binding @MainActor var contentType: UTType { get nonmutating set }
 ReferenceFileDocumentConfiguration.document | @ReferenceFileDocumentObject @MainActor var document: Document { get set }
 ReferenceFileDocumentConfiguration.fileURL | @MainActor var fileURL: URL?
 ReferenceFileDocumentConfiguration.isEditable | @MainActor var isEditable: Bool
@@ -41,3 +44,18 @@ ReferenceFileDocumentObject | conforms to Swift.Sendable
 ReferenceFileDocumentObject.projectedValue | @MainActor var projectedValue: ReferenceFileDocumentObject<ObjectType> { get }
 ReferenceFileDocumentObject.subscript(dynamicMember:) | @MainActor subscript<Subject>(dynamicMember keyPath: ReferenceWritableKeyPath<ObjectType, Subject>) -> Binding<Subject> { get }
 ReferenceFileDocumentObject.wrappedValue | @MainActor var wrappedValue: ObjectType
+Scene.fileDialogBrowserOptions(_:) | @MainActor func fileDialogBrowserOptions(_ options: FileDialogBrowserOptions) -> some Scene
+Scene.fileDialogConfirmationLabel(_:) | @MainActor func fileDialogConfirmationLabel(_ label: Text?) -> some Scene
+Scene.fileDialogConfirmationLabel(_:) | @MainActor func fileDialogConfirmationLabel(_ labelKey: LocalizedStringKey) -> some Scene
+Scene.fileDialogConfirmationLabel(_:) | @MainActor func fileDialogConfirmationLabel<S>(_ label: S) -> some Scene where S : StringProtocol
+Scene.fileDialogContentTypePicker(_:) | @MainActor func fileDialogContentTypePicker(_ visibility: Visibility) -> some Scene
+Scene.fileDialogCustomizationID(_:) | @MainActor func fileDialogCustomizationID(_ id: String) -> some Scene
+Scene.fileDialogDefaultDirectory(_:) | @MainActor func fileDialogDefaultDirectory(_ defaultDirectory: URL?) -> some Scene
+Scene.fileDialogImportsUnresolvedAliases(_:) | @MainActor func fileDialogImportsUnresolvedAliases(_ imports: Bool) -> some Scene
+Scene.fileDialogMessage(_:) | @MainActor func fileDialogMessage(_ message: Text?) -> some Scene
+Scene.fileDialogMessage(_:) | @MainActor func fileDialogMessage(_ messageKey: LocalizedStringKey) -> some Scene
+Scene.fileDialogMessage(_:) | @MainActor func fileDialogMessage<S>(_ message: S) -> some Scene where S : StringProtocol
+Scene.fileDialogRemoteNotice(_:) | @MainActor func fileDialogRemoteNotice(_ visibility: Visibility) -> some Scene
+Scene.fileExporterFilenameLabel(_:) | @MainActor func fileExporterFilenameLabel(_ label: Text?) -> some Scene
+Scene.fileExporterFilenameLabel(_:) | @MainActor func fileExporterFilenameLabel(_ labelKey: LocalizedStringKey) -> some Scene
+Scene.fileExporterFilenameLabel(_:) | @MainActor func fileExporterFilenameLabel<S>(_ label: S) -> some Scene where S : StringProtocol
