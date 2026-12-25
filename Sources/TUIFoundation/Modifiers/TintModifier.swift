@@ -71,6 +71,21 @@ struct TintedPalette: DerivedPalette {
     // unstated it would be recomputed from this palette's page, so a `.tint` inside
     // an `.environment(\.colorScheme, …)` would throw the pin away.
     var colorScheme: ColorScheme { base.colorScheme }
+
+    /// Installs `palette` in `environment`, preserving any inherited `.tint(_:)`
+    /// without double-wrapping an already-tinted palette and re-resolving a
+    /// semantic colour `tintPaint` against the new base palette.
+    static func applyBasePalette(_ palette: any Palette, to environment: inout EnvironmentValues) {
+        let basePalette = (palette as? Self)?.base ?? palette
+        if let inheritedTint = environment.tint {
+            if case .color = environment.tintPaint {
+                environment.tintPaint = .color(inheritedTint.resolve(with: basePalette))
+            }
+            environment.palette = Self(base: basePalette, tint: inheritedTint)
+        } else {
+            environment.palette = palette
+        }
+    }
 }
 
 // MARK: - tint environment

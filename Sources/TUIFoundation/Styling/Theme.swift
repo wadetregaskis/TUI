@@ -300,11 +300,12 @@ nonisolated package struct ThemeModifier<Content: View>: View {
         }
         environment.appearance = theme.appearance
         if let tint = theme.tint {
+            let basePalette = (theme.palette as? TintedPalette)?.base ?? theme.palette
             environment.tint = tint
-            environment.tintPaint = .color(tint.resolve(with: theme.palette))
-            environment.palette = TintedPalette(base: theme.palette, tint: tint)
+            environment.tintPaint = .color(tint.resolve(with: basePalette))
+            environment.palette = TintedPalette(base: basePalette, tint: tint)
         } else {
-            environment.palette = theme.palette
+            TintedPalette.applyBasePalette(theme.palette, to: &environment)
         }
         // As `.buttonStyle(_:)` installs one, ending a custom primitive style
         // further out, which a button asks first: written to `buttonStyle`
