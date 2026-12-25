@@ -65,11 +65,23 @@ struct FileBrowserReadCancellationTests {
 
     /// Begins reading `folder` for an ask, and returns the ask and the read,
     /// once the read is begun: its task made, though not yet run.
-    private func beginRead(of folder: URL, in browser: FileBrowser) async -> (ask: Task<Void, Never>, read: Task<Void, Never>) {
-        let ask = Task { await browser.loadFolder(folder) }
+    private func beginRead(of folder: URL, in browser: FileBrowser) async throws -> (
+        ask: Task<Void, Never>, read: Task<Void, Never>
+    ) {
+        var finished = false
+        let ask = Task {
+            defer { finished = true }
+            await browser.loadFolder(folder)
+        }
         let path = folder.standardizedFileURL.path
-        while browser.foldersReading[path] == nil { await Task.yield() }
-        return (ask, browser.foldersReading[path]!.read)
+        while browser.foldersReading[path] == nil && !finished {
+            await Task.yield()
+        }
+        let entry = try #require(
+            browser.foldersReading[path],
+            "loadFolder finished before an in-flight read task could be observed for \(path)"
+        )
+        return (ask, entry.read)
     }
 
     /// A read stops every few hundred items once cancelled, and gives what it
@@ -84,7 +96,7 @@ struct FileBrowserReadCancellationTests {
         await browser.refresh()
         let path = many.standardizedFileURL.path
 
-        let (ask, read) = await beginRead(of: many, in: browser)
+        let (ask, read) = try await beginRead(of: many, in: browser)
         // Going into Alpha keeps only the folders on the way there.
         browser.keepFolders(onTheWayTo: fixture.url("Alpha"))
         await read.value
@@ -108,7 +120,7 @@ struct FileBrowserReadCancellationTests {
         try FileManager.default.createDirectory(at: beta, withIntermediateDirectories: false)
         let path = beta.standardizedFileURL.path
 
-        let (ask, read) = await beginRead(of: beta, in: browser)
+        let (ask, read) = try await beginRead(of: beta, in: browser)
         browser.keepFolders(onTheWayTo: fixture.url("Alpha"))
         // The newer read, standing in for a second ask: one that never ends.
         let newer = Task<Void, Never> {
