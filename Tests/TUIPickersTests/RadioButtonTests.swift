@@ -10,12 +10,6 @@ import Testing
 @testable import TUIPickers
 @testable import TUITestSupport
 
-// MARK: - Test Helpers
-
-private func createTestContext(width: Int = 80, height: Int = 24) -> RenderContext {
-    makeRenderContext(width: width, height: height)
-}
-
 // MARK: - Radio Button Item Tests
 
 @MainActor
@@ -107,7 +101,7 @@ struct RadioButtonGroupTests {
 
     @Test("RadioButtonGroup renders items vertically")
     func renderVertical() {
-        let context = createTestContext()
+        let context = makeRenderContext()
 
         var selection: String = "opt1"
         let binding = Binding(
@@ -133,7 +127,7 @@ struct RadioButtonGroupTests {
 
     @Test("RadioButtonGroup renders items horizontally")
     func renderHorizontal() {
-        let context = createTestContext()
+        let context = makeRenderContext()
 
         var selection: String = "a"
         let binding = Binding(
@@ -159,7 +153,7 @@ struct RadioButtonGroupTests {
 
     @Test("Selected item shows filled indicator")
     func selectedIndicator() {
-        let context = createTestContext()
+        let context = makeRenderContext()
 
         var selection: String = "opt2"
         let binding = Binding(
@@ -184,7 +178,7 @@ struct RadioButtonGroupTests {
 
     @Test("Focus indicator shows pulsing on focused item")
     func focusIndicator() {
-        let context = createTestContext()
+        let context = makeRenderContext()
 
         var selection: String = "x"
         let binding = Binding(
@@ -219,7 +213,7 @@ struct RadioButtonGroupTests {
         // radio changed `#005f00` to `#005f00`. The lift is measured through
         // the cube instead, so it cannot vanish that way.
         withColorDepth(.truecolor) {
-            let context = createTestContext()
+            let context = makeRenderContext()
             let dispatcher = context.environment.mouseEventDispatcher!
             dispatcher.setActiveSupport(.full)
             context.environment.focusManager!.register(RadioFocusSentinel())
@@ -253,7 +247,7 @@ struct RadioButtonGroupTests {
 
     @Test("Disabled group uses tertiary color")
     func disabledGroup() {
-        let context = createTestContext()
+        let context = makeRenderContext()
 
         var selection: String = "a"
         let binding = Binding(

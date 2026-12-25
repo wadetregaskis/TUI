@@ -29,50 +29,22 @@ struct RenderCacheTests {
         #expect(result?.lines == ["rendered"])
     }
 
-    @Test("Lookup returns nil when view value differs")
-    func lookupMissOnDifferentView() {
+    @Test(
+        "Lookup misses when identity, view value, width, or height differs",
+        arguments: [
+            ("Root/MyView", "World", 80, 24),
+            ("Root/MyView", "Hello", 120, 24),
+            ("Root/MyView", "Hello", 80, 40),
+            ("Root/Unknown", "Hello", 80, 24),
+        ]
+    )
+    func lookupMisses(path: String, view: String, width: Int, height: Int) {
         let cache = RenderCache()
-        let identity = ViewIdentity(path: "Root/MyView")
-        let buffer = FrameBuffer(text: "old")
-
-        cache.store(identity: identity, view: "Hello", buffer: buffer, contextWidth: 80, contextHeight: 24)
-
-        let result = cache.lookup(identity: identity, view: "World", contextWidth: 80, contextHeight: 24)
-        #expect(result == nil)
-    }
-
-    @Test("Lookup returns nil when context width differs")
-    func lookupMissOnDifferentWidth() {
-        let cache = RenderCache()
-        let identity = ViewIdentity(path: "Root/MyView")
-        let view = "same"
-        let buffer = FrameBuffer(text: "content")
-
-        cache.store(identity: identity, view: view, buffer: buffer, contextWidth: 80, contextHeight: 24)
-
-        let result = cache.lookup(identity: identity, view: view, contextWidth: 120, contextHeight: 24)
-        #expect(result == nil)
-    }
-
-    @Test("Lookup returns nil when context height differs")
-    func lookupMissOnDifferentHeight() {
-        let cache = RenderCache()
-        let identity = ViewIdentity(path: "Root/MyView")
-        let view = "same"
-        let buffer = FrameBuffer(text: "content")
-
-        cache.store(identity: identity, view: view, buffer: buffer, contextWidth: 80, contextHeight: 24)
-
-        let result = cache.lookup(identity: identity, view: view, contextWidth: 80, contextHeight: 40)
-        #expect(result == nil)
-    }
-
-    @Test("Lookup returns nil for unknown identity")
-    func lookupMissOnUnknownIdentity() {
-        let cache = RenderCache()
-        let identity = ViewIdentity(path: "Root/Unknown")
-
-        let result = cache.lookup(identity: identity, view: "any", contextWidth: 80, contextHeight: 24)
+        cache.store(
+            identity: ViewIdentity(path: "Root/MyView"), view: "Hello",
+            buffer: FrameBuffer(text: "old"), contextWidth: 80, contextHeight: 24)
+        let result = cache.lookup(
+            identity: ViewIdentity(path: path), view: view, contextWidth: width, contextHeight: height)
         #expect(result == nil)
     }
 
@@ -308,33 +280,23 @@ struct RenderCacheTests {
 
     // MARK: - clearAffected(by:)
 
-    @Test("clearAffected clears ancestor cache entries")
-    func clearAffectedClearsAncestor() {
+    @Test(
+        "clearAffected clears ancestor, descendant, and exact identity entries",
+        arguments: [
+            ("Root/VStack", "Root/VStack/Button"),
+            ("Root/VStack/Text", "Root/VStack"),
+            ("Root/MyView", "Root/MyView"),
+        ]
+    )
+    func clearAffectedClearsRelatedEntries(storedPath: String, changedPath: String) {
         let cache = RenderCache()
-        let parent = ViewIdentity(path: "Root/VStack")
-        let child = ViewIdentity(path: "Root/VStack/Button")
+        let stored = ViewIdentity(path: storedPath)
+        cache.store(identity: stored, view: "v", buffer: FrameBuffer(text: "x"), contextWidth: 80, contextHeight: 24)
 
-        cache.store(identity: parent, view: "parent", buffer: FrameBuffer(text: "p"), contextWidth: 80, contextHeight: 24)
+        cache.clearAffected(by: ViewIdentity(path: changedPath))
 
-        cache.clearAffected(by: child)
-
-        let result = cache.lookup(identity: parent, view: "parent", contextWidth: 80, contextHeight: 24)
-        #expect(result == nil)
+        #expect(cache.lookup(identity: stored, view: "v", contextWidth: 80, contextHeight: 24) == nil)
         #expect(cache.stats.subtreeClears == 1)
-    }
-
-    @Test("clearAffected clears descendant cache entries")
-    func clearAffectedClearsDescendant() {
-        let cache = RenderCache()
-        let parent = ViewIdentity(path: "Root/VStack")
-        let child = ViewIdentity(path: "Root/VStack/Text")
-
-        cache.store(identity: child, view: "child", buffer: FrameBuffer(text: "c"), contextWidth: 80, contextHeight: 24)
-
-        cache.clearAffected(by: parent)
-
-        let result = cache.lookup(identity: child, view: "child", contextWidth: 80, contextHeight: 24)
-        #expect(result == nil)
     }
 
     @Test("clearAffected preserves sibling cache entries")
@@ -355,19 +317,6 @@ struct RenderCacheTests {
 
         #expect(sidebarResult == nil, "Sidebar is ancestor of Toggle, should be cleared")
         #expect(contentResult != nil, "Content is sibling, should survive")
-    }
-
-    @Test("clearAffected clears exact identity match")
-    func clearAffectedClearsExactMatch() {
-        let cache = RenderCache()
-        let identity = ViewIdentity(path: "Root/MyView")
-
-        cache.store(identity: identity, view: 42, buffer: FrameBuffer(text: "x"), contextWidth: 80, contextHeight: 24)
-
-        cache.clearAffected(by: identity)
-
-        let result = cache.lookup(identity: identity, view: 42, contextWidth: 80, contextHeight: 24)
-        #expect(result == nil)
     }
 
     @Test("clearAffected on empty cache is a no-op")
