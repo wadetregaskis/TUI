@@ -118,27 +118,22 @@ package final class HeadlessApp {
         // machine: see `RenderCache.learnsFromTiming`. Stress, which measures
         // what an app does, turns it back on.
         tuiContext.renderCache.learnsFromTiming = false
-        let statusBar = StatusBarState(appState: tuiContext.appState)
-        let focusManager = FocusManager()
+        let wiring = AppWiring(appState: tuiContext.appState, triggersThemeRenders: false)
         // A fixed count of rows a pass for a lazy stack's focus search, for
         // the same reason: see `FocusManager.lazySearchSlice`.
-        focusManager.lazySearchSlice = .rows(Self.lazySearchRows)
-        let paletteManager = ThemeManager(items: PaletteRegistry.all, renderTrigger: {})
-        let appearanceManager = ThemeManager(items: AppearanceRegistry.all, renderTrigger: {})
+        wiring.focusManager.lazySearchSlice = .rows(Self.lazySearchRows)
         self.terminal = terminal
         self.tuiContext = tuiContext
         if let undoManager {
-            tuiContext.undoManager = undoManager
-            statusBar.undoManager = undoManager
-            statusBar.undoKeys = tuiContext.undoKeys
+            wiring.attachUndoManager(undoManager, to: tuiContext)
         }
         self.undoEvents = undoManager.map { HeadlessUndoEvents($0) }
         self.lifecycleManager = tuiContext.lifecycle
-        self.focusManager = focusManager
+        self.focusManager = wiring.focusManager
         let renderer = RenderLoop(
-            app: app, terminal: terminal, statusBar: statusBar,
-            focusManager: focusManager, paletteManager: paletteManager,
-            appearanceManager: appearanceManager, tuiContext: tuiContext, isTmux: false, program: host.program,
+            app: app, terminal: terminal, statusBar: wiring.statusBar,
+            focusManager: wiring.focusManager, paletteManager: wiring.paletteManager,
+            appearanceManager: wiring.appearanceManager, tuiContext: tuiContext, isTmux: false, program: host.program,
             probeClientCapabilities: host.clientCapabilities)
         renderer.draw(for: host)
         // The app's event clock is the caller's: the instant of the last
@@ -152,31 +147,21 @@ package final class HeadlessApp {
         }) {
             tuiContext.clipboardWriter = writer
         }
-        let quitPrompt = QuitPrompt(requestFrame: { [appState = tuiContext.appState] in appState.setNeedsRender() })
-        renderer.scenes.quitPrompt = quitPrompt
-        let shortcutOverlay = KeyboardShortcutOverlay(
-            requestFrame: { [appState = tuiContext.appState] in appState.setNeedsRender() })
-        renderer.scenes.shortcutOverlay = shortcutOverlay
+        wiring.attachOverlays(to: renderer.scenes)
         self.renderer = renderer
-        self.inputHandler = InputHandler(
-            statusBar: statusBar, keyEventDispatcher: tuiContext.keyEventDispatcher,
-            focusManager: focusManager, paletteManager: paletteManager,
-            appearanceManager: appearanceManager, keyboardShortcuts: tuiContext.keyboardShortcuts,
-            dragAndDropSession: tuiContext.dragAndDropSession,
-            tooltipState: tuiContext.tooltipState, unhandledKeyBell: tuiContext.terminalBell,
-            shortcutOverlay: shortcutOverlay, settingsPanel: renderer.scenes.settingsPanel,
+        self.inputHandler = wiring.makeInputHandler(
+            tuiContext: tuiContext,
             // A script has no process to quit or suspend: a quit is counted.
-            onQuit: { quits.count += 1 }, onSuspend: {}, undoManager: undoManager, undoKeys: tuiContext.undoKeys,
-            screenSelection: tuiContext.screenSelection,
+            onQuit: { quits.count += 1 },
             // The user's quit key, ⌃\ as a terminal's driver has it by
             // default, reaches the chain as a running app's does once its
             // first frame is up (`Terminal.maskQuitKey(for:)`): it asks first,
             // and where nothing is left to ask it quits, by the signal a
             // running app sends itself, counted here. Without one, ⌃\ did
             // nothing at all.
-            quitKey: { 0x1C }, onQuitKey: { quits.count += 1 },
-            quitPrompt: quitPrompt,
-            onRedraw: { [appState = tuiContext.appState] in appState.setNeedsScreenRepaint() })
+            quitKey: { 0x1C },
+            onQuitKey: { quits.count += 1 }
+        )
         // The last window closing asks the app to quit: counted, as the quit
         // key's quit is, rather than asked of the process's `AppState`.
         renderer.scenes.requestExit = { quits.count += 1 }

@@ -186,11 +186,11 @@ extension App {
 @MainActor
 internal final class AppRunner<A: App> {
     private let app: A
-    private let appearanceManager: ThemeManager
+    private let wiring: AppWiring
     let appState: AppState
-    let focusManager: FocusManager
-    private let paletteManager: ThemeManager
-    private let statusBar: StatusBarState
+    var focusManager: FocusManager { wiring.focusManager }
+    private var statusBar: StatusBarState { wiring.statusBar }
+    private var quitPrompt: QuitPrompt { wiring.quitPrompt }
     let terminal: Terminal
     /// Internal rather than private so a test can read and set the scene phase
     /// the loop holds (see `terminalFocusChanged(isFocused:cursorTimer:)`).
@@ -215,15 +215,6 @@ internal final class AppRunner<A: App> {
 
     /// `TUI_FRAME_TRACE`: `nil` unless it is set, and then a line per frame.
     let frameTrace = FrameTrace.fromEnvironment()
-
-    /// Whether quitting asks first, and the dialog that does.
-    private let quitPrompt: QuitPrompt
-
-    /// The list of keyboard shortcuts on F1, shared as ``quitPrompt`` is.
-    private let shortcutOverlay: KeyboardShortcutOverlay
-
-    /// The settings panel on F2, shared likewise.
-    private let settingsPanel: SettingsPanel
 
     #if !canImport(WASILibc)
         /// What the app writes to standard output and standard error while the
@@ -256,17 +247,7 @@ internal final class AppRunner<A: App> {
     init(app: A, appState: AppState = AppState()) {
         self.app = app
         self.appState = appState
-        self.appearanceManager = ThemeManager(items: AppearanceRegistry.all, renderTrigger: { [appState] in appState.setNeedsRender() })
-        self.focusManager = FocusManager()
-        self.paletteManager = ThemeManager(items: PaletteRegistry.all, renderTrigger: { [appState] in appState.setNeedsRender() })
-        // No style assignment here: the bars' default lives on the window's
-        // chrome state, and an app picks another with
-        // `Scene.windowToolbarStyle(_:)`. Overriding it here made that default
-        // dead code and the footer a box under a ruled header.
-        self.statusBar = StatusBarState(appState: appState)
-        self.quitPrompt = QuitPrompt(requestFrame: { [appState] in appState.setNeedsRender() })
-        self.shortcutOverlay = KeyboardShortcutOverlay(requestFrame: { [appState] in appState.setNeedsRender() })
-        self.settingsPanel = SettingsPanel(requestFrame: { [appState] in appState.setNeedsRender() })
+        self.wiring = AppWiring(appState: appState, triggersThemeRenders: true)
         self.terminal = Terminal()
         // The one context whose copies reach this machine's clipboard (where
         // the rule sends them there at all), whose links reach its URL opener
@@ -304,16 +285,8 @@ extension AppRunner {
     }
 
     private func makeKeyDispatchChain() -> InputHandler {
-        InputHandler(
-            statusBar: statusBar,
-            keyEventDispatcher: tuiContext.keyEventDispatcher,
-            focusManager: focusManager,
-            paletteManager: paletteManager,
-            appearanceManager: appearanceManager,
-            keyboardShortcuts: tuiContext.keyboardShortcuts,
-            dragAndDropSession: tuiContext.dragAndDropSession,
-            tooltipState: tuiContext.tooltipState,
-            unhandledKeyBell: tuiContext.terminalBell, shortcutOverlay: shortcutOverlay, settingsPanel: settingsPanel,
+        wiring.makeInputHandler(
+            tuiContext: tuiContext,
             // Woken as well as ended: a quit made outside the drain (a menu's
             // Quit, pressed once its frame is up) must get the loop past its
             // wait to see it, and no render request is left to do that once
@@ -331,9 +304,6 @@ extension AppRunner {
             onSuspend: { [weak self] in
                 self?.signals.requestSuspend()
             },
-            undoManager: tuiContext.undoManager,
-            undoKeys: tuiContext.undoKeys,
-            screenSelection: tuiContext.screenSelection,
             quitKey: { [terminal] in terminal.quitKeyByte },
             // The user's quit key, read by the chain rather than acted on by
             // the driver, with nothing left to ask: the signal the byte would
@@ -345,13 +315,11 @@ extension AppRunner {
                     QuitKeyReport.quit(synchronize: { ScenePresenter.synchronizeStores(of: self?.scenes) })
                 #endif
             },
-            quitPrompt: quitPrompt,
             // ⌃\ may be ⌃4, ⌃| or ⌃⇧\ only in the legacy encoding: under the
             // kitty keyboard protocol each arrives as itself.
             quitByteAliasing: { [weak self, terminal] in
                 terminal.keyboardEnhancement.isEmpty ? (self?.hostQuitByteAliases ?? .all) : []
             },
-            onRedraw: { [appState] in appState.setNeedsScreenRepaint() },
             onShowOutput: { [weak self] in self?.showOutput() }
         )
     }
@@ -362,10 +330,7 @@ extension AppRunner {
     /// Here rather than in `TUIContext`'s initialiser because `UndoManager` is
     /// isolated to the main actor, and that initialiser is not.
     private func makeUndoManager() {
-        let undoManager = UndoManager()
-        tuiContext.undoManager = undoManager
-        statusBar.undoManager = undoManager
-        statusBar.undoKeys = tuiContext.undoKeys
+        wiring.attachUndoManager(UndoManager(), to: tuiContext)
     }
 
     /// Publishes what the host does that a view decides on as it renders,
@@ -519,10 +484,10 @@ extension AppRunner {
         let loop = RenderLoop(
             app: app,
             terminal: terminal,
-            statusBar: statusBar,
-            focusManager: focusManager,
-            paletteManager: paletteManager,
-            appearanceManager: appearanceManager,
+            statusBar: wiring.statusBar,
+            focusManager: wiring.focusManager,
+            paletteManager: wiring.paletteManager,
+            appearanceManager: wiring.appearanceManager,
             tuiContext: tuiContext,
             // The one loop that reads the process's environment for it: an
             // app in a real terminal, run by the user who set it.
@@ -563,9 +528,7 @@ extension AppRunner {
         // The line styles a terminal known only second hand draws, by its
         // sources; for a measured one, the table's row the loop starts with.
         loop.lineStyleSupport = TerminalHost.lineStyles
-        loop.scenes.quitPrompt = quitPrompt
-        loop.scenes.shortcutOverlay = shortcutOverlay
-        loop.scenes.settingsPanel = settingsPanel
+        wiring.attachOverlays(to: loop.scenes)
         hostOutputPanel(in: loop.scenes)
         scenes = loop.scenes
         return loop
