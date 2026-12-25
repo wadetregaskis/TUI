@@ -295,19 +295,14 @@
             // The keyboard's way to drop here, as a `dropDestination`'s
             // (`TransferKeys`): a stop of the content's or one of its own,
             // where a carried drag can stop and Paste drops what was copied.
-            let keys = TransferKeys.applies(in: context)
-            let own =
-                keys
-                ? TransferKeys.ownStop(
-                    prefix: "ondrop", propertyIndex: ItemProviderDropStateIndex.ownStop, context: context)
-                : nil
-            var buffer = TUIView.renderToBuffer(content, context: TransferKeys.contentContext(context, own: own))
-            guard !context.isMeasuring else { return buffer }
-            let stops = own.map { TransferKeys.stops(of: buffer, ownID: $0.id, context: context) } ?? []
-            install(
-                context, &buffer, focusIDs: stops, ownFocusID: own.flatMap { stops == [$0.id] ? $0.id : nil },
-                unfocusableStop: TransferKeys.unfocusableStop(own: own?.id, stops: stops, context: context))
-            return buffer
+            DropTargetWiring.render(
+                content, isEnabled: true, ownStopPrefix: "ondrop",
+                ownStopPropertyIndex: ItemProviderDropStateIndex.ownStop, context: context
+            ) { buffer, resolved in
+                install(
+                    context, &buffer, focusIDs: resolved.focusIDs, ownFocusID: resolved.ownFocusID,
+                    unfocusableStop: resolved.unfocusableStop)
+            }
         }
 
         private func install(
@@ -356,11 +351,8 @@
             on stops: [String], context: RenderContext, accepts: @escaping (Any) -> Bool,
             perform: @escaping (Any, DropInfo) -> Bool
         ) {
-            guard !stops.isEmpty else { return }
-            TransferKeys.register("v", focusIDs: stops, context: context) { event, clipboard in
-                let text: String?
-                if case .paste(let pasted) = event.key { text = pasted } else { text = clipboard.read() }
-                guard let text, !text.isEmpty, let values = clipboard.paste(text, as: Any.self) else { return false }
+            DropTargetWiring.registerPaste(on: stops, context: context) { text, clipboard in
+                guard let values = clipboard.paste(text, as: Any.self) else { return false }
                 // Shaped as a drag of them is (`DragAndDropSession`'s
                 // selection): one value as it is, several together.
                 let payload: Any = values.count == 1 ? values[0] : DragItems(items: values)

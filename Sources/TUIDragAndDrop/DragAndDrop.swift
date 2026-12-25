@@ -253,6 +253,49 @@ private enum DropDestinationStateIndex {
     static let ownStop = -190
 }
 
+/// Shared focus-stop and paste-key wiring for drop-target modifiers
+/// (`DropDestinationModifier` and `ItemProviderDropModifier`).
+@MainActor enum DropTargetWiring {
+    struct Stops {
+        let focusIDs: [String]
+        let ownFocusID: String?
+        let unfocusableStop: String?
+    }
+
+    static func render<Content: View>(
+        _ content: Content, isEnabled: Bool, ownStopPrefix: String, ownStopPropertyIndex: Int,
+        context: RenderContext, install: (inout FrameBuffer, Stops) -> Void
+    ) -> FrameBuffer {
+        let keys = isEnabled && TransferKeys.applies(in: context)
+        let own =
+            keys
+            ? TransferKeys.ownStop(prefix: ownStopPrefix, propertyIndex: ownStopPropertyIndex, context: context)
+            : nil
+        var buffer = TUIView.renderToBuffer(content, context: TransferKeys.contentContext(context, own: own))
+        guard !context.isMeasuring, isEnabled else { return buffer }
+        let stops = own.map { TransferKeys.stops(of: buffer, ownID: $0.id, context: context) } ?? []
+        let resolved = Stops(
+            focusIDs: stops,
+            ownFocusID: own.flatMap { stops == [$0.id] ? $0.id : nil },
+            unfocusableStop: TransferKeys.unfocusableStop(own: own?.id, stops: stops, context: context))
+        install(&buffer, resolved)
+        return buffer
+    }
+
+    static func registerPaste(
+        on stops: [String], context: RenderContext,
+        handle: @escaping (String, ClipboardAccess) -> Bool
+    ) {
+        guard !stops.isEmpty else { return }
+        TransferKeys.register("v", focusIDs: stops, context: context) { event, clipboard in
+            let text: String?
+            if case .paste(let pasted) = event.key { text = pasted } else { text = clipboard.read() }
+            guard let text, !text.isEmpty else { return false }
+            return handle(text, clipboard)
+        }
+    }
+}
+
 @MainActor extension DropDestinationModifier: Renderable, Layoutable {
     public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureChild(content, proposal: proposal, context: TransferKeys.measureContext(context))
@@ -262,39 +305,29 @@ private enum DropDestinationStateIndex {
         // The keyboard's way to drop here: Paste while the view holds the
         // focus (`TransferKeys`), of what a focused `.draggable` copied, or
         // of text that reads as `Payload`.
-        let keys = isEnabled && TransferKeys.applies(in: context)
-        let own =
-            keys
-            ? TransferKeys.ownStop(
-                prefix: "dropdestination", propertyIndex: DropDestinationStateIndex.ownStop, context: context)
-            : nil
-        var buffer = TUIView.renderToBuffer(content, context: TransferKeys.contentContext(context, own: own))
-        guard !context.isMeasuring, isEnabled else { return buffer }
         let action = self.action
-        let stops = own.map { TransferKeys.stops(of: buffer, ownID: $0.id, context: context) } ?? []
-        if !stops.isEmpty {
-            TransferKeys.register("v", focusIDs: stops, context: context) { event, clipboard in
-                let text: String?
-                if case .paste(let pasted) = event.key { text = pasted } else { text = clipboard.read() }
-                guard let text, !text.isEmpty, let items = clipboard.paste(text, as: Payload.self), !items.isEmpty
-                else { return false }
+        return DropTargetWiring.render(
+            content, isEnabled: isEnabled, ownStopPrefix: "dropdestination",
+            ownStopPropertyIndex: DropDestinationStateIndex.ownStop, context: context
+        ) { buffer, resolved in
+            DropTargetWiring.registerPaste(on: resolved.focusIDs, context: context) { text, clipboard in
+                guard let items = clipboard.paste(text, as: Payload.self), !items.isEmpty else { return false }
                 // Dropped from the keyboard.
                 return action(items, .pasted(items))
             }
+            DropZone.install(
+                on: &buffer, context: context,
+                // A selection's values (`DragItems`) land here where every one is
+                // a `Payload`, all in one call, in the selection's order.
+                accepts: { DragAndDropSession.items(of: $0).allSatisfy { $0 is Payload } },
+                perform: { payload, info in
+                    let typed = DragAndDropSession.items(of: payload).compactMap { $0 as? Payload }
+                    guard !typed.isEmpty else { return false }
+                    return action(typed, info)
+                },
+                setTargeted: isTargeted, focusIDs: resolved.focusIDs, ownFocusID: resolved.ownFocusID,
+                unfocusableStop: resolved.unfocusableStop)
         }
-        DropZone.install(
-            on: &buffer, context: context,
-            // A selection's values (`DragItems`) land here where every one is
-            // a `Payload`, all in one call, in the selection's order.
-            accepts: { DragAndDropSession.items(of: $0).allSatisfy { $0 is Payload } },
-            perform: { payload, info in
-                let typed = DragAndDropSession.items(of: payload).compactMap { $0 as? Payload }
-                guard !typed.isEmpty else { return false }
-                return action(typed, info)
-            },
-            setTargeted: isTargeted, focusIDs: stops, ownFocusID: own.flatMap { stops == [$0.id] ? $0.id : nil },
-            unfocusableStop: TransferKeys.unfocusableStop(own: own?.id, stops: stops, context: context))
-        return buffer
     }
 }
 
