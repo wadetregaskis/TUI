@@ -137,8 +137,13 @@ extension _TextFieldCore {
             isFocused: isFocused, context: context)
 
         let source = verticalSource(currentText: currentText, in: context)
-        let layout = verticalLayout(
-            source.characters, contentWidth: contentWidth, hasDisclosure: suggestionMenu != nil)
+        let textWidth = suggestionMenu != nil ? max(minContentWidth, contentWidth - 2) : contentWidth
+        let layout: SoftWrapLayout =
+            if !source.isPrompt, !handler.isSecure, context.environment.effectiveRedactionReasons.isEmpty {
+                handler.verticalLayout(forPlainText: currentText, characters: source.characters, width: textWidth)
+            } else {
+                SoftWrapLayout(verticalField: source.characters, width: textWidth)
+            }
         // The width Up and Down move by: the one drawn, never a measure's
         // probe, which would leave the keys between frames moving by rows at
         // a width nobody sees.

@@ -240,4 +240,25 @@ struct SoftWrapOneRowTests {
             #expect(verticalFast.cellWidths == verticalRef.cellWidths)
         }
     }
+
+    @Test("Multi-paragraph ASCII vertical field fast path agrees with the character walk")
+    func verticalFieldMultiParagraphAgrees() {
+        let samples = [
+            "first line\nsecond line with several words to wrap\n\ntrailing\n",
+            "cr\rline\u{0B}vtab\u{0C}ff\n  leading and trailing  \t\n\u{01}ctrl\u{7F}end",
+            "\n\n\n",
+            "exactwidth12\nabc def ghi jkl mno pqr",
+        ]
+        for sample in samples {
+            let characters = TextCharacters(sample)
+            for width in [1, 6, 12, 20, 40] {
+                let fast = SoftWrapLayout(verticalField: characters, width: width)
+                let reference = SoftWrapLayout(walking: Array(sample), width: width) { ch, col in
+                    col + TextFieldHandler.verticalCellWidth(ch)
+                }
+                #expect(fast == reference, "\(sample.debugDescription) at \(width)")
+                #expect(fast.cellWidths == reference.cellWidths, "\(sample.debugDescription) at \(width)")
+            }
+        }
+    }
 }

@@ -66,11 +66,32 @@ extension TextFieldHandler {
     /// The field's text laid out in rows at its wrap width, from the live text,
     /// or `nil` for a field on one line.
     ///
-    /// Laid out afresh rather than kept from the last render: a key can arrive
-    /// before the frame that would draw the text the last key typed.
+    /// Cached by `(text bytes, wrapWidth, isSecure)` so consecutive queries and
+    /// renders on unchanged text reuse one layout while any edit misses cleanly.
     func softWrapLayout() -> SoftWrapLayout? {
         guard let wrapWidth else { return nil }
-        return SoftWrapLayout(verticalField: layoutCharacters, width: wrapWidth)
+        let current = text.wrappedValue
+        if let cached = cachedVerticalWrap,
+           cached.width == wrapWidth, cached.isSecure == isSecure, TextEdit.sameBytes(cached.text, current)
+        {
+            return cached.layout
+        }
+        let layout = SoftWrapLayout(verticalField: layoutCharacters, width: wrapWidth)
+        cachedVerticalWrap = (current, wrapWidth, isSecure, layout)
+        return layout
+    }
+
+    /// Reuses ``cachedVerticalWrap`` for an unredacted, non-prompt vertical
+    /// render when `current` and `width` match.
+    func verticalLayout(forPlainText current: String, characters: TextCharacters, width: Int) -> SoftWrapLayout {
+        if let cached = cachedVerticalWrap,
+           cached.width == width, !cached.isSecure, TextEdit.sameBytes(cached.text, current)
+        {
+            return cached.layout
+        }
+        let layout = SoftWrapLayout(verticalField: characters, width: width)
+        cachedVerticalWrap = (current, width, false, layout)
+        return layout
     }
 
     /// The characters the field lays out: its text, or, while it hides it
@@ -164,11 +185,13 @@ extension TextFieldHandler {
     /// on one line does.
     @MainActor
     func handleVerticalKeyEvent(_ event: KeyEvent) -> Bool? {
-        guard let layout = softWrapLayout() else { return nil }
+        guard isVertical else { return nil }
         switch event.key {
         case .up:
+            guard let layout = softWrapLayout() else { return nil }
             moveRow(by: -1, extending: event.shift, in: layout)
         case .down:
+            guard let layout = softWrapLayout() else { return nil }
             moveRow(by: 1, extending: event.shift, in: layout)
         // Ctrl-Return as itself, which only the kitty keyboard protocol
         // delivers, and only once the app's keys and a context menu have
@@ -196,13 +219,17 @@ extension TextFieldHandler {
     /// Ctrl-O opening a line. Paging down stays the page's.
     @MainActor
     func performOnLines(_ command: TextEditingCommand) -> Bool? {
-        guard let layout = softWrapLayout() else { return nil }
+        guard isVertical else { return nil }
         switch command {
         case .moveToStartOfLine: moveToParagraphStart()
         case .moveToEndOfLine: moveToParagraphEnd()
         case .killToEndOfLine: killToEnd(at: lineKillEnd())
-        case .moveToPreviousLine: moveRow(by: -1, extending: false, in: layout)
-        case .moveToNextLine: moveRow(by: 1, extending: false, in: layout)
+        case .moveToPreviousLine:
+            guard let layout = softWrapLayout() else { return nil }
+            moveRow(by: -1, extending: false, in: layout)
+        case .moveToNextLine:
+            guard let layout = softWrapLayout() else { return nil }
+            moveRow(by: 1, extending: false, in: layout)
         case .openLine: openLine()
         default: return nil
         }

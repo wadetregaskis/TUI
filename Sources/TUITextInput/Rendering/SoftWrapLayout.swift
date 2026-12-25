@@ -226,16 +226,30 @@ struct SoftWrapLayout: Equatable {
     }
 
     /// Lays out a vertical `TextField`'s characters in rows `width` cells wide,
-    /// using the unit-width ASCII fast path when there are no newlines.
+    /// using the unit-width ASCII fast path across single and multi-paragraph text.
     init(verticalField characters: TextCharacters, width: Int) {
-        let laid = unsafe characters.withASCIIBytes { bytes -> Self? in
+        let laid = unsafe characters.withASCIIBytes { bytes -> Self in
             let width = Self.packable(width)
-            guard unsafe !bytes.contains(where: { (0x0A...0x0D).contains($0) }) else { return nil }
-            if bytes.count < width { return Self(oneRow: bytes.count, width: width) }
-            let rows = unsafe Self.wrapUnitASCII(bytes, budget: max(1, width - 1), tabsHang: true)
+            let budget = max(1, width - 1)
+            var rows: [Row] = []
+            var start = 0
+            var hasNewline = false
+            for offset in 0..<bytes.count where (0x0A...0x0D).contains(unsafe bytes[offset]) {
+                hasNewline = true
+                unsafe Self.appendUnitASCIIParagraph(
+                    bytes, from: start, to: offset, budget: budget, tabsHang: true, into: &rows)
+                start = offset + 1
+            }
+            if !hasNewline {
+                if bytes.count < width { return Self(oneRow: bytes.count, width: width) }
+                let wrapped = unsafe Self.wrapUnitASCII(bytes, budget: budget, tabsHang: true)
+                return Self(unitWidthRows: wrapped, width: width)
+            }
+            unsafe Self.appendUnitASCIIParagraph(
+                bytes, from: start, to: bytes.count, budget: budget, tabsHang: true, into: &rows)
             return Self(unitWidthRows: rows, width: width)
         }
-        if let laid = laid.flatMap({ $0 }) {
+        if let laid {
             self = laid
         } else {
             self.init(characters, width: width, cellWidth: TextFieldHandler.verticalCellWidth)
@@ -319,15 +333,22 @@ struct SoftWrapLayout: Equatable {
     private static func wrapUnitASCII(
         _ bytes: UnsafeBufferPointer<UInt8>, budget: Int, tabsHang: Bool
     ) -> [Row] {
-        let end = bytes.count
         var rows: [Row] = []
-        rows.reserveCapacity(end / budget + 1)
-        var rowStart = 0
+        rows.reserveCapacity(bytes.count / budget + 1)
+        unsafe appendUnitASCIIParagraph(bytes, from: 0, to: bytes.count, budget: budget, tabsHang: tabsHang, into: &rows)
+        return rows
+    }
+
+    private static func appendUnitASCIIParagraph(
+        _ bytes: UnsafeBufferPointer<UInt8>, from start: Int, to end: Int,
+        budget: Int, tabsHang: Bool, into rows: inout [Row]
+    ) {
+        var rowStart = start
         while true {
             let rowEnd = unsafe unitASCIIRowBreak(bytes, from: rowStart, to: end, budget: budget, tabsHang: tabsHang)
             guard rowEnd < end else {
                 rows.append(Row(start: rowStart, end: end, endsParagraph: true))
-                return rows
+                return
             }
             rows.append(Row(start: rowStart, end: rowEnd, endsParagraph: false))
             rowStart = rowEnd

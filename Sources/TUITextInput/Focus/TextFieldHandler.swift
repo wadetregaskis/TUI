@@ -250,6 +250,10 @@ final class TextFieldHandler: PersistedFocusable {
     /// lay the text out at it (``softWrapLayout()``).
     var wrapWidth: Int?
 
+    /// Cached vertical wrap layout for `(text, width, isSecure)` so key
+    /// handling and rendering share one wrap while the text is unchanged.
+    var cachedVerticalWrap: (text: String, width: Int, isSecure: Bool, layout: SoftWrapLayout)?
+
     /// The column Up and Down keep to in a vertical field, and the caret
     /// offset it was taken at: a run of Up and Down presses goes back to the
     /// column it started from through rows too short to hold it. Any other
