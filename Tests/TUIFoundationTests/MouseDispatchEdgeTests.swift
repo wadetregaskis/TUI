@@ -350,7 +350,7 @@ struct MouseDispatchEdgeTests {
         #expect(winner == "outer", "outside the inner region the outer wins")
     }
 
-    @Test("Zero-size and negative-offset regions never match")
+    @Test("Zero-size regions never match and negative-offset regions do not trap")
     func degenerateRegions() {
         let dispatcher = makeDispatcher()
         let id = dispatcher.register { _ in true }
@@ -358,11 +358,13 @@ struct MouseDispatchEdgeTests {
             HitTestRegion(offsetX: 3, offsetY: 3, width: 0, height: 0, handlerID: id),
             HitTestRegion(offsetX: -5, offsetY: -5, width: 3, height: 3, handlerID: id),
         ])
-        for (x, y) in [(3, 3), (0, 0), (-4, -4), (2, 2)] {
-            _ = dispatcher.dispatch(MouseEvent(button: .left, phase: .pressed, x: x, y: y))
+        for (x, y) in [(3, 3), (0, 0), (2, 2)] {
+            #expect(
+                !dispatcher.dispatch(MouseEvent(button: .left, phase: .pressed, x: x, y: y)),
+                "(\(x), \(y)) should not match zero-size or disjoint negative-offset region"
+            )
         }
-        // Reaching here without a crash is the assertion; (−4,−4) can't arrive
-        // from a real terminal but must not trap.
-        #expect(Bool(true))
+        // (−4, −4) lies inside (−5, −5, 3, 3); dispatching must match cleanly without trapping.
+        #expect(dispatcher.dispatch(MouseEvent(button: .left, phase: .pressed, x: -4, y: -4)))
     }
 }
