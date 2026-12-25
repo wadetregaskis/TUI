@@ -39,20 +39,23 @@ extension PlatformImageLoader {
     }
 
     /// The index of the image to decode of those whose sizes are `sizes`: the
-    /// one with the most pixels that `limit` allows, the first on a tie,
-    /// else the largest, for the caller to refuse; `nil` for none. As
-    /// ImageIO's path chooses (``largestImage(in:fitting:)`` on Apple
-    /// platforms), so an icon draws its largest size that fits.
-    static func largestIndex(of sizes: [(width: Int, height: Int)], fitting limit: Int?) -> Int? {
+    /// one with the most pixels that `limit` allows, keeping `preferred` (or the
+    /// earliest) on a tie, else the largest, for the caller to refuse; `nil` for
+    /// none. Shared by both ImageIO (`largestImage(in:fitting:)`) and WIC so an
+    /// icon draws its largest size that fits.
+    static func largestIndex(
+        of sizes: [(width: Int, height: Int)], preferred: Int, fitting limit: Int?
+    ) -> Int? {
         guard !sizes.isEmpty else { return nil }
         func area(_ size: (width: Int, height: Int)) -> Int {
             let (area, overflowed) = size.width.multipliedReportingOverflow(by: size.height)
             return overflowed ? Int.max : area
         }
         func fits(_ area: Int) -> Bool { limit.map { area <= $0 } ?? true }
-        var best = 0
-        var bestArea = area(sizes[0])
-        for index in sizes.indices.dropFirst() {
+        let initial = sizes.indices.contains(preferred) ? preferred : 0
+        var best = initial
+        var bestArea = area(sizes[best])
+        for index in sizes.indices where index != initial {
             let candidate = area(sizes[index])
             if fits(candidate) == fits(bestArea) ? candidate > bestArea : fits(candidate) {
                 best = index
@@ -60,6 +63,10 @@ extension PlatformImageLoader {
             }
         }
         return best
+    }
+
+    static func largestIndex(of sizes: [(width: Int, height: Int)], fitting limit: Int?) -> Int? {
+        largestIndex(of: sizes, preferred: 0, fitting: limit)
     }
 }
 

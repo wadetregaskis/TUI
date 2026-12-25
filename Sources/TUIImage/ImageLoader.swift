@@ -485,27 +485,14 @@ extension PlatformImageLoader {
             func properties(_ index: Int) -> [CFString: Any]? {
                 CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any]
             }
-            func area(_ properties: [CFString: Any]?) -> Int {
-                let width = properties?[kCGImagePropertyPixelWidth] as? Int ?? 0
-                let height = properties?[kCGImagePropertyPixelHeight] as? Int ?? 0
-                let (area, overflowed) = width.multipliedReportingOverflow(by: height)
-                return overflowed ? Int.max : area
+            guard count > 1 else { return (primary, properties(primary)) }
+            let allProperties = (0..<count).map { properties($0) }
+            let sizes = allProperties.map { props in
+                (width: props?[kCGImagePropertyPixelWidth] as? Int ?? 0,
+                 height: props?[kCGImagePropertyPixelHeight] as? Int ?? 0)
             }
-            var best = (primary, properties(primary))
-            guard count > 1 else { return best }
-            var bestArea = area(best.1)
-            func fits(_ area: Int) -> Bool { limit.map { area <= $0 } ?? true }
-            for index in 0..<count where index != primary {
-                let candidate = properties(index)
-                let candidateArea = area(candidate)
-                let isBetter = fits(candidateArea) == fits(bestArea)
-                    ? candidateArea > bestArea : fits(candidateArea)
-                if isBetter {
-                    best = (index, candidate)
-                    bestArea = candidateArea
-                }
-            }
-            return best
+            guard let best = largestIndex(of: sizes, preferred: primary, fitting: limit) else { return nil }
+            return (best, allProperties[best])
         }
 
         /// Decodes a `CGImage` into straight-alpha, row-major RGBA (row 0 =
