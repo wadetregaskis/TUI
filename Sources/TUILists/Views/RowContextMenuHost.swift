@@ -194,6 +194,32 @@ package enum RowContextMenuHost {
         }
     }
 
+    /// Builds a ``PointerMenu`` backed by `box`, delegating row-target
+    /// resolution and state preparation to `prepare` before calling
+    /// ``openByPointer(_:target:x:y:dispatcher:onOpen:)``.
+    @MainActor
+    package static func makePointerMenu(
+        box: StateBox<RowMenuState>,
+        dispatcher: MouseEventDispatcher,
+        onOpen: MenuOpenAction?,
+        contentColumns: Range<Int>,
+        contentLines: Range<Int> = 0..<Int.max,
+        opened: @escaping @MainActor () -> Void,
+        prepare: @escaping @MainActor (_ row: Int?, _ x: Int, _ y: Int, _ state: inout RowMenuState) -> RowMenuTarget?
+    ) -> PointerMenu {
+        PointerMenu(
+            open: { index, x, y in
+                guard let target = prepare(index, x, y, &box.value) else { return false }
+                openByPointer(box, target: target, x: x, y: y, dispatcher: dispatcher, onOpen: onOpen)
+                return true
+            },
+            isOpen: { box.value.menu.isOpen },
+            contentColumns: contentColumns,
+            contentLines: contentLines,
+            opened: opened
+        )
+    }
+
     /// The events a container's mouse handler answers before its own clicks:
     /// the wheel, which scrolls; and a secondary click, which opens its menu.
     ///

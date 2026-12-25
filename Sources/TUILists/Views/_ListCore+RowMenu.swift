@@ -105,16 +105,15 @@ extension _ListCore {
             return nil
         }
         let onOpen = context.environment.menuOpenAction
-        return RowContextMenuHost.PointerMenu(
-            open: { index, x, y in
-                guard let target = Self.rowMenuTarget(ofRow: index, handler: handler, hasSelectionMenu: hasSelectionMenu)
-                else { return false }
-                box.value.copyImage = index.flatMap { handler.rowPictures[$0]?.copy }
-                RowContextMenuHost.openByPointer(
-                    box, target: target, x: x, y: y, dispatcher: dispatcher, onOpen: onOpen)
-                return true
-            },
-            isOpen: { box.value.menu.isOpen }, contentColumns: contentColumns, opened: opened)
+        return RowContextMenuHost.makePointerMenu(
+            box: box, dispatcher: dispatcher, onOpen: onOpen,
+            contentColumns: contentColumns, opened: opened
+        ) { index, _, _, state in
+            guard let target = Self.rowMenuTarget(ofRow: index, handler: handler, hasSelectionMenu: hasSelectionMenu)
+            else { return nil }
+            state.copyImage = index.flatMap { handler.rowPictures[$0]?.copy }
+            return target
+        }
     }
 
     /// Draws the open row menu over the list — anchored at the press, or

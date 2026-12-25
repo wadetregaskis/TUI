@@ -3364,20 +3364,18 @@ private struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         let addsItems = addsMenuItems(context.environment)
         guard selection != nil || hasRowMenus || addsItems, let box = rowMenuBox(context) else { return nil }
         let onOpen = context.environment.menuOpenAction
-        return RowContextMenuHost.PointerMenu(
-            open: { index, x, y in
-                guard let target = rowMenuTarget(ofRow: index, handler: handler, selection: selection, addsItems: addsItems)
-                else { return false }
-                box.value.column = index == nil
-                    ? nil
-                    : _TableColumnSpec.identifier(
-                        atX: x, among: columns, widths: columnWidths, left: firstColumnLeft, spacing: columnSpacing)
-                RowContextMenuHost.openByPointer(
-                    box, target: target, x: x, y: y, dispatcher: dispatcher, onOpen: onOpen)
-                return true
-            },
-            isOpen: { box.value.menu.isOpen }, contentColumns: contentColumns,
-            contentLines: contentLines, opened: opened)
+        return RowContextMenuHost.makePointerMenu(
+            box: box, dispatcher: dispatcher, onOpen: onOpen,
+            contentColumns: contentColumns, contentLines: contentLines, opened: opened
+        ) { index, x, _, state in
+            guard let target = rowMenuTarget(ofRow: index, handler: handler, selection: selection, addsItems: addsItems)
+            else { return nil }
+            state.column = index == nil
+                ? nil
+                : _TableColumnSpec.identifier(
+                    atX: x, among: columns, widths: columnWidths, left: firstColumnLeft, spacing: columnSpacing)
+            return target
+        }
     }
 
     /// Draws the open row menu over the table — anchored at the press, or
