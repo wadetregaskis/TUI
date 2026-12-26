@@ -1251,10 +1251,10 @@ package struct TextStyle: Sendable, Equatable {
             let runTexts = runs.map {
                 Self.displayString($0.text, textCase: effectiveCase, redaction: redaction, context: context)
             }
-            linkSpans?.note(plainLines, pads: pads, runTexts: runTexts, runs: runs, gaps: gaps)
             let concatenated = concatenatedLines(
                 (plainLines, pads), runs: runs, runTexts: runTexts, blockWidth: lineWidths.max() ?? 0,
-                effectiveStyle: effectiveStyle, font: font, ink: (ramp, cascaded), context: context)
+                effectiveStyle: effectiveStyle, font: font, ink: (ramp, cascaded),
+                linkSpans: linkSpans.map { ($0, gaps) }, context: context)
             styledLines = concatenated.lines
             perLineClaims = concatenated.claims
         } else if let ramp, !context.isMeasuring {
@@ -1442,7 +1442,8 @@ package struct TextStyle: Sendable, Equatable {
     /// - Returns: One styled string per line.
     private func concatenatedLines(
         _ laidOut: (lines: [String], pads: [LinePads]?), runs: [Text.Run], runTexts: [String], blockWidth: Int,
-        effectiveStyle: TextStyle, font: Font?, ink: (ramp: Paint?, cascaded: StyleAttributes), context: RenderContext
+        effectiveStyle: TextStyle, font: Font?, ink: (ramp: Paint?, cascaded: StyleAttributes),
+        linkSpans: (spans: TextLinkSpans, gaps: [Int]?)? = nil, context: RenderContext
     ) -> (lines: [String], claims: [[OpacityRegion]]) {
         // Read once for every run, not copied out of the environment per run.
         let palette = context.environment.palette
@@ -1524,6 +1525,7 @@ package struct TextStyle: Sendable, Equatable {
         }
 
         let fragments = TextRunAttribution.fragments(of: laidOut.lines, pads: laidOut.pads, runTexts: runTexts)
+        linkSpans?.spans.note(fragments, runs: runs, gaps: linkSpans?.gaps)
         var openings = Self.hyperlinkOpenings(for: runs, lineCount: laidOut.lines.count, context: context)
         if laidOut.pads != nil {
             // The run the aligning blanks are of: no style, ramp or link.
@@ -1537,6 +1539,8 @@ package struct TextStyle: Sendable, Equatable {
             // at all, so the compositor is the only place it can be answered.
             // One SGR introducer per RUN, however many fragments it spans.
             let sequences = resolvedRunStyles.map { ANSIRenderer.styleSequence(for: $0.opaqueColours) }
+            linkSpans?.spans.recordRecipe(
+                fragments: fragments, resolvedRunStyles: resolvedRunStyles, sequences: sequences, openings: openings)
             return (
                 lines: fragments.map { Self.styledLine($0, sequences: sequences, openings: openings) },
                 claims: Self.fragmentAlphaClaims(fragments, styles: resolvedRunStyles)

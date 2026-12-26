@@ -248,4 +248,69 @@ struct TextLinkTests {
         link.link = url
         #expect(Text(link).runs?.first?.link == url)
     }
+
+    @Test("Focused link row-scoped breathing matches full re-render byte for byte")
+    func focusedLinkRowScopedBreathingMatchesFullRender() throws {
+        let prefix = "The quick brown fox jumps over the lazy dog near the river bank. "
+        let suffix = " Another sentence fills out this paragraph across several wrapped lines."
+        let md = try AttributedString(
+            markdown: prefix + "[**bold** *italic* link](https://example.com) " + suffix)
+        let textView = Text(md)
+
+        for (spacing, alignment) in [(0, TextAlignment.leading), (1, TextAlignment.center)] {
+            let fm = FocusManager()
+            let stateStorage = StateStorage()
+            var env = EnvironmentValues()
+            env.focusManager = fm
+            env.stateStorage = stateStorage
+            env.lineSpacing = spacing
+            env.multilineTextAlignment = alignment
+            let ctx = RenderContext(availableWidth: 32, availableHeight: 20, environment: env)
+            fm.beginSceneRender()
+            _ = renderToBuffer(textView, context: ctx)
+            fm.focusNext()
+            let actual = renderToBuffer(textView, context: ctx)
+            try #require(!actual.animatedCells.isEmpty)
+
+            // Reference: render the same text via BreathingLabel.draw recolouring each breath colour.
+            let spans = TextLinkSpans()
+            let drawn = textView.rendered(context: ctx, linkSpans: spans, routesLinks: false)
+            spans.space(by: spacing)
+            let runs = try #require(textView.runs)
+            let linkRun = try #require(runs.firstIndex { $0.link != nil })
+            let linkSpans = try #require(spans.byLink[linkRun])
+            let resting = (runs[linkRun].styleStatingLink(in: env).foregroundColor ?? .palette.accent)
+                .resolve(with: env.palette)
+            let ends = BorderRenderer.breathEnds(from: resting, on: env.enclosingSurface)
+            let cycle = env.selectionEmphasis.cycle(true)
+            let rows = Set(linkSpans.map(\.row))
+            var ref = BreathingLabel.draw(ends: ends, cycle: cycle, indicating: true, isMeasuring: false) { colour in
+                var recolouredRuns = runs
+                let dest = recolouredRuns[linkRun].link
+                for idx in linkRun..<recolouredRuns.count where recolouredRuns[idx].link == dest {
+                    var s = recolouredRuns[idx].style
+                    s.foregroundColor = colour
+                    recolouredRuns[idx] = Text.Run(
+                        text: recolouredRuns[idx].text, style: s, live: recolouredRuns[idx].live,
+                        link: recolouredRuns[idx].link, attributes: recolouredRuns[idx].attributes,
+                        alignment: recolouredRuns[idx].alignment, lineRows: recolouredRuns[idx].lineRows)
+                }
+                var copy = textView
+                copy.runs = recolouredRuns
+                return copy.rendered(context: ctx, linkSpans: nil, routesLinks: false)
+            }
+            ref.animatedCells = ref.animatedCells.filter { rows.contains($0.offsetY) }
+
+            #expect(actual.lines == ref.lines)
+            #expect(actual.animatedCells.count == ref.animatedCells.count)
+            for (lhs, rhs) in zip(actual.animatedCells, ref.animatedCells) {
+                #expect(lhs.offsetX == rhs.offsetX)
+                #expect(lhs.offsetY == rhs.offsetY)
+                #expect(lhs.width == rhs.width)
+                #expect(lhs.frames == rhs.frames)
+                #expect(lhs.frameTicks == rhs.frameTicks)
+            }
+            #expect(drawn.lines.count == actual.lines.count)
+        }
+    }
 }

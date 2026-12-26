@@ -26,6 +26,8 @@ import TUICore
 final class TextLinkSpans {
     /// One row's piece of a link.
     struct Span: Equatable {
+        /// Index in the text's laid-out lines before `lineSpacing` / `gaps` interleaving.
+        let line: Int
         var row: Int
         let column: Int
         var width: Int
@@ -34,28 +36,50 @@ final class TextLinkSpans {
         var rect: CellRect { CellRect(x: column, y: row, width: width, height: 1) }
     }
 
+    /// Pre-attributed per-line fragments and resolved styles captured during the
+    /// initial unramped draw, allowing `_TextLinksCore.breathing` to recolour only
+    /// the rows containing the focused link instead of re-rendering the whole text.
+    struct LinkRecolourRecipe {
+        let fragments: [[(text: String, run: Int)]]
+        let resolvedRunStyles: [TextStyle]
+        let baseSequences: [String?]
+        let openings: [String?]?
+        let hasTranslucentRun: Bool
+    }
+
     /// Each link's spans, by the index of its first run, top row first.
     private(set) var byLink: [Int: [Span]] = [:]
+
+    /// The recolouring recipe from the initial unramped draw, or `nil` when the
+    /// text used a ramp, shadow, or whole-text shape and must fall back to full renders.
+    var recipe: LinkRecolourRecipe?
+
+    func recordRecipe(
+        fragments: [[(text: String, run: Int)]],
+        resolvedRunStyles: [TextStyle],
+        sequences: [String?],
+        openings: [String?]?
+    ) {
+        let hasTranslucent = resolvedRunStyles.contains {
+            $0.foregroundColor?.isOpaque == false || $0.backgroundColor?.isOpaque == false
+        }
+        recipe = LinkRecolourRecipe(
+            fragments: fragments, resolvedRunStyles: resolvedRunStyles,
+            baseSequences: sequences, openings: openings, hasTranslucentRun: hasTranslucent)
+    }
 
     /// The blank rows a paragraph's `lineHeight` put after each line, as the
     /// text drew them, or `nil` for none (``space(by:)``).
     private var gaps: [Int]?
 
-    /// Notes where each link's fragments are in `lines`, the text's laid
-    /// out lines, attributed to `runs` as the drawing attributes them
-    /// (`TextRunAttribution`, from `runTexts`, the runs' words as drawn): by
-    /// line, with the columns the fragments before it take, as the alpha
-    /// claims count them.
-    ///
-    /// The attribution is made again here rather than handed over from the
-    /// drawing, which keeps the drawing's signature as it was; only a text
-    /// whose links are stops pays it, once a frame.
-    func note(_ lines: [String], pads: [LinePads]?, runTexts: [String], runs: [Text.Run], gaps: [Int]?) {
+    /// Notes where each link's fragments are in the pre-attributed `fragments`
+    /// of the text's laid-out lines, sharing the single attribution pass with
+    /// `Text.concatenatedLines`.
+    func note(_ fragments: [[(text: String, run: Int)]], runs: [Text.Run], gaps: [Int]?) {
         byLink.removeAll(keepingCapacity: true)
         self.gaps = gaps
         let starts = Text.linkStarts(in: runs)
-        let attributed = TextRunAttribution.fragments(of: lines, pads: pads, runTexts: runTexts)
-        for (row, line) in attributed.enumerated() {
+        for (lineIndex, line) in fragments.enumerated() {
             var column = 0
             for fragment in line {
                 let width = fragment.text.strippedLength
@@ -63,10 +87,13 @@ final class TextLinkSpans {
                 guard width > 0, runs.indices.contains(fragment.run), runs[fragment.run].link != nil else { continue }
                 let link = starts[fragment.run]
                 // The next style of the same link carries its span on.
-                if let spans = byLink[link], let last = spans.last, last.row == row, last.column + last.width == column {
+                if let spans = byLink[link], let last = spans.last,
+                    last.line == lineIndex, last.column + last.width == column
+                {
                     byLink[link]?[spans.count - 1].width += width
                 } else {
-                    byLink[link, default: []].append(Span(row: row, column: column, width: width))
+                    byLink[link, default: []].append(
+                        Span(line: lineIndex, row: lineIndex, column: column, width: width))
                 }
             }
         }
@@ -113,6 +140,7 @@ final class TextLinkSpans {
         var shadowing: Paint?
         let buffer = drawn(context: context, shadowing: &shadowing, linkSpans: linkSpans, routesLinks: routesLinks)
         guard let shadowing else { return buffer }
+        linkSpans?.recipe = nil
         // A shadowed foreground style's shadows, cast from the letters drawn
         // in it (``ShapeStyle/shadow(_:)``).
         return buffer.castingShadows(of: shadowing, context: context, owner: Text.self)
@@ -374,7 +402,8 @@ private struct _TextLinksCore: View, Renderable {
         var buffer = drawn
         if let focused, let focusedSpans = spans.byLink[focused] {
             buffer = breathing(
-                focused, spans: focusedSpans, ownRuns: drawn.animatedCells.count, runs: runs, context: context)
+                focused, spans: focusedSpans, drawn: drawn, recipe: spans.recipe,
+                runs: runs, context: context)
         }
         buffer.hitTestRegions += regions
         return buffer.filingTextFrame(context: context)
@@ -390,16 +419,20 @@ private struct _TextLinksCore: View, Renderable {
     /// reversed instead, as a focused `Link`'s label is, and nothing breathes.
     ///
     /// - Parameter spans: Where the link is, one span per row it reaches.
-    /// - Parameter ownRuns: How many animated runs the text draws of its own
-    ///   (a live date in it, say), which the breath's follow.
     private func breathing(
-        _ run: Int, spans: [TextLinkSpans.Span], ownRuns: Int, runs: [Text.Run], context: RenderContext
+        _ run: Int, spans: [TextLinkSpans.Span], drawn: FrameBuffer,
+        recipe: TextLinkSpans.LinkRecolourRecipe?, runs: [Text.Run], context: RenderContext
     ) -> FrameBuffer {
         let palette = context.environment.palette
         let resting = (runs[run].styleStatingLink(in: context.environment).foregroundColor ?? .palette.accent)
             .resolve(with: palette)
         let ends = BorderRenderer.breathEnds(from: resting, on: context.environment.enclosingSurface)
         let cycle = context.environment.selectionEmphasis.cycle(true)
+        if let recipe, !recipe.hasTranslucentRun {
+            return breathingWithRecipe(
+                run, spans: spans, drawn: drawn, recipe: recipe, runs: runs,
+                ends: ends, cycle: cycle, context: context)
+        }
         if context.statesWithoutColor || context.focusHoldsStill {
             // Reversed spans replace any breath, so skip rendering the 16 breath frames entirely.
             var buffer = text.recolouringLink(from: run, to: ends.bright)
@@ -411,6 +444,7 @@ private struct _TextLinksCore: View, Renderable {
             }
             return buffer
         }
+        let ownRuns = drawn.animatedCells.count
         var buffer = BreathingLabel.draw(ends: ends, cycle: cycle, indicating: true, isMeasuring: false) { colour in
             text.recolouringLink(from: run, to: colour).rendered(context: context, linkSpans: nil, routesLinks: false)
         }
@@ -420,6 +454,77 @@ private struct _TextLinksCore: View, Renderable {
         let rows = Set(spans.map(\.row))
         let breath = buffer.animatedCells.dropFirst(ownRuns).filter { rows.contains($0.offsetY) }
         buffer.animatedCells = Array(own) + breath
+        return buffer
+    }
+
+    /// Row-scoped recolouring fast path: updates only the lines spanned by the
+    /// focused link across the breath's distinct colours, leaving every other
+    /// row of the paragraph untouched.
+    private func breathingWithRecipe(
+        _ run: Int, spans: [TextLinkSpans.Span], drawn: FrameBuffer,
+        recipe: TextLinkSpans.LinkRecolourRecipe, runs: [Text.Run],
+        ends: (dim: Color, bright: Color), cycle: SelectionEmphasisCycle, context: RenderContext
+    ) -> FrameBuffer {
+        let palette = context.environment.palette
+        let link = runs[run].link
+        var linkEnd = run + 1
+        while linkEnd < runs.count, runs[linkEnd].link == link { linkEnd += 1 }
+
+        var targetRows: [(line: Int, row: Int)] = []
+        for span in spans where targetRows.last?.row != span.row {
+            targetRows.append((span.line, span.row))
+        }
+
+        func recolour(_ colour: Color) -> [String] {
+            let resolved = colour.resolve(with: palette)
+            var sequences = recipe.baseSequences
+            for index in run..<linkEnd {
+                var style = recipe.resolvedRunStyles[index]
+                style.foregroundColor = resolved
+                sequences[index] = ANSIRenderer.styleSequence(for: style.opaqueColours)
+            }
+            return targetRows.map {
+                Text.styledLine(recipe.fragments[$0.line], sequences: sequences, openings: recipe.openings)
+            }
+        }
+
+        var buffer = drawn
+        if context.statesWithoutColor || context.focusHoldsStill {
+            let brightLines = recolour(ends.bright)
+            for (index, target) in targetRows.enumerated() where target.row < buffer.lines.count {
+                buffer.lines[target.row] = brightLines[index]
+            }
+            for span in spans {
+                buffer = buffer.reversedWithoutBreath(
+                    if: true, rows: span.row..<(span.row + 1), columns: span.column..<(span.column + span.width),
+                    context: context)
+            }
+            return buffer
+        }
+
+        let breath = cycle.colors(dim: ends.dim, bright: ends.bright)
+        let now = breath.isEmpty ? ends.bright : breath[cycle.step % breath.count]
+        let nowLines = recolour(now)
+        for (index, target) in targetRows.enumerated() where target.row < buffer.lines.count {
+            buffer.lines[target.row] = nowLines[index]
+        }
+        guard cycle.isAnimating(dim: ends.dim, bright: ends.bright) else { return buffer }
+
+        var made: [(ink: Color, lines: [String])] = [(now, nowLines)]
+        let framed: [[String]] = breath.map { ink in
+            if let same = made.first(where: { $0.ink == ink }) { return same.lines }
+            let lines = recolour(ink)
+            made.append((ink, lines))
+            return lines
+        }
+        for (index, target) in targetRows.enumerated() where target.row < buffer.lines.count {
+            let rowFrames = framed.map { $0[index] }
+            guard let first = rowFrames.first else { continue }
+            buffer.animatedCells.append(
+                AnimatedCellRun(
+                    offsetX: 0, offsetY: target.row, width: first.strippedLength,
+                    frames: rowFrames, frameTicks: cycle.frameTicks, clock: cycle.clock))
+        }
         return buffer
     }
 
