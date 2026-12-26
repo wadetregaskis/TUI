@@ -28,6 +28,16 @@ package struct ANSICellSpan: Equatable, Sendable {
     /// hands the running state back so a caller writing many rows can keep it,
     /// and that caller owes the terminal the closing reset.
     public let content: String
+
+    /// How many visible single-column cells ``content`` writes, so a writer
+    /// emitting a later span on the same row knows where the cursor landed.
+    package let cellCount: Int
+
+    package init(column: Int, content: String, cellCount: Int = 0) {
+        self.column = column
+        self.content = content
+        self.cellCount = cellCount
+    }
 }
 
 /// What a row needs written to bring it from one frame to the next.
@@ -58,7 +68,7 @@ package enum ANSICellDiff: Equatable, Sendable {
             emitted?.isDefault == false
         else { return self }
         spans[spans.count - 1] = ANSICellSpan(
-            column: last.column, content: last.content + "\u{1B}[0m")
+            column: last.column, content: last.content + "\u{1B}[0m", cellCount: last.cellCount)
         return .spans(spans)
     }
 }

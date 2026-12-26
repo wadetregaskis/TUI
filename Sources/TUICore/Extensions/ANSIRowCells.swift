@@ -334,7 +334,9 @@ package struct ANSIRowCells: Sendable {
                 }
                 appendUTF8(of: column, to: &content)
             }
-            spans.append(ANSICellSpan(column: lower, content: String.utf8Decoded(content)))
+            spans.append(
+                ANSICellSpan(
+                    column: lower, content: String.utf8Decoded(content), cellCount: upper - lower + 1))
         }
         return spans
     }

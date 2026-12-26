@@ -988,9 +988,20 @@ extension FrameDiffWriter {
                 // whose CONTENT it has to reason about, not to rows that moved.
                 continue
             case .spans(let spans):
+                var cursorColumn: Int?
                 for span in spans {
-                    moveCursor(on: terminal, toRow: startRow + row, column: span.column + 1)
+                    if !appliedSixel, let cur = cursorColumn, cur < terminalWidth, span.column >= cur {
+                        let advance = span.column - cur
+                        if advance == 1 {
+                            terminal.write("\u{1B}[C")
+                        } else if advance > 1 {
+                            terminal.write("\u{1B}[\(advance)C")
+                        }
+                    } else {
+                        moveCursor(on: terminal, toRow: startRow + row, column: span.column + 1)
+                    }
                     terminal.write(appliedSixel ? KittyGraphics.skippingPictureCells(span.content) : span.content)
+                    cursorColumn = (!appliedSixel && span.cellCount > 0) ? (span.column + span.cellCount) : nil
                 }
             case .wholeLine:
                 moveCursor(on: terminal, toRow: startRow + row, column: 1)

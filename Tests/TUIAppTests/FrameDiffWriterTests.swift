@@ -680,4 +680,51 @@ struct FrameDiffWriterIncrementalReuseTests {
         buildAndCommit(writer, ["a", "b"], width: width, height: height, terminal: terminal)
         #expect(writer.rowsBuiltInLastBuild == height)   // cache cleared → all rebuilt
     }
+
+    @Test("Second and later spans on a row use relative CSI C / CSI n C, while each row opens with absolute CSI H")
+    func relativeIntraRowSpanMoves() {
+        let writer = FrameDiffWriter(program: .unidentified)
+        let terminal = MockTerminal()
+        let width = 60, height = 3
+        let ansiBG = "\u{1B}[40m"
+        let ansiReset = "\u{1B}[0m"
+
+        func commit(_ rows: [String]) {
+            let lines = writer.buildReusingOutputLines(
+                buffer: makeBuffer(rows), terminalWidth: width, terminalHeight: height,
+                bgCode: ansiBG, reset: ansiReset
+            )
+            writer.writeContentDiff(
+                newLines: lines, terminal: terminal, startRow: 1,
+                terminalWidth: width, bgCode: ansiBG, reset: ansiReset
+            )
+        }
+
+        let row0Old = String(repeating: ".", count: width)
+        let row1Old = String(repeating: "-", count: width)
+        commit([row0Old, row1Old])
+
+        // Change columns 2, 25, and 50 on row 0 (gaps > merge threshold so three separate spans),
+        // and columns 5 and 40 on row 1 (confirming row 1 opens with absolute CSI 2;6H).
+        var r0 = Array(row0Old)
+        r0[2] = "A"
+        r0[25] = "B"
+        r0[50] = "C"
+        var r1 = Array(row1Old)
+        r1[5] = "X"
+        r1[40] = "Y"
+
+        terminal.reset()
+        commit([String(r0), String(r1)])
+        let output = terminal.writtenOutput.joined()
+
+        // Row 0 & Row 1 each emit only ONE absolute cursor move (their first span).
+        #expect(terminal.cursorMoves.count == 2, "expected 2 absolute moves, got \(terminal.cursorMoves)")
+        #expect(terminal.cursorMoves.first?.row == 1 && terminal.cursorMoves.first?.column == 3)
+        #expect(terminal.cursorMoves.last?.row == 2 && terminal.cursorMoves.last?.column == 6)
+        // Later spans on each row emit relative CSI n C.
+        #expect(output.contains("\u{1B}[22C"), "second span of row 0 must use CSI 22 C: \(output.debugDescription)")
+        #expect(output.contains("\u{1B}[24C"), "third span of row 0 must use CSI 24 C: \(output.debugDescription)")
+        #expect(output.contains("\u{1B}[34C"), "second span of row 1 must use CSI 34 C: \(output.debugDescription)")
+    }
 }
