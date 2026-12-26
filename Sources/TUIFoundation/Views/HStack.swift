@@ -438,7 +438,8 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
     @MainActor private func placedGuideRun(
         _ collected: [(FrameBuffer, Int, ChildView?)], minimumExtent: Int, context: RenderContext
     ) -> AlignmentGuideRun? {
-        guard anyAlignmentGuide(in: collected.compactMap(\.2), for: .vertical(alignment)) else { return nil }
+        let query = AlignmentGuideQuery.vertical(alignment)
+        guard collected.contains(where: { $0.2?.mayHaveExplicitGuide(query) == true }) else { return nil }
         let placed = collected.compactMap { entry in entry.2.map { ($0, entry.0) } }
         return verticalGuideRun(
             placed.map(\.0),

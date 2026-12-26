@@ -51,7 +51,8 @@
         _ collected: [(buffer: FrameBuffer, spacingBefore: Int, child: ChildView?)],
         fixedExtent: Int?, minimumExtent: Int, context: RenderContext
     ) -> AlignmentGuideRun? {
-        guard anyAlignmentGuide(in: collected.compactMap(\.child), for: .horizontal(alignment)) else { return nil }
+        let query = AlignmentGuideQuery.horizontal(alignment)
+        guard collected.contains(where: { $0.child?.mayHaveExplicitGuide(query) == true }) else { return nil }
         let placed = collected.compactMap { entry in entry.child.map { ($0, entry.buffer) } }
         return horizontalGuideRun(
             placed.map(\.0),

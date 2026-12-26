@@ -904,7 +904,8 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         _ slots: [RowSlot], fixedExtent: Int?, minimumExtent: Int = 0,
         idealWidthLimit: Int? = nil, holdsChildrenInside: Bool = true, context: RenderContext
     ) -> AlignmentGuideRun? {
-        guard anyAlignmentGuide(in: slots.map(\.child), for: .horizontal(alignment)) else { return nil }
+        let query = AlignmentGuideQuery.horizontal(alignment)
+        guard slots.contains(where: { $0.child.mayHaveExplicitGuide(query) }) else { return nil }
         return horizontalGuideRun(
             slots.map(\.child),
             sizes: slots.map { slot in
