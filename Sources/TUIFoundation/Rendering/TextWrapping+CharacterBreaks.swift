@@ -211,7 +211,7 @@ extension TextWrapping {
         guard width > 0 else { return nil }
         var copy = text
         return copy.withUTF8 { bytes in
-            wrapASCIIBytes(bytes, width: width, lineLimit: lineLimit)
+            unsafe wrapASCIIBytes(bytes, width: width, lineLimit: lineLimit)
         }
     }
 
@@ -222,7 +222,6 @@ extension TextWrapping {
     }
 
     private struct ASCIIWrapState {
-        let bytes: UnsafeBufferPointer<UInt8>
         let width: Int
         let lineLimit: Int?
         var cursor: Int = 0
@@ -231,7 +230,9 @@ extension TextWrapping {
         var brokeAWord: Bool = false
 
         @inline(__always)
-        mutating func emit(_ start: Int, _ end: Int, pendingIndent: inout Int) -> Bool {
+        mutating func emit(
+            _ start: Int, _ end: Int, from bytes: UnsafeBufferPointer<UInt8>, pendingIndent: inout Int
+        ) -> Bool {
             let pieceWidth = end - start
             // swiftlint:disable:next optional_data_string_conversion - valid ASCII UTF-8 bytes
             let piece = unsafe String(
@@ -252,11 +253,11 @@ extension TextWrapping {
     private static func wrapASCIIBytes(
         _ bytes: UnsafeBufferPointer<UInt8>, width: Int, lineLimit: Int?
     ) -> (wrapped: Wrapped, stoppedEarly: Bool)? {
-        var state = unsafe ASCIIWrapState(bytes: bytes, width: width, lineLimit: lineLimit)
+        var state = ASCIIWrapState(width: width, lineLimit: lineLimit)
         let count = bytes.count
 
         while true {
-            switch wrapASCIIParagraph(&state) {
+            switch unsafe wrapASCIIParagraph(&state, bytes: bytes) {
             case .nonASCII:
                 return nil
             case .hitLimit:
@@ -299,8 +300,9 @@ extension TextWrapping {
         var hasLine: Bool = false
     }
 
-    private static func wrapASCIIParagraph(_ state: inout ASCIIWrapState) -> ASCIIParagraphOutcome {
-        let bytes = unsafe state.bytes
+    private static func wrapASCIIParagraph(
+        _ state: inout ASCIIWrapState, bytes: UnsafeBufferPointer<UInt8>
+    ) -> ASCIIParagraphOutcome {
         let count = bytes.count
         var indent = 0
         while state.cursor < count, unsafe bytes[state.cursor] == 0x20 {
@@ -336,7 +338,9 @@ extension TextWrapping {
                     continue
                 }
                 para.emitted = true
-                guard state.emit(para.lineStart, para.lineEnd, pendingIndent: &para.pendingIndent) else {
+                guard unsafe state.emit(
+                    para.lineStart, para.lineEnd, from: bytes, pendingIndent: &para.pendingIndent
+                ) else {
                     return .hitLimit
                 }
                 para.hasLine = false
@@ -344,8 +348,8 @@ extension TextWrapping {
             }
 
             if wordLen > para.budget, wordLen > 1 {
-                guard emitOverlongASCIIWord(
-                    &state, para: &para, wordStart: wordStart, wordEnd: wordEnd
+                guard unsafe emitOverlongASCIIWord(
+                    &state, bytes: bytes, para: &para, wordStart: wordStart, wordEnd: wordEnd
                 ) else { return .hitLimit }
             } else if wordLen > 0 {
                 para.lineStart = wordStart
@@ -356,9 +360,9 @@ extension TextWrapping {
         }
 
         if para.hasLine {
-            _ = state.emit(para.lineStart, para.lineEnd, pendingIndent: &para.pendingIndent)
+            _ = unsafe state.emit(para.lineStart, para.lineEnd, from: bytes, pendingIndent: &para.pendingIndent)
         } else if !para.emitted {
-            _ = state.emit(state.cursor, state.cursor, pendingIndent: &para.pendingIndent)
+            _ = unsafe state.emit(state.cursor, state.cursor, from: bytes, pendingIndent: &para.pendingIndent)
         }
         return .finished
     }
@@ -366,6 +370,7 @@ extension TextWrapping {
     @inline(__always)
     private static func emitOverlongASCIIWord(
         _ state: inout ASCIIWrapState,
+        bytes: UnsafeBufferPointer<UInt8>,
         para: inout ASCIIParagraphState,
         wordStart: Int,
         wordEnd: Int
@@ -382,7 +387,9 @@ extension TextWrapping {
             }
             state.brokeAWord = true
             para.emitted = true
-            guard state.emit(pos, pos + para.budget, pendingIndent: &para.pendingIndent) else {
+            guard unsafe state.emit(
+                pos, pos + para.budget, from: bytes, pendingIndent: &para.pendingIndent
+            ) else {
                 return false
             }
             pos += para.budget
