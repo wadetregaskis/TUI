@@ -916,6 +916,82 @@ extension FrameDiffWriter {
         terminalStyle = nil
     }
 
+    /// Removes redundant trailing spaces (and any trailing SGR changes with no
+    /// inked content after them) from a built whole-row string whose opening
+    /// `ESC[2K` already erased the row in the same blank-cell style.
+    ///
+    /// Leaves `previousContentLines` untouched so subsequent span diffs still
+    /// see the full-width row. Declines conservatively (returning `line` as-is)
+    /// when any non-SGR/non-`CUF` sequence appears, when the ending pen paints
+    /// blank cells differently from the erase pen (e.g. underline, blink,
+    /// reverse, strike, or another background), or when there is nothing to trim.
+    static func trimmedWholeLine(_ line: String) -> String {
+        let utf8 = line.utf8
+        guard utf8.count > 4 else { return line }
+        let r3 = utf8.index(before: utf8.endIndex)
+        let r2 = utf8.index(before: r3)
+        let r1 = utf8.index(before: r2)
+        let tailEnd = utf8.index(before: r1)
+        // Must end with ESC[0m preceded by at least one ASCII space.
+        guard utf8[tailEnd] == 0x1B, utf8[r1] == 0x5B, utf8[r2] == 0x30, utf8[r3] == 0x6D,
+            tailEnd > utf8.startIndex, utf8[utf8.index(before: tailEnd)] == 0x20
+        else { return line }
+
+        var pen = SGRState()
+        var eraseStyle: SGRState?
+        var lastContentEnd: String.UTF8View.Index?
+        var index = utf8.startIndex
+        while index < tailEnd {
+            let byte = utf8[index]
+            if byte == 0x1B {
+                guard let parsed = parseWholeLineCSI(in: utf8, from: index, limit: tailEnd) else { return line }
+                switch parsed.final {
+                case 0x6D:  // 'm' (SGR)
+                    guard let seq = String(bytes: utf8[index..<parsed.end], encoding: .utf8) else { return line }
+                    pen.apply(seq)
+                case 0x4B where parsed.params.elementsEqual([0x32]):  // ESC[2K
+                    guard eraseStyle == nil else { return line }
+                    eraseStyle = pen
+                    lastContentEnd = parsed.end
+                case 0x43 where eraseStyle != nil:  // CSI n C
+                    lastContentEnd = parsed.end
+                default:
+                    return line
+                }
+                index = parsed.end
+            } else if byte < 0x20 {
+                return line
+            } else {
+                let next = utf8.index(after: index)
+                if let eraseStyle, byte != 0x20 || !pen.paintsBlankCellsIdentically(to: eraseStyle) {
+                    lastContentEnd = next
+                }
+                index = next
+            }
+        }
+
+        guard let eraseStyle, let trimPoint = lastContentEnd, trimPoint < tailEnd,
+            pen.paintsBlankCellsIdentically(to: eraseStyle),
+            let head = String(bytes: utf8[..<trimPoint], encoding: .utf8)
+        else { return line }
+        return head + "\u{1B}[0m"
+    }
+
+    private static func parseWholeLineCSI(
+        in utf8: String.UTF8View, from start: String.UTF8View.Index, limit: String.UTF8View.Index
+    ) -> (params: Substring.UTF8View, final: UInt8, end: String.UTF8View.Index)? {
+        let bracket = utf8.index(after: start)
+        guard bracket < limit, utf8[bracket] == 0x5B else { return nil }
+        let paramsStart = utf8.index(after: bracket)
+        var cursor = paramsStart
+        while cursor < limit, !(0x40...0x7E).contains(utf8[cursor]) {
+            cursor = utf8.index(after: cursor)
+        }
+        guard cursor < limit else { return nil }
+        let end = utf8.index(after: cursor)
+        return (utf8[paramsStart..<cursor], utf8[cursor], end)
+    }
+
     /// Computes which row indices have changed between two frames.
     ///
     /// Core diff algorithm, extracted as a static pure function for testability.
@@ -1016,7 +1092,11 @@ extension FrameDiffWriter {
                 // first whole row after a resize kept the previous pass's
                 // underline or reverse across its erase and its glyphs.
                 if emitted?.isDefault != true { terminal.write("\u{1B}[0m") }
-                terminal.write(appliedSixel ? KittyGraphics.skippingPictureCells(newLines[row]) : newLines[row])
+                let wireLine =
+                    appliedSixel
+                    ? KittyGraphics.skippingPictureCells(newLines[row])
+                    : (isAppleTerminal ? newLines[row] : Self.trimmedWholeLine(newLines[row]))
+                terminal.write(wireLine)
                 emitted = SGRState()  // every built row ends with a reset
             }
         }

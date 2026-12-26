@@ -727,4 +727,68 @@ struct FrameDiffWriterIncrementalReuseTests {
         #expect(output.contains("\u{1B}[24C"), "third span of row 0 must use CSI 24 C: \(output.debugDescription)")
         #expect(output.contains("\u{1B}[34C"), "second span of row 1 must use CSI 34 C: \(output.debugDescription)")
     }
+
+    @Test("Whole-line trailing padding after ESC[2K is trimmed on wire without changing painted cells")
+    func trimmedWholeLinePreservesScreenAndGuardsSpecialCases() {
+        let width = 30
+        let bgCode = "\u{1B}[48;5;236m"
+        let reset = "\u{1B}[0m"
+        let writer = FrameDiffWriter(program: .ghostty)
+
+        // Plain padded row, styled row, underlined trailing space (must keep),
+        // reversed trailing space (must keep), struck-through trailing space (must keep),
+        // underlined space followed by plain padding (keeps underlined space, trims plain tail),
+        // OSC 8 hyperlink row (must keep), and all-blank row (trims to bg+2K+reset).
+        let rawRows = [
+            "plain",
+            ANSIRenderer.colorize("styled", foreground: .rgb(120, 200, 255)),
+            "\u{1B}[4;31mhi\u{1B}[0m",
+            "\u{1B}[4munderlined tail",
+            "\u{1B}[7mreversed tail",
+            "\u{1B}[9mstruck tail",
+            "\u{1B}[4;31mhi \u{1B}[24;39m",
+            "\u{1B}]8;;https://example.com\u{1B}\\link\u{1B}]8;;\u{1B}\\",
+            "",
+        ]
+        let built = writer.buildOutputLines(
+            buffer: FrameBuffer(lines: rawRows), terminalWidth: width, terminalHeight: rawRows.count,
+            bgCode: bgCode, reset: reset)
+
+        let terminal = MockTerminal()
+        writer.writeContentDiff(
+            newLines: built, terminal: terminal, startRow: 1,
+            terminalWidth: width, bgCode: bgCode, reset: reset)
+        let trimmedStream = terminal.allOutput
+
+        // Paint untrimmed baseline vs trimmed wire stream into VTScreenModel.
+        var untrimmedModel = VTScreenModel(width: width, height: rawRows.count)
+        for (row, line) in built.enumerated() {
+            untrimmedModel.feed("\u{1B}[\(row + 1);1H" + line)
+        }
+        var trimmedModel = VTScreenModel(width: width, height: rawRows.count)
+        trimmedModel.feed(trimmedStream)
+        #expect(trimmedModel.firstDifference(from: untrimmedModel) == nil)
+
+        // Plain, styled, underlined-then-plain, and all-blank rows trimmed strictly shorter.
+        #expect(FrameDiffWriter.trimmedWholeLine(built[0]).utf8.count < built[0].utf8.count)
+        #expect(FrameDiffWriter.trimmedWholeLine(built[1]).utf8.count < built[1].utf8.count)
+        #expect(FrameDiffWriter.trimmedWholeLine(built[2]).utf8.count < built[2].utf8.count)
+        #expect(FrameDiffWriter.trimmedWholeLine(built[6]).utf8.count < built[6].utf8.count)
+        #expect(FrameDiffWriter.trimmedWholeLine(built[6]).contains("hi "))
+        #expect(FrameDiffWriter.trimmedWholeLine(built[8]) == bgCode + "\u{1B}[2K" + reset)
+
+        // Underlined, reversed, struck-through trailing spaces and OSC 8 hyperlinks stay verbatim.
+        #expect(FrameDiffWriter.trimmedWholeLine(built[3]) == built[3])
+        #expect(FrameDiffWriter.trimmedWholeLine(built[4]) == built[4])
+        #expect(FrameDiffWriter.trimmedWholeLine(built[5]) == built[5])
+        #expect(FrameDiffWriter.trimmedWholeLine(built[7]) == built[7])
+
+        // Apple Terminal keeps trailing padding verbatim.
+        let appleWriter = FrameDiffWriter(program: .appleTerminal)
+        let appleTerminal = MockTerminal()
+        appleWriter.writeContentDiff(
+            newLines: built, terminal: appleTerminal, startRow: 1,
+            terminalWidth: width, bgCode: bgCode, reset: reset)
+        #expect(appleTerminal.allOutput.contains(built[0]))
+    }
 }
