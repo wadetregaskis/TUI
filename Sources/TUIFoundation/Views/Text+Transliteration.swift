@@ -132,6 +132,29 @@ extension EnvironmentValues {
             textCase: cascadedAttributes(context: context, font: font).effectiveTextCase,
             redaction: context.environment.effectiveRedactionReasons, spelling: .asWritten, keepingEscapes: false)
     }
+
+    /// Direct single-line plain prompt text without copying `EnvironmentValues`,
+    /// measuring natural extent, or rendering/stripping a `FrameBuffer`. Returns
+    /// `nil` whenever multi-run/live content, multi-line folding, subtree
+    /// relocalisation, font/chrome-role casing, or kept escape sequences apply.
+    package func plainSingleLinePrompt(
+        environment: EnvironmentValues?, spelling: TextSpelling
+    ) -> String? {
+        guard runs == nil, style.font == nil,
+            !content.utf8.contains(0x0A), !content.utf8.contains(0x0D)
+        else { return nil }
+        if let environment {
+            if localization != nil, environment.stringLanguage != nil { return nil }
+            if environment.font != nil || environment.chromeRole != nil
+                || environment.textKeepsEscapeSequences
+            {
+                return nil
+            }
+        }
+        return Self.displayString(
+            content, textCase: environment?.textCase, redaction: [], spelling: spelling,
+            keepingEscapes: false)
+    }
 }
 
 extension BadgeValue {

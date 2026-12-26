@@ -438,6 +438,11 @@ struct TextFieldContentRenderer: FieldTextLayout {
     /// than that.
     func promptString() -> String {
         guard let prompt else { return "" }
+        if let plain = prompt.plainSingleLinePrompt(
+            environment: promptEnvironment, spelling: promptSpelling)
+        {
+            return promptRedaction.redacting(plain)
+        }
         var context = Self.promptContext(from: promptEnvironment, spelling: promptSpelling, availableHeight: 1)
         context.availableWidth = measureNaturalExtent(
             prompt, along: .horizontal, proposal: ProposedViewSize(width: nil, height: 1), context: context,
