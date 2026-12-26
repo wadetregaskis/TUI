@@ -328,7 +328,10 @@ extension ChildViewProvider where Self: ContentRewrapping, WrappedContent: Child
     /// - Parameter context: The rendering context.
     /// - Returns: One `ChildView` per member of the content.
     package func childViews(context: RenderContext) -> [ChildView] {
-        wrappedContent.childViews(context: membersContext(context)).map { $0.rewrapped(by: self) }
+        let wrapperZIndex = (self as? ZIndexProviding)?.zIndexValue
+        return wrappedContent.childViews(context: membersContext(context)).map {
+            $0.rewrapped(by: self, wrapperZIndex: wrapperZIndex)
+        }
     }
 
     /// The content's answer: whether the resolution is worth remembering is a

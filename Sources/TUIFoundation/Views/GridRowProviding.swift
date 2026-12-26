@@ -57,7 +57,10 @@ extension GridRowProviding where Self: ContentRewrapping, WrappedContent: GridRo
     package var rowAlignment: VerticalAlignment? { wrappedContent.rowAlignment }
 
     package func gridCells(context: RenderContext) -> [ChildView] {
-        wrappedContent.gridCells(context: context).map { $0.rewrapped(by: self) }
+        let wrapperZIndex = (self as? ZIndexProviding)?.zIndexValue
+        return wrappedContent.gridCells(context: context).map {
+            $0.rewrapped(by: self, wrapperZIndex: wrapperZIndex)
+        }
     }
 }
 

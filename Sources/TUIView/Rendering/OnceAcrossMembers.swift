@@ -81,7 +81,8 @@ extension OnceAcrossMembers {
     /// already; where there are none, one copy that draws nothing.
     private func standingAround(_ members: [ChildView]) -> [ChildView] {
         guard !members.isEmpty else { return [ChildView(rewrapping(_MemberlessEffectCarrier()))] }
-        return members.map { $0.rewrapped(by: self) }
+        let wrapperZIndex = (self as? ZIndexProviding)?.zIndexValue
+        return members.map { $0.rewrapped(by: self, wrapperZIndex: wrapperZIndex) }
     }
 }
 

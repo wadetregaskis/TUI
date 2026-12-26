@@ -454,6 +454,12 @@ package struct ChildView {
     /// The existential is opened by ``SingleContentWrapper/rewrapping(_:)``
     /// being generic, so no cast happens here and nothing is boxed twice.
     package func rewrapped(by wrapper: some ContentRewrapping) -> Self {
+        rewrapped(by: wrapper, wrapperZIndex: (wrapper as? ZIndexProviding)?.zIndexValue)
+    }
+
+    /// ``rewrapped(by:)`` with the wrapper's `ZIndexProviding` value already
+    /// read once by a caller that rewraps many members with the same wrapper.
+    package func rewrapped(by wrapper: some ContentRewrapping, wrapperZIndex: Double?) -> Self {
         let wrapped = wrapper.rewrapping(view)
         return Self(
             view: wrapped,
@@ -463,7 +469,7 @@ package struct ChildView {
             providerSlot: providerSlot,
             isSpacer: isSpacer,
             spacerMinLength: spacerMinLength,
-            zIndex: (wrapper as? ZIndexProviding)?.zIndexValue ?? zIndex,
+            zIndex: wrapperZIndex ?? zIndex,
             providesAlignmentGuide: providesAlignmentGuide,
             providesLayoutValues: providesLayoutValues || type(of: wrapped)._providesLayoutValues,
             // An `if`'s view fades itself in still, inside the wrapper: without

@@ -155,8 +155,9 @@ private func wrappedCompositeMembers<V: View>(of view: V, context: RenderContext
 /// existential opened.
 @MainActor
 private func rewrappedCompositeMembers<W: ContentRewrapping>(of wrapper: W, context: RenderContext) -> [ChildView]? {
-    compositeMembers(of: wrapper.wrappedContent, context: wrapper.membersContext(context))?.map {
-        $0.rewrapped(by: wrapper)
+    let wrapperZIndex = (wrapper as? ZIndexProviding)?.zIndexValue
+    return compositeMembers(of: wrapper.wrappedContent, context: wrapper.membersContext(context))?.map {
+        $0.rewrapped(by: wrapper, wrapperZIndex: wrapperZIndex)
     }
 }
 
