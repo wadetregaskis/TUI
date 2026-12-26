@@ -278,11 +278,13 @@ package struct ANSIRowCells: Sendable {
     }
 
     /// The runs to write, from the columns that differ: consecutive differing
-    /// columns, with runs less than `gap` apart joined into one.
+    /// columns, with runs joined while the unchanged cells between them stay
+    /// within both `gap` cells and the byte budget of a cursor move.
     private func spans(
         covering differs: [Bool], width: Int, mergingGapsUpTo gap: Int, emitted: inout SGRState?
     ) -> [ANSICellSpan] {
         var bounds: [(lower: Int, upper: Int)] = []
+        let byteBudget = max(gap, 8)
         var column = 0
         while column < width {
             guard differs[column] else {
@@ -290,12 +292,23 @@ package struct ANSIRowCells: Sendable {
                 continue
             }
             var upper = column
-            var probe = column
+            var probe = column + 1
+            var gapBytes = 0
+            var gapRun = styleRun[column]
             while probe < width {
                 if differs[probe] {
                     upper = probe
-                } else if probe - upper > gap {
-                    break
+                    gapBytes = 0
+                    gapRun = styleRun[probe]
+                } else {
+                    if probe - upper > gap { break }
+                    gapBytes += utf8Width(of: probe)
+                    let colRun = styleRun[probe]
+                    if colRun != gapRun {
+                        gapBytes += 12
+                        gapRun = colRun
+                    }
+                    if gapBytes > byteBudget { break }
                 }
                 probe += 1
             }
@@ -362,6 +375,29 @@ extension ANSIRowCells {
         return hash
     }
 
+    /// Estimated UTF-8 + SGR delta bytes to bridge unchanged cells `(last + 1)..<next`,
+    /// or `nil` when bridging exceeds either `gap` cells or the cursor-move byte budget.
+    @inline(__always)
+    private func bridgeGapBytes(from last: Int, to next: Int, maxCells gap: Int) -> Int? {
+        guard last >= 0 else { return nil }
+        let cellCount = next - last - 1
+        guard cellCount <= gap else { return nil }
+        if cellCount == 0 { return 0 }
+        let budget = max(gap, 8)
+        var bytes = 0
+        var prevRun = styleRun[last]
+        for col in (last + 1)..<next {
+            bytes += utf8Width(of: col)
+            let colRun = styleRun[col]
+            if colRun != prevRun {
+                bytes += 12
+                prevRun = colRun
+            }
+            if bytes > budget { return nil }
+        }
+        return bytes
+    }
+
     /// About what ``diff(replacing:mergingGapsUpTo:continuing:)`` would write in
     /// `columns`, without building it: each span's move, each style change on
     /// the way, and the cells, gaps bridged as the diff bridges them.
@@ -370,7 +406,7 @@ extension ANSIRowCells {
     ) -> Int {
         guard previous.cells.count == cells.count else { return Int.max / 4 }
         var bytes = 0
-        var last = Int.min / 2
+        var last = -1
         // What a span says of its styling is a delta from the last thing written,
         // carried from span to span and from row to row, so a run in the style
         // already in force costs nothing, and a row's first run is given the
@@ -378,12 +414,10 @@ extension ANSIRowCells {
         var inForce: SGRState?
         var run = -1
         forEachDifference(from: previous, columns: columns) { column in
-            if column - last > gap + 1 {
-                bytes += 8  // ESC [ row ; col H
+            if let bridged = bridgeGapBytes(from: last, to: column, maxCells: gap) {
+                bytes += bridged
             } else {
-                for bridged in (last + 1)..<column {
-                    bytes += utf8Width(of: bridged)
-                }
+                bytes += 8  // ESC [ row ; col H
             }
             let columnRun = Int(styleRun[column])
             if columnRun != run {

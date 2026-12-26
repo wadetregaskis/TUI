@@ -457,6 +457,31 @@ struct CellSpanDiffTests {
                   "random edit #\(sample)")
         }
     }
+
+    @Test("Expensive unchanged gaps (picture placeholders or style changes) split into separate spans")
+    func bytePricedGapSplitsExpensiveUnchangedCells() throws {
+        // Picture placeholder cells are 10 UTF-8 bytes each (4-byte U+10EEEE + 3×2-byte marks),
+        // so bridging 4 unchanged cells costs 40 bytes vs an 8-byte cursor move.
+        let pCell = "\u{10EEEE}\u{0305}\u{030D}\u{030E}"
+        let pChanged = "\u{10EEEE}\u{030D}\u{030E}\u{0305}"
+        let prevStr = "\u{1B}[38;2;10;20;30m" + String(repeating: pCell, count: 16) + "\u{1B}[0m"
+        var nextStr = "\u{1B}[38;2;10;20;30m"
+        for col in 0..<16 {
+            nextStr += (col == 2 || col == 7) ? pChanged : pCell
+        }
+        nextStr += "\u{1B}[0m"
+        let prev = try #require(ANSIRowCells(decomposing: prevStr, width: 16))
+        let next = try #require(ANSIRowCells(decomposing: nextStr, width: 16))
+        var emitted: SGRState?
+        let diff = next.diff(replacing: prev, mergingGapsUpTo: 8, continuing: &emitted)
+        guard case .spans(let spans) = diff else {
+            Issue.record("expected .spans, got \(diff)")
+            return
+        }
+        #expect(spans.count == 2)
+        #expect(spans[0].column == 2)
+        #expect(spans[1].column == 7)
+    }
 }
 
 /// `AnimatedCellRun.fits(columns:rows:)` — the geometry guard every replay
