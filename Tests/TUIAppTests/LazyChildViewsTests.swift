@@ -157,4 +157,19 @@ struct LazyChildViewsTests {
         let second = stack.placement(at: 1, proposal: .unspecified, context: context)!
         #expect(stack.ordinal(of: second.identity, context: context) == 1)
     }
+
+    @Test("identity(under:) and identity(in:) match renderContext(under:).identity across all child forms")
+    func identityMatchesRenderContext() {
+        let context = makeBareRenderContext(width: 30, height: 10)
+        let transparent = ChildView(Text("t"))
+        let positional = ChildView(Text("p"), identityType: Text.self, childIndex: 4)
+        let keyed = ChildView(Text("k"), identityType: Text.self, key: "item-7")
+        let namespaced = keyed.reindexed(to: 0, providerSlot: 2)
+        let branchPinned = transparent.resolvingIdentity(inBranch: context.identity.child(type: Int.self, index: 1))
+        for child in [transparent, positional, keyed, namespaced, branchPinned] {
+            let expected = child.renderContext(under: context).identity
+            #expect(child.identity(under: context) == expected)
+            #expect(child.identity(in: context) == expected)
+        }
+    }
 }

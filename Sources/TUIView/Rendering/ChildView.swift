@@ -819,7 +819,11 @@ package struct ChildView {
     /// building or rendering anything. Identical to the identity the child
     /// receives on the real measure/render paths (same `childContext`).
     package func identity(under context: RenderContext) -> ViewIdentity {
-        renderContext(under: context).identity
+        if let resolvedIdentity { return resolvedIdentity }
+        guard let identityType else { return context.identity }
+        return Self.identity(
+            of: identityType, index: childIndex, key: identityKey, slot: providerSlot,
+            under: context.identity)
     }
 
     /// ``identity(under:)`` when this child takes no step of its own among
@@ -936,7 +940,7 @@ package struct ChildView {
     /// typed child still pays two checks, a transparent one pays one more.
     /// The identity this child is drawn at in `context`
     /// (``render(width:height:context:)``).
-    package func identity(in context: RenderContext) -> ViewIdentity { childContext(context).identity }
+    package func identity(in context: RenderContext) -> ViewIdentity { identity(under: context) }
 
     private func childContext(_ context: RenderContext) -> RenderContext {
         if let resolvedIdentity {
