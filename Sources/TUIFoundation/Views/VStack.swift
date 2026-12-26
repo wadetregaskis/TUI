@@ -1052,6 +1052,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         var fade = WindowedRowFade(context: context, windowShift: heldShift)
         var zOrder = WindowedZOrder()
         var result = FrameBuffer()
+        var pendingEmptyHeight = 0
         // Pulled, the canvas is the band from the first row drawn to the last,
         // and the column that pulled it is told so (`answerPulledExactWalk`).
         let band = Self.answerPulledExactWalk(rendersRow, slots: slots, window: window, total: walkedTotal)
@@ -1063,14 +1064,12 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
             let slotHeight = spacingBefore + slot.height
 
             if !rendersRow[index] {
-                // Off-window: a blank placeholder of the same height; none
-                // outside a pulled walk's band.
-                if band?.contains(index) ?? true {
-                    // Only the lines past the row it is pulled over, which it must not blank.
-                    result.appendVertically(FrameBuffer(emptyWithHeight: max(0, slotHeight + pulledUp)), spacing: 0)
-                }
+                // Off-window: coalesce consecutive blank placeholders into a single
+                // append; none outside a pulled walk's band.
+                if band?.contains(index) ?? true { pendingEmptyHeight += max(0, slotHeight + pulledUp) }
                 continue
             }
+            Self.flushBlank(&pendingEmptyHeight, into: &result)
 
             let child = slot.child
             // Render at the SLOT's height, not the viewport's: the slot walk
@@ -1111,6 +1110,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
             }
             zOrder.append(slot, of: child, to: &result, spacing: pulledUp)
         }
+        Self.flushBlank(&pendingEmptyHeight, into: &result)
         // Drawn again in ascending z-index where a drawn row has one of its own
         // (`WindowedZOrder`).
         // A pulled walk's canvas starts at its band's first row, not the
@@ -1119,6 +1119,13 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
             drawingOver: zOrder.finish(result, context: context),
             shiftedUpBy: band.map { slots[$0.lowerBound].y - slots[$0.lowerBound].spacingBefore } ?? 0,
             isRow: WindowedRow.isAmong(children, under: context.identity))
+    }
+
+    @inline(__always)
+    private static func flushBlank(_ height: inout Int, into result: inout FrameBuffer) {
+        guard height > 0 else { return }
+        result.appendVertically(FrameBuffer(emptyWithHeight: height), spacing: 0)
+        height = 0
     }
 }
 
