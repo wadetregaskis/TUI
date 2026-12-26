@@ -1146,7 +1146,7 @@ extension String {
         var state = EscapeScanState.normal
         var width = 0
         while index < count {
-            if skipPlainASCIIWords(
+            if unsafe skipPlainASCIIWords(
                 raw, count: count, state: state, index: &index, width: &width, bounded: bounded, limit: limit
             ) {
                 return width
