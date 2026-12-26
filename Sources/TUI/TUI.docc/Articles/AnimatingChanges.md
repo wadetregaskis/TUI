@@ -83,7 +83,7 @@ Three boundaries are worth knowing because they look like bugs otherwise. A
 **flexible** frame (`maxWidth: .infinity`) has no number to move between, so it
 snaps. `Text`'s own `foregroundStyle(_:) -> Text` overload carries the colour in
 the view *value* rather than painting it, so a colour set that way changes at
-once; wrap the text to fade it. And a gradient that changes KIND — a colour
+once; wrap the text to fade it. And a gradient that changes *kind* — a colour
 becoming a ramp, a ``LinearGradient`` becoming a ``RadialGradient`` — snaps,
 because the numbers on either side mean different things and interpolating a
 radius toward an ordinate is not a transition.

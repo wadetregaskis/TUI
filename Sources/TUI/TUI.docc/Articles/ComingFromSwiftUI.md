@@ -210,7 +210,7 @@ Most of the rest is a compile error that says why, and what to write instead. Th
 
 ## Accessibility
 
-A terminal has no accessibility tree, so `accessibilityLabel`, traits and VoiceOver have no counterpart. The display preferences work as in SwiftUI: read `\.accessibilityReduceMotion`, `\.accessibilityReduceTransparency`, `\.accessibilityDifferentiateWithoutColor` and `\.colorSchemeContrast`, and TUI's own controls follow them. The user sets them with `TUI_REDUCE_MOTION` and its relatives, with the system setting when they're at the machine the app runs on, or, in an app with a menu bar, from the View menu, which also has Breathing Focus, Spell Out Keys and Focus Follows Pointer (<doc:EnvironmentVariables>).
+A terminal has no accessibility tree, so `accessibilityLabel`, traits and VoiceOver have no counterpart. The display preferences work as in SwiftUI: read `\.accessibilityReduceMotion`, `\.accessibilityReduceTransparency`, `\.accessibilityDifferentiateWithoutColor` and `\.colorSchemeContrast`, and TUI's own controls follow them. The user sets them with `TUI_REDUCE_MOTION` and its relatives, with the system setting when they're at the machine the app runs on, or in the settings panel (F2) and, in an app with a menu bar, the View menu, which also have Breathing Focus, Spell Out Keys and Focus Follows Pointer (<doc:BuiltInSettings>, <doc:EnvironmentVariables>).
 
 ## Views can be built anywhere, and handlers run on the main actor
 

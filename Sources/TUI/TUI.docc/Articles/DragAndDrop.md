@@ -236,7 +236,7 @@ release over nothing sends the preview home rather than letting it vanish under
 the pointer, and for the length of that flight the view it is flying to is still
 somewhere else — so it keeps its blank, and one row lands in one place.
 
-A cancelled row REORDER reads the same way, and gets there differently. Its rows
+A cancelled row *reorder* reads the same way, and gets there differently. Its rows
 are put back in the data the moment the button comes up — a `List` that changed
 length after the gesture was over would move the very rows you are looking at —
 so they are back in the layout and simply draw nothing until the picture
@@ -252,7 +252,7 @@ so instead it overflows by one and says so, with its "▼ N more rows below"
 indicator or its scrollbar, and can be scrolled (by wheel, by the mid-drag
 navigators, or by holding the pointer at its edge) one further than usual. That
 last position is the one after the final row: without the borrowed line a full
-list could not draw every row AND the slot, so "drop at the very end" could not
+list could not draw every row *and* the slot, so "drop at the very end" could not
 be pointed at. The indicators still count only real rows — the borrowed line is
 the slot, which is on screen and is not a row.
 

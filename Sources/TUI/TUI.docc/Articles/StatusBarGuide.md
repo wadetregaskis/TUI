@@ -218,7 +218,7 @@ TUI adds these items of its own:
 |-----|-------|--------|------------------|
 | `⌃Q` | Quit | Exit the application | Yes |
 | `a` | Appearance | Cycle to next border appearance | No |
-| `t` | Theme | Cycle to next color theme | No |
+| `t` | Theme | Cycle to next colour theme | No |
 | `⎋` | *(what claimed it)* | None — informational | Yes, while something claims the key |
 | `↩` | *(what claimed it)* | None — informational | Yes, while something claims the key |
 | Undo's key | undo | Undo the last step | Yes, while there is a step to undo |
@@ -317,7 +317,7 @@ The status bar system has three parts:
 
 - **``StatusBarState``**: Manages the item stack and event handling
 - **``StatusBarItem``**: A single shortcut entry (key + label + action)
-- **``StatusBar``**: The view that renders items into a ``FrameBuffer``
+- **``StatusBar``**: The view you place in the window's bottom bar to display the active items
 
 ## When the Items Do Not Fit
 

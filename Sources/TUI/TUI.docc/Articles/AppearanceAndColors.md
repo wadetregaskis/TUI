@@ -1,13 +1,13 @@
 # Appearance and Colors
 
-Control border styles, visual appearances, and the color system.
+Control border styles, visual appearances, and the colour system.
 
 ## Overview
 
 TUI separates visual styling into two systems:
 
 - **Appearance**: Controls border characters and container styling (rounded, doubleLine, heavy, braille, etc.)
-- **Colors**: A palette-aware color system with semantic tokens that resolve at render time
+- **Colours**: A palette-aware colour system with semantic tokens that resolve at render time
 
 Both work with the palettes described in <doc:ThemingGuide>. For bold, italic and other text styles, see <doc:TextStyling>.
 
@@ -67,13 +67,13 @@ let custom = Appearance(
 
 ``BorderStyle`` defines the actual Unicode characters for border rendering:
 
-Its initializer takes the four corners, `horizontal` and `vertical`; the T-junctions `leftT` and `rightT` (where a divider meets the side) are optional and default to `vertical`.
+Its initialiser takes the four corners, `horizontal` and `vertical`; the T-junctions `leftT` and `rightT` (where a divider meets the side) are optional and default to `vertical`.
 
 Built-in styles: `.line`, `.rounded`, `.doubleLine`, `.heavy`, `.braille(thickness:)`, `.block`, `.none`.
 
 ## The Color System
 
-TUI's ``Color`` type supports multiple color modes:
+TUI's ``Color`` type supports multiple colour modes:
 
 ### Named Colors
 
@@ -390,7 +390,7 @@ radius: 2)` reads as a glow — shows it.
 
 ## Semantic Colors
 
-`SemanticColor` provides palette-aware color tokens that resolve at render time. This is the bridge between the color system and the theming system.
+`SemanticColor` provides palette-aware colour tokens that resolve at render time. This is the bridge between the colour system and the theming system.
 
 Use `Color.palette.*` in a view's `body`. These return semantic tokens:
 
@@ -423,7 +423,7 @@ A ``Palette`` also defines `focusBackground`, `cursorColor` and `fieldBackground
 
 This section is advanced: it's for a view that draws its own cells, as <doc:CustomViews> describes. A view built from other views never needs it.
 
-A view that draws itself through `renderToBuffer` has a `RenderContext` to hand, and reads concrete colors from it with `context.environment.palette.*`:
+A view that draws itself through `renderToBuffer` has a `RenderContext` to hand, and reads concrete colours from it with `context.environment.palette.*`:
 
 ```swift
 func renderToBuffer(context: RenderContext) -> FrameBuffer {
@@ -433,7 +433,7 @@ func renderToBuffer(context: RenderContext) -> FrameBuffer {
 }
 ```
 
-> Important: Unresolved semantic colors hitting the `ANSIRenderer` trigger a `fatalError`. Always resolve via `Color.resolve(with:)` or use `context.environment.palette.*` in rendering code.
+> Important: Passing an unresolved semantic colour to low-level rendering triggers a `fatalError`. Always resolve via `Color.resolve(with:)` or use `context.environment.palette.*` in rendering code.
 
 ## See Also
 

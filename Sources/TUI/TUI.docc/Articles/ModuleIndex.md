@@ -17,7 +17,7 @@ Look the name up below: add the **Product** to your target's `dependencies:` and
 name. A product brings the modules its module is built on with it, and from `TUIFoundation` up its module
 re-exports them, so one import covers them: `TUITables` gives you `List` too, and `TUIView` gives you
 `FrameBuffer` and `Color`, as `TUIImage` gives you `Color`. `TUICore` and `TUIStyling` re-export nothing.
-`TUIAppKit` and `TUIMacros` re-export nothing either, and are
+`TUIAppKit`, `TUIFilePanelsAppKit` and `TUIMacros` re-export nothing either, and are
 imported beside the others: `TUIFoundation` (or any module above it) for `Color` beside `TUIAppKit`, and
 `TUICore` beside `TUIMacros` for the code `@Animatable` expands to (<doc:ChoosingProducts>).
 

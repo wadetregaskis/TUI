@@ -11,8 +11,6 @@ The system mirrors SwiftUI's preference API. The public parts are:
 - **``PreferenceKey``**: Protocol that defines a named value type with a default and a reduce strategy
 - **``PreferenceValues``**: Type-safe storage that holds all preference values for a scope
 
-Behind them, the framework's own `PreferenceStorage` collects values per render pass; you never touch it.
-
 A built-in example is ``NavigationTitleKey``: a child view sets `.navigationTitle("Settings")`, and a pushed ``NavigationStack`` screen reads that preference to draw its title.
 
 ## Defining a Preference Key
@@ -32,7 +30,7 @@ struct CounterKey: PreferenceKey {
 - **`defaultValue`**: Returned when no child has set this preference
 - **`reduce(value:nextValue:)`**: Combines values when multiple children set the same key
 
-The default `reduce` implementation simply takes the last value. Override it when you need additive behavior (summing counts), array collection, or other merge strategies.
+The default `reduce` implementation simply takes the last value. Override it when you need additive behaviour (summing counts), array collection, or other merge strategies.
 
 ## Setting a Preference
 
@@ -47,7 +45,7 @@ struct ItemView: View {
 }
 ```
 
-Under the hood, this wraps the view in a `PreferenceModifier` that calls `preferences.setValue(_:forKey:)` during rendering. The value is reduced into the current scope using the key's `reduce` function.
+The value is reduced into the current scope during rendering using the key's `reduce` function.
 
 ## Observing Preferences
 
@@ -110,17 +108,9 @@ VStack {
 ``View/anchorPreference(key:value:transform:)`` publishes a view's geometry, as an
 ``Anchor`` a reader resolves with a ``GeometryProxy``.
 
-## How Preferences Flow per Frame
+## Lifetime of Preferences
 
-This section describes the framework's internals; you don't need it to use preferences. Preferences are collected fresh every frame. Here's the lifecycle within a single render pass:
-
-1. **Reset**: `RenderLoop.render()` calls `preferences.beginRenderPass()`, clearing all callbacks and resetting the stack to a single empty context
-2. **Set**: As the view tree renders top-down, `PreferenceModifier` views call `setValue(_:forKey:)`, which reduces values into the current stack frame
-3. **Scope**: `OnPreferenceChangeModifier` pushes a new context before rendering its subtree, isolating child preferences
-4. **Collect**: After the subtree finishes, the modifier pops the context (merging into the parent) and fires the callback with the scoped result
-5. **Discard**: At the start of the next frame, everything resets: stale preferences never persist
-
-This per-frame reset ensures preferences always reflect the current view tree. Removed views stop contributing automatically.
+Preferences are collected fresh on every render pass. When a child view is removed from the tree (for example, behind an `if`), it stops contributing on the next frame automatically, so stale preference values never persist.
 
 ## Reduce Strategies
 

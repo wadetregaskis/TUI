@@ -296,7 +296,7 @@ clock, in the same colour as every other focus on screen. It is TUI's rendering
 of the focus ring SwiftUI draws round a focused focusable view on macOS. A ring
 needs a cell on every side of the view, which a terminal layout has no spare
 cells for, so the focus goes behind the view instead and its size stays as it
-is. Differs from SwiftUI, which draws a ring round the view.
+is. Differs from SwiftUI, which draws a ring round the view (see <doc:DifferencesFromSwiftUI>).
 
 It shows only where the view leaves a cell's background unset. A cell that
 paints its own, such as a filled `Canvas`, a `.background(_:)` or a bordered
@@ -511,7 +511,7 @@ vanished with the window read as the focus having been lost.
   gone. Half-way is the resting look of nothing that rests at an end, and it
   is short of the peak. Under `.pulse` it is a shade every breath passes
   through; under `.blink` and `.none` it is one the indication never showed
-  while active. Below truecolor it is taken on the shades the terminal can
+  while active. Below truecolour it is taken on the shades the terminal can
   show between the ends, and where there are none — the ends one step apart,
   as close ends can be in 256 colours, and more readily in sixteen — it is the
   bright end, and a `Toggle`'s mark or a radio bullet then looks as it does
@@ -629,7 +629,7 @@ The focus system handles a key in Layer 3 of the key event pipeline (<doc:Keyboa
 1. A key event arrives from stdin, and the `onKeyPress` handlers on the path to the focused control are asked first, outermost first
 2. Layer 0: text input, when `focusManager.hasTextInputFocus` — mutually exclusive with Layer 3
 3. Layer 1 (status bar) gets first chance at everything else. A presented alert or modal publishes its own `⎋ dismiss` item here, which is what stops a page's `⎋ back` from firing underneath it
-4. Layer 2: `KeyEventDispatcher` dispatches `.onKeyEvent` handlers (deepest view first); then an open pop-up menu's type select is asked (Layer 2.5), the menu holding the keyboard without the focus
+4. Layer 2: `.onKeyEvent` handlers (deepest view first); then an open pop-up menu's type select is asked (Layer 2.5), the menu holding the keyboard without the focus
 5. Layer 3: `FocusManager` delegates to the focused view's `handleKeyEvent(_:)` (one of TUI's controls isn't offered a chord an app `.keyboardShortcut` is on, such as a list's ⌃S under your ⌘S), then handles ⇥/⇧⇥ (and ⌃⇥/⌃⇧⇥, F7/⇧F7), arrow key fallback and Page Up/Page Down/Home/End scrolling, never for another chord such as ⌥↓; an arrow, Tab, ⇧⇥, ⌃⇥, F7, ⇧F7 or paging key an app `.keyboardShortcut` is on, bare or with any modifier, goes on to Layer 3.5 instead
 6. Layer 3.5: the app's `.keyboardShortcut`s, `.defaultAction` (Return) and `.cancelAction` (Escape) among them — so a default button fires only once the focused control has let the key through
 7. Layer 4 (default bindings) handles quit, theme cycling, etc.

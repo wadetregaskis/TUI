@@ -43,8 +43,9 @@ December 2026. They all move quickly, so follow the links before you decide.
   Tools. Windows needs Swift 6.4, and WebAssembly 6.3. A clean build takes minutes, every change compiles before it
   runs, and there's no hot reload, so the edit-and-run loop is slower than Python's or JavaScript's.
 - **Programs are megabytes.** A stripped hello world that depends on the fewest modules came out at about 9 MB on
-  macOS when last measured, and one that depends on all of `TUI` is larger (<doc:ChoosingProducts>). On Linux and
-  Windows, the Swift runtime and Foundation go with it, linked in or shipped beside it (<doc:ShippingAnApp>).
+  macOS with the size trims in <doc:ShippingAnApp#Shipping-Size> when last measured, and one that depends on all of
+  `TUI` is larger (<doc:ChoosingProducts>). On Linux and Windows, the Swift runtime and Foundation go with it, linked in
+  or shipped beside it (<doc:ShippingAnApp>).
 
 ## Choose Something Else When…
 
@@ -107,7 +108,7 @@ until 1.0.
   when it has the focus, and F1 lists every shortcut the app has (<doc:FocusSystem>). Every control also takes clicks,
   scrolling and dragging with no code of yours. Ratatui and Bubble Tea leave focus to you, and Ink leaves the mouse.
 - **Terminals, as they really are.** TUI works out at launch what the terminal can do, and uses the best of it:
-  pictures in real pixels through the Kitty graphics protocol, iTerm2's image protocol or Sixel, the Kitty keyboard protocol, and
+  pictures in real pixels through the Kitty graphics protocol or Sixel, the Kitty keyboard protocol, and
   millions of colours, each falling back quietly where it's missing. <doc:TerminalSupport> says what works in which
   terminal.
 - **One app, four places.** The same code runs on macOS, Linux and Windows, in Windows Terminal and in the classic

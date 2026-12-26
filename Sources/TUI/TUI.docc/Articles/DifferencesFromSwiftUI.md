@@ -162,7 +162,7 @@ What isn't here:
 ### Text styles are weights, not sizes
 
 - **In SwiftUI:** `.font(.title)` draws bigger type, `Font.system(size:)` picks a size, and a design such as `.serif` picks a face.
-- **In TUI:** the terminal has one font, in one size, so the styles change how strong the text looks: `largeTitle` to `headline` are bold, `subheadline`, `body` and `callout` normal, and `footnote`, `caption` and `caption2` faint. A size doesn't compile, and a design is accepted and has no effect.
+- **In TUI:** the terminal has one font, in one size, so the styles change how strong the text looks: `largeTitle` to `headline` are bold, `subheadline`, `body` and `callout` normal, and `footnote`, `caption` and `caption2` faint. A size doesn't compile; `.default` and `.monospaced` are accepted, while `.serif` and `.rounded` don't compile.
 - **Why:** "this is a heading" survives as weight, and SwiftUI code uses the text styles everywhere.
 - **When porting:** replace `Font.system(size:)` with a text style.
 

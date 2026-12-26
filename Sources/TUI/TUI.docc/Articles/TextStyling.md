@@ -96,7 +96,7 @@ A ``Text`` made from a key reads it as inline Markdown, as SwiftUI does:
 modifier can do to part of a text is reachable too, through Apple's
 `^[text](key: value, …)` syntax — useful in a translation, which can style
 its words differently from the key, and on Linux and Windows, where `AttributedString`
-has no Markdown initializer:
+has no Markdown initialiser:
 
 ```swift
 Text("Disk is ^[90% full](foregroundColor: warning, fontWeight: bold)")

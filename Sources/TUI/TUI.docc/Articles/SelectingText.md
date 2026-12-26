@@ -16,7 +16,7 @@ TUI does this itself because an app that reports the mouse takes it from the ter
   pane it started in: a scroll view's viewport, a split view's column, or else
   the content area. The app header and the status bar are never selected.
 - **A drag that starts inside a bordered container keeps to its interior**:
-  `.border()`, a `Box`, `Card`, `Panel` or `GroupBox`, a dialog, an alert.
+  `.border()`, a `Card`, `Panel` or `GroupBox`, a dialog, an alert.
   Its border, the title in it and the page around are left out, and in a
   box inside a box the inner one is the one. A drag that starts on the
   border, or outside the container, crosses it. A drag that goes on past the
@@ -29,7 +29,7 @@ TUI does this itself because an app that reports the mouse takes it from the ter
   inside, it puts the rule back.
 - **A double-click selects a word, a triple-click the line in its context,
   a quadruple-click the row — or, inside a bordered container (`.border()`,
-  `Box`, `Card`, `Panel`, `GroupBox`, a dialog or an alert), the container's
+  `Card`, `Panel`, `GroupBox`, a dialog or an alert), the container's
   entire interior**, and a drag after any of them extends by words, lines, rows
   or enclosing boxes. A double-click on a web address — from its scheme's
   `://` or a `www.` to the next blank, less a sentence's full stop or

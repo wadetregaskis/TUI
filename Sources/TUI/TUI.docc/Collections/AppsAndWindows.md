@@ -29,7 +29,6 @@ Define your app and its windows, and fill in their menu bar, toolbars and status
 - ``App``
 - ``Scene``
 - ``WindowGroup``
-- ``DocumentGroup``
 - ``ScenePhase``
 - ``tuiVersion``
 

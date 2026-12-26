@@ -234,7 +234,7 @@ See <doc:TerminalSupport> for what else differs under tmux and ssh.
 
 **The status bar, menus or the shortcut list show `?` or empty boxes where keys such as ⌃ and ⎋ should be.**
 
-Your terminal's font has no glyphs for those symbols. Set `TUI_KEY_SYMBOLS=0` to have keys written by name, such as `Ctrl-Q` and `Esc`, or choose View ▸ Spell Out Keys in an app with a menu bar. An app can ask for the names itself with ``Scene/keyNotation(_:)``.
+Your terminal's font has no glyphs for those symbols. Set `TUI_KEY_SYMBOLS=0` to have keys written by name, such as `Ctrl-Q` and `Esc`, or turn on Spell Out Keys in the settings panel (F2) or the View menu. An app can ask for the names itself with ``Scene/keyNotation(_:)``.
 
 ## A notification doesn't reach the desktop
 
@@ -256,13 +256,13 @@ Arrow keys that a control doesn't use itself move the keyboard in Tab order, to 
 
 **You want things to stop gliding, fading or breathing.**
 
-Set `TUI_REDUCE_MOTION=1`, or turn on Reduce Motion in your system's settings, and things jump to where they're going. The control with the keyboard still breathes; `TUI_BREATHING=0` holds it still. In an app with a menu bar, the View menu has both, as Reduce Motion and Breathing Focus.
+Set `TUI_REDUCE_MOTION=1`, or turn on Reduce Motion in your system's settings, and things jump to where they're going. The control with the keyboard still breathes; `TUI_BREATHING=0` holds it still. The settings panel (F2), and the View menu in an app with a menu bar, have both as Reduce Motion and Breathing Focus.
 
 ## Colour is the only cue
 
 **You can't tell which control has the keyboard, or which is disabled, because the only difference is a colour.**
 
-Set `TUI_DIFFERENTIATE_WITHOUT_COLOR=1`, turn on Differentiate Without Colour in your system's settings or, in an app with a menu bar, in its View menu. TUI's own controls then show the keyboard in reverse video and a disabled control faint, and mark a table's selected rows with a dot. `TUI_INCREASE_CONTRAST=1` asks for more contrast as well. <doc:EnvironmentVariables> lists the other settings.
+Set `TUI_DIFFERENTIATE_WITHOUT_COLOR=1`, turn on Differentiate Without Colour in your system's settings, or turn it on in the settings panel (F2) or the View menu. TUI's own controls then show the keyboard in reverse video and a disabled control faint, and mark a table's selected rows with a dot. `TUI_INCREASE_CONTRAST=1` asks for more contrast as well. <doc:EnvironmentVariables> lists the other settings.
 
 ## Stray text over the app
 

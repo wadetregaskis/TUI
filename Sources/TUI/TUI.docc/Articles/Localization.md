@@ -31,7 +31,7 @@ VStack {
 }
 ```
 
-Or use the `Text(localized:)` convenience initializer:
+Or use the `Text(localized:)` convenience initialiser:
 
 ```swift
 Text(localized: LocalizationKey.Button.save)
@@ -54,7 +54,7 @@ Text(verbatim: "literal") // opted out explicitly
 ```
 
 This is SwiftUI's rule, and nothing about it is magic: ``Text`` has one
-initializer taking a `LocalizedStringKey` and another generic over
+initialiser taking a `LocalizedStringKey` and another generic over
 `StringProtocol`, and the generic one is marked `@_disfavoredOverload` (an attribute that tells
 Swift to choose the other one when both fit) so a literal picks the key. A `String` you computed cannot become a key, so a file
 path or a person's name is never looked up by accident.
@@ -115,7 +115,7 @@ If it would be wrong to translate it, it is not a key.
 
 Nothing here is privileged: spell out the same pair and your components join in.
 ``LocalizedStringKey/localized`` resolves the key, and `@_disfavoredOverload`
-is what makes a literal prefer the first initializer — without it `String` wins
+is what makes a literal prefer the first initialiser — without it `String` wins
 outright, because it is a string literal's default type.
 
 ```swift
@@ -158,7 +158,7 @@ A number interpolated with no specifier is written in the locale, as SwiftUI
 writes it: `\(1234567)` is `1,234,567` in English, `1.234.567` in German. The
 locale is `\.locale` — the app's, or the one a subtree sets for the `Text`s
 below it. A floating-point number has at most six fraction digits and no
-trailing zeros, `3.5` where SwiftUI writes `3.500000`: a deliberate deviation.
+trailing zeros, `3.5` where SwiftUI writes `3.500000`: a deliberate deviation (see <doc:DifferencesFromSwiftUI>).
 Interpolate a `String` for a number that must not be grouped, such as a year:
 `Text("© \(String(year))")`. A number with a `specifier:` is written by exactly
 that conversion, in the same locale: `\(price, specifier: "%.2f")` is `3.14` in
@@ -205,7 +205,7 @@ LocalizationService.shared.setLanguage(.german)
 
 ## Type-Safe Keys
 
-All localized strings are available as `LocalizationKey` enums organized by category. The lists below are examples, not the whole set; the enums grow as the framework draws more text. This provides compile-time safety, IDE autocomplete, and refactoring support.
+All localized strings are available as `LocalizationKey` enums organised by category. The lists below are examples, not the whole set; the enums grow as the framework draws more text. This provides compile-time safety, IDE autocomplete, and refactoring support.
 
 ### Key Categories
 
@@ -221,7 +221,7 @@ LocalizationKey.Button.save
 
 #### Label Keys
 
-Label strings, including: search, name, description, value, status, error, warning, info, loading, empty, none, page, item, items, total, from, to, and the labels of the framework's own controls (find and replace, sidebar and inspector toggles, toolbar customization)
+Label strings, including: search, name, description, value, status, error, warning, info, loading, empty, none, page, item, items, total, from, to, and the labels of the framework's own controls (find and replace, sidebar and inspector toggles, toolbar customisation)
 
 ```swift
 LocalizationKey.Label.name
@@ -320,7 +320,7 @@ struct MyView: View {
 
 ### Text View with Localization
 
-Use the `Text(localized:)` initializer:
+Use the `Text(localized:)` initialiser:
 
 ```swift
 struct MyControl: View {
@@ -367,7 +367,7 @@ platform-idiomatic configuration directory:
 
 `TUI_CONFIG_DIR`, when set, moves it to `$TUI_CONFIG_DIR/<App>/language` on every platform.
 
-`<App>` is the executable's (sanitized) process name, so each app keeps its own
+`<App>` is the executable's (sanitised) process name, so each app keeps its own
 preference. The saved preference is restored when the app restarts; with no
 saved preference the language is detected, falling back to English.
 
@@ -413,7 +413,7 @@ Traditional reader gets TUI's words in their next language, or English, and
 your Traditional strings first. A POSIX locale can name the script after an
 `@`: `sr_RS@latin` is `sr-Latn-RS`.
 
-### Fallback Behavior
+### Fallback Behaviour
 
 String resolution goes language by language: the languages the user asked for,
 then English, and last the key itself as-is. This ensures the UI always has
@@ -434,7 +434,7 @@ Within each language, who is asking decides the order:
   strings, so you can borrow TUI's translations. Writing out the default
   (`tableName: "Localizable"`, `bundle: .main`) is the same as leaving it off.
   A key that the table the call names lacks still reads the rest of this
-  order, where SwiftUI shows the key itself: a deliberate difference.
+  order, where SwiftUI shows the key itself: a deliberate difference (see <doc:DifferencesFromSwiftUI>).
 - **TUI's own words** — its controls' labels, and the typed keys such as
   `LocalizedString(LocalizationKey.Button.ok)` — read the strings you
   registered, a table you name `TUI` (`TUI.strings` in your `.lproj`
@@ -485,7 +485,7 @@ DispatchQueue.global().async {
 
 Wherever it is called from — an event handler, a task, a queue of the app's
 own — the running app draws again in the new language. So does registering
-translations, which also throws away what the app had memoized, so a row
+translations, which also throws away what the app had memoised, so a row
 drawn with the old strings is drawn again. The app's run loop notes the app
 with the service for the length of its run; translations registered before
 the app runs ask nothing to be drawn, since the first frame is still to come.

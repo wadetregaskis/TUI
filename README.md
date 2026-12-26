@@ -62,7 +62,7 @@ Actual screen recordings (demo apps, but otherwise completely real - see [their 
 <tr>
 <td width="50%" valign="top">
 <img src="https://swift-tui.com/media/latest/images.webp" width="400" alt="A picture viewer stepping through wildlife photographs, drawn as real pixels.">
-<br><strong>Real pictures.</strong> Images draw natively, through the Kitty Graphics Protocol (in terminal clients which support it).
+<br><strong>Real pictures.</strong> Images draw natively, through the Kitty Graphics Protocol or Sixel (in terminal clients that support them).
 </td>
 <td width="50%" valign="top">
 <img src="https://swift-tui.com/media/latest/glyphs.webp" width="400" alt="The same kind of picture drawn in text characters, its style changed in an inspector.">
@@ -182,7 +182,7 @@ To see more of what TUI can do, run the Example app (`swift run Example` from a 
 - **[Getting Started](https://swift-tui.com/docs/documentation/tui/gettingstarted)**: create your first app, run it, and quit it.
 - **[Coming from SwiftUI](https://swift-tui.com/docs/documentation/tui/comingfromswiftui)**: a quick tour to get SwiftUI code up and running in a terminal.
 - **[Differences from SwiftUI](https://swift-tui.com/docs/documentation/tui/differencesfromswiftui)**: an abridged reference of where TUI intentionally differs from SwiftUI, and what to change when porting.
-- **[Documentation](https://swift-tui.com/docs/documentation/tui/)**: the API reference and its articles, from getting started to the render cycle.
+- **[Documentation](https://swift-tui.com/docs/documentation/tui/)**: the API reference and its articles, from getting started to theming, testing and shipping.
 - **[Testing your app](https://swift-tui.com/docs/documentation/tui/testingyourapp)**: run your views in a unit test, press keys, move a clock by hand and read the screen.
 - **[Environment variables](https://swift-tui.com/docs/documentation/tui/environmentvariables)**: every variable that people running your app, or you, can set, and which setting wins.
 - **[Building and shipping an app](https://swift-tui.com/docs/documentation/tui/shippinganapp)**: what to ship, how small it can be, and why a release build takes minutes.

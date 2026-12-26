@@ -220,9 +220,9 @@ reads is never asked.
 A save that fails says why, and offers Save As…, so the changes can go to
 another file. Cancel leaves the document open, still edited.
 
-## Customizing the Panel
+## Customising the Panel
 
-The `fileDialog` modifiers customize the panel, written outside the modifier
+The `fileDialog` modifiers customise the panel, written outside the modifier
 that presents it, as with SwiftUI:
 
 ```swift

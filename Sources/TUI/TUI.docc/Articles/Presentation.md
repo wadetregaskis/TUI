@@ -478,8 +478,8 @@ List(notes, selection: $selected) { note in Text(note.title) }
   opens over the sheet as it opens over anything else on the page.
 
 The height the page is laid out at is known before the page is drawn — from
-the sheet's detent, read as the frame begins — so moving the sheet relayouts
-the page once, on the same frame. A `sheet(item:)` that opens is drawn one
+the sheet's detent, read as the frame begins — so moving the sheet lays out
+the page again once, on the same frame. A `sheet(item:)` that opens is drawn one
 frame over the page's bottom rows before the page makes room: its content is
 not known until the item is. Likewise, the frame after the view that
 presented a sheet stops being drawn — its page navigated away from with the

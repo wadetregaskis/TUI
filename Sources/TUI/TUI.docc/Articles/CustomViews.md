@@ -233,7 +233,7 @@ Or use the convenience method, in a `body` or anywhere else on the main actor:
 let view = Text("Hello").asAnyView()
 ```
 
-`AnyView` captures the concrete view type in a closure, erasing it at the type level while preserving the rendering behavior.
+`AnyView` captures the concrete view type in a closure, erasing it at the type level while preserving the rendering behaviour.
 
 > Tip: Prefer concrete types and `some View` return types over `AnyView`. Type erasure should be a last resort when the type system can't express what you need.
 
@@ -252,7 +252,7 @@ func row(_ title: String, count: Int) -> some View {
 }
 ```
 
-A view of your own is on the main actor, because it declares that it conforms to ``View``. Its memberwise initializer can still be called anywhere if every stored property is `Sendable`. If one isn't, as with a generic `Content`, or if you write your own `init`, calling it from a nonisolated function draws a warning, `call to main actor-isolated initializer`, as it does in SwiftUI. To settle it, either mark the function `@MainActor`, or state the conformance in an extension, which leaves the struct itself nonisolated, with `body` still on the main actor:
+A view of your own is on the main actor, because it declares that it conforms to ``View``. Its memberwise initialiser can still be called anywhere if every stored property is `Sendable`. If one isn't, as with a generic `Content`, or if you write your own `init`, calling it from a nonisolated function draws a warning, `call to main actor-isolated initializer`, as it does in SwiftUI. To settle it, either mark the function `@MainActor`, or state the conformance in an extension, which leaves the struct itself nonisolated, with `body` still on the main actor:
 
 ```swift
 struct Titled<Content: View> {

@@ -1,12 +1,12 @@
 # Palette Reference
 
-A visual reference for all built-in color palettes with their exact color values.
+A reference for all built-in colour palettes, their tokens, and their cycling order.
 
 ## Overview
 
-TUI ships with **17 palettes**: 6 classic-phosphor presets generated from hand-tuned HSL parameters via ``SystemPalette``, 10 ``AppleTerminalPalette`` recreations of the built-in macOS Terminal.app profiles, and ``LiveTerminalPalette``, which states no colour of its own and draws in the user's terminal's. Each palette defines semantic color tokens that the framework resolves at render time.
+TUI ships with **17 palettes**: 6 classic-phosphor presets generated from hand-tuned HSL parameters via ``SystemPalette``, 10 ``AppleTerminalPalette`` recreations of the built-in macOS Terminal.app profiles, and ``LiveTerminalPalette``, which states no colour of its own and draws in the user's terminal's. Each palette defines semantic colour tokens that the framework resolves at render time.
 
-Users access palette colors via `Color.palette.*`:
+Users access palette colours via `Color.palette.*`:
 
 ```swift
 Text("Hello")
@@ -29,7 +29,7 @@ On a terminal with 256 or 16 colours, every colour is drawn as the nearest one t
 
 TUI uses a single palette protocol:
 
-- **``Palette``**: 17 essential color tokens (8 required, 9 with defaults)
+- **``Palette``**: 17 essential colour tokens (8 required, 9 with defaults)
 
 ```
 Palette (17 properties)
@@ -127,8 +127,8 @@ Inspired by P4 phosphor CRT monitors (DEC VT100, VT220). Clean monochrome with c
 |-------|-------------|
 | `background` | Near-black with blue tint |
 | `foreground` | Off-white text |
-| `foregroundSecondary` | Light gray |
-| `foregroundTertiary` | Medium gray |
+| `foregroundSecondary` | Light grey |
+| `foregroundTertiary` | Medium grey |
 | `accent` | Pure white highlight |
 
 ### Semantic Colors
@@ -167,18 +167,18 @@ Inspired by military and night-vision-friendly displays. Preserves scotopic (nig
 
 ## Violet
 
-An algorithmically generated palette based on HSL color theory with a base hue of 270°. All colors are derived from this single hue using saturation and lightness variations.
+An algorithmically generated palette based on HSL colour theory with a base hue of 270°. All colours are derived from this single hue using saturation and lightness variations.
 
 **Preset:** ``SystemPalette/Preset/violet`` · **ID:** `"violet"`
 
 ### How the Violet Preset Works
 
-The violet preset takes a base hue (270°) and derives all color tokens using HSL relationships:
+The violet preset takes a base hue (270°) and derives all colour tokens using HSL relationships:
 
 - **Background**: Base hue at very low lightness (3%) with reduced saturation
 - **Foregrounds**: Base hue at medium-high lightness (40–70%)
 - **Accent**: Base hue at high lightness (78%) with high saturation
-- **Semantic colors**: green, amber and red for success, warning and error, as every other preset reads them, and `info` at base − 60° (analogous cool).
+- **Semantic colours**: green, amber and red for success, warning and error, as every other preset reads them, and `info` at base − 60° (analogous cool).
 
 ### Violet Token Values
 
@@ -303,14 +303,14 @@ When pressing `t` to cycle themes (opt-in — see above), palettes rotate in thi
 
 ## Color Resolution Flow
 
-When you write `.foregroundStyle(.palette.accent)`, TUI resolves the actual color at render time:
+When you write `.foregroundStyle(.palette.accent)`, TUI resolves the actual colour at render time:
 
 1. **Declaration**: `Color.palette.accent` creates a `Color` with a semantic token (`.accent`)
 2. **Render pass**: The current palette is read from `context.environment.palette`
 3. **Resolution**: The semantic token maps to the palette's `accent` property
-4. **ANSI output**: The resolved RGB color is converted to terminal escape codes
+4. **ANSI output**: The resolved RGB colour is converted to terminal escape codes
 
-This means the same view code produces different colors depending on the active palette: no code changes needed when switching themes.
+This means the same view code produces different colours depending on the active palette: no code changes needed when switching themes.
 
 ## Topics
 

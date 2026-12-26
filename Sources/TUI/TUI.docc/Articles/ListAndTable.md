@@ -4,12 +4,15 @@ Build scrollable, navigable data collections with keyboard support.
 
 ## Overview
 
-TUI provides two components for displaying collections of data:
+TUI provides two dedicated collection views, alongside ``LazyVStack`` for plain scrolling lists:
 
-- **List**: A vertical collection of arbitrary view content with selection support
-- **Table**: A columnar data display with headers and configurable column widths
+| Reach for | When you need |
+|-----------|---------------|
+| **``List``** | A vertical collection of arbitrary view rows with selection, keyboard navigation, sections, swipe actions, or reordering |
+| **``Table``** | Columnar data with headers, sorting, resizable/customisable columns, and selection |
+| **``LazyVStack`` in a ``ScrollView``** | Read-only scrolling rows (e.g. logs or feeds) without selection, row chrome, or keyboard cursor management (see <doc:ScrollingGuide>) |
 
-Both components share the same keyboard navigation and selection infrastructure, providing a consistent user experience.
+``List`` and ``Table`` share the same keyboard navigation and selection infrastructure, providing a consistent user experience.
 
 ## List
 
@@ -397,7 +400,7 @@ macOS: by dragging the gap after its title, or from the keyboard, where
 resize it. A table bound to a ``TableColumnCustomization`` keeps the width
 there, for a column with a `customizationID`; any other keeps it for as long
 as it is shown. ``TableColumnContent/disabledCustomizationBehavior(_:)`` with
-`.resize` takes it away (see "Customizing Columns" below).
+`.resize` takes it away (see "Customising Columns" below).
 
 `.fit` scans every value in the column (not just the visible rows) so the
 width stays stable while scrolling; prefer a fixed width or the default for
@@ -739,7 +742,7 @@ rows. A sortable table still sorts from the keyboard.
 
 `.defaultVisibility(.hidden)` hides a column. Bind the table to a
 ``TableColumnCustomization`` and give the columns identifiers, and the
-customization decides — persisted, if you like, in `@SceneStorage`:
+customisation decides — persisted, if you like, in `@SceneStorage`:
 
 ```swift
 @SceneStorage("ReportsTable") private var customization: TableColumnCustomization<Report>
@@ -754,7 +757,7 @@ Table(reports, columnCustomization: $customization) {
 customization[visibility: "owner"] = .visible
 ```
 
-The customization records only what has been changed: a column it says
+The customisation records only what has been changed: a column it says
 nothing about follows its default visibility.
 
 ### In a Compact Size Class
@@ -773,7 +776,7 @@ it, the table keeps the other columns at their minimum widths in this order:
 The kept columns stay in their order. A first column wider than its room is cut
 to it before any other column gives way. With no room for even one column
 beside it, the first column stays alone, across the table's whole width. The
-first column is the first the customization shows.
+first column is the first the customisation shows.
 
 ```swift
 Table(files, sortOrder: $sortOrder) {
@@ -942,7 +945,7 @@ strips modifiers from <kbd>↑</kbd>/<kbd>↓</kbd> specifically, which is why
 ``RowAction/pickUpRow`` — which needs no modifier at all — remains the route
 that always works.
 
-While a row is being dragged with the MOUSE, the movement keys scroll the
+While a row is being dragged with the *mouse*, the movement keys scroll the
 viewport instead of moving the cursor — that is how you reach a destination
 that is off screen without letting go. They leave the cursor and the selection
 where they are, because the next pointer movement would snap the cursor back to
@@ -975,7 +978,7 @@ List(selection: $selection) {
 ### Reordering Several Rows
 
 Grab any row of a multi-selection and the whole selection comes — macOS's rule,
-and what makes a multi-row drag discoverable at all. Grabbing an UNSELECTED row
+and what makes a multi-row drag discoverable at all. Grabbing an *unselected* row
 takes only that row, which is how you move one row out of a selection without
 clearing it first.
 
@@ -993,7 +996,7 @@ drag held at the list's edge carries it no further.
 
 Under ``RowReorderFeedback/live`` a block shuffles as the pointer crosses slots,
 exactly as one row does — it lands after the row it is dragged onto going down,
-before it going up. A KEYBOARD move of several rows previews with a slot instead,
+before it going up. A *keyboard* move of several rows previews with a slot instead,
 whatever the view asked for: it has a cancel, and while one `onMove` can gather a
 scattered selection into a block, nothing can scatter it back, so there would be
 nothing to cancel to.
@@ -1021,14 +1024,14 @@ keyboard protocol does: elsewhere they are the same byte, and it sorts by the
 next column. All three are rebindable: see ``RowAction/sortNextColumn``,
 ``RowAction/sortPreviousColumn`` and ``RowAction/reverseSortOrder``.
 
-## Customizing Columns
+## Customising Columns
 
 A ``Table`` bound to a ``TableColumnCustomization`` lets its user hide, move and
 resize the columns that have a `customizationID`, as a macOS table does: a
 right-click (or <kbd>Ctrl</kbd>-click) on the header opens a menu that hides the
 column clicked and shows or hides any other; dragging a title moves its column;
 dragging the gap after a title resizes it within its declared bounds, and the
-width is kept in the customization. From the keyboard, <kbd>Ctrl</kbd>+<kbd>K</kbd>
+width is kept in the customisation. From the keyboard, <kbd>Ctrl</kbd>+<kbd>K</kbd>
 picks a column — ←/→ pick another, <kbd>&lt;</kbd>/<kbd>&gt;</kbd> move it,
 <kbd>-</kbd>/<kbd>+</kbd> resize it, Return opens the menu on it and Escape lets
 it go. ``TableColumnContent/disabledCustomizationBehavior(_:)`` takes away what it

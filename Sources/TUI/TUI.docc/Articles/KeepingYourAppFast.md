@@ -154,10 +154,32 @@ It's worth it for a view that's slow to draw, or one that sits beside something 
 
 Two limits come up in practice:
 
-- A view must be able to say that it's equal, which a closure can't. A view holding a `Button` won't get a synthesized `==`. Wrap the parts around the button instead, or write `==` yourself to compare what the view draws, if you can be sure the closure doesn't change anything that it draws.
+- A view must be able to say that it's equal, which a closure can't. A view holding a `Button` won't get a synthesised `==`. Wrap the parts around the button instead, or write `==` yourself to compare what the view draws, if you can be sure the closure doesn't change anything that it draws.
 - A view that reads its own `@State` directly compares as equal even when that state has changed, because `@State` is a box and what's compared is the box. Put `.equatable()` on a view that's handed its data, and keep the state above it.
 
 A `ForEach` row whose view is `Equatable` gets this without asking, when the data above it changes: its value is built again and compared, and only the rows that differ are drawn. A row holding a `Binding` isn't compared, since the bytes of a binding don't say what its value is.
+
+### Make Custom Styles Equatable
+
+Style modifiers such as ``View/buttonStyle(_:)-59pbq``, ``View/listStyle(_:)``, and ``View/formStyle(_:)`` inject a style into the environment for the whole subtree below them. Every built-in style conforms to `Equatable` so TUI can verify the style didn't change and keep reusing cached subtrees underneath it.
+
+If you write a custom style, conform it to `Equatable` when possible. Because style protocols are `@MainActor`, Swift 6 requires `==` to be `nonisolated`:
+
+```swift
+struct CompactButtonStyle: ButtonStyle, Equatable {
+    let accent: Color
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.accent == rhs.accent
+    }
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.foregroundStyle(configuration.isFocused ? accent : .primary)
+    }
+}
+```
+
+A custom style doesn't have to conform: omitting `Equatable` still renders accurately, it simply prevents caching for views beneath that style modifier.
 
 ## Give Your Rows a Stable Identity
 

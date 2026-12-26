@@ -149,7 +149,7 @@ up the ones after it, so a double tap written inside a single tap delays the
 single tap until a second click can no longer come.
 
 A control that acts on its click — a `Button`, a `Toggle`, a picker's option,
-a tab — is a recognizer too (a gesture that watches the clicks and decides whether they are its own), as a plain-style button is on macOS. Released off
+a tab — is a recogniser too (a gesture that watches the clicks and decides whether they are its own), as a plain-style button is on macOS. Released off
 the control, its press fails and acts on nothing. Behind a gesture that has
 not decided, it draws pressed at once and acts once that gesture gives up. A
 gesture attached to it with `gesture` hears the press once it fails, so a

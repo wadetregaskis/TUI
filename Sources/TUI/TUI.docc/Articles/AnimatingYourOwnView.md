@@ -239,6 +239,8 @@ presses Tab, at which point it jumps back to its first frame and starts again.
 Ask whether the animation is *about* the focus. If it is not, it is
 ``AnimationClock/content``.
 
+### Testing animated runs
+
 Three things are worth asserting in a test, and the framework holds its own
 controls to exactly these:
 

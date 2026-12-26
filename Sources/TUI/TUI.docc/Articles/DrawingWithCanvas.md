@@ -4,7 +4,7 @@ Draw paths, gradients, images, text and views from a closure, at the finest grai
 
 ## Overview
 
-``Canvas`` is SwiftUI's: the same initializer, and a ``GraphicsContext`` spelled as SwiftUI spells it.
+``Canvas`` is SwiftUI's: the same initialiser, and a ``GraphicsContext`` spelled as SwiftUI spells it.
 
 ```swift
 Canvas { context, size in
@@ -21,7 +21,7 @@ Canvas { context, size in
 
 A canvas fills what it's offered, as a shape does, and clips to its frame. Reach for one when you're drawing several things at once, or something computed. For a single shape, use the ``Shape`` itself. To animate one, draw it inside a ``TimelineView``.
 
-The initializer's other parameters are SwiftUI's too: `opaque: true` starts every pixel at the palette's background, so nothing behind shows through, and `colorMode: .linear` mixes gradients and blends in linear light rather than the default `.nonLinear` (``ColorRenderingMode``). `rendersAsynchronously` is accepted and changes nothing; the canvas draws on the main actor as the frame does.
+The initialiser's other parameters are SwiftUI's too: `opaque: true` starts every pixel at the palette's background, so nothing behind shows through, and `colorMode: .linear` mixes gradients and blends in linear light rather than the default `.nonLinear` (``ColorRenderingMode``). `rendersAsynchronously` is accepted and changes nothing; the canvas draws on the main actor as the frame does.
 
 ## Sizes are a shape's
 

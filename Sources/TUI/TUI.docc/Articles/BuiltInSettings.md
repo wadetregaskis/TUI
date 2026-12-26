@@ -99,7 +99,7 @@ use it, and so does yours if a later version offers the setting again.
 Two things aren't the person's saved settings, and still count: a `TUI_*` variable set for the launch, and the computer's
 own setting, such as Reduce Motion in System Settings.
 
-``BuiltInSetting`` has a name for each setting above, and will have more as TUI adds settings. New ones are offered in
+``BuiltInSetting`` has a name for each setting above (matching its name in the file, except `.highResolutionPictures` for `pictures`), and will have more as TUI adds settings. New ones are offered in
 your app unless you leave them out. The statement is for the whole app, whichever scene makes it, and several add up. To
 take a whole tab away, use ``Scene/builtInSettingsTab(_:visibility:)``, which only hides it: what was saved
 still applies.

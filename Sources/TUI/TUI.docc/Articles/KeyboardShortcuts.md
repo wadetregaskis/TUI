@@ -245,9 +245,9 @@ Mac. A release rings nothing.
 
 > Important: All key handlers are re-registered every render frame. If a view is not rendered (e.g. behind a conditional), its handlers are not active.
 
-This precedence holds inside memoized subtrees too. A `ForEach` row or an `.equatable()` view served from the render cache registers its handlers again at the place in the tree where it would have rendered, so they rank exactly as they would if it had rendered.
+This precedence holds inside memoised subtrees too. A `ForEach` row or an `.equatable()` view served from the render cache registers its handlers again at the place in the tree where it would have rendered, so they rank exactly as they would if it had rendered.
 
-A `Button`'s own shortcut is registered again the same way, on one condition: the `keyboardShortcut(_:)` modifier has to be inside the memoized subtree, as it is when you write the button and its shortcut together. Planted above the boundary instead — `Button("Save") { … }.equatable().keyboardShortcut("s")` — the subtree goes on declining the cache, because the modifier offers its shortcut to the first control that renders *under* it and a served frame renders none.
+A `Button`'s own shortcut is registered again the same way, on one condition: the `keyboardShortcut(_:)` modifier has to be inside the memoised subtree, as it is when you write the button and its shortcut together. Planted above the boundary instead — `Button("Save") { … }.equatable().keyboardShortcut("s")` — the subtree goes on declining the cache, because the modifier offers its shortcut to the first control that renders *under* it and a served frame renders none.
 
 ## Default Bindings
 
@@ -264,7 +264,7 @@ These keys do something by themselves, once nothing else has taken them. All but
 | F5 (fn-F5 on a Mac keyboard) | Redraw the whole screen (View ▸ Redraw), for a screen something else wrote over | Enabled by default; anything of yours on F5 comes first, and the menu item then names no key. See "Redrawing the Screen" below |
 | ⌥ with the help key (⌥?), or ⇧F1 | Show every tooltip on the screen at once, or hide them (Help ▸ Show All Tooltips) | Enabled by default. ⇧F1 is for a terminal that doesn't send Option; Apple Terminal sends neither by default, so there the menu item is the way |
 | ⇧F10, or the PC keyboard's Menu key | Open the context menu of what has the focus, or close an open one | Where the focused view has a `.contextMenu`, or is a list, table or tab row with one. The Menu key arrives only under the kitty keyboard protocol |
-| `t` / `T` | Cycle to next color theme | Opt-in: requires `statusBarSystemItems(theme: true)` (or `showThemeItem = true`) |
+| `t` / `T` | Cycle to next colour theme | Opt-in: requires `statusBarSystemItems(theme: true)` (or `showThemeItem = true`) |
 | `a` / `A` | Cycle to next appearance | Opt-in: requires `statusBarSystemItems(appearance: true)` (or `showAppearanceItem = true`); then active unless a modal surface has grabbed input |
 
 One more key quits, after asking, where nothing takes it first: ⌃\\ (see "Quitting" below).
@@ -288,11 +288,11 @@ app beats it at any earlier layer: a status-bar item with shortcut `"?"`, an
 > different one: F-keys are frequently claimed system-wide, so they fail
 > elsewhere and less visibly.)
 
-### Quit Behavior
+### Quit Behaviour
 
 The ``QuitBehavior`` enum controls when the quit key is allowed to quit:
 
-| Value | Behavior |
+| Value | Behaviour |
 |-------|----------|
 | `.always` | ⌃Q quits from any screen (default) |
 | `.rootOnly` | ⌃Q only quits when no status bar context is pushed |
@@ -359,8 +359,8 @@ The dialog is an alert whose Quit is destructive, so it has no default button an
 `quitWarning(_:isActive:)` said, for every view drawn that states one, and a ``View/terminalProgress(_:)`` still
 going counts as one with no words of its own. ``Scene/quitConfirmation(_:)`` sets when it appears:
 
-| Value | Behavior |
-|-------|----------|
+| Value | Behaviour |
+|-------|-----------|
 | `.automatic` | ⌃\\ asks. The quit key and the menu's Quit ask only with a warning active (default) |
 | `.always` | They all ask |
 | `.whenWarned` | They all ask with a warning active, and otherwise none does: ⌃\\ quits at once |
@@ -902,7 +902,7 @@ shortcuts work as they always do.
 
 ## Available Keys
 
-The ``Key`` enum defines all keys that TUI can recognize from terminal input:
+The ``Key`` enum defines all keys that TUI can recognise from terminal input:
 
 ### Character Keys
 
@@ -1072,7 +1072,7 @@ Before any of them comes the **focus path**: SwiftUI's `onKeyPress` handlers on 
 
 Four additional stages refine the layer sequence. When an open drop-down (e.g. a ``Picker`` menu) has claimed Escape for the frame, ESC is pre-routed through the focus system *before* Layer 1, so the surface closes instead of a page-level handler firing. Layer 0.5 then offers the key to a drag in flight, which is how you scroll to an off-screen destination without letting go — it has to beat every layer below, all of which would otherwise spend the key on the focused control. Layer 2.5 offers a typed character to an open pop-up menu's type select, which moves the highlight to the row whose title it starts. And between Layer 3 and Layer 4, a shortcut stage (Layer 3.5) fires your `.keyboardShortcut`s — the default button on Return and the cancel button on Escape, à la SwiftUI's `.keyboardShortcut(.defaultAction)` / `.keyboardShortcut(.cancelAction)`, and any other key equivalent on its key — when the focused control let the key fall through. An arrow the focused control let go reaches a shortcut on it before the focus system moves the focus with it: `Button("Next") { … }.keyboardShortcut(.rightArrow)` fires on its key, bare or with any modifier, Shift included. So does a shortcut on F7 or ⇧F7, which move the focus only where the app binds neither, and one on Page Up, Page Down, Home or End, which scroll the page only where the app doesn't bind them. And a chord one of TUI's focused controls binds, a list's ⌃A or a table's ⌃S, goes to your shortcut on it rather than to the control (<doc:KeyboardShortcuts#Your-Shortcuts-and-the-Editing-Chords>).
 
-@Image(source: "keyboard-event-dispatch.svg", alt: "Flowchart of the keyboard dispatch: a hasTextInputFocus check gates Layer 0 (Text Input via focusManager.dispatchKeyEvent for TextField/SecureField/TextEditor), except that an editing chord the focused control gives up to an app shortcut registered on it skips Layer 0 and continues down the chain. Without text focus, an ESC-claimed-by-an-open-surface check pre-routes Escape through the focus system so an open drop-down closes before any page-level handler; otherwise Escape goes to the exit command (.onExitCommand) of a view holding the focus. Layer 0.5 Drag Navigators (while a drag is in flight, arrows and paging scroll whatever the pointer is over). Layer 1 Status Bar Items (statusBar.handleKeyEvent). Layer 2 View Handlers (keyEventDispatcher.dispatch, deepest view first; .refreshable offers ⌃R to the focused control before it refreshes; the refresh, F10 for the menu bar, F6 for the toasts and Escape going back in a NavigationStack or closing a window let a key go to an app shortcut on it). Layer 2.5, not drawn: an open menu's type select. A second hasTextInputFocus check skips Layer 3 if text input was focused. Layer 3 Focus System (focusManager.dispatchKeyEvent: focused element delegation, Tab/Shift+Tab, arrow key and paging fallback; an app's shortcut on the key goes first, a chord the focused control binds included). Layer 3.5 Semantic Shortcuts (Return fires the default button, Escape the cancel button, and a key-equivalent .keyboardShortcut fires on its key). Layer 4 Default Bindings (⌃Q quit always, undo and redo, the ⌃Z suspend, F1's list of shortcuts and the tooltip help key; t theme and a appearance gated while a modal grabs input). Unmatched events ring the terminal's bell.")
+@Image(source: "keyboard-event-dispatch.svg", alt: "Flowchart of the keyboard dispatch: a hasTextInputFocus check gates Layer 0 (Text Input via focusManager.dispatchKeyEvent for TextField/SecureField/TextEditor), except that an editing chord the focused control gives up to an app shortcut registered on it skips Layer 0 and continues down the chain. Without text focus, an ESC-claimed-by-an-open-surface check pre-routes Escape through the focus system so an open drop-down closes before any page-level handler; otherwise Escape goes to the exit command (.onExitCommand) of a view holding the focus. Layer 0.5 Drag Navigators (while a drag is in flight, arrows and paging scroll whatever the pointer is over). Layer 1 Status Bar Items (statusBar.handleKeyEvent). Layer 2 View Handlers (.onKeyEvent handlers, deepest view first; .refreshable offers ⌃R to the focused control before it refreshes; the refresh, F10 for the menu bar, F6 for the toasts and Escape going back in a NavigationStack or closing a window let a key go to an app shortcut on it). Layer 2.5, not drawn: an open menu's type select. A second hasTextInputFocus check skips Layer 3 if text input was focused. Layer 3 Focus System (focusManager.dispatchKeyEvent: focused element delegation, Tab/Shift+Tab, arrow key and paging fallback; an app's shortcut on the key goes first, a chord the focused control binds included). Layer 3.5 Semantic Shortcuts (Return fires the default button, Escape the cancel button, and a key-equivalent .keyboardShortcut fires on its key). Layer 4 Default Bindings (⌃Q quit always, undo and redo, the ⌃Z suspend, F1's list of shortcuts and the tooltip help key; t theme and a appearance gated while a modal grabs input). Unmatched events ring the terminal's bell.")
 
 `⌃C` is an ordinary key here. A terminal normally turns it into SIGINT, but TUI's raw mode switches that off, so it reaches these layers as `c` held with Control like any other chord, and anything of yours can bind it: a ⌘C shortcut under the default ``EnvironmentValues/commandKey``, or ``QuitShortcut/ctrlC``. Where nothing does, it goes nowhere. `⌃Z` arrives the same way, and Layer 4 suspends the app on it only when nothing earlier claimed it (see <doc:KeyboardShortcuts#Default-Bindings>).
 

@@ -4,7 +4,7 @@ Customise the visual appearance of your TUI application with palettes.
 
 ## Overview
 
-A palette names the colors your whole app is drawn with: backgrounds, text, accents and the parts of controls. TUI includes 17 of them, and you can write your own.
+A palette names the colours your whole app is drawn with: backgrounds, text, accents and the parts of controls. TUI includes 17 of them, and you can write your own.
 
 To use one, set it on your app's root view:
 
@@ -48,7 +48,7 @@ expose the three groups separately.
 
 ## Palette Colors in Views
 
-Use ``Color/palette`` to access the current palette's colors:
+Use ``Color/palette`` to access the current palette's colours:
 
 ```swift
 Text("Styled text")
@@ -89,7 +89,7 @@ People can choose a palette themselves, too, in any app: the settings panel's Vi
 
 ## Creating Custom Palettes
 
-Implement the ``Palette`` protocol for a palette with just the essential colors:
+Implement the ``Palette`` protocol for a palette with just the essential colours:
 
 ```swift
 struct MyCustomPalette: Palette {

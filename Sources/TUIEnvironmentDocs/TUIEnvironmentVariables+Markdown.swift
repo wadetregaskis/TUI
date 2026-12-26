@@ -14,7 +14,7 @@ extension TUIEnvironmentVariables {
     /// - Parameters:
     ///   - audience: Whose variables. By default, those for the person running the app,
     ///     followed by those their terminal sets (``TUIEnvironmentVariable/Audience/detected``).
-    ///   - headingLevel: The level of each topic's heading: 3 for `###`.
+    ///   - headingLevel: The level of each topic's heading: 3 for `###` (values below 1 are clamped to 1).
     /// - Returns: The text, ending in a newline.
     public static func markdownSection(
         audience: TUIEnvironmentVariable.Audience = .endUser, headingLevel: Int = 3

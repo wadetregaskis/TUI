@@ -269,8 +269,8 @@ even outside the region, and draw it there as SwiftUI does: over the views
 before it, under the views after it, and clicked where it is drawn. A scroll
 view, a `List`, a `Table`, a menu, a sheet and `.clipped()` keep it inside
 them; a cell has no transparency, so whatever it draws past the region hides
-what is beneath it. In a **lazy** stack the run is the realized rows, so
-prefer guides on content whose realized set is stable; a lazy stack reports none
+what is beneath it. In a **lazy** stack the run is the realised rows, so
+prefer guides on content whose realised set is stable; a lazy stack reports none
 of its rows' guides to its own parent. SwiftUI's lazy stacks ignore explicit
 guides altogether; TUI's honour them on purpose.
 
@@ -397,19 +397,6 @@ protocol Layoutable: Renderable {
 ```
 
 A default implementation renders the view and measures the resulting buffer. Custom implementations can calculate size without rendering for better performance.
-
-### ChildView
-
-Layout containers wrap their children in `ChildView`, which provides a uniform interface for measuring and rendering:
-
-```swift
-struct ChildView {
-    func measure(proposal: ProposedViewSize, context: RenderContext) -> ViewSize
-    func render(width: Int, height: Int, context: RenderContext) -> FrameBuffer
-}
-```
-
-`ChildView` automatically detects spacers and propagates child identity for correct state management.
 
 ### How Stacks Lay Out Children
 
