@@ -93,9 +93,9 @@ package final class FocusSection {
         self.init(id: id, expecting: seed?.count ?? 0, previousUniqueIDs: seed?.uniqueIDs)
     }
 
-    /// Snapshot for seeding the next walk's section, or `nil` for small sections.
+    /// Snapshot for seeding the next walk's section, or `nil` when empty.
     var walkSeed: WalkSeed? {
-        guard focusables.count > 8 else { return nil }
+        guard !focusables.isEmpty else { return nil }
         return WalkSeed(count: focusables.count, uniqueIDs: uniqueFiledIDsForNextWalk)
     }
 

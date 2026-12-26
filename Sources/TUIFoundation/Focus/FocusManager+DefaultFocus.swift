@@ -175,7 +175,67 @@ extension FocusManager {
         // Where controls drew, on the same rule: one that did not render this
         // pass has no cached buffers left to drop either, the cache having
         // pruned its entries for the same reason.
-        focusIdentities = focusIdentities.filter { $0.value.generation == focusRenderGeneration }
+        let currentGeneration = focusRenderGeneration
+        var staleHandlers: [ObjectIdentifier] = []
+        for (handlerID, entry) in focusIdentities where entry.generation != currentGeneration {
+            staleHandlers.append(handlerID)
+        }
+        for handlerID in staleHandlers { focusIdentities.removeValue(forKey: handlerID) }
         pruneFocusHandoffs()
+    }
+
+    /// Per-handler render identity record, keyed by `ObjectIdentifier(handler)`
+    /// so steady-state registration hashes a pointer rather than a long path.
+    struct FocusIdentityEntry {
+        let focusID: String
+        let identity: ViewIdentity
+        let generation: UInt64
+        let drawnBelow: Bool
+        let order: UInt64
+    }
+
+    /// Where the focused control last rendered, if anything holds the focus:
+    /// what SwiftUI's `onKeyPress` asks to decide whether the focus is inside
+    /// its view.
+    package var focusedIdentity: ViewIdentity? {
+        currentFocusedID.flatMap { focusIdentityEntry(for: $0)?.identity }
+    }
+
+    /// Where the control answering to `focusID` last rendered.
+    func renderedIdentity(ofFocusID focusID: String) -> ViewIdentity? {
+        focusIdentityEntry(for: focusID)?.identity
+    }
+
+    /// Last-registered identity entry for `focusID` across live handlers.
+    private func focusIdentityEntry(for focusID: String) -> FocusIdentityEntry? {
+        var best: FocusIdentityEntry?
+        for entry in focusIdentities.values where entry.focusID == focusID {
+            if let existing = best {
+                if entry.order > existing.order { best = entry }
+            } else {
+                best = entry
+            }
+        }
+        return best
+    }
+
+    /// Records where `handler` (answering to `focusID`) rendered, and the cache
+    /// holding what it drew.
+    package func noteFocusIdentity(
+        _ identity: ViewIdentity, for handler: Focusable, focusID: String, cachedIn cache: RenderCache?,
+        drawnBelow: Bool = true
+    ) {
+        renderCacheHandle = cache?.handle
+        focusIdentityOrder &+= 1
+        focusIdentities[ObjectIdentifier(handler)] = FocusIdentityEntry(
+            focusID: focusID, identity: identity, generation: focusRenderGeneration,
+            drawnBelow: drawnBelow, order: focusIdentityOrder)
+    }
+
+    /// Drops the cached buffers that draw the control answering to `focusID`,
+    /// whose focus state has just changed while its buffer has not.
+    func invalidateCachedRender(of focusID: String?) {
+        guard let focusID, let known = focusIdentityEntry(for: focusID) else { return }
+        renderCacheHandle?.cache?.clearAffected(by: known.identity, includingDescendants: known.drawnBelow)
     }
 }

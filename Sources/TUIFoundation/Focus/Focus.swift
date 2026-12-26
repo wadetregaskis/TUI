@@ -192,7 +192,8 @@ public final class FocusManager {
     ///
     /// `drawnBelow` is whether the control's focus can change what is drawn
     /// BELOW its identity — see ``FocusDrawnOnlyAtItself``.
-    var focusIdentities: [String: (identity: ViewIdentity, generation: UInt64, drawnBelow: Bool)] = [:]
+    var focusIdentities: [ObjectIdentifier: FocusIdentityEntry] = [:]
+    var focusIdentityOrder: UInt64 = 0
 
     /// The cache holding the buffers that draw those controls, so a focus move
     /// can drop the ones at either end of it — through its link, since the
@@ -205,7 +206,7 @@ public final class FocusManager {
     /// which is also what keeps the throwaway managers right: a dimmed
     /// backdrop's manager and the focus-reach probe's scratch one each end up
     /// pointed at the cache their own render used.
-    private(set) var renderCacheHandle: RenderCache.Handle?
+    var renderCacheHandle: RenderCache.Handle?
 
     /// The pass's state storage, recorded alongside live focus declarations so
     /// ``pruneFocusRegistry()`` and ``FocusScopeRegistry`` can tell whether a
@@ -649,18 +650,6 @@ public final class FocusManager {
     /// The ID of the currently focused element, if any.
     public var currentFocusedID: String? { focusedID }
 
-    /// Where the focused control last rendered, if anything holds the focus:
-    /// what SwiftUI's `onKeyPress` asks to decide whether the focus is inside
-    /// its view.
-    package var focusedIdentity: ViewIdentity? {
-        focusedID.flatMap { focusIdentities[$0]?.identity }
-    }
-
-    /// Where the control answering to `focusID` last rendered.
-    func renderedIdentity(ofFocusID focusID: String) -> ViewIdentity? {
-        focusIdentities[focusID]?.identity
-    }
-
     /// Whether the currently focused element is a text-input handler.
     ///
     /// When `true`, the input handler should give the focused element
@@ -752,62 +741,6 @@ extension FocusManager {
     /// - Parameter element: The element to register.
     public func register(_ element: Focusable) {
         register(element, inSection: nil)
-    }
-
-    /// Records where the control answering to `focusID` rendered, and the cache
-    /// holding what it drew.
-    ///
-    /// Called by `FocusRegistration.register` for every interactive control,
-    /// *before* it registers the element: ``register(_:inSection:)`` can focus
-    /// the element on the spot — an empty section auto-focuses its first
-    /// registrant, and a pending intent resolves the moment its target appears
-    /// — and that write drops this control's cached renders, which it can only
-    /// do once this is known.
-    ///
-    /// - Parameters:
-    ///   - identity: Where the control rendered this pass.
-    ///   - focusID: The id it declared this pass.
-    ///   - cache: The render cache of the render that made it, or `nil` when
-    ///     there is none (an isolated render, a test).
-    ///   - drawnBelow: Whether the control's focus can change what is drawn
-    ///     below its identity: `false` for a ``FocusDrawnOnlyAtItself``.
-    package func noteFocusIdentity(
-        _ identity: ViewIdentity, for focusID: String, cachedIn cache: RenderCache?, drawnBelow: Bool = true
-    ) {
-        renderCacheHandle = cache?.handle
-        focusIdentities[focusID] = (identity: identity, generation: focusRenderGeneration, drawnBelow: drawnBelow)
-    }
-
-    /// Drops the cached buffers that draw the control answering to `focusID`,
-    /// whose focus state has just changed while its buffer has not.
-    ///
-    /// The scope is a `@State` write's — the identity, its ancestors and its
-    /// descendants — but this is applied at once rather than queued, and asks
-    /// for no frame. Both differences are deliberate:
-    ///
-    /// - **At once**, because focus moves mid-walk as well as between frames:
-    ///   ``register(_:inSection:)`` auto-focuses the first registrant of an
-    ///   empty section, and a memo still rendering above it must see the
-    ///   invalidation and decline to store the buffer it drew before the focus
-    ///   landed. That is what `RenderCache.isStorable`'s
-    ///   `invalidatedDuringRender` asks, and only a synchronous clear moves the
-    ///   counter it reads.
-    /// - **No frame request**, because a move already announces itself through
-    ///   ``onFocusChange``, which is what schedules the repaint. Asking here as
-    ///   well would also ask for managers whose owner wired no callback — a
-    ///   backdrop's, a probe's, a test's — so a first registrant auto-focusing
-    ///   into a manager built fresh each frame would ask for another frame
-    ///   forever, which is a settled page that never idles.
-    ///
-    /// A focus id with nothing recorded — a control that has not rendered since
-    /// the map was last pruned — drops nothing, which is right: the cache drops
-    /// a subtree's entries in the pass that stops rendering it.
-    ///
-    /// The descendants go too unless the control is a ``FocusDrawnOnlyAtItself``,
-    /// whose focus shows only in what it draws itself.
-    private func invalidateCachedRender(of focusID: String?) {
-        guard let focusID, let known = focusIdentities[focusID] else { return }
-        renderCacheHandle?.cache?.clearAffected(by: known.identity, includingDescendants: known.drawnBelow)
     }
 
     /// Unregisters a focusable element from all sections.
@@ -1604,9 +1537,15 @@ extension FocusManager {
     /// kept so a focus LOSS can still reach its element), `focusRenderGeneration`,
     /// `activeSectionID` and `focusedID` are all left alone.
     package func beginSceneRender() {
-        lastWalkSeeds.removeAll(keepingCapacity: true)
-        for section in sections {
-            if let seed = section.walkSeed { lastWalkSeeds[section.id] = seed }
+        // Keep the prior non-empty walk's seeds when `beginSceneRender()` runs
+        // a second time before the scene walks (e.g. `beginRenderPass()` then
+        // `RenderLoop.beginSceneRender()`): otherwise the empty intermediate
+        // `sections` wipes the seeds and every section hashes from scratch.
+        if !sections.isEmpty {
+            lastWalkSeeds.removeAll(keepingCapacity: true)
+            for section in sections {
+                if let seed = section.walkSeed { lastWalkSeeds[section.id] = seed }
+            }
         }
         sections.removeAll()
         sectionsByID.removeAll(keepingCapacity: true)

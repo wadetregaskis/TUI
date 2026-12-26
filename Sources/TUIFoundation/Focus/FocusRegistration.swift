@@ -355,6 +355,7 @@ package enum FocusRegistration {
         // all the same, so that one kept from the focus from outside the memo is
         // drawn again once it isn't (`RenderCache.EffectScope`).
         let isSuppressed = context.environment.isFocusSuppressed
+        let drawnBelow = !(handler is any FocusDrawnOnlyAtItself)
         journal.append(
             EffectJournal.Entry(
                 kind: FocusRegistrar.kind, channelToken: context.environment.keyChannelToken,
@@ -371,7 +372,7 @@ package enum FocusRegistration {
                     }
                     FocusRegistrar.register(
                         identity: identity, handler: handler, focusID: focusID,
-                        sectionID: sectionID, context: replay)
+                        sectionID: sectionID, drawnBelow: drawnBelow, context: replay)
                 }))
     }
 
@@ -549,6 +550,16 @@ enum FocusRegistrar {
         identity: ViewIdentity, handler: Focusable, focusID: String, sectionID: String?,
         context: RenderContext
     ) {
+        register(
+            identity: identity, handler: handler, focusID: focusID, sectionID: sectionID,
+            drawnBelow: !(handler is any FocusDrawnOnlyAtItself), context: context)
+    }
+
+    @MainActor
+    static func register(
+        identity: ViewIdentity, handler: Focusable, focusID: String, sectionID: String?,
+        drawnBelow: Bool, context: RenderContext
+    ) {
         // The list row this control is in, if any, learns it holds it: live
         // and replayed alike, so a row a memo serves is known too.
         context.environment.listRowEditRestrictions?.noteControl(handler)
@@ -565,8 +576,8 @@ enum FocusRegistrar {
         // the write that does it drops the cached buffers drawing this control,
         // which it can only do once the manager knows where this control is.
         manager.noteFocusIdentity(
-            identity, for: focusID, cachedIn: context.renderCache,
-            drawnBelow: !(handler is any FocusDrawnOnlyAtItself))
+            identity, for: handler, focusID: focusID, cachedIn: context.renderCache,
+            drawnBelow: drawnBelow)
         manager.register(handler, inSection: sectionID)
     }
 }
