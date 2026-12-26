@@ -76,9 +76,10 @@ public final class FocusManager {
     /// to find where it stood.
     private(set) var previousSections: [FocusSection] = []
 
-    /// How many elements each section of any size held when the last walk ended,
-    /// so the section made in its place this walk is made with room for them.
-    private var lastWalkCounts: [String: Int] = [:]
+    /// Size and pairwise-distinct focus IDs each larger section held when the
+    /// last walk ended, so steady-state walks reserve capacity and match
+    /// slot-for-slot without hashing.
+    private var lastWalkSeeds: [String: FocusSection.WalkSeed] = [:]
 
     /// Set when focus was assigned directly from section memory (a modal
     /// dismissal restoring the page's control) at a moment the target could
@@ -1310,7 +1311,7 @@ extension FocusManager {
         if let enclosing, enclosing != id { enclosingSections[id] = enclosing }
         guard sectionsByID[id] == nil else { return }
         if let presenter = presentedContentStack.last, presenter != id { sectionPresenters[id] = presenter }
-        let section = FocusSection(id: id, expecting: lastWalkCounts[id] ?? 0)
+        let section = FocusSection(id: id, seed: lastWalkSeeds[id])
         sections.append(section)
         sectionsByID[id] = section
         panes.noteSection(id)
@@ -1603,9 +1604,9 @@ extension FocusManager {
     /// kept so a focus LOSS can still reach its element), `focusRenderGeneration`,
     /// `activeSectionID` and `focusedID` are all left alone.
     package func beginSceneRender() {
-        lastWalkCounts.removeAll(keepingCapacity: true)
-        for section in sections where section.focusables.count > 8 {
-            lastWalkCounts[section.id] = section.focusables.count
+        lastWalkSeeds.removeAll(keepingCapacity: true)
+        for section in sections {
+            if let seed = section.walkSeed { lastWalkSeeds[section.id] = seed }
         }
         sections.removeAll()
         sectionsByID.removeAll(keepingCapacity: true)

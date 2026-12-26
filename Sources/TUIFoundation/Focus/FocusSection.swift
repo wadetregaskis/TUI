@@ -47,6 +47,27 @@ package final class FocusSection {
     /// past each element filed there.
     var registrationPlace: Int?
 
+    /// Expected element count from the previous walk, used if ``filedIDCounts``
+    /// has to be materialised mid-walk.
+    private let expectedCount: Int
+
+    /// Pairwise-distinct focus IDs from the preceding walk of this section.
+    /// While registrations arrive in the same order with no reservations or
+    /// out-of-order placement, `prev[focusables.count] == id` proves `id` is
+    /// not a duplicate without hashing or allocating ``filedIDCounts``.
+    private var matchingPreviousIDs: [String]?
+
+    /// Whether ``reindex()`` left two elements sharing one focus ID, in which
+    /// case the ring's IDs are not pairwise distinct for the next walk.
+    private(set) var hasDuplicateIDs = false
+
+    /// Snapshot of a section's size and pairwise-distinct IDs from the last
+    /// walk, used to seed the next walk's ``FocusSection``.
+    struct WalkSeed {
+        let count: Int
+        let uniqueIDs: [String]?
+    }
+
     /// Creates a new focus section with the given identifier.
     ///
     /// - Parameters:
@@ -55,10 +76,48 @@ package final class FocusSection {
     ///     section of this id held last time round. Its table is made with room
     ///     for them. Grown as they came, it hashed every id it held again at
     ///     each doubling, every frame.
-    init(id: String, expecting count: Int = 0) {
+    ///   - previousUniqueIDs: Pairwise-distinct focus IDs from the last walk of
+    ///     this section, allowing steady-state walks to skip dictionary hashing.
+    init(id: String, expecting count: Int = 0, previousUniqueIDs: [String]? = nil) {
         self.id = id
+        self.expectedCount = count
         focusables.reserveCapacity(count)
-        filedIDCounts.reserveCapacity(count)
+        if let previousUniqueIDs, !previousUniqueIDs.isEmpty {
+            self.matchingPreviousIDs = previousUniqueIDs
+        } else {
+            filedIDCounts.reserveCapacity(count)
+        }
+    }
+
+    convenience init(id: String, seed: WalkSeed?) {
+        self.init(id: id, expecting: seed?.count ?? 0, previousUniqueIDs: seed?.uniqueIDs)
+    }
+
+    /// Snapshot for seeding the next walk's section, or `nil` for small sections.
+    var walkSeed: WalkSeed? {
+        guard focusables.count > 8 else { return nil }
+        return WalkSeed(count: focusables.count, uniqueIDs: uniqueFiledIDsForNextWalk)
+    }
+
+    /// Pairwise-distinct focus IDs to seed the next walk's section, or `nil`
+    /// when the section is too small or contains repointed duplicates.
+    var uniqueFiledIDsForNextWalk: [String]? {
+        guard !hasDuplicateIDs, focusables.count > 8 else { return nil }
+        if let prev = matchingPreviousIDs, focusables.count == prev.count {
+            return prev
+        }
+        return focusables.map(\.focusID)
+    }
+
+    /// Materialises ``filedIDCounts`` from the elements already filed along the
+    /// prefix that matched ``matchingPreviousIDs``.
+    private func materializeFiledIDCounts() {
+        guard matchingPreviousIDs != nil else { return }
+        matchingPreviousIDs = nil
+        filedIDCounts.reserveCapacity(max(expectedCount, focusables.count + 1))
+        for existing in focusables {
+            filedIDCounts[existing.focusID] = 1
+        }
     }
 }
 
@@ -72,6 +131,14 @@ extension FocusSection {
     /// - Parameter element: The element to register.
     func register(_ element: Focusable) {
         let id = element.focusID
+        if let prev = matchingPreviousIDs {
+            let index = focusables.count
+            if registrationPlace == nil, reservedIDs.isEmpty, index < prev.count, prev[index] == id {
+                focusables.append(element)
+                return
+            }
+            materializeFiledIDCounts()
+        }
         // Registering fills a place reserved for it, where the reservation put
         // it. Asked only while one is held, which is seldom: the id is long to
         // hash.
@@ -90,6 +157,7 @@ extension FocusSection {
     /// owner does, and holds the section's first focus for it until it
     /// registers (``holdsReservation``).
     func reserve(_ element: Focusable) {
+        if matchingPreviousIDs != nil { materializeFiledIDCounts() }
         let id = element.focusID
         guard claim(id) else { return }
         file(element)
@@ -100,6 +168,7 @@ extension FocusSection {
     /// Takes back the elements filed at `range`, and any place reserved for
     /// one of them (`FocusManager.rewindRegistrations(to:)`).
     func unfile(_ range: Range<Int>) {
+        if matchingPreviousIDs != nil { materializeFiledIDCounts() }
         let range = range.clamped(to: focusables.indices)
         for element in focusables[range] {
             let id = element.focusID
@@ -115,8 +184,10 @@ extension FocusSection {
     /// repointed (`FocusRegistration.repointPersistedHandler`), the one way an
     /// element's id changes after it was filed.
     func reindex() {
+        matchingPreviousIDs = nil
         filedIDCounts.removeAll(keepingCapacity: true)
         for element in focusables { filedIDCounts[element.focusID, default: 0] += 1 }
+        hasDuplicateIDs = filedIDCounts.values.contains { $0 > 1 }
         if !reservedHandlers.isEmpty {
             reservedIDs.removeAll(keepingCapacity: true)
             for element in focusables where reservedHandlers.contains(ObjectIdentifier(element)) {
@@ -165,6 +236,7 @@ extension FocusSection {
     ///
     /// - Parameter element: The element to remove.
     func unregister(_ element: Focusable) {
+        if matchingPreviousIDs != nil { materializeFiledIDCounts() }
         let id = element.focusID
         guard filedIDCounts.removeValue(forKey: id) != nil else { return }
         if !reservedIDs.isEmpty {
@@ -182,5 +254,7 @@ extension FocusSection {
         filedIDCounts.removeAll()
         reservedIDs.removeAll()
         reservedHandlers.removeAll()
+        matchingPreviousIDs = nil
+        hasDuplicateIDs = false
     }
 }

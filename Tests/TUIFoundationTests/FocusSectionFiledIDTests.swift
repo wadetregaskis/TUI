@@ -136,4 +136,41 @@ struct FocusSectionFiledIDTests {
         section.register(repointable)
         #expect(!section.holdsReservation)
     }
+
+    @Test("Previous-walk fast path deduplicates on mismatch, unfile, reserve, and reindex")
+    func previousWalkFastPathHandlesMutations() {
+        let prev = (0..<12).map { "btn-\($0)" }
+
+        // Steady-state exact match reuses the ring and produces identical IDs.
+        let steady = FocusSection(id: "s", expecting: prev.count, previousUniqueIDs: prev)
+        for id in prev { steady.register(MockFocusable(id: id)) }
+        #expect(ids(steady) == prev)
+        #expect(steady.uniqueFiledIDsForNextWalk == prev)
+
+        // Mismatch + duplicate of an earlier prefix ID must still be dropped.
+        let mismatched = FocusSection(id: "s", expecting: prev.count, previousUniqueIDs: prev)
+        for id in prev.prefix(5) { mismatched.register(MockFocusable(id: id)) }
+        mismatched.register(MockFocusable(id: "btn-2"))  // duplicate of prefix
+        mismatched.register(MockFocusable(id: "inserted"))
+        mismatched.register(MockFocusable(id: "inserted"))  // duplicate after materialise
+        #expect(ids(mismatched) == ["btn-0", "btn-1", "btn-2", "btn-3", "btn-4", "inserted"])
+
+        // Unfile mid-prefix frees that ID for re-registration.
+        let unfiled = FocusSection(id: "s", expecting: prev.count, previousUniqueIDs: prev)
+        for id in prev.prefix(4) { unfiled.register(MockFocusable(id: id)) }
+        unfiled.unfile(2..<4)
+        unfiled.register(MockFocusable(id: "btn-2"))
+        unfiled.register(MockFocusable(id: "btn-1"))  // still taken
+        #expect(ids(unfiled) == ["btn-0", "btn-1", "btn-2"])
+
+        // Reserve mid-prefix materialises cleanly.
+        let reserved = FocusSection(id: "s", expecting: prev.count, previousUniqueIDs: prev)
+        for id in prev.prefix(3) { reserved.register(MockFocusable(id: id)) }
+        reserved.reserve(MockFocusable(id: "btn-1"))  // already filed, ignored
+        reserved.reserve(MockFocusable(id: "new-r"))
+        #expect(reserved.holdsReservation)
+        reserved.register(MockFocusable(id: "new-r"))
+        #expect(!reserved.holdsReservation)
+        #expect(ids(reserved) == ["btn-0", "btn-1", "btn-2", "new-r"])
+    }
 }
