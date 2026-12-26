@@ -534,14 +534,21 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
         let children = entries.map { subviews[$0.index].child }
         // In the context the subviews were measured in (`resolve(context:)`).
         let childContext = subviews.context
-        let pictures = entries.indices.map { index in
+        let pictures = entries.indices.map { index -> FrameBuffer in
             let entry = entries[index]
-            let childSize = children[index].measure(proposal: entry.proposal, context: childContext)
+            let width: Int
+            let height: Int
+            if let proposedWidth = entry.proposal.width, let proposedHeight = entry.proposal.height {
+                width = proposedWidth
+                height = proposedHeight
+            } else {
+                let childSize = children[index].measure(proposal: entry.proposal, context: childContext)
+                width = entry.proposal.width ?? childSize.width
+                height = entry.proposal.height ?? childSize.height
+            }
             return children[index].render(
-                width: entry.proposal.width ?? childSize.width,
-                height: measuringHeight(
-                    entry.proposal.height ?? childSize.height, of: children[index], at: entry.y,
-                    context: childContext),
+                width: width,
+                height: measuringHeight(height, of: children[index], at: entry.y, context: childContext),
                 context: childContext.placingChild(gradient: gradientFrame, x: entry.x, y: entry.y))
         }
         return composited(

@@ -545,4 +545,51 @@ struct LayoutProtocolTests {
             context: makeRenderContext(width: 0, height: 0))
         #expect(buffer.width >= 0)
     }
+
+    @Test("Placing a subview with both width and height skips redundant measurement during render")
+    func explicitPlacementProposalSkipsRedundantMeasure() {
+        final class MeasureLog {
+            var calls = 0
+        }
+        struct MeasureProbe: View, Renderable, Layoutable {
+            let log: MeasureLog
+            var body: Never { fatalError("MeasureProbe renders via Renderable") }
+            func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+                log.calls += 1
+                return .fixed(proposal.width ?? 4, proposal.height ?? 1)
+            }
+            func renderToBuffer(context: RenderContext) -> FrameBuffer {
+                FrameBuffer(lines: Array(repeating: String(repeating: "x", count: context.availableWidth), count: context.availableHeight))
+            }
+        }
+        struct FixedPlacementLayout: Layout {
+            let placementProposal: ProposedViewSize
+            func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> ViewSize {
+                .fixed(6, 2)
+            }
+            func placeSubviews(in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+                for subview in subviews {
+                    subview.place(at: CellPoint(x: 0, y: 0), proposal: placementProposal)
+                }
+            }
+        }
+
+        let explicitLog = MeasureLog()
+        let explicitBuffer = renderToBuffer(
+            FixedPlacementLayout(placementProposal: ProposedViewSize(width: 6, height: 2)) {
+                MeasureProbe(log: explicitLog)
+            },
+            context: makeRenderContext(width: 10, height: 4))
+        #expect(explicitBuffer.width == 6 && explicitBuffer.height == 2)
+        #expect(explicitLog.calls == 1, "explicit width & height placement should not re-measure subview after place()")
+
+        let partialLog = MeasureLog()
+        let partialBuffer = renderToBuffer(
+            FixedPlacementLayout(placementProposal: ProposedViewSize(width: 6, height: nil)) {
+                MeasureProbe(log: partialLog)
+            },
+            context: makeRenderContext(width: 10, height: 4))
+        #expect(partialBuffer.width == 6 && partialBuffer.height == 2)
+        #expect(partialLog.calls == 2, "unspecified height placement must measure subview to resolve height")
+    }
 }

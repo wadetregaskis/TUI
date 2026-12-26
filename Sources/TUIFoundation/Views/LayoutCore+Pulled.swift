@@ -227,6 +227,9 @@ package enum LayoutPull {
     ) -> [LayoutPlacedSubview] {
         placements.entries.map { entry in
             let child = subviews[entry.index].child
+            if let width = entry.proposal.width, let height = entry.proposal.height {
+                return LayoutPlacedSubview(child: child, x: entry.x, y: entry.y, width: width, height: height)
+            }
             let size = child.measure(proposal: entry.proposal, context: context)
             return LayoutPlacedSubview(
                 child: child, x: entry.x, y: entry.y, width: entry.proposal.width ?? size.width,
