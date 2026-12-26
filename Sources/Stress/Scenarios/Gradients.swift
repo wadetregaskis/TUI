@@ -72,6 +72,16 @@ enum GradientsScenario {
             summary: "per-cell-coloured rows over a per-cell ramp: a cut per column through an SGR per cell",
             axis: "ramp",
             make: { config in AnyView(StyledOverRampView(config: config)) }),
+        ScenarioVariant(
+            id: "sideways-mask",
+            summary: "140x45 text under a horizontal translucent gradient mask",
+            axis: "mask",
+            make: { config in AnyView(GradientMaskView(config: config, horizontal: true)) }),
+        ScenarioVariant(
+            id: "vertical-mask",
+            summary: "140x45 text under a vertical translucent gradient mask",
+            axis: "mask",
+            make: { config in AnyView(GradientMaskView(config: config, horizontal: false)) }),
     ]
 }
 
@@ -240,5 +250,27 @@ private struct MeshBand: View {
             MeshGradient(width: 3, height: 3, points: warped, colors: colours, colorSpace: .perceptual)
                 .frame(width: 18, height: 5)
         }
+    }
+}
+
+/// A full-frame block of text under a translucent gradient mask: horizontal
+/// changes alpha at every column, vertical once per row.
+private struct GradientMaskView: View {
+    let config: StressConfig
+    let horizontal: Bool
+
+    var body: some View {
+        let ch = Character(UnicodeScalar(65 + (config.tick % 26))!)
+        let row = String(repeating: ch, count: 140)
+        let block = Array(repeating: row, count: 45).joined(separator: "\n")
+        Text(block)
+            .opacity(0.9)
+            .frame(width: 140, height: 45)
+            .mask {
+                LinearGradient(
+                    colors: [Color.black.opacity(1.0), Color.black.opacity(0.05)],
+                    startPoint: horizontal ? .leading : .top,
+                    endPoint: horizontal ? .trailing : .bottom)
+            }
     }
 }

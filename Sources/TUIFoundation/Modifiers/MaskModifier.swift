@@ -127,6 +127,21 @@ private struct MaskCoverage {
         let palette = context.environment.palette
         let surface = palette.background.resolve(with: palette)
         let foreground = palette.foreground.resolve(with: palette)
+        // Group the mask's opacity regions by mask row once so per-cell alpha
+        // lookup scans only the regions covering that row, keeping their order
+        // since the first region over a cell wins.
+        var maskRegionsByRow: [[OpacityRegion]] = []
+        if !mask.opacityRegions.isEmpty, mask.height > 0 {
+            maskRegionsByRow = Array(repeating: [], count: mask.height)
+            for region in mask.opacityRegions {
+                let low = max(0, region.offsetY)
+                let high = min(mask.height, region.offsetY + region.height)
+                guard low < high else { continue }
+                for y in low..<high {
+                    maskRegionsByRow[y].append(region)
+                }
+            }
+        }
         for row in 0..<rows {
             var runs: [Range<Int>] = []
             let maskRow = row - offset.y
@@ -134,6 +149,7 @@ private struct MaskCoverage {
                 kept.append(runs)
                 continue
             }
+            let rowRegions = maskRow < maskRegionsByRow.count ? maskRegionsByRow[maskRow] : []
             let cells = FrameBuffer.cells(
                 in: mask.lines[maskRow], through: columns - offset.x, defaultForeground: foreground,
                 surface: surface)
@@ -154,7 +170,7 @@ private struct MaskCoverage {
                 if maskColumn >= 0, maskColumn < cells.count, cells[maskColumn] == nil { alpha = wideAlpha }
                 wideAlpha = nil
                 if maskColumn >= 0, maskColumn < cells.count, let cell = cells[maskColumn] {
-                    alpha = Self.alpha(of: cell, at: (maskColumn, maskRow), in: mask)
+                    alpha = Self.alpha(of: cell, atColumn: maskColumn, rowRegions: rowRegions)
                     if cell.character.terminalWidth == 2 { wideAlpha = alpha }
                     if alpha != nil, cell.character != " ", Self.field(of: cell) == nil {
                         glyphs.append((row, column, cell))
@@ -179,16 +195,15 @@ private struct MaskCoverage {
     /// (a space with no field), and otherwise the alpha it draws with, its
     /// field's where it states one and its glyph's where it does not, times
     /// the layer alpha of any fade over it.
-    private static func alpha(of cell: FrameBuffer.RowCell, at point: (Int, Int), in mask: FrameBuffer) -> Double? {
+    private static func alpha(
+        of cell: FrameBuffer.RowCell, atColumn column: Int, rowRegions: [OpacityRegion]
+    ) -> Double? {
         let drawsGlyph = cell.character != " " || cell.style.paintsInkOnBlankCell
         let field = field(of: cell)
         guard drawsGlyph || field != nil else { return nil }
         let colour = field ?? cell.foreground
         var alpha = Double(colour?.alpha ?? 255) / 255
-        if let region = mask.opacityRegions.first(where: {
-            $0.offsetX <= point.0 && point.0 < $0.offsetX + $0.width
-                && $0.offsetY <= point.1 && point.1 < $0.offsetY + $0.height
-        }) {
+        if let region = rowRegions.first(where: { $0.offsetX <= column && column < $0.offsetX + $0.width }) {
             alpha *= region.opacity * (field != nil ? region.fieldOpacity : region.inkOpacity)
         }
         return alpha
@@ -234,28 +249,121 @@ private struct MaskCoverage {
     /// cell (`OpacityFading`).
     func fading(_ regions: [OpacityRegion]) -> [OpacityRegion] {
         guard !translucent.isEmpty else { return regions }
-        var result = regions
+        // `translucent` runs are emitted row-by-row, left-to-right, and never
+        // overlap one another. Bucket them by row once so each content region
+        // is only clipped against the runs it actually meets, keeping regions
+        // (and contiguous row spans) that meet no run whole.
+        var maxRow = 0
+        for run in translucent where run.row > maxRow { maxRow = run.row }
+        var runsByRow: [[(columns: Range<Int>, alpha: Double)]] = Array(repeating: [], count: maxRow + 1)
+        for run in translucent where run.row >= 0 {
+            runsByRow[run.row].append((run.columns, run.alpha))
+        }
+
+        var result: [OpacityRegion] = []
+        result.reserveCapacity(regions.count + translucent.count)
+        for region in regions {
+            Self.fade(region, against: runsByRow, into: &result)
+        }
         for run in translucent {
-            let rows = run.row..<(run.row + 1)
-            var next: [OpacityRegion] = []
-            for region in result {
-                guard let inside = region.clipped(toColumns: run.columns, rows: rows) else {
-                    next.append(region)
-                    continue
-                }
-                next += region.subtracting(columns: run.columns, rows: rows)
-                var scaled = inside
-                scaled.opacity *= run.alpha
-                scaled.cycle = inside.cycle?.scaled(by: run.alpha)
-                next.append(scaled)
-            }
-            next.append(
+            result.append(
                 OpacityRegion(
                     offsetX: run.columns.lowerBound, offsetY: run.row, width: run.columns.count, height: 1,
                     opacity: run.alpha))
-            result = next
         }
         return result
+    }
+
+    /// Whether any translucent run in `runsByRow` overlaps `region`.
+    private static func regionMeetsAnyRun(
+        _ region: OpacityRegion, runsByRow: [[(columns: Range<Int>, alpha: Double)]]
+    ) -> Bool {
+        let colStart = region.offsetX
+        let colEnd = region.offsetX + region.width
+        let overlapRowStart = max(0, region.offsetY)
+        let overlapRowEnd = min(runsByRow.count, region.offsetY + region.height)
+        guard overlapRowStart < overlapRowEnd else { return false }
+        for row in overlapRowStart..<overlapRowEnd where !runsByRow[row].isEmpty {
+            if runsByRow[row].contains(where: { $0.columns.lowerBound < colEnd && $0.columns.upperBound > colStart }) {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// Appends `region` faded by any overlapping translucent runs in `runsByRow`,
+    /// keeping regions (and untouched contiguous row spans) whole.
+    private static func fade(
+        _ region: OpacityRegion, against runsByRow: [[(columns: Range<Int>, alpha: Double)]],
+        into result: inout [OpacityRegion]
+    ) {
+        guard regionMeetsAnyRun(region, runsByRow: runsByRow) else {
+            result.append(region)
+            return
+        }
+        let regionCols = region.offsetX..<(region.offsetX + region.width)
+        let regionRowStart = region.offsetY
+        let regionRowEnd = region.offsetY + region.height
+        let overlapRowStart = max(0, regionRowStart)
+        let overlapRowEnd = min(runsByRow.count, regionRowEnd)
+
+        var untouchedStart = regionRowStart
+        for row in overlapRowStart..<overlapRowEnd where !runsByRow[row].isEmpty {
+            Self.fadeRow(
+                region, row: row, regionCols: regionCols, rowRuns: runsByRow[row],
+                untouchedStart: &untouchedStart, into: &result)
+        }
+        if untouchedStart < regionRowEnd,
+            let piece = region.clipped(toColumns: regionCols, rows: untouchedStart..<regionRowEnd)
+        {
+            result.append(piece)
+        }
+    }
+
+    /// Slices `region` on a single `row` against its left-to-right `rowRuns`,
+    /// flushing any preceding untouched rows whole before the first overlap.
+    private static func fadeRow(
+        _ region: OpacityRegion, row: Int, regionCols: Range<Int>,
+        rowRuns: [(columns: Range<Int>, alpha: Double)],
+        untouchedStart: inout Int, into result: inout [OpacityRegion]
+    ) {
+        var cursor = regionCols.lowerBound
+        var rowTouched = false
+        for run in rowRuns {
+            if run.columns.upperBound <= regionCols.lowerBound { continue }
+            if run.columns.lowerBound >= regionCols.upperBound { break }
+            if !rowTouched {
+                if untouchedStart < row,
+                    let piece = region.clipped(toColumns: regionCols, rows: untouchedStart..<row)
+                {
+                    result.append(piece)
+                }
+                rowTouched = true
+            }
+            let cutStart = max(cursor, run.columns.lowerBound)
+            let cutEnd = min(regionCols.upperBound, run.columns.upperBound)
+            if cursor < cutStart,
+                let unscaled = region.clipped(toColumns: cursor..<cutStart, rows: row..<(row + 1))
+            {
+                result.append(unscaled)
+            }
+            if cutStart < cutEnd,
+                var scaled = region.clipped(toColumns: cutStart..<cutEnd, rows: row..<(row + 1))
+            {
+                scaled.opacity *= run.alpha
+                scaled.cycle = scaled.cycle?.scaled(by: run.alpha)
+                result.append(scaled)
+            }
+            cursor = cutEnd
+        }
+        if rowTouched {
+            if cursor < regionCols.upperBound,
+                let tail = region.clipped(toColumns: cursor..<regionCols.upperBound, rows: row..<(row + 1))
+            {
+                result.append(tail)
+            }
+            untouchedStart = row + 1
+        }
     }
 }
 

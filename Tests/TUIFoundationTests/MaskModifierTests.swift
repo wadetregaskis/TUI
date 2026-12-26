@@ -132,6 +132,37 @@ struct MaskModifierTests {
         #expect(measureChild(masked, proposal: .unspecified, context: context) == measureChild(text, proposal: .unspecified, context: context))
         #expect(renderToBuffer(masked, context: context).width == renderToBuffer(text, context: context).width)
     }
+
+    @Test("A single-row translucent mask over a taller translucent view scales only that row and keeps other rows whole")
+    func partialRowMaskPreservesUntouchedRows() {
+        let masked = Color.green.frame(width: 6, height: 3).opacity(0.5).mask {
+            VStack(spacing: 0) {
+                Color.black.frame(width: 6, height: 1)
+                HStack(spacing: 0) {
+                    Color.black.frame(width: 2, height: 1)
+                    Color.black.opacity(0.5).frame(width: 2, height: 1)
+                    Color.black.frame(width: 2, height: 1)
+                }
+                Color.black.frame(width: 6, height: 1)
+            }
+        }
+        let expected = VStack(spacing: 0) {
+            Color.green.frame(width: 6, height: 1).opacity(0.5)
+            HStack(spacing: 0) {
+                Color.green.frame(width: 2, height: 1).opacity(0.5)
+                Color.green.frame(width: 2, height: 1).opacity(0.25)
+                Color.green.frame(width: 2, height: 1).opacity(0.5)
+            }
+            Color.green.frame(width: 6, height: 1).opacity(0.5)
+        }
+        #expect(screen(masked, width: 6, height: 3).lines == screen(expected, width: 6, height: 3).lines)
+        // Untouched rows 0 and 2 remain whole 6-wide regions rather than split per column.
+        let buffer = renderToBuffer(masked, context: makeRenderContext(width: 6, height: 3))
+        let row0Whole = buffer.opacityRegions.contains { $0.offsetX == 0 && $0.offsetY == 0 && $0.width == 6 && $0.height == 1 }
+        let row2Whole = buffer.opacityRegions.contains { $0.offsetX == 0 && $0.offsetY == 2 && $0.width == 6 && $0.height == 1 }
+        #expect(row0Whole)
+        #expect(row2Whole)
+    }
 }
 
 private extension String {
