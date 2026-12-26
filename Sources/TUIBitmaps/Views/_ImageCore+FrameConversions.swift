@@ -162,7 +162,7 @@ private struct FrameConversionJob: Sendable {
 /// because dithering only affects the threshold via posterisation. If
 /// `sharedInkThreshold(of:)` ever reads `adjustments`, put them back in this
 /// key.
-struct SharedInkThresholdSettings: Equatable {
+struct SharedInkThresholdSettings: Equatable, Sendable {
     let toneCurve: ASCIIToneCurve?
     let posterizationLevels: Int?
     let dithering: DitheringMode

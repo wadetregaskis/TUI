@@ -279,15 +279,29 @@ extension _ImageCore {
             context.environment.volatileReadTracker?.recordRenderSideEffect()
             let maxPixelCount = context.environment.imageMaxPixelCount
             let cache = context.environment.resolvedURLImageCache
+            let initialMonoSettings: SharedInkThresholdSettings? =
+                if context.environment.imageColorMode.isMono,
+                    context.environment.imageColorMode.statedMonoThreshold == nil,
+                    context.environment.imageInkThreshold == nil
+                {
+                    SharedInkThresholdSettings(
+                        toneCurve: context.environment.imageToneCurve?.resolved(with: context.environment.palette),
+                        posterizationLevels: context.environment.imagePosterization,
+                        dithering: context.environment.imageDithering)
+                } else {
+                    nil
+                }
             lifecycle.startTask(token: ImageAnimationPlayback.decodeToken(token), priority: .userInitiated) {
                 guard
-                    let animation = await Self.decodedAnimation(path: path, maxPixelCount: maxPixelCount, cache: cache)
+                    let decoded = await Self.decodedAnimation(
+                        path: path, maxPixelCount: maxPixelCount, cache: cache,
+                        initialMonoSettings: initialMonoSettings)
                 else { return }
                 await MainActor.run {
                     // As a load's result: a source changed since, or a view
                     // gone, must not have this land on it.
                     guard !Task.isCancelled else { return }
-                    playback.finishDecoding(animation)
+                    playback.finishDecoding(decoded.animation, sharedInkThreshold: decoded.sharedInkThreshold)
                     // A write, to ask for the frame that first draws them.
                     box.value = playback
                 }
@@ -380,18 +394,43 @@ extension _ImageCore {
     /// file, where there is one. `nil` if the task was cancelled, which is not
     /// an answer: the view has gone, or its source changed; `.some(nil)` for a
     /// file with no frames to play.
+    /// What decoding an animation file off the main actor hands back: the
+    /// frames, where there are any, and — when the view started decoding in
+    /// monochrome with no explicit threshold — the shared ink threshold
+    /// measured across them off the main actor.
+    private struct DecodedAnimation: Sendable {
+        let animation: SharedAnimation?
+        let sharedInkThreshold: (settings: SharedInkThresholdSettings, value: Double)?
+    }
+
     @concurrent
     private static func decodedAnimation(
-        path: String, maxPixelCount: Int?, cache: URLImageCache?
-    ) async -> SharedAnimation?? {
-        guard let cache else {
-            return .some(AnimatedImageDecoder.decode(atPath: path, maxPixelCount: maxPixelCount).map(SharedAnimation.init))
+        path: String, maxPixelCount: Int?, cache: URLImageCache?,
+        initialMonoSettings: SharedInkThresholdSettings?
+    ) async -> DecodedAnimation? {
+        let animation: SharedAnimation?
+        if let cache {
+            do {
+                animation = try await cache.animations.animation(atPath: path, maxPixelCount: maxPixelCount)
+            } catch {
+                return nil
+            }
+        } else {
+            animation = AnimatedImageDecoder.decode(atPath: path, maxPixelCount: maxPixelCount).map(SharedAnimation.init)
         }
-        do {
-            return .some(try await cache.animations.animation(atPath: path, maxPixelCount: maxPixelCount))
-        } catch {
-            return nil
-        }
+        let threshold: (settings: SharedInkThresholdSettings, value: Double)? =
+            if let shared = animation, let settings = initialMonoSettings {
+                (
+                    settings,
+                    ASCIIConverter(
+                        dithering: settings.dithering, toneCurve: settings.toneCurve,
+                        posterizationLevels: settings.posterizationLevels
+                    ).sharedInkThreshold(of: shared.animation.frames.map(\.image))
+                )
+            } else {
+                nil
+            }
+        return DecodedAnimation(animation: animation, sharedInkThreshold: threshold)
     }
 }
 
@@ -465,7 +504,11 @@ extension ImageAnimationPlayback {
     }
 
     /// Takes in what the decode came back with.
-    func finishDecoding(_ animation: SharedAnimation?) {
+    func finishDecoding(
+        _ animation: SharedAnimation?,
+        sharedInkThreshold: (settings: SharedInkThresholdSettings, value: Double)? = nil
+    ) {
         progress = animation.map { .ready($0) } ?? .still
+        if let sharedInkThreshold { self.sharedInkThreshold = sharedInkThreshold }
     }
 }
