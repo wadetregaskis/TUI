@@ -1115,14 +1115,44 @@ extension String {
         }
     }
 
+    /// Fast-skips 8 plain ASCII bytes at a time while no byte has its high bit
+    /// set and none is ESC (`0x1B`), stopping before crossing `limit` when
+    /// `bounded` is true.
+    @inline(__always)
+    private static func skipPlainASCIIWords(
+        _ raw: UnsafeRawBufferPointer, count: Int, state: EscapeScanState,
+        index: inout Int, width: inout Int, bounded: Bool, limit: Int
+    ) -> Bool {
+        guard state == .normal else { return false }
+        while index + 8 <= count, !bounded || width + 8 <= limit {
+            let word = unsafe raw.loadUnaligned(fromByteOffset: index, as: UInt64.self)
+            guard word & 0x8080_8080_8080_8080 == 0 else { return false }
+            let xored = word ^ 0x1B1B_1B1B_1B1B_1B1B
+            guard ((xored &- 0x0101_0101_0101_0101) & ~xored & 0x8080_8080_8080_8080) == 0 else { return false }
+            width += 8
+            index += 8
+        }
+        return index >= count
+    }
+
     /// The loop itself, over bytes that are already contiguous.
     @inline(__always)
     private static func asciiWidth(
         _ bytes: UnsafeBufferPointer<UInt8>, bounded: Bool, limit: Int
     ) -> Int? {
+        let raw = UnsafeRawBufferPointer(bytes)
+        let count = raw.count
+        var index = 0
         var state = EscapeScanState.normal
         var width = 0
-        for unsafe byte in unsafe bytes {
+        while index < count {
+            if skipPlainASCIIWords(
+                raw, count: count, state: state, index: &index, width: &width, bounded: bounded, limit: limit
+            ) {
+                return width
+            }
+            let byte = unsafe raw[index]
+            index += 1
             if byte >= 0x80 { return nil }
             switch state {
             case .normal:
