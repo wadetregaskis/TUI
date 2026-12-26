@@ -23,6 +23,7 @@ how something came to be, and the decisions behind it, is in [Historical](<Histo
 | [Partial TUI](<Partial TUI.md>) | The design for an app drawn in a few rows at the foot of the terminal, scrollback above; after the first release. |
 | [Windows port](<Windows port.md>) | The record of the Windows port, supported since 2026-11-20: what each piece of the console layer became and why, the toolchains, the terminals, the tests, and what is left (CI's Windows jobs made binding). |
 | [WebAssembly port](<WebAssembly port.md>) | What building for `wasm32-unknown-wasip1` and running the Example in a browser took, what works, and why. |
+| [Release highlights 1.0 (draft)](<Release highlights 1.0 (draft).md>) | Draft release notes for TUI 1.0: features, platform requirements, and deliberate omissions. |
 
 ### Folders
 

@@ -2,7 +2,7 @@
 
 Status, 2026-11-07: **a rough proof of concept, off by default**, so the owner can see it and judge its side effects. It
 is not finished, and nobody has seen it in a real terminal yet: screen capture on this machine shows only the wallpaper
-(see `Terminal compatibility survey.md`, "What a reversed cell paints"). The question it answers is §25 of
+(see [Terminal compatibility survey](<../Terminals/Terminal compatibility survey.md>), "What a reversed cell paints"). The question it answers is §25 of
 [the SwiftTUI comparison's feature answers](<../Historical/SwiftTUI comparison, 2026-11/Answers, features.md>).
 
 **Promoted, 2026-11-15:** the owner made `TUI_TEXT_CURSOR_FOLLOWS_FOCUS` a supported option, no longer an
@@ -68,4 +68,4 @@ writes neither: the cursor stays hidden, but sits where the focus is, for a tool
   first cell.
 - **The first cell of a region may be clipped.** Inside a scroll view the region is cut to what is drawn, so the cursor
   goes to the first cell still on screen, which is right, but a control scrolled wholly away leaves the cursor hidden.
-- **Not measured on any terminal.** `Terminal compatibility survey.md` has no row for it yet.
+- **Not measured on any terminal.** [Terminal compatibility survey](<../Terminals/Terminal compatibility survey.md>) has no row for it yet.

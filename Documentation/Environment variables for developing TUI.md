@@ -41,7 +41,7 @@ default, and an example where one helps, with no words about TUI's insides (a te
 2. Follow the conventions: `1` and `0` for on and off, an empty value as unset (`ColorRequest.stated`), and anything
    else ignored rather than guessed at.
 3. Read it through a function that takes the environment as a parameter, as `ColorDepth.detect(environment:)` does, so
-   that a test can pose the question without writing to the one environment every thread reads. A lazily initialized
+   that a test can pose the question without writing to the one environment every thread reads. A lazily initialised
    `static let` over that function is what makes it read once.
 4. If the app should be able to state the same thing, follow the shape of `TerminalClient.graphicsSupport`: an override,
    then the variable, then what was detected.

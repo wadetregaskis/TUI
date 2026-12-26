@@ -130,7 +130,7 @@ The `FrameBuffer` is converted into terminal-ready output lines by `FrameDiffWri
 
 1. Lines with content get their ANSI reset codes replaced with `reset + backgroundColor` (persistent background)
 2. Each line is padded to full terminal width
-3. Empty rows are filled with the background color
+3. Empty rows are filled with the background colour
 4. The total output is exactly `terminalHeight` lines
 
 ### Step 8: Begin Buffered Frame
@@ -153,7 +153,7 @@ The lines just written, and the animated runs in them — the chrome's included 
 
 ### Step 12: End Lifecycle and State Tracking
 
-Three managers finalize the frame:
+Three managers finalise the frame:
 
 - The **`LifecycleManager`** compares the current frame's tokens with the previous frame's. Disappeared views (tokens present last frame but absent now) fire their `onDisappear` callbacks; their tokens are removed from the appeared set, allowing future `onAppear` if they return.
 - The **`StateStorage`** performs garbage collection: any state whose view identity was not marked active during this render pass, and is not under a subtree retained for the pass (the rows a lazy stack, `List` or `Table` left out of its window, a collapsed `DisclosureGroup`'s content, a memoized subtree served from the cache), is removed. This prevents memory leaks from views that have been permanently removed.
@@ -167,7 +167,7 @@ The window's chrome host draws the bars after the content, as views, into the sa
 
 1. Before the content draws, it reserves each bar's rows. The menu bar's is this frame's: the scene states its commands, and the run loop reads them from the scene's configuration before the walk. Each toolbar's is last frame's answer, kept by `WindowChromeState`, with this frame's tooltip row added to the bottom bar's. The content declares the bars as it draws, so a frame cannot know its own; a bar the content starts or stops declaring is adopted the frame after (and that frame is asked for), and the frame in between is drawn at the old reservation — a bar cut to its rows, or blank rows where one has gone. Every frame is one walk; the first frame alone takes an extra, measuring walk to seed the reservations
 2. The content renders in the rows left, and its overlay layers are composited inside them; a layer anchored in the header (a `Menu`'s drop-down) joins them
-3. A `StatusBar` view is created with the app's highlight and label colors as set; the view resolves them against the palette, with an unset color standing for the palette's accent or foreground
+3. A `StatusBar` view is created with the app's highlight and label colours as set; the view resolves them against the palette, with an unset colour standing for the palette's accent or foreground
 4. The menu bar renders last, after the toolbars, so a command reading the focused view's `@FocusedValue` reads this frame's; the closed menus' items render for their keyboard shortcuts alone, and an open menu is composited over the whole frame
 5. Each bar's buffer has its opacity resolved against its own background, is painted on it and fitted to its reserved rows, then the menu bar, the top bar, the content and the bottom bar are stacked
 
@@ -336,7 +336,7 @@ Each of these combine operations also offset-shifts any free-floating
 `OverlayLayer` rides along with the child buffer, so a view such as a
 `Picker` drop-down can draw outside its own bounds without disturbing
 sibling layout. The layers travel with their parent buffer up to the root
-and are composited there in z-order; see [Overlay Layers](#Overlay-Layers)
+and are composited there in z-order; see [Overlay Layers](#overlay-layers)
 below.
 
 ### Overlay Layers
@@ -369,7 +369,7 @@ After the view tree produces a `FrameBuffer`, the `FrameDiffWriter` prepares ter
 
 1. Lines with content get their ANSI reset codes replaced with `reset + backgroundColor` (persistent background)
 2. Each line is padded to full terminal width
-3. Empty lines are filled with the background color
+3. Empty lines are filled with the background colour
 
 The diff writer then compares each output line with the previous frame. Only lines that actually changed are written to the terminal via `Terminal.moveCursor()` + `Terminal.write()`. All writes are collected in a frame buffer and flushed as a single syscall.
 
@@ -403,7 +403,7 @@ Preferences flow **bottom-up**: the reverse of environment values. Child views s
 2. Its child tree renders, and `PreferenceModifier` calls `setValue()` on the current scope
 3. `OnPreferenceChangeModifier` calls `pop()`: merges collected values into the parent scope and fires the callback
 
-The `reduce(value:nextValue:)` function on `PreferenceKey` controls how multiple values from different children are combined. The default behavior: last value wins.
+The `reduce(value:nextValue:)` function on `PreferenceKey` controls how multiple values from different children are combined. The default behaviour: last value wins.
 
 ## BufferModifier Pipeline
 
@@ -469,9 +469,9 @@ The `TaskModifier` (created by `.task()`) combines appearance tracking with asyn
 2. Registers a disappear callback that cancels the task
 3. If the view reappears, a new task starts
 
-## Output Optimization
+## Output Optimisation
 
-TUI uses three techniques to minimize terminal I/O:
+TUI uses three techniques to minimise terminal I/O:
 
 ### Line-Level Diffing
 
@@ -715,7 +715,7 @@ the same way while a timeline is live, and only then (`_PlainMemoizedBesideTimel
 can store, so the walk reaches a control beside it at every entry, and without a memo of its own a `List` listed and
 laid out its rows and a `Button` drew its label there, though nothing they read had changed. A control that holds the
 focus still declines to be stored, so a focused list beside a timeline is still drawn at each entry (see
-`Documentation/Historical/Performance/Framework controls beside a live timeline.md`). Nor is a cheap one inside a `ForEach` row or an
+[Framework controls beside a live timeline](<../Historical/Performance/Framework controls beside a live timeline.md>)). Nor is a cheap one inside a `ForEach` row or an
 `.equatable()`, whose value already says whether what's in it changed: asking costs
 more than its `body`, so inside one, a composite asks only once it has been seen to
 take real time. `TUI_RUN_BODY_ON_EVERY_FRAME=1` turns this memo off, for a program
@@ -1187,4 +1187,4 @@ below its identity, and leaves the second of these alike.
 
 There is no virtual DOM to diff: each rendered frame walks the view tree again and draws it
 into a buffer, with state kept in `StateStorage` and memoized subtrees served from the
-render cache. Terminal output is then diffed at the line level: only changed lines are written. See ["Output Optimization"](#output-optimization) for details on the output optimization pipeline.
+render cache. Terminal output is then diffed at the line level: only changed lines are written. See ["Output Optimisation"](#output-optimisation) for details on the output optimisation pipeline.

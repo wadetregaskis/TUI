@@ -73,7 +73,7 @@ page is a *tint*, and a palette may name colours the terminal decides — its ow
 pair, or one of its sixteen slots — which the terminal need never report. There
 is then no tint between them to draw: every share of the blend is one end or the
 other, so the fill is a solid accent under unreadable text, or the page itself
-(`Documentation/Colour and styling/Opacity as composition.md` §75, §86). Such a cursor row draws
+([Opacity as composition](<../Colour and styling/Opacity as composition.md>) §75, §86). Such a cursor row draws
 **reverse video** over the palette's own ink and page instead — steady, since a
 reversal has no phase to breathe — and a selected row that is not the cursor
 draws its `●` and nothing else. The rule is keyed on the colours, not on the

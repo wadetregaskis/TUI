@@ -163,7 +163,7 @@ the frame writer's cell-by-cell diff does.
 - **Pictures of 4 rows or fewer:** a tile would be the whole picture anyway.
 - **Pixels that don't divide into the cells:** an `Image` resampled to an uneven size, for example.
 - **`Image`, for now.** Its machinery works per image: a partly covered picture is cropped per image id (classic
-  placements), a growing picture is sent at its drawn size only a few times (`Pictures kept at their drawn size.md`),
+  placements), a growing picture is sent at its drawn size only a few times ([Pictures kept at their drawn size](<Pictures kept at their drawn size.md>)),
   and copies are made from one picture. Tiling it would mean redesigning all three, and a photograph rarely changes
   pixel by pixel. A first attempt failed 11 tests in those areas. Revisit after the Ghostty measurement, if a changing
   `Image` turns out to matter. A playing `Image` stays whole regardless: playback swaps the image a token names.

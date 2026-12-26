@@ -273,6 +273,8 @@ saving, and it's why commit 11 isn't optional if this is ever sold on accessibil
 
 ### 6.3 What it wouldn't fix
 
+> **Update since 2026-11-02:** the first two items below describe the 2026-11-02 baseline. Stage A (`TUI_TEXT_CURSOR_FOLLOWS_FOCUS`, promoted on 2026-11-15) and Stage B (`TUI_STILL`, plus the `Breathing Focus` built-in setting) have since been implemented.
+
 Everything in this list is unchanged in twelve rows:
 
 - **The cursor is hidden, and isn't on the focused control.** It parks on a text field's insertion point and nowhere else,

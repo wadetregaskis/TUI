@@ -68,7 +68,7 @@ Three things, and each pushes the design somewhere SwiftUI would not go.
    affordance has to be **drawn, and drawn before the pointer arrives**. That is
    the single biggest constraint here.
 3. **Many users have no mouse at all**, or a terminal that does not report drags
-   (see `Terminal compatibility survey.md`). A resize that only works by dragging is a
+   (see [Terminal compatibility survey](<../Terminals/Terminal compatibility survey.md>)). A resize that only works by dragging is a
    feature half the audience cannot reach, so the keyboard path is not a
    nice-to-have.
 
@@ -133,7 +133,7 @@ hover:
   (`═ ║ ╝`) over a single-line, rounded or heavy border, and heavy ones
   (`━ ┃ ┛`) over a double-line border, where doubles would BE the border and
   the handle would say nothing at all. Both families are Box Drawing rather
-  than pictographs, so every repertoire in `Terminal compatibility survey.md` advances
+  than pictographs, so every repertoire in [Terminal compatibility survey](<../Terminals/Terminal compatibility survey.md>) advances
   them by exactly the cells claimed.
 - **Resting** they take the palette's border tint, **hovered** the hovered
   foreground, **focused** the accent — the three-step vocabulary every other

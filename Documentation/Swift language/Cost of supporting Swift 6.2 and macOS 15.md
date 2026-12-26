@@ -127,13 +127,6 @@ down"). **6.2** means the compiler, and goes with a 6.3 minimum. **6.2 and 6.3**
 
 Costs known to be coming, or not yet priced:
 
-- **The attributed editor's line height** (G3 L4, A-ATTRED-3; owner question A-ATTRED-13, 2026-11-19). On Apple
-  platforms `AttributedString.LineHeight` is Core Text's macOS 26 type, and its factor has no public accessor (only
-  `==` against made values, an undocumented Codable encoding, or reflection), none of which can run on the
-  development machine (macOS 15.8). Not built; the options and prices are in [the G3
-  design](<../Historical/Text, editing and the clipboard/An attributed TextEditor - design (G3).md>) §6. Alignment,
-  which this bullet also held until 2026-11-19, is row M11 (and was S5, until the 15 SDK went). Size: not
-  measured.
 - **The highlighter's line lexer** (G3 H0). It would take a `Span<UInt8>` of the line, but `String`'s span needs
   the macOS 26 runtime, so it takes a buffer instead ([Highlighting a large source in
   TextEditor](<../Historical/Text, editing and the clipboard/Highlighting a large source in TextEditor - design (G3, A-ATTRED-1).md>)).

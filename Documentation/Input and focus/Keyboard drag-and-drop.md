@@ -1,8 +1,13 @@
 # Keyboard drag-and-drop between views
 
-**Status:** tabled, 2026-07-30. Not rejected on feasibility — rejected for now on
-**modality**. Kept as the record of what was considered and what the deciding
-argument was, so it does not have to be re-derived if the question returns.
+**Status:** originally tabled on 2026-07-30 on **modality**, then **reopened and
+shipped on 2026-10-26 / 2026-10-27** under owner ruling `A53-KEYBOARD-DRAG`:
+`.draggable` views are focusable (with Copy/Paste), and <kbd>Ctrl</kbd>+<kbd>R</kbd>
+enters the keyboard carry mode (`Sources/TUIFoundation/Input/DragAndDropSession+Carry.swift`)
+— Tab and arrows move among accepting destinations (marked with `‹`), Space flips
+copy/move, Return drops, and Escape cancels. See
+[Drag and drop (§ A53-KEYBOARD-DRAG)](<../Historical/Input, keys and gestures/Drag and drop.md#a53-keyboard-drag-a-drag-carried-from-the-keyboard>)
+for the shipped design; the text below is kept as the earlier 2026-07-30 record.
 
 **The gap:** a row can be reordered from the keyboard within one control
 (<kbd>Ctrl</kbd>+<kbd>R</kbd>, movement keys, <kbd>Return</kbd>), and a

@@ -150,8 +150,7 @@ shape gets messy because:
 
 This abstraction now exists — for lazy stacks, not for List.
 ``ScrollContentWindow`` (`445ba4f6`, 2026-07-09; deepened by
-stages 3 and 6 of `Documentation/Layout and scrolling/Locating things without
-drawing them.md` — `4fc180bc`, `1ca37d88`) publishes the
+stages 3 and 6 of [Locating things without drawing them](<Locating things without drawing them.md>) — `4fc180bc`, `1ca37d88`) publishes the
 visible slice into the environment, and a `LazyVStack` that is
 the ScrollView's *direct* content renders only the rows
 intersecting it, reporting the compact band back through the

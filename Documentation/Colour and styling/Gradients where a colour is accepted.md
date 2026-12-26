@@ -76,7 +76,7 @@ A27.)
 (`.overlay(gradient.blendMode(.sourceAtop)).compositingGroup()` duplicates
 nothing and keeps hit-testing. TUI draws it since 2026-10-19: `sourceAtop`
 over text keeps the letters and inks them in the gradient, and adds no field
-(`Opacity as composition.md` §110).)
+(`Opacity as composition` — see [Opacity as composition](<Opacity as composition.md>) §110).)
 
 ### Stop semantics, which nothing documents
 

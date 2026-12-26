@@ -110,8 +110,6 @@ to touch `_InlineMenuCore` beyond one argument, the design has drifted.
   frame instead (with `.selectionIndicatorStyle(.none)`, or the wall-clock pulse
   makes every frame differ), which is what a user sees and is engine-agnostic.
 
-## Remaining
-
 ## Also landed: the renderer merge (step 3)
 
 The blocker was getting per-row buffers out of a `@ViewBuilder`: the rows are

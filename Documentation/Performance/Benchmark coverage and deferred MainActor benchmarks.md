@@ -4,7 +4,7 @@ This document records the current state of the benchmark
 suite, what is measured now, and the detailed list of
 benchmarks that are **blocked** until the package-benchmark /
 `@MainActor` deadlock has a workaround. Read it alongside
-`Actor isolation and the input-reader loop.md` (the actor
+[Actor isolation and the input-reader loop](<../Input and focus/Actor isolation and the input-reader loop.md>) (the actor
 refactor — hybrid option 3 in that document — is the eventual
 unblock).
 
@@ -147,8 +147,7 @@ the benchmark harness). Flagged for the broad-review pass.
 
 ## Pointer
 
-When the actor refactor (hybrid option 3 in `Actor isolation
-and the input-reader loop.md`) lands — render
+When the actor refactor (hybrid option 3 in [Actor isolation and the input-reader loop](<../Input and focus/Actor isolation and the input-reader loop.md>)) lands — render
 pipeline on `@TUIActor`, view construction `nonisolated` —
 the `skipViewBenchmarks` gate can be removed and the four
 existing skipped suites enabled, then the new entries above

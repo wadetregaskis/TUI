@@ -345,7 +345,7 @@ Two things about the environment the runs needed:
   the Stress bench's memory figures. A `file:` link's host is not one: Windows Terminal refuses a link that names one
   (the survey's "Paint"). Nor is `TableColumn`'s default order any longer: a column of strings given no comparator
   sorts as Finder lists names on every platform (`TableColumn+StandardOrder.swift`, 2026-11-20), through an
-  initializer of TUI's own beside SwiftUI's, since Foundation off Apple platforms has no `String.StandardComparator`
+  initialiser of TUI's own beside SwiftUI's, since Foundation off Apple platforms has no `String.StandardComparator`
   but `.lexical` and refuses to decode one with `.localizedStandard`'s options.
 
 Done since the list was first written: a crash in both terminals (the survey's "A crash": the exception filter pays the

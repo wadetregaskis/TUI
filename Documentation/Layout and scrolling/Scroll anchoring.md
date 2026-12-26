@@ -4,7 +4,7 @@
 every row of §2 reads Shipped or Resolved, and the work is on `main` (the
 `locating-without-drawing` branch it grew on was fast-forwarded). This is a
 feature in its own right — related to, but
-conceptually distinct from, "Locating things without drawing them", whose
+conceptually distinct from, [Locating things without drawing them](<Locating things without drawing them.md>), whose
 anchor machinery is the natural substrate for it. This document records the
 spec so no interim decision forecloses it, maps what exists today onto it,
 and holds the open recommendations.

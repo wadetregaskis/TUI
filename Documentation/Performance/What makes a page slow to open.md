@@ -123,14 +123,14 @@ holds each column's colour still and costs less than a plain track.
 
 The one avoidable pattern that WAS in that stream — 228 bare `ESC[0m` and 213
 `0;`-prefixed restatements out of 608 SGR escapes, a fixed cost per pass — is
-gone as of `589b557e`; see `Intra-line output diffing.md`, "Carrying state
+gone as of `589b557e`; see [Intra-line output diffing](<Intra-line output diffing.md>), "Carrying state
 across PASSES".
 
 ## What is left
 
 - **The cold-render path.** A flat profile whose largest identifiable share is
   allocation (~16%), which is the `lines: [String]` question
-  `Intra-line output diffing.md` names as its own next lever. Nothing smaller
+  [Intra-line output diffing](<Intra-line output diffing.md>) names as its own next lever. Nothing smaller
   than that is worth doing here: there is no hot spot.
 - **Apple Terminal's painting cost.** Out of reach from this side. The
   framework already emits less to it than to the host that feels fast.

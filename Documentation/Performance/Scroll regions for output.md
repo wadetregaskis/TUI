@@ -63,7 +63,7 @@ raw line and parameters are unchanged reuses last frame's string, so a built row
 1. **Per row.** `computeChangedRows` compares each new string with what is on screen. String equality with a pointer
    fast path, so a frame that changes nothing costs about as many comparisons as it has rows.
 2. **Per cell.** For a changed row, `ANSIRowCells` takes both rows apart into (scalar, netted SGR) per column and writes
-   the spans that differ, bridging gaps of up to 8 cells (`Intra-line output diffing.md`). A row that does not decompose
+   the spans that differ, bridging gaps of up to 8 cells ([Intra-line output diffing](<Intra-line output diffing.md>)). A row that does not decompose
    (a wide glyph, a compensation escape, a hyperlink) is rewritten whole, which re-anchors it.
 
 There are no line hashes in the writer; "line hash" in the brief is string equality here. A row's decomposition is kept

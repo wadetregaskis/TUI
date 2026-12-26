@@ -80,7 +80,7 @@ the byte/ASCII fast path (`visibleRunWidth`).
 > once, under-weighting the hottest. Treat this share as indicative, and the
 > same for its repeat in §5.2 and the "current ~20%+" in §7.4's CPU gate. A
 > gate run should measure its own before and after with the same analyzer
-> rather than compare against these figures. `Tools/Profiling/README.md` has
+> rather than compare against these figures. [`Tools/Profiling/README.md`](../../Tools/Profiling/README.md) has
 > the details.
 
 ### 1.2 The wide-char bug class — already paid down
@@ -143,7 +143,7 @@ transitions), not O(cells).
   we have decided its memory is not worth a benefit we already hold.
 - **Not** style interning / a shared style table in v1 (see §8, Approach B).
   By-value runs keep buffers self-contained; interning is a later,
-  TUIContext-scoped optimization *only if* profiling shows run-value copies.
+  TUIContext-scoped optimisation *only if* profiling shows run-value copies.
 - **Not** changing the per-terminal cursor-advance models. They relocate from
   operating on an already-emitted ANSI string to running inside the flush
   encode; the *tables* are unchanged.
@@ -244,14 +244,14 @@ splice, or at encode). The text is still stored as graphemes and still needs a
 width walk to map column ↔ char-index at a splice; but the *style* metadata is
 fully cell-addressed and never re-derives width from escapes.
 
-### 2.3 The normalization invariant
+### 2.3 The normalisation invariant
 
-Each line's `[StyleRun]` is kept **normalized**: sorted by `start`,
+Each line's `[StyleRun]` is kept **normalised**: sorted by `start`,
 non-overlapping, adjacent-equal-style runs merged, zero-length runs dropped,
-and gaps between runs meaning "default style". Normalization is mandatory and
+and gaps between runs meaning "default style". Normalisation is mandatory and
 cheap. It (a) keeps run counts minimal — memory and encode speed — and (b)
 makes `==` canonical, so the render/measure memo still works: two buffers are
-equal iff same `text` + same normalized `styleRuns` + same `overlays` +
+equal iff same `text` + same normalised `styleRuns` + same `overlays` +
 `hitTestRegions` + `animatedCells` + `opacityRegions`. This is
 **self-contained** — no external table to consult, so value/COW semantics hold
 and cross-frame memo stability is preserved.
@@ -260,8 +260,8 @@ and cross-frame memo stability is preserved.
 hitTestRegions == animatedCells == opacityRegions` (`FrameBuffer.swift:319-329`)
 — by swapping `lines` for `text == styleRuns` and leaving the rest alone.
 `width` / `linesAreUniformWidth` / `lineWidths` remain excluded as
-pure-function-of-text perf hints. **Note:** color-only changes now correctly
-break equality — as they already do today, because color lives in the string.
+pure-function-of-text perf hints. **Note:** colour-only changes now correctly
+break equality — as they already do today, because colour lives in the string.
 
 ### 2.4 Why by-value, no interning
 
@@ -273,11 +273,11 @@ class it depends on. Interning (Approach B) is the only way to beat by-value on
 memory, but it reintroduces a shared table that would be a singleton unless
 scoped onto `TUIContext` (as `RenderCache` was), and it breaks self-contained
 buffers. At ~1.3–1.5× inline-string memory, by-value is cheap enough that
-interning is deferred to a measured, later optimization (§8).
+interning is deferred to a measured, later optimisation (§8).
 
 ### 2.5 ANSI generated once, parsed never
 
-`text[row]` stays plain. ANSI is materialized **only** at flush, in a new
+`text[row]` stays plain. ANSI is materialised **only** at flush, in a new
 encode pass that walks `styleRuns[row]` and emits an SGR at each run boundary
 (the same shape as upstream's `TerminalStyle.ansiSequence` /
 `ansiEncoded`). `FrameDiffWriter` diffs structurally on `(text, styleRuns)` and
@@ -323,7 +323,7 @@ This is the cleanest win. Base `(B, Rb)` + overlay `(O, Ro)` at column `x`,
 `overlayW = width(O)`:
 
 1. `text = Bprefix(0..<x) + straddle-pad + O + Bsuffix(dropping x+overlayW)`
-2. `runs = Rb ∩ [0, x)  ∪  (Ro shifted by +x)  ∪  Rb ∩ [x+overlayW, ∞)`; normalize.
+2. `runs = Rb ∩ [0, x)  ∪  (Ro shifted by +x)  ∪  Rb ∩ [x+overlayW, ∞)`; normalise.
 
 The base run past the overlay simply **keeps its `CellStyle`**. The entire
 `ansiStateBefore` + reset + "restore active SGR" dance in `insertOverlay`
@@ -342,7 +342,7 @@ space pad — style comes from the runs, not the padded bytes.
 
 **New:** pad `text` to width with plain spaces; for each run set
 `background = bg` where it is `.default`; fill the gaps *between* runs and the
-trailing pad with `CellStyle(background: bg)` runs; normalize. Explicit
+trailing pad with `CellStyle(background: bg)` runs; normalise. Explicit
 interval coverage.
 
 **Replaces:** `ANSIRenderer.applyPersistentBackground` (ANSIRenderer.swift:125)
@@ -359,7 +359,7 @@ O(runs ≈ 2) map. `linesAreUniformWidth` / `lineWidths` propagate by the same
 cheap width comparisons as today (FrameBuffer.swift:456, 425).
 
 **Replaces:** nothing structurally in the string build — the plain-row build is
-byte-identical to today's optimized `asciiSpaces`-based path — but the left
+byte-identical to today's optimised `asciiSpaces`-based path — but the left
 pad no longer needs a per-row `strippedLength` re-measure on the ragged
 fallback (it reads `lineWidths`), and the right half's style rides in runs, not
 bytes.
@@ -452,14 +452,14 @@ as it does now.
 | **Current** `[String]` inline ANSI | ~230–300 B/styled line | ~260 B × 50 + headers | **~12–20 KB** | 1× | ~1/60× |
 | **Cell grid** `[[TerminalCell]]` | ~96–112 B/cell (String 16+ + `TerminalStyle` ~72 + flags) | ~104 B × 10,000 + 50 row headers | **~1.0–1.1 MB** | ~60–90× | 1× |
 | **Chosen (A/C2)** plain + by-value runs | text ~200 B/line + 20 B/run | (200 + 4·20 + ~48 hdr) × 50 | **~14–20 KB** | **~1.2–1.5×** | **~50–70× lighter** |
-| — pathological (per-cell color) | 200 runs/line | (200·20 + 200) × 50 | ~210 KB | ~12× | still ~5× lighter |
+| — pathological (per-cell colour) | 200 runs/line | (200·20 + 200) × 50 | ~210 KB | ~12× | still ~5× lighter |
 | **B** interned plane + `.uniform` | 2 B/cell on mixed rows only | text ~12 KB + rowStyles ~0.8 KB + planes ~3 KB + shared table ~15–26 KB | **~16 KB + table** | ~parity–2× | ~20–35× |
 | **D** packed cell + continuation | 6–7 B/cell + tables | 7 B × 10,000 + ~5 KB tables | **~65–75 KB** | ~3–4× | ~13–17× |
 
 The structural point: **chosen-model cost is O(style-change density); the grid
 and D cost is O(W·H) regardless of styling.** TUI chrome has very few style
 transitions, so the sidecar tracks actual content. The chosen model degrades
-*toward* but never past the grid even in pathological per-cell coloring; it can
+*toward* but never past the grid even in pathological per-cell colouring; it can
 never exceed it.
 
 ### 5.2 Per-frame CPU
@@ -506,7 +506,7 @@ Incremental, behind the `lines: [String]` adapter, in this order. The adapter
 is the migration *mechanism*, not a resting state.
 
 **Step 0 — land the types.** Add `PackedColor`, `CellStyle`, `StyleRun` and a
-normalize routine, with unit tests for the normalization invariant and a
+normalise routine, with unit tests for the normalisation invariant and a
 lossless ANSI round-trip (encode ∘ ingest == identity on the SGR subset
 `ANSIRenderer` emits). No `FrameBuffer` change yet.
 
@@ -658,7 +658,7 @@ per-terminal cursor-advance compensation; update
 Commit **iff** all four hard gates (idle, correctness, and the CPU-thesis
 profile drop) pass **and** MEMORY-GO and ALLOCATION-GO hold across the stress
 set. If MEMORY fails specifically on Image/style-dense frames → escalate to **B**
-and re-run the same battery. If the CPU thesis fails to materialize → **stop**;
+and re-run the same battery. If the CPU thesis fails to materialise → **stop**;
 the consolidation is not worth the migration and rekey. Everything is measured
 behind the shim *before* a single producer is permanently rewritten.
 
@@ -681,7 +681,7 @@ behind the shim *before* a single producer is permanently rewritten.
 **Risks**
 
 - **Two structures in lockstep.** `text` and `styleRuns` must stay consistent
-  under a normalization invariant; get it wrong and equality/memo silently
+  under a normalisation invariant; get it wrong and equality/memo silently
   misbehaves. More moving parts than either self-describing alternative.
   Mitigation: a single `normalize()` chokepoint + debug asserts (mirroring
   `assertLineWidthsInvariant`, FrameBuffer.swift:697), and structural-equality
@@ -709,11 +709,11 @@ behind the shim *before* a single producer is permanently rewritten.
 
 1. **`PackedColor` layout.** 2-bit tag + 30-bit payload is enough for
    ansi16/indexed256/rgb; confirm the rgb packing (24-bit) and the
-   semantic-color case — `Color.resolve` is transitive (palette slots can hold
-   semantic refs), so decide whether runs store *resolved* colors only (encode
+   semantic-colour case — `Color.resolve` is transitive (palette slots can hold
+   semantic refs), so decide whether runs store *resolved* colours only (encode
    resolves) or may hold a semantic ref (adds a tag state). Resolved-only is
    simpler and matches the flush-time encode.
-2. **Where does resolution happen?** If runs hold resolved colors, the leaf
+2. **Where does resolution happen?** If runs hold resolved colours, the leaf
    producer resolves at render time (as today); if deferred, encode needs the
    palette. Recommend resolved-at-produce to keep encode a pure function of
    `(text, runs)`.

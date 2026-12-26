@@ -354,6 +354,8 @@ hovered and the focused view's panels are placed first.
 
 ## 8. Staging
 
+*(Original pre-implementation plan; see the status banner above for what shipped — notably step 2 was dropped and step 3 needed only one pass.)*
+
 1. `TooltipState` + `HelpModifier` + `help(_:)`, publishing to nothing.
    Testable on its own: does the right text become the candidate, does hover
    beat focus, does the delay hold it back?

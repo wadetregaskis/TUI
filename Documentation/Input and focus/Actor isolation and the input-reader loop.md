@@ -10,7 +10,7 @@
 
 This document is a design discussion, not yet a specification. It catalogues
 two coupled questions that came up while adopting `ordo-one/benchmark`
-(task #26) and revisiting input responsiveness:
+(task #26; see [Benchmark coverage and deferred MainActor benchmarks](<../Performance/Benchmark coverage and deferred MainActor benchmarks.md>)) and revisiting input responsiveness:
 
 1. **The input-reader loop.** TUI currently sleeps between polls of
    stdin. The desired shape is "respond to input immediately, never
@@ -205,7 +205,7 @@ Cons:
 - Need to be careful about which state goes where. `@State`-stored
   values that the body reads need to be on the same actor as the body.
   If body is nonisolated, state needs to be `Sendable` or held in a
-  reference type that handles its own synchronization.
+  reference type that handles its own synchronisation.
 
 ### 4. Custom executor for `MainActor`
 

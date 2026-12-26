@@ -63,16 +63,19 @@ promised: TUI is a source package built with the app, without library evolution,
   working note `plan/broad/underscored-public.md` (in the maintainers' working notes, not the repository) sorts
   them; the 14 types it found public by accident were made `internal` or `package` on 2026-11-09 (the owner's
   LEAKS ruling), and an audit of the rest the same day hid the one other thing that did not have to be public
-  (`_MemoizedView`'s initializer). The owner ruled the same day that underscored names are not API and may change
+  (`_MemoizedView`'s initialiser). The owner ruled the same day that underscored names are not API and may change
   in any release.
 - **`package` declarations,** which clients cannot see.
 - **`@_spi` declarations.** They are public to the compiler, but a client sees them only after asking for them by
   name, `@_spi(Name) import Module`, and in doing so takes no promise: an SPI may change or go in any release, minor
   and patch releases included, and its changes are not deprecated first. It is how TUI ships an API whose shape
-  waits on its first real user. There is one: `@_spi(TextEditorHighlighting)` in `TUITextInput`, the seam a styler
-  highlights a `TextEditor` through (`TextEditorHighlighter` and `.textEditorHighlighter`), SPI until a highlighter
-  outside TUI has been written against it and settled (A-ATTRED-10 in the highlighting design,
-  [Historical/Text, editing and the clipboard](<Historical/Text, editing and the clipboard/Highlighting a large source in TextEditor - design (G3, A-ATTRED-1).md>)).
+  waits on its first real user. There are two in `TUITextInput`: `@_spi(TextEditorHighlighting)` — the seam a styler
+  highlights a `TextEditor` through (`TextEditorHighlighter`, `TextEditorHighlightSession`, `.textEditorHighlighter`,
+  and `TUITesting`'s `TestHighlightSession`), SPI until a highlighter outside TUI has been written against it and
+  settled (A-ATTRED-10 in the highlighting design,
+  [Historical/Text, editing and the clipboard](<Historical/Text, editing and the clipboard/Highlighting a large source in TextEditor - design (G3, A-ATTRED-1).md>)) —
+  and `@_spi(TextBuffer)` (`TextBuffer`, `TextBufferSelection`, and `TextEditor`'s `TextBuffer` initialisers), SPI
+  until the chunked text model settles.
   Promoting an SPI to public is additive, so a minor release may do it, and from then on it is under the promise.
   The baseline leaves SPI out (`api_baseline.py`), and DocC does not document it: its doc comments do.
 - **Experimental, developer and internal environment variables:** every developer and internal variable, and any
@@ -159,7 +162,7 @@ Answered by the owner on 2026-11-09, in chat, and point 5 on 2026-11-15 and 2026
 | # | Decision | Answer |
 |---|---|---|
 | 1 | What is public API (declarations, product and module names, traits, documented behaviour, end-user environment variables, persisted state) | As written |
-| 2 | Underscored names | Not API, and may change at any time. Every remaining underscored public was checked the same day, and the one that did not have to be public (`_MemoizedView`'s initializer) made `internal`; the 14 accidental ones already were |
+| 2 | Underscored names | Not API, and may change at any time. Every remaining underscored public was checked the same day, and the one that did not have to be public (`_MemoizedView`'s initialiser) made `internal`; the 14 accidental ones already were |
 | 3 | Which public enums may gain cases | Any, in any release; apps write `@unknown default:` |
 | 4 | Which of the 37 library products are promised | All of them |
 | 5 | Each experiment: `TUI_ARROW_FOCUS`, `TUI_TEXT_CURSOR_FOLLOWS_FOCUS`, `TUI_PLAIN_TEXT=transliterate`, `TUI_GRAPHICS_PLAYBACK`, the held-press widening (A-TEXT2-1) | **Promoted, 2026-11-15:** `TUI_ARROW_FOCUS`, `TUI_TEXT_CURSOR_FOLLOWS_FOCUS` and `TUI_GRAPHICS_PLAYBACK` are supported options under the promise, their defaults and behaviour unchanged, and the held-press widening (A-TEXT2-1) is accepted as it is. **Promoted, 2026-11-19:** `TUI_PLAIN_TEXT=transliterate` ("looks good; let's commit to it as a supported variable and option"), its default and behaviour unchanged; `TUI_PLAIN_TEXT` moves from the internal list to the end-user table. No experiment is left |

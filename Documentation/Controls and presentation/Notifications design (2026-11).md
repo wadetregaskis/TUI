@@ -1,8 +1,7 @@
 # Notifications: design (2026-11)
 
 The owner's decisions of 2026-11-07 on toasts, and what TUI does for each.
-Background: the SwiftTUI comparison's §37 (`Documentation/Historical/SwiftTUI
-comparison, 2026-11/Answers, features.md`). SwiftUI has no toast, so nothing
+Background: [the SwiftTUI comparison's §37](<../Historical/SwiftTUI comparison, 2026-11/Answers, features.md>). SwiftUI has no toast, so nothing
 here has a SwiftUI signature to match; the API follows SwiftUI's conventions
 (`LocalizedStringKey` literals, `@ViewBuilder` content, `ButtonRole`).
 
@@ -45,7 +44,7 @@ leads with a glyph, so the meaning never rests on colour alone: ℹ️, ✅, ⚠
 ❌ — emoji, two cells wide (the owner's ruling, decision 2 below). The first
 build used one-cell `i ✓ ! ✗`, for fear of terminals that draw `ℹ` and `⚠`
 two cells; the writer already makes up a cell a host advances short, and the
-four were measured on four hosts (*Terminal compatibility survey*,
+four were measured on four hosts ([Terminal compatibility survey](<../Terminals/Terminal compatibility survey.md>),
 "Notification glyphs").
 
 **Considered:** a `NotificationStyle` protocol, as `ButtonStyle`. Kept to a
@@ -138,7 +137,7 @@ already on screen. It is one-way.
 option, `SystemNotifier` (TUIApp), the app's run loop's only: `osascript`'s
 `display notification` on macOS, `notify-send` on a Linux desktop (a session
 bus and a display), and nothing on Windows, whose two terminals post none
-either (the terminal survey's "Windows Terminal and the classic console",
+either ([Terminal compatibility survey](<../Terminals/Terminal compatibility survey.md>), "Windows Terminal and the classic console",
 2026-11-17), so a desktop post there stays a toast, each only where `SessionLocality.isLocal()` finds positive
 evidence the person is at this machine — no ssh variables, no remote-session
 daemon or session keeper among the process's parents, and in tmux every
@@ -285,6 +284,6 @@ NotificationAction("Delete", role: .destructive) { … }
   its own surface rather than the page, so the first instant of its fade-in drew
   an empty box over the page in a running app too, for a frame, and both its
   fades drew it coming out of that box. Its fade is its layer's now, from
-  outside, and the page shows through it (`Opacity as composition.md` §118).
+  outside, and the page shows through it ([Opacity as composition](<../Colour and styling/Opacity as composition.md>) §118).
 - A toast's live content is redrawn only when something asks for a frame: a
   `TimelineView` inside it does (the Example's download does that).

@@ -17,7 +17,7 @@ have to refuse it, and `KittyGraphics.isCompressionSupported` is that answer
 ANDed with the library having been found. `TerminalImageStore` passes the flag
 on every transmit. The motivating payload is not a photograph: a gradient
 rendered as pixels is a stack of identical rows, and 16 KB of them deflate to
-1.1 KB (`Documentation/Images and terminal graphics/Terminal graphics protocols.md` §10).
+1.1 KB ([Terminal graphics protocols](<Terminal graphics protocols.md>) §10).
 
 Two things were asked, and they have different answers.
 
@@ -31,7 +31,7 @@ Two things were asked, and they have different answers.
   Investigated properly. It works, the premise it rests on is sound, and it is
   still not worth it yet. That is the substance of this document.
 
-`Documentation/Images and terminal graphics/Terminal graphics protocols.md` §4.2 currently muses that `o=z`
+[Terminal graphics protocols](<Terminal graphics protocols.md>) §4.2 currently muses that `o=z`
 is "the standard library's `compress` away". That was written before this
 decision and is superseded by it.
 

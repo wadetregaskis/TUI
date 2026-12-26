@@ -15,7 +15,7 @@ They are steps toward that, not a parallel surface to maintain beside it.*
 Every built-in control that breathes while focused has been converted from
 "read the animation clock while rendering" to "hand the run loop a finished
 cycle" (see `AnimatedCellRun`, and the ledger in
-`Documentation/Performance/Full performance profile of Stress and the Example (2026-08).md`). The win is large and
+[Full performance profile of Stress and the Example (2026-08)](<Full performance profile of Stress and the Example (2026-08).md>)). The win is large and
 consistent: a page whose only animation is one focused control drops from
 ~20 full render passes a second to the resting heartbeat, because the loop
 advances the animated cells by splicing pre-rendered frames over the frame

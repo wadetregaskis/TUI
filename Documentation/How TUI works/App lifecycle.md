@@ -22,7 +22,7 @@ the curious. Windows does the same things by its own means, which "On Windows", 
 @main → App.main() → Self() → AppRunner → run()
 ```
 
-### Subsystem Initialization
+### Subsystem Initialisation
 
 `AppRunner.init()` creates and wires the core subsystems: Terminal, AppState, StatusBarState, FocusManager, TUIContext (containing LifecycleManager, KeyEventDispatcher, PreferenceStorage, StateStorage, and RenderCache, and holding the AppState, which is the app's own — there is no process-wide one), and two ThemeManagers (palette and appearance). `run()` then creates the remaining runtime components: InputHandler, RenderLoop, and CursorTimer (50 ms) — the one animation timer, behind two clocks: the focus-relative one the cursor's blink and every focus indicator's breath read, and the monotonic one every spinner and indeterminate bar reads.
 
@@ -172,7 +172,7 @@ Before any layer, the `onKeyPress` handlers on the views that contain the focuse
 
 ### Layer 0: Text Input (conditional)
 
-When a text input element (TextField/SecureField) is focused, `focusManager.dispatchKeyEvent()` runs first. This ensures printable characters, backspace, delete, arrows, home, end, and enter reach the text field before any other layer. Only keys the text field does not consume (Escape, Tab, unhandled ⌃ chords) fall through.
+When a text input element (TextField/SecureField/TextEditor) is focused, `focusManager.dispatchKeyEvent()` runs first. This ensures printable characters, backspace, delete, arrows, home, end, and enter reach the text field before any other layer. Only keys the text field does not consume (Escape, Tab, unhandled ⌃ chords) fall through.
 
 One key is not offered to the text input at all: an Emacs editing chord that an app's `.keyboardShortcut` is registered on, such as ⌃F under an app's ⌘F. It goes on down the chain as a chord the text input does not bind would, and Layer 3.5 fires the shortcut. See [Keyboard Shortcuts](<../../Sources/TUI/TUI.docc/Articles/KeyboardShortcuts.md>) for which chords give way.
 
@@ -241,7 +241,7 @@ Each frame follows 12 steps inside `RenderLoop.render()`:
 | 11 | Flush entire frame in one `write()` syscall (`Terminal.endFrame()`) |
 | 12 | End lifecycle tracking (fires `onDisappear` for removed views) |
 
-Steps 8–11 are the output optimization layer: line-level diffing reduces writes by ~94% for static UIs, and frame buffering reduces syscalls from ~40+ to exactly 1.
+Steps 8–11 are the output optimisation layer: line-level diffing reduces writes by ~94% for static UIs, and frame buffering reduces syscalls from ~40+ to exactly 1.
 
 > For full details on each step, see [Render Cycle](<Render cycle.md>).
 

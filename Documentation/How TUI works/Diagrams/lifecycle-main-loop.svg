@@ -26,7 +26,7 @@
 <title>observers</title>
 <path fill="#1f9b76" stroke="black" stroke-width="0" d="M357.29,-556.41C357.29,-556.41 129.5,-556.41 129.5,-556.41 123.5,-556.41 117.5,-550.41 117.5,-544.41 117.5,-544.41 117.5,-532.08 117.5,-532.08 117.5,-526.08 123.5,-520.08 129.5,-520.08 129.5,-520.08 357.29,-520.08 357.29,-520.08 363.29,-520.08 369.29,-526.08 369.29,-532.08 369.29,-532.08 369.29,-544.41 369.29,-544.41 369.29,-550.41 363.29,-556.41 357.29,-556.41"/>
 <text xml:space="preserve" text-anchor="middle" x="243.39" y="-540.92" font-family="Helvetica,sans-Serif" font-size="11.00" fill="white">Register observers</text>
-<text xml:space="preserve" text-anchor="middle" x="243.39" y="-528.92" font-family="Helvetica,sans-Serif" font-size="11.00" fill="white">AppState → requestRerender · focus → wake()</text>
+<text xml:space="preserve" text-anchor="middle" x="243.39" y="-528.92" font-family="Helvetica,sans-Serif" font-size="11.00" fill="white">AppState → needsRender · focus → wake()</text>
 </g>
 <!-- setup&#45;&gt;observers -->
 <g id="edge1" class="edge">
@@ -38,8 +38,8 @@
 <g id="node3" class="node">
 <title>timers</title>
 <path fill="#1f9b76" stroke="black" stroke-width="0" d="M331.04,-483.08C331.04,-483.08 155.75,-483.08 155.75,-483.08 149.75,-483.08 143.75,-477.08 143.75,-471.08 143.75,-471.08 143.75,-459.08 143.75,-459.08 143.75,-453.08 149.75,-447.08 155.75,-447.08 155.75,-447.08 331.04,-447.08 331.04,-447.08 337.04,-447.08 343.04,-453.08 343.04,-459.08 343.04,-459.08 343.04,-471.08 343.04,-471.08 343.04,-477.08 337.04,-483.08 331.04,-483.08"/>
-<text xml:space="preserve" text-anchor="middle" x="243.39" y="-466.63" font-family="Helvetica,sans-Serif" font-size="11.00" fill="white">Prepare animation timers</text>
-<text xml:space="preserve" text-anchor="middle" x="243.39" y="-454.63" font-family="Helvetica,sans-Serif" font-size="11.00" fill="white">Pulse · Cursor — started on demand</text>
+<text xml:space="preserve" text-anchor="middle" x="243.39" y="-466.63" font-family="Helvetica,sans-Serif" font-size="11.00" fill="white">Prepare animation timer</text>
+<text xml:space="preserve" text-anchor="middle" x="243.39" y="-454.63" font-family="Helvetica,sans-Serif" font-size="11.00" fill="white">CursorTimer (50 ms) — started on demand</text>
 </g>
 <!-- observers&#45;&gt;timers -->
 <g id="edge2" class="edge">

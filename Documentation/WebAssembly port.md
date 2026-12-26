@@ -388,7 +388,7 @@ Found and not fixed, in the gaps below: dynamic properties inside enum payloads 
    WasmKit and pass. Left: a crash mid-write can leave a half-written file on WASI, which only the host can
    prevent; whether a browser host's `rename` would allow the atomic path is not measured; and `TUITesting`'s
    snapshot recording still asks for `atomically: true`.
-5. **Enum payloads (M).** `EnumWitnesses` is `nil` on wasm32 (and Windows), so a dynamic property inside an enum's
+5. **Enum payloads (M).** `EnumWitnesses` is `nil` on wasm32, so a dynamic property inside an enum's
    payload is not found (`DynamicPropertyDiscoveryTests`: a `@State` in `.on(…)` still reads its first value after
    a write), and a view whose value hash needs an enum's payload is not hashed (`.bypass`), which costs memo hits,
    not correctness (`ToolbarValueHashTests`, `SubviewsTests`, the gesture plan tests). The first is a correctness

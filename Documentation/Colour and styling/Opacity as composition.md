@@ -55,6 +55,7 @@ worth recording here because it is not what §1 predicted:
   one place a rectangle is genuinely the wrong shape), `Text`'s attributed-run
   path, `Table`/`PaintRenderer`/`DimmedModifier`, and `TUIImage`, which cannot
   see `OpacityRegion` at all.
+
 Commissioned
 to answer two questions before any of it is built — does it add complexity or
 caveats, and does it cost performance — and to settle the two parity entries
