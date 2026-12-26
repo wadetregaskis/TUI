@@ -323,6 +323,38 @@ package enum TextWrapping {
         return result
     }
 
+    private static func wrapMeasuredForFit(
+        _ text: String, width: Int, maxLines: Int?, mode: TruncationMode
+    ) -> Wrapped {
+        guard let maxLines, maxLines >= 1, mode == .tail, width > 0 else {
+            return wrapMeasured(text, width: width)
+        }
+        dropMemosIfClaimMoved()
+        if let known = unwrapped[text], known.widths[0] <= width { return known }
+        if let hit = cache[WrapKey(text: text, width: width)] { return hit }
+        let (wrapped, stoppedEarly) = wrapMeasuredBounded(text, width: width, lineLimit: maxLines + 1)
+        if !stoppedEarly {
+            if wrapped.lines.count == 1, wrapped.lines[0] == text {
+                let entryBytes = text.utf8.count + 64
+                if unwrapped.count >= cacheLimit || unwrappedBytes + entryBytes > tableByteLimit {
+                    unwrapped.removeAll(keepingCapacity: true)
+                    unwrappedBytes = 0
+                }
+                unwrapped[text] = wrapped
+                unwrappedBytes += entryBytes
+            } else {
+                let entryBytes = text.utf8.count * 2 + wrapped.lines.count * 32 + 64
+                if cache.count >= cacheLimit || cacheBytes + entryBytes > tableByteLimit {
+                    cache.removeAll(keepingCapacity: true)
+                    cacheBytes = 0
+                }
+                cache[WrapKey(text: text, width: width)] = wrapped
+                cacheBytes += entryBytes
+            }
+        }
+        return wrapped
+    }
+
     private static func uncachedFitMeasured(
         _ text: String,
         width: Int,
@@ -330,7 +362,7 @@ package enum TextWrapping {
         mode: TruncationMode,
         atWordBoundary: Bool
     ) -> Wrapped {
-        let wrapped = wrapMeasured(text, width: width)
+        let wrapped = wrapMeasuredForFit(text, width: width, maxLines: maxLines, mode: mode)
         var lines = wrapped.lines
         var changed = false
 
@@ -343,7 +375,10 @@ package enum TextWrapping {
             // wrapped lines with " " invented a separator per boundary inside
             // space-less text — spurious gaps in continuous CJK prose, each
             // displacing a real character from the width budget.
-            let remainder = foldRemainder(of: text, afterConsuming: kept)
+            let remainder = foldRemainder(
+                of: text,
+                afterConsuming: kept,
+                maxTailWidth: (mode == .tail && width >= 1) ? width : nil)
             kept.append(
                 remainder.truncatedToWidth(
                     width, mode: mode, atWordBoundary: atWordBoundary, forceEllipsis: true))
@@ -384,7 +419,9 @@ package enum TextWrapping {
     /// kept character against the source, skipping only the whitespace and
     /// newlines the wrap consumed at breaks. Newlines inside the tail read
     /// joined, as the line-based fold always rendered them.
-    private static func foldRemainder(of text: String, afterConsuming kept: [String]) -> String {
+    private static func foldRemainder(
+        of text: String, afterConsuming kept: [String], maxTailWidth: Int? = nil
+    ) -> String {
         var cursor = text.startIndex
         for line in kept {
             for character in line {
@@ -414,8 +451,84 @@ package enum TextWrapping {
                 cursor = paragraphStart
             }
         }
-        return String(text[cursor...]).replacingOccurrences(
-            of: "[\r\n]+", with: " ", options: .regularExpression)
+        guard let maxTailWidth else {
+            return String(text[cursor...]).replacingOccurrences(
+                of: "[\r\n]+", with: " ", options: .regularExpression)
+        }
+        return foldTailRemainder(from: cursor, in: text, maxTailWidth: maxTailWidth)
+    }
+
+    private static func foldTailRemainder(
+        from cursor: String.Index, in text: String, maxTailWidth: Int
+    ) -> String {
+        var out = ""
+        var cells = 0
+        var inBreak = false
+        var index = cursor
+        let scalars = text.unicodeScalars
+        while index < text.endIndex {
+            if scalars[index].value == 0x1B {
+                let escEnd = escapeEnd(startingAt: index, in: scalars)
+                if !text[index..<escEnd].contains(where: { $0 == "\n" || $0 == "\r\n" || $0 == "\r" }) {
+                    inBreak = false
+                    out.append(contentsOf: text[index..<escEnd])
+                    index = escEnd
+                    continue
+                }
+            }
+            let ch = text[index]
+            if ch == "\n" || ch == "\r\n" || ch == "\r" {
+                if !inBreak {
+                    if cells > maxTailWidth { break }
+                    out.append(" ")
+                    cells += 1
+                    inBreak = true
+                }
+                index = text.index(after: index)
+                continue
+            }
+            inBreak = false
+            let chWidth = ch.terminalWidth
+            if chWidth > 0, cells > maxTailWidth { break }
+            out.append(ch)
+            cells += chWidth
+            index = text.index(after: index)
+        }
+        return out
+    }
+
+    private static func escapeEnd(
+        startingAt index: String.UnicodeScalarView.Index, in scalars: String.UnicodeScalarView
+    ) -> String.UnicodeScalarView.Index {
+        var cursor = scalars.index(after: index)
+        guard cursor < scalars.endIndex else { return cursor }
+        let introducer = scalars[cursor].value
+        if introducer == 0x5B {
+            cursor = scalars.index(after: cursor)
+            while cursor < scalars.endIndex, String.isCSIBodyByte(scalars[cursor].value) {
+                cursor = scalars.index(after: cursor)
+            }
+            return cursor < scalars.endIndex && String.isCSIFinalByte(scalars[cursor].value)
+                ? scalars.index(after: cursor) : cursor
+        }
+        if (0x20...0x2F).contains(introducer) {
+            cursor = scalars.index(after: cursor)
+            while cursor < scalars.endIndex, (0x20...0x2F).contains(scalars[cursor].value) {
+                cursor = scalars.index(after: cursor)
+            }
+            return cursor < scalars.endIndex ? scalars.index(after: cursor) : cursor
+        }
+        guard String.isStringFamilyIntroducer(introducer) else { return cursor }
+        cursor = scalars.index(after: cursor)
+        while cursor < scalars.endIndex {
+            let value = scalars[cursor].value
+            cursor = scalars.index(after: cursor)
+            if value == 0x07 || value == 0x9C { return cursor }
+            if value == 0x1B, cursor < scalars.endIndex, scalars[cursor].value == 0x5C {
+                return scalars.index(after: cursor)
+            }
+        }
+        return cursor
     }
 
     private static func wrapParagraph(
@@ -466,7 +579,7 @@ package enum TextWrapping {
         // keeps the allocation-lean space split below.
         let firstBudget = firstLineWidth ?? width
         if text.contains(where: { $0.terminalWidth >= 2 }) {
-            return wrapWithWideBreaks(text, width: width, firstLineWidth: firstBudget)
+            return wrapWithWideBreaks(text[...], width: width, firstLineWidth: firstBudget).wrapped
         }
 
         let words = text.split(separator: " ", omittingEmptySubsequences: false)
@@ -531,10 +644,9 @@ package enum TextWrapping {
     /// so mixed-script text wraps the way both scripts expect. A space at a
     /// line break is consumed by the break (as in the space walk); interior
     /// and trailing spaces that don't sit at a break are preserved.
-    private static func wrapWithWideBreaks(
-        _ text: String, width: Int, firstLineWidth: Int? = nil
-    ) -> Wrapped {
-        // As in the space walk: only line 1 pays for a leading indent.
+    static func wrapWithWideBreaks(
+        _ text: Substring, width: Int, firstLineWidth: Int? = nil, lineLimit: Int? = nil
+    ) -> (wrapped: Wrapped, stoppedEarly: Bool) {
         var budget = firstLineWidth ?? width
         var lines: [String] = []
         var widths: [Int] = []
@@ -542,51 +654,49 @@ package enum TextWrapping {
         var lineWidth = 0
         var pendingSpaces = 0
         var brokeAWord = false
-        // Kept escape sequences take no room, and are no word that could be
-        // alone on a line. One written against a word goes with it. Those after
-        // a space wait here, in what is pending with the spaces, until it is
-        // known whether those are the break.
+        var stoppedEarly = false
         let holdsEscapes = text.utf8.contains(0x1B)
         var pending = ""
 
-        func commitLine() {
+        func commitLine() -> Bool {
             lines.append(line)
             widths.append(lineWidth)
             line = ""
             lineWidth = 0
             pendingSpaces = 0  // a break consumes the whitespace at it
             budget = width
+            if let lineLimit, lines.count >= lineLimit {
+                stoppedEarly = true
+                return false
+            }
+            return true
         }
 
-        /// What is pending, or its sequences alone where the spaces are the
-        /// break.
         func takePending(withSpaces: Bool) -> String {
             defer { pending = "" }
             guard holdsEscapes, !pending.isEmpty else { return withSpaces ? String.spaces(pendingSpaces) : "" }
             return withSpaces ? pending : pending.filter { $0 != " " }
         }
 
-        /// Places one unit, gluing any pending interior spaces.
-        func place(_ unit: String, unitWidth: Int) {
+        func place(_ unit: String, unitWidth: Int) -> Bool {
             defer { pendingSpaces = 0 }
             if !line.isEmpty {
                 if lineWidth + pendingSpaces + unitWidth <= budget {
                     line += takePending(withSpaces: true) + unit
                     lineWidth += pendingSpaces + unitWidth
-                    return
+                    return true
                 }
-                commitLine()
+                guard commitLine() else { return false }
             }
             let unit = takePending(withSpaces: false) + unit
-            // A narrow run no line can hold breaks between its characters, as
-            // the space walk's over-long word does. A single wide character
-            // wider than the line has nothing to break, and goes on its own
-            // line for the caller to truncate.
-            if unitWidth > budget, let pieces = brokenAtCharacters(unit, firstBudget: budget, width: width) {
+            let pieceLimit = lineLimit.map { $0 - lines.count + 1 }
+            if unitWidth > budget,
+                let pieces = brokenAtCharacters(unit, firstBudget: budget, width: width, lineLimit: pieceLimit)
+            {
                 for (piece, pieceWidth) in zip(pieces.lines.dropLast(), pieces.widths) {
                     line = piece
                     lineWidth = pieceWidth
-                    commitLine()
+                    guard commitLine() else { return false }
                 }
                 line = pieces.lines[pieces.lines.count - 1]
                 lineWidth = pieces.widths[pieces.widths.count - 1]
@@ -595,51 +705,52 @@ package enum TextWrapping {
                 line = unit
                 lineWidth = unitWidth
             }
+            return true
         }
 
         var narrowRun = ""
         var narrowRunWidth = 0
-        func flushNarrowRun() {
-            guard !narrowRun.isEmpty else { return }
+        func flushNarrowRun() -> Bool {
+            guard !narrowRun.isEmpty else { return true }
             if holdsEscapes { narrowRunWidth = narrowRun.strippedLength }
+            let ok: Bool
             if holdsEscapes, narrowRunWidth == 0 {
                 if pendingSpaces == 0, !line.isEmpty { line += narrowRun } else { pending += narrowRun }
+                ok = true
             } else {
-                place(narrowRun, unitWidth: narrowRunWidth)
+                ok = place(narrowRun, unitWidth: narrowRunWidth)
             }
             narrowRun = ""
             narrowRunWidth = 0
+            return ok
         }
 
         for character in text {
             if character == " " {
-                flushNarrowRun()
+                guard flushNarrowRun() else { break }
                 pendingSpaces += 1
                 if holdsEscapes { pending += " " }
             } else if character.terminalWidth >= 2 {
-                flushNarrowRun()
-                place(String(character), unitWidth: character.terminalWidth)
+                guard flushNarrowRun() else { break }
+                guard place(String(character), unitWidth: character.terminalWidth) else { break }
             } else {
                 narrowRun.append(character)
                 narrowRunWidth += character.terminalWidth
             }
         }
-        flushNarrowRun()
-        // Trailing spaces are content when they fit (the space walk preserves
-        // them the same way); at a break they'd be consumed anyway.
-        if !line.isEmpty, lineWidth + pendingSpaces <= budget {
-            line += takePending(withSpaces: true)
-            lineWidth += pendingSpaces
-        } else {
-            line += takePending(withSpaces: false)
+        if !stoppedEarly, flushNarrowRun() {
+            if !line.isEmpty, lineWidth + pendingSpaces <= budget {
+                line += takePending(withSpaces: true)
+                lineWidth += pendingSpaces
+            } else {
+                line += takePending(withSpaces: false)
+            }
+            if !line.isEmpty {
+                lines.append(line)
+                widths.append(lineWidth)
+            }
         }
-        if !line.isEmpty {
-            commitLine()
-        }
-
-        if lines.isEmpty {
-            return Wrapped(lines: [""], widths: [0])
-        }
-        return Wrapped(lines: lines, widths: widths, brokeAWord: brokeAWord)
+        if lines.isEmpty { return (Wrapped(lines: [""], widths: [0]), false) }
+        return (Wrapped(lines: lines, widths: widths, brokeAWord: brokeAWord), stoppedEarly)
     }
 }
