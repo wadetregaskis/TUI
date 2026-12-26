@@ -40,9 +40,84 @@ struct _RadioButtonGroupCore<Value: Hashable>: View, Renderable, Layoutable {
     }
 
     /// A radio group is fixed: its options lay out at their natural size (it does
-    /// not fill), so a single render is its exact, fixed measure.
+    /// not fill). When every item has no governed content and a rigid natural
+    /// `Text` label, it measures directly without drawing and declares itself
+    /// natural so an enclosing stack's second measure hits the memo.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureFixedByRendering(self, proposal: proposal, context: context)
+        if let natural = measureTextItemsNaturally(proposal: proposal, context: context) {
+            return natural
+        }
+        return measureFixedByRendering(self, proposal: proposal, context: context)
+    }
+
+    private func measureTextItemsNaturally(proposal: ProposedViewSize, context: RenderContext) -> ViewSize? {
+        guard !items.isEmpty, items.allSatisfy({ $0.contentBuilder == nil }),
+            let stateStorage = context.stateStorage
+        else { return nil }
+        let measureContext = fixedMeasureContext(proposal: proposal, context: context)
+        let (effectiveWidth, effectiveHeight) = (measureContext.availableWidth, measureContext.availableHeight)
+        let groupDisabled = self.isDisabled || !measureContext.environment.isEnabled
+        let palette = measureContext.environment.palette
+        let hoveredIndex: Int =
+            if groupDisabled {
+                -1
+            } else {
+                (stateStorage.storage(
+                    for: StateStorage.StateKey(identity: measureContext.identity, propertyIndex: StateIndex.hoveredIndex),
+                    default: -1) as StateBox<Int>).value
+            }
+        let ascii = measureContext.textSpelling.isASCII
+        let indentWidth = (ascii ? TerminalSymbols.ASCII.radioSelected : TerminalSymbols.radioSelected).strippedLength + 1
+        var totalWidth = 0
+        var totalHeight = 0
+        for (index, item) in items.enumerated() {
+            let itemDisabled = groupDisabled || item.isDisabled
+            var itemContext = measureContext.withChildIdentity(
+                erasedType: RadioButtonItem<Value>.self, key: identityKey(item.value))
+            if itemDisabled { itemContext = itemContext.settingNotedEnvironment(\.isEnabled, to: false) }
+            var labelContext = itemContext.withChildIdentity(erasedType: AnyView.self, index: 0)
+            let claimed = labelContext.environment.controlKind
+            if claimed == nil || claimed == .list || claimed == .table {
+                labelContext.environment.controlKind = .radioButton
+            }
+            if itemDisabled {
+                labelContext = labelContext.settingNotedEnvironment(
+                    \.foregroundStyle,
+                    to: labelContext.environment.foregroundStyle.keepingShadows(
+                        on: .color(
+                            palette.foregroundTertiary.opacity(
+                                ViewConstants.disabledForeground, over: palette.background))), paint: true)
+            } else if hoveredIndex == index {
+                let base =
+                    labelContext.environment.foregroundStyle?.representative
+                    ?? labelContext.environment.styleCascade
+                        .resolve(for: [.all, .text, .control(.radioButton)]).foreground
+                    ?? palette.foreground
+                labelContext = labelContext.settingNotedEnvironment(
+                    \.foregroundStyle,
+                    to: labelContext.environment.foregroundStyle.keepingShadows(
+                        on: .color(palette.hoveredForeground(base))), paint: true)
+            }
+            let labelView = observingBodyClosure(of: Self.self, context: labelContext) { item.labelBuilder() }
+            guard labelView.erasedViewType == Text.self else { return nil }
+            let labelSize = measureChild(
+                labelView, proposal: ProposedViewSize(width: effectiveWidth, height: nil), context: labelContext)
+            guard !labelSize.isWidthFlexible, !labelSize.isHeightFlexible, labelSize.isNaturalSize,
+                labelSize.width <= effectiveWidth
+            else { return nil }
+            let itemWidth = indentWidth + labelSize.width
+            let itemHeight = max(1, labelSize.height)
+            switch orientation {
+            case .vertical:
+                totalWidth = max(totalWidth, itemWidth)
+                totalHeight += itemHeight
+            case .horizontal:
+                totalWidth += (index > 0 ? 2 : 0) + itemWidth
+                totalHeight = max(totalHeight, itemHeight)
+            }
+        }
+        guard totalHeight <= effectiveHeight else { return nil }
+        return ViewSize.fixed(min(totalWidth, effectiveWidth), totalHeight).declaringNaturalSize()
     }
 
     /// Keeps the persisted handler in sync with the CURRENT render's values —

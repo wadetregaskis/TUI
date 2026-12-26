@@ -4,6 +4,7 @@
 //  Created by LAYERED.work
 //  License: MIT
 
+import Foundation
 import Testing
 
 @testable import TUIFoundation
@@ -264,6 +265,38 @@ struct RadioButtonGroupTests {
         #expect(buffer.height == 1)
         let content = buffer.lines.joined()
         #expect(content.contains("Option A"))
+    }
+
+    @Test("Toggle, RadioButtonGroup, and DatePicker declare natural sizes matching their rendered buffers")
+    func controlsDeclareNaturalSizes() {
+        let context = makeRenderContext(width: 60, height: 20)
+        var flag = true
+        let toggle = Toggle("Wi-Fi", isOn: Binding(get: { flag }, set: { flag = $0 }))
+        var choice = "a"
+        let radio = RadioButtonGroup(selection: Binding(get: { choice }, set: { choice = $0 })) {
+            RadioButtonItem("a", "Alpha")
+            RadioButtonItem("b", "Beta")
+        }
+        var when = Date(timeIntervalSince1970: 1_700_000_000)
+        let dateCore = _DatePickerCore(
+            selection: Binding(get: { when }, set: { when = $0 }),
+            range: nil, displayedComponents: .date, focusID: nil, isDisabled: false)
+
+        let proposal = ProposedViewSize(width: 60, height: 20)
+        let toggleSize = measureChild(toggle, proposal: proposal, context: context)
+        let toggleBuf = renderToBuffer(toggle, context: context)
+        #expect(toggleSize.isNaturalSize)
+        #expect(toggleSize.width == toggleBuf.width && toggleSize.height == toggleBuf.height)
+
+        let radioSize = measureChild(radio, proposal: proposal, context: context)
+        let radioBuf = renderToBuffer(radio, context: context)
+        #expect(radioSize.isNaturalSize)
+        #expect(radioSize.width == radioBuf.width && radioSize.height == radioBuf.height)
+
+        let pickerSize = measureChild(dateCore, proposal: proposal, context: context)
+        let pickerBuf = renderToBuffer(dateCore, context: context)
+        #expect(pickerSize.isNaturalSize)
+        #expect(pickerSize.width == pickerBuf.width && pickerSize.height == pickerBuf.height)
     }
 }
 

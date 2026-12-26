@@ -76,28 +76,6 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
         fatalError("_ToggleCore renders via Renderable")
     }
 
-    /// Size from one render (the label is flattened into the `<mark> label` row, so
-    /// its width can't be derived structurally), with flexibility taken from the
-    /// label: the toggle fills its width iff its label does. The single-render
-    /// fallback would size it the same, but always reports fixed — this adds the
-    /// structural label probe so a flexible label still makes the toggle flexible.
-    func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        // Inside an open pop-up menu this toggle IS a menu row — see
-        // ``menuRow(context:)`` — so it is the row that gets measured, not a
-        // checkbox the menu would then not draw.
-        if context.environment.menuRowSink != nil {
-            return measureChild(
-                menuRow(context: context), proposal: proposal,
-                context: menuRowContext(context))
-        }
-        if context.environment.rendersForRegistrationsOnly {
-            return ViewSize(width: 0, height: 0)
-        }
-        let size = measureFixedByRendering(self, proposal: proposal, context: context)
-        return ViewSize(
-            width: size.width, height: size.height, isWidthFlexible: labelFills(proposal: proposal, context: context))
-    }
-
     private typealias StateIndex = ToggleStateIndex
     private typealias ChildIndex = ToggleChildIndex
 
@@ -709,7 +687,7 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
     /// is what suppresses — so a sticky toggle is `.disabled` on that modifier
     /// and nothing here.
     @MainActor
-    private func menuRow(context: RenderContext) -> some View {
+    func menuRow(context: RenderContext) -> some View {
         let binding = context.undoable(isOn, propertyIndex: StateIndex.undo)
         let mark = context.spelled(context.environment.effectiveToggleCharacterSet.mark(isOn: binding.wrappedValue))
         // Filled to the menu's column of marks, a wider one's among them.
@@ -732,7 +710,7 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
     /// because indices `0...` at the core's own identity belong to a composite
     /// label's `@State`, and the row's `Button` keeps its focus id, hover and
     /// press boxes there.
-    private func menuRowContext(_ context: RenderContext) -> RenderContext {
+    func menuRowContext(_ context: RenderContext) -> RenderContext {
         var row = context.withChildIdentity(erasedType: Label.self, index: ChildIndex.menuRow)
         row.environment.menuRowHasMark = true
         return row
@@ -760,7 +738,7 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
     /// than the label bare, where its slots and erased types would be noted
     /// apart from the drawing's.
     @MainActor
-    private func labelContexts(
+    func labelContexts(
         _ context: RenderContext, isDisabled: Bool, isHovered: Bool
     ) -> (title: RenderContext, resting: RenderContext) {
         let palette = context.environment.palette
@@ -813,7 +791,7 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
     /// custom style draws, or one `.labelsHidden()` does not draw, is asked
     /// bare, as before.
     @MainActor
-    private func labelFills(proposal: ProposedViewSize, context: RenderContext) -> Bool {
+    func labelFills(proposal: ProposedViewSize, context: RenderContext) -> Bool {
         let toggleStyle = context.environment.toggleStyle
         guard
             toggleStyle is DefaultToggleStyle || toggleStyle is CheckboxToggleStyle
@@ -841,7 +819,7 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
     /// a toggle has no pressed look, and its flip is the
     /// emphasis. A disabled toggle is never hovered.
     @MainActor
-    private func hover(isDisabled: Bool, context: RenderContext) -> (box: StateBox<Bool>, isHovered: Bool) {
+    func hover(isDisabled: Bool, context: RenderContext) -> (box: StateBox<Bool>, isHovered: Bool) {
         let hoverKey = StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.isHovered)
         let box = context.stateStorage!.storage(for: hoverKey, default: false)
         let springLoads = context.environment.dragAndDropSession?.springLoadPhase(of: context.identity) != nil

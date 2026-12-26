@@ -321,7 +321,26 @@ struct _DatePickerCore: View, Renderable, Layoutable {
     }
 
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureFixedByRendering(self, proposal: proposal, context: context)
+        guard let stateStorage = context.stateStorage else {
+            return measureFixedByRendering(self, proposal: proposal, context: context)
+        }
+        let measureContext = fixedMeasureContext(proposal: proposal, context: context)
+        let isDisabled = self.isDisabled || !measureContext.environment.isEnabled
+        let persistedFocusID = FocusRegistration.persistFocusID(
+            context: measureContext, explicitFocusID: focusID,
+            defaultPrefix: "datepicker", propertyIndex: StateIndex.focusID)
+        let handler = resolveHandler(
+            focusID: persistedFocusID, isDisabled: isDisabled, storage: stateStorage, context: measureContext)
+        let isFocused = measureContext.indicatesFocus(
+            FocusRegistration.isFocused(context: measureContext, focusID: persistedFocusID))
+        let cells = handler.model.cells(
+            date: handler.shownDate, activeIndex: isFocused ? handler.activeIndex : -1, heldYear: handler.heldYear)
+        let fieldWidth = cells.reduce(0) { $0 + $1.text.strippedLength }
+        let showsStepper = isStepperField && measureContext.environment.datePickerShowsStepper
+        let naturalWidth = fieldWidth + (showsStepper ? 3 : 0)
+        let clampedWidth = min(naturalWidth, measureContext.availableWidth)
+        let clampedHeight = min(1, measureContext.availableHeight)
+        return ViewSize.fixed(clampedWidth, clampedHeight).declaringNaturalSize(1 <= measureContext.availableHeight)
     }
 
     // Opacity as composition §29.2 and §68.4 (one claim for every frame of the run)
