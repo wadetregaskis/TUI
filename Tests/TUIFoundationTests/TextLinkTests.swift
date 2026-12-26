@@ -251,22 +251,18 @@ struct TextLinkTests {
 
     @Test("Focused link row-scoped breathing matches full re-render byte for byte")
     func focusedLinkRowScopedBreathingMatchesFullRender() throws {
-        var md = AttributedString(
-            "The quick brown fox jumps over the lazy dog near the river bank. ")
         var boldPart = AttributedString("bold")
         boldPart.link = url
-        boldPart.inlinePresentationIntent = .stronglyEmphasized
         var spacePart = AttributedString(" ")
         spacePart.link = url
         var italicPart = AttributedString("italic link")
         italicPart.link = url
-        italicPart.inlinePresentationIntent = .emphasized
-        md.append(boldPart)
-        md.append(spacePart)
-        md.append(italicPart)
-        md.append(AttributedString(
-            " Another sentence fills out this paragraph across several wrapped lines."))
-        let textView = Text(md)
+        let boldText = Text(boldPart).bold()
+        let spaceText = Text(spacePart)
+        let italicText = Text(italicPart).italic()
+        let prefix = Text("The quick brown fox jumps over the lazy dog near the river bank. ")
+        let suffix = Text(" Another sentence fills out this paragraph across several wrapped lines.")
+        let textView = Text("\(prefix)\(boldText)\(spaceText)\(italicText)\(suffix)")
 
         for (spacing, alignment) in [(0, TextAlignment.leading), (1, TextAlignment.center)] {
             let fm = FocusManager()
