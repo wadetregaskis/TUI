@@ -1276,9 +1276,9 @@ package struct TextStyle: Sendable, Equatable {
             // below. A translucent colour has no SGR spelling at all — the
             // terminal has no alpha channel — so the only honest answer is the
             // compositor's, blended against what is actually behind these cells.
-            let opaque = resolvedStyle.opaqueColours
+            let sequence = ANSIRenderer.styleSequence(for: resolvedStyle.opaqueColours)
             styledLines = plainLines.enumerated().map { index, line in
-                let styled = ANSIRenderer.render(line, with: opaque)
+                let styled = ANSIRenderer.wrap(line, in: sequence)
                 return pads?[index].around(styled) ?? styled
             }
             perLineClaims = Self.uniformAlphaClaims(style: resolvedStyle, lineWidths: wrapped.widths, pads: pads)
