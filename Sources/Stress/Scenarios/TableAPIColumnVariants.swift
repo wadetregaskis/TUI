@@ -71,6 +71,21 @@ extension TableAPIMatrix {
                 }
             },
 
+            variant("rows-modified", axis: "data", "rows-builder with a row modifier so rowTraits is populated") { config in
+                table("rows-modified", config) { rows in
+                    Table(of: APIRow.self, selection: Binding<Int?>.constant(nil)) {
+                        TableColumn("ID", value: \APIRow.index).width(7)
+                        TableColumn("Name", value: \APIRow.name)
+                        TableColumn("Slug", value: \APIRow.slug)
+                        TableColumn("Status", value: \APIRow.status)
+                        TableColumn("Summary", value: \APIRow.summary)
+                        TableColumn("Load", value: \APIRow.bar).width(10)
+                    } rows: {
+                        ForEach(rows) { TableRow($0) }.selectionDisabled(false)
+                    }
+                }
+            },
+
             // One closure among five key paths, because a table is only as
             // memoisable as its least specific column: the closure could read
             // anything, so nothing about the ROW can settle whether the ROW's

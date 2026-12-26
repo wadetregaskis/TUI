@@ -220,6 +220,15 @@ public struct Table<Value: Identifiable>: View {
     /// nodes instead.
     var rowTraits: [_TableRowTraits]?
 
+    /// Precomputed indices of rows with `.selectionDisabled()` among
+    /// ``rowTraits``, computed once when the table is built rather than on
+    /// every measure and render pass.
+    var selectionDisabledRows: Set<Int> = []
+
+    /// Precomputed flag indicating whether any row in ``rowTraits`` has a
+    /// context menu.
+    var hasRowMenus = false
+
     /// The section headers among the rows — a `Section` in a `rows:` closure —
     /// each at the row it is drawn above. Empty for a table of plain rows and
     /// for a tree, which draws its sections' rows without their headers.
@@ -247,7 +256,9 @@ public struct Table<Value: Identifiable>: View {
             sectionHeaders: sectionHeaders,
             declaredColumns: columns,
             columnCustomization: columnCustomization,
-            onOutlineExpansionChange: onOutlineExpansionChange
+            onOutlineExpansionChange: onOutlineExpansionChange,
+            selectionDisabledRows: selectionDisabledRows,
+            hasRowMenus: hasRowMenus
         )
         // The same pairing as `ScrollView.body` and `List.body`. A table's rows
         // are its own focus stops, so its stored flag alone already suppressed
@@ -392,7 +403,12 @@ extension Table {
             // (``_TableOutlineInsertions``).
             rowTree = rowList.branch
         } else {
-            rowTraits = rowList.traits
+            if let traits = rowList.traits {
+                rowTraits = traits
+                selectionDisabledRows = Set(
+                    traits.indices.lazy.filter { traits[$0].selectionDisabled == true })
+                hasRowMenus = traits.contains { $0.contextMenu != nil }
+            }
             // A loop's `.dropDestination(for:action:)` or `.onInsert(of:perform:)`.
             dropInsertion = rowList.insertionAction
             sectionHeaders = rowList.sectionHeaders
@@ -678,11 +694,13 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     var sections: _TableSectionLayout?
 
     /// The rows a `.selectionDisabled()` reached, by their index in ``data``.
-    /// Filled in by ``resolveRows(_:)``.
+    /// Precomputed when `Table` is built, or filled from `outline` in
+    /// ``resolveRows(_:outline:)``.
     var selectionDisabledRows: Set<Int> = []
 
-    /// Whether any row has a menu of its own (`TableRow.contextMenu`). Filled
-    /// in by ``resolveRows(_:)``, so a frame asks the traits once.
+    /// Whether any row has a menu of its own (`TableRow.contextMenu`).
+    /// Precomputed when `Table` is built, or filled from `outline` in
+    /// ``resolveRows(_:outline:)``.
     var hasRowMenus = false
 
     /// Whether this copy is the one a pass laid out (``prepared(_:)``): its
@@ -747,10 +765,10 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     }
 
     /// Whether this table's rows need resolving before it draws — a tree to
-    /// flatten, or rows a modifier reached. Asked by ``prepared(_:)`` alone,
+    /// flatten, or section headers to lay out. Asked by ``prepared(_:)`` alone,
     /// before it resolves them.
     private var needsResolution: Bool {
-        rowTree != nil || rowTraits != nil || !sectionHeaders.isEmpty
+        rowTree != nil || !sectionHeaders.isEmpty
     }
 
     /// Resolves this table's rows as this frame draws them: a tree flattened
@@ -776,10 +794,6 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                 undisclosedFirstColumn = first
                 columns[0] = outline.disclosing(first)
             }
-        } else if let traits = rowTraits {
-            selectionDisabledRows = Set(
-                traits.indices.lazy.filter { traits[$0].selectionDisabled == true })
-            hasRowMenus = traits.contains { $0.contextMenu != nil }
         }
         if !sectionHeaders.isEmpty {
             sections = _TableSectionLayout(sectionHeaders, rowCount: data.count)
