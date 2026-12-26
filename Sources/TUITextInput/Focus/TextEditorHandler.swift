@@ -443,7 +443,10 @@ final class TextEditorHandler: PersistedFocusable {
     /// with the text of the view being measured, which its render will hand
     /// the handler next.
     func layout(of current: EditorStorage) -> EditorLayout {
-        if let cachedLayout, cachedLayout.storage.hasSameBytes(as: current) { return cachedLayout }
+        if let cachedLayout, cachedLayout.storage.hasSameBytes(as: current) {
+            cachedLayout.adoptEqualStorage(current)
+            return cachedLayout
+        }
         // The layout of the text the caret is in, kept for the app's edit to
         // be carried from (``followAppEdit()``).
         if let cachedLayout, layoutBeforeAppEdit == nil, cachedLayout.storage.hasSameBytes(as: selectionText) {

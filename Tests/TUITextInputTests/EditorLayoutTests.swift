@@ -274,4 +274,26 @@ struct EditorLayoutTests {
         _ = handler.handleKeyEvent(KeyEvent(key: .character("c")))
         #expect(handler.readLines() == [["A", "B", "C"]])
     }
+
+    @Test("Equal text in distinct storage reuses the layout and adopts the new buffer address")
+    func equalTextInNewStorageAdoptsAddress() {
+        var first = String(repeating: "a", count: 64)
+        first.makeContiguousUTF8()
+        var second = String(repeating: "a", count: 63) + "a"
+        second.makeContiguousUTF8()
+
+        let box = Box(first)
+        let handler = TextEditorHandler(
+            focusID: "e", text: Binding(get: { box.value }, set: { box.value = $0 }))
+        let initial = handler.layout()
+        let firstAddress = initial.storage.withContiguousBytes { $0.baseAddress }
+
+        box.value = second
+        let reused = handler.layout()
+        #expect(reused === initial)
+        let adoptedAddress = reused.storage.withContiguousBytes { $0.baseAddress }
+        let secondAddress = second.utf8.withContiguousStorageIfAvailable { $0.baseAddress }
+        #expect(adoptedAddress == secondAddress)
+        #expect(adoptedAddress != firstAddress)
+    }
 }

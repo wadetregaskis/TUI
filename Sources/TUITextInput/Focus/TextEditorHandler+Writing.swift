@@ -174,6 +174,9 @@ extension TextEditorHandler {
     /// The hidden layout kept, where it is of `text` hidden by `glyph`.
     func keptDisplayLayout(of text: EditorStorage, hiddenBy glyph: Character) -> EditorLayout? {
         guard let kept = cachedDisplayLayout, kept.glyph == glyph, kept.text.hasSameBytes(as: text) else { return nil }
+        if case .string = kept.text, case .string = text {
+            cachedDisplayLayout = (text, glyph, kept.layout)
+        }
         return kept.layout
     }
 

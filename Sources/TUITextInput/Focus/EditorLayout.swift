@@ -23,6 +23,12 @@ final class EditorLayout {
     /// The text laid out, as its lines read it (``EditorStorage``).
     var storage: EditorStorage { lines.storage }
 
+    /// Adopts an already-verified byte-equal `String` storage so later
+    /// `hasSameBytes(as:)` checks against `other` take the O(1) address path.
+    func adoptEqualStorage(_ other: EditorStorage) {
+        lines.adoptEqualStorage(other)
+    }
+
     /// The text laid out, as one `String`: the text of an editor bound to
     /// one, which its handler compares with the binding's.
     var text: String { storage.string }

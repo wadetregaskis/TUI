@@ -29,7 +29,7 @@ struct EditorLines: RandomAccessCollection {
     typealias Indices = Range<Int>
 
     /// The text the lines are of (``EditorStorage``).
-    let storage: EditorStorage
+    private(set) var storage: EditorStorage
 
     /// Where each line starts in a `String` ``storage``, in bytes: never
     /// empty, but for lines held as an array, and for a buffer's, whose tree
@@ -88,6 +88,14 @@ struct EditorLines: RandomAccessCollection {
     /// Whether the lines are read from ``storage``, at ``starts``, rather
     /// than held as an array.
     var isReadFromText: Bool { array == nil }
+
+    /// Replaces ``storage`` with `other` when both are `String` storages
+    /// already proven byte-equal, so subsequent asks with `other` hit O(1)
+    /// pointer identity without holding two copies of the document alive.
+    mutating func adoptEqualStorage(_ other: EditorStorage) {
+        guard isReadFromText, case .string = storage, case .string = other else { return }
+        storage = other
+    }
 
     /// Line `index`: made from its bytes, unless it was made lately.
     subscript(index: Int) -> TextCharacters {
