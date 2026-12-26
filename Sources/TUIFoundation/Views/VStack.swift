@@ -500,6 +500,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         // In a navigation stack's covered root, no rows, their state kept for
         // the pop (A-NAVHIDDEN-1 (b)).
         if isLazyContainer, context.drawsNoLazyRows() { return FrameBuffer() }
+        if context.environment.rendersForRegistrationsOnly { return renderForRegistrationsOnly(context: context) }
         if let several = lazyColumnOfSeveral(context: context) {
             return TUIView.renderToBuffer(several.column, context: several.context)
         }

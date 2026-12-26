@@ -224,6 +224,14 @@ func renderMenuLevel(
 /// under ``EnvironmentValues/rendersForRegistrationsOnly``), and theirs.
 @MainActor
 package func registerMenuItemShortcuts(_ items: some View, context: RenderContext) {
+    if context.environment.rendersForRegistrationsOnly {
+        var unseen = context
+        unseen.availableHeight = 4096
+        unseen.hasExplicitHeight = false
+        _ = TUIView.renderToBuffer(
+            VStack(alignment: .leading, spacing: 0) { _MenuSectionedItems(items: items) }, context: unseen)
+        return
+    }
     context.withThrowawayFrameDemand { quiet in
         var unseen = quiet.withRegistrationOnlyChannels()
         // Tall enough for every row: a row a column had no room for would
@@ -232,6 +240,21 @@ package func registerMenuItemShortcuts(_ items: some View, context: RenderContex
         unseen.hasExplicitHeight = false
         _ = TUIView.renderToBuffer(
             VStack(alignment: .leading, spacing: 0) { _MenuSectionedItems(items: items) }, context: unseen)
+    }
+}
+
+extension _VStackCore {
+    /// Renders children directly for shortcut registration without two-pass
+    /// layout, clipping, or `FrameBuffer` assembly.
+    @MainActor func renderForRegistrationsOnly(context: RenderContext) -> FrameBuffer {
+        let rowsContext = context.publishingContainerAxis(
+            .vertical, passesNoWidthOn: isStaticallyOneView(Content.self))
+        let width = rowsContext.availableWidth
+        let height = rowsContext.availableHeight
+        for child in resolveChildViews(from: content, context: rowsContext) {
+            _ = child.render(width: width, height: height, context: rowsContext)
+        }
+        return FrameBuffer()
     }
 }
 

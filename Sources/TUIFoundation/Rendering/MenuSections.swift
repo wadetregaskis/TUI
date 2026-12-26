@@ -58,7 +58,37 @@ struct _MenuSectionedItems<Items: View>: View, Renderable, Layoutable, ChildView
     }
 
     func childViews(context: RenderContext) -> [ChildView] {
-        aligningLabels(sectionedRows(context: context), context: context)
+        if context.environment.rendersForRegistrationsOnly {
+            return registrationRows(context: context)
+        }
+        return aligningLabels(sectionedRows(context: context), context: context)
+    }
+
+    /// The menu's rows for a registration-only walk: sections unwrapped to
+    /// their items at the same pinned identities, with no synthetic dividers,
+    /// headers, or mark-column label alignment.
+    private func registrationRows(context: RenderContext) -> [ChildView] {
+        let mayHoldSections = mayHandOver(.section, in: items)
+        guard mayHoldSections else {
+            return resolveChildViews(from: items, context: context)
+        }
+        let children = resolveChildViews(from: items, context: context.keepingSectionsWhole())
+        guard children.contains(where: { sectionParts(of: $0) != nil }) else { return children }
+        var rows: [ChildView] = []
+        rows.reserveCapacity(children.count)
+        for child in children {
+            guard let parts = sectionParts(of: child) else {
+                rows.append(child)
+                continue
+            }
+            let scope = pinnedScope(of: child, in: context)
+            for part in parts.scopedParts(in: scope).dropFirst() {
+                for row in resolveChildViews(from: part.view, context: part.scope) {
+                    rows.append(row.pinningIdentity(to: part.scope.identity))
+                }
+            }
+        }
+        return rows
     }
 
     /// The menu's rows, its sections set off.
@@ -157,11 +187,20 @@ struct _MenuSectionedItems<Items: View>: View, Renderable, Layoutable, ChildView
     }
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        renderStackedVertically(childViews(context: context), context: context)
+        if context.environment.rendersForRegistrationsOnly {
+            let width = context.availableWidth
+            let height = context.availableHeight
+            for child in registrationRows(context: context) {
+                _ = child.render(width: width, height: height, context: context)
+            }
+            return FrameBuffer()
+        }
+        return renderStackedVertically(childViews(context: context), context: context)
     }
 
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureStackedVertically(childViews(context: context), proposal: proposal, context: context)
+        if context.environment.rendersForRegistrationsOnly { return ViewSize(width: 0, height: 0) }
+        return measureStackedVertically(childViews(context: context), proposal: proposal, context: context)
     }
 }
 
