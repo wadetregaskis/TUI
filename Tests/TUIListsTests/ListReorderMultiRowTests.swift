@@ -286,4 +286,42 @@ struct ListReorderMultiRowTests {
         #expect(faint.filter { !$0 }.count == 1, "exactly one row is at full strength")
         #expect(faint[grabbed ?? 0] == false, "and it is the row that was grabbed")
     }
+
+    @Test("IndexSet rangeView reorder arithmetic matches linear reference over 1,000 random cases")
+    func reorderRangeViewMatchesLinearReference() {
+        var rng: UInt64 = 0x9E37_79B9_7F4A_7C15
+        func nextInt(_ upperBound: Int) -> Int {
+            rng = rng &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return Int((rng >> 33) % UInt64(upperBound))
+        }
+        let handler = ItemListHandler<Int>(
+            focusID: "test", itemCount: 0, viewportHeight: 10, selectionMode: .multi)
+        for _ in 0..<1_000 {
+            let itemCount = nextInt(40)
+            handler.itemCount = itemCount
+            var removed = IndexSet()
+            let removeRuns = nextInt(6)
+            for _ in 0..<removeRuns where itemCount > 0 {
+                let start = nextInt(itemCount)
+                let len = 1 + nextInt(max(1, min(6, itemCount - start)))
+                removed.insert(integersIn: start..<(start + len))
+            }
+            for index in 0...itemCount {
+                let expectedClosed = index - removed.count(where: { $0 < index })
+                #expect(handler.reorderClosedUpIndex(index, removed: removed) == expectedClosed)
+            }
+            for slot in 0...itemCount {
+                var seen = 0
+                var expectedOffset = itemCount
+                for index in 0..<itemCount where !removed.contains(index) {
+                    if seen == slot {
+                        expectedOffset = index
+                        break
+                    }
+                    seen += 1
+                }
+                #expect(handler.reorderInsertionOffset(forSlot: slot, removed: removed) == expectedOffset)
+            }
+        }
+    }
 }

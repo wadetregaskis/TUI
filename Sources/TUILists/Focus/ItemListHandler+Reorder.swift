@@ -174,7 +174,8 @@ extension ItemListHandler {
     /// slot, the drop target and the decoration all derive from it, so it lives
     /// in one place rather than being re-derived at each site.
     func reorderClosedUpIndex(_ index: Int, removed: IndexSet) -> Int {
-        index - removed.count(where: { $0 < index })
+        guard index > 0 else { return index }
+        return index - removed.count(in: 0..<index)
     }
 
     /// The data offset that a drop at closed-up position `slot` must pass to
@@ -184,12 +185,16 @@ extension ItemListHandler {
     /// Subsumes the single-row rule this replaced (`from < target ? target + 1
     /// : target`) — for one removed row the two agree at every position.
     func reorderInsertionOffset(forSlot slot: Int, removed: IndexSet) -> Int {
-        var seen = 0
-        for index in 0..<itemCount where !removed.contains(index) {
-            if seen == slot { return index }
-            seen += 1
+        guard slot >= 0 else { return itemCount }
+        var answer = slot
+        for range in removed.rangeView {
+            if range.lowerBound <= answer {
+                answer += range.count
+            } else {
+                break
+            }
         }
-        return itemCount
+        return min(answer, itemCount)
     }
 
     /// The row a non-`.live` drag has taken OUT of the list, or `nil` when the
