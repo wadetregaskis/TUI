@@ -64,7 +64,9 @@ final class InMemoryTerminal: HostStateKeeping {
         {
             hostWrites.append(string)
         }
-        if cursor != nil, !string.strippedIsEmpty { cursor = nil }
+        // An erase-line sequence (`ESC[2K`) paints the whole row even when
+        // trimmedWholeLine omits the redundant trailing spaces after it.
+        if cursor != nil, !string.strippedIsEmpty || string.contains("\u{1B}[2K") { cursor = nil }
     }
     func readKeyEvent() -> KeyEvent? { nil }
     func enableRawMode() {}
