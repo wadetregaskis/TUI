@@ -57,6 +57,9 @@ extension TextWrapping {
     static func wrapMeasuredBounded(
         _ text: String, width: Int, lineLimit: Int
     ) -> (wrapped: Wrapped, stoppedEarly: Bool) {
+        if let ascii = wrapMeasuredASCII(text, width: width, lineLimit: lineLimit) {
+            return ascii
+        }
         var lines: [String] = []
         var widths: [Int] = []
         var brokeAWord = false
@@ -193,5 +196,198 @@ extension TextWrapping {
             return (Wrapped(lines: [""], widths: [0]), false)
         }
         return (Wrapped(lines: lines, widths: widths, brokeAWord: brokeAWord), false)
+    }
+
+    /// Pure-ASCII (`0x20...0x7E`, `0x0A`, `0x0D`) byte-offset wrapper matching
+    /// `uncachedWrapMeasured` and `wrapMeasuredBounded` byte for byte.
+    ///
+    /// Validates bytes lazily as it scans so a bounded call on a 100 KB single
+    /// paragraph inspects only the prefix needed to reach `lineLimit` lines;
+    /// returns `nil` at the first byte outside printable ASCII / CR / LF so the
+    /// caller falls back to the general `Character` walk.
+    static func wrapMeasuredASCII(
+        _ text: String, width: Int, lineLimit: Int?
+    ) -> (wrapped: Wrapped, stoppedEarly: Bool)? {
+        guard width > 0 else { return nil }
+        var copy = text
+        return copy.withUTF8 { bytes in
+            wrapASCIIBytes(bytes, width: width, lineLimit: lineLimit)
+        }
+    }
+
+    private enum ASCIIParagraphOutcome {
+        case finished
+        case hitLimit
+        case nonASCII
+    }
+
+    private struct ASCIIWrapState {
+        let bytes: UnsafeBufferPointer<UInt8>
+        let width: Int
+        let lineLimit: Int?
+        var cursor: Int = 0
+        var lines: [String] = []
+        var widths: [Int] = []
+        var brokeAWord: Bool = false
+
+        @inline(__always)
+        mutating func emit(_ start: Int, _ end: Int, pendingIndent: inout Int) -> Bool {
+            let pieceWidth = end - start
+            // swiftlint:disable:next optional_data_string_conversion - valid ASCII UTF-8 bytes
+            let piece = unsafe String(
+                decoding: UnsafeBufferPointer(rebasing: bytes[start..<end]), as: UTF8.self)
+            if pendingIndent > 0 {
+                lines.append(String.spaces(pendingIndent) + piece)
+                widths.append(pendingIndent + pieceWidth)
+                pendingIndent = 0
+            } else {
+                lines.append(piece)
+                widths.append(pieceWidth)
+            }
+            if let lineLimit, lines.count >= lineLimit { return false }
+            return true
+        }
+    }
+
+    private static func wrapASCIIBytes(
+        _ bytes: UnsafeBufferPointer<UInt8>, width: Int, lineLimit: Int?
+    ) -> (wrapped: Wrapped, stoppedEarly: Bool)? {
+        var state = unsafe ASCIIWrapState(bytes: bytes, width: width, lineLimit: lineLimit)
+        let count = bytes.count
+
+        while true {
+            switch wrapASCIIParagraph(&state) {
+            case .nonASCII:
+                return nil
+            case .hitLimit:
+                return (
+                    Wrapped(lines: state.lines, widths: state.widths, brokeAWord: state.brokeAWord),
+                    true
+                )
+            case .finished:
+                break
+            }
+
+            if state.cursor == count { break }
+            let breakByte = unsafe bytes[state.cursor]
+            if breakByte == 0x0D, state.cursor + 1 < count, unsafe bytes[state.cursor + 1] == 0x0A {
+                state.cursor += 2
+            } else {
+                state.cursor += 1
+            }
+            if let lineLimit, state.lines.count >= lineLimit {
+                return (
+                    Wrapped(lines: state.lines, widths: state.widths, brokeAWord: state.brokeAWord),
+                    true
+                )
+            }
+        }
+
+        if state.lines.isEmpty { return (Wrapped(lines: [""], widths: [0]), false) }
+        return (
+            Wrapped(lines: state.lines, widths: state.widths, brokeAWord: state.brokeAWord), false
+        )
+    }
+
+    private struct ASCIIParagraphState {
+        var pendingIndent: Int
+        var emitted: Bool = false
+        var budget: Int
+        var lineStart: Int = 0
+        var lineEnd: Int = 0
+        var currentWidth: Int = 0
+        var hasLine: Bool = false
+    }
+
+    private static func wrapASCIIParagraph(_ state: inout ASCIIWrapState) -> ASCIIParagraphOutcome {
+        let bytes = unsafe state.bytes
+        let count = bytes.count
+        var indent = 0
+        while state.cursor < count, unsafe bytes[state.cursor] == 0x20 {
+            indent += 1
+            state.cursor += 1
+        }
+
+        var para = ASCIIParagraphState(
+            pendingIndent: indent,
+            budget: indent > 0 ? max(1, state.width - indent) : state.width)
+        var atParagraphEnd = false
+
+        while !atParagraphEnd {
+            let wordStart = state.cursor
+            while state.cursor < count {
+                let byte = unsafe bytes[state.cursor]
+                if byte == 0x20 || byte == 0x0A || byte == 0x0D { break }
+                guard byte > 0x20, byte <= 0x7E else { return .nonASCII }
+                state.cursor += 1
+            }
+            let wordEnd = state.cursor
+            let wordLen = wordEnd - wordStart
+            if state.cursor < count, unsafe bytes[state.cursor] == 0x20 {
+                state.cursor += 1
+            } else {
+                atParagraphEnd = true
+            }
+
+            if para.hasLine {
+                if para.currentWidth + 1 + wordLen <= para.budget {
+                    para.lineEnd = wordEnd
+                    para.currentWidth += 1 + wordLen
+                    continue
+                }
+                para.emitted = true
+                guard state.emit(para.lineStart, para.lineEnd, pendingIndent: &para.pendingIndent) else {
+                    return .hitLimit
+                }
+                para.hasLine = false
+                para.budget = state.width
+            }
+
+            if wordLen > para.budget, wordLen > 1 {
+                guard emitOverlongASCIIWord(
+                    &state, para: &para, wordStart: wordStart, wordEnd: wordEnd
+                ) else { return .hitLimit }
+            } else if wordLen > 0 {
+                para.lineStart = wordStart
+                para.lineEnd = wordEnd
+                para.currentWidth = wordLen
+                para.hasLine = true
+            }
+        }
+
+        if para.hasLine {
+            _ = state.emit(para.lineStart, para.lineEnd, pendingIndent: &para.pendingIndent)
+        } else if !para.emitted {
+            _ = state.emit(state.cursor, state.cursor, pendingIndent: &para.pendingIndent)
+        }
+        return .finished
+    }
+
+    @inline(__always)
+    private static func emitOverlongASCIIWord(
+        _ state: inout ASCIIWrapState,
+        para: inout ASCIIParagraphState,
+        wordStart: Int,
+        wordEnd: Int
+    ) -> Bool {
+        var pos = wordStart
+        while pos < wordEnd {
+            let remaining = wordEnd - pos
+            if remaining <= para.budget {
+                para.lineStart = pos
+                para.lineEnd = wordEnd
+                para.currentWidth = remaining
+                para.hasLine = true
+                return true
+            }
+            state.brokeAWord = true
+            para.emitted = true
+            guard state.emit(pos, pos + para.budget, pendingIndent: &para.pendingIndent) else {
+                return false
+            }
+            pos += para.budget
+            para.budget = state.width
+        }
+        return true
     }
 }

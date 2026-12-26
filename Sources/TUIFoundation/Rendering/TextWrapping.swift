@@ -211,6 +211,9 @@ package enum TextWrapping {
     }
 
     private static func uncachedWrapMeasured(_ text: String, width: Int) -> Wrapped {
+        if width > 0, let ascii = wrapMeasuredASCII(text, width: width, lineLimit: nil) {
+            return ascii.wrapped
+        }
         let paragraphs = text.split(
             omittingEmptySubsequences: false,
             whereSeparator: { $0 == "\n" || $0 == "\r\n" || $0 == "\r" }
