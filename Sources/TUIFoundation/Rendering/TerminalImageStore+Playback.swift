@@ -128,6 +128,7 @@ extension TerminalImageStore {
         if picture.shownFrame != index {
             pending += KittyGraphics.selectFrame(id: id, frame: index + 1)
             picture.shownFrame = index
+            contentGeneration += 1
         }
         if picture.framesSent == timing.frameCount {
             picture.isHandedOver = true

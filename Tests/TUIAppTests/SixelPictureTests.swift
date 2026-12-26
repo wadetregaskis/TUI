@@ -292,6 +292,10 @@ struct SixelFrameTests {
             #expect(first.result.retryNanos == nil)
             let second = frame(rows, rig: &rig)
             #expect(second.out.isEmpty, "an unchanged picture is not sent again")
+            let callsAfterSecond = rig.layer.keepCallCount
+            let third = frame(rows, rig: &rig)
+            #expect(third.out.isEmpty)
+            #expect(rig.layer.keepCallCount == callsAfterSecond, "steady-state frame skips per-cell keep() walk")
         }
     }
 

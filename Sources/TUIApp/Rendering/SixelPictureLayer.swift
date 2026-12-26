@@ -78,10 +78,35 @@ final class SixelPictureLayer {
     /// for (`XTSMGRAPHICS`), or 256.
     var colourLimit = 256
 
+    /// Key of the last fully-drawn steady-state frame, so identical frames skip
+    /// cell-by-cell comparison and `forgetPalettes()`.
+    private struct SteadyStateKey: Equatable {
+        struct Background: Equatable {
+            var red: UInt8
+            var green: UInt8
+            var blue: UInt8
+        }
+
+        var rows: [[KittyGraphics.PlaceholderRun]]
+        var background: Background?
+        var screenRows: Int
+        var startRow: Int
+        var cell: TerminalCellPixels
+        var colourLimit: Int
+        var storeContentGeneration: Int
+    }
+
+    private var steadyStateKey: SteadyStateKey?
+
+    /// Count of `keep(_:row:next:missing:)` calls, for tests verifying the
+    /// steady-state fast path skips per-cell comparison on unchanged frames.
+    private(set) var keepCallCount = 0
+
     /// Forgets what is on screen: the next frame draws every picture.
     func invalidate() {
         onScreen.removeAll()
         glyphs.removeAll()
+        steadyStateKey = nil
     }
 
     /// What a frame did.
@@ -107,6 +132,18 @@ final class SixelPictureLayer {
         background: SixelEncoder.Background?, screenRows: Int, nowNanos: UInt64,
         on terminal: any TerminalProtocol, startRow: Int
     ) -> Result {
+        let candidateKey = SteadyStateKey(
+            rows: rows,
+            background: background.map { SteadyStateKey.Background(red: $0.red, green: $0.green, blue: $0.blue) },
+            screenRows: screenRows,
+            startRow: startRow,
+            cell: cell,
+            colourLimit: colourLimit,
+            storeContentGeneration: store.contentGeneration)
+        if glyphs.isEmpty, steadyStateKey == candidateKey {
+            pay(until: nowNanos)
+            return Result()
+        }
         noteBackground(background)
         var next: [Int: [Shown?]] = [:]
         var missing: [[KittyGraphics.PlaceholderRun]] = []
@@ -150,6 +187,7 @@ final class SixelPictureLayer {
         onScreen = next
         glyphs = nextGlyphs
         forgetPalettes()
+        steadyStateKey = (owed.isEmpty && glyphs.isEmpty) ? candidateKey : nil
         if !owed.isEmpty {
             let waiting = UInt64(max(debt, 1)) * 1_000_000_000 / UInt64(Self.bytesPerSecond)
             result.retryNanos = max(waiting, 16_666_667)
@@ -182,6 +220,7 @@ final class SixelPictureLayer {
         _ run: KittyGraphics.PlaceholderRun, row: Int, next: inout [Int: [Shown?]],
         missing: inout [KittyGraphics.PlaceholderRun]
     ) {
+        keepCallCount &+= 1
         let width = run.column + run.columns
         var shownNext = next[row] ?? []
         if shownNext.count < width { shownNext += [Shown?](repeating: nil, count: width - shownNext.count) }

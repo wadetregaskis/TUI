@@ -278,6 +278,11 @@ package final class TerminalImageStore {
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _generation = 0
 
+    /// Counts every change to image pixels or image identities held by the store
+    /// (including in-place edits and played frame advances), so layers like
+    /// `SixelPictureLayer` can skip unchanged frames safely.
+    package internal(set) var contentGeneration = 0
+
     // MARK: - Drawing
 
     // `_ImageCore` moved to TUIBitmaps in module split step B5c.
@@ -694,6 +699,7 @@ package final class TerminalImageStore {
         pending += transmit
         crops.add(key, id: id, width: pixels.width, height: pixels.height)
         _generation += 1
+        contentGeneration += 1
         drawn.image = id
         drawn.width = pixels.width
         drawn.height = pixels.height
@@ -871,6 +877,7 @@ package final class TerminalImageStore {
         derivedImages = DerivedImages()
         crops = CroppedImages()
         _generation += 1
+        contentGeneration += 1
         return farewell
     }
 
@@ -996,12 +1003,14 @@ package final class TerminalImageStore {
         images[image.id] = image
         slots[image.slot, default: []].append(image.id)
         _generation += 1
+        contentGeneration += 1
     }
 
     @discardableResult
     private func unfile(_ id: KittyGraphics.ImageID) -> Image? {
         guard let image = images.removeValue(forKey: id) else { return nil }
         _generation += 1
+        contentGeneration += 1
         slots[image.slot]?.removeAll { $0 == id }
         if slots[image.slot]?.isEmpty == true { slots.removeValue(forKey: image.slot) }
         return image
@@ -1025,6 +1034,7 @@ package final class TerminalImageStore {
         slots[before]?.removeAll { $0 == id }
         if slots[before]?.isEmpty == true { slots.removeValue(forKey: before) }
         slots[slot, default: []].append(id)
+        contentGeneration += 1
     }
 
     // MARK: - Ids
