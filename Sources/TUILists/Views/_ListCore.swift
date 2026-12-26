@@ -4716,6 +4716,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
                             dragSession.dragMoved()
                         }
                     }
+                    dispatcher.suppressFrameForCurrentDrag(unless: wasActive || current.isReordering)
                     return true
 
                 case .released:

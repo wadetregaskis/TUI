@@ -367,4 +367,24 @@ struct MouseDispatchEdgeTests {
         // (−4, −4) lies inside (−5, −5, 3, 3); dispatching must match cleanly without trapping.
         #expect(dispatcher.dispatch(MouseEvent(button: .left, phase: .pressed, x: -4, y: -4)))
     }
+
+    @Test("A captured drag that suppresses its frame returns false while release still returns true")
+    func suppressedCapturedDragReturnsFalse() {
+        let dispatcher = makeDispatcher()
+        var phases: [MousePhase] = []
+        let id = dispatcher.register { event in
+            phases.append(event.phase)
+            if event.phase == .dragged, event.x == 0 {
+                dispatcher.suppressFrameForCurrentDrag()
+            }
+            return true
+        }
+        dispatcher.setRegions([HitTestRegion(offsetX: 5, offsetY: 0, width: 2, height: 4, handlerID: id)])
+
+        #expect(dispatcher.dispatch(MouseEvent(button: .left, phase: .pressed, x: 5, y: 0)))
+        #expect(!dispatcher.dispatch(MouseEvent(button: .left, phase: .dragged, x: 5, y: 2)))
+        #expect(dispatcher.dispatch(MouseEvent(button: .left, phase: .dragged, x: 6, y: 2)))
+        #expect(dispatcher.dispatch(MouseEvent(button: .left, phase: .released, x: 5, y: 2)))
+        #expect(phases == [.pressed, .dragged, .dragged, .released])
+    }
 }

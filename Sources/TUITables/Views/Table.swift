@@ -5724,16 +5724,17 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                     // every other view, which only the drag session can draw.
                     // Tracked through the session — see the twin in `_ListCore`
                     // for why, and for what the session-less fallback is.
-                    let wasActive = (dragSession?.reorderHandler ?? captureHandler).isReordering
+                    let activeHandler = dragSession?.reorderHandler ?? captureHandler
+                    let wasActive = activeHandler.isReordering
                     if let dragSession {
                         dragSession.trackReorder()
                     } else {
                         captureHandler.dragReorder(toContentY: dragContentY)
                     }
                     floatCarriedRows(
-                        session: dragSession,
-                        handler: dragSession?.reorderHandler ?? captureHandler,
+                        session: dragSession, handler: activeHandler,
                         wasActive: wasActive, grabX: grab.x, previewLine: previewLine)
+                    dispatcher.suppressFrameForCurrentDrag(unless: wasActive || activeHandler.isReordering)
                     return true
 
                 case .released:

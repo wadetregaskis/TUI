@@ -883,9 +883,10 @@ extension _NavigationSplitViewCore {
                     // still writes — restoring the start width — rather than
                     // stranding the column where it last moved.
                     captureHandler.dragMoved = captureHandler.dragMoved || event.x != 0
-                    if captureHandler.dragMoved, let start = captureHandler.dragStartWidth {
-                        captureWidths?.set(start + event.x, for: column)
-                    }
+                    let changed = captureHandler.dragMoved && captureHandler.dragStartWidth.flatMap {
+                        captureWidths?.setIfChanged($0 + event.x, for: column)
+                    } == true
+                    if event.phase == .dragged { mouseDispatcher.suppressFrameForCurrentDrag(unless: changed) }
                     if event.phase == .released {
                         // A still click on ◀ hides the column: pressed and
                         // released on the arrow's own cell with no movement in

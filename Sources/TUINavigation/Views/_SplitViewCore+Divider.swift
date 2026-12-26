@@ -100,7 +100,11 @@ extension _SplitViewCore {
                     focusManager?.focus(id: focusID)
                     return handler.panes.sizes
                 },
-                move: { delta, start in handler.move(by: delta, from: start) })
+                move: { delta, start in
+                    if !handler.move(by: delta, from: start), event.phase == .dragged {
+                        dispatcher.suppressFrameForCurrentDrag()
+                    }
+                })
             // A still click on the arrow hides the pane beside it: pressed
             // and released on its cell, the pointer never moving between.
             if event.button == .left, event.phase == .released, let press = handler.press {

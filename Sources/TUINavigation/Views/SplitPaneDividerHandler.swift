@@ -87,19 +87,24 @@ final class _SplitPaneDividerHandler: PersistedFocusable {
     /// when `base` was taken — between its two panes, each kept at least a
     /// cell and inside its bounds; the panes elsewhere do not change. Where the
     /// two panes' bounds leave the divider nowhere to go, it stays.
-    func move(by delta: Int, from base: [Int]? = nil) {
+    ///
+    /// - Returns: `true` when the panes' sizes changed.
+    @discardableResult
+    func move(by delta: Int, from base: [Int]? = nil) -> Bool {
         var sizes = base ?? panes.sizes
-        guard index + 1 < sizes.count else { return }
+        guard index + 1 < sizes.count else { return false }
         let pair = sizes[index] + sizes[index + 1]
-        guard pair >= 2 else { return }
+        guard pair >= 2 else { return false }
         let bounds = panes.bounds.count == sizes.count ? panes.bounds : Array(repeating: .free, count: sizes.count)
         let (this, next) = (bounds[index], bounds[index + 1])
         let lowest = max(1, this.minimum, pair - next.maximum)
         let highest = min(pair - 1, this.maximum, pair - next.minimum)
-        guard lowest <= highest else { return }
+        guard lowest <= highest else { return false }
         sizes[index] = min(max(lowest, sizes[index] + delta), highest)
         sizes[index + 1] = pair - sizes[index]
+        guard sizes != panes.sizes else { return false }
         panes.sizes = sizes
         panes.choose(sizes)
+        return true
     }
 }

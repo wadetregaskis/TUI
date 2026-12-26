@@ -103,10 +103,16 @@ final class _SheetGrabberHandler: PersistedFocusable {
 
     /// Moves the sheet to the detent nearest `height` rows — where the
     /// pointer has dragged its top edge to.
-    func snap(toHeight height: Int) {
-        guard var detents, let nearest = detents.nearestIndex(toHeight: height) else { return }
+    ///
+    /// - Returns: `true` when the selected detent changed.
+    @discardableResult
+    func snap(toHeight height: Int) -> Bool {
+        guard var detents, let nearest = detents.nearestIndex(toHeight: height), nearest != detents.index else {
+            return false
+        }
         detents.select(nearest)
         self.detents = detents
+        return true
     }
 }
 
@@ -323,7 +329,11 @@ enum SheetGrabber {
                         focusManager?.focus(id: focusID)
                         return handler.detents?.height ?? 0
                     },
-                    move: { delta, height in handler.snap(toHeight: height - delta) })
+                    move: { delta, height in
+                        if !handler.snap(toHeight: height - delta), event.phase == .dragged {
+                            dispatcher.suppressFrameForCurrentDrag()
+                        }
+                    })
             }
         })
         // Up and down, as a divider between rows is: dragged, it resizes the

@@ -136,6 +136,19 @@ package final class MouseEventDispatcher {
     /// `.released`.
     var pressedHandlers: [MouseButton: PressCapture] = [:]
 
+    /// Set by a captured drag handler when the current `.dragged` event made
+    /// no visual change, so ``routeAgainstItsPress(_:)`` answers `false` and
+    /// withholds the automatic render request.
+    private var capturedDragDeclinedFrame = false
+
+    /// Notes that the captured drag event currently being delivered made no
+    /// visual change, so the dispatcher does not ask for a frame on its own.
+    /// Any `@State` or `@Observable` write, scroll, or animation started by the
+    /// same handler still schedules its own frame.
+    package func suppressFrameForCurrentDrag(unless changed: Bool = false) {
+        if !changed { capturedDragDeclinedFrame = true }
+    }
+
     /// What the control holding the left button does if the release never
     /// comes (``holdLeftPress(lost:)``).
     var leftPressLost: (@MainActor () -> Void)?
@@ -1368,6 +1381,9 @@ extension MouseEventDispatcher {
         // When a button is held, every subsequent event for it goes to the
         // handler that took the press, wherever the cursor sits now.
         if let capture = pressedHandlers[event.button] {
+            let previous = capturedDragDeclinedFrame
+            capturedDragDeclinedFrame = false
+            defer { capturedDragDeclinedFrame = previous }
             // A control whose press is a recognizer: a release off it fails
             // it, and acts on nothing (decisions B89).
             if let recognizer = capture.recognizer {
@@ -1378,7 +1394,7 @@ extension MouseEventDispatcher {
             if event.phase == .released {
                 pressedHandlers[event.button] = nil
             }
-            return true
+            return event.phase == .dragged && capturedDragDeclinedFrame ? false : true
         }
 
         // The drags and the release a pop-up-opening press handed off, while

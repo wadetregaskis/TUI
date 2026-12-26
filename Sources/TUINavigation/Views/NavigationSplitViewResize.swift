@@ -171,6 +171,16 @@ final class SplitViewWidths {
         unsettled.insert(column)
     }
 
+    /// Calls ``set(_:for:)`` only when it would change the column's pinned
+    /// state, intended width, or shown width.
+    func setIfChanged(_ width: Int, for column: NavigationSplitViewColumn) -> Bool {
+        if userSet.contains(column), userWidth(for: column) == width, widths[column] == width {
+            return false
+        }
+        set(width, for: column)
+        return true
+    }
+
     /// Stores the clamped effective width for a frame *without* marking the
     /// column as user-set. Used by the split view's per-frame write-back so a
     /// style-derived column keeps a valid drag/keyboard seed while still

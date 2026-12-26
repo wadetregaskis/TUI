@@ -192,4 +192,26 @@ struct SplitViewTests {
         harness.play([KeyEvent(key: .up)]) { view() }
         #expect(harness.frame(view()).lines.map(\.stripped).firstIndex { $0.hasPrefix("─") } == 1)
     }
+
+    @Test("Dragging along a split divider or past its bound asks for no frame")
+    func dragAlongDividerSuppressesFrame() {
+        let harness = InputChainHarness(width: 20, height: 4)
+        let view = {
+            HSplitView {
+                Text("a").frame(minWidth: 4, idealWidth: 6, maxWidth: .fixed(10), alignment: .leading)
+                Text("b").frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        let start = dividerColumn(harness.frame(view())) ?? 0
+        #expect(start < 10)
+        #expect(harness.mouse(MouseEvent(button: .left, phase: .pressed, x: start, y: 0)))
+        // Perpendicular drag (same column, different row) moves nothing.
+        #expect(!harness.mouse(MouseEvent(button: .left, phase: .dragged, x: start, y: 2)))
+        // Dragging past maxWidth=10 first hits the clamp (changes size)...
+        #expect(harness.mouse(MouseEvent(button: .left, phase: .dragged, x: 15, y: 2)))
+        // ...and dragging further past the clamp changes nothing.
+        #expect(!harness.mouse(MouseEvent(button: .left, phase: .dragged, x: 17, y: 2)))
+        // Release still returns true and ends capture.
+        #expect(harness.mouse(MouseEvent(button: .left, phase: .released, x: 17, y: 2)))
+    }
 }
