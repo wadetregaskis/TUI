@@ -397,17 +397,19 @@ nonisolated package struct PaddingModifier: BufferModifier {
             result.append(emptyLine)
         }
 
-        // Content lines with horizontal padding. Each padded line is built in
-        // place — reserve once, then append the leading spaces, the line, and the
-        // trailing spaces as borrowed runs — byte-identical to
-        // `leadingPad + line + trailingPad` without the `+`-chain intermediates.
-        for line in buffer.lines {
-            var padded = ""
-            padded.reserveCapacity(line.utf8.count + leadingCount + trailingCount)
-            if leadingCount > 0 { padded += asciiSpaces(leadingCount) }
-            padded += line
-            if trailingCount > 0 { padded += asciiSpaces(trailingCount) }
-            result.append(padded)
+        // Content lines with horizontal padding. When neither horizontal edge
+        // adds spaces, retain the existing line strings directly without copying.
+        if leadingCount == 0 && trailingCount == 0 {
+            result.append(contentsOf: buffer.lines)
+        } else {
+            for line in buffer.lines {
+                var padded = ""
+                padded.reserveCapacity(line.utf8.count + leadingCount + trailingCount)
+                if leadingCount > 0 { padded += asciiSpaces(leadingCount) }
+                padded += line
+                if trailingCount > 0 { padded += asciiSpaces(trailingCount) }
+                result.append(padded)
+            }
         }
 
         // Bottom padding (full lines)

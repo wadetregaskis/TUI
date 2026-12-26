@@ -591,13 +591,17 @@ struct _ScrollContentMargins<Content: View>: View, Renderable, Layoutable {
         var lines: [String] = []
         lines.reserveCapacity(top + buffer.lines.count + bottom)
         lines.append(contentsOf: repeatElement(blank, count: top))
-        for line in buffer.lines {
-            var padded = ""
-            padded.reserveCapacity(line.utf8.count + sides.leading + sides.trailing)
-            if sides.leading > 0 { padded += asciiSpaces(sides.leading) }
-            padded += line
-            if sides.trailing > 0 { padded += asciiSpaces(sides.trailing) }
-            lines.append(padded)
+        if sides.leading == 0 && sides.trailing == 0 {
+            lines.append(contentsOf: buffer.lines)
+        } else {
+            for line in buffer.lines {
+                var padded = ""
+                padded.reserveCapacity(line.utf8.count + sides.leading + sides.trailing)
+                if sides.leading > 0 { padded += asciiSpaces(sides.leading) }
+                padded += line
+                if sides.trailing > 0 { padded += asciiSpaces(sides.trailing) }
+                lines.append(padded)
+            }
         }
         lines.append(contentsOf: repeatElement(blank, count: bottom))
         // Uniform exactly when the content's lines were, as padding's are.

@@ -492,6 +492,9 @@ extension FlexibleFrameView: Equatable where Content: Equatable {
         verticalOffset: Int
     ) -> FrameBuffer {
         var result: [String] = []
+        result.reserveCapacity(targetHeight)
+        var blankRow: String?
+        let blankWidth = max(0, targetWidth)
 
         // Track the aligned result's width as we build it — `alignHorizontally`
         // measures each line for its padding decision anyway, so threading that
@@ -499,21 +502,25 @@ extension FlexibleFrameView: Equatable where Content: Equatable {
         var resultWidth = 0
         for row in 0..<targetHeight {
             let contentRow = row - verticalOffset
-            let line: String
-            let lineWidth: Int
             if contentRow >= 0 && contentRow < buffer.height {
-                line = buffer.lines[contentRow]
-                lineWidth = buffer.knownWidth(ofRow: contentRow, line: line)
+                let line = buffer.lines[contentRow]
+                let lineWidth = buffer.knownWidth(ofRow: contentRow, line: line)
+                let (aligned, alignedWidth) = alignHorizontally(
+                    line, width: lineWidth, toWidth: targetWidth, offset: horizontalOffset)
+                result.append(aligned)
+                resultWidth = max(resultWidth, alignedWidth)
             } else {
-                line = ""
-                lineWidth = 0
+                let blank: String
+                if let cached = blankRow {
+                    blank = cached
+                } else {
+                    let created = String(asciiSpaces(blankWidth))
+                    blankRow = created
+                    blank = created
+                }
+                result.append(blank)
+                resultWidth = max(resultWidth, blankWidth)
             }
-
-            // Align horizontally within the frame
-            let (aligned, alignedWidth) = alignHorizontally(
-                line, width: lineWidth, toWidth: targetWidth, offset: horizontalOffset)
-            result.append(aligned)
-            resultWidth = max(resultWidth, alignedWidth)
         }
 
         // The content shifted within the frame; carry overlay layers by the
