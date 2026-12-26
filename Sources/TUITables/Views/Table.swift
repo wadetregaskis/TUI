@@ -1914,6 +1914,28 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
 
     // MARK: - Scrollbar content (single-line)
 
+    /// Pads a single-line scrollbar row to `contentInnerWidth`, tracking the widest drawn row.
+    /// When `knownWidth` is supplied, skips re-measuring `line.strippedLength` (checked in memo-verify mode).
+    @inline(__always)
+    private static func padScrollbarRow(
+        _ line: String, knownWidth: Int? = nil, contentInnerWidth: Int, widest: inout Int
+    ) -> String {
+        let width: Int
+        if let knownWidth {
+            if RenderCache.verifiesRenderMemo {
+                assert(
+                    line.strippedLength == knownWidth,
+                    "Table row visibleWidth \(knownWidth) != strippedLength \(line.strippedLength)")
+            }
+            width = knownWidth
+        } else {
+            width = line.strippedLength
+        }
+        widest = max(widest, width)
+        let short = contentInnerWidth - width
+        return short > 0 ? line + String.spaces(short) : line
+    }
+
     /// The render path for a single-line table that shows a scrollbar. The bar
     /// supersedes the "N more" text indicators, so the whole row area is the
     /// viewport (no indicator reservation); each visible row is built one column
@@ -1977,11 +1999,6 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // The widest row drawn: no wider than the content, and every line,
         // padded to it and given the bar's cell, is one width.
         var widest = 0
-        func padded(_ line: String) -> String {
-            let width = line.strippedLength
-            widest = max(widest, width)
-            return line + String.spaces(max(0, contentInnerWidth - width))
-        }
         var rowLines: [String] = []
         // Heights, not entries: the slot stands for every row in hand, so it can
         // be several lines tall and the entries no longer map one-to-one onto
@@ -2021,7 +2038,12 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                 }
                 collect(
                     line: row.line, frames: row.pulseFrames, timing: row.pulseTiming, claims: row.claims,
-                    into: &rowLines, runs: &pulseRuns, claims: &rowOpacity, transform: padded)
+                    into: &rowLines, runs: &pulseRuns, claims: &rowOpacity,
+                    transform: {
+                        Self.padScrollbarRow(
+                            $0, knownWidth: row.visibleWidth,
+                            contentInnerWidth: contentInnerWidth, widest: &widest)
+                    })
                 drawnHeights.append((entry, 1))
             case .slot:
                 let slot = reorderSlotLines(
@@ -2029,7 +2051,9 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                     context: context, palette: palette)
                 collect(
                     slot, into: &rowLines, runs: &pulseRuns, claims: &rowOpacity,
-                    transform: padded)
+                    transform: {
+                        Self.padScrollbarRow($0, contentInnerWidth: contentInnerWidth, widest: &widest)
+                    })
                 drawnHeights.append((entry, slot.lines.count))
             }
         }
@@ -2047,8 +2071,8 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         let bands = publishRowBands(
             handler: handler, drawn: drawnHeights, slide: slide,
             indicatorLines: 0, lineCount: contentHeight)
-        while rowLines.count < contentHeight { rowLines.append(padded("")) }
         let blankRow = String.spaces(max(0, contentInnerWidth))
+        while rowLines.count < contentHeight { rowLines.append(blankRow) }
         let slid = handler.overscrollState.slid(rowLines, blank: blankRow)
         // A bar cell on every line — plain track below a bar shorter than the lines.
         bar.fit(toCount: slid.count, field: ScrollbarColors.track(in: palette))
@@ -6443,7 +6467,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// One drawn row's single-line composition, and what its cells' controls
     /// registered (``_TableRowPayload``).
     private typealias DrawnSingleLineRow = (
-        line: String, pulseFrames: [String]?, pulseTiming: IndicatorCycleTiming?,
+        line: String, visibleWidth: Int, pulseFrames: [String]?, pulseTiming: IndicatorCycleTiming?,
         claims: [OpacityRegion], payload: _TableRowPayload
     )
 
@@ -7651,7 +7675,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             verifyRowServe(
                 kept.line, item: item, paint: paint, columnWidths: columnWidths,
                 isFocused: isFocused, isSelected: isSelected, context: context, palette: palette)
-            return (kept.line, nil, nil, kept.claims, payload)
+            return (kept.line, kept.visibleWidth, nil, nil, kept.claims, payload)
         }
         /// `kept` as drawn at the stripe parity this row has NOW: as kept at
         /// that parity, or drawn there again from the cells it kept and kept
@@ -7665,7 +7689,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                 isFocused: isFocused, isSelected: isSelected, context: context, palette: palette)
             guard again.pulseFrames == nil else { return nil }
             context.renderCache?.rowWork.repainted &+= 1
-            let drawn = TableRowDrawnLine(line: again.line, claims: again.claims)
+            let drawn = TableRowDrawnLine(line: again.line, visibleWidth: again.visibleWidth, claims: again.claims)
             var both = kept
             both.keep(drawn, striped: isStriped)
             handler?.tableRowMemo.keep(both, for: item.id)
@@ -7685,7 +7709,9 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                 isFocused: isFocused, isSelected: isSelected, isReturningHome: isReturningHome,
                 context: context, palette: palette)
             // A row walking home draws a blank, and a blank has nothing to click.
-            return (row.line, row.pulseFrames, row.pulseTiming, row.claims, isReturningHome ? _TableRowPayload() : payload)
+            return (
+                row.line, row.visibleWidth, row.pulseFrames, row.pulseTiming, row.claims,
+                isReturningHome ? _TableRowPayload() : payload)
         }
         // A ramp colours a row by its ORDINAL, which moves when the table
         // scrolls while the row does not, so a ramped table keeps nothing.
@@ -7770,7 +7796,9 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         handler.tableRowMemo.keep(
             TableRowMemoLine(
                 row: rowBox, cells: cells, isSelected: isSelected, isStriped: isStriped,
-                isDimmed: isDimmed, drawn: TableRowDrawnLine(line: result.line, claims: result.claims)),
+                isDimmed: isDimmed,
+                drawn: TableRowDrawnLine(
+                    line: result.line, visibleWidth: result.visibleWidth, claims: result.claims)),
             for: item.id)
         return result
     }
@@ -7919,7 +7947,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         context: RenderContext,
         palette: any Palette,
     ) -> (
-        line: String, pulseFrames: [String]?, pulseTiming: IndicatorCycleTiming?,
+        line: String, visibleWidth: Int, pulseFrames: [String]?, pulseTiming: IndicatorCycleTiming?,
         claims: [OpacityRegion]
     ) {
         let (row, ramp, rowWidth) = (paint.row, paint.ramp, paint.width)
@@ -7928,7 +7956,8 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // `_ListCore.renderRow`, which does the same for the same reason.
         // Nothing animates: a run would paint over the blank on its next tick.
         guard !isReturningHome else {
-            return (String.spaces(max(0, rowWidth)), nil, nil, [])
+            let width = max(0, rowWidth)
+            return (String.spaces(width), width, nil, nil, [])
         }
         let visualState = rowVisualState(
             isFocused: isFocused,
@@ -8061,8 +8090,11 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             let fill = visualState.background.claimableFill
             // A still background — a selected row's tint, a stripe — pads the
             // line inside its paint rather than in a copy of the line first.
+            let paddedWidth = max(rowWidth, cellColumn)
             guard let paints = visualState.background.framePaints else {
-                return (visualState.background.painting(content, padding: rowWidth - cellColumn), nil, nil, claims(fill: fill))
+                return (
+                    visualState.background.painting(content, padding: rowWidth - cellColumn), paddedWidth,
+                    nil, nil, claims(fill: fill))
             }
             content.append(contentsOf: asciiSpaces(rowWidth - cellColumn))
             let frames = paints.map { $0.painting(content) }
@@ -8072,14 +8104,14 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             // still applies — the run repaints the field, not the glyphs, and
             // `resolvingOpacity` re-blends every frame through it.
             return (
-                frames[visualState.background.stepNow], frames,
+                frames[visualState.background.stepNow], paddedWidth, frames,
                 visualState.background.pulseTiming, claims(fill: nil))
         }
         // A bare line, not a one-element array: a table renders every visible
         // row every frame, and the allocator is where its time goes (see the
         // one-SGR-introducer notes above). The multi-line and slot paths do
         // produce several lines, and say so with `RenderedRow`.
-        return (content, nil, nil, claims(fill: nil))
+        return (content, cellColumn, nil, nil, claims(fill: nil))
     }
 
     /// A breathing line and every frame of it, at its position among the lines being

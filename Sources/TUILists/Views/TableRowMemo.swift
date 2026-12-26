@@ -290,13 +290,15 @@ package struct TableRowMemoLine {
 @usableFromInline
 package struct TableRowDrawnLine {
     @usableFromInline package let line: String
+    @usableFromInline package let visibleWidth: Int
     @usableFromInline package let claims: [OpacityRegion]
 
     /// The memberwise initializer, written out: a synthesized one is internal,
     /// and a table's row code in TUITables builds one per row it keeps.
     @inlinable
-    package init(line: String, claims: [OpacityRegion]) {
+    package init(line: String, visibleWidth: Int, claims: [OpacityRegion]) {
         self.line = line
+        self.visibleWidth = visibleWidth
         self.claims = claims
     }
 }
