@@ -143,6 +143,9 @@ struct VTScreenModel {
             return number
         }
         switch final {
+        case "C":
+            let stop = (marginMode && column <= right) ? right : width - 1
+            column = min(stop, column + value(0, 1))
         case "H":
             row = min(height - 1, value(0, 1) - 1)
             column = min(width - 1, value(1, 1) - 1)
