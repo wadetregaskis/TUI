@@ -8,7 +8,44 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import TUICore
+import TUIView
+
+/// Cached 16-row anchored measure sample for a large variable-height lazy stack.
+struct AnchoredSampleRecord {
+    var rows: AnyEquatableBox
+    var rowsCount: Int
+    let sampleCount: Int
+    let proposalWidth: Int
+    let sizes: [ViewSize]
+    let pureRowBuilder: PureRowBuilder?
+    let sampleTotal: Int
+    let widestOrdinal: Int
+    let widthGeneration: Int
+    let measureGeneration: UInt8
+    let clearGeneration: Int
+    var verifiedGeneration: Int
+    var lapsesAt: Date?
+    let lease: ObservationLease?
+    var challengeLease: ObservationLease?
+
+    @MainActor
+    func use(in context: RenderContext) {
+        guard let leases = context.renderCache?.leases else { return }
+        leases.use(lease)
+        leases.use(challengeLease)
+    }
+
+    func isCurrent(in context: RenderContext, proposalWidth: Int, sampleCount: Int) -> Bool {
+        self.proposalWidth == proposalWidth
+            && self.sampleCount == sampleCount
+            && widthGeneration == TerminalWidthTraits.generation
+            && measureGeneration == context.measureGeneration
+            && clearGeneration == (context.renderCache?.clearGeneration ?? 0)
+            && RenderCache.holds(lapsingAt: lapsesAt, in: context.renderCache)
+    }
+}
 
 @MainActor extension _VStackCore {
     // B-SCROLLFIT-13: drawn whole below a container that does not pull.
@@ -42,9 +79,6 @@ import TUICore
         let state = uniformWindowState(context: context)
         let count = children.count
         guard count > 0 else { return ViewSize.fixed(0, 0) }
-        // Declined for the same reason the render declines it — see
-        // `renderAnchoredWindow`.
-        guard !children[0].mayHaveExplicitGuide(.horizontal(alignment)) else { return nil }
 
         var measureContext = context
         measureContext.isMeasuring = true
@@ -53,13 +87,6 @@ import TUICore
         let heightLimit = proposal.height ?? context.availableHeight
         let sampleProposal = ProposedViewSize(width: widthLimit, height: nil)
         let sampleSize = min(count, Self.anchoredWidthSampleCount)
-        // Built once, for the check below and the sample: a subscript BUILDS
-        // its child, and building the sixteen twice cost a million-row
-        // `scrollfollow` 4-5% of its frame (measured). Declined before anything
-        // is measured, because the eager path that answers instead measures
-        // every row, and an exact walk here first would be paid for twice.
-        let sampleChildren = (0..<sampleSize).map { children[$0] }
-        guard !sampleChildren.contains(where: \.isSpacer) else { return nil }
 
         // A whole-content ask is not the prefix question the sample below
         // answers: it is a two-axis `ScrollView` asking how far right its
@@ -100,6 +127,11 @@ import TUICore
         let height: Int
         var isNatural = false
         if isNested {
+            // Declined for the same reason the render declines it — see
+            // `renderAnchoredWindow`.
+            guard !children[0].mayHaveExplicitGuide(.horizontal(alignment)) else { return nil }
+            let sampleChildren = (0..<sampleSize).map { children[$0] }
+            guard !sampleChildren.contains(where: \.isSpacer) else { return nil }
             guard
                 let reached = reachedRows(
                     children, built: sampleChildren, proposal: sampleProposal,
@@ -111,12 +143,31 @@ import TUICore
             // for a nested stack, every answer but the probe's (above).
             isNatural = reached.isNatural && exact == nil
         } else {
-            (counted, height) = sampledRows(
-                sampleChildren, of: children, state: state, proposal: sampleProposal,
-                heightLimit: heightLimit,
-                answersWhole: proposal.height == nil && pullsItsRows(context: context)
-                    && isNaturalExtentBudget(heightLimit),
+            let answersWhole =
+                proposal.height == nil && pullsItsRows(context: context)
+                && isNaturalExtentBudget(heightLimit)
+            if let cached = cachedAnchoredSample(
+                children, state: state, sampleSize: sampleSize, widthLimit: widthLimit,
+                heightLimit: heightLimit, proposal: sampleProposal, answersWhole: answersWhole,
                 context: measureContext)
+            {
+                (counted, height) = cached
+            } else {
+                // Declined for the same reason the render declines it — see
+                // `renderAnchoredWindow`.
+                guard !children[0].mayHaveExplicitGuide(.horizontal(alignment)) else { return nil }
+                // Built once, for the check below and the sample: a subscript BUILDS
+                // its child, and building the sixteen twice cost a million-row
+                // `scrollfollow` 4-5% of its frame (measured). Declined before anything
+                // is measured, because the eager path that answers instead measures
+                // every row, and an exact walk here first would be paid for twice.
+                let sampleChildren = (0..<sampleSize).map { children[$0] }
+                guard !sampleChildren.contains(where: \.isSpacer) else { return nil }
+                (counted, height) = sampledRows(
+                    sampleChildren, of: children, state: state, proposal: sampleProposal,
+                    widthLimit: widthLimit, heightLimit: heightLimit,
+                    answersWhole: answersWhole, context: measureContext)
+            }
         }
 
         var maxWidth = 0
@@ -183,29 +234,126 @@ import TUICore
     /// other stack keeps the cap, as an eager stack does under a budget
     /// (`LazyStackSemanticsTests`): one that is all a scroll view's content
     /// takes the climb, a sample a rung.
+    private func withSampleTracker<R>(
+        _ context: RenderContext, _ body: (RenderContext, VolatileReadTracker) -> R
+    ) -> R {
+        if let tracker = context.environment.volatileReadTracker {
+            return body(context, tracker)
+        }
+        let tracker = VolatileReadTracker()
+        return context.withVolatileReadTracker(tracker) { body($0, tracker) }
+    }
+
+    private func cachedAnchoredSample(
+        _ children: ChildViewCollection, state: StackWindowState, sampleSize: Int,
+        widthLimit: Int, heightLimit: Int, proposal: ProposedViewSize,
+        answersWhole: Bool, context: RenderContext
+    ) -> (counted: ArraySlice<ViewSize>, height: Int)? {
+        guard let signature = children.dataSignature,
+            let slotIndex = state.anchoredSamples.firstIndex(where: {
+                $0.isCurrent(in: context, proposalWidth: widthLimit, sampleCount: sampleSize)
+            })
+        else { return nil }
+        var record = state.anchoredSamples[slotIndex]
+
+        let count = children.count
+        guard count >= record.sampleCount,
+            signature.prefixMatches(record.rows, count: record.sampleCount)
+        else { return nil }
+
+        let currentSizeGen = context.renderCache?.sizeClearGeneration ?? 0
+        if record.verifiedGeneration != currentSizeGen {
+            // An in-place `@State` write without collection growth can change
+            // any sampled row's width when the row builder captures external
+            // state; re-sample all 16 unless the builder is capture-free.
+            let isPure = record.pureRowBuilder != nil && record.pureRowBuilder == children.pureRowBuilder
+            guard isPure || count > record.rowsCount else { return nil }
+            // Verify one row to confirm no captured or inherited state shifted
+            // row widths, and keep that row's size entry active across walks.
+            let verified: (SizeHold, ObservationLease?)? = withSampleTracker(context) { checkContext, tracker in
+                let mark = tracker.beginScope()
+                let leaseMark = context.renderCache?.leases.beginComputation()
+                let probe = children[record.widestOrdinal]
+                let probed = probe.measure(proposal: proposal, context: checkContext)
+                context.renderCache?.markActive(probe.identity(under: checkContext))
+                let challengeLease = context.renderCache?.leases.endComputation(leaseMark)
+                let hold = tracker.sizeHold(since: mark)
+                tracker.endScope(mark)
+                guard let hold, !checkContext.environment.hasUncomparableEnvironmentValue,
+                    probed == record.sizes[record.widestOrdinal]
+                else { return nil }
+                return (hold, challengeLease)
+            }
+            guard let (hold, challengeLease) = verified else {
+                state.anchoredSamples.remove(at: slotIndex)
+                return nil
+            }
+            record.rowsCount = count
+            record.verifiedGeneration = currentSizeGen
+            record.lapsesAt = SizeHold.earlier(record.lapsesAt, hold.lapsesAt)
+            record.challengeLease = challengeLease
+            state.anchoredSamples[slotIndex] = record
+        } else if count != record.rowsCount {
+            record.rowsCount = count
+            state.anchoredSamples[slotIndex] = record
+        }
+
+        record.use(in: context)
+        context.environment.volatileReadTracker?.recordServedHold(lapsingAt: record.lapsesAt)
+
+        var estimate = state.estimatedPitch(spacing: spacing)
+        if state.measuredPitchCount < 1, !record.sizes.isEmpty {
+            estimate = max(1, record.sampleTotal / record.sizes.count)
+        }
+        let prefix = min(
+            record.sizes.count,
+            Self.walkedRowCount(budget: heightLimit, pitch: estimate, spacing: spacing, count: count))
+        let total = Int.lines(ofRows: count, pitch: estimate).saturatingSubtracting(spacing)
+        return (record.sizes.prefix(prefix), answersWhole ? max(0, total) : min(total, max(0, heightLimit)))
+    }
+
     private func sampledRows(
         _ sample: [ChildView], of children: ChildViewCollection, state: StackWindowState,
-        proposal: ProposedViewSize, heightLimit: Int, answersWhole: Bool, context: RenderContext
+        proposal: ProposedViewSize, widthLimit: Int, heightLimit: Int, answersWhole: Bool, context: RenderContext
     ) -> (counted: ArraySlice<ViewSize>, height: Int) {
         let count = children.count
+        let signature = children.dataSignature
+
         var estimate = state.estimatedPitch(spacing: spacing)
         var sampleTotal = 0
+        var widestWidth = -1
+        var widestOrdinal = 0
         var sampled: [ViewSize] = []
         sampled.reserveCapacity(sample.count)
-        for child in sample {
-            let size = child.measure(proposal: proposal, context: context)
-            // Sample rows are measured but never rendered — keep their memo
-            // entries alive (see `AnchoredWindowFrame.pitch`).
-            context.renderCache?.markActive(child.identity(under: context))
-            // Each row with the gap below it, the last too, as the running
-            // pitch counts it (`AnchoredWindowFrame.pitch`): the total below
-            // takes the last gap off once. Left out of the last row, a sample
-            // of every row took it off twice, so a loop of one one-line row at
-            // spacing 1 measured no lines, and a section drawing it drew only
-            // its header until a render measured the row (H-71d).
-            sampleTotal += max(1, size.height) + spacing
-            sampled.append(size)
+
+        let capture: (SizeHold?, ObservationLease?, Bool) = withSampleTracker(context) { samplingContext, tracker in
+            let mark = signature != nil ? tracker.beginScope() : nil
+            let leaseMark = signature != nil ? context.renderCache?.leases.beginComputation() : nil
+            for (index, child) in sample.enumerated() {
+                let size = child.measure(proposal: proposal, context: samplingContext)
+                // Sample rows are measured but never rendered — keep their memo
+                // entries alive (see `AnchoredWindowFrame.pitch`).
+                context.renderCache?.markActive(child.identity(under: samplingContext))
+                // Each row with the gap below it, the last too, as the running
+                // pitch counts it (`AnchoredWindowFrame.pitch`): the total below
+                // takes the last gap off once. Left out of the last row, a sample
+                // of every row took it off twice, so a loop of one one-line row at
+                // spacing 1 measured no lines, and a section drawing it drew only
+                // its header until a render measured the row (H-71d).
+                sampleTotal += max(1, size.height) + spacing
+                if size.width > widestWidth {
+                    widestWidth = size.width
+                    widestOrdinal = index
+                }
+                sampled.append(size)
+            }
+            let lease = leaseMark.flatMap { context.renderCache?.leases.endComputation($0) }
+            let hold = mark.flatMap { tracker.sizeHold(since: $0) }
+            if let mark { tracker.endScope(mark) }
+            return (hold, lease, samplingContext.environment.hasUncomparableEnvironmentValue)
         }
+        let (hold, lease, hasUncomparable) = capture
+
         // Not asked with no space, as a column asks a child its least height:
         // there no row has lines, whatever it draws, and every one was
         // measured to find that out.
@@ -213,6 +361,29 @@ import TUICore
             !holdsRowWithLines(children, from: sample.count, state: state, proposal: proposal, context: context)
         {
             return (sampled[...], 0)
+        }
+        if let signature, let prefixRows = signature.prefixSnapshot(count: sample.count),
+            let hold, !sampled.isEmpty,
+            !sampled.allSatisfy({ $0.height <= 0 }),
+            !hasUncomparable
+        {
+            let record = AnchoredSampleRecord(
+                rows: prefixRows, rowsCount: count,
+                sampleCount: sample.count, proposalWidth: widthLimit, sizes: sampled,
+                pureRowBuilder: children.pureRowBuilder, sampleTotal: sampleTotal, widestOrdinal: widestOrdinal,
+                widthGeneration: TerminalWidthTraits.generation,
+                measureGeneration: context.measureGeneration,
+                clearGeneration: context.renderCache?.clearGeneration ?? 0,
+                verifiedGeneration: context.renderCache?.sizeClearGeneration ?? 0,
+                lapsesAt: hold.lapsesAt, lease: lease, challengeLease: nil)
+            if let existing = state.anchoredSamples.firstIndex(where: {
+                $0.proposalWidth == widthLimit && $0.measureGeneration == context.measureGeneration
+            }) {
+                state.anchoredSamples[existing] = record
+            } else {
+                if state.anchoredSamples.count >= 4 { state.anchoredSamples.removeFirst() }
+                state.anchoredSamples.append(record)
+            }
         }
         if state.measuredPitchCount < 1, !sample.isEmpty {
             estimate = max(1, sampleTotal / sample.count)

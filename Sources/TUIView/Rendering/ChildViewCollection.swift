@@ -52,6 +52,10 @@ package struct ChildViewCollection {
     /// question is.
     package let dataSignature: AnyEquatableBox?
 
+    /// Non-nil when a lazy `ForEach` builds its rows with a capture-free
+    /// closure, so unchanged prefix elements cannot depend on external captures.
+    package let pureRowBuilder: PureRowBuilder?
+
     private let build: (Int) -> ChildView
     private let keyAt: ((Int) -> String)?
     private let anyIDAt: ((Int) -> AnyHashable?)?
@@ -63,6 +67,7 @@ package struct ChildViewCollection {
     package init(
         count: Int, key: ((Int) -> String)?, anyID: ((Int) -> AnyHashable?)? = nil,
         dataSignature: AnyEquatableBox? = nil,
+        pureRowBuilder: PureRowBuilder? = nil,
         build: @escaping (Int) -> ChildView
     ) {
         self.count = count
@@ -71,6 +76,7 @@ package struct ChildViewCollection {
         self.keyAt = key
         self.anyIDAt = anyID
         self.dataSignature = dataSignature
+        self.pureRowBuilder = pureRowBuilder
         self.eagerChildren = nil
     }
 
@@ -82,6 +88,7 @@ package struct ChildViewCollection {
         self.keyAt = nil
         self.anyIDAt = nil
         self.dataSignature = nil
+        self.pureRowBuilder = nil
         self.eagerChildren = children
     }
 

@@ -450,6 +450,7 @@ nonisolated public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Co
             // The same box `listRowsSignature` builds, taken once here rather
             // than by a `content as? any WindowedListRowExtractor` at each ask.
             dataSignature: listRowsSignature,
+            pureRowBuilder: PureRowBuilder(content),
             build: { ordinal in
                 makeChild(for: data[data.index(data.startIndex, offsetBy: ordinal)], context: context)
             })

@@ -205,6 +205,10 @@ final class StackWindowState {
         /// `StackContentWidth.swift`, which owns every rule about it.
         var contentWidth: ContentWidthRecord?
 
+        /// Cached 16-row anchored width/flexibility samples (up to 4 slots keyed
+        /// by proposal width and measure generation, e.g. scrollbar/no-scrollbar).
+        var anchoredSamples: [AnchoredSampleRecord] = []
+
         /// The version of the rows ``contentWidth`` was taken over, by which
         /// the record is matched to the rows the stack is handed
         /// (``ContentWidthRecord/rowsToken``). Beside the record rather than

@@ -365,6 +365,14 @@ package protocol PrefixExtending {
     /// Whether `previous` is a prefix of this value.
     func extends(_ previous: Any) -> Bool
 
+    /// Whether the first `count` elements of this value match the first `count`
+    /// elements of `previous` (O(1) for ranges, O(count) for arrays).
+    func prefixMatches(_ previous: Any, count: Int) -> Bool
+
+    /// Lightweight snapshot of the first `count` elements so retaining it does
+    /// not hold a strong reference to a large growing collection's buffer.
+    func prefixSnapshot(count: Int) -> AnyEquatableBox?
+
     /// How many of this value's first elements, and of its last, `previous`
     /// holds too, one after another as they are here, neither counting an
     /// element the other does. (0, 0) for a value of another type.
@@ -400,6 +408,20 @@ extension AnyEquatableBox {
         return extending.extends(previous.value)
     }
 
+    /// Whether the first `count` elements of this box match the first `count`
+    /// elements of `previous`, in O(1) for ranges and O(`count`) for arrays.
+    package func prefixMatches(_ previous: AnyEquatableBox, count: Int) -> Bool {
+        guard let extending = value as? any PrefixExtending else { return false }
+        return extending.prefixMatches(previous.value, count: count)
+    }
+
+    /// Lightweight snapshot of the first `count` elements of this box so
+    /// retaining it does not force copy-on-write on a growing collection.
+    package func prefixSnapshot(count: Int) -> AnyEquatableBox? {
+        guard let extending = value as? any PrefixExtending else { return nil }
+        return extending.prefixSnapshot(count: count)
+    }
+
     /// How many of the first and of the last of the data this box holds
     /// `previous` holds too (``PrefixExtending/elementsHeld(by:)``), when the
     /// two are collections of `count` and `previousCount` elements — a row to
@@ -426,6 +448,16 @@ extension Range: PrefixExtending where Bound: Strideable, Bound.Stride: SignedIn
         return previous.lowerBound == lowerBound && previous.upperBound <= upperBound
     }
 
+    package func prefixMatches(_ previous: Any, count: Int) -> Bool {
+        guard let previous = previous as? Self else { return false }
+        return previous.lowerBound == lowerBound && elementCount >= count && previous.elementCount >= count
+    }
+
+    package func prefixSnapshot(count: Int) -> AnyEquatableBox? {
+        guard elementCount >= count else { return nil }
+        return AnyEquatableBox(self)
+    }
+
     package func elementsHeld(by previous: Any) -> (leading: Int, trailing: Int) {
         guard let previous = previous as? Self else { return (0, 0) }
         let shared = clamped(to: previous)
@@ -447,6 +479,16 @@ extension Array: PrefixExtending where Element: Equatable {
         return prefix(previous.count).elementsEqual(previous)
     }
 
+    package func prefixMatches(_ previous: Any, count: Int) -> Bool {
+        guard let previous = previous as? Self, self.count >= count, previous.count >= count else { return false }
+        return prefix(count).elementsEqual(previous.prefix(count))
+    }
+
+    package func prefixSnapshot(count: Int) -> AnyEquatableBox? {
+        guard self.count >= count else { return nil }
+        return AnyEquatableBox(Array(prefix(count)))
+    }
+
     package func elementsHeld(by previous: Any) -> (leading: Int, trailing: Int) {
         (previous as? Self).map(commonEnds(with:)) ?? (0, 0)
     }
@@ -458,6 +500,16 @@ extension ContiguousArray: PrefixExtending where Element: Equatable {
     public func extends(_ previous: Any) -> Bool {
         guard let previous = previous as? Self, previous.count <= count else { return false }
         return prefix(previous.count).elementsEqual(previous)
+    }
+
+    package func prefixMatches(_ previous: Any, count: Int) -> Bool {
+        guard let previous = previous as? Self, self.count >= count, previous.count >= count else { return false }
+        return prefix(count).elementsEqual(previous.prefix(count))
+    }
+
+    package func prefixSnapshot(count: Int) -> AnyEquatableBox? {
+        guard self.count >= count else { return nil }
+        return AnyEquatableBox(ContiguousArray(prefix(count)))
     }
 
     package func elementsHeld(by previous: Any) -> (leading: Int, trailing: Int) {
