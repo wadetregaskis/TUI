@@ -748,13 +748,8 @@ package func resolveChildViews<V: View>(
     // A walk that keeps sections whole resolves the same content differently
     // (`RenderContext.sectionWholeness`): a `List` and the stack drawing one
     // of its rows can resolve one content value at one identity in a pass.
-    let identityHash: Int
-    switch context.sectionWholeness {
-    case .apart: identityHash = context.identity.structuralHash
-    case .loopRows: identityHash = context.identity.structuralHash ^ RenderCache.ChildViewsKey.loopedSectionsWholeSalt
-    case .pinned: identityHash = context.identity.structuralHash ^ RenderCache.ChildViewsKey.pinnedSectionsWholeSalt
-    case .all: identityHash = context.identity.structuralHash ^ RenderCache.ChildViewsKey.sectionsWholeSalt
-    }
+    let identityHash = RenderCache.ChildViewsKey.saltedIdentityHash(
+        for: context.identity, sectionWholeness: context.sectionWholeness)
     let key = RenderCache.ChildViewsKey(
         identityHash: identityHash, viewType: ObjectIdentifier(V.self), valueHash: valueHash)
     if let remembered = cache.lookupChildViews(key: key) { return remembered }

@@ -283,6 +283,25 @@ extension TupleView: @MainActor Equatable where repeat each V: Equatable {
         if let branch {
             noteConditionalArm(branch, in: providerContext)
             providerContext = providerContext.withBranchIdentity(branch)
+        } else if provider.childViewsAreWorthMemoising, let cache = context.renderCache {
+            if let valueHash = viewValueHash(child, plans: cache.valueHashPlans) {
+                let identityHash = RenderCache.ChildViewsKey.saltedIdentityHash(
+                    for: providerContext.identity, sectionWholeness: context.sectionWholeness, spliced: true)
+                let key = RenderCache.ChildViewsKey(
+                    identityHash: identityHash, viewType: ObjectIdentifier(C.self), valueHash: valueHash)
+                if let remembered = cache.lookupChildViews(key: key) {
+                    views.append(contentsOf: remembered)
+                    return
+                }
+                let spliced = provider.childViews(context: providerContext).map {
+                    $0.spliced(fromSlot: slot, under: providerContext.identity, branched: false)
+                        .resolvingIdentity(under: context.identity)
+                }
+                cache.storeChildViews(key: key, children: spliced, resolvedFrom: child)
+                views.append(contentsOf: spliced)
+                return
+            }
+            cache.noteChildViewsMemoBypass()
         }
         for entry in provider.childViews(context: providerContext) {
             // A KEYED row needs none of this and must not pay for it.

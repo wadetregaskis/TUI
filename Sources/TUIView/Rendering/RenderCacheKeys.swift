@@ -346,6 +346,27 @@ extension RenderCache {
         /// different children; another arbitrary odd constant.
         package static let pinnedSectionsWholeSalt = Int(truncatingIfNeeded: 0x5EC7_10E5_917E_0005 as UInt64)
 
+        /// Mixed into ``identityHash`` for a child provider spliced into a
+        /// `TupleView` (`TupleViews.appendChildViews`), keeping its spliced,
+        /// slot-namespaced entries separate from a whole-content resolution.
+        package static let splicedSalt = Int(truncatingIfNeeded: 0x5EC7_10E5_5F11_CE07 as UInt64)
+
+        package static func saltedIdentityHash(
+            for identity: ViewIdentity,
+            sectionWholeness: SectionWholeness,
+            spliced: Bool = false
+        ) -> Int {
+            var hash = identity.structuralHash
+            switch sectionWholeness {
+            case .apart: break
+            case .loopRows: hash ^= loopedSectionsWholeSalt
+            case .pinned: hash ^= pinnedSectionsWholeSalt
+            case .all: hash ^= sectionsWholeSalt
+            }
+            if spliced { hash ^= splicedSalt }
+            return hash
+        }
+
         public init(identityHash: Int, viewType: ObjectIdentifier, valueHash: Int) {
             self.identityHash = identityHash
             self.viewType = viewType
