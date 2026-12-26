@@ -42,6 +42,11 @@ struct TextFieldContentRenderer: FieldTextLayout {
     /// sequentially, and materialises no array to do it.
     let displayCharacter: (Character) -> Character
 
+    /// Whether `displayCharacter` is the identity on printable ASCII (`0x20...0x7E`).
+    /// When true and the text is pure printable ASCII, every character is one cell wide
+    /// and the field skips per-character width arrays and grapheme walks outside the window.
+    var isIdentityASCII: Bool = false
+
     /// The field's surface, or `nil` for a `.plain` field that draws none.
     /// See ``TextFieldStyle``.
     var surface: Color?
@@ -371,7 +376,7 @@ struct TextFieldContentRenderer: FieldTextLayout {
         of text: String, displayCharacter: (Character) -> Character
     ) -> [Int] {
         var widths: [Int] = []
-        widths.reserveCapacity(text.count)
+        widths.reserveCapacity((text.utf8.count + 2) / 3)
         for character in text {
             widths.append(max(1, displayCharacter(character).terminalWidth))
         }
@@ -549,24 +554,6 @@ struct TextFieldContentRenderer: FieldTextLayout {
     /// not always the field's: a secure field draws its prompt unmasked, and
     /// measured through the bullets every prompt character was one cell — a
     /// wide one then overran the field by a cell.
-    private func scrollWindow(
-        text: String, clampedPosition: Int, width: Int, keptScroll: Int?, displayCharacter: (Character) -> Character
-    ) -> (widths: [Int], scrollStart: Int, windowEnd: Int) {
-        let widths = Self.displayCellWidths(of: text, displayCharacter: displayCharacter)
-        let cursorCellX = widths[0..<clampedPosition].reduce(0, +)
-        let caretCells: Int
-        if clampedPosition < widths.count {
-            let char = text[text.index(text.startIndex, offsetBy: clampedPosition)]
-            caretCells = char == "\t" ? 1 : widths[clampedPosition]
-        } else {
-            caretCells = 1
-        }
-        let scrollStart = Self.scrollCells(
-            cursorCellX: cursorCellX, caretCells: caretCells, width: width, textCells: widths.reduce(0, +),
-            keeping: keptScroll)
-        return (widths, scrollStart, scrollStart + width)
-    }
-
     /// A focused field's content: the text, its selection, and the caret at
     /// `cursorPosition` — or no caret, where `cursorPosition` is `nil`, for a
     /// row of a vertical field that the caret is not on. Without a caret the
@@ -588,11 +575,13 @@ struct TextFieldContentRenderer: FieldTextLayout {
         // A SecureField masks its CONTENT, never its prompt — a placeholder
         // rendered as bullets tells the user nothing.
         let displayCharacter = displayOverride ?? self.displayCharacter
-        let characterCount = text.count
-        let clampedPosition = cursorPosition.map { max(0, min($0, characterCount)) }
-        let (widths, scrollStart, windowEnd) = scrollWindow(
-            text: text, clampedPosition: clampedPosition ?? 0, width: width, keptScroll: keptScroll,
-            displayCharacter: displayCharacter)
+        let metrics = scrollWindow(
+            text: text, cursorPosition: cursorPosition, width: width, keptScroll: keptScroll,
+            displayOverride: displayOverride)
+        let characterCount = metrics.characterCount
+        let clampedPosition = metrics.clampedPosition
+        let scrollStart = metrics.scrollStart
+        let windowEnd = metrics.windowEnd
 
         // Build output, coalescing consecutive characters that share a colour
         // into ONE ANSI run rather than wrapping each character in its own
@@ -693,19 +682,21 @@ struct TextFieldContentRenderer: FieldTextLayout {
             (cellX, outputCells) = (cellX + cells, outputCells + cells)
         }
 
-        for (index, source) in text.enumerated() {
-            let isSelected = selectionRange.map { index >= $0.lowerBound && index < $0.upperBound } ?? false
-            let char = displayCharacter(source)
-            if index == clampedPosition {
-                emitCaret(cells: widths[index], underlying: char, isSelected: isSelected)
-                continue
-            }
-            emitClipped(
-                char, cells: widths[index],
-                foreground: isSelected ? selection.foreground : textForeground,
-                background: isSelected ? selection.background : background,
-                reversed: isSelected && selection.isReversed)
+        if metrics.widths == nil {
+            cellX = min(scrollStart, characterCount)
         }
+        walkWindowedCharacters(
+            text: text, metrics: metrics, selectionRange: selectionRange,
+            displayCharacter: displayCharacter,
+            currentCellX: { cellX },
+            emitCaret: emitCaret,
+            emitChar: { char, cells, isSelected in
+                emitClipped(
+                    char, cells: cells,
+                    foreground: isSelected ? selection.foreground : textForeground,
+                    background: isSelected ? selection.background : background,
+                    reversed: isSelected && selection.isReversed)
+            })
         // The caret past the last character sits on its own cell.
         if clampedPosition == characterCount {
             emitCaret(cells: 1, underlying: " ", isSelected: false)

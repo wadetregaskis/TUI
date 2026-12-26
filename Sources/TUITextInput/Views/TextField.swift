@@ -887,6 +887,7 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
             prompt: prompt,
             isDisabled: isDisabled,
             displayCharacter: displayCharacter(in: context.environment),
+            isIdentityASCII: !isSecureField && context.environment.effectiveRedactionReasons.isEmpty,
             surface: chrome.surface,
             contentForeground: stated,
             cursorSpeed: context.environment.indicatorAnimationSpeeds.speed(for: .textCursor),

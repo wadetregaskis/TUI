@@ -181,4 +181,98 @@ extension TextFieldContentRenderer {
             line: runs.line, caret: nil, claims: runs.claims,
             insertionColumn: insertionColumn, scrollStart: 0)
     }
+
+    // MARK: - Windowed Single-Line Metrics & Walk
+
+    struct WindowMetrics {
+        /// `nil` when `text` is pure printable ASCII with identity display (every cell width is 1).
+        let widths: [Int]?
+        let characterCount: Int
+        let clampedPosition: Int?
+        let scrollStart: Int
+        let windowEnd: Int
+    }
+
+    nonisolated private static func isPrintableASCII(_ text: String) -> Bool {
+        for byte in text.utf8 where byte < 0x20 || byte > 0x7E {
+            return false
+        }
+        return true
+    }
+
+    func scrollWindow(
+        text: String, cursorPosition: Int?, width: Int, keptScroll: Int?,
+        displayOverride: ((Character) -> Character)?
+    ) -> WindowMetrics {
+        if displayOverride == nil, isIdentityASCII, Self.isPrintableASCII(text) {
+            let characterCount = text.utf8.count
+            let clampedPosition = cursorPosition.map { max(0, min($0, characterCount)) }
+            let scrollStart = Self.scrollCells(
+                cursorCellX: clampedPosition ?? 0, caretCells: 1, width: width,
+                textCells: characterCount, keeping: keptScroll)
+            return WindowMetrics(
+                widths: nil, characterCount: characterCount, clampedPosition: clampedPosition,
+                scrollStart: scrollStart, windowEnd: scrollStart + width)
+        }
+        let displayCharacter = displayOverride ?? self.displayCharacter
+        let widths = Self.displayCellWidths(of: text, displayCharacter: displayCharacter)
+        let characterCount = widths.count
+        let clampedPosition = cursorPosition.map { max(0, min($0, characterCount)) }
+        let pos = clampedPosition ?? 0
+        let cursorCellX = widths[0..<pos].reduce(0, +)
+        let caretCells: Int
+        if pos < characterCount {
+            let char = text[text.index(text.startIndex, offsetBy: pos)]
+            caretCells = char == "\t" ? 1 : widths[pos]
+        } else {
+            caretCells = 1
+        }
+        let textCells = cursorCellX + widths[pos...].reduce(0, +)
+        let scrollStart = Self.scrollCells(
+            cursorCellX: cursorCellX, caretCells: caretCells, width: width, textCells: textCells,
+            keeping: keptScroll)
+        return WindowMetrics(
+            widths: widths, characterCount: characterCount, clampedPosition: clampedPosition,
+            scrollStart: scrollStart, windowEnd: scrollStart + width)
+    }
+
+    @inline(__always)
+    func walkWindowedCharacters(
+        text: String,
+        metrics: WindowMetrics,
+        selectionRange: Range<Int>?,
+        displayCharacter: (Character) -> Character,
+        currentCellX: () -> Int,
+        emitCaret: (Int, Character, Bool) -> Void,
+        emitChar: (Character, Int, Bool) -> Void
+    ) {
+        if let widths = metrics.widths {
+            let stopAfter = metrics.clampedPosition ?? -1
+            for (index, source) in text.enumerated() {
+                if currentCellX() >= metrics.windowEnd && index > stopAfter { break }
+                let isSelected = selectionRange.map { index >= $0.lowerBound && index < $0.upperBound } ?? false
+                let char = displayCharacter(source)
+                if index == metrics.clampedPosition {
+                    emitCaret(widths[index], char, isSelected)
+                    continue
+                }
+                emitChar(char, widths[index], isSelected)
+            }
+            return
+        }
+        let startIndex = min(metrics.scrollStart, metrics.characterCount)
+        let endIndex = min(metrics.windowEnd, metrics.characterCount)
+        var utf8Index = text.utf8.index(text.utf8.startIndex, offsetBy: startIndex)
+        for index in startIndex..<endIndex {
+            let byte = text.utf8[utf8Index]
+            text.utf8.formIndex(after: &utf8Index)
+            let char = Character(UnicodeScalar(byte))
+            let isSelected = selectionRange.map { index >= $0.lowerBound && index < $0.upperBound } ?? false
+            if index == metrics.clampedPosition {
+                emitCaret(1, char, isSelected)
+                continue
+            }
+            emitChar(char, 1, isSelected)
+        }
+    }
 }

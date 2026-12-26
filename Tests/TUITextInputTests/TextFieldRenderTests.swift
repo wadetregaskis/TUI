@@ -532,4 +532,65 @@ struct TextFieldRenderTests {
         let visible = raw[0].stripped
         #expect(visible.contains("a b\u{FFFD}c"))
     }
+
+    @Test("ASCII fast path matches general renderer on long text, caret positions, and selections")
+    func asciiFastPathMatchesGeneralRenderer() {
+        let palette = SystemPalette(.green)
+        let fast = TextFieldContentRenderer(
+            prompt: nil,
+            isDisabled: false,
+            displayCharacter: TextFieldHandler.singleLineDisplayCharacter,
+            isIdentityASCII: true
+        )
+        let general = TextFieldContentRenderer(
+            prompt: nil,
+            isDisabled: false,
+            displayCharacter: TextFieldHandler.singleLineDisplayCharacter,
+            isIdentityASCII: false
+        )
+        let longASCII = String(repeating: "0123456789abcdefghijklmnopqrstuvwxyzABCD", count: 150)
+        let cases: [(Int?, Range<Int>?, Int?)] = [
+            (0, nil, nil),
+            (15, nil, nil),
+            (2_500, nil, nil),
+            (longASCII.count, nil, nil),
+            (2_500, 2_480..<2_520, 2_470),
+            (50, 0..<100, 20),
+            (nil, 10..<60, nil),
+        ]
+        for (cursor, selection, kept) in cases {
+            let lhs = fast.buildTextWithCursor(
+                text: longASCII, cursorPosition: cursor, selectionRange: selection,
+                palette: palette, cursorStyle: TextCursorStyle(), cursorTimer: nil,
+                background: nil, width: 40, keptScroll: kept)
+            let rhs = general.buildTextWithCursor(
+                text: longASCII, cursorPosition: cursor, selectionRange: selection,
+                palette: palette, cursorStyle: TextCursorStyle(), cursorTimer: nil,
+                background: nil, width: 40, keptScroll: kept)
+            #expect(lhs.line == rhs.line)
+            #expect(lhs.scrollStart == rhs.scrollStart)
+            #expect(lhs.insertionColumn == rhs.insertionColumn)
+            #expect(lhs.line.stripped.strippedLength == 40)
+        }
+    }
+
+    @Test("Windowed early stop preserves wide-character clipping and end-of-text caret")
+    func windowedEarlyStopHandlesWideAndLongText() {
+        let palette = SystemPalette(.green)
+        let renderer = TextFieldContentRenderer(
+            prompt: nil,
+            isDisabled: false,
+            displayCharacter: TextFieldHandler.singleLineDisplayCharacter,
+            isIdentityASCII: true
+        )
+        let cjk = String(repeating: "日本語a", count: 200)
+        for cursor in [0, 3, 150, cjk.count] {
+            let content = renderer.buildTextWithCursor(
+                text: cjk, cursorPosition: cursor, selectionRange: nil,
+                palette: palette, cursorStyle: TextCursorStyle(), cursorTimer: nil,
+                background: nil, width: 21)
+            #expect(content.line.stripped.strippedLength == 21)
+            #expect(content.insertionColumn != nil)
+        }
+    }
 }
