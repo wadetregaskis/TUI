@@ -54,10 +54,34 @@ extension KittyGraphics {
     ///   space: on a Sixel host a written space would erase the pixels, so the writer
     ///   turns these into a move past them as it writes
     ///   (``skippingPictureCells(_:)``), and a cell's width still counts until then.
+    private static func containsPlaceholderUTF8(_ bytes: UnsafeBufferPointer<UInt8>) -> Bool {
+        let count = bytes.count
+        guard count >= 4 else { return false }
+        let end = count - 3
+        var i = 0
+        while i < end {
+            if unsafe bytes[i] == 0xF4 && bytes[i &+ 1] == 0x8E && bytes[i &+ 2] == 0xBB && bytes[i &+ 3] == 0xAE {
+                return true
+            }
+            i &+= 1
+        }
+        return false
+    }
+
+    /// Fast UTF-8 byte gate for U+10EEEE (`F4 8E BB AE`): no other Unicode scalar
+    /// encodes those 4 bytes, so scanning contiguous UTF-8 avoids decoding every
+    /// scalar on rows with no pictures.
+    package static func containsPlaceholder(_ line: String) -> Bool {
+        if let contiguous = line.utf8.withContiguousStorageIfAvailable({ unsafe containsPlaceholderUTF8($0) }) {
+            return contiguous
+        }
+        return line.unicodeScalars.contains(.terminalImagePlaceholder)
+    }
+
     package static func extractingPlaceholders(
         _ line: String, keepingCells: Bool = false
     ) -> (line: String, runs: [PlaceholderRun]) {
-        guard line.unicodeScalars.contains(.terminalImagePlaceholder) else { return (line, []) }
+        guard containsPlaceholder(line) else { return (line, []) }
         var result = ""
         result.reserveCapacity(line.utf8.count)
         var runs: [PlaceholderRun] = []

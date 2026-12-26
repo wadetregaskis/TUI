@@ -155,8 +155,24 @@ extension TerminalImageStore {
             played[id]?.whenCopied.removeAll()
         }
         guard played.values.contains(where: \.isHandedOver) else { return }
+        if playedRowIDsCache.count > lines.count {
+            playedRowIDsCache.removeLast(playedRowIDsCache.count - lines.count)
+        }
         var shown = Set<KittyGraphics.ImageID>()
-        forEachPictureCell(in: lines) { shown.insert($0.id) }
+        for (row, line) in lines.enumerated() {
+            let ids: [KittyGraphics.ImageID]
+            if row < playedRowIDsCache.count && playedRowIDsCache[row].line == line {
+                ids = playedRowIDsCache[row].ids
+            } else {
+                ids = Self.pictureIDs(in: line)
+                if row < playedRowIDsCache.count {
+                    playedRowIDsCache[row] = (line, ids)
+                } else {
+                    playedRowIDsCache.append((line, ids))
+                }
+            }
+            for id in ids { shown.insert(id) }
+        }
         for (id, picture) in played.sorted(by: { $0.key < $1.key }) where picture.isHandedOver {
             let isShown = shown.contains(id)
             if picture.isRunning, !isShown {
@@ -169,6 +185,44 @@ extension TerminalImageStore {
                 played[id]?.runningSince = nowNanos
             }
         }
+    }
+
+    /// Unique image IDs referenced by picture cells in `line`.
+    private static func pictureIDs(in line: String) -> [KittyGraphics.ImageID] {
+        guard KittyGraphics.containsPlaceholder(line) else { return [] }
+        var ids: [KittyGraphics.ImageID] = []
+        var state = SGRState()
+        var inkDirty = true
+        var lastID: KittyGraphics.ImageID?
+        _ = line.forEachANSISegment { segment in
+            switch segment {
+            case .visible(let character):
+                guard character.unicodeScalars.first == .terminalImagePlaceholder else { return true }
+                // A run of cells under unchanged foreground ink shares one image ID
+                // unless a 4th-byte diacritic (scalar count > 3) carries high bits.
+                if !inkDirty, character.unicodeScalars.count <= 3, lastID != nil {
+                    return true
+                }
+                // swiftlint:disable:next framework_colour_literal
+                guard case .rgb(let red, let green, let blue)? = state.foregroundColour,
+                    let cell = KittyGraphics.placeholderCell(
+                        character,
+                        foreground: (UInt8(clamping: red), UInt8(clamping: green), UInt8(clamping: blue)))
+                else { return true }
+                inkDirty = false
+                if cell.id != lastID {
+                    lastID = cell.id
+                    if !ids.contains(cell.id) { ids.append(cell.id) }
+                }
+            // swiftlint:disable:next framework_colour_literal
+            case .ansi(let sequence, _):
+                state.apply(sequence)
+                inkDirty = true
+                lastID = nil
+            }
+            return true
+        }
+        return ids
     }
 
     /// A delay as the protocol's gap: whole milliseconds, and at least one, as `0`

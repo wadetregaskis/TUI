@@ -241,6 +241,9 @@ package final class TerminalImageStore {
     private var retiring: [KittyGraphics.ImageID] = []
     /// The images the terminal holds several frames of (``PlayedPicture``).
     var played: [KittyGraphics.ImageID: PlayedPicture] = [:]
+    /// Per-row cache of image IDs found on screen for `updatePlayedPictures`,
+    /// avoiding re-parsing unchanged picture rows on every written frame.
+    var playedRowIDsCache: [(line: String, ids: [KittyGraphics.ImageID])] = []
     /// Copies of the pictures, changed for a translucent layer over them.
     var derivedImages = DerivedImages()
     /// The frame being built, counting up: one ends where its deletes are taken
@@ -793,7 +796,7 @@ package final class TerminalImageStore {
 
     /// Calls `body` with every picture cell in `lines`, as their ink names it.
     func forEachPictureCell(in lines: [String], _ body: (KittyGraphics.PlaceholderCell) -> Void) {
-        for line in lines where line.unicodeScalars.contains(.terminalImagePlaceholder) {
+        for line in lines where KittyGraphics.containsPlaceholder(line) {
             // The ink in force, which names each picture cell's image.
             var state = SGRState()
             // `true`: on to the next segment, every time.
@@ -862,6 +865,7 @@ package final class TerminalImageStore {
         tiled.removeAll()
         holds.removeAll()
         played.removeAll()
+        playedRowIDsCache.removeAll()
         scaledBoxes.removeAll()
         backdrops.removeAll()
         derivedImages = DerivedImages()
