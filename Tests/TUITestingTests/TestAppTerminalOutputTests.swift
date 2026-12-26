@@ -3,7 +3,7 @@
 //
 //  `TestApp.terminalProgress` and `TestApp.desktopNotifications`: what the app
 //  sends the terminal beyond its cells, read as an app's tests read it, with
-//  no `@testable` (tuidisk's feedback, Milestone 1 item 3).
+//  no `@testable` (overdu's feedback, Milestone 1 item 3).
 //
 //  Created by Wade Tregaskis
 //  License: MIT

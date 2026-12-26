@@ -25,7 +25,7 @@ private protocol StampKind {
     static var writes: [UTType] { get }
 }
 
-/// Reads anything, and writes plain text: galley's shape.
+/// Reads anything, and writes plain text: wym's shape.
 private enum AnythingToText: StampKind {
     static var reads: [UTType] { [.data] }
     static var writes: [UTType] { [.plainText] }

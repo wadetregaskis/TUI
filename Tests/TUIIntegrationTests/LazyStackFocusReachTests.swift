@@ -232,7 +232,7 @@ struct LazyStackFocusReachTests {
         return app
     }
 
-    // Found from galley (2026-12-24): a press of a key in a document of 200 blocks drew all 200 again.
+    // Found from wym (2026-12-24): a press of a key in a document of 200 blocks drew all 200 again.
     @Test("An edit to one row looks at that row for something to focus, and draws no other again")
     func editWalksOnlyTheRowsThatChanged() {
         let (model, log) = (LinesModel(count: 500), ReachLog())

@@ -178,7 +178,7 @@ func noteEnvironmentChange<V>(
         cache.clearAffected(by: context.identity, keepingSizes: paint)
     case .incomparable:
         // A handler only events call: the subtree gets one box a modifier, which
-        // compares equal to itself (`_LatestHandlerEnvironmentValue`). galley's own
+        // compares equal to itself (`_LatestHandlerEnvironmentValue`). wym's own
         // `\.openURL`, round its window, turned off every memo in it.
         if let handler = value as? any _LatestHandlerEnvironmentValue,
             let latest = cache.latestHandler(

@@ -22,7 +22,7 @@ extension CaseTables {
     // card-grid: a second of a card launcher's previews (fun's): 29 bordered buttons in a `LazyVGrid` in a scroll
     // view, six on screen at 120 × 40, each under a canvas preview that one clock moves while it is in view.
     // card-rows: the same cards in a `LazyVStack` of rows, the pair that prices the grid.
-    // canvas-labels: a second of a treemap's 60 Hz redraw (tuidisk's): one
+    // canvas-labels: a second of a treemap's 60 Hz redraw (overdu's): one
     // canvas of 40 fills and 40 labels drawn with `context.draw(Text, at:)`.
     // canvas-fills: the same map without its labels, the pair that prices them.
     // canvas-interleaved: the same map drawing each tile and then its label, so

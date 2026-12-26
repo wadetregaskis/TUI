@@ -496,7 +496,7 @@ public struct KeyboardShortcut: Hashable, Sendable {
     /// Escape: `↩` and `⎋`, as a macOS menu draws an item whose key equivalent
     /// is Return or Escape, and as the shortcut overlay already named them.
     /// (This was `nil` for them, so a menu item bound to a bare Return or
-    /// Escape showed no key: tuidisk's feedback, Milestone 3 item 11.)
+    /// Escape showed no key: overdu's feedback, Milestone 3 item 11.)
     ///
     /// Call it on a *resolved* shortcut (see `resolved(commandKey:)`), whose
     /// `.command` has been replaced by the key that stands in for it here: ⌘

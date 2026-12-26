@@ -4,7 +4,7 @@
 //  `.onMouseEvent` hears the pointer come and go as `.onHover` does, beside
 //  what is inside it, whatever it returns. Until 2026-11-20 its region was the
 //  control under the pointer, so a hover handler or a help inside it heard
-//  nothing, though the closure returned `false` for every event (tuidisk's
+//  nothing, though the closure returned `false` for every event (overdu's
 //  TUI-FEEDBACK.md, milestone 2 item 6).
 //
 //  Created by Wade Tregaskis

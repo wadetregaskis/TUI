@@ -82,7 +82,7 @@ struct KeySymbolsTests {
 
     /// A bare Return or Escape IS the default or the cancel action, in
     /// SwiftUI and here, and a macOS menu draws its key all the same:
-    /// tuidisk's feedback, Milestone 3 item 11, found both drawn as nothing.
+    /// overdu's feedback, Milestone 3 item 11, found both drawn as nothing.
     @Test("The semantic roles are drawn as their keys, ↩ and ⎋")
     func semanticRoles() {
         #expect(KeyboardShortcut.defaultAction.displayString == "↩")

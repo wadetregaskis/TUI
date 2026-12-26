@@ -122,7 +122,7 @@ private func countOverASecond(_ app: TestApp) -> (bodies: Int, frames: Int) {
         #expect(canvasDraws == 0)
     }
 
-    /// galley has one round its whole window.
+    /// wym has one round its whole window.
     @Test func `an app's own openURL is no change, so nothing below runs again`() {
         let counts = countOverASecond(
             TestApp(width: 20, height: 4) { Ticking().environment(\.openURL, OpenURLAction { _ in .handled }) })

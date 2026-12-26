@@ -277,7 +277,7 @@ name, a score and a blurb, the preview a `ZStack` of the picture and its own
 tile that holds the focus and five for the other, each entry moving a demo's
 board on a row; the perf case of the same name counts a second of it. What an
 entry costs there beyond the moved preview's own drawing is the tiles around
-it. `canvas-labels` is a treemap written as tuidisk's is: one `Canvas` filling
+it. `canvas-labels` is a treemap written as overdu's is: one `Canvas` filling
 the page, forty tiles filled at its grain and a short name drawn at each with
 `context.draw(Text, at:anchor:)`, the colours moved on at every frame of a
 `TimelineView(.animation)`, so no memo serves the canvas; `canvas-fills` is the

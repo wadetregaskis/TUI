@@ -86,7 +86,7 @@ final class RowCounts {
     /// frame draws the same rows, and the same scroll bar, on any machine
     /// however loaded, and a document of fewer lines is counted whole in its
     /// first frame, as it was before the rows were counted lazily. About
-    /// 7 ms of a debug build's over galley's 100 MB of Markdown, whose
+    /// 7 ms of a debug build's over wym's 100 MB of Markdown, whose
     /// 1.95 M lines it counts in 15 frames.
     static let linesPerFrame = 1 << 17
 

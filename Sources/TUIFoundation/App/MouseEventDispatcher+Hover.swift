@@ -394,7 +394,7 @@ extension MouseEventDispatcher {
 
     // Until 2026-10-18 only the outermost `.onHover` heard the pointer
     // (semantic audit item 31). The app's `.onMouseEvent` closure became an
-    // observer after tuidisk's feedback, 2026-11-20.
+    // observer after overdu's feedback, 2026-11-20.
     /// The regions hover resolves against at a point, one per lane: the
     /// innermost region that is NOT a hover observer — the control the pointer
     /// is over — and every observer IN FRONT of it, outermost first (the

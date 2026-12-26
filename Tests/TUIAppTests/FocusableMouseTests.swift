@@ -6,7 +6,7 @@
 //  on a focusable view runs, and the click focuses the view as well; the
 //  pointer's moves reach the hover handlers and the help inside it. Until
 //  2026-11-20 the modifier put a region in front of its content that took
-//  every left press and the hover, so none of them heard anything (tuidisk's
+//  every left press and the hover, so none of them heard anything (overdu's
 //  TUI-FEEDBACK.md, milestone 2 item 5).
 //
 //  Created by Wade Tregaskis

@@ -567,7 +567,7 @@ extension GraphicsContext {
             return Color.rgb(UInt8(red), UInt8(green), UInt8(blue))
         }
 
-        // CANVAS-PERF (one composite a run, for each of a treemap's names); tuidisk,
+        // CANVAS-PERF (one composite a run, for each of a treemap's names); overdu,
         // TUI-FEEDBACK.md M2 item 9 (the copying composite over pixel cells).
         /// `base`, whose top-left is cell (`origin.x`, `origin.y`), with every
         /// run of glyphs laid over it. A run alone, so a cell no glyph was

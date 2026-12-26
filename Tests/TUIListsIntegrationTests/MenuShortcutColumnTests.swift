@@ -3,7 +3,7 @@
 //
 //  A menu's shortcut column, as an app writes its menus: a table's selection
 //  menu is wide enough for each title and its key, as `.contextMenu`'s is
-//  (tuidisk's feedback, Milestone 3 item 10), and every key a menu item can
+//  (overdu's feedback, Milestone 3 item 10), and every key a menu item can
 //  name has a symbol, Return and Escape included (item 11).
 //
 //  Created by Wade Tregaskis

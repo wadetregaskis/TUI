@@ -2,7 +2,7 @@
 //  TestAppNotificationTests.swift
 //
 //  A `TestApp`'s toasts: its own queue, on its own clock, so a toast lives on
-//  the test's time alone and no two apps draw each other's (tuidisk's
+//  the test's time alone and no two apps draw each other's (overdu's
 //  feedback, Milestone 1 items 1 and 2).
 //
 //  Created by Wade Tregaskis

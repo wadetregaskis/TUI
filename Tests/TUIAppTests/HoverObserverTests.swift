@@ -114,7 +114,7 @@ struct HoverObserverTests {
         #expect(log == [true, false], "the observer itself still hears enter, then exit: \(log)")
     }
 
-    /// tuidisk's TUI-FEEDBACK.md, milestone 2 item 6: the app's `.onMouseEvent`
+    /// overdu's TUI-FEEDBACK.md, milestone 2 item 6: the app's `.onMouseEvent`
     /// closure was the control under the pointer, and took the hover from the
     /// control inside it though it claimed nothing.
     @Test("A Button inside an .onMouseEvent that claims nothing still lights under the pointer")

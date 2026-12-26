@@ -1,12 +1,12 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  AppShapeCanvasLabels.swift
 //
-//  A treemap's shape, as tuidisk's is written: one `Canvas` filling the page,
+//  A treemap's shape, as overdu's is written: one `Canvas` filling the page,
 //  forty tiles filled at the canvas's own grain and, in the labelled variant,
 //  a short name drawn at each tile's top-left with `context.draw(Text, at:)`.
 //  The tiles' colours move on at every frame of a `TimelineView(.animation)`,
 //  so no memo serves the canvas and a frame is what drawing it costs. The
-//  pair prices the labels: tuidisk measured its map's names costing more
+//  pair prices the labels: overdu measured its map's names costing more
 //  than all its fills (TUI-FEEDBACK.md, M2 item 9). The interleaved variant
 //  draws each tile and then its name, as a treemap that names a tile as it
 //  lays it out does: every fill then lands on a canvas that already holds

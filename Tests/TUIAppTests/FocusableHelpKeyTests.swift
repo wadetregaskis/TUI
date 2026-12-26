@@ -6,7 +6,7 @@
 //  however its modifiers are ordered. Until 2026-11-20 only a `.help` written
 //  outside the focus stop counted: the stop published the help it found in
 //  its own environment, and one inside it writes its text into its content's
-//  (tuidisk's TUI-FEEDBACK.md, milestone 2 item 7).
+//  (overdu's TUI-FEEDBACK.md, milestone 2 item 7).
 //
 //  Created by Wade Tregaskis
 //  License: MIT

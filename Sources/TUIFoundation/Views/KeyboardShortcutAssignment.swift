@@ -210,7 +210,7 @@ extension EnvironmentValues {
     /// another identity than the menu then lays its rows out at: the claim it
     /// made left every row's measure without its key, so the menu was sized
     /// to its titles alone and each row with a hint was cut to fit,
-    /// `Show in Fi… ⌃N` (tuidisk's feedback, Milestone 3 item 10). Here a
+    /// `Show in Fi… ⌃N` (overdu's feedback, Milestone 3 item 10). Here a
     /// control claims nothing, and names nothing.
     package var claimsKeyboardShortcuts: Bool {
         get { self[ClaimsKeyboardShortcutsKey.self] }
