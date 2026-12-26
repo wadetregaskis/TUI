@@ -223,4 +223,96 @@ struct HairlineMarkerStageTests {
         #expect(HairlineMarker.mayCarryMark(merged))
         #expect(!HairlineMarker.mayCarryMark(detached), "detached skin tone shifts x to column 4")
     }
+
+    @Test("Fast SGRMarks.extracting and resets match segment-splitting reference across random styled lines")
+    func randomSGRMarksParity() {
+        func refSpan(_ params: [Substring], at index: Int) -> Int {
+            let p = params[index]
+            guard p == "38" || p == "48" || p == "58", index + 1 < params.count else { return 1 }
+            switch params[index + 1] {
+            case "5": return min(3, params.count - index)
+            case "2": return min(5, params.count - index)
+            default: return 1
+            }
+        }
+        func refIsReset(_ params: [Substring], at index: Int) -> Bool {
+            params[index].isEmpty || params[index].allSatisfy { $0 == "0" }
+        }
+        func refExtracting(_ line: String) -> (String, [(Int, Int, [Int])]) {
+            var out = ""
+            var mark: [Int]?
+            var col = 0
+            var cells: [(Int, Int, [Int])] = []
+            line.forEachANSISegment { seg in
+                switch seg {
+                case .ansi(let text, let isSGR):
+                    guard isSGR else {
+                        out += text
+                        return true
+                    }
+                    let params = text.dropFirst(2).dropLast().split(separator: ";", omittingEmptySubsequences: false)
+                    var kept: [Substring] = []
+                    var removed = false
+                    var i = 0
+                    while i < params.count {
+                        let sp = refSpan(params, at: i)
+                        let parts = params[i].split(separator: ":", omittingEmptySubsequences: false)
+                        if parts.count == 4, parts[0] == "7744",
+                            let r = Int(parts[1]), let g = Int(parts[2]), let b = Int(parts[3])
+                        {
+                            mark = [r, g, b]
+                            removed = true
+                        } else {
+                            if refIsReset(params, at: i) { mark = nil }
+                            kept += params[i..<(i + sp)]
+                        }
+                        i += sp
+                    }
+                    if !removed { out += text } else if !kept.isEmpty { out += "\u{1B}[" + kept.joined(separator: ";") + "m" }
+                case .visible(let ch):
+                    let w = ch.terminalWidth
+                    if let mark, w > 0 { cells.append((col, w, mark)) }
+                    out.append(ch)
+                    col += w
+                }
+                return true
+            }
+            return (out, cells)
+        }
+
+        let pieces = [
+            "abc", " ", "│", "日本", "e\u{0301}", "🤙🏽", "\u{0301}",
+            "\u{1B}[38;5;0m", "\u{1B}[48;2;0;0;0m", "\u{1B}[58;2;0;1;2m",
+            "\u{1B}[4:3m", "\u{1B}[0m", "\u{1B}[m", "\u{1B}[;1m", "\u{1B}[31;0m",
+            "\u{1B}[7744:10:20:30m", "\u{1B}[1;7744:1:2:3;38;5;0m", "\u{1B}[7744:9:8:7;0m",
+            "\u{1B}]8;;https://example.com\u{1B}\\", "\u{1B}[2K",
+        ]
+        var rng = SystemRandomNumberGenerator()
+        for _ in 0..<2_000 {
+            let count = Int.random(in: 1...10, using: &rng)
+            let line = (0..<count).map { _ in pieces.randomElement(using: &rng)! }.joined()
+            var actualCells: [(Int, Int, [Int])] = []
+            let actualOut = SGRMarks.extracting(
+                line,
+                payload: { SGRMarks.fields(of: $0, number: 7744, count: 3) },
+                cell: { col, w, payload in
+                    actualCells.append((col, w, payload))
+                }
+            )
+            let (expectedOut, expectedCells) = refExtracting(line)
+            #expect(actualOut == expectedOut, "output mismatch for \(line.debugDescription)")
+            #expect(actualCells.count == expectedCells.count, "cell count mismatch for \(line.debugDescription)")
+            for (actual, expected) in zip(actualCells, expectedCells) {
+                #expect(actual.0 == expected.0 && actual.1 == expected.1 && actual.2 == expected.2)
+            }
+        }
+        // Also pin SGRMarks.resets against edge cases.
+        #expect(SGRMarks.resets("\u{1B}[m"))
+        #expect(SGRMarks.resets("\u{1B}[0m"))
+        #expect(SGRMarks.resets("\u{1B}[;1m"))
+        #expect(SGRMarks.resets("\u{1B}[31;00m"))
+        #expect(!SGRMarks.resets("\u{1B}[38;5;0m"))
+        #expect(!SGRMarks.resets("\u{1B}[48;2;0;0;0m"))
+        #expect(SGRMarks.resets("\u{1B}[38;5;0;0m"))
+    }
 }
