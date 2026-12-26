@@ -129,4 +129,13 @@ struct TextWrappingFoldWhitespaceTests {
         let fullWrap = TextWrapping.wrap(longText, width: 40)
         #expect(fullWrap.count > 20, "expected full wrap after bounded fit, got \(fullWrap.count) lines")
     }
+
+    @Test("maxLines == Int.max falls back to unbounded wrap without overflow")
+    func maxLinesIntMaxDoesNotOverflow() {
+        TextWrapping.clearWrapCache()
+        let lines = TextWrapping.fit("hello world again", width: 6, maxLines: Int.max, mode: .tail)
+        #expect(lines == ["hello", "world", "again"])
+        let nearMax = TextWrapping.fit("hello world again", width: 6, maxLines: Int.max - 1, mode: .tail)
+        #expect(nearMax == ["hello", "world", "again"])
+    }
 }

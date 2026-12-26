@@ -326,7 +326,7 @@ package enum TextWrapping {
     private static func wrapMeasuredForFit(
         _ text: String, width: Int, maxLines: Int?, mode: TruncationMode
     ) -> Wrapped {
-        guard let maxLines, maxLines >= 1, mode == .tail, width > 0 else {
+        guard let maxLines, maxLines >= 1, maxLines < Int.max - 1, mode == .tail, width > 0 else {
             return wrapMeasured(text, width: width)
         }
         dropMemosIfClaimMoved()
