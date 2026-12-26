@@ -50,6 +50,27 @@ extension TerminalImageStore {
         return image.cells
     }
 
+    /// Plans an in-place tile edit without encoding its pixel boxes yet,
+    /// returning the reused placeholder cells and the boxes to encode in
+    /// parallel by ``tiledRows`` (or `nil` if the tile must be transmitted fresh).
+    func planEditedTileRows(
+        token: String, as wanted: AnyImageSignature, in slot: Slot, keepsOwnPixels: Bool
+    ) -> (cells: [String], id: KittyGraphics.ImageID, format: KittyGraphics.PixelFormat, boxes: [PixelBox])? {
+        guard KittyGraphics.editsPictures, !KittyGraphics.drawsPicturesByClassicPlacement,
+            let id = entries[token], let image = images[id], isDrawnOnly(by: token, id),
+            image.slot.columns == slot.columns, image.slot.rows == slot.rows,
+            let old = image.signature.value as? TileSignature, let new = wanted.value as? TileSignature
+        else { return nil }
+        let boxes = Self.changes(from: old, to: new)
+        guard !boxes.isEmpty else { return nil }
+        derivedImages.remember(
+            id, columns: slot.columns, rows: slot.rows,
+            pixels: (new.bytes, new.format, new.width, new.height),
+            keepsOwnPixels: keepsOwnPixels, pixelsHeldByCaller: true)
+        refile(id, as: wanted, in: slot)
+        return (image.cells, id, new.format, boxes)
+    }
+
     /// Whether the cells `token` draws are all that image `id` has to do with, on screen or
     /// in the store. Not so of one that:
     ///

@@ -470,6 +470,80 @@ package final class TerminalImageStore {
         return cells
     }
 
+    /// Plans one changed tile strip on the main actor, updating image IDs,
+    /// sharing, and store metadata in strip order and appending any pure
+    /// compression work to `batch` (`TerminalImageStore+Tiles.swift`).
+    func planTileStrip(
+        token: String, signature: TileSignature, wanted: AnyImageSignature,
+        columns: Int, rows: Int, keepsOwnPixels: Bool,
+        into batch: inout StripEncodeBatch
+    ) -> [String]? {
+        if let id = entries[token], let image = images[id], image.signature == wanted {
+            if image.slot.columns == columns, image.slot.rows == rows {
+                return image.cells
+            }
+            if image.holders == [token] {
+                let cells = KittyGraphics.placeholderRows(id: id, columns: columns, rows: rows)
+                guard !cells.isEmpty else { return nil }
+                batch.append(.placement(KittyGraphics.placement(id: id, columns: columns, rows: rows)))
+                refile(id, in: Slot(bucket: image.slot.bucket, columns: columns, rows: rows), cells: cells)
+                deleteCopies(of: id)
+                derivedImages.resize(id, columns: columns, rows: rows)
+                return cells
+            }
+        }
+
+        let slot = Slot(bucket: AnyHashable(signature.storeBucket), columns: columns, rows: rows)
+        if let id = sharedImage(of: wanted, in: slot) {
+            if entries[token] != id { release(token: token) }
+            guard images[id] != nil else { return nil }
+            images[id]?.holders.insert(token)
+            entries[token] = id
+            return images[id]?.cells
+        }
+
+        if let planned = planEditedTileRows(token: token, as: wanted, in: slot, keepsOwnPixels: keepsOwnPixels) {
+            for box in planned.boxes {
+                batch.append(
+                    .edit(
+                        EditJobPayload(
+                            pixels: box.pixels, format: planned.format, x: box.x, y: box.y,
+                            width: box.width, height: box.height, id: planned.id)),
+                    rawBytes: box.pixels.count)
+            }
+            return planned.cells
+        }
+
+        var effort = SystemZlib.Effort.thorough
+        if let previous = entries[token], images[previous] != nil {
+            effort = .quick
+            letGo(of: previous, by: token)
+            entries.removeValue(forKey: token)
+        }
+        let id = claimID()
+        let cells = KittyGraphics.placeholderRows(id: id, columns: columns, rows: rows)
+        guard !cells.isEmpty else { return nil }
+        let placement = KittyGraphics.placement(id: id, columns: columns, rows: rows)
+        batch.append(
+            .transmit(
+                TransmitJobPayload(
+                    pixels: signature.bytes, format: signature.format,
+                    width: signature.width, height: signature.height, id: id, effort: effort, placement: placement)),
+            rawBytes: signature.bytes.count)
+        unsent.insert(id)
+        derivedImages.remember(
+            id, columns: columns, rows: rows,
+            pixels: (signature.bytes, signature.format, signature.width, signature.height),
+            keepsOwnPixels: keepsOwnPixels, pixelsHeldByCaller: true)
+        file(
+            Image(
+                id: id, signature: wanted, slot: slot, arrival: nextArrival, cells: cells,
+                pixelSize: (signature.width, signature.height), holders: [token]))
+        nextArrival += 1
+        entries[token] = id
+        return cells
+    }
+
     // MARK: - Derived copies
 
     // See Documentation/Images and terminal graphics/Terminal graphics protocols.md §14.

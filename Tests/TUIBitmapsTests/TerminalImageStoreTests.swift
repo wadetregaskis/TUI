@@ -499,4 +499,84 @@ struct TerminalImageStoreTests {
         #expect(store.takePending().isEmpty)
         #expect(store.imageCount == 0)
     }
+
+    @Test("Parallel multi-strip compression matches serial encoding byte-for-byte and preserves strip sharing")
+    func parallelMultiStripCompressionMatchesSerial() throws {
+        // 6 strips of 80x48 RGBA (= 15,360 bytes each, 92,160 bytes total > 32 KB threshold).
+        let stripW = 80
+        let stripH = 48
+        let stripBytes = stripW * stripH * 4
+        var jobs: [TerminalImageStore.StripEncodeJob] = []
+        for idx in 0..<6 {
+            var buf = [UInt8](repeating: 0, count: stripBytes)
+            for p in 0..<(stripW * stripH) {
+                buf[p * 4] = UInt8((p + idx * 37) & 0xFF)
+                buf[p * 4 + 1] = UInt8((p / stripW + idx * 19) & 0xFF)
+                buf[p * 4 + 2] = UInt8(idx * 40)
+                buf[p * 4 + 3] = 255
+            }
+            let id = KittyGraphics.ImageID(idx + 1)
+            let placement = KittyGraphics.placement(id: id, columns: 10, rows: 4)
+            jobs.append(
+                .transmit(
+                    TerminalImageStore.TransmitJobPayload(
+                        pixels: buf, format: .rgba, width: stripW, height: stripH,
+                        id: id, effort: .thorough, placement: placement)))
+        }
+        let serial = jobs.map { $0.encode(compressed: true) }
+        let parallel = TerminalImageStore.encodeStripJobs(
+            jobs, compressed: true, compressJobCount: jobs.count, totalRawBytes: stripBytes * jobs.count)
+        #expect(parallel == serial)
+
+        // End-to-end tiledRows with 6 strips (24 rows, 10 cols; 80x288 RGBA), where
+        // strip 0 and strip 3 share identical pixels and must share one image ID.
+        let totalW = 80
+        let totalH = 288
+        var frame1 = [UInt8](repeating: 0, count: totalW * totalH * 4)
+        for strip in 0..<6 {
+            let pattern = strip == 3 ? 0 : strip
+            let y0 = strip * 48
+            for y in y0..<(y0 + 48) {
+                for x in 0..<totalW {
+                    let off = (y * totalW + x) * 4
+                    frame1[off] = UInt8((x + pattern * 31) & 0xFF)
+                    frame1[off + 1] = UInt8(((y - y0) * 5 + pattern * 17) & 0xFF)
+                    frame1[off + 2] = UInt8(pattern * 40)
+                    frame1[off + 3] = 255
+                }
+            }
+        }
+        let store = TerminalImageStore()
+        let cells1 = try #require(
+            store.placeholderRows(
+                token: "board", signature: signature("board-1", pixelWidth: totalW, pixelHeight: totalH),
+                columns: 10, rows: 24, tiles: true,
+                pixels: { (frame1, .rgba, totalW, totalH) }))
+        #expect(cells1.count == 24)
+        // 6 strips, 2 identical -> 5 unique images transmitted in deterministic ID order 1...5.
+        #expect(store.imageCount == 5)
+        let pending1 = store.takePending()
+        for id in 1...5 {
+            #expect(pending1.contains("i=\(id)"))
+        }
+        #expect(!pending1.contains("i=6"))
+        // Strip 0 (rows 0..<4) and strip 3 (rows 12..<16) share identical placeholder cells.
+        #expect(Array(cells1[0..<4]) == Array(cells1[12..<16]))
+
+        // Mutate every strip slightly and re-render to exercise multi-strip updates/edits.
+        var frame2 = frame1
+        for strip in 0..<6 {
+            let off = ((strip * 48 + 4) * totalW + 4) * 4
+            frame2[off] &+= 77
+        }
+        let cells2 = try #require(
+            store.placeholderRows(
+                token: "board", signature: signature("board-2", pixelWidth: totalW, pixelHeight: totalH),
+                columns: 10, rows: 24, tiles: true,
+                pixels: { (frame2, .rgba, totalW, totalH) }))
+        #expect(cells2.count == 24)
+        let pending2 = store.takePending()
+        let edits2 = store.takeEdits()
+        #expect(!pending2.isEmpty || !edits2.isEmpty)
+    }
 }

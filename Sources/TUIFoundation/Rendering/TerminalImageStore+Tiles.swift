@@ -14,6 +14,10 @@
 // See Documentation/Images and terminal graphics/Terminal graphics protocols.md.
 
 import Foundation
+import Synchronization
+#if canImport(Dispatch) && !os(WASI)
+    import Dispatch
+#endif
 
 extension TerminalImageStore {
     // Profiled (remora's flame graph as a picture): `AnyImageSignature.==`, a
@@ -180,33 +184,10 @@ extension TerminalImageStore {
             if hold(imageOf: AnyImageSignature(signature), in: slot, for: pin) { pins.append(pin) }
         }
 
-        var lines: [String] = []
-        lines.reserveCapacity(rows)
-        var tokens: [String] = []
-        var tileCells: [[String]] = []
-        for (index, signature) in changed.enumerated() {
-            let tileToken = before.map { $0.tileTokens[index] } ?? "\(token)#\(index)"
-            tokens.append(tileToken)
-            guard let signature else {
-                let kept = before?.tileCells[index] ?? []
-                tileCells.append(kept)
-                lines += kept
-                continue
-            }
-            let sent = placeholderRows(
-                token: tileToken, signature: AnyImageSignature(signature),
-                bucket: { AnyHashable(signature.storeBucket) },
-                columns: columns, rows: min(Self.tileRows, rows - index * Self.tileRows),
-                keepsOwnPixels: keepsOwnPixels,
-                pixels: { (signature.bytes, signature.format, signature.width, signature.height) })
-            guard let cells = sent else {
-                for made in tokens { release(token: made) }
-                releaseTiles(of: token)
-                return nil
-            }
-            tileCells.append(cells)
-            lines += cells
-        }
+        guard let assembled = assembleTileStrips(
+            changed, before: before, token: token, columns: columns, rows: rows, keepsOwnPixels: keepsOwnPixels)
+        else { return nil }
+        let (tokens, tileCells, lines) = assembled
         // A picture drawn whole before is drawn in tiles now: let go of the whole image only now that every
         // tile is held, so a tile that failed above left it in place for the whole path to find.
         if let id = entries.removeValue(forKey: token) { letGo(of: id, by: token) }
@@ -267,5 +248,140 @@ extension TerminalImageStore {
     func releaseTiles(of token: String) {
         guard let picture = tiled.removeValue(forKey: token) else { return }
         for tile in picture.tileTokens { release(token: tile) }
+    }
+
+    /// Minimum raw pixel bytes across `>= 2` compression jobs before fanning
+    /// deflate + base64 encoding across worker threads.
+    package static let parallelCompressByteThreshold = 32_768
+
+    /// Pixel box payload for a deferred Kitty in-place edit job.
+    package struct EditJobPayload: Sendable {
+        package let pixels: [UInt8]
+        package let format: KittyGraphics.PixelFormat
+        package let x: Int
+        package let y: Int
+        package let width: Int
+        package let height: Int
+        package let id: KittyGraphics.ImageID
+    }
+
+    /// Whole-strip payload for a deferred Kitty transmit + placement job.
+    package struct TransmitJobPayload: Sendable {
+        package let pixels: [UInt8]
+        package let format: KittyGraphics.PixelFormat
+        package let width: Int
+        package let height: Int
+        package let id: KittyGraphics.ImageID
+        package let effort: SystemZlib.Effort
+        package let placement: String
+    }
+
+    /// One pure Kitty graphics escape encoding job planned on the main actor
+    /// and optionally compressed in parallel across strips.
+    package enum StripEncodeJob: Sendable {
+        case edit(EditJobPayload)
+        case transmit(TransmitJobPayload)
+        case placement(String)
+
+        package func encode(compressed: Bool) -> String {
+            switch self {
+            case .edit(let job):
+                return KittyGraphics.edit(
+                    pixels: job.pixels, format: job.format, x: job.x, y: job.y,
+                    width: job.width, height: job.height, id: job.id, compressed: compressed)
+            case .transmit(let job):
+                let chunk = KittyGraphics.transmit(
+                    pixels: job.pixels, format: job.format, width: job.width, height: job.height,
+                    id: job.id, compressed: compressed, effort: job.effort)
+                return chunk.isEmpty ? "" : chunk + job.placement
+            case .placement(let placement):
+                return placement
+            }
+        }
+    }
+
+    struct StripEncodeBatch {
+        var jobs: [StripEncodeJob] = []
+        var compressJobCount = 0
+        var totalRawBytes = 0
+
+        mutating func append(_ job: StripEncodeJob, rawBytes: Int = 0) {
+            jobs.append(job)
+            if rawBytes > 0 {
+                compressJobCount += 1
+                totalRawBytes += rawBytes
+            }
+        }
+    }
+
+    private func assembleTileStrips(
+        _ changed: [TileSignature?], before: TiledPicture?, token: String,
+        columns: Int, rows: Int, keepsOwnPixels: Bool
+    ) -> (tokens: [String], tileCells: [[String]], lines: [String])? {
+        var lines: [String] = []
+        lines.reserveCapacity(rows)
+        var tokens: [String] = []
+        var tileCells: [[String]] = []
+        var batch = StripEncodeBatch()
+        for (index, signature) in changed.enumerated() {
+            let tileToken = before.map { $0.tileTokens[index] } ?? "\(token)#\(index)"
+            tokens.append(tileToken)
+            guard let signature else {
+                let kept = before?.tileCells[index] ?? []
+                tileCells.append(kept)
+                lines += kept
+                continue
+            }
+            let stripRows = min(Self.tileRows, rows - index * Self.tileRows)
+            guard let planned = planTileStrip(
+                token: tileToken, signature: signature, wanted: AnyImageSignature(signature),
+                columns: columns, rows: stripRows, keepsOwnPixels: keepsOwnPixels, into: &batch)
+            else {
+                for made in tokens { release(token: made) }
+                releaseTiles(of: token)
+                return nil
+            }
+            tileCells.append(planned)
+            lines += planned
+        }
+        guard commitStripBatch(batch, tokens: tokens, of: token) else { return nil }
+        return (tokens, tileCells, lines)
+    }
+
+    private func commitStripBatch(_ batch: StripEncodeBatch, tokens: [String], of token: String) -> Bool {
+        guard !batch.jobs.isEmpty else { return true }
+        let encodedJobs = Self.encodeStripJobs(
+            batch.jobs, compressed: KittyGraphics.isCompressionSupported,
+            compressJobCount: batch.compressJobCount, totalRawBytes: batch.totalRawBytes)
+        for (job, encoded) in zip(batch.jobs, encodedJobs) {
+            guard !encoded.isEmpty else {
+                for made in tokens { release(token: made) }
+                releaseTiles(of: token)
+                return false
+            }
+            switch job {
+            case .edit: edits += encoded
+            case .transmit, .placement: pending += encoded
+            }
+        }
+        return true
+    }
+
+    /// Encodes `jobs` in parallel when multiple compressed strips exceed
+    /// ``parallelCompressByteThreshold``, preserving exact job order.
+    package static func encodeStripJobs(
+        _ jobs: [StripEncodeJob], compressed: Bool, compressJobCount: Int, totalRawBytes: Int
+    ) -> [String] {
+        #if canImport(Dispatch) && !os(WASI)
+            if compressed, compressJobCount >= 2, totalRawBytes >= parallelCompressByteThreshold {
+                let results = Mutex([String](repeating: "", count: jobs.count))
+                DispatchQueue.concurrentPerform(iterations: jobs.count) { index in
+                    let encoded = jobs[index].encode(compressed: true)
+                    results.withLock { $0[index] = encoded }
+                }
+                return results.withLock { $0 }
+            }
+        #endif
+        return jobs.map { $0.encode(compressed: compressed) }
     }
 }
