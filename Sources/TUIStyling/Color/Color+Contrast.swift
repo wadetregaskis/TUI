@@ -12,6 +12,48 @@
 //  License: MIT
 
 import Foundation
+import Synchronization
+
+/// Bounded pure-function memo for ``Color/flooring(atLeast:against:asRendered:)``
+/// when the initial contrast check fails (e.g. disabled button labels). Keyed
+/// purely by resolved RGB bytes, `asRendered`, and `minimum.bitPattern`, so a
+/// moved terminal report or task-local pin resolves to a distinct key.
+private enum ContrastFloorMemo {
+    struct Key: Hashable {
+        let packedRGBs: UInt64
+        let minimumBits: UInt64
+
+        init(
+            ink: (UInt8, UInt8, UInt8),
+            target: (UInt8, UInt8, UInt8),
+            asRendered: Bool,
+            minimum: Double
+        ) {
+            packedRGBs =
+                UInt64(ink.0)
+                | (UInt64(ink.1) << 8)
+                | (UInt64(ink.2) << 16)
+                | (UInt64(target.0) << 24)
+                | (UInt64(target.1) << 32)
+                | (UInt64(target.2) << 40)
+                | (asRendered ? (1 << 48) : 0)
+            minimumBits = minimum.bitPattern
+        }
+    }
+
+    private static let cache = Mutex<[Key: Color]>([:])
+
+    static func lookup(_ key: Key) -> Color? {
+        cache.withLock { $0[key] }
+    }
+
+    static func store(_ color: Color, for key: Key) {
+        cache.withLock { cache in
+            if cache.count >= 512 { cache.removeAll(keepingCapacity: true) }
+            cache[key] = color
+        }
+    }
+}
 
 extension Color {
 
@@ -167,6 +209,13 @@ extension Color {
             (asRendered ? color.downsampledToPalette256() : color).contrastRatio(against: target)
         }
         guard ratio(self) < minimum else { return self }
+        let memoKey = target.rgbComponents.map {
+            ContrastFloorMemo.Key(
+                ink: (red, green, blue), target: $0, asRendered: asRendered, minimum: minimum)
+        }
+        if let memoKey, let cached = ContrastFloorMemo.lookup(memoKey) {
+            return cached.carryingAlpha(of: self)
+        }
         let (hue, saturation, lightness) = Self.rgbToHSL(red: red, green: green, blue: blue)
 
         // Walk lightness outward in 1% steps and note the first satisfying
@@ -202,6 +251,7 @@ extension Color {
             let black = Self.rgb(0, 0, 0)
             floored = ratio(white) >= ratio(black) ? white : black
         }
+        if let memoKey { ContrastFloorMemo.store(floored, for: memoKey) }
         return floored.carryingAlpha(of: self)
     }
 
