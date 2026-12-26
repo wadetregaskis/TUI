@@ -194,6 +194,9 @@ private struct ClaimsUnderALayer {
     /// The escape stating the base's field under each column of a row, read the first
     /// time a claim there is kept beneath a field.
     private var escapes: [Int: [String]] = [:]
+    /// Base claim indices covering each row, preserving `claims` order so
+    /// `contentClaims` only inspects claims that actually overlap that row.
+    private var rowClaims: [Int: [Int]] = [:]
 
     /// The base's claims and spoken runs under `layer`'s cells, or `nil` where none is.
     init?(base: FrameBuffer, layer: FrameBuffer, drawing drawn: [[Range<Int>]]?, at position: (x: Int, y: Int)) {
@@ -216,7 +219,7 @@ private struct ClaimsUnderALayer {
         var footprint: [Int: Range<Int>] = [:]
         var covered: (rows: Range<Int>, right: Int)?
         for (index, line) in layer.lines.enumerated() {
-            let visible = line.strippedLength
+            let visible = layer.knownWidth(ofRow: index, line: line)
             guard visible > 0 else { continue }
             let row = position.y + index
             footprint[row] = position.x..<(position.x + visible)
@@ -368,9 +371,21 @@ private struct ClaimsUnderALayer {
                 here.append(claim)
                 continue
             }
+            let claimStartRow = claim.offsetY + position.y
+            let claimEndRow = claimStartRow + claim.height
+            let claimStartCol = claim.offsetX + position.x
+            let claimEndCol = claimStartCol + claim.width
+            let overlappingKept = kept.filter {
+                $0.offsetY < claimEndRow && $0.offsetY + $0.height > claimStartRow
+                    && $0.offsetX < claimEndCol && $0.offsetX + $0.width > claimStartCol
+            }
+            guard !overlappingKept.isEmpty else {
+                here.append(claim)
+                continue
+            }
             let pieces = FrameBuffer.cutting(claim) { row, column in
                 let (baseRow, baseColumn) = (row + position.y, column + position.x)
-                return kept.contains { $0.contains(column: baseColumn, row: baseRow) }
+                return overlappingKept.contains { $0.contains(column: baseColumn, row: baseRow) }
             }
             for (piece, underKept) in pieces {
                 if underKept { carried.append(piece) } else { here.append(piece) }
@@ -465,16 +480,16 @@ private struct ClaimsUnderALayer {
             FrameBuffer.reportedTerminalForegroundField == nil
             ? line.columnsShowingTerminalInkAsField(width: reach) : nil
         let framesLeave = layerRunsLeavingTheField(onRow: layerRow, width: span.count)
+        let fading = layerColumnsFading(onRow: layerRow, width: span.count)
+        let spokenOnRow = spokenColumns(onRow: row, span: span)
         return span.map { column in
             let layerColumn = column - position.x
-            if layerFades(at: layerColumn, layerRow) { return .spentFirst }
+            if fading?[layerColumn] == true { return .spentFirst }
             guard column >= 0, !baseLeaves[column] else { return .punched }
             let showsField = layerLeaves[layerColumn]
             let showsFieldInAFrame = !showsField && framesLeave?[layerColumn] == true
             guard showsField || showsFieldInAFrame || layerInkLeft[layerColumn] else { return .punched }
-            let underASpokenRun = spoken.contains {
-                $0.offsetY == row && ($0.offsetX..<($0.offsetX + $0.width)).contains(column)
-            }
+            let underASpokenRun = spokenOnRow?[layerColumn] == true
             if underASpokenRun || layerInkLeft[layerColumn] || baseUnspelled?[column] == true { return .spentFirst }
             // Beneath a field a frame states, in the base's colour: a reversal's field
             // is its ink, in the other slot, and has no escape of its own there.
@@ -502,37 +517,66 @@ private struct ClaimsUnderALayer {
         return leaves
     }
 
-    // H-67. Probe: Tools/SwiftUIProbes/Blend modes/blendbackdrops.out.
-    /// Whether the layer fades its cell `(column, row)` on what is behind it: a claim
-    /// of its own there with a layer or field alpha, or cycling, or a blend mode, or a
-    /// run stating its alpha there. A claim on the INK alone is not one: it is paint on
-    /// the cell's own field, contests no glyph, and blends nothing over the base's cell
-    /// (``FrameBuffer/hasFadeOnWhatIsBehind``). Taken for one, the base's claims under
-    /// a label in a translucent ink were spent over the page, and inside a painter the
-    /// label sat on a patch of the colour mixed toward the page, beside the colour
-    /// mixed toward the painter.
-    ///
-    /// A mode is one even at full strength: it combines the layer's colours with the
-    /// base's cell as it SHOWS, so the base's claims there are spent first. Left out,
-    /// `Color.yellow.blendMode(.multiply)` over `Color.blue.opacity(0.5)` punched the
-    /// blue's claim and multiplied into the blue's opaque spelling: black, where SwiftUI
-    /// multiplies into the blue at one half over the page.
-    private func layerFades(at column: Int, _ row: Int) -> Bool {
-        layer.opacityRegions.contains {
-            ($0.opacity < 1 || $0.fieldOpacity < 1 || $0.cycle != nil || $0.blendMode != .normal)
-                && $0.contains(column: column, row: row)
+    /// For each of `width` columns on the layer's row `row`, whether the layer
+    /// fades that cell on what is behind it (see H-67 / `hasFadeOnWhatIsBehind`);
+    /// `nil` when no fading claim or translucent run overlaps `row`.
+    private func layerColumnsFading(onRow row: Int, width: Int) -> [Bool]? {
+        guard width > 0 else { return nil }
+        var mask: [Bool]?
+        for claim in layer.opacityRegions {
+            guard claim.opacity < 1 || claim.fieldOpacity < 1 || claim.cycle != nil || claim.blendMode != .normal,
+                row >= claim.offsetY, row < claim.offsetY + claim.height
+            else { continue }
+            let lo = max(0, claim.offsetX)
+            let hi = min(width, claim.offsetX + claim.width)
+            guard lo < hi else { continue }
+            if mask == nil { mask = [Bool](repeating: false, count: width) }
+            for column in lo..<hi { mask![column] = true }
         }
-            || layer.animatedCells.contains {
-                $0.alpha?.isTranslucent == true && $0.offsetY == row
-                    && ($0.offsetX..<($0.offsetX + $0.width)).contains(column)
-            }
+        for run in layer.animatedCells {
+            guard run.alpha?.isTranslucent == true, run.offsetY == row else { continue }
+            let lo = max(0, run.offsetX)
+            let hi = min(width, run.offsetX + run.width)
+            guard lo < hi else { continue }
+            if mask == nil { mask = [Bool](repeating: false, count: width) }
+            for column in lo..<hi { mask![column] = true }
+        }
+        return mask
+    }
+
+    /// For each column of `span` (indexed by `column - position.x`), whether any
+    /// translucent base run in `spoken` covers `(row, column)`; `nil` when no
+    /// spoken run sits on `row`.
+    private func spokenColumns(onRow row: Int, span: Range<Int>) -> [Bool]? {
+        guard !spoken.isEmpty, !span.isEmpty else { return nil }
+        var mask: [Bool]?
+        for run in spoken where run.offsetY == row {
+            let lo = max(span.lowerBound, run.offsetX)
+            let hi = min(span.upperBound, run.offsetX + run.width)
+            guard lo < hi else { continue }
+            if mask == nil { mask = [Bool](repeating: false, count: span.count) }
+            for column in lo..<hi { mask![column - position.x] = true }
+        }
+        return mask
     }
 
     /// The base's claims on the field under its cell `(row, column)`.
-    private func contentClaims(_ row: Int, _ column: Int) -> ContentClaims {
+    private mutating func contentClaims(_ row: Int, _ column: Int) -> ContentClaims {
+        let indices: [Int]
+        if let cached = rowClaims[row] {
+            indices = cached
+        } else {
+            let filtered = claims.filter {
+                let claim = base.opacityRegions[$0]
+                return row >= claim.offsetY && row < claim.offsetY + claim.height
+            }
+            rowClaims[row] = filtered
+            indices = filtered
+        }
         var read = ContentClaims()
-        for index in claims where base.opacityRegions[index].contains(column: column, row: row) {
+        for index in indices {
             let claim = base.opacityRegions[index]
+            guard column >= claim.offsetX, column < claim.offsetX + claim.width else { continue }
             switch claim.fieldUnderContent {
             case nil:
                 if read.first == nil { read.first = index }
