@@ -284,7 +284,7 @@ package struct ANSIRowCells: Sendable {
         covering differs: [Bool], width: Int, mergingGapsUpTo gap: Int, emitted: inout SGRState?
     ) -> [ANSICellSpan] {
         var bounds: [(lower: Int, upper: Int)] = []
-        let byteBudget = max(gap, 8)
+        var scratch: [UInt8] = []
         var column = 0
         while column < width {
             guard differs[column] else {
@@ -293,22 +293,11 @@ package struct ANSIRowCells: Sendable {
             }
             var upper = column
             var probe = column + 1
-            var gapBytes = 0
-            var gapRun = styleRun[column]
             while probe < width {
+                if probe - upper - 1 > gap { break }
                 if differs[probe] {
+                    guard bridgeGapBytes(from: upper, to: probe, maxCells: gap, scratch: &scratch) != nil else { break }
                     upper = probe
-                    gapBytes = 0
-                    gapRun = styleRun[probe]
-                } else {
-                    if probe - upper > gap { break }
-                    gapBytes += utf8Width(of: probe)
-                    let colRun = styleRun[probe]
-                    if colRun != gapRun {
-                        gapBytes += 12
-                        gapRun = colRun
-                    }
-                    if gapBytes > byteBudget { break }
                 }
                 probe += 1
             }
@@ -375,27 +364,60 @@ extension ANSIRowCells {
         return hash
     }
 
-    /// Estimated UTF-8 + SGR delta bytes to bridge unchanged cells `(last + 1)..<next`,
-    /// or `nil` when bridging exceeds either `gap` cells or the cursor-move byte budget.
+    /// Exact net extra UTF-8 + SGR delta bytes to bridge unchanged cells
+    /// `(last + 1)..<next` relative to jumping directly from `last` to `next`,
+    /// or `nil` when bridging exceeds `gap` cells or the cursor-move byte budget.
+    ///
+    /// When `transitions <= 1`, bridging and splitting emit the exact same SGR
+    /// delta, so only cell bytes are counted. When `transitions >= 2`, the exact
+    /// difference between bridged and direct `SGRState.appendRendered` bytes is
+    /// measured into `scratch` so splitting never emits more bytes than bridging.
     @inline(__always)
-    private func bridgeGapBytes(from last: Int, to next: Int, maxCells gap: Int) -> Int? {
+    private func bridgeGapBytes(
+        from last: Int, to next: Int, maxCells gap: Int, scratch: inout [UInt8]
+    ) -> Int? {
         guard last >= 0 else { return nil }
         let cellCount = next - last - 1
         guard cellCount <= gap else { return nil }
         if cellCount == 0 { return 0 }
-        let budget = max(gap, 8)
-        var bytes = 0
+        let colDigits = next + 1 >= 100 ? 3 : (next + 1 >= 10 ? 2 : 1)
+        let budget = max(gap, 6 + colDigits)
+        var cellBytes = 0
+        var transitions = 0
         var prevRun = styleRun[last]
         for col in (last + 1)..<next {
-            bytes += utf8Width(of: col)
+            cellBytes += utf8Width(of: col)
+            if cellBytes > budget { return nil }
             let colRun = styleRun[col]
             if colRun != prevRun {
-                bytes += 12
+                transitions += 1
                 prevRun = colRun
             }
-            if bytes > budget { return nil }
         }
-        return bytes
+        if styleRun[next] != prevRun { transitions += 1 }
+        let extraStyleBytes = transitions >= 2 ? extraBridgedStyleBytes(from: last, to: next, scratch: &scratch) : 0
+        let extraBytes = cellBytes + extraStyleBytes
+        return extraBytes <= budget ? extraBytes : nil
+    }
+
+    private func extraBridgedStyleBytes(from last: Int, to next: Int, scratch: inout [UInt8]) -> Int {
+        scratch.removeAll(keepingCapacity: true)
+        var cur = Int(styleRun[last])
+        for col in (last + 1)...next {
+            let r = Int(styleRun[col])
+            if r != cur {
+                styles[r].appendRendered(changingFrom: styles[cur], to: &scratch)
+                cur = r
+            }
+        }
+        let bridgedBytes = scratch.count
+        scratch.removeAll(keepingCapacity: true)
+        let lastIdx = Int(styleRun[last])
+        let nextIdx = Int(styleRun[next])
+        if nextIdx != lastIdx {
+            styles[nextIdx].appendRendered(changingFrom: styles[lastIdx], to: &scratch)
+        }
+        return bridgedBytes - scratch.count
     }
 
     /// About what ``diff(replacing:mergingGapsUpTo:continuing:)`` would write in
@@ -407,6 +429,7 @@ extension ANSIRowCells {
         guard previous.cells.count == cells.count else { return Int.max / 4 }
         var bytes = 0
         var last = -1
+        var scratch: [UInt8] = []
         // What a span says of its styling is a delta from the last thing written,
         // carried from span to span and from row to row, so a run in the style
         // already in force costs nothing, and a row's first run is given the
@@ -414,7 +437,7 @@ extension ANSIRowCells {
         var inForce: SGRState?
         var run = -1
         forEachDifference(from: previous, columns: columns) { column in
-            if let bridged = bridgeGapBytes(from: last, to: column, maxCells: gap) {
+            if let bridged = bridgeGapBytes(from: last, to: column, maxCells: gap, scratch: &scratch) {
                 bytes += bridged
             } else {
                 bytes += 8  // ESC [ row ; col H
