@@ -256,6 +256,24 @@ struct StrippedLengthFastPathTests {
         #expect("\u{1B}[31m\u{1F3FB}\u{1B}[0m".stripped == "\u{1F3FB}")
         #expect("no escapes".stripped == "no escapes")
     }
+
+    @Test("terminalRunWidth resumes past complex clusters and matches per-Character sum")
+    func terminalRunWidthResumesPastComplexClusters() {
+        let cases = [
+            "a👨‍👩‍👧‍👦b\u{0301}c",
+            "\u{0600}ab\u{0600}é日",
+            "prefix 1\u{FE0F}\u{20E3} suffix 🇺🇸🇯🇵 end",
+            "│ 日本語 " + String(repeating: "x", count: 80) + " 🎯 終わり │",
+            "line1\r\nline2\re\u{0301}f",
+            "한글 테스트 \u{1100}\u{1161}\u{11A8} ascii tail",
+            "a\u{10EEEE}\u{0305}\u{0305}\u{0305}bc\u{0301}d",
+        ]
+        for text in cases {
+            let expected = text.reduce(0) { $0 + $1.terminalWidth }
+            #expect(text.unicodeScalars.terminalRunWidth == expected, "\(text.debugDescription)")
+            #expect(text.strippedLength == expected, "\(text.debugDescription)")
+        }
+    }
 }
 
 // MARK: - Pictographic-plane width

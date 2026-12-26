@@ -738,45 +738,6 @@ extension Unicode.Scalar {
 
 // MARK: - ANSI String Helpers
 
-extension Sequence where Element == Unicode.Scalar {
-    /// Terminal width of an escape-free run of scalars.
-    ///
-    /// Sums per-scalar widths for as long as every scalar is guaranteed to
-    /// stand alone as its own grapheme cluster (see
-    /// ``Character/isStandaloneClusterScalar(_:)``) — which covers ASCII, all
-    /// the box-drawing chrome, punctuation and CJK, i.e. essentially every line
-    /// the framework draws. Only when a scalar that *might* combine appears —
-    /// an emoji, a combining mark, a flag, a jamo — does it fall back to real
-    /// grapheme-cluster segmentation, which is where the multi-scalar rules in
-    /// ``Character/terminalWidth`` live.
-    ///
-    /// Taking the run as a scalar view rather than a `Substring` matters as
-    /// much as skipping the segmentation: slicing a `String` with scalar
-    /// indices that may not sit on `Character` boundaries makes the standard
-    /// library round each bound down (`_slowRoundDownToNearestCharacter`),
-    /// which segments the string all over again.
-    var terminalRunWidth: Int {
-        var width = 0
-        for scalar in self {
-            let sv = scalar.value
-            if sv >= 0x20, sv <= 0x7E {  // printable ASCII — one cell, no checks
-                width += 1
-                continue
-            }
-            guard Character.isStandaloneClusterScalar(sv) else {
-                // This run may contain multi-scalar clusters; measure it the
-                // exact way, from the start (partial progress is not reusable —
-                // an earlier scalar could belong to the cluster we just hit).
-                var exact = ""
-                exact.unicodeScalars.append(contentsOf: self)
-                return exact.reduce(0) { $0 + $1.terminalWidth }
-            }
-            width += scalar.loneTerminalWidth
-        }
-        return width
-    }
-}
-
 extension String {
     /// The visible width of this line up to its last cell that must be painted
     /// — everything after it is unstyled blank space that an overlay has no

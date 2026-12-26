@@ -555,3 +555,65 @@ extension String {
         return allASCIIBlank
     }
 }
+
+extension Sequence where Element == Unicode.Scalar {
+    /// Terminal width of an escape-free run of scalars.
+    ///
+    /// Sums per-scalar widths while every scalar stands alone as its own
+    /// grapheme cluster (``Character/isStandaloneClusterScalar(_:)``). When a
+    /// scalar that may combine appears, backtracks one scalar, collects up to
+    /// the next boundary between two standalone scalars, measures only that
+    /// span by `Character`, and resumes the scalar walk.
+    var terminalRunWidth: Int {
+        var width = 0
+        var prevScalar: Unicode.Scalar?
+        var prevWidth = 0
+        var iterator = makeIterator()
+        while let scalar = iterator.next() {
+            let sv = scalar.value
+            if sv >= 0x20, sv <= 0x7E {
+                width += 1
+                prevScalar = scalar
+                prevWidth = 1
+                continue
+            }
+            if Character.isStandaloneClusterScalar(sv) {
+                let scalarWidth = scalar.loneTerminalWidth
+                width += scalarWidth
+                prevScalar = scalar
+                prevWidth = scalarWidth
+                continue
+            }
+            width -= prevWidth
+            var span = ""
+            if let prev = prevScalar {
+                span.unicodeScalars.append(prev)
+            }
+            span.unicodeScalars.append(scalar)
+            var lastWasStandalone = false
+            var resumed: Unicode.Scalar?
+            while let next = iterator.next() {
+                let nsv = next.value
+                let isStandalone = (nsv >= 0x20 && nsv <= 0x7E) || Character.isStandaloneClusterScalar(nsv)
+                if lastWasStandalone, isStandalone {
+                    resumed = next
+                    break
+                }
+                span.unicodeScalars.append(next)
+                lastWasStandalone = isStandalone
+            }
+            width += span.reduce(0) { $0 + $1.terminalWidth }
+            if let next = resumed {
+                let nsv = next.value
+                let scalarWidth = (nsv >= 0x20 && nsv <= 0x7E) ? 1 : next.loneTerminalWidth
+                width += scalarWidth
+                prevScalar = next
+                prevWidth = scalarWidth
+            } else {
+                prevScalar = nil
+                prevWidth = 0
+            }
+        }
+        return width
+    }
+}
