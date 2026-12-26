@@ -36,10 +36,38 @@ import TUICore
 /// fill the unit cube, per the article's plot) happens there, against the
 /// WHOLE pool, so a sized-down vocabulary's vectors mean the same thing at
 /// every size.
-struct ShapeTableColumns {
+struct ShapeTableColumns: Sendable {
     let t0: [Double], t1: [Double], t2: [Double]
     let t3: [Double], t4: [Double], t5: [Double]
     let characters: [Character]
+
+    enum Repertoire: Hashable, Sendable {
+        case ascii, unicode, blocks
+    }
+
+    private struct CacheKey: Hashable, Sendable {
+        let repertoire: Repertoire
+        let count: Int?
+    }
+
+    private static let cache = Lock<[CacheKey: Self]>(initialState: [:])
+    private static let cacheLimit = 64
+
+    /// Returns the cached shape columns for `(repertoire, count)`, building and
+    /// storing them once so repeated shape-aware conversions skip re-normalising
+    /// the glyph pool and re-running farthest-point selection.
+    static func cached(
+        for repertoire: Repertoire, count: Int?, build: () -> [(Character, [Double])]
+    ) -> Self {
+        let key = CacheKey(repertoire: repertoire, count: count)
+        if let hit = cache.withLock({ $0[key] }) { return hit }
+        let built = Self(build())
+        cache.withLock { table in
+            if table.count >= cacheLimit { table.removeAll(keepingCapacity: true) }
+            table[key] = built
+        }
+        return built
+    }
 
     init(_ entries: [(Character, [Double])]) {
         t0 = entries.map { $0.1[0] }

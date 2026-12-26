@@ -821,15 +821,21 @@ extension ASCIIConverter {
         switch characterSet {
         case .ascii(let glyphs):
             return (
-                ShapeTableColumns(GlyphRepertoire.shapeVocabulary(from: GlyphRepertoire.ascii, count: glyphs)),
+                ShapeTableColumns.cached(for: .ascii, count: glyphs) {
+                    GlyphRepertoire.shapeVocabulary(from: GlyphRepertoire.ascii, count: glyphs)
+                },
                 edgeLineGlyphs)
         case .unicode(let glyphs):
             return (
-                ShapeTableColumns(GlyphRepertoire.shapeVocabulary(from: GlyphRepertoire.unicode, count: glyphs)),
+                ShapeTableColumns.cached(for: .unicode, count: glyphs) {
+                    GlyphRepertoire.shapeVocabulary(from: GlyphRepertoire.unicode, count: glyphs)
+                },
                 edgeLineGlyphs)
         case .blocks:
             return (
-                ShapeTableColumns(GlyphRepertoire.shapeVocabulary(from: GlyphRepertoire.blockShapes)),
+                ShapeTableColumns.cached(for: .blocks, count: nil) {
+                    GlyphRepertoire.shapeVocabulary(from: GlyphRepertoire.blockShapes)
+                },
                 edgeLineGlyphs)
         case .customRamp:
             // Unreachable: `isShapeMatched` is false for custom ramps.
