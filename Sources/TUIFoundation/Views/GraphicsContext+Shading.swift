@@ -189,8 +189,7 @@ extension GraphicsContext {
             Int(clamping: max(-limit, min(limit, box.minY.rounded(.down)))))
         let surface = surface
         let cache = RampPixelCache()
-        return .sampled { x, y in
-            let entry = sampler.entry(column: x - originX, rowTerm: sampler.rowTerm(y - originY))
+        let resolve: (Int) -> CanvasRGBA = { entry in
             if entry < cache.pixels.count, let pixel = cache.pixels[entry] { return pixel }
             if sampler.ramp.count > cache.pixels.count {
                 cache.pixels.append(contentsOf: repeatElement(nil, count: sampler.ramp.count - cache.pixels.count))
@@ -198,6 +197,23 @@ extension GraphicsContext {
             let pixel = surface.pixel(of: sampler.ramp[entry])
             cache.pixels[entry] = pixel
             return pixel
+        }
+        if !sampler.variesAcrossRow {
+            return .byRow { y in
+                resolve(sampler.entry(column: 0, rowTerm: sampler.rowTerm(y - originY)))
+            }
+        }
+        if !sampler.variesDownColumn {
+            let row0 = sampler.rowTerm(0)
+            let columns = (0..<target.width).map { x in
+                resolve(sampler.entry(column: x - originX, rowTerm: row0))
+            }
+            return .byColumn(columns, fallback: { x in
+                resolve(sampler.entry(column: x - originX, rowTerm: row0))
+            })
+        }
+        return .sampled { x, y in
+            resolve(sampler.entry(column: x - originX, rowTerm: sampler.rowTerm(y - originY)))
         }
     }
 
