@@ -286,12 +286,12 @@ struct EditorLayoutTests {
         let handler = TextEditorHandler(
             focusID: "e", text: Binding(get: { box.value }, set: { box.value = $0 }))
         let initial = handler.layout()
-        let firstAddress = initial.storage.withContiguousBytes { UInt(bitPattern: $0.baseAddress) }
+        let firstAddress = unsafe initial.storage.withContiguousBytes { UInt(bitPattern: $0.baseAddress) }
 
         box.value = second
         let reused = handler.layout()
         #expect(reused === initial)
-        let adoptedAddress = reused.storage.withContiguousBytes { UInt(bitPattern: $0.baseAddress) }
+        let adoptedAddress = unsafe reused.storage.withContiguousBytes { UInt(bitPattern: $0.baseAddress) }
         let secondAddress = second.utf8.withContiguousStorageIfAvailable { UInt(bitPattern: $0.baseAddress) }
         #expect(adoptedAddress == secondAddress)
         #expect(adoptedAddress != firstAddress)
