@@ -165,7 +165,7 @@ package struct FilePanelPresentationSizing: PresentationSizing {
 
     package init() {}
 
-    public func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize {
+    package func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize {
         ProposedViewSize(width: min(Self.width, context.area.width), height: context.area.height)
     }
 }

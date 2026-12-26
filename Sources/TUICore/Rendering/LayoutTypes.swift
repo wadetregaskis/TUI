@@ -100,7 +100,7 @@ public struct ProposedViewSize: Equatable, Sendable {
 ///   width.
 ///
 /// Two sizes are equal when they describe the same box with the same
-/// flexibility; ``isNaturalSize`` is not compared.
+/// flexibility; `isNaturalSize` is not compared.
 public struct ViewSize: Equatable, Sendable {
     /// The width this view needs — a *minimum* when ``isWidthFlexible``, else exact.
     public var width: Int
@@ -142,7 +142,7 @@ public struct ViewSize: Equatable, Sendable {
     /// not bite here could not bite there either. Set inside the package only;
     /// a `Layout` written outside it reports `false` and is always re-measured,
     /// which is correct, just not saved.
-    public private(set) var isNaturalSize: Bool = false
+    package private(set) var isNaturalSize: Bool = false
 
     /// Creates a view size with explicit flexibility flags.
     public init(width: Int, height: Int, isWidthFlexible: Bool = false, isHeightFlexible: Bool = false) {

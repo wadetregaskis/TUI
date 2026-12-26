@@ -103,22 +103,22 @@ import TUICore
     /// depends on what the view's other fields hold, so an optional, an
     /// existential or an enum's case changing moves no other property's
     /// key. A view's own properties are in scope `0`.
-    public struct StateKey: Hashable {
+    package struct StateKey: Hashable {
         /// The view's structural identity in the render tree.
-        public let identity: ViewIdentity
+        package let identity: ViewIdentity
 
         /// The property's declaration index within the view (0, 1, 2, ...),
         /// or a reserved NEGATIVE infrastructure index — see the
         /// property-index namespace note above. In a nested `scope`, the
         /// property's position among the values stored there.
-        public let propertyIndex: Int
+        package let propertyIndex: Int
 
         /// Where inside the view a nested property is declared: `0` for the
         /// view's own properties. See "Nested properties" above.
         package let scope: UInt64
 
         /// Creates a new state key.
-        public init(identity: ViewIdentity, propertyIndex: Int) {
+        package init(identity: ViewIdentity, propertyIndex: Int) {
             self.identity = identity
             self.propertyIndex = propertyIndex
             self.scope = 0
@@ -183,7 +183,7 @@ import TUICore
         /// is XORed into the index's word rather than mixed in after it: a
         /// view's own keys, scope `0`, fold as they did before scopes, and
         /// the equality that follows a hash match tells keys apart.
-        public func hash(into hasher: inout Hasher) {
+        package func hash(into hasher: inout Hasher) {
             let folded = mixHashWord(
                 mixHashWord(hashFoldSeed, UInt64(bitPattern: Int64(identity.structuralHash))),
                 UInt64(bitPattern: Int64(propertyIndex)) ^ scope)
@@ -288,7 +288,7 @@ import TUICore
     /// cache: the storage does not own the cache, and a weak reference would
     /// put every retain and release of the cache, for the rest of its life,
     /// through the runtime's slow path. Reads `nil` once the cache has gone.
-    public var renderCache: RenderCache? {
+    package var renderCache: RenderCache? {
         get { renderCacheHandle?.cache }
         set {
             renderCacheHandle = newValue?.handle
@@ -377,15 +377,15 @@ import TUICore
     /// ``endRenderPass()``, `invalidateDescendants(of:)` and ``reset()``
     /// forward to it, so an animating view that leaves the tree — or a
     /// conditional branch that flips — takes its animations along.
-    public let animations = AnimationStore()
+    package let animations = AnimationStore()
 
     /// What each removed view left behind, so a removal transition has
     /// something to play out. See ``DepartureStore``.
-    public let departures = DepartureStore()
+    package let departures = DepartureStore()
 
     /// Where each container last placed its children, so a change of layout
     /// under an animation moves them from there. See ``PlacementStore``.
-    public let placements = PlacementStore()
+    package let placements = PlacementStore()
 
     /// The completions waiting on the animations a change started. See
     /// `AnimationCompletionTracker`.
@@ -450,13 +450,13 @@ import TUICore
     var throwawayDraws: [ThrowawayDraw] = []
 
     /// Creates an empty state storage.
-    public init() {
+    package init() {
         animations.completionTracker = animationCompletions
         departures.completionTracker = animationCompletions
     }
 
     /// The number of stored state entries (for testing/debugging).
-    public var count: Int { values.count }
+    package var count: Int { values.count }
 }
 
 // MARK: - Internal API
@@ -480,7 +480,7 @@ extension StateStorage {
     ///   - defaultValue: The initial value for newly created storage. Evaluated
     ///     only when there is no storage yet.
     /// - Returns: The persistent `Storage` object for this property.
-    public func storage<Value>(
+    package func storage<Value>(
         for key: StateKey, default defaultValue: @autoclosure () -> Value
     ) -> StateBox<Value> {
         box(for: key, default: defaultValue(), softly: false)
@@ -603,7 +603,7 @@ extension StateStorage {
     /// - Parameter key: The state key (identity + property index).
     /// - Returns: The existing box, or `nil` if nothing has been stored under
     ///   `key` (or something of another type has).
-    public func existingStorage<Value>(for key: StateKey) -> StateBox<Value>? {
+    package func existingStorage<Value>(for key: StateKey) -> StateBox<Value>? {
         values[key] as? StateBox<Value>
     }
 
@@ -613,7 +613,7 @@ extension StateStorage {
     /// active by the end of the render pass are candidates for garbage collection.
     ///
     /// - Parameter identity: The view identity to mark as active.
-    public func markActive(_ identity: ViewIdentity) {
+    @usableFromInline package func markActive(_ identity: ViewIdentity) {
         activeIdentities.insert(identity)
     }
 
@@ -628,7 +628,7 @@ extension StateStorage {
     /// prunable) the first frame it doesn't.
     ///
     /// - Parameter root: The windowing container's own identity.
-    public func retainSubtree(_ root: ViewIdentity) {
+    package func retainSubtree(_ root: ViewIdentity) {
         retainedSubtreeRoots.append(root)
     }
 
@@ -636,7 +636,7 @@ extension StateStorage {
     /// (``retainSubtree(_:)``), indexed for asking of many identities: whether a
     /// view that drew nothing this pass is still in the tree — windowed out of
     /// a lazy container — or has left it.
-    public func retainedSubtrees() -> RetainedSubtreeIndex {
+    package func retainedSubtrees() -> RetainedSubtreeIndex {
         RetainedSubtreeIndex(roots: retainedSubtreeRoots)
     }
 
@@ -717,7 +717,7 @@ extension StateStorage {
     ///   - identity: The conditional view's own identity.
     ///   - isTrueBranch: `true` if the `.trueContent` branch rendered this frame.
     /// - Returns: `true` if the branch differs from the last recorded one.
-    public func recordConditionalBranch(_ identity: ViewIdentity, isTrueBranch: Bool) -> Bool {
+    package func recordConditionalBranch(_ identity: ViewIdentity, isTrueBranch: Bool) -> Bool {
         let pass = currentPass
         return recordingConditionalBranch(identity, isTrueBranch: isTrueBranch) { record in
             let flipped = record.seen && record.isTrueBranch != isTrueBranch
@@ -774,7 +774,7 @@ extension StateStorage {
     ///
     /// - Parameter identity: The view identity requesting an index.
     /// - Returns: The next available index (starting at 0).
-    public func nextOnChangeIndex(for identity: ViewIdentity) -> Int {
+    package func nextOnChangeIndex(for identity: ViewIdentity) -> Int {
         let index = onChangeCounters[identity, default: 0]
         onChangeCounters[identity] = index + 1
         return index
@@ -801,7 +801,7 @@ extension StateStorage {
     ///
     /// - Parameter key: The state key (identity + property index).
     /// - Returns: The tracked value, or `nil` if no value was stored yet.
-    public func trackedValue<V>(for key: StateKey) -> V? {
+    package func trackedValue<V>(for key: StateKey) -> V? {
         // Absent is `nil`, for an Optional `V` too. Cast straight from the
         // lookup, a missing entry — itself an Optional's `nil` — cast to an
         // Optional `V` as `V`'s own `nil`, as though `nil` had been tracked:
@@ -825,7 +825,7 @@ extension StateStorage {
     /// - Parameters:
     ///   - value: The value to store.
     ///   - key: The state key (identity + property index).
-    public func setTrackedValue<V>(_ value: V, for key: StateKey) {
+    package func setTrackedValue<V>(_ value: V, for key: StateKey) {
         guard trackedValues.updateValue(value, forKey: key) == nil else { return }
         pruneWitness.changes += 1
         if !erasedContentDraws.isEmpty { noteMadeInErasedContent(key, tracked: true) }
@@ -889,7 +889,7 @@ extension StateStorage {
     /// make included: a `@State` made outside it notes no pass, and an object
     /// made with a view value is then taken for one made before the pass, and
     /// restarts at its defaults every frame.
-    public func beginRenderPass() {
+    package func beginRenderPass() {
         effectStage.beginRenderPass()
         previousPass = currentPass
         currentPass = renderPassSerials.withLock { serial in
@@ -919,7 +919,7 @@ extension StateStorage {
     ///
     /// Public, beside ``beginRenderPass()`` and ``endRenderPass()``, so a
     /// package drawing frames through them can wrap its frames too.
-    public func inRenderPass<R>(_ body: () throws -> R) rethrows -> R {
+    package func inRenderPass<R>(_ body: () throws -> R) rethrows -> R {
         try StateRegistration.$renderPass.withValue(currentPass, operation: body)
     }
 
@@ -935,7 +935,7 @@ extension StateStorage {
     /// `AnimationStore.beginWalk()`). Nothing else here is the pass's to
     /// start again: what the pass has marked active stays marked, and
     /// `currentPass` stays the frame's.
-    public func beginRewalk() {
+    package func beginRewalk() {
         sweepLeftBranches()
         currentWalk &+= 1
         animations.beginRenderPass()
@@ -959,7 +959,7 @@ extension StateStorage {
     /// body was evaluated); clearing it mid-pass would leave the root unmarked
     /// and let ``endRenderPass()`` prune App-level `@State` on every frame that
     /// walks the tree twice.
-    public func beginSceneRender() {
+    package func beginSceneRender() {
         // What the last walk's conditionals left goes before this one draws.
         sweepLeftBranches()
         currentWalk &+= 1
@@ -979,7 +979,7 @@ extension StateStorage {
     /// prevents memory leaks from views that have been permanently removed
     /// (e.g., by navigation or conditional branches) while keeping windowed-out
     /// rows' state alive.
-    public func endRenderPass() {
+    package func endRenderPass() {
         // What a body evaluated outside the two places that put an object's
         // environment back left in place: a `List` asking a view for its rows
         // (`listRowsBody`), a stack or a section taking a view's body apart
@@ -1073,7 +1073,7 @@ extension StateStorage {
     ///     view that has gone, rather than a branch label above one, is
     ///     dropped with its own. A presentation drops its content this way
     ///     when it is dismissed (`ModalPresentationModifier`).
-    public func invalidateDescendants(of ancestor: ViewIdentity, includingItself: Bool = false) {
+    package func invalidateDescendants(of ancestor: ViewIdentity, includingItself: Bool = false) {
         droppedSubtrees.append((ancestor, includingItself))
         dropState { identity in ancestor.isAncestor(of: identity) || (includingItself && identity == ancestor) }
     }
@@ -1169,7 +1169,7 @@ extension StateStorage {
     }
 
     /// Removes all stored state. Used during app cleanup.
-    public func reset() {
+    package func reset() {
         for value in values.values {
             (value as? any DroppableBox)?.markDropped()
         }
@@ -1256,7 +1256,7 @@ package final class StateBox<Value> {
     /// of the value into a copy of it, which a `didSet` that never names
     /// `oldValue` does not (SE-0268), and an array in a `@State` would be
     /// copied at every append.
-    public var value: Value {
+    package var value: Value {
         _read { yield stored }
         set {
             invalidationSink?.willInvalidateRender()
@@ -1321,7 +1321,7 @@ package final class StateBox<Value> {
     /// Creates a state box with an initial value.
     ///
     /// - Parameter value: The initial value.
-    public init(_ value: Value) {
+    package init(_ value: Value) {
         stored = value
         invalidatesSoftly = false
     }

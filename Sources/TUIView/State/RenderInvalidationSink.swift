@@ -48,7 +48,7 @@ package protocol RenderInvalidationSink: AnyObject {
 
 extension RenderInvalidationSink {
     /// Drops what a write drops: a sink that tells no soft write from a hard one.
-    public func invalidateRenderSoftly(for identity: ViewIdentity) {
+    package func invalidateRenderSoftly(for identity: ViewIdentity) {
         invalidateRender(for: identity)
     }
 

@@ -32,16 +32,16 @@ nonisolated package struct TransformEnvironmentModifier<Content: View, V>: View 
     // the per-pass memos' value hash read then and must skip now.
 
     /// The key path to transform.
-    public let keyPath: WritableKeyPath<EnvironmentValues, V>
+    package let keyPath: WritableKeyPath<EnvironmentValues, V>
 
     /// The transformation to apply to the inherited value.
-    public let transform: (inout V) -> Void
+    package let transform: (inout V) -> Void
 
     /// The content view.
-    public let content: Content
+    package let content: Content
 
     /// Creates a new transforming environment modifier.
-    public init(
+    package init(
         content: Content,
         keyPath: WritableKeyPath<EnvironmentValues, V>,
         transform: @escaping (inout V) -> Void
@@ -52,7 +52,7 @@ nonisolated package struct TransformEnvironmentModifier<Content: View, V>: View 
     }
 
     /// Not used during rendering — ``Renderable`` conformance takes priority.
-    @MainActor public var body: some View {
+    @MainActor package var body: some View {
         content
     }
 
@@ -109,13 +109,13 @@ private func applying<V>(_ transform: (inout V) -> Void, to value: inout V) -> V
 }
 
 @MainActor extension TransformEnvironmentModifier: Renderable {
-    public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+    package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         TUIView.renderToBuffer(content, context: transformed(context))
     }
 }
 
 @MainActor extension TransformEnvironmentModifier: Layoutable {
-    public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+    package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureChild(content, proposal: proposal, context: transformed(context))
     }
 }
@@ -217,12 +217,12 @@ extension EnvironmentValues {
 ///   publishing it once around the pair. What changes is only that the members
 ///   stay the enclosing container's own children.
 @MainActor extension EnvironmentModifier: ContentRewrapping {
-    public var wrappedContent: Content { content }
+    @usableFromInline package var wrappedContent: Content { content }
 
     /// Its content's context: the value it publishes (``SingleContentWrapper/wrappedContentContext(_:)``).
-    public func wrappedContentContext(_ context: RenderContext) -> RenderContext? { contentContext(context) }
+    @usableFromInline package func wrappedContentContext(_ context: RenderContext) -> RenderContext? { contentContext(context) }
 
-    public func rewrapping<Inner: View>(_ view: Inner) -> any View {
+    @usableFromInline package func rewrapping<Inner: View>(_ view: Inner) -> any View {
         EnvironmentModifier<Inner, V>(content: view, keyPath: keyPath, value: value)
     }
 }
@@ -236,12 +236,12 @@ extension EnvironmentValues {
 ///   publishing it once around the pair. What changes is only that the members
 ///   stay the enclosing container's own children.
 @MainActor extension TransformEnvironmentModifier: ContentRewrapping {
-    public var wrappedContent: Content { content }
+    @usableFromInline package var wrappedContent: Content { content }
 
     /// Its content's context: the transformed value it publishes (``SingleContentWrapper/wrappedContentContext(_:)``).
-    public func wrappedContentContext(_ context: RenderContext) -> RenderContext? { transformed(context) }
+    @usableFromInline package func wrappedContentContext(_ context: RenderContext) -> RenderContext? { transformed(context) }
 
-    public func rewrapping<Inner: View>(_ view: Inner) -> any View {
+    @usableFromInline package func rewrapping<Inner: View>(_ view: Inner) -> any View {
         TransformEnvironmentModifier<Inner, V>(content: view, keyPath: keyPath, transform: transform)
     }
 }

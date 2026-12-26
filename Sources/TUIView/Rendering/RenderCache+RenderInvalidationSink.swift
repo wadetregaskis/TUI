@@ -23,7 +23,7 @@ extension RenderCache: RenderInvalidationSink {
     ///
     /// - Parameter identity: the subtree whose cached buffers are now stale, or
     ///   `nil` to drop the whole cache.
-    public func invalidateRender(for identity: ViewIdentity?) {
+    package func invalidateRender(for identity: ViewIdentity?) {
         link.invalidateRender(for: identity)
     }
 }

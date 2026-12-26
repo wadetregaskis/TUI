@@ -14,7 +14,7 @@ import TUIStyling
 nonisolated package struct BackgroundModifier<S: ShapeStyle>: BufferModifier {
     /// Its content stays where it is laid out — a background is drawn behind the cells its content drew, where they are — so a guide inside it
     /// passes unmoved (``BufferModifier/_keepsContentGeometry``).
-    @MainActor public static var _keepsContentGeometry: Bool { true }
+    @MainActor package static var _keepsContentGeometry: Bool { true }
 
     /// What to fill with.
     package let style: S
@@ -28,23 +28,23 @@ nonisolated package struct BackgroundModifier<S: ShapeStyle>: BufferModifier {
     /// None: a background is drawn behind the cells its content drew, and
     /// its content is offered all the budget it was
     /// (``BufferModifier/_naturalHeightInset``).
-    @MainActor public var _naturalHeightInset: Int? { 0 }
+    @MainActor package var _naturalHeightInset: Int? { 0 }
 
     /// The content's context: raised under a style that raises the prominence
     /// of what is drawn over it (`BackgroundProminenceRaising` — the
     /// selection), as is.
-    @MainActor public func adjustContext(_ context: RenderContext) -> RenderContext {
+    @MainActor package func adjustContext(_ context: RenderContext) -> RenderContext {
         context.raisingBackgroundProminence(under: style)
     }
 
     /// Fills at this modifier's own type, which is the right owner only when
     /// nothing encloses it — a direct call, never the render path. `ModifiedView`
     /// calls `_modify(buffer:context:owner:)` instead and names itself.
-    @MainActor public func modify(buffer: FrameBuffer, context: RenderContext) -> FrameBuffer {
+    @MainActor package func modify(buffer: FrameBuffer, context: RenderContext) -> FrameBuffer {
         _modify(buffer: buffer, context: context, owner: Self.self)
     }
 
-    @MainActor public func _modify(
+    @MainActor package func _modify(
         buffer: FrameBuffer, context: RenderContext, owner: Any.Type
     ) -> FrameBuffer {
         guard !buffer.isEmpty else { return buffer }

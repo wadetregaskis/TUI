@@ -21,7 +21,7 @@ extension RenderCache {
     /// one can only ever serve its own budget back, while the natural one still
     /// serves every budget above its height. (Both are correct; this is about
     /// which is worth keeping.)
-    public func storeMeasure(
+    package func storeMeasure(
         key: MeasureKey,
         proposalWidthWasSpecified: Bool,
         proposalHeight: Int?,

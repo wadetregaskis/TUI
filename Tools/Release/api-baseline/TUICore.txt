@@ -1,10 +1,5 @@
 # TUICore public API (library product).
 # Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2); arm64-apple-macosx26.0. Written by Tools/Release/api_baseline.py: do not edit by hand.
-ANSICellDiff.closingStyling(from:) | func closingStyling(from emitted: SGRState?) -> ANSICellDiff
-ANSICellSpan.column | let column: Int
-ANSICellSpan.content | let content: String
-ANSIRowCells.diff(replacing:mergingGapsUpTo:continuing:) | func diff(replacing previous: ANSIRowCells, mergingGapsUpTo gap: Int, continuing emitted: inout SGRState?) -> ANSICellDiff
-ANSIRowCells.init(decomposing:width:) | init?(decomposing line: String, width: Int)
 Animatable | protocol Animatable
 Animatable.AnimatableData | associatedtype AnimatableData : VectorArithmetic
 Animatable.animatableData | var animatableData: EmptyAnimatableData { get set } [extension where Self.AnimatableData == EmptyAnimatableData]
@@ -500,12 +495,6 @@ MousePhase.moved | case moved
 MousePhase.pressed | case pressed
 MousePhase.released | case released
 MousePhase.scrolled | case scrolled
-OpacityCycle.clock | var clock: AnimationClock
-OpacityCycle.init(phases:scale:clock:) | init(phases: [Double], scale: Double = 1, clock: AnimationClock)
-OpacityCycle.phase(atStep:) | func phase(atStep step: Int) -> Double
-OpacityCycle.phases | var phases: [Double]
-OpacityCycle.scale | var scale: Double
-OpacityCycle.scaled(by:) | func scaled(by factor: Double) -> OpacityCycle
 OpacityRegion | conforms to Swift.Equatable
 OpacityRegion | conforms to Swift.Sendable
 OpacityRegion | struct OpacityRegion
@@ -532,38 +521,11 @@ OpacityRegion.shifted(byX:y:) | func shifted(byX x: Int, y: Int) -> OpacityRegio
 OpacityRegion.spans(row:) | func spans(row: Int) -> Bool
 OpacityRegion.subtracting(columns:rows:) | func subtracting(columns: Range<Int>, rows: Range<Int>) -> [OpacityRegion]
 OpacityRegion.width | var width: Int
-OverlayLayer.anchorHeight | var anchorHeight: Int
-OverlayLayer.centered | var centered: Bool
-OverlayLayer.clampsToScreen | var clampsToScreen: Bool
-OverlayLayer.clipped(toWidth:height:) | func clipped(toWidth width: Int, height: Int) -> OverlayLayer?
-OverlayLayer.content | var content: FrameBuffer
-OverlayLayer.dimsBackground | var dimsBackground: Bool
-OverlayLayer.displacedDrawingZIndex | static let displacedDrawingZIndex: Double
-OverlayLayer.holdsInput | var holdsInput: Bool
-OverlayLayer.init(offsetX:offsetY:content:level:zIndex:anchorHeight:centered:dimsBackground:clampsToScreen:isOpaque:holdsInput:) | init(offsetX: Int, offsetY: Int, content: FrameBuffer, level: OverlayLevel = .popover, zIndex: Double = 0, anchorHeight: Int = 0, centered: Bool = false, dimsBackground: Bool = false, clampsToScreen: Bool = true, isOpaque: Bool = true, holdsInput: Bool = false)
-OverlayLayer.isOpaque | var isOpaque: Bool
-OverlayLayer.isScreenLevel | var isScreenLevel: Bool { get }
-OverlayLayer.level | var level: OverlayLevel
-OverlayLayer.offsetX | var offsetX: Int
-OverlayLayer.offsetY | var offsetY: Int
-OverlayLayer.placed(maxWidth:maxHeight:) | func placed(maxWidth: Int, maxHeight: Int) -> (content: FrameBuffer, x: Int, y: Int)
-OverlayLayer.shifted(byX:y:) | func shifted(byX dx: Int, y dy: Int) -> OverlayLayer
-OverlayLayer.zIndex | var zIndex: Double
-OverlayLevel._isLess(_:_:) | static func _isLess(_ lhs: OverlayLevel, _ rhs: OverlayLevel) -> Bool
 PreferenceKey | protocol PreferenceKey
 PreferenceKey.Value | associatedtype Value
 PreferenceKey.defaultValue | static var defaultValue: Self.Value { get }
 PreferenceKey.reduce(value:nextValue:) | static func reduce(value: inout Self.Value, nextValue: () -> Self.Value)
 PreferenceKey.reduce(value:nextValue:) | static func reduce(value: inout Self.Value, nextValue: () -> Self.Value)
-PreferenceStorage.beginRenderPass() | func beginRenderPass()
-PreferenceStorage.current | var current: PreferenceValues { get set }
-PreferenceStorage.init() | init()
-PreferenceStorage.onPreferenceChange(_:callback:) | func onPreferenceChange<K>(_ key: K.Type, callback: @escaping (K.Value) -> Void) where K : PreferenceKey
-PreferenceStorage.pop() | func pop() -> PreferenceValues
-PreferenceStorage.pop(transforming:) | @discardableResult func pop(transforming transform: (inout PreferenceValues) -> Void) -> PreferenceValues
-PreferenceStorage.push() | func push()
-PreferenceStorage.reset() | func reset()
-PreferenceStorage.setValue(_:forKey:) | func setValue<K>(_ value: K.Value, forKey key: K.Type) where K : PreferenceKey
 PreferenceValues | struct PreferenceValues
 PreferenceValues.init() | init()
 PreferenceValues.merge(_:) | mutating func merge(_ other: PreferenceValues)
@@ -579,17 +541,6 @@ ProposedViewSize.replacingUnspecifiedDimensions(by:) | func replacingUnspecified
 ProposedViewSize.unspecified | static let unspecified: ProposedViewSize
 ProposedViewSize.width | var width: Int?
 ProposedViewSize.zero | static let zero: ProposedViewSize
-SGRState.apply(_:) | mutating func apply(_ sequence: String)
-SGRState.init() | init()
-SGRState.isDefault | var isDefault: Bool { get }
-SGRState.namesBackground | var namesBackground: Bool { get }
-SGRState.paintsBlankCellsIdentically(to:) | func paintsBlankCellsIdentically(to other: SGRState) -> Bool
-SGRState.parameters | var parameters: String { get }
-SGRState.rendered | var rendered: String { get }
-SGRState.rendered(changingFrom:) | func rendered(changingFrom previous: SGRState) -> String
-SGRState.renderedBackground | var renderedBackground: String { get }
-SGRState.setBackground(parameters:) | mutating func setBackground(parameters: [String]?)
-SGRState.setForeground(parameters:) | mutating func setForeground(parameters: [String]?)
 Spring | conforms to Swift.Equatable
 Spring | conforms to Swift.Hashable
 Spring | conforms to Swift.Sendable
@@ -621,9 +572,6 @@ Spring.value(fromValue:toValue:initialVelocity:time:) | @MainActor func value<V>
 Spring.value(target:initialVelocity:time:) | func value<V>(target: V, initialVelocity: V = .zero, time: TimeInterval) -> V where V : VectorArithmetic
 Spring.velocity(fromValue:toValue:initialVelocity:time:) | @MainActor func velocity<V>(fromValue: V, toValue: V, initialVelocity: V, time: TimeInterval) -> V where V : Animatable
 Spring.velocity(target:initialVelocity:time:) | func velocity<V>(target: V, initialVelocity: V = .zero, time: TimeInterval) -> V where V : VectorArithmetic
-StackGuard.hasHeadroom() | @MainActor static func hasHeadroom() -> Bool
-StackGuard.reserveBytes | static let reserveBytes: UInt
-StackGuard.truncationCount | @MainActor static var truncationCount: Int
 String.SkinToneFallbackScope | conforms to Swift.Equatable
 String.SkinToneFallbackScope | conforms to Swift.Hashable
 String.SkinToneFallbackScope | conforms to Swift.Sendable
@@ -670,15 +618,6 @@ String.withWarpCursorCompensation() | func withWarpCursorCompensation() -> Strin
 String.withWindowsConsoleCursorCompensation() | func withWindowsConsoleCursorCompensation() -> String
 String.withWindowsTerminalCursorCompensation() | func withWindowsTerminalCursorCompensation() -> String
 String.withXtermJSCursorCompensation() | func withXtermJSCursorCompensation() -> String
-TerminalHyperlink.closing | static let closing: String
-TerminalHyperlink.destination | let destination: String
-TerminalHyperlink.id | let id: String?
-TerminalHyperlink.init(destination:id:localHostName:) | init(destination: String, id: String? = nil, localHostName: String? = nil)
-TerminalHyperlink.isSupported | static var isSupported: Bool { get set }
-TerminalHyperlink.localHostName | let localHostName: String?
-TerminalHyperlink.maximumURILength | static let maximumURILength: Int
-TerminalHyperlink.opening | var opening: String? { get }
-TerminalHyperlink.withSupport(_:operation:) | @discardableResult static func withSupport<T>(_ supported: Bool, operation: () throws -> T) rethrows -> T
 TerminalInput | conforms to Swift.Equatable
 TerminalInput | conforms to Swift.Sendable
 TerminalInput | enum TerminalInput
@@ -741,66 +680,6 @@ TerminalQuirks.tagFlags | var tagFlags: Bool
 TerminalQuirks.vs15ChromeGlyphs | var vs15ChromeGlyphs: Bool
 TerminalQuirks.vs16Pictographs | var vs16Pictographs: Bool
 TerminalQuirks.zwjSequences | var zwjSequences: Bool
-TerminalSymbols.closeCap | static let closeCap: Character
-TerminalSymbols.disclosureCollapsed | static let disclosureCollapsed: String
-TerminalSymbols.disclosureExpanded | static let disclosureExpanded: String
-TerminalSymbols.leftArrow | static let leftArrow: String
-TerminalSymbols.maskBullet | static let maskBullet: Character
-TerminalSymbols.openCap | static let openCap: Character
-TerminalSymbols.radioDisabledUnselected | static let radioDisabledUnselected: String
-TerminalSymbols.radioSelected | static let radioSelected: String
-TerminalSymbols.radioUnselected | static let radioUnselected: String
-TerminalSymbols.rightArrow | static let rightArrow: String
-TerminalSymbols.toneCurveStop | static let toneCurveStop: String
-TerminalWidthTraits.ChromeOverhang | conforms to Swift.CaseIterable
-TerminalWidthTraits.ChromeOverhang | conforms to Swift.Equatable
-TerminalWidthTraits.ChromeOverhang | conforms to Swift.Hashable
-TerminalWidthTraits.ChromeOverhang | conforms to Swift.RawRepresentable
-TerminalWidthTraits.ChromeOverhang | conforms to Swift.Sendable
-TerminalWidthTraits.ChromeOverhang | enum ChromeOverhang
-TerminalWidthTraits.ChromeOverhang.contained | case contained
-TerminalWidthTraits.ChromeOverhang.init(rawValue:) | init?(rawValue: String)
-TerminalWidthTraits.ChromeOverhang.keyboardSymbols | case keyboardSymbols
-TerminalWidthTraits.ChromeOverhang.returnArrow | case returnArrow
-TerminalWidthTraits.SkinTone | conforms to Swift.CaseIterable
-TerminalWidthTraits.SkinTone | conforms to Swift.Equatable
-TerminalWidthTraits.SkinTone | conforms to Swift.Hashable
-TerminalWidthTraits.SkinTone | conforms to Swift.RawRepresentable
-TerminalWidthTraits.SkinTone | conforms to Swift.Sendable
-TerminalWidthTraits.SkinTone | enum SkinTone
-TerminalWidthTraits.SkinTone.detached | case detached
-TerminalWidthTraits.SkinTone.detachedOnBMPBases | case detachedOnBMPBases
-TerminalWidthTraits.SkinTone.init(rawValue:) | init?(rawValue: String)
-TerminalWidthTraits.SkinTone.merged | case merged
-TerminalWidthTraits.SkinTone.separated | case separated
-TerminalWidthTraits.TextClusters | conforms to Swift.CaseIterable
-TerminalWidthTraits.TextClusters | conforms to Swift.Equatable
-TerminalWidthTraits.TextClusters | conforms to Swift.Hashable
-TerminalWidthTraits.TextClusters | conforms to Swift.RawRepresentable
-TerminalWidthTraits.TextClusters | conforms to Swift.Sendable
-TerminalWidthTraits.TextClusters | enum TextClusters
-TerminalWidthTraits.TextClusters.clustered | case clustered
-TerminalWidthTraits.TextClusters.init(rawValue:) | init?(rawValue: String)
-TerminalWidthTraits.TextClusters.perCodePoint | case perCodePoint
-TerminalWidthTraits.ZWJSequences | conforms to Swift.CaseIterable
-TerminalWidthTraits.ZWJSequences | conforms to Swift.Equatable
-TerminalWidthTraits.ZWJSequences | conforms to Swift.Hashable
-TerminalWidthTraits.ZWJSequences | conforms to Swift.RawRepresentable
-TerminalWidthTraits.ZWJSequences | conforms to Swift.Sendable
-TerminalWidthTraits.ZWJSequences | enum ZWJSequences
-TerminalWidthTraits.ZWJSequences.composed | case composed
-TerminalWidthTraits.ZWJSequences.decomposedDroppingJoiners | case decomposedDroppingJoiners
-TerminalWidthTraits.ZWJSequences.decomposedKeepingJoiners | case decomposedKeepingJoiners
-TerminalWidthTraits.ZWJSequences.init(rawValue:) | init?(rawValue: String)
-TerminalWidthTraits.chromeOverhang | var chromeOverhang: TerminalWidthTraits.ChromeOverhang
-TerminalWidthTraits.composing | static let composing: TerminalWidthTraits
-TerminalWidthTraits.current | static var current: TerminalWidthTraits { get set }
-TerminalWidthTraits.generation | static var generation: Int { get }
-TerminalWidthTraits.init(zwjSequences:skinTone:chromeOverhang:textClusters:) | init(zwjSequences: TerminalWidthTraits.ZWJSequences = .composed, skinTone: TerminalWidthTraits.SkinTone = .merged, chromeOverhang: TerminalWidthTraits.ChromeOverhang = .contained, textClusters: TerminalWidthTraits.TextClusters = .clustered)
-TerminalWidthTraits.skinTone | var skinTone: TerminalWidthTraits.SkinTone
-TerminalWidthTraits.textClusters | var textClusters: TerminalWidthTraits.TextClusters
-TerminalWidthTraits.withTraits(_:operation:) | static func withTraits<R>(_ traits: TerminalWidthTraits, operation: () throws -> R) rethrows -> R
-TerminalWidthTraits.zwjSequences | var zwjSequences: TerminalWidthTraits.ZWJSequences
 Transaction | conforms to Swift.Equatable
 Transaction | conforms to Swift.Sendable
 Transaction | struct Transaction
@@ -857,19 +736,9 @@ ViewSize.flexibleWidth(minWidth:height:) | static func flexibleWidth(minWidth: I
 ViewSize.height | var height: Int
 ViewSize.init(width:height:isWidthFlexible:isHeightFlexible:) | init(width: Int, height: Int, isWidthFlexible: Bool = false, isHeightFlexible: Bool = false)
 ViewSize.isHeightFlexible | var isHeightFlexible: Bool
-ViewSize.isNaturalSize | var isNaturalSize: Bool { get }
 ViewSize.isWidthFlexible | var isWidthFlexible: Bool
 ViewSize.width | var width: Int
 ViewSize.zero | static let zero: ViewSize
-VolatileReadTracker.cacheUnsafeCount | var cacheUnsafeCount: Int { get }
-VolatileReadTracker.init() | init()
-VolatileReadTracker.reads | var reads: Int { get }
-VolatileReadTracker.recordRenderSideEffect() | func recordRenderSideEffect()
-VolatileReadTracker.recordReplayableEffect() | func recordReplayableEffect()
-VolatileReadTracker.recordVolatileRead() | func recordVolatileRead()
-VolatileReadTracker.replayableEffects | var replayableEffects: Int { get }
-VolatileReadTracker.sideEffects | var sideEffects: Int { get }
-VolatileReadTracker.unreplayableCount | var unreplayableCount: Int { get }
 withAnimation(_:_:) | func withAnimation<Result>(_ animation: Animation? = .default, _ body: () throws -> Result) rethrows -> Result
 withAnimation(_:completionCriteria:_:completion:isolation:) | func withAnimation<Result>(_ animation: Animation? = .default, completionCriteria: AnimationCompletionCriteria = .logicallyComplete, _ body: () throws -> Result, completion: @escaping @MainActor () -> Void, isolation: isolated (any Actor)? = #isolation) rethrows -> Result
 withTransaction(_:_:_:) | func withTransaction<R, V>(_ keyPath: WritableKeyPath<Transaction, V>, _ value: V, _ body: () throws -> R) rethrows -> R

@@ -21,13 +21,13 @@ import TUICore
 @usableFromInline package struct AnyEquatableBox: Equatable {
     @usableFromInline let value: any Equatable
 
-    public init<E: Equatable>(_ value: E) {
+    package init<E: Equatable>(_ value: E) {
         self.value = value
     }
 
     // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
     @_implements(Equatable, ==(_:_:))
-    public static func _isEqual(_ lhs: Self, _ rhs: Self) -> Bool {
+    @usableFromInline package static func _isEqual(_ lhs: Self, _ rhs: Self) -> Bool {
         // Open `lhs`'s existential to its concrete type, then compare against
         // `rhs` cast to that same type. This is exactly the old stored `isEqual`
         // closure — `(rhs as? typeof(lhs)) == lhs` — but without allocating a
@@ -403,7 +403,7 @@ extension AnyEquatableBox {
     /// `false` whenever the question cannot be answered cheaply — a payload
     /// that is not ``PrefixExtending``, a different dynamic type, a collection
     /// that shrank — which means "re-derive", and is always safe.
-    public func extends(_ previous: AnyEquatableBox) -> Bool {
+    package func extends(_ previous: AnyEquatableBox) -> Bool {
         guard let extending = value as? any PrefixExtending else { return false }
         return extending.extends(previous.value)
     }

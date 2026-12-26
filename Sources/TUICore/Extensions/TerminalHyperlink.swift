@@ -67,7 +67,7 @@ package struct TerminalHyperlink: Sendable, Equatable {
     /// is taken to be an escape already and passes unchanged. So a literal
     /// `%` must be written `%25`, as `URL` writes it: given
     /// `file:///tmp/100%41.txt`, a terminal opens `100A.txt`.
-    public let destination: String
+    package let destination: String
 
     /// An optional identity, shared by every run belonging to the same link.
     ///
@@ -77,7 +77,7 @@ package struct TerminalHyperlink: Sendable, Equatable {
     /// highlights them together on hover; without it they are separate links
     /// that happen to point to the same place, which looks wrong exactly when
     /// the label was long enough to wrap.
-    public let id: String?
+    package let id: String?
 
     /// The name of the machine the application runs on, which a `file:`
     /// destination that names no host is given — see ``opening``.
@@ -86,7 +86,7 @@ package struct TerminalHyperlink: Sendable, Equatable {
     /// it up is `gethostname`, and this module also builds where there is no
     /// POSIX. The terminal host above it reads it once and passes it in
     /// (`TerminalClient.localHostName`, in TUITerminalHost).
-    public let localHostName: String?
+    package let localHostName: String?
 
     /// Creates a hyperlink.
     ///
@@ -96,7 +96,7 @@ package struct TerminalHyperlink: Sendable, Equatable {
     ///   - id: An identity shared by every run of one logical link.
     ///   - localHostName: The name of the machine the application runs on,
     ///     for a `file:` destination that names no host.
-    public init(destination: String, id: String? = nil, localHostName: String? = nil) {
+    package init(destination: String, id: String? = nil, localHostName: String? = nil) {
         self.destination = destination
         self.id = id
         self.localHostName = localHostName
@@ -122,7 +122,7 @@ package struct TerminalHyperlink: Sendable, Equatable {
     ///   and iTerm2 drop such links, and Ghostty 1.1.1 fixed a crash on very
     ///   large ones. The caller draws the label without a link: the cells
     ///   still say what they say, and only the terminal's own link is missing.
-    public var opening: String? {
+    package var opening: String? {
         let uri = Self.encoded(Self.namingHost(in: destination, localHostName: localHostName))
         guard uri.utf8.count <= Self.maximumURILength else { return nil }
         let parameters = id.map { "id=" + Self.encoded($0, in: .parameterValue) } ?? ""
@@ -136,7 +136,7 @@ package struct TerminalHyperlink: Sendable, Equatable {
     /// 2083 is the cap VTE applies, and iTerm2 drops a link that long too.
     /// Sending one would buy nothing on either and cost every byte of it each
     /// time the row is redrawn.
-    public static let maximumURILength = 2083
+    package static let maximumURILength = 2083
 
     /// `destination` with `localHostName` as its host, when it is a `file:`
     /// URI that names none; otherwise `destination` unchanged.
@@ -180,7 +180,7 @@ package struct TerminalHyperlink: Sendable, Equatable {
 
     /// The sequence that closes whatever link is open. A link with no
     /// destination is how OSC 8 spells "no link from here on".
-    public static let closing = introducer + ";" + terminator
+    package static let closing = introducer + ";" + terminator
 
     /// `ESC ] 8 ;` — the introducer, without the parameter field.
     static let introducer = "\u{1B}]8;"
@@ -332,7 +332,7 @@ extension TerminalHyperlink {
     /// **Defaults to `false`.** A capability is not a defect: emitting a
     /// sequence the host ignores costs a link that does nothing, so the safe
     /// answer before anybody has published one is "no links", not "links".
-    public static var isSupported: Bool {
+    package static var isSupported: Bool {
         get { TerminalCapabilityFlags.isSet(.hyperlinkSupported) }
         set { TerminalCapabilityFlags.setProcessWide(.hyperlinkSupported, newValue) }
     }
@@ -343,7 +343,7 @@ extension TerminalHyperlink {
     /// Testing runs suites in parallel: a test that pinned the flag globally
     /// would put links into another test's rendering.
     @discardableResult
-    public static func withSupport<T>(
+    package static func withSupport<T>(
         _ supported: Bool, operation: () throws -> T
     ) rethrows -> T {
         try TerminalCapabilityFlags.withFlag(.hyperlinkSupported, supported, operation: operation)

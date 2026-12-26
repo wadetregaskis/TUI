@@ -17,12 +17,12 @@ import TUIView
 /// environment at render time — instead of the plain `.environment(_:_:)` setter,
 /// which would clobber any outer `.onSubmit`.
 nonisolated package struct OnSubmitModifier<Content: View>: View {
-    public let content: Content
+    package let content: Content
     let triggers: SubmitTriggers
     let action: () -> Void
 
     /// Not used during rendering — ``Renderable`` conformance takes priority.
-    @MainActor public var body: some View { content }
+    @MainActor package var body: some View { content }
 
     @MainActor private func modifiedContext(_ context: RenderContext) -> RenderContext {
         var actions = context.environment.submitActions
@@ -32,13 +32,13 @@ nonisolated package struct OnSubmitModifier<Content: View>: View {
 }
 
 @MainActor extension OnSubmitModifier: Renderable {
-    public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+    package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         TUIView.renderToBuffer(content, context: modifiedContext(context))
     }
 }
 
 @MainActor extension OnSubmitModifier: Layoutable {
-    public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+    package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureChild(content, proposal: proposal, context: modifiedContext(context))
     }
 }
@@ -153,10 +153,10 @@ extension View {
     /// A copy of it round `view`, a member of the group it is written on.
     package func rewrapping<V: View>(_ view: V) -> any View { rewrappingFormRow(view) }
 
-    public var wrappedContent: Content { content }
+    package var wrappedContent: Content { content }
 
     /// Its content's context: the submit action it publishes (``SingleContentWrapper/wrappedContentContext(_:)``).
-    public func wrappedContentContext(_ context: RenderContext) -> RenderContext? { modifiedContext(context) }
+    package func wrappedContentContext(_ context: RenderContext) -> RenderContext? { modifiedContext(context) }
 }
 
 /// A submit action written on a form row goes around the row the form lays

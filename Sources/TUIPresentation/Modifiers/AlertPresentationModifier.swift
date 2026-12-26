@@ -74,7 +74,7 @@ nonisolated package struct AlertPresentationModifier<Content: View, Actions: Vie
         _ImplicitDialogActions(actions: actions, isConfirmation: verticalButtons)
     }
 
-    @MainActor public var body: Never {
+    @MainActor package var body: Never {
         fatalError("AlertPresentationModifier renders via Renderable")
     }
 }
@@ -98,7 +98,7 @@ nonisolated package struct AlertPresentationModifier<Content: View, Actions: Vie
         return messageBuffer.lines.joined(separator: "\n").stripped
     }
 
-    public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+    package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         // A focus section unique to THIS alert instance, so stacked alerts /
         // modals each isolate (only the topmost active section is interactive).
         let sectionID = "alert-\(context.identity.path)"
@@ -478,7 +478,7 @@ private enum AlertWait {
     /// `content` — both when dismissed and when presented. Forwarding also keeps
     /// the focus-section / status-bar side-effects on the render pass; a measure
     /// must not register or activate sections.
-    public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+    package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         // The content's child identity mirrors the render path so
         // measure-time @State binds to the same boxes.
         measureChild(

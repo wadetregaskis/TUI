@@ -83,11 +83,11 @@ package struct SGRState: Sendable, Equatable {
     private(set) var passthrough: [String] = []
 
     /// Whether the state is the terminal's default — nothing to emit.
-    public var isDefault: Bool {
+    package var isDefault: Bool {
         attributes == 0 && foreground == nil && background == nil && underlineColour == nil && passthrough.isEmpty
     }
 
-    public init() {}
+    package init() {}
 
     /// The bits each off-code clears.
     ///
@@ -126,7 +126,7 @@ package struct SGRState: Sendable, Equatable {
     /// a complete colour is applied as the sequence it spells.
     ///
     /// - Parameter parameters: A well-formed colour parameter list, or `nil`.
-    public mutating func setForeground(parameters: [String]?) {
+    package mutating func setForeground(parameters: [String]?) {
         guard let parameters else {
             foreground = nil
             return
@@ -150,7 +150,7 @@ package struct SGRState: Sendable, Equatable {
     }
 
     /// The background twin of ``setForeground(parameters:)`` (SGR 49 for `nil`).
-    public mutating func setBackground(parameters: [String]?) {
+    package mutating func setBackground(parameters: [String]?) {
         guard let parameters else {
             background = nil
             return
@@ -231,7 +231,7 @@ package struct SGRState: Sendable, Equatable {
     /// text it was.
     ///
     /// - Parameter sequence: A full escape, `ESC [ … m`.
-    public mutating func apply(_ sequence: String) {
+    package mutating func apply(_ sequence: String) {
         var writes = Writes()
         apply(sequence, noting: &writes)
     }
@@ -654,7 +654,7 @@ package struct SGRState: Sendable, Equatable {
 
     /// The shortest sequence that puts a default terminal into this state, or
     /// the empty string for the default state.
-    public var rendered: String {
+    package var rendered: String {
         guard !isDefault else { return "" }
         return "\u{1B}[" + parameters + "m"
     }
@@ -665,7 +665,7 @@ package struct SGRState: Sendable, Equatable {
     /// Ascending attribute order, so the same state always renders identically
     /// — an unstable rendering would make buffers that ARE equal compare
     /// unequal and defeat the render memo.
-    public var parameters: String {
+    package var parameters: String {
         var bytes: [UInt8] = []
         appendParameters(to: &bytes)
         return String.utf8Decoded(bytes)
@@ -719,7 +719,7 @@ package struct SGRState: Sendable, Equatable {
     /// A delta — only the components that changed — where one can be spelled:
     /// an attribute that went OFF has no single off-code that is safe on every
     /// terminal, so that case falls back to a reset-prefixed absolute.
-    public func rendered(changingFrom previous: Self) -> String {
+    package func rendered(changingFrom previous: Self) -> String {
         var bytes: [UInt8] = []
         appendRendered(changingFrom: previous, to: &bytes)
         return String.utf8Decoded(bytes)
@@ -868,7 +868,7 @@ package struct SGRState: Sendable, Equatable {
     /// state as under `other`: the background, the attributes that put ink on
     /// a blank cell, and — only when one of those is on — the foreground they
     /// draw in. A passthrough code is unknown and might draw, so it counts.
-    public func paintsBlankCellsIdentically(to other: Self) -> Bool {
+    package func paintsBlankCellsIdentically(to other: Self) -> Bool {
         guard background == other.background,
             passthrough.isEmpty, other.passthrough.isEmpty
         else { return false }
@@ -915,7 +915,7 @@ package struct SGRState: Sendable, Equatable {
     }
 
     /// Whether a background colour is in force (as opposed to the default).
-    public var namesBackground: Bool { background != nil }
+    package var namesBackground: Bool { background != nil }
 
     /// The background in force, or `nil` for the terminal's default — the value
     /// ``renderedBackground`` spells, for a caller that compares backgrounds
@@ -946,7 +946,7 @@ package struct SGRState: Sendable, Equatable {
 
     /// Just the background, as a sequence — what a padded run needs restored
     /// under it — or the empty string when the default is in force.
-    public var renderedBackground: String {
+    package var renderedBackground: String {
         guard let background else { return "" }
         var parameters = ""
         background.append(to: &parameters, introducer: 48)

@@ -23,19 +23,19 @@ nonisolated package struct OffsetView<Content: View>: View {
     var x: Int
     var y: Int
 
-    @MainActor public var body: Never {
+    @MainActor package var body: Never {
         fatalError("OffsetView renders via Renderable")
     }
 }
 
 @MainActor extension OffsetView: Renderable, Layoutable {
-    public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+    package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         // Layout keeps the content's natural size — the offset displaces
         // only the drawing (SwiftUI semantics).
         measureChild(content, proposal: proposal, context: context)
     }
 
-    public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+    package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         // The content is drawn displaced, and the carried geometry origin is
         // moved with it: a view under an offset is where it is drawn (as in
         // SwiftUI, whose offset moves a view's frame in every space). The ramp
@@ -130,7 +130,7 @@ extension OffsetView: Animatable {
     /// The cheapest kind of animated geometry here: an offset does not change
     /// layout — the view keeps its natural place for sizing — so a frame of
     /// this animation re-renders the subtree but re-measures nothing.
-    public var animatableData: AnimatablePair<Double, Double> {
+    package var animatableData: AnimatablePair<Double, Double> {
         get { AnimatablePair(Double(x), Double(y)) }
         set {
             x = Int(cells: newValue.first.rounded()).heldToStatedLength
@@ -149,9 +149,9 @@ extension OffsetView: Animatable {
 ///   natural place), so shifting each member by `(x, y)` puts the same cells
 ///   in the same places as shifting the pair by `(x, y)`.
 @MainActor extension OffsetView: ContentRewrapping {
-    public var wrappedContent: Content { content }
+    package var wrappedContent: Content { content }
 
-    public func rewrapping<V: View>(_ view: V) -> any View {
+    package func rewrapping<V: View>(_ view: V) -> any View {
         OffsetView<V>(content: view, x: x, y: y)
     }
 }

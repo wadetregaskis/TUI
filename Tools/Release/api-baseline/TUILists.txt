@@ -164,12 +164,6 @@ List.init(selection:content:) | init(selection: Binding<Set<SelectionValue>>?, @
 List.init(selection:content:footer:) | init<Footer>(selection: Binding<SelectionValue?>?, @ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer) where Footer : View [extension where SelectionValue : Hashable, Content : View]
 List.init(selection:content:footer:) | init<Footer>(selection: Binding<Set<SelectionValue>>?, @ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer) where Footer : View [extension where SelectionValue : Hashable, Content : View]
 List.listFooterSeparator(_:) | func listFooterSeparator(_ show: Bool = true) -> List<SelectionValue, Content> [extension where SelectionValue : Hashable, Content : View]
-ListRowSeparatorModifier._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get } [extension where Content : View]
-ListRowSeparatorModifier.body | @MainActor var body: Never { get }
-ListRowSeparatorModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View]
-ListRowSeparatorModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View]
-ListRowSeparatorModifier.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View]
-ListRowSeparatorModifier.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext? [extension where Content : View]
 ListRowType | conforms to Swift.Equatable
 ListRowType | conforms to Swift.Sendable [where SelectionValue : Hashable, SelectionValue : Sendable]
 ListRowType | enum ListRowType<SelectionValue> where SelectionValue : Hashable
@@ -263,12 +257,6 @@ SelectableListRow.id | var id: SelectionValue? { get }
 SelectableListRow.init(type:buffer:badge:) | init(type: ListRowType<SelectionValue>, buffer: FrameBuffer, badge: BadgeValue? = nil)
 SelectableListRow.isSelectable | var isSelectable: Bool { get }
 SelectableListRow.type | let type: ListRowType<SelectionValue>
-SelectionDisabledModifier._keepsContentGeometry | @MainActor static var _keepsContentGeometry: Bool { get } [extension where Content : View]
-SelectionDisabledModifier.body | @MainActor var body: Never { get }
-SelectionDisabledModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View]
-SelectionDisabledModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View]
-SelectionDisabledModifier.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View]
-SelectionDisabledModifier.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext? [extension where Content : View]
 SelectionMode | conforms to Swift.Equatable
 SelectionMode | conforms to Swift.Hashable
 SelectionMode | conforms to Swift.Sendable

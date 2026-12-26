@@ -51,12 +51,6 @@ DragSession.draggedItemIndex | let draggedItemIndex: Int
 DragSession.id | let id: DragSession.ID
 DragSession.location | var location: CGPoint
 DragSession.phase | let phase: DragSession.Phase
-DraggableModifier._keepsContentGeometry | @MainActor static var _keepsContentGeometry: Bool { get } [extension where Content : View]
-DraggableModifier.body | @MainActor var body: Never { get }
-DraggableModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View]
-DraggableModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View]
-DraggableModifier.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View]
-DraggableModifier.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext? [extension where Content : View]
 DropConfiguration | struct DropConfiguration
 DropConfiguration.acceptedItemCount | var acceptedItemCount: Int?
 DropConfiguration.init(operation:) | init(operation: DropOperation)
@@ -71,11 +65,6 @@ DropDelegate.dropUpdated(info:) | @MainActor func dropUpdated(info: DropInfo) ->
 DropDelegate.performDrop(info:) | @MainActor func performDrop(info: DropInfo) -> Bool
 DropDelegate.validateDrop(info:) | @MainActor func validateDrop(info: DropInfo) -> Bool
 DropDelegate.validateDrop(info:) | @MainActor func validateDrop(info: DropInfo) -> Bool
-DropDestinationModifier.body | @MainActor var body: Never { get }
-DropDestinationModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View]
-DropDestinationModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View]
-DropDestinationModifier.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View]
-DropDestinationModifier.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext? [extension where Content : View]
 DropProposal | conforms to Swift.CustomDebugStringConvertible
 DropProposal | conforms to Swift.Sendable
 DropProposal | struct DropProposal

@@ -24,7 +24,7 @@ package struct AnimationFrame: Sendable, Equatable {
     /// frame must agree on where every animation has got to. It is also the
     /// anchor an animation grid registers against, so the loop's next-firing
     /// query and the grids agree exactly rather than by a clock read apart.
-    public var nowNanos: Int64 = 0
+    package var nowNanos: Int64 = 0
 
     /// How many whole standard animation frames of the replay clock have passed
     /// at this frame: ``AnimationClock/standardFrameTicks`` ticks of 1/60 s, 50 ms,
@@ -35,7 +35,7 @@ package struct AnimationFrame: Sendable, Equatable {
     /// will replay. See ``AnimationCycle``.
     ///
     /// A step, not a tick: a tick is 1/60 s, and one step is three of them.
-    public var step: Int = 0
+    package var step: Int = 0
 
     /// Whether this render can be followed by more of them on a timer.
     ///
@@ -44,7 +44,7 @@ package struct AnimationFrame: Sendable, Equatable {
     /// its *old* value and never advance, which is strictly worse than not
     /// animating: the picture would be wrong and stay wrong. So changes snap
     /// when this is false.
-    public var canAnimate: Bool = false
+    package var canAnimate: Bool = false
 
     /// Whether this frame belongs to a still run (`TUI_STILL`), where nothing on
     /// screen changes but as the direct result of user interaction.
@@ -62,7 +62,7 @@ package struct AnimationFrame: Sendable, Equatable {
 
     /// Creates a frame description. The defaults describe a one-off render at
     /// the start of time, which is what a headless render is.
-    public init(nowNanos: Int64 = 0, step: Int = 0, canAnimate: Bool = false) {
+    package init(nowNanos: Int64 = 0, step: Int = 0, canAnimate: Bool = false) {
         self.nowNanos = nowNanos
         self.step = step
         self.canAnimate = canAnimate

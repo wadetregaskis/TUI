@@ -16,7 +16,7 @@ import TUICore
 
 extension RenderCache {
     /// What ``noteAppliedEnvironment(_:identity:keyPath:depth:)`` found.
-    public enum EnvironmentChange {
+    @usableFromInline package enum EnvironmentChange {
         /// Nothing was applied here before — nothing below can be stale. True
         /// because a slot is kept for as long as anything cached below it is:
         /// seen this pass, or inside a subtree a memo served (see
@@ -96,7 +96,7 @@ extension RenderCache {
     ///   one an environment stamp compares either (an object, by identity; an
     ///   `Optional` set to `nil`) — the caller must then decline caching,
     ///   because nothing here can tell whether it changed.
-    public func noteAppliedEnvironment(
+    @usableFromInline package func noteAppliedEnvironment(
         _ value: @autoclosure () -> Any,
         identity: ViewIdentity,
         keyPath: AnyKeyPath,

@@ -34,7 +34,7 @@ nonisolated package struct HelpModifier<Content: View>: View {
     /// where a subtree's `\.locale` names another language.
     let text: _LocalizedPlainText
 
-    @MainActor public var body: Never {
+    @MainActor package var body: Never {
         fatalError("HelpModifier renders via Renderable")
     }
 
@@ -47,7 +47,7 @@ nonisolated package struct HelpModifier<Content: View>: View {
 // MARK: - Renderable
 
 @MainActor extension HelpModifier: Renderable {
-    public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+    package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         let text = resolvedText(in: context)
         let owner = "\(context.identity.path)#\(context.environmentApplicationDepth)"
         var childContext = context
@@ -96,7 +96,7 @@ nonisolated package struct HelpModifier<Content: View>: View {
     /// Forwards measurement to the content — help text changes no layout. The
     /// child is measured with `helpText` set, so a control that reads it while
     /// measuring sees the same value it will render with.
-    public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+    package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         let text = resolvedText(in: context)
         let owner = "\(context.identity.path)#\(context.environmentApplicationDepth)"
         var childContext = context
@@ -179,12 +179,12 @@ extension View {
 @MainActor extension HelpModifier: SingleContentWrapper {
     /// Its content's geometry is its own — its help text is published to its content, drawn as it is — so a guide
     /// inside it passes unmoved (``SingleContentWrapper/_keepsContentGeometry``).
-    public static var _keepsContentGeometry: Bool { true }
+    package static var _keepsContentGeometry: Bool { true }
 
-    public var wrappedContent: Content { content }
+    package var wrappedContent: Content { content }
 
     /// Its content's context: the help text it publishes (``SingleContentWrapper/wrappedContentContext(_:)``).
-    public func wrappedContentContext(_ context: RenderContext) -> RenderContext? {
+    package func wrappedContentContext(_ context: RenderContext) -> RenderContext? {
         let text = resolvedText(in: context)
         let owner = "\(context.identity.path)#\(context.environmentApplicationDepth)"
         var childContext = context
@@ -199,7 +199,7 @@ extension View {
 /// reaches each member: hovering either member of `Group { a; b }.help("…")`
 /// shows it, and an `HStack` lays the members side by side.
 @MainActor extension HelpModifier: ContentRewrapping {
-    public func rewrapping<V: View>(_ view: V) -> any View {
+    package func rewrapping<V: View>(_ view: V) -> any View {
         HelpModifier<V>(content: view, text: text)
     }
 }

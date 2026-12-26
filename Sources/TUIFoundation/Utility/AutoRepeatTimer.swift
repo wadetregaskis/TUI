@@ -50,7 +50,7 @@ package final class AutoRepeatTimer {
     /// `@MainActor`. One number, three readers (this timer,
     /// `ScrollbarRenderer.autoRepeatInitialDelayNanos`, and that gate), all
     /// pinned together by test.
-    nonisolated public static let defaultInitialDelayMs = 700
+    nonisolated package static let defaultInitialDelayMs = 700
 
     /// Milliseconds between the initial action and the first
     /// repeat. Long enough that a brief tap fires only once,
@@ -66,11 +66,11 @@ package final class AutoRepeatTimer {
     /// scrollbar arrow and a slider arrow are the same gesture and must not
     /// disagree about where a click ends. See
     /// `ScrollbarRenderer.autoRepeatInitialDelayNanos`.
-    public let initialDelayMs: Int
+    package let initialDelayMs: Int
 
     /// Milliseconds between successive repeats once the
     /// initial delay has elapsed.
-    public let repeatIntervalMs: Int
+    package let repeatIntervalMs: Int
 
     /// How much later than asked a sleep may return and still count as having
     /// been waited out — the slack for ordinary scheduling jitter and a frame
@@ -103,7 +103,7 @@ package final class AutoRepeatTimer {
     ///   - clock: What the delays are waited on: by default the clock that
     ///     stops while the machine sleeps, as `MonotonicClock`, and the
     ///     `Task.sleep(nanoseconds:)` this used to make, do.
-    public init(
+    package init(
         initialDelayMs: Int = AutoRepeatTimer.defaultInitialDelayMs, repeatIntervalMs: Int = 80,
         clock: any Clock<Duration> = SuspendingClock()
     ) {
@@ -113,7 +113,7 @@ package final class AutoRepeatTimer {
     }
 
     /// Whether the timer is currently scheduled.
-    public var isRunning: Bool { task != nil }
+    package var isRunning: Bool { task != nil }
 
     /// Starts the timer. Fires `action` once immediately, then
     /// — after ``initialDelayMs`` of *observed* time — keeps
@@ -200,7 +200,7 @@ package final class AutoRepeatTimer {
 
     /// Stops the timer. Idempotent — calling on an already-
     /// stopped timer is a no-op.
-    public func stop() {
+    package func stop() {
         task?.cancel()
         task = nil
     }

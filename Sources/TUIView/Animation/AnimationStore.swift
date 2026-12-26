@@ -41,20 +41,20 @@ package final class AnimationStore {
     package var isDrawingThrowaway = false
 
     /// Identifies one animating value at one place in the tree.
-    public struct Key: Hashable, Sendable {
+    package struct Key: Hashable, Sendable {
         /// The view's structural position.
-        public let identity: ViewIdentity
+        package let identity: ViewIdentity
 
         /// The type that owns the animation — the animatable view, or the
         /// modifier that paints with the value.
-        public let owner: ObjectIdentifier
+        package let owner: ObjectIdentifier
 
         /// Which of that type's animatable values this is. `0` unless a type
         /// animates more than one thing.
-        public let slot: Int
+        package let slot: Int
 
         /// Creates a key.
-        public init(identity: ViewIdentity, owner: ObjectIdentifier, slot: Int = 0) {
+        package init(identity: ViewIdentity, owner: ObjectIdentifier, slot: Int = 0) {
             self.identity = identity
             self.owner = owner
             self.slot = slot
@@ -163,14 +163,14 @@ package final class AnimationStore {
     }
 
     /// Where a memo's slices of the two logs start (``beginLogging()``).
-    public struct LogStart {
+    package struct LogStart {
         let records: Int
         let triggers: Int
     }
 
     /// Begins a memo's log of the keys its render declares, returning where
     /// its slices start (``endLogging(from:carriedBy:)``).
-    public func beginLogging() -> LogStart {
+    package func beginLogging() -> LogStart {
         if loggingDepth == 0 { logSerial &+= 1 }
         loggingDepth += 1
         return LogStart(records: declaredLog.count, triggers: declaredTriggerLog.count)
@@ -195,7 +195,7 @@ package final class AnimationStore {
     /// an identity and comparing its chain, were 21% of its still frames' main
     /// thread. What a serve declares is the union of its entries' keys, which
     /// this keeps: a key is left out only for an entry the memo keeps.
-    public func endLogging(from start: LogStart, carriedBy carried: () -> [DeclaredRecords] = { [] }) -> DeclaredRecords? {
+    package func endLogging(from start: LogStart, carriedBy carried: () -> [DeclaredRecords] = { [] }) -> DeclaredRecords? {
         loggingDepth -= 1
         let records = start.records..<declaredLog.count
         let triggers = start.triggers..<declaredTriggerLog.count
@@ -283,7 +283,7 @@ package final class AnimationStore {
     /// ``keepPasses`` as records are, so that a row that left is still a
     /// first sight when it comes back; a memo holding no trigger pays one
     /// emptiness check for it.
-    public func declareAgain(_ declared: DeclaredRecords) {
+    package func declareAgain(_ declared: DeclaredRecords) {
         guard !isDrawingThrowaway else { return }
         // Where its keys go in the logs, for the memo rendering around this
         // serve, which keeps the serve's entry and so need not log them again
@@ -328,7 +328,7 @@ package final class AnimationStore {
 
     /// The records a memo's render declared, which every hit of the memo
     /// keeps (``declareAgain(_:)``), and how long it has kept them for.
-    public final class DeclaredRecords {
+    package final class DeclaredRecords {
         let keys: [Key]
         /// The `View.animation(_:value:)` triggers asked about, which every
         /// hit stamps again.
@@ -453,10 +453,10 @@ package final class AnimationStore {
     package var completionTracker: AnimationCompletionTracker?
 
     /// Creates an empty store.
-    public init() {}
+    package init() {}
 
     /// How many animating values are being tracked (tests, diagnostics).
-    public var count: Int { records.count }
+    package var count: Int { records.count }
 
     // WL-Q3.
     /// Whether every value the store is asked about draws exactly what the
@@ -498,7 +498,7 @@ extension AnimationStore {
     ///     must agree on what the picture shows.
     ///   - isMeasuring: Whether this is a measure pass, which must not mutate.
     /// - Returns: The value to draw.
-    public func value<D: VectorArithmetic>(
+    package func value<D: VectorArithmetic>(
         for key: Key, target: D, animation: Animation?, nowNanos: Int64, isMeasuring: Bool
     ) -> D {
         value(for: key, target: target, isMeasuring: isMeasuring) { (animation, nowNanos) }
@@ -611,7 +611,7 @@ extension AnimationStore {
     /// transition animates, and everything else is exactly what it must not.
     /// Without an animation, or once the arrival is over, this is `1` and the
     /// view is simply drawn.
-    public func arrivalPhase(
+    package func arrivalPhase(
         for key: Key, animation: Animation?, nowNanos: Int64, isMeasuring: Bool
     ) -> Double {
         arrivalPhase(for: key, animation: animation, nowNanos: nowNanos, isMeasuring: isMeasuring, keptByMemos: true)
@@ -739,7 +739,7 @@ extension AnimationStore {
     ///
     /// Records on render passes only, so a measure that runs before the render
     /// of the same frame reaches the same answer it will.
-    public func triggerChanged<V: Equatable>(
+    package func triggerChanged<V: Equatable>(
         _ value: V, for key: Key, isMeasuring: Bool
     ) -> Bool {
         let previous = triggers[key] as? V
@@ -755,7 +755,7 @@ extension AnimationStore {
 
     /// Whether anything is still moving at `nowNanos` — the run loop's whole
     /// question, asked once per frame rather than per animating view.
-    public func hasLiveAnimations(at nowNanos: Int64) -> Bool {
+    package func hasLiveAnimations(at nowNanos: Int64) -> Bool {
         // Settled, the common case, is answered without a walk of every
         // record: a record is live only while it holds an animation, and
         // ``unsettledCount`` counts exactly those (every write of a record's
@@ -783,7 +783,7 @@ extension AnimationStore {
     ///   - nowNanos: This frame's timestamp.
     ///   - step: The replay clock's step count for this frame. See
     ///     ``AnimationFrame/step``.
-    public func cycle<D: VectorArithmetic & Sendable>(
+    package func cycle<D: VectorArithmetic & Sendable>(
         for key: Key, nowNanos: Int64, step: Int
     ) -> AnimationCycle<D>? {
         // A scrubbed body is a picture of one instant, not a cycle to replay.
@@ -802,7 +802,7 @@ extension AnimationStore {
     /// Re-declared every frame — ``beginRenderPass()`` clears it — exactly as
     /// an animating view re-declares its rate to the scheduler. A producer that
     /// stops emitting runs starts being rendered for again on the next frame.
-    public func noteServedByRuns(_ key: Key) {
+    package func noteServedByRuns(_ key: Key) {
         guard !isDrawingThrowaway else { return }
         records[key]?.servedByRuns = true
         servedAnyByRuns = true
@@ -817,7 +817,7 @@ extension AnimationStore {
     /// scene, the first one included), and by a view that draws its subtree
     /// again within one walk (a geometry owner's correction, a scroll view's
     /// band drawn again at a new offset).
-    public func beginWalk() {
+    package func beginWalk() {
         walk &+= 1
     }
 
@@ -864,7 +864,7 @@ extension AnimationStore {
     /// served by runs yet.
     ///
     /// Called from ``StateStorage/beginRenderPass()``.
-    public func beginRenderPass() {
+    package func beginRenderPass() {
         pass &+= 1
         askedOfThem = 0
         // Gated on a flag rather than swept: with `.padding` and `.frame`
@@ -923,7 +923,7 @@ extension AnimationStore {
     /// revisits this needs the settled test and the value fetch to share ONE
     /// lookup, not two — which ``value(for:target:isMeasuring:inForce:)`` is,
     /// and what the colour and ramp lookups use.
-    public func isSettled<D: VectorArithmetic>(_ key: Key, at target: D, isMeasuring: Bool) -> Bool {
+    package func isSettled<D: VectorArithmetic>(_ key: Key, at target: D, isMeasuring: Bool) -> Bool {
         // Never settled while a scrub is drawing: the value must reach
         // `value(for:…)`, where the scrub answers it.
         guard scrub == nil, let index = records.index(forKey: key),
@@ -1108,7 +1108,7 @@ extension AnimationStore {
     /// this pass rather than on `@State`'s active-identity set: a modifier that
     /// animates is a `Renderable`, which renders at its parent's identity and
     /// marks nothing active, so that set can never answer this question.
-    public func endRenderPass() {
+    package func endRenderPass() {
         guard !records.isEmpty || !triggers.isEmpty else { return }
         // Not at all when none can have gone (``keptThrough``).
         if pass > keptThrough || askedOfThem < mustBeAsked { removeUnaskedRecords() }
@@ -1153,7 +1153,7 @@ extension AnimationStore {
     /// Drops the animations of everything below `ancestor`, and at it where
     /// `includingItself` — what `StateStorage/invalidateDescendants(of:includingItself:)`
     /// performs for state.
-    public func removeDescendants(of ancestor: ViewIdentity, includingItself: Bool = false) {
+    package func removeDescendants(of ancestor: ViewIdentity, includingItself: Bool = false) {
         removeRecords { identity in ancestor.isAncestor(of: identity) || (includingItself && identity == ancestor) }
     }
 
@@ -1178,7 +1178,7 @@ extension AnimationStore {
     }
 
     /// Drops everything.
-    public func removeAll() {
+    package func removeAll() {
         records.removeAll()
         keptThrough = .max
         mustBeAsked = 0

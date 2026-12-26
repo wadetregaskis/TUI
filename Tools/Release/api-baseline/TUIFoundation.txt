@@ -247,12 +247,6 @@ AttributeScopes.SwiftUIAttributes.paragraphAlignment | let paragraphAlignment: A
 AttributeScopes.SwiftUIAttributes.strikethroughStyle | let strikethroughStyle: AttributeScopes.SwiftUIAttributes.StrikethroughStyleAttribute
 AttributeScopes.SwiftUIAttributes.underlineStyle | let underlineStyle: AttributeScopes.SwiftUIAttributes.UnderlineStyleAttribute
 AttributeScopes.swiftUI | var swiftUI: AttributeScopes.SwiftUIAttributes.Type { get }
-AutoRepeatTimer.defaultInitialDelayMs | nonisolated static let defaultInitialDelayMs: Int
-AutoRepeatTimer.init(initialDelayMs:repeatIntervalMs:clock:) | @MainActor init(initialDelayMs: Int = AutoRepeatTimer.defaultInitialDelayMs, repeatIntervalMs: Int = 80, clock: any Clock<Duration> = SuspendingClock())
-AutoRepeatTimer.initialDelayMs | @MainActor let initialDelayMs: Int
-AutoRepeatTimer.isRunning | @MainActor var isRunning: Bool { get }
-AutoRepeatTimer.repeatIntervalMs | @MainActor let repeatIntervalMs: Int
-AutoRepeatTimer.stop() | @MainActor func stop()
 AutomaticDisclosureGroupStyle | conforms to DisclosureGroupStyle
 AutomaticDisclosureGroupStyle | conforms to Swift.Equatable
 AutomaticDisclosureGroupStyle | conforms to Swift.Sendable
@@ -290,11 +284,6 @@ Axis.description | var description: String { get }
 Axis.horizontal | case horizontal
 Axis.init(rawValue:) | init?(rawValue: Int8)
 Axis.vertical | case vertical
-BackgroundModifier._keepsContentGeometry | @MainActor static var _keepsContentGeometry: Bool { get }
-BackgroundModifier._modify(buffer:context:owner:) | @MainActor func _modify(buffer: FrameBuffer, context: RenderContext, owner: any Any.Type) -> FrameBuffer
-BackgroundModifier._naturalHeightInset | @MainActor var _naturalHeightInset: Int? { get }
-BackgroundModifier.adjustContext(_:) | @MainActor func adjustContext(_ context: RenderContext) -> RenderContext
-BackgroundModifier.modify(buffer:context:) | @MainActor func modify(buffer: FrameBuffer, context: RenderContext) -> FrameBuffer
 BackgroundProminence | conforms to Swift.Equatable
 BackgroundProminence | conforms to Swift.Hashable
 BackgroundProminence | conforms to Swift.Sendable
@@ -308,12 +297,6 @@ BackgroundStyle | struct BackgroundStyle
 BackgroundStyle.Resolved | typealias Resolved = Never
 BackgroundStyle.init() | init()
 BackgroundStyle.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
-BadgeModifier.body | @MainActor var body: Never { get }
-BadgeModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View]
-BadgeModifier.rewrapping(_:) | @MainActor func rewrapping<V>(_ view: V) -> any View where V : View [extension where Content : View]
-BadgeModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View]
-BadgeModifier.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View]
-BadgeModifier.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext? [extension where Content : View]
 BadgeProminence | conforms to Swift.Equatable
 BadgeProminence | conforms to Swift.Hashable
 BadgeProminence | conforms to Swift.Sendable
@@ -836,22 +819,6 @@ DestructiveButtonStyle | conforms to Swift.Sendable
 DestructiveButtonStyle | nonisolated struct DestructiveButtonStyle
 DestructiveButtonStyle.init() | init()
 DestructiveButtonStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: DestructiveButtonStyle.Configuration) -> some View
-DimmedModifier._keepsContentGeometry | @MainActor static var _keepsContentGeometry: Bool { get } [extension where Content : View]
-DimmedModifier.body | @MainActor var body: Never { get }
-DimmedModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View]
-DimmedModifier.rewrapping(_:) | @MainActor func rewrapping<V>(_ view: V) -> any View where V : View [extension where Content : View]
-DimmedModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View]
-DimmedModifier.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View]
-DimmedModifier.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext? [extension where Content : View]
-DisabledModifier.body | @MainActor var body: some View { get }
-DisabledModifier.content | let content: Content
-DisabledModifier.disabled | let disabled: Bool
-DisabledModifier.init(content:disabled:) | init(content: Content, disabled: Bool)
-DisabledModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View]
-DisabledModifier.rewrapping(_:) | @MainActor func rewrapping<V>(_ view: V) -> any View where V : View [extension where Content : View]
-DisabledModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View]
-DisabledModifier.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View]
-DisabledModifier.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext? [extension where Content : View]
 DisabledTextSelectability | conforms to TextSelectability
 DisabledTextSelectability | struct DisabledTextSelectability
 DisabledTextSelectability.allowsSelection | static let allowsSelection: Bool
@@ -1325,14 +1292,6 @@ FillStyle.isEOFilled | var isEOFilled: Bool
 FixedTextVariant | conforms to Swift.Sendable
 FixedTextVariant | conforms to TextVariantPreference
 FixedTextVariant | struct FixedTextVariant
-FlexibleFrameView._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get } [extension where Content : View]
-FlexibleFrameView._providesLayoutValues | @MainActor static var _providesLayoutValues: Bool { get } [extension where Content : View]
-FlexibleFrameView.animatableData | var animatableData: AnimatablePair<AnimatablePair<Double, Double>, AnimatablePair<Double, Double>> { get set } [extension where Content : View]
-FlexibleFrameView.body | @MainActor var body: Never { get }
-FlexibleFrameView.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View]
-FlexibleFrameView.rewrapping(_:) | @MainActor func rewrapping<V>(_ view: V) -> any View where V : View [extension where Content : View]
-FlexibleFrameView.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View]
-FlexibleFrameView.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View]
 Float | conforms to _FormatSpecifiable
 Float._arg | var _arg: Float { get }
 Float._specifier | var _specifier: String { get }
@@ -2185,11 +2144,6 @@ KeyEquivalent.space | static let space: KeyEquivalent
 KeyEquivalent.tab | static let tab: KeyEquivalent
 KeyEquivalent.upArrow | static let upArrow: KeyEquivalent
 KeyEvent.displayString | var displayString: String? { get }
-KeyEventModifier.body | @MainActor var body: Never { get }
-KeyEventModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View]
-KeyEventModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View]
-KeyEventModifier.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View]
-KeyEventModifier.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext? [extension where Content : View]
 KeyLetterCase | conforms to Swift.CaseIterable
 KeyLetterCase | conforms to Swift.Equatable
 KeyLetterCase | conforms to Swift.Hashable
@@ -2637,11 +2591,6 @@ MouseSupport.scrollOnly | static let scrollOnly: MouseSupport
 MouseSupport.scrolling | var scrolling: Bool
 MouseSupport.standard | static let standard: MouseSupport
 MouseSupport.subCellLocations | var subCellLocations: Bool
-MouseSupportModifier.body | @MainActor var body: Never { get }
-MouseSupportModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View]
-MouseSupportModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View]
-MouseSupportModifier.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View]
-MouseSupportModifier.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext? [extension where Content : View]
 MoveCommandDirection | conforms to Swift.Equatable
 MoveCommandDirection | conforms to Swift.Hashable
 MoveCommandDirection | conforms to Swift.Sendable
@@ -2705,29 +2654,6 @@ OffsetShape.offset | var offset: CGSize
 OffsetShape.path(in:) | func path(in rect: CGRect) -> Path
 OffsetShape.role | static var role: ShapeRole { get }
 OffsetShape.shape | var shape: Content
-OffsetView._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get } [extension where Content : View]
-OffsetView.animatableData | var animatableData: AnimatablePair<Double, Double> { get set } [extension where Content : View]
-OffsetView.body | @MainActor var body: Never { get }
-OffsetView.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View]
-OffsetView.rewrapping(_:) | @MainActor func rewrapping<V>(_ view: V) -> any View where V : View [extension where Content : View]
-OffsetView.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View]
-OffsetView.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View]
-OnHoverModifier.body | @MainActor var body: Never { get }
-OnHoverModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View]
-OnHoverModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View]
-OnHoverModifier.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View]
-OnHoverModifier.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext? [extension where Content : View]
-OnMouseEventModifier.body | @MainActor var body: Never { get }
-OnMouseEventModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View]
-OnMouseEventModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View]
-OnMouseEventModifier.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View]
-OnMouseEventModifier.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext? [extension where Content : View]
-OnSubmitModifier.body | @MainActor var body: some View { get }
-OnSubmitModifier.content | let content: Content
-OnSubmitModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View]
-OnSubmitModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View]
-OnSubmitModifier.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View]
-OnSubmitModifier.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext? [extension where Content : View]
 OpenSettingsAction | conforms to Swift.Equatable
 OpenSettingsAction | conforms to Swift.Sendable
 OpenSettingsAction | struct OpenSettingsAction
@@ -2763,17 +2689,6 @@ OpenWindowAction.callAsFunction(id:value:) | @MainActor func callAsFunction<D>(i
 OpenWindowAction.callAsFunction(id:value:sharingBehavior:) | @MainActor func callAsFunction<D>(id: String, value: D, sharingBehavior: OpenWindowAction.SharingBehavior) async throws where D : Decodable, D : Encodable, D : Hashable
 OpenWindowAction.callAsFunction(value:) | @MainActor func callAsFunction<D>(value: D) where D : Decodable, D : Encodable, D : Hashable
 OpenWindowAction.callAsFunction(value:sharingBehavior:) | @MainActor func callAsFunction<D>(value: D, sharingBehavior: OpenWindowAction.SharingBehavior) async throws where D : Decodable, D : Encodable, D : Hashable
-OverlayModifier._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get } [extension where Base : View, Overlay : View]
-OverlayModifier.body | @MainActor var body: Never { get }
-OverlayModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Base : View, Overlay : View]
-OverlayModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Base : View, Overlay : View]
-PaddingModifier._changesLayout | @MainActor static var _changesLayout: Bool { get }
-PaddingModifier._contentOverhang | @MainActor var _contentOverhang: (width: Int, height: Int) { get }
-PaddingModifier._naturalHeightInset | @MainActor var _naturalHeightInset: Int? { get }
-PaddingModifier._translatesAlignmentGuides | @MainActor static var _translatesAlignmentGuides: Bool { get }
-PaddingModifier.adjustContext(_:) | @MainActor func adjustContext(_ context: RenderContext) -> RenderContext
-PaddingModifier.animatableData | var animatableData: EdgeInsets.AnimatableData { get set }
-PaddingModifier.modify(buffer:context:) | @MainActor func modify(buffer: FrameBuffer, context: RenderContext) -> FrameBuffer
 PagingScrollTargetBehavior | conforms to ScrollTargetBehavior
 PagingScrollTargetBehavior | conforms to Swift.Equatable
 PagingScrollTargetBehavior | conforms to Swift.Sendable
@@ -2927,14 +2842,6 @@ PopoverAttachmentAnchor | enum PopoverAttachmentAnchor
 PopoverAttachmentAnchor._isEqual(_:_:) | static func _isEqual(_ lhs: PopoverAttachmentAnchor, _ rhs: PopoverAttachmentAnchor) -> Bool
 PopoverAttachmentAnchor.point(_:) | case point(UnitPoint)
 PopoverAttachmentAnchor.rect(_:) | case rect(Anchor<CellRect>.Source)
-PositionView._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get } [extension where Content : View]
-PositionView._providesLayoutValues | @MainActor static var _providesLayoutValues: Bool { get } [extension where Content : View]
-PositionView.animatableData | var animatableData: AnimatablePair<Double, Double> { get set } [extension where Content : View]
-PositionView.body | @MainActor var body: Never { get }
-PositionView.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View]
-PositionView.rewrapping(_:) | @MainActor func rewrapping<V>(_ view: V) -> any View where V : View [extension where Content : View]
-PositionView.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View]
-PositionView.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View]
 PostKeyEventAction | struct PostKeyEventAction
 PostKeyEventAction.callAsFunction(_:) | @MainActor func callAsFunction(_ event: KeyEvent)
 PrimitiveButtonStyle | @MainActor @preconcurrency protocol PrimitiveButtonStyle
@@ -3060,9 +2967,6 @@ RefreshIndicator._isEqual(_:_:) | static func _isEqual(_ lhs: RefreshIndicator, 
 RefreshIndicator.color | var color: Color?
 RefreshIndicator.init(style:color:) | init(style: SpinnerStyle = .dots, color: Color? = nil)
 RefreshIndicator.style | var style: SpinnerStyle
-RefreshableModifier.body | @MainActor var body: some View { get }
-RefreshableModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View]
-RefreshableModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View]
 RenameAction | struct RenameAction
 RenameAction.callAsFunction() | @MainActor func callAsFunction()
 RenameButton | conforms to View [where Label : View]
@@ -4012,16 +3916,6 @@ StyleCascade.appending(_:_:) | func appending(_ scope: StyleScope, _ attributes:
 StyleCascade.init() | init()
 StyleCascade.isEmpty | var isEmpty: Bool { get }
 StyleCascade.resolve(for:) | func resolve(for scopes: Set<StyleScope>) -> StyleAttributes
-StyleCascadeModifier.attributes | let attributes: StyleAttributes
-StyleCascadeModifier.body | @MainActor var body: some View { get }
-StyleCascadeModifier.content | let content: Content
-StyleCascadeModifier.init(content:scope:attributes:) | init(content: Content, scope: StyleScope, attributes: StyleAttributes)
-StyleCascadeModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View]
-StyleCascadeModifier.rewrapping(_:) | @MainActor func rewrapping<V>(_ view: V) -> any View where V : View [extension where Content : View]
-StyleCascadeModifier.scope | let scope: StyleScope
-StyleCascadeModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View]
-StyleCascadeModifier.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View]
-StyleCascadeModifier.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext? [extension where Content : View]
 StyleScope | conforms to Swift.Equatable
 StyleScope | conforms to Swift.Hashable
 StyleScope | conforms to Swift.Sendable
@@ -4439,15 +4333,6 @@ Theme.resolvedPalette | var resolvedPalette: any Palette { get }
 Theme.styles | var styles: [StyleCascade.Entry]
 Theme.tint | var tint: Color?
 ThemeManager.currentControlStyle | var currentControlStyle: ControlStyle? { get }
-ThemeModifier.body | @MainActor var body: some View { get }
-ThemeModifier.content | let content: Content
-ThemeModifier.init(content:theme:) | init(content: Content, theme: Theme)
-ThemeModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View]
-ThemeModifier.rewrapping(_:) | @MainActor func rewrapping<V>(_ view: V) -> any View where V : View [extension where Content : View]
-ThemeModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View]
-ThemeModifier.theme | let theme: Theme
-ThemeModifier.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View]
-ThemeModifier.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext? [extension where Content : View]
 TimeDataSource | conforms to Swift.Sendable
 TimeDataSource | struct TimeDataSource<Value>
 TimeDataSource.currentDate | static var currentDate: TimeDataSource<Date> { get } [extension where Value == Date]
@@ -4486,15 +4371,6 @@ TimelineView._handsOverChildren | @MainActor static var _handsOverChildren: Bool
 TimelineView.body | @MainActor var body: some View { get } [extension where Schedule : TimelineSchedule, Content : View]
 TimelineView.init(_:content:) | init(_ schedule: Schedule, @ViewBuilder content: @escaping (TimelineViewDefaultContext) -> Content) [extension where Schedule : TimelineSchedule, Content : View]
 TimelineViewDefaultContext | typealias TimelineViewDefaultContext = TimelineView<EveryMinuteTimelineSchedule, Never>.Context
-TintModifier.body | @MainActor var body: some View { get }
-TintModifier.content | let content: Content
-TintModifier.init(content:tint:) | init(content: Content, tint: S?)
-TintModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View, S : ShapeStyle]
-TintModifier.rewrapping(_:) | @MainActor func rewrapping<V>(_ view: V) -> any View where V : View [extension where Content : View, S : ShapeStyle]
-TintModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View, S : ShapeStyle]
-TintModifier.tint | let tint: S?
-TintModifier.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View, S : ShapeStyle]
-TintModifier.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext? [extension where Content : View, S : ShapeStyle]
 TintShapeStyle | conforms to ShapeStyle
 TintShapeStyle | conforms to Swift.Equatable
 TintShapeStyle | conforms to Swift.Sendable

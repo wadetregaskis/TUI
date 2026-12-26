@@ -38,7 +38,7 @@ nonisolated package struct MouseSupportModifier<Content: View>: View {
     /// The mouse-support configuration to install.
     let support: MouseSupport
 
-    @MainActor public var body: Never {
+    @MainActor package var body: Never {
         fatalError("MouseSupportModifier renders via Renderable")
     }
 }
@@ -46,7 +46,7 @@ nonisolated package struct MouseSupportModifier<Content: View>: View {
 // MARK: - Renderable
 
 @MainActor extension MouseSupportModifier: Renderable {
-    public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+    package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         // Posting the override needs to happen *during* the render
         // pass so the AppRunner picks it up when computing the
         // effective configuration after rendering completes. Measure
@@ -77,7 +77,7 @@ nonisolated package struct MouseSupportModifier<Content: View>: View {
 @MainActor extension MouseSupportModifier: Layoutable {
     /// Behaviour-only decorator — renders `content` unchanged, so it measures as
     /// `content` (the terminal-state side-effect above is render-only).
-    public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+    package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureChild(content, proposal: proposal, context: context)
     }
 }
@@ -119,10 +119,10 @@ extension View {
         MouseSupportModifier<V>(content: view, support: support)
     }
 
-    public var wrappedContent: Content { content }
+    package var wrappedContent: Content { content }
 
     /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
-    public func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
+    package func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
 }
 
 // MARK: - Removal Transitions

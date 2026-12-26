@@ -189,10 +189,10 @@ package final class PlacementStore {
     package var pruneThreshold: Int { records.pruneThreshold }
 
     /// Creates an empty store.
-    public init() {}
+    package init() {}
 
     /// How many containers are remembered (tests, diagnostics).
-    public var count: Int { records.entries.count }
+    package var count: Int { records.entries.count }
 }
 
 /// A record a ``PlacementStore`` keeps while its view is on screen: stamped
@@ -319,7 +319,7 @@ extension PlacementStore {
     /// Starts a pass.
     ///
     /// Called from ``StateStorage/beginRenderPass()``.
-    public func beginRenderPass() {
+    package func beginRenderPass() {
         pass &+= 1
         records.askedThisPass = 0
         sizes.askedThisPass = 0
@@ -366,7 +366,7 @@ extension PlacementStore {
     }
 
     /// Forgets everything.
-    public func removeAll() {
+    package func removeAll() {
         records.removeAll()
         sizes.removeAll()
         servedRootsLastPass.removeAll()

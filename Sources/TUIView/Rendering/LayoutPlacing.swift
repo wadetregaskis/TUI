@@ -22,10 +22,10 @@ import TUICore
 package struct Placement {
     /// The child, ready to measure or render further (or to recurse into,
     /// when it is itself a `LayoutPlacing` container).
-    public let child: ChildView
+    package let child: ChildView
 
     /// The identity the child measures/renders under — the routing address.
-    public let identity: ViewIdentity
+    package let identity: ViewIdentity
 
     // The cross-axis rule: "Locating things without drawing them" §5j.
     /// Container-relative horizontal origin.
@@ -35,16 +35,16 @@ package struct Placement {
     /// is exactly the global aggregate that must not be derived from all
     /// children.
     /// Vertical reveal — the shipping axis — needs only `y`/`height`.
-    public let x: Int
+    package let x: Int
 
     /// Container-relative vertical origin (below any inter-child spacing).
-    public let y: Int
+    package let y: Int
 
     /// The child's extent along the container's horizontal axis.
-    public let width: Int
+    package let width: Int
 
     /// The child's extent along the container's vertical axis.
-    public let height: Int
+    package let height: Int
 
     /// Records where a container placed one child.
     ///
@@ -62,7 +62,7 @@ package struct Placement {
     ///   - y: Container-relative vertical origin.
     ///   - width: The child's horizontal extent.
     ///   - height: The child's vertical extent.
-    public init(child: ChildView, identity: ViewIdentity, x: Int, y: Int, width: Int, height: Int) {
+    package init(child: ChildView, identity: ViewIdentity, x: Int, y: Int, width: Int, height: Int) {
         self.child = child
         self.identity = identity
         self.x = x
@@ -115,5 +115,5 @@ extension LayoutPlacing {
     // The `measured` source of "Locating things without drawing them" §5i.
     /// Containers without a provable uniform extent are variable: estimates +
     /// the layout cache serve them.
-    public func uniformExtent(proposal: ProposedViewSize, context: RenderContext) -> Int? { nil }
+    package func uniformExtent(proposal: ProposedViewSize, context: RenderContext) -> Int? { nil }
 }

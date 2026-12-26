@@ -59,7 +59,7 @@ extension RenderCache {
     ///     it with a wake asked for, which no memo stores: dropping them
     ///     dropped a view that shares an ancestor's identity too, such as the
     ///     base of the `.background` the timeline is drawn in, at every entry.
-    public func clearAffected(
+    @usableFromInline package func clearAffected(
         by identity: ViewIdentity, keepingSizes: Bool = false, includingDescendants: Bool = true,
         includingAncestors: Bool = true
     ) {

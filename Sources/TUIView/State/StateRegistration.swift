@@ -38,7 +38,7 @@ package enum StateRegistration {
     ///
     /// Only readable directly; publish it with ``withHydration(context:_:)`` or
     /// ``withHydration(environment:_:)``.
-    public static var activeEnvironment: EnvironmentValues? { published?.environment }
+    package static var activeEnvironment: EnvironmentValues? { published?.environment }
 
     /// ``activeEnvironment``'s task local, which has to be `Sendable`. An
     /// environment is not, as SwiftUI's is explicitly not, for what it holds may
@@ -84,13 +84,13 @@ package enum StateRegistration {
     ///
     /// Nesting works by construction: an inner scope shadows an outer one and
     /// the outer value is restored when it returns.
-    public static func withHydration<R>(context: RenderContext, _ block: () -> R) -> R {
+    package static func withHydration<R>(context: RenderContext, _ block: () -> R) -> R {
         withHydration(environment: context.environment, block)
     }
 
     /// The environment-only form, for publishers that have no `RenderContext` —
     /// `App.body`, and tests exercising the fallback directly.
-    public static func withHydration<R>(
+    package static func withHydration<R>(
         environment: EnvironmentValues?, _ block: () -> R
     ) -> R {
         $published.withValue(PublishedEnvironment(environment: environment), operation: block)

@@ -31,9 +31,6 @@ AlertPanel.warning(title:message:) | static func warning(title titleKey: Localiz
 AlertPanel.warning(title:message:) | static func warning<S1, S2>(title: S1, message: S2) -> AlertPanel<EmptyView> where S1 : StringProtocol, S2 : StringProtocol [extension where Actions == EmptyView]
 AlertPanel.warning(title:message:actions:) | static func warning(title titleKey: LocalizedStringKey = LocalizedStringKey( LocalizationKey.Label.warning.rawValue), message messageKey: LocalizedStringKey, @ViewBuilder actions: () -> Actions) -> AlertPanel<Actions> [extension where Actions : View]
 AlertPanel.warning(title:message:actions:) | static func warning<S1, S2>(title: S1, message: S2, @ViewBuilder actions: () -> Actions) -> AlertPanel<Actions> where S1 : StringProtocol, S2 : StringProtocol [extension where Actions : View]
-AlertPresentationModifier.body | @MainActor var body: Never { get }
-AlertPresentationModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View, Actions : View, Message : View]
-AlertPresentationModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View, Actions : View, Message : View]
 AutomaticPresentationSizing | conforms to PresentationSizing
 AutomaticPresentationSizing | struct AutomaticPresentationSizing
 AutomaticPresentationSizing.proposedSize(for:context:) | func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize
@@ -54,16 +51,12 @@ DialogSeverity | struct DialogSeverity
 DialogSeverity.automatic | static let automatic: DialogSeverity
 DialogSeverity.critical | static let critical: DialogSeverity
 DialogSeverity.standard | static let standard: DialogSeverity
-FilePanelPresentationSizing.proposedSize(for:context:) | func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize
 FittedPresentationSizing | conforms to PresentationSizing
 FittedPresentationSizing | struct FittedPresentationSizing
 FittedPresentationSizing.proposedSize(for:context:) | func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize
 FormPresentationSizing | conforms to PresentationSizing
 FormPresentationSizing | struct FormPresentationSizing
 FormPresentationSizing.proposedSize(for:context:) | func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize
-ModalPresentationModifier.body | @MainActor var body: Never { get }
-ModalPresentationModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View, Modal : View]
-ModalPresentationModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View, Modal : View]
 PagePresentationSizing | conforms to PresentationSizing
 PagePresentationSizing | struct PagePresentationSizing
 PagePresentationSizing.proposedSize(for:context:) | func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize

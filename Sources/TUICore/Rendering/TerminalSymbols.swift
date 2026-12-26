@@ -15,10 +15,10 @@ package enum TerminalSymbols {
     // MARK: - Half-Block Caps
 
     /// Right half block (U+2590), used as opening cap for input controls.
-    public static let openCap: Character = "\u{2590}"
+    package static let openCap: Character = "\u{2590}"
 
     /// Left half block (U+258C), used as closing cap for input controls.
-    public static let closeCap: Character = "\u{258C}"
+    package static let closeCap: Character = "\u{258C}"
 
     /// The two half-block caps, or, where text is spelled in ASCII
     /// (`TUI_PLAIN_TEXT`), the brackets a control's ends are there
@@ -41,10 +41,10 @@ package enum TerminalSymbols {
     // MARK: - Arrows
 
     /// Left-pointing triangle (U+25C0), used by Stepper and Slider.
-    public static let leftArrow = "\u{25C0}"
+    package static let leftArrow = "\u{25C0}"
 
     /// Right-pointing triangle (U+25B6), used by Stepper and Slider.
-    public static let rightArrow = "\u{25B6}"
+    package static let rightArrow = "\u{25B6}"
 
     /// Up-pointing triangle (U+25B2): the arrow on the divider of a panel at
     /// the top, and on its bar button, as ``leftArrow`` is on a sidebar's.
@@ -58,23 +58,23 @@ package enum TerminalSymbols {
     /// Right-pointing triangle (U+25B6) marking a **collapsed** disclosure —
     /// the same glyph ``rightArrow`` draws, named apart because it says
     /// "there is more under here", not "step this value up".
-    public static let disclosureCollapsed = "\u{25B6}"
+    package static let disclosureCollapsed = "\u{25B6}"
 
     /// Down-pointing triangle (U+25BC) marking an **expanded** disclosure.
-    public static let disclosureExpanded = "\u{25BC}"
+    package static let disclosureExpanded = "\u{25BC}"
 
     // MARK: - Radio Button Indicators
 
     /// Filled circle for selected/focused radio button.
-    public static let radioSelected = "\u{25CF}"
+    package static let radioSelected = "\u{25CF}"
 
     /// Empty circle for unselected radio button.
-    public static let radioUnselected = "\u{25EF}"
+    package static let radioUnselected = "\u{25EF}"
 
     /// Dotted circle (U+25CC) for a *disabled* unselected radio button — its
     /// broken outline reads as "not available to pick" versus the solid empty
     /// circle of an enabled-but-unselected one.
-    public static let radioDisabledUnselected = "\u{25CC}"
+    package static let radioDisabledUnselected = "\u{25CC}"
 
     // MARK: - Tone Curves
 
@@ -84,10 +84,10 @@ package enum TerminalSymbols {
     ///
     /// East-Asian *ambiguous* width, like the radio indicators beside it, so it
     /// takes one cell wherever those do.
-    public static let toneCurveStop = "\u{25B2}"
+    package static let toneCurveStop = "\u{25B2}"
 
     // MARK: - Text Masking
 
     /// Bullet character (U+25CF) used for masking text in SecureField.
-    public static let maskBullet: Character = "\u{25CF}"
+    package static let maskBullet: Character = "\u{25CF}"
 }

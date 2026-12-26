@@ -1,47 +1,5 @@
 # TUIView public API (library product).
 # Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2); arm64-apple-macosx26.0. Written by Tools/Release/api_baseline.py: do not edit by hand.
-AnimatedBufferCycle.runs(phases:offsetY:clock:) | static func runs(phases: [[String]], offsetY: Int = 0, clock: AnimationClock = .cursor) -> [AnimatedCellRun]?
-AnimationCycle.clock | let clock: AnimationClock
-AnimationCycle.current | var current: Value { get }
-AnimationCycle.currentIndex | let currentIndex: Int
-AnimationCycle.init(animation:from:to:startNanos:nowNanos:step:clock:) | init?(animation: Animation, from: Value, to: Value, startNanos: Int64, nowNanos: Int64, step: Int, clock: AnimationClock = .cursor)
-AnimationCycle.maximumSteps | static var maximumSteps: Int { get }
-AnimationCycle.values | let values: [Value]
-AnimationFrame.canAnimate | var canAnimate: Bool
-AnimationFrame.init(nowNanos:step:canAnimate:) | init(nowNanos: Int64 = 0, step: Int = 0, canAnimate: Bool = false)
-AnimationFrame.nowNanos | var nowNanos: Int64
-AnimationFrame.step | var step: Int
-AnimationStore.DeclaredRecords | final class DeclaredRecords
-AnimationStore.Key | conforms to Swift.Equatable
-AnimationStore.Key | conforms to Swift.Hashable
-AnimationStore.Key | conforms to Swift.Sendable
-AnimationStore.Key | struct Key
-AnimationStore.Key.identity | let identity: ViewIdentity
-AnimationStore.Key.init(identity:owner:slot:) | init(identity: ViewIdentity, owner: ObjectIdentifier, slot: Int = 0)
-AnimationStore.Key.owner | let owner: ObjectIdentifier
-AnimationStore.Key.slot | let slot: Int
-AnimationStore.LogStart | conforms to Swift.Sendable
-AnimationStore.LogStart | struct LogStart
-AnimationStore.arrivalPhase(for:animation:nowNanos:isMeasuring:) | func arrivalPhase(for key: AnimationStore.Key, animation: Animation?, nowNanos: Int64, isMeasuring: Bool) -> Double
-AnimationStore.beginLogging() | func beginLogging() -> AnimationStore.LogStart
-AnimationStore.beginRenderPass() | func beginRenderPass()
-AnimationStore.beginWalk() | func beginWalk()
-AnimationStore.count | var count: Int { get }
-AnimationStore.cycle(for:nowNanos:step:) | func cycle<D>(for key: AnimationStore.Key, nowNanos: Int64, step: Int) -> AnimationCycle<D>? where D : Sendable, D : VectorArithmetic
-AnimationStore.declareAgain(_:) | func declareAgain(_ declared: AnimationStore.DeclaredRecords)
-AnimationStore.endLogging(from:carriedBy:) | func endLogging(from start: AnimationStore.LogStart, carriedBy carried: () -> [AnimationStore.DeclaredRecords] = { [] }) -> AnimationStore.DeclaredRecords?
-AnimationStore.endRenderPass() | func endRenderPass()
-AnimationStore.hasLiveAnimations(at:) | func hasLiveAnimations(at nowNanos: Int64) -> Bool
-AnimationStore.init() | init()
-AnimationStore.isSettled(_:at:isMeasuring:) | func isSettled<D>(_ key: AnimationStore.Key, at target: D, isMeasuring: Bool) -> Bool where D : VectorArithmetic
-AnimationStore.noteServedByRuns(_:) | func noteServedByRuns(_ key: AnimationStore.Key)
-AnimationStore.removeAll() | func removeAll()
-AnimationStore.removeDescendants(of:includingItself:) | func removeDescendants(of ancestor: ViewIdentity, includingItself: Bool = false)
-AnimationStore.triggerChanged(_:for:isMeasuring:) | func triggerChanged<V>(_ value: V, for key: AnimationStore.Key, isMeasuring: Bool) -> Bool where V : Equatable
-AnimationStore.value(for:target:animation:nowNanos:isMeasuring:) | func value<D>(for key: AnimationStore.Key, target: D, animation: Animation?, nowNanos: Int64, isMeasuring: Bool) -> D where D : VectorArithmetic
-AnyEquatableBox._isEqual(_:_:) | static func _isEqual(_ lhs: AnyEquatableBox, _ rhs: AnyEquatableBox) -> Bool
-AnyEquatableBox.extends(_:) | func extends(_ previous: AnyEquatableBox) -> Bool
-AnyEquatableBox.init(_:) | init<E>(_ value: E) where E : Equatable
 AnyView | conforms to Layoutable
 AnyView | conforms to Renderable
 AnyView | conforms to View
@@ -51,20 +9,6 @@ AnyView.init(_:) | init<V>(_ view: V) where V : View
 AnyView.init(erasing:) | init<V>(erasing view: V) where V : View
 AnyView.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer
 AnyView.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize
-AppState.clearObservers() | func clearObservers()
-AppState.consumeNeedsCacheClear() | func consumeNeedsCacheClear() -> Bool
-AppState.consumePendingAnimationClocks() | func consumePendingAnimationClocks() -> Set<AnimationClock>
-AppState.consumePendingCompletions() | func consumePendingCompletions() -> [AnimationCompletion]
-AppState.consumePendingTransaction() | func consumePendingTransaction() -> Transaction?
-AppState.consumeShouldExit() | func consumeShouldExit() -> Bool
-AppState.didRender() | func didRender()
-AppState.init() | init()
-AppState.needsRender | var needsRender: Bool { get }
-AppState.observe(_:) | func observe(_ callback: @escaping () -> Void)
-AppState.requestExit() | func requestExit()
-AppState.setNeedsAnimationTick(_:) | func setNeedsAnimationTick(_ clock: AnimationClock)
-AppState.setNeedsRender() | func setNeedsRender()
-AppState.setNeedsRenderWithCacheClear() | func setNeedsRenderWithCacheClear()
 Array.extends(_:) | func extends(_ previous: Any) -> Bool [extension where Element : Equatable]
 Bindable | @propertyWrapper @dynamicMemberLookup struct Bindable<Value>
 Bindable | conforms to Swift.Identifiable [where Value : Identifiable]
@@ -116,18 +60,6 @@ Binding.subscript(dynamicMember:) | subscript<Subject>(dynamicMember keyPath: Wr
 Binding.transaction | var transaction: Transaction { get set }
 Binding.transaction(_:) | func transaction(_ transaction: Transaction) -> Binding<Value>
 Binding.wrappedValue | var wrappedValue: Value { get nonmutating set }
-BodyMutationDiagnostic.Report | conforms to Swift.Equatable
-BodyMutationDiagnostic.Report | conforms to Swift.Sendable
-BodyMutationDiagnostic.Report | struct Report
-BodyMutationDiagnostic.Report.frame | let frame: Int
-BodyMutationDiagnostic.Report.identity | let identity: String
-BodyMutationDiagnostic.beginFrame() | func beginFrame()
-BodyMutationDiagnostic.beginTraversal() | func beginTraversal()
-BodyMutationDiagnostic.endTraversal() | func endTraversal()
-BodyMutationDiagnostic.init() | init()
-BodyMutationDiagnostic.isEnabled | static let isEnabled: Bool
-BodyMutationDiagnostic.noteSettled(rewalks:stillWriting:) | func noteSettled(rewalks: Int, stillWriting: Bool)
-BodyMutationDiagnostic.reports | var reports: [BodyMutationDiagnostic.Report] { get }
 BufferModifier | @MainActor protocol BufferModifier
 BufferModifier._animated(_:owner:context:isMeasuring:) | @MainActor static func _animated(_ modifier: Self, owner: any Any.Type, context: RenderContext, isMeasuring: Bool) -> Self?
 BufferModifier._animated(_:owner:context:isMeasuring:) | @MainActor static func _animated(_ modifier: Self, owner: any Any.Type, context: RenderContext, isMeasuring: Bool) -> Self?
@@ -176,26 +108,6 @@ CubicKeyframe | nonisolated struct CubicKeyframe<Value> where Value : Animatable
 CubicKeyframe._resolve(into:) | func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Value>)
 CubicKeyframe.body | var body: CubicKeyframe<Value> { get }
 CubicKeyframe.init(_:duration:startVelocity:endVelocity:) | init(_ to: Value, duration: TimeInterval, startVelocity: Value? = nil, endVelocity: Value? = nil)
-DepartureStore.Departure | struct Departure
-DepartureStore.Departure.explicitAnimation | let explicitAnimation: Animation??
-DepartureStore.Departure.height | let height: Int
-DepartureStore.Departure.init(viewType:width:height:explicitAnimation:render:) | init(viewType: any Any.Type, width: Int, height: Int, explicitAnimation: Animation??, render: @escaping (Double, Int64) -> FrameBuffer)
-DepartureStore.Departure.render | let render: (Double, Int64) -> FrameBuffer
-DepartureStore.Departure.viewType | let viewType: ObjectIdentifier
-DepartureStore.Departure.width | let width: Int
-DepartureStore.beginRenderPass() | func beginRenderPass()
-DepartureStore.count | var count: Int { get }
-DepartureStore.departing(at:ofType:nowNanos:frameAnimation:) | func departing(at identity: ViewIdentity, ofType type: any Any.Type, nowNanos: Int64, frameAnimation: Animation?) -> FrameBuffer?
-DepartureStore.departingSize(at:ofType:nowNanos:frameAnimation:) | func departingSize(at identity: ViewIdentity, ofType type: any Any.Type, nowNanos: Int64, frameAnimation: Animation?) -> (width: Int, height: Int)?
-DepartureStore.endRenderPass() | func endRenderPass()
-DepartureStore.hasDeparture(at:ofType:nowNanos:frameAnimation:) | func hasDeparture(at identity: ViewIdentity, ofType type: any Any.Type, nowNanos: Int64, frameAnimation: Animation?) -> Bool
-DepartureStore.hasDeparture(directlyUnder:addressedAs:ofType:nowNanos:frameAnimation:) | func hasDeparture(directlyUnder parent: ViewIdentity, addressedAs address: any Any.Type, ofType type: any Any.Type, nowNanos: Int64, frameAnimation: Animation?) -> Bool
-DepartureStore.hasDepartures(at:) | func hasDepartures(at nowNanos: Int64) -> Bool
-DepartureStore.init() | init()
-DepartureStore.isEmpty | var isEmpty: Bool { get }
-DepartureStore.noteDrawnUnchanged(at:leftBy:byErasing:) | func noteDrawnUnchanged(at identity: ViewIdentity, leftBy type: @autoclosure () -> any Any.Type, byErasing eraser: any Any.Type)
-DepartureStore.present(_:at:returningFrom:) | func present(_ departure: DepartureStore.Departure, at identity: ViewIdentity, returningFrom: TransitionClock? = nil)
-DepartureStore.removeAll() | func removeAll()
 DynamicProperty | protocol DynamicProperty
 DynamicProperty.update() | mutating func update()
 DynamicProperty.update() | mutating func update()
@@ -223,16 +135,6 @@ Environment.init(_:) | init(_ keyPath: KeyPath<EnvironmentValues, Value>)
 Environment.init(_:) | init(_ type: Value.Type) where Value : Observable
 Environment.init(_:) | init<T>(_ objectType: T.Type) where Value == T?, T : Observable
 Environment.wrappedValue | var wrappedValue: Value { get }
-EnvironmentModifier.body | @MainActor var body: some View { get }
-EnvironmentModifier.content | let content: Content
-EnvironmentModifier.init(content:keyPath:value:) | init(content: Content, keyPath: WritableKeyPath<EnvironmentValues, V>, value: V)
-EnvironmentModifier.keyPath | let keyPath: WritableKeyPath<EnvironmentValues, V>
-EnvironmentModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View]
-EnvironmentModifier.rewrapping(_:) | @MainActor func rewrapping<Inner>(_ view: Inner) -> any View where Inner : View [extension where Content : View]
-EnvironmentModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View]
-EnvironmentModifier.value | let value: V
-EnvironmentModifier.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View]
-EnvironmentModifier.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext? [extension where Content : View]
 EnvironmentValues.accessibilityReduceMotion | var accessibilityReduceMotion: Bool { get set }
 EnvironmentValues.animationStep | var animationStep: Int { get set }
 EnvironmentValues.canAnimate | var canAnimate: Bool { get set }
@@ -313,7 +215,6 @@ KeyframesBuilder.buildPartialBlock(accumulated:next:) | static func buildPartial
 KeyframesBuilder.buildPartialBlock(accumulated:next:) | static func buildPartialBlock(accumulated: some Keyframes<Value>, next: some Keyframes<Value>) -> some Keyframes<Value>
 KeyframesBuilder.buildPartialBlock(first:) | static func buildPartialBlock<Content>(first: Content) -> Content where Value == Content.Value, Content : Keyframes
 KeyframesBuilder.buildPartialBlock(first:) | static func buildPartialBlock<K>(first: K) -> K where Value == K.Value, K : KeyframeTrackContent
-LayoutPlacing.uniformExtent(proposal:context:) | @MainActor func uniformExtent(proposal: ProposedViewSize, context: RenderContext) -> Int?
 Layoutable | @MainActor protocol Layoutable : Renderable
 Layoutable | conforms to Renderable
 Layoutable.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize
@@ -372,15 +273,6 @@ Never._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: B
 Never._resolve(into:initialValue:initialVelocity:) | func _resolve(into resolved: inout _ResolvedKeyframes<Never>, initialValue: Never, initialVelocity: Never?)
 Never._statesSpacingPreference | @MainActor static var _statesSpacingPreference: Bool { get }
 Never.body | nonisolated var body: Never { get }
-ObjectEnvironmentModifier.body | @MainActor var body: some View { get }
-ObjectEnvironmentModifier.content | let content: Content
-ObjectEnvironmentModifier.init(content:object:) | init(content: Content, object: T?)
-ObjectEnvironmentModifier.object | let object: T?
-ObjectEnvironmentModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View, T : Observable]
-ObjectEnvironmentModifier.rewrapping(_:) | @MainActor func rewrapping<V>(_ view: V) -> any View where V : View [extension where Content : View, T : Observable]
-ObjectEnvironmentModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View, T : Observable]
-ObjectEnvironmentModifier.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View, T : Observable]
-ObjectEnvironmentModifier.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext? [extension where Content : View, T : Observable]
 OpacityRegion.opacity(of:) | static func opacity(of alpha: UInt8) -> Double
 Optional | conforms to Layoutable [where Wrapped : View]
 Optional | conforms to Renderable [where Wrapped : View]
@@ -398,134 +290,7 @@ PlaceholderContentView | nonisolated struct PlaceholderContentView<Value>
 PlaceholderContentView.body | @MainActor var body: Never { get }
 PlaceholderContentView.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer
 PlaceholderContentView.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize
-Placement.child | @MainActor let child: ChildView
-Placement.height | @MainActor let height: Int
-Placement.identity | @MainActor let identity: ViewIdentity
-Placement.init(child:identity:x:y:width:height:) | @MainActor init(child: ChildView, identity: ViewIdentity, x: Int, y: Int, width: Int, height: Int)
-Placement.width | @MainActor let width: Int
-Placement.x | @MainActor let x: Int
-Placement.y | @MainActor let y: Int
-PlacementStore.beginRenderPass() | func beginRenderPass()
-PlacementStore.count | var count: Int { get }
-PlacementStore.init() | init()
-PlacementStore.removeAll() | func removeAll()
 Range.extends(_:) | func extends(_ previous: Any) -> Bool [extension where Bound : Strideable, Bound.Stride : SignedInteger]
-RenderCache.CacheEntry | final class CacheEntry
-RenderCache.CacheEntry.buffer | let buffer: FrameBuffer
-RenderCache.CacheEntry.contextHeight | let contextHeight: Int
-RenderCache.CacheEntry.contextWidth | let contextWidth: Int
-RenderCache.CacheEntry.gradientFrame | let gradientFrame: GradientFrame?
-RenderCache.CacheEntry.identity | let identity: ViewIdentity
-RenderCache.CacheEntry.init(identity:viewSnapshot:buffer:contextWidth:contextHeight:gradientFrame:surfaceBackground:) | convenience init(identity: ViewIdentity, viewSnapshot: Any, buffer: FrameBuffer, contextWidth: Int, contextHeight: Int, gradientFrame: GradientFrame? = nil, surfaceBackground: Color? = nil)
-RenderCache.CacheEntry.surfaceBackground | let surfaceBackground: Color?
-RenderCache.CacheEntry.viewSnapshot | let viewSnapshot: Any
-RenderCache.ChildViewsKey | conforms to Swift.Equatable
-RenderCache.ChildViewsKey | conforms to Swift.Hashable
-RenderCache.ChildViewsKey | struct ChildViewsKey
-RenderCache.ChildViewsKey.hash(into:) | func hash(into hasher: inout Hasher)
-RenderCache.ChildViewsKey.identityHash | let identityHash: Int
-RenderCache.ChildViewsKey.init(identityHash:viewType:valueHash:) | init(identityHash: Int, viewType: ObjectIdentifier, valueHash: Int)
-RenderCache.ChildViewsKey.valueHash | let valueHash: Int
-RenderCache.ChildViewsKey.viewType | let viewType: ObjectIdentifier
-RenderCache.EnvironmentChange | conforms to Swift.Equatable
-RenderCache.EnvironmentChange | conforms to Swift.Hashable
-RenderCache.EnvironmentChange | enum EnvironmentChange
-RenderCache.EnvironmentChange.changed | case changed
-RenderCache.EnvironmentChange.first | case first
-RenderCache.EnvironmentChange.incomparable | case incomparable
-RenderCache.EnvironmentChange.unchanged | case unchanged
-RenderCache.EnvironmentSlot | conforms to Swift.Equatable
-RenderCache.EnvironmentSlot | conforms to Swift.Hashable
-RenderCache.EnvironmentSlot | struct EnvironmentSlot
-RenderCache.EnvironmentSlot.depth | let depth: Int
-RenderCache.EnvironmentSlot.hash(into:) | func hash(into hasher: inout Hasher)
-RenderCache.EnvironmentSlot.identity | let identity: ViewIdentity
-RenderCache.EnvironmentSlot.init(identity:keyPath:depth:) | init(identity: ViewIdentity, keyPath: AnyKeyPath, depth: Int)
-RenderCache.EnvironmentSlot.keyPath | let keyPath: AnyKeyPath
-RenderCache.MeasureKey | conforms to Swift.Equatable
-RenderCache.MeasureKey | conforms to Swift.Hashable
-RenderCache.MeasureKey | struct MeasureKey
-RenderCache.MeasureKey.hash(into:) | func hash(into hasher: inout Hasher)
-RenderCache.MeasureKey.init(identityHash:effectiveWidth:availableWidth:hasExplicitWidth:hasExplicitHeight:viewType:valueHash:) | init(identityHash: Int, effectiveWidth: Int, availableWidth: Int, hasExplicitWidth: Bool, hasExplicitHeight: Bool, viewType: ObjectIdentifier, valueHash: Int)
-RenderCache.RowWork | conforms to Swift.Equatable
-RenderCache.RowWork | conforms to Swift.Sendable
-RenderCache.RowWork | struct RowWork
-RenderCache.RowWork.bodies | var bodies: Int
-RenderCache.RowWork.cellValues | var cellValues: Int
-RenderCache.RowWork.delta(since:) | func delta(since earlier: RenderCache.RowWork) -> RenderCache.RowWork
-RenderCache.RowWork.init(rendered:served:servedDrawing:cellValues:repainted:bodies:listed:) | init(rendered: Int = 0, served: Int = 0, servedDrawing: Int = 0, cellValues: Int = 0, repainted: Int = 0, bodies: Int = 0, listed: Int = 0)
-RenderCache.RowWork.listed | var listed: Int
-RenderCache.RowWork.rendered | var rendered: Int
-RenderCache.RowWork.repainted | var repainted: Int
-RenderCache.RowWork.served | var served: Int
-RenderCache.RowWork.servedDrawing | var servedDrawing: Int
-RenderCache.SizeKey | conforms to Swift.Equatable
-RenderCache.SizeKey | conforms to Swift.Hashable
-RenderCache.SizeKey | struct SizeKey
-RenderCache.SizeKey.availableHeight | let availableHeight: Int
-RenderCache.SizeKey.availableWidth | let availableWidth: Int
-RenderCache.SizeKey.hasExplicitHeight | let hasExplicitHeight: Bool
-RenderCache.SizeKey.hasExplicitWidth | let hasExplicitWidth: Bool
-RenderCache.SizeKey.hash(into:) | func hash(into hasher: inout Hasher)
-RenderCache.SizeKey.identityHash | let identityHash: Int
-RenderCache.SizeKey.init(identityHash:proposalWidth:proposalHeight:availableWidth:availableHeight:hasExplicitWidth:hasExplicitHeight:measureGeneration:) | init(identityHash: Int, proposalWidth: Int?, proposalHeight: Int?, availableWidth: Int, availableHeight: Int, hasExplicitWidth: Bool, hasExplicitHeight: Bool, measureGeneration: UInt8)
-RenderCache.SizeKey.measureGeneration | let measureGeneration: UInt8
-RenderCache.SizeKey.proposalHeight | let proposalHeight: Int?
-RenderCache.SizeKey.proposalWidth | let proposalWidth: Int?
-RenderCache.Stats | conforms to Swift.Equatable
-RenderCache.Stats | struct Stats
-RenderCache.Stats.clearVisits | var clearVisits: Int
-RenderCache.Stats.clears | var clears: Int
-RenderCache.Stats.delta(since:) | func delta(since earlier: RenderCache.Stats) -> RenderCache.Stats
-RenderCache.Stats.hitRate | var hitRate: Double { get }
-RenderCache.Stats.hits | var hits: Int
-RenderCache.Stats.init(hits:misses:stores:clears:subtreeClears:clearVisits:) | init(hits: Int = 0, misses: Int = 0, stores: Int = 0, clears: Int = 0, subtreeClears: Int = 0, clearVisits: Int = 0)
-RenderCache.Stats.lookups | var lookups: Int { get }
-RenderCache.Stats.misses | var misses: Int
-RenderCache.Stats.stores | var stores: Int
-RenderCache.Stats.subtreeClears | var subtreeClears: Int
-RenderCache.beginRenderPass() | func beginRenderPass()
-RenderCache.bodyMutationDiagnostic | var bodyMutationDiagnostic: BodyMutationDiagnostic? { get set }
-RenderCache.childViewsMemoBypasses | var childViewsMemoBypasses: Int { get }
-RenderCache.childViewsMemoTotals | var childViewsMemoTotals: (hits: Int, misses: Int) { get }
-RenderCache.clearAffected(by:keepingSizes:includingDescendants:includingAncestors:) | func clearAffected(by identity: ViewIdentity, keepingSizes: Bool = false, includingDescendants: Bool = true, includingAncestors: Bool = true)
-RenderCache.clearAll() | func clearAll()
-RenderCache.clearGeneration | var clearGeneration: Int { get }
-RenderCache.count | var count: Int { get }
-RenderCache.debugEnabled | static let debugEnabled: Bool
-RenderCache.init() | convenience init()
-RenderCache.invalidateRender(for:) | func invalidateRender(for identity: ViewIdentity?)
-RenderCache.isEmpty | var isEmpty: Bool { get }
-RenderCache.isStorable(buffer:context:readVolatile:invalidatedDuringRender:) | static func isStorable(buffer: FrameBuffer, context: RenderContext, readVolatile: Bool, invalidatedDuringRender: Bool) -> Bool
-RenderCache.lastPruneSummary | var lastPruneSummary: String { get }
-RenderCache.logFrameStats() | func logFrameStats()
-RenderCache.lookup(identity:view:contextWidth:contextHeight:gradientFrame:surfaceBackground:) | func lookup<V>(identity: ViewIdentity, view: V, contextWidth: Int, contextHeight: Int, gradientFrame: GradientFrame? = nil, surfaceBackground: Color? = nil) -> FrameBuffer? where V : Equatable
-RenderCache.lookupChildViews(key:) | func lookupChildViews(key: RenderCache.ChildViewsKey) -> [ChildView]?
-RenderCache.lookupMeasure(key:proposalWidthWasSpecified:proposalHeight:availableHeight:verticalBudget:) | func lookupMeasure(key: RenderCache.MeasureKey, proposalWidthWasSpecified: Bool, proposalHeight: Int?, availableHeight: Int, verticalBudget: Int) -> ViewSize?
-RenderCache.lookupSize(key:view:) | func lookupSize<V>(key: RenderCache.SizeKey, view: V) -> ViewSize? where V : Equatable
-RenderCache.markActive(_:) | func markActive(_ identity: ViewIdentity)
-RenderCache.measureMemoBypasses | var measureMemoBypasses: Int { get }
-RenderCache.measureMemoMismatches | var measureMemoMismatches: [String] { get }
-RenderCache.measureMemoStores | var measureMemoStores: Int { get }
-RenderCache.measureMemoTotals | var measureMemoTotals: (hits: Int, misses: Int) { get }
-RenderCache.noteAppliedEnvironment(_:identity:keyPath:depth:) | func noteAppliedEnvironment(_ value: @autoclosure () -> Any, identity: ViewIdentity, keyPath: AnyKeyPath, depth: Int) -> RenderCache.EnvironmentChange
-RenderCache.noteMeasureMemoMismatch(viewType:served:fresh:proposal:availableWidth:availableHeight:identity:) | @MainActor func noteMeasureMemoMismatch(viewType: String, served: ViewSize, fresh: ViewSize, proposal: ProposedViewSize, availableWidth: Int, availableHeight: Int, identity: String = "")
-RenderCache.noteRenderMemoMismatch(viewType:served:fresh:identity:) | @MainActor func noteRenderMemoMismatch(viewType: String, served: FrameBuffer, fresh: FrameBuffer, identity: String = "")
-RenderCache.removeInactive() | func removeInactive()
-RenderCache.renderMemoMismatches | var renderMemoMismatches: [String] { get }
-RenderCache.reset() | func reset()
-RenderCache.resetStats() | func resetStats()
-RenderCache.retainSubtree(_:) | func retainSubtree(_ root: ViewIdentity)
-RenderCache.rowWork | var rowWork: RenderCache.RowWork
-RenderCache.sizeClearGeneration | var sizeClearGeneration: Int { get }
-RenderCache.stats | var stats: RenderCache.Stats { get }
-RenderCache.store(identity:view:buffer:contextWidth:contextHeight:gradientFrame:surfaceBackground:) | func store<V>(identity: ViewIdentity, view: V, buffer: FrameBuffer, contextWidth: Int, contextHeight: Int, gradientFrame: GradientFrame? = nil, surfaceBackground: Color? = nil) where V : Equatable
-RenderCache.storeChildViews(key:children:resolvedFrom:) | func storeChildViews(key: RenderCache.ChildViewsKey, children: [ChildView], resolvedFrom content: Any)
-RenderCache.storeMeasure(key:proposalWidthWasSpecified:proposalHeight:availableHeight:size:measuring:) | func storeMeasure(key: RenderCache.MeasureKey, proposalWidthWasSpecified: Bool, proposalHeight: Int?, availableHeight: Int, size: ViewSize, measuring value: Any)
-RenderCache.storeSize(key:identity:view:size:lapsingAt:) | func storeSize<V>(key: RenderCache.SizeKey, identity: ViewIdentity, view: V, size: ViewSize, lapsingAt: Date? = nil) where V : Equatable
-RenderCache.verifiesMeasureMemo | @MainActor static var verifiesMeasureMemo: Bool
-RenderCache.verifiesRenderMemo | @MainActor static var verifiesRenderMemo: Bool
-RenderCache.volatileReadTracker | var volatileReadTracker: VolatileReadTracker? { get }
 RenderContext | struct RenderContext
 RenderContext.availableHeight | var availableHeight: Int
 RenderContext.availableWidth | var availableWidth: Int
@@ -554,7 +319,6 @@ RenderContext.withChildIdentity(erasedType:key:) | func withChildIdentity(erased
 RenderContext.withChildIdentity(type:) | func withChildIdentity<V>(type: V.Type) -> RenderContext
 RenderContext.withChildIdentity(type:index:) | func withChildIdentity<V>(type: V.Type, index: Int) -> RenderContext
 RenderContext.withEnvironment(_:) | func withEnvironment(_ environment: EnvironmentValues) -> RenderContext
-RenderInvalidationSink.invalidateRenderSoftly(for:) | func invalidateRenderSoftly(for identity: ViewIdentity)
 Renderable | @MainActor protocol Renderable
 Renderable.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer
 SingleContentWrapper | @MainActor protocol SingleContentWrapper
@@ -577,50 +341,6 @@ State.init(initialValue:) | init(initialValue value: Value)
 State.init(wrappedValue:) | init(wrappedValue: Value)
 State.projectedValue | var projectedValue: Binding<Value> { get }
 State.wrappedValue | var wrappedValue: Value { get nonmutating set }
-StateBox.init(_:) | init(_ value: Value)
-StateBox.value | var value: Value { get set }
-StateRegistration.activeEnvironment | static var activeEnvironment: EnvironmentValues? { get }
-StateRegistration.withHydration(context:_:) | static func withHydration<R>(context: RenderContext, _ block: () -> R) -> R
-StateRegistration.withHydration(environment:_:) | static func withHydration<R>(environment: EnvironmentValues?, _ block: () -> R) -> R
-StateStorage.StateKey | conforms to Swift.Equatable
-StateStorage.StateKey | conforms to Swift.Hashable
-StateStorage.StateKey | struct StateKey
-StateStorage.StateKey.hash(into:) | func hash(into hasher: inout Hasher)
-StateStorage.StateKey.identity | let identity: ViewIdentity
-StateStorage.StateKey.init(identity:propertyIndex:) | init(identity: ViewIdentity, propertyIndex: Int)
-StateStorage.StateKey.propertyIndex | let propertyIndex: Int
-StateStorage.animations | let animations: AnimationStore
-StateStorage.beginRenderPass() | func beginRenderPass()
-StateStorage.beginRewalk() | func beginRewalk()
-StateStorage.beginSceneRender() | func beginSceneRender()
-StateStorage.count | var count: Int { get }
-StateStorage.departures | let departures: DepartureStore
-StateStorage.endRenderPass() | func endRenderPass()
-StateStorage.existingStorage(for:) | func existingStorage<Value>(for key: StateStorage.StateKey) -> StateBox<Value>?
-StateStorage.inRenderPass(_:) | func inRenderPass<R>(_ body: () throws -> R) rethrows -> R
-StateStorage.init() | init()
-StateStorage.invalidateDescendants(of:includingItself:) | func invalidateDescendants(of ancestor: ViewIdentity, includingItself: Bool = false)
-StateStorage.markActive(_:) | func markActive(_ identity: ViewIdentity)
-StateStorage.nextOnChangeIndex(for:) | func nextOnChangeIndex(for identity: ViewIdentity) -> Int
-StateStorage.placements | let placements: PlacementStore
-StateStorage.recordConditionalBranch(_:isTrueBranch:) | func recordConditionalBranch(_ identity: ViewIdentity, isTrueBranch: Bool) -> Bool
-StateStorage.renderCache | var renderCache: RenderCache? { get set }
-StateStorage.reset() | func reset()
-StateStorage.retainSubtree(_:) | func retainSubtree(_ root: ViewIdentity)
-StateStorage.retainedSubtrees() | func retainedSubtrees() -> RetainedSubtreeIndex
-StateStorage.setTrackedValue(_:for:) | func setTrackedValue<V>(_ value: V, for key: StateStorage.StateKey)
-StateStorage.storage(for:default:) | func storage<Value>(for key: StateStorage.StateKey, default defaultValue: @autoclosure () -> Value) -> StateBox<Value>
-StateStorage.trackedValue(for:) | func trackedValue<V>(for key: StateStorage.StateKey) -> V?
-TransformEnvironmentModifier.body | @MainActor var body: some View { get }
-TransformEnvironmentModifier.content | let content: Content
-TransformEnvironmentModifier.init(content:keyPath:transform:) | init(content: Content, keyPath: WritableKeyPath<EnvironmentValues, V>, transform: @escaping (inout V) -> Void)
-TransformEnvironmentModifier.keyPath | let keyPath: WritableKeyPath<EnvironmentValues, V>
-TransformEnvironmentModifier.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View]
-TransformEnvironmentModifier.rewrapping(_:) | @MainActor func rewrapping<Inner>(_ view: Inner) -> any View where Inner : View [extension where Content : View]
-TransformEnvironmentModifier.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View]
-TransformEnvironmentModifier.transform | let transform: (inout V) -> Void
-TransformEnvironmentModifier.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View]
-TransformEnvironmentModifier.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext? [extension where Content : View]
 TupleView | conforms to Renderable [where each V : View]
 TupleView | conforms to Swift.Equatable [where each V : Equatable, each V : View]
 TupleView | conforms to View

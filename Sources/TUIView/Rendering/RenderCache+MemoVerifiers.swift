@@ -31,7 +31,7 @@ extension RenderCache {
     /// Where a served size disagrees, the layout uses the FRESH one, as
     /// ``verifiesRenderMemo`` draws its fresh render — see there for why that
     /// makes it a debugging aid and never a fix.
-    @MainActor public static var verifiesMeasureMemo =
+    @MainActor package static var verifiesMeasureMemo =
         ProcessInfo.processInfo.environment["TUI_VERIFY_MEASURE_MEMO"] != nil
 
     /// What ``verifiesMeasureMemo`` found: one line per served size that a fresh
@@ -81,7 +81,7 @@ extension RenderCache {
     /// still fails to update under it is not being served stale at all — its
     /// state is not reaching it (the Render Cycle article's "Checking What the
     /// Cache Serves" has the recipe).
-    @MainActor public static var verifiesRenderMemo =
+    @MainActor package static var verifiesRenderMemo =
         ProcessInfo.processInfo.environment["TUI_VERIFY_RENDER_MEMO"] != nil
 
     /// Where ``verifiesRenderMemo`` writes what it finds, when the environment
@@ -101,7 +101,7 @@ extension RenderCache {
     ///   - served: What the memo handed back.
     ///   - fresh: What rendering it again produced.
     ///   - identity: Where in the tree it sat.
-    @MainActor public func noteRenderMemoMismatch(
+    @MainActor package func noteRenderMemoMismatch(
         viewType: String, served: FrameBuffer, fresh: FrameBuffer, identity: String = ""
     ) {
         guard renderMemoMismatches.count < 20 else { return }
@@ -148,7 +148,7 @@ extension RenderCache {
     }
 
     /// Records a served size a fresh measurement did not agree with.
-    @MainActor public func noteMeasureMemoMismatch(
+    @MainActor package func noteMeasureMemoMismatch(
         viewType: String, served: ViewSize, fresh: ViewSize, proposal: ProposedViewSize,
         availableWidth: Int, availableHeight: Int, identity: String = ""
     ) {

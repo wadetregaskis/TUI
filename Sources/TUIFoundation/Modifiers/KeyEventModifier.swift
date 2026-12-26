@@ -19,7 +19,7 @@ nonisolated package struct KeyEventModifier<Content: View>: View {
     /// Returns true if the event was handled, false to let it propagate.
     let handler: (KeyEvent) -> Bool
 
-    @MainActor public var body: Never {
+    @MainActor package var body: Never {
         fatalError("KeyEventModifier renders via Renderable")
     }
 }
@@ -27,7 +27,7 @@ nonisolated package struct KeyEventModifier<Content: View>: View {
 // MARK: - Renderable
 
 @MainActor extension KeyEventModifier: Renderable {
-    public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+    package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         // The registration is a render-pass side effect, twice over:
         // - never during a measure pass — a render-to-measure ancestor would
         //   register a SECOND handler for the same modifier within the frame,
@@ -96,7 +96,7 @@ enum KeyEventRegistrar {
     /// Behaviour-only decorator — it renders `content` unchanged. Forwarding the
     /// measure keeps it off `measureChild`'s render-to-measure fallback and lets
     /// the wrapped view's flexibility propagate.
-    public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+    package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureChild(content, proposal: proposal, context: context)
     }
 }
@@ -114,10 +114,10 @@ enum KeyEventRegistrar {
         KeyEventModifier<V>(content: view, keys: keys, handler: handler)
     }
 
-    public var wrappedContent: Content { content }
+    package var wrappedContent: Content { content }
 
     /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
-    public func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
+    package func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
 }
 
 // MARK: - Removal Transitions

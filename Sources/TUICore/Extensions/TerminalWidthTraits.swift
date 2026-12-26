@@ -69,7 +69,7 @@ import Synchronization
 package struct TerminalWidthTraits: Sendable, Equatable, Hashable {
 
     /// How much room a Fitzpatrick cluster (👍🏽 ✊🏻 ☝🏽) occupies.
-    public enum SkinTone: String, Sendable, Equatable, Hashable, CaseIterable {
+    package enum SkinTone: String, Sendable, Equatable, Hashable, CaseIterable {
         /// The base and the modifier merge into one glyph occupying the base's
         /// own width. Ghostty, and every host for an SMP base under
         /// ``detachedOnBMPBases``.
@@ -107,7 +107,7 @@ package struct TerminalWidthTraits: Sendable, Equatable, Hashable {
     }
 
     /// What the host does with an emoji ZWJ sequence (👩‍🚀 👨‍👩‍👧‍👦).
-    public enum ZWJSequences: String, Sendable, Equatable, Hashable, CaseIterable {
+    package enum ZWJSequences: String, Sendable, Equatable, Hashable, CaseIterable {
         /// Composed into one glyph at the natural claim. Ghostty, iTerm2,
         /// Apple Terminal's *paint* (but not its column accounting — see
         /// ``decomposedDroppingJoiners``), and the assumption for any
@@ -160,7 +160,7 @@ package struct TerminalWidthTraits: Sendable, Equatable, Hashable {
     /// Only the ADVANCE is measured. Where the glyph is painted inside the
     /// cells it advances is not, on any host, so the claim decides layout from
     /// the advance alone.
-    public enum TextClusters: String, Sendable, Equatable, Hashable, CaseIterable {
+    package enum TextClusters: String, Sendable, Equatable, Hashable, CaseIterable {
         /// One advance per cluster, the cluster rule's: स्त्र is 2. Ghostty
         /// with mode 2027 set, and the assumption for any unmeasured host.
         case clustered
@@ -175,21 +175,21 @@ package struct TerminalWidthTraits: Sendable, Equatable, Hashable {
     }
 
     /// What this host does with a ZWJ sequence.
-    public var zwjSequences: ZWJSequences
+    package var zwjSequences: ZWJSequences
 
     /// How this host lays out a skin-tone cluster.
-    public var skinTone: SkinTone
+    package var skinTone: SkinTone
 
     /// Which of the framework's own chrome glyphs this host paints across two
     /// cells while advancing one — see ``ChromeOverhang``, whose measured sets
     /// are DISJOINT between two of the four hosts, which is why this is a
     /// trait and not one table.
-    public var chromeOverhang: ChromeOverhang
+    package var chromeOverhang: ChromeOverhang
 
     /// How this host advances a multi-scalar cluster of text.
-    public var textClusters: TextClusters
+    package var textClusters: TextClusters
 
-    public init(
+    package init(
         zwjSequences: ZWJSequences = .composed,
         skinTone: SkinTone = .merged,
         chromeOverhang: ChromeOverhang = .contained,
@@ -206,7 +206,7 @@ package struct TerminalWidthTraits: Sendable, Equatable, Hashable {
     /// stays inside its cells — the correct answer for a terminal TUI has
     /// not measured, and the behaviour every terminal got before this
     /// existed.
-    public static let composing = Self()
+    package static let composing = Self()
 }
 
 // MARK: - The process-wide value
@@ -240,14 +240,14 @@ extension TerminalWidthTraits {
     ///
     /// Only the process value bumps it. A task-local pin is scoped to work that
     /// opts into it, and the render path is not that work.
-    public static var generation: Int { processGeneration.load(ordering: .relaxed) }
+    package static var generation: Int { processGeneration.load(ordering: .relaxed) }
 
     /// ``generation``'s storage.
     private static let processGeneration = Atomic<Int>(0)
 
     /// The traits in force. Assign to override process-wide — expected before
     /// rendering starts — or use ``withTraits(_:operation:)`` for a scoped pin.
-    public static var current: Self {
+    package static var current: Self {
         get { taskCurrent ?? processCurrent.withLock { $0 } }
         set {
             processCurrent.withLock { current in
@@ -259,7 +259,7 @@ extension TerminalWidthTraits {
     }
 
     /// Runs `operation` with `traits` in force on this task only.
-    public static func withTraits<R>(
+    package static func withTraits<R>(
         _ traits: Self, operation: () throws -> R
     ) rethrows -> R {
         try $taskCurrent.withValue(traits, operation: operation)

@@ -44,7 +44,7 @@ package enum AnimatedBufferCycle {
     ///   about the shape of the picture — a run cannot change a buffer's shape,
     ///   and emitting one anyway would shift the rest of the row sideways on
     ///   some ticks and not others.
-    public static func runs(
+    package static func runs(
         phases: [[String]], offsetY: Int = 0, clock: AnimationClock = .cursor
     ) -> [AnimatedCellRun]? {
         guard let first = phases.first, phases.count >= 2 else { return nil }

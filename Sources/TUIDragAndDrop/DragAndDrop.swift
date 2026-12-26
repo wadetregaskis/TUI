@@ -34,7 +34,7 @@ nonisolated package struct DraggableModifier<Content: View, Payload>: View {
     let payload: () -> Payload
     let preview: AnyView?
 
-    @MainActor public var body: Never {
+    @MainActor package var body: Never {
         fatalError("DraggableModifier renders via Renderable")
     }
 }
@@ -49,11 +49,11 @@ private enum DraggableStateIndex {
 }
 
 @MainActor extension DraggableModifier: Renderable, Layoutable {
-    public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+    package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureChild(content, proposal: proposal, context: TransferKeys.measureContext(context))
     }
 
-    public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+    package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         // The keyboard's way to the payload: Copy while the view holds the
         // focus (`TransferKeys`), on a stop of the content's or one of its own.
         let keys = TransferKeys.applies(in: context)
@@ -239,7 +239,7 @@ nonisolated package struct DropDestinationModifier<Content: View, Payload>: View
     let action: ([Payload], DropInfo) -> Bool
     let isTargeted: (Bool) -> Void
 
-    @MainActor public var body: Never {
+    @MainActor package var body: Never {
         fatalError("DropDestinationModifier renders via Renderable")
     }
 }
@@ -297,11 +297,11 @@ private enum DropDestinationStateIndex {
 }
 
 @MainActor extension DropDestinationModifier: Renderable, Layoutable {
-    public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+    package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureChild(content, proposal: proposal, context: TransferKeys.measureContext(context))
     }
 
-    public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+    package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         // The keyboard's way to drop here: Paste while the view holds the
         // focus (`TransferKeys`), of what a focused `.draggable` copied, or
         // of text that reads as `Payload`.
@@ -460,12 +460,12 @@ extension View {
 
     /// Its content's geometry is its own — it registers a drag source over its content, where it is — so a guide
     /// inside it passes unmoved (``SingleContentWrapper/_keepsContentGeometry``).
-    public static var _keepsContentGeometry: Bool { true }
+    package static var _keepsContentGeometry: Bool { true }
 
-    public var wrappedContent: Content { content }
+    package var wrappedContent: Content { content }
 
     /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
-    public func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
+    package func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
 }
 
 // Groups: `Tools/SwiftUIProbes/Modified groups (GROUP-WRAPPERS)/`.
@@ -477,10 +477,10 @@ extension View {
     /// A copy of it round `view`, a member of the group it is written on.
     package func rewrapping<V: View>(_ view: V) -> any View { rewrappingFormRow(view) }
 
-    public var wrappedContent: Content { content }
+    package var wrappedContent: Content { content }
 
     /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
-    public func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
+    package func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
 }
 
 // MARK: - Removal Transitions

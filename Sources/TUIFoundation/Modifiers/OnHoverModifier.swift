@@ -49,7 +49,7 @@ nonisolated package struct OnHoverModifier<Content: View>: View {
     /// crossings and not the moves.
     let observe: @MainActor (HoverTransition) -> Void
 
-    @MainActor public var body: Never {
+    @MainActor package var body: Never {
         fatalError("OnHoverModifier renders via Renderable")
     }
 }
@@ -57,7 +57,7 @@ nonisolated package struct OnHoverModifier<Content: View>: View {
 // MARK: - Renderable
 
 @MainActor extension OnHoverModifier: Renderable {
-    public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+    package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         var buffer = TUIView.renderToBuffer(content, context: context)
 
         // SwiftUI parity (verified empirically on macOS 15): a hover callback
@@ -177,7 +177,7 @@ public enum HoverPhase: Equatable, Sendable {
 @MainActor extension OnHoverModifier: Layoutable {
     /// Forwards measurement straight to the content — the
     /// hover modifier doesn't change layout.
-    public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+    package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureChild(content, proposal: proposal, context: context)
     }
 }
@@ -364,10 +364,10 @@ extension View {
     /// A copy of it round `view`, a member of the group it is written on.
     package func rewrapping<V: View>(_ view: V) -> any View { rewrappingFormRow(view) }
 
-    public var wrappedContent: Content { content }
+    package var wrappedContent: Content { content }
 
     /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
-    public func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
+    package func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
 }
 
 /// A hover action written on a form row is the row's the form lays out, which

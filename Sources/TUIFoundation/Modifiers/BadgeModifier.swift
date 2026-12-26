@@ -21,7 +21,7 @@ nonisolated package struct BadgeModifier<Content: View>: View {
     /// The badge value (Int, Text, or String).
     let value: BadgeValue
 
-    @MainActor public var body: Never {
+    @MainActor package var body: Never {
         fatalError("BadgeModifier renders via Renderable")
     }
 }
@@ -257,7 +257,7 @@ private func viewCarriesBadge<V: View>(_ view: V) -> Bool {
 // MARK: - Renderable
 
 @MainActor extension BadgeModifier: Renderable {
-    public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+    package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         TUIView.renderToBuffer(content, context: badgeContext(context))
     }
 
@@ -274,7 +274,7 @@ private func viewCarriesBadge<V: View>(_ view: V) -> Bool {
     /// Measures `content` under the *same* badge-bearing environment the render
     /// uses: a child that draws the badge (a tab, a list row) sizes differently
     /// with it set, so the plain context would under-measure.
-    public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+    package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureChild(content, proposal: proposal, context: badgeContext(context))
     }
 }
@@ -284,11 +284,11 @@ private func viewCarriesBadge<V: View>(_ view: V) -> Bool {
 /// Names its content so a container asking for a z-index or an alignment guide
 /// can look through this wrapper instead of stopping at it.
 @MainActor extension BadgeModifier: SingleContentWrapper {
-    public var wrappedContent: Content { content }
+    package var wrappedContent: Content { content }
 
     /// Its content's context: the badge value it publishes
     /// (``SingleContentWrapper/wrappedContentContext(_:)``).
-    public func wrappedContentContext(_ context: RenderContext) -> RenderContext? { badgeContext(context) }
+    package func wrappedContentContext(_ context: RenderContext) -> RenderContext? { badgeContext(context) }
 }
 
 /// A badge on several views is each one's, as SwiftUI's modifier on a `Group`
@@ -296,7 +296,7 @@ private func viewCarriesBadge<V: View>(_ view: V) -> Bool {
 /// rows, and in an `HStack` lays them side by side, where it drew `a` over
 /// `b`.
 @MainActor extension BadgeModifier: ContentRewrapping {
-    public func rewrapping<V: View>(_ view: V) -> any View {
+    package func rewrapping<V: View>(_ view: V) -> any View {
         BadgeModifier<V>(content: view, value: value)
     }
 }

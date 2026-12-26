@@ -40,16 +40,16 @@ extension EnvironmentValues {
 /// `!disabled` (a read-modify-write at render, so it composes additively — like
 /// ``StyleCascadeModifier`` and ``EnvironmentModifier``).
 nonisolated package struct DisabledModifier<Content: View>: View {
-    public let content: Content
-    public let disabled: Bool
+    package let content: Content
+    package let disabled: Bool
 
-    public init(content: Content, disabled: Bool) {
+    package init(content: Content, disabled: Bool) {
         self.content = content
         self.disabled = disabled
     }
 
     /// Not used during rendering — ``Renderable`` conformance takes priority.
-    @MainActor public var body: some View { content }
+    @MainActor package var body: some View { content }
 
     /// `context` with `isEnabled` ANDed with `!disabled` — `context` itself
     /// where that changes nothing, as `.disabled(false)` and `.disabled(true)`
@@ -65,7 +65,7 @@ nonisolated package struct DisabledModifier<Content: View>: View {
 }
 
 @MainActor extension DisabledModifier: Renderable {
-    public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+    package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         let modified = modifiedContext(context)
         var buffer = TUIView.renderToBuffer(content, context: modified)
         // Where this disables what was enabled, it says so at the corners of
@@ -85,7 +85,7 @@ nonisolated package struct DisabledModifier<Content: View>: View {
 }
 
 @MainActor extension DisabledModifier: Layoutable {
-    public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+    package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureChild(content, proposal: proposal, context: modifiedContext(context))
     }
 }
@@ -116,12 +116,12 @@ extension View {
 ///   environment value reaches a subtree whether it was set one level up or
 ///   two.
 @MainActor extension DisabledModifier: ContentRewrapping {
-    public var wrappedContent: Content { content }
+    package var wrappedContent: Content { content }
 
     /// Its content's context: the disabled state it publishes (``SingleContentWrapper/wrappedContentContext(_:)``).
-    public func wrappedContentContext(_ context: RenderContext) -> RenderContext? { modifiedContext(context) }
+    package func wrappedContentContext(_ context: RenderContext) -> RenderContext? { modifiedContext(context) }
 
-    public func rewrapping<V: View>(_ view: V) -> any View {
+    package func rewrapping<V: View>(_ view: V) -> any View {
         DisabledModifier<V>(content: view, disabled: disabled)
     }
 }

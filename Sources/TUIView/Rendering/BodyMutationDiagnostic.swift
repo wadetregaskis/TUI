@@ -66,19 +66,19 @@ import TUICore
 /// does not match, and once the window closes nothing matches at all.
 package final class BodyMutationDiagnostic: Sendable {
     /// One reported mutation.
-    public struct Report: Sendable, Equatable {
+    package struct Report: Sendable, Equatable {
         /// The subtree whose state was written, or `nil` for a whole-tree
         /// invalidation (an `@Observable` change).
-        public let identity: String
+        package let identity: String
         /// How many frames into the run this was seen — enough to tell "once at
         /// startup" from "every single frame", which is the distinction that
         /// matters.
-        public let frame: Int
+        package let frame: Int
     }
 
     /// Whether the environment asked for this. Read once: the answer cannot
     /// change within a run, and this is consulted on the invalidation path.
-    public static let isEnabled: Bool =
+    package static let isEnabled: Bool =
         ProcessInfo.processInfo.environment["TUI_DIAGNOSE_BODY_MUTATION"] == "1"
 
     private struct State {
@@ -98,7 +98,7 @@ package final class BodyMutationDiagnostic: Sendable {
     private let state = Mutex(State())
 
     /// Every mutation reported so far, oldest first.
-    public var reports: [Report] {
+    package var reports: [Report] {
         state.withLock { $0.collected }
     }
 
@@ -119,26 +119,26 @@ package final class BodyMutationDiagnostic: Sendable {
         #endif
     }
 
-    public init() {}
+    package init() {}
 
     /// Opens the window: writes from this thread now count as body mutations.
     ///
     /// Re-entrant walks are the normal case — a frame may walk the tree more
     /// than once — so this is idempotent rather than balanced. ``endTraversal()``
     /// closes it whoever opened it.
-    public func beginTraversal() {
+    package func beginTraversal() {
         let thread = Self.callingThread
         state.withLock { $0.traversingThread = thread }
     }
 
     /// Closes the window. Nothing is reported until the next ``beginTraversal()``.
-    public func endTraversal() {
+    package func endTraversal() {
         state.withLock { $0.traversingThread = nil }
     }
 
     /// Starts a new frame, so a per-frame mutation is reported once per frame
     /// rather than once ever — the repetition is the signal.
-    public func beginFrame() {
+    package func beginFrame() {
         state.withLock { state in
             state.frameNumber += 1
             state.reportedThisFrame.removeAll(keepingCapacity: true)
@@ -151,7 +151,7 @@ package final class BodyMutationDiagnostic: Sendable {
     /// with how many of the frames so far did: how often a frame pays a walk
     /// more. A write by an effect is not a body mutation — effects run after
     /// the walk, outside it — so this is the count of the writes that are.
-    public func noteSettled(rewalks: Int, stillWriting: Bool) {
+    package func noteSettled(rewalks: Int, stillWriting: Bool) {
         let counts: (frame: Int, wrote: Int, of: Int)? = state.withLock { state in
             state.settledFrames += 1
             guard rewalks > 0 else { return nil }

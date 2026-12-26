@@ -57,7 +57,7 @@ extension RenderCache {
     /// Key for a memoized *measurement* (one identity can be measured at several
     /// proposals per frame, so — unlike the buffer cache — this is keyed by the
     /// proposal and available extent as well as the identity).
-    public struct SizeKey: Hashable {
+    package struct SizeKey: Hashable {
         /// The identity's structural hash, not the identity.
         ///
         /// The bargain ``RenderCache/MeasureKey`` documents, struck here for the
@@ -84,13 +84,13 @@ extension RenderCache {
         /// Set from `structuralHash` and nothing else, the word this hashes is
         /// bit-identical to the one the identity-carrying key hashed, so not one
         /// probe changes bucket.
-        public let identityHash: Int
-        public let proposalWidth: Int?
-        public let proposalHeight: Int?
-        public let availableWidth: Int
-        public let availableHeight: Int
-        public let hasExplicitWidth: Bool
-        public let hasExplicitHeight: Bool
+        package let identityHash: Int
+        package let proposalWidth: Int?
+        package let proposalHeight: Int?
+        package let availableWidth: Int
+        package let availableHeight: Int
+        package let hasExplicitWidth: Bool
+        package let hasExplicitHeight: Bool
         /// The measure generation this size was taken in — see
         /// ``RenderContext/measureGeneration``.
         ///
@@ -112,9 +112,9 @@ extension RenderCache {
         /// measured at all. This table is the cross-frame one (only
         /// `clearAffected`/`clearAll` drop an entry), so the stale size stood
         /// until the memoized value itself changed.
-        public let measureGeneration: UInt8
+        package let measureGeneration: UInt8
 
-        public init(
+        package init(
             identityHash: Int,
             proposalWidth: Int?,
             proposalHeight: Int?,
@@ -137,7 +137,7 @@ extension RenderCache {
         /// The fields folded into one word before `Hasher` sees any of them —
         /// see ``mixHashWord(_:_:)``, and ``RenderCache/MeasureKey`` for why a
         /// process-local cache key does not need SipHash per field.
-        public func hash(into hasher: inout Hasher) {
+        package func hash(into hasher: inout Hasher) {
             var folded = mixHashWord(hashFoldSeed, UInt64(bitPattern: Int64(identityHash)))
             folded = mixHashWord(folded, UInt64(bitPattern: Int64(proposalWidth ?? -1)))
             folded = mixHashWord(folded, UInt64(bitPattern: Int64(proposalHeight ?? -1)))
@@ -171,7 +171,7 @@ extension RenderCache {
     /// different questions. What is NOT here is the vertical budget or whether
     /// the width arrived as a proposal — those live in `RenderCache.MeasureEntry`, which is
     /// where a ``ViewSize/isNaturalSize`` answer gets to ignore them.
-    public struct MeasureKey: Hashable {
+    package struct MeasureKey: Hashable {
         /// The identity's structural hash, not the identity.
         ///
         /// Two probes per measured view, and a `ViewIdentity` is a chain of
@@ -274,7 +274,7 @@ extension RenderCache {
         /// — see ``mixHashWord(_:_:)``. This key is probed around two thousand
         /// times a frame, and the synthesised conformance made that six SipHash
         /// rounds where one does.
-        public func hash(into hasher: inout Hasher) {
+        package func hash(into hasher: inout Hasher) {
             var folded = mixHashWord(hashFoldSeed, UInt64(bitPattern: Int64(identityHash)))
             folded = mixHashWord(folded, UInt64(bitPattern: Int64(effectiveWidth)))
             folded = mixHashWord(folded, UInt64(bitPattern: Int64(availableWidth)))
@@ -285,7 +285,7 @@ extension RenderCache {
             hasher.combine(finalizeHashWord(folded))
         }
 
-        public init(
+        package init(
             identityHash: Int,
             effectiveWidth: Int,
             availableWidth: Int,
@@ -312,7 +312,7 @@ extension RenderCache {
     /// alive for the pass, so an address its value hash read cannot be handed
     /// to another content value while the entry stands (see
     /// `RenderCache.ChildViewsEntry`).
-    public struct ChildViewsKey: Hashable {
+    package struct ChildViewsKey: Hashable {
         /// The identity's structural hash, not the identity — the trade
         /// ``RenderCache/MeasureKey`` documents, made here with the stronger of
         /// the two safety arguments: this table is per-pass scratch (emptied by
@@ -322,9 +322,9 @@ extension RenderCache {
         /// key (`IdentityNode.structurallyEqual`'s `===` shortcut cannot fire —
         /// the walk that stored the key and the walk that probes it built their
         /// chains separately).
-        public let identityHash: Int
-        public let viewType: ObjectIdentifier
-        public let valueHash: Int
+        package let identityHash: Int
+        package let viewType: ObjectIdentifier
+        package let valueHash: Int
 
         /// Mixed into ``identityHash`` for a walk that keeps sections whole
         /// (`RenderContext.keepsSectionsWhole`), which resolves the same content
@@ -367,7 +367,7 @@ extension RenderCache {
             return hash
         }
 
-        public init(identityHash: Int, viewType: ObjectIdentifier, valueHash: Int) {
+        package init(identityHash: Int, viewType: ObjectIdentifier, valueHash: Int) {
             self.identityHash = identityHash
             self.viewType = viewType
             self.valueHash = valueHash
@@ -376,7 +376,7 @@ extension RenderCache {
         /// The fields folded into one word before `Hasher` sees any of them —
         /// see ``mixHashWord(_:_:)``, and ``RenderCache/MeasureKey`` for why a
         /// process-local cache key does not need SipHash per field.
-        public func hash(into hasher: inout Hasher) {
+        package func hash(into hasher: inout Hasher) {
             var folded = mixHashWord(hashFoldSeed, UInt64(bitPattern: Int64(identityHash)))
             folded = mixHashWord(folded, UInt64(UInt(bitPattern: viewType)))
             folded = mixHashWord(folded, UInt64(bitPattern: Int64(valueHash)))
@@ -392,12 +392,12 @@ extension RenderCache {
     /// (`.environment(\.x, a).environment(\.x, b)` with no identity node
     /// between). On a shared slot only the first-visited modifier was ever
     /// compared, so the inner one's changes went unseen.
-    public struct EnvironmentSlot: Hashable {
-        public let identity: ViewIdentity
-        public let keyPath: AnyKeyPath
-        public let depth: Int
+    package struct EnvironmentSlot: Hashable {
+        package let identity: ViewIdentity
+        package let keyPath: AnyKeyPath
+        package let depth: Int
 
-        public init(identity: ViewIdentity, keyPath: AnyKeyPath, depth: Int) {
+        package init(identity: ViewIdentity, keyPath: AnyKeyPath, depth: Int) {
             self.identity = identity
             self.keyPath = keyPath
             self.depth = depth
@@ -406,7 +406,7 @@ extension RenderCache {
         /// The fields folded into one word before `Hasher` sees any of them —
         /// see ``mixHashWord(_:_:)``, and ``RenderCache/MeasureKey`` for why a
         /// process-local cache key does not need SipHash per field.
-        public func hash(into hasher: inout Hasher) {
+        package func hash(into hasher: inout Hasher) {
             var folded = mixHashWord(
                 hashFoldSeed, UInt64(bitPattern: Int64(identity.structuralHash)))
             // The key path's own hash: it has to be the VALUE's, not the

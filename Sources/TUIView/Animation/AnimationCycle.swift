@@ -28,23 +28,23 @@ import TUICore
 /// step, not a tick, because a tick is the 1/60 s unit and a step is three.
 package struct AnimationCycle<Value: VectorArithmetic>: Sendable where Value: Sendable {
     /// One value per step of the cycle, indexed by `step % count`.
-    public let values: [Value]
+    package let values: [Value]
 
     /// The index of the value to draw in the frame being rendered now.
-    public let currentIndex: Int
+    package let currentIndex: Int
 
     /// The value to draw now.
-    public var current: Value { values[currentIndex] }
+    package var current: Value { values[currentIndex] }
 
     /// The clock these are indexed against.
-    public let clock: AnimationClock
+    package let clock: AnimationClock
 
     /// The longest cycle that is worth pre-rendering, in steps.
     ///
     /// Six seconds. Past that the frames outweigh what they save — a run holds
     /// one finished string per step per row — and an animation slow enough to
     /// need it is one whose re-renders are rare anyway.
-    public static var maximumSteps: Int { 120 }
+    package static var maximumSteps: Int { 120 }
 
     /// Samples `animation` onto `clock`, or `nil` if it does not repeat forever
     /// or its cycle is too long to be worth holding.
@@ -58,7 +58,7 @@ package struct AnimationCycle<Value: VectorArithmetic>: Sendable where Value: Se
     ///   - step: The clock's step count for this frame. See
     ///     ``AnimationFrame/step``.
     ///   - clock: Which clock will replay it.
-    public init?(
+    package init?(
         animation: Animation,
         from: Value,
         to: Value,

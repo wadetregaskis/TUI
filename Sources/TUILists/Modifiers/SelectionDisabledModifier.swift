@@ -62,7 +62,7 @@ import TUIFoundation
         self.isDisabled = isDisabled
     }
 
-    @MainActor public var body: Never {
+    @MainActor @usableFromInline package var body: Never {
         fatalError("SelectionDisabledModifier renders via Renderable")
     }
 }
@@ -78,7 +78,7 @@ extension SelectionDisabledModifier: Equatable where Content: Equatable {
 // MARK: - Renderable
 
 @MainActor extension SelectionDisabledModifier: Renderable {
-    public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+    @usableFromInline package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         report(context)
         let buffer = TUIView.renderToBuffer(content, context: context)
         guard isDisabled, !context.environment.isPickerOption else { return buffer }
@@ -136,7 +136,7 @@ extension SelectionDisabledModifier: Equatable where Content: Equatable {
     /// decided within the measure a memo would keep, so a size served is one
     /// taken with the note. A link's note decides outside it, whether the walk
     /// measures the row again, which a served size would never say.
-    public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+    @usableFromInline package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         if isDisabled, !context.environment.isPickerOption,
             let restrictions = context.environment.listRowEditRestrictions
         {
@@ -161,12 +161,12 @@ extension SelectionDisabledModifier: Equatable where Content: Equatable {
 
     /// Its content's geometry is its own — it dims the cells its content drew, where they are — so a guide
     /// inside it passes unmoved (``SingleContentWrapper/_keepsContentGeometry``).
-    public static var _keepsContentGeometry: Bool { true }
+    @usableFromInline package static var _keepsContentGeometry: Bool { true }
 
-    public var wrappedContent: Content { content }
+    @usableFromInline package var wrappedContent: Content { content }
 
     /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
-    public func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
+    @usableFromInline package func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
 }
 
 @MainActor extension SelectionDisabledModifier: SelectionDisabling {

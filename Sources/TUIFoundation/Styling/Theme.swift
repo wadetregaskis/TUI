@@ -90,16 +90,16 @@ public struct Theme {
 
 /// Expands a ``Theme`` into the individual environment settings for its content.
 nonisolated package struct ThemeModifier<Content: View>: View {
-    public let content: Content
-    public let theme: Theme
+    package let content: Content
+    package let theme: Theme
 
-    public init(content: Content, theme: Theme) {
+    package init(content: Content, theme: Theme) {
         self.content = content
         self.theme = theme
     }
 
     /// Not used during rendering — ``Renderable`` conformance takes priority.
-    @MainActor public var body: some View { content }
+    @MainActor package var body: some View { content }
 
     // Making every shipped style conform was `3a7c1d27..bbac32c8`. The copy's
     // cost was measured 2026-10-08.
@@ -355,13 +355,13 @@ nonisolated package struct ThemeModifier<Content: View>: View {
 }
 
 @MainActor extension ThemeModifier: Renderable {
-    public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+    package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         TUIView.renderToBuffer(content, context: modifiedContext(context))
     }
 }
 
 @MainActor extension ThemeModifier: Layoutable {
-    public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+    package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureChild(content, proposal: proposal, context: modifiedContext(context))
     }
 }
@@ -382,12 +382,12 @@ extension View {
 ///   publishing it once around the pair. What changes is only that the members
 ///   stay the enclosing container's own children.
 @MainActor extension ThemeModifier: ContentRewrapping {
-    public var wrappedContent: Content { content }
+    package var wrappedContent: Content { content }
 
     /// Its content's context: the theme it publishes (``SingleContentWrapper/wrappedContentContext(_:)``).
-    public func wrappedContentContext(_ context: RenderContext) -> RenderContext? { modifiedContext(context) }
+    package func wrappedContentContext(_ context: RenderContext) -> RenderContext? { modifiedContext(context) }
 
-    public func rewrapping<V: View>(_ view: V) -> any View {
+    package func rewrapping<V: View>(_ view: V) -> any View {
         ThemeModifier<V>(content: view, theme: theme)
     }
 }

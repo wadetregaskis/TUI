@@ -106,7 +106,7 @@ nonisolated package struct ModalPresentationModifier<Content: View, Modal: View>
     /// `onDismiss` all the same (measured on macOS 15.8.3).
     var onDismissWithHost: (() -> Void)?
 
-    @MainActor public var body: Never {
+    @MainActor package var body: Never {
         fatalError("ModalPresentationModifier renders via Renderable")
     }
 
@@ -138,7 +138,7 @@ nonisolated package struct ModalPresentationModifier<Content: View, Modal: View>
 // MARK: - Renderable
 
 @MainActor extension ModalPresentationModifier: Renderable {
-    public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+    package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         // A focus section unique to THIS modal instance (its position in the
         // tree), so stacked modals each get a distinct section. Only the topmost
         // (most recently activated) section is interactive, and focus can't leak
@@ -554,7 +554,7 @@ private typealias StateIndex = ModalPresentationStateIndex
     /// the focus-section / status-bar side-effects on the render pass; a measure
     /// must not register or activate sections. The content's child identity
     /// mirrors the render path so measure-time @State binds to the same boxes.
-    public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+    package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureChild(
             content, proposal: proposal,
             context: context.withChildIdentity(type: Content.self, index: 0))

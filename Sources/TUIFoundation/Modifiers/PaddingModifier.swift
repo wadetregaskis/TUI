@@ -178,7 +178,7 @@ nonisolated package struct PaddingModifier: BufferModifier {
     /// extent, per axis (`BufferModifier._contentOverhang`): what
     /// ``adjustContext(_:)`` adds back, which the measure takes off the size
     /// the view reports.
-    @MainActor public var _contentOverhang: (width: Int, height: Int) {
+    @MainActor package var _contentOverhang: (width: Int, height: Int) {
         guard overhangs else { return (0, 0) }
         let overhang = overhang
         return (overhang.leading + overhang.trailing, overhang.top + overhang.bottom)
@@ -188,11 +188,11 @@ nonisolated package struct PaddingModifier: BufferModifier {
     /// budget (``BufferModifier/_naturalHeightInset``). The scroll window it
     /// relays is a render's, never a measure's. Not a negative padding's,
     /// whose content is offered more than the view is and laid out past it.
-    @MainActor public var _naturalHeightInset: Int? {
+    @MainActor package var _naturalHeightInset: Int? {
         overhangs ? nil : insets.top + insets.bottom
     }
 
-    @MainActor public func adjustContext(_ context: RenderContext) -> RenderContext {
+    @MainActor package func adjustContext(_ context: RenderContext) -> RenderContext {
         guard overhangs else { return adjustContext(context, padding: insets, shift: (0, 0)) }
         let overhang = overhang
         // The content is drawn from the frame's leading and top edges less the
@@ -301,7 +301,7 @@ nonisolated package struct PaddingModifier: BufferModifier {
         return (drawnBefore, total - drawnBefore)
     }
 
-    @MainActor public func modify(buffer: FrameBuffer, context: RenderContext) -> FrameBuffer {
+    @MainActor package func modify(buffer: FrameBuffer, context: RenderContext) -> FrameBuffer {
         var placement: ScrollWindowRelay.Placement?
         guard overhangs else {
             return padded(buffer, by: insets, overhang: EdgeInsets(), context: context, placement: &placement)
@@ -581,7 +581,7 @@ extension PaddingModifier: Animatable {
     /// subtree is re-measured and re-laid-out on every frame of the animation.
     /// Bounded by the animation's duration, and not something to put on
     /// ``Animation/repeatForever(autoreverses:)``.
-    public var animatableData: EdgeInsets.AnimatableData {
+    package var animatableData: EdgeInsets.AnimatableData {
         get { insets.animatableData }
         set { insets.animatableData = newValue }
     }

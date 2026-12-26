@@ -34,7 +34,7 @@ nonisolated package struct OverlayModifier<Base: View, Overlay: View>: View {
     /// off what it covers. `false` for an app's, as in SwiftUI: the base shows.
     var blanksCover = false
 
-    @MainActor public var body: Never {
+    @MainActor package var body: Never {
         fatalError("OverlayModifier renders via Renderable")
     }
 }
@@ -86,7 +86,7 @@ extension OverlayModifier: Equatable where Base: Equatable, Overlay: Equatable {
 @MainActor extension OverlayModifier: Renderable {
     /// The base at this modifier's identity, then the overlay laid out in its
     /// frame and composited over it — `compositeLayer(_:over:alignment:context:modifierType:)`.
-    public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+    package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         guard Base.self != EmptyView.self else { return FrameBuffer() }
         return compositeLayer(
             overlay, over: TUIView.renderToBuffer(base, context: context), alignment: alignment,
@@ -107,7 +107,7 @@ extension OverlayModifier: Equatable where Base: Equatable, Overlay: Equatable {
     /// `ZStack`'s rule rather than an overlay's: under that rule a badge wider
     /// than the thing it badges widened the view it was laid on, and with it
     /// every sibling in the enclosing stack.
-    public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+    package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         guard Base.self != EmptyView.self else { return ViewSize.fixed(0, 0) }
         return layeredSize(
             overlay, baseSize: measureChild(base, proposal: proposal, context: context),

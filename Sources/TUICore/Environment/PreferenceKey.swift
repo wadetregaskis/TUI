@@ -176,10 +176,10 @@ extension PreferenceValues {
     private var callbacks: [ObjectIdentifier: [(Any) -> Void]] = [:]
 
     /// Creates a new preference storage.
-    public init() {}
+    package init() {}
 
     /// The current preference values.
-    public var current: PreferenceValues {
+    package var current: PreferenceValues {
         get { stack.last ?? PreferenceValues() }
         set {
             if stack.isEmpty {
@@ -195,12 +195,12 @@ extension PreferenceValues {
 
 extension PreferenceStorage {
     /// Pushes a new preference context.
-    public func push() {
+    package func push() {
         stack.append(PreferenceValues())
     }
 
     /// Pops the current preference context and merges into parent.
-    public func pop() -> PreferenceValues {
+    package func pop() -> PreferenceValues {
         pop { _ in }
     }
 
@@ -212,7 +212,7 @@ extension PreferenceStorage {
     /// - Parameter transform: Rewrites the popped values in place.
     /// - Returns: The popped values, as transformed.
     @discardableResult
-    public func pop(transforming transform: (inout PreferenceValues) -> Void) -> PreferenceValues {
+    package func pop(transforming transform: (inout PreferenceValues) -> Void) -> PreferenceValues {
         guard stack.count > 1 else {
             return stack.last ?? PreferenceValues()
         }
@@ -235,7 +235,7 @@ extension PreferenceStorage {
     /// the scope holds only while nothing has set the key. SwiftUI starts from
     /// the first value too: a summing key with a default of 100 and children
     /// setting 1 and 2 reduces to 3, not 103.
-    public func setValue<K: PreferenceKey>(_ value: K.Value, forKey key: K.Type) {
+    package func setValue<K: PreferenceKey>(_ value: K.Value, forKey key: K.Type) {
         var currentValues = current
         if currentValues.containsValue(for: key) {
             K.reduce(value: &currentValues[key]) { value }
@@ -254,7 +254,7 @@ extension PreferenceStorage {
     }
 
     /// Registers a callback for preference changes.
-    public func onPreferenceChange<K: PreferenceKey>(
+    package func onPreferenceChange<K: PreferenceKey>(
         _ key: K.Type,
         callback: @escaping (K.Value) -> Void
     ) {
@@ -276,7 +276,7 @@ extension PreferenceStorage {
     /// Clears all accumulated callbacks and resets the value stack
     /// to a single empty context. Called at the start of each frame
     /// by `RenderLoop.render()` to prevent callback accumulation.
-    public func beginRenderPass() {
+    package func beginRenderPass() {
         callbacks.removeAll()
         stack = [PreferenceValues()]
     }
@@ -284,7 +284,7 @@ extension PreferenceStorage {
     /// Resets all preference state.
     ///
     /// Called once during app shutdown by `TUIContext.reset()`.
-    public func reset() {
+    package func reset() {
         stack = [PreferenceValues()]
         callbacks.removeAll()
     }

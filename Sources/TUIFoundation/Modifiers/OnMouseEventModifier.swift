@@ -42,7 +42,7 @@ nonisolated package struct OnMouseEventModifier<Content: View>: View {
     /// The handler. Returns `true` if it consumed the event.
     let handler: (MouseEvent) -> Bool
 
-    @MainActor public var body: Never {
+    @MainActor package var body: Never {
         fatalError("OnMouseEventModifier renders via Renderable")
     }
 }
@@ -50,7 +50,7 @@ nonisolated package struct OnMouseEventModifier<Content: View>: View {
 // MARK: - Renderable
 
 @MainActor extension OnMouseEventModifier: Renderable {
-    public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+    package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         // Render first so the buffer dimensions are known; the
         // hit-test region we emit afterwards has to match the rendered
         // bounds exactly.
@@ -114,7 +114,7 @@ nonisolated package struct OnMouseEventModifier<Content: View>: View {
 @MainActor extension OnMouseEventModifier: Layoutable {
     /// Forwards measurement straight to the content — the mouse
     /// modifier doesn't change layout.
-    public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+    package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureChild(content, proposal: proposal, context: context)
     }
 }
@@ -134,10 +134,10 @@ nonisolated package struct OnMouseEventModifier<Content: View>: View {
             coordinateSpace: coordinateSpace, handler: handler)
     }
 
-    public var wrappedContent: Content { content }
+    package var wrappedContent: Content { content }
 
     /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
-    public func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
+    package func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
 }
 
 // MARK: - Removal Transitions

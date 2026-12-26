@@ -64,7 +64,7 @@ nonisolated package struct PositionView<Content: View>: View {
     var x: Int
     var y: Int
 
-    @MainActor public var body: Never {
+    @MainActor package var body: Never {
         fatalError("PositionView renders via Renderable")
     }
 }
@@ -74,7 +74,7 @@ extension PositionView: Animatable {
     /// ``withAnimation(_:_:)`` glides rather than jumps — except where
     /// ``EnvironmentValues/accessibilityReduceMotion`` is on, where it jumps:
     /// a position is motion.
-    public var animatableData: AnimatablePair<Double, Double> {
+    package var animatableData: AnimatablePair<Double, Double> {
         get { AnimatablePair(Double(x), Double(y)) }
         set {
             x = Int(cells: newValue.first.rounded()).heldToStatedLength
@@ -92,7 +92,7 @@ extension PositionView: Animatable {
     /// Fills what it is offered: a positioned view's own size says nothing
     /// about where it sits, and its parent must reserve the whole space for
     /// the coordinates to mean anything.
-    public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+    package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         let fillsNothing = proposal.height == nil && isNaturalExtentBudget(context.availableHeight)
         return ViewSize(
             width: proposal.width ?? context.availableWidth,
@@ -100,7 +100,7 @@ extension PositionView: Animatable {
             isWidthFlexible: true, isHeightFlexible: true)
     }
 
-    public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+    package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         let rendered = TUIView.renderToBuffer(content, context: placedContent(context))
         let width = max(0, context.availableWidth)
         let height = max(0, context.availableHeight)
@@ -140,12 +140,12 @@ extension PositionView: Animatable {
 /// Names its content so a container asking for a z-index or an alignment guide
 /// can look through this wrapper instead of stopping at it.
 @MainActor extension PositionView: SingleContentWrapper {
-    public var wrappedContent: Content { content }
+    package var wrappedContent: Content { content }
 
     /// A positioned view fills what it is offered and places its content in
     /// it, so a priority written inside it is not its own: a layout
     /// modifier, as a frame and padding are.
-    public static var _providesLayoutValues: Bool { false }
+    package static var _providesLayoutValues: Bool { false }
 }
 
 /// A position on several views positions each of them, as SwiftUI's modifier
@@ -153,7 +153,7 @@ extension PositionView: Animatable {
 /// centres its member on the point, so `HStack { Group { a; b }.position(x: 1,
 /// y: 0) }` is two positioned views side by side, not one column of two.
 @MainActor extension PositionView: ContentRewrapping {
-    public func rewrapping<V: View>(_ view: V) -> any View {
+    package func rewrapping<V: View>(_ view: V) -> any View {
         PositionView<V>(content: view, x: x, y: y)
     }
 }

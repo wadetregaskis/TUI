@@ -296,31 +296,31 @@ package struct OpacityCycle: Equatable, Sendable {
     /// per claim would be an array per claim per render (a ramp claims per
     /// cell) and an array walk per `OpacityRegion ==` and per row-reuse key.
     /// One buffer makes two claims' cycles equal at the array's identity check.
-    public var phases: [Double]
+    package var phases: [Double]
 
     /// What every phase is multiplied by: the product of the fades and masks
     /// this cycle has been carried out through (``scaled(by:)``) and, for a
     /// claim of its own inside a repeating fade, that claim's own alpha. 1 on
     /// the fade's own rectangle.
-    public var scale: Double
+    package var scale: Double
 
     /// The clock that advances them.
-    public var clock: AnimationClock
+    package var clock: AnimationClock
 
-    public init(phases: [Double], scale: Double = 1, clock: AnimationClock) {
+    package init(phases: [Double], scale: Double = 1, clock: AnimationClock) {
         self.phases = phases
         self.scale = scale
         self.clock = clock
     }
 
     /// The opacity at `step`, wrapping as a run's frames do.
-    public func phase(atStep step: Int) -> Double {
+    package func phase(atStep step: Int) -> Double {
         phases[step % phases.count] * scale
     }
 
     /// This cycle with every phase scaled — what nesting one fade inside
     /// another does. See ``OpacityRegion``. The phases are shared, not copied.
-    public func scaled(by factor: Double) -> Self {
+    package func scaled(by factor: Double) -> Self {
         var scaled = self
         scaled.scale *= factor
         return scaled

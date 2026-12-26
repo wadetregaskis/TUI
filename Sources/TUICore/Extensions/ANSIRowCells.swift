@@ -52,7 +52,7 @@ package struct ANSIRowCells: Sendable {
     /// Takes a built row apart, or returns `nil` when its columns cannot be
     /// trusted. See the bail-outs documented on
     /// ``String/ansiCellDiff(replacing:width:mergingGapsUpTo:)``.
-    public init?(decomposing line: String, width: Int) {
+    package init?(decomposing line: String, width: Int) {
         guard width > 0 else { return nil }
         cells.reserveCapacity(width)
         styleRun.reserveCapacity(width)
@@ -226,7 +226,7 @@ package struct ANSIRowCells: Sendable {
     /// cursor move is not styling. Nothing is written to close the chain — see
     /// ``ANSICellDiff/closingStyling(from:)``, and note that a caller which
     /// writes anything else between rows must close it itself.
-    public func diff(
+    package func diff(
         replacing previous: Self, mergingGapsUpTo gap: Int, continuing emitted: inout SGRState?
     ) -> ANSICellDiff {
         let width = cells.count

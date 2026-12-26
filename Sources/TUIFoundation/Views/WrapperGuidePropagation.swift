@@ -18,7 +18,7 @@ import TUIView
 @MainActor extension FlexibleFrameView {
     /// Its content's answer: a frame places its one view, so a guide in it
     /// is the frame's to report, moved by where the frame put it.
-    public static var _providesAlignmentGuide: Bool { Content._providesAlignmentGuide }
+    package static var _providesAlignmentGuide: Bool { Content._providesAlignmentGuide }
 }
 
 @MainActor extension FlexibleFrameView: AlignmentGuideQuerying {
@@ -74,7 +74,7 @@ import TUIView
 @MainActor extension OffsetView {
     /// Its content's answer: an offset moves only where its content is
     /// drawn, so the content's guides are the offset view's.
-    public static var _providesAlignmentGuide: Bool { Content._providesAlignmentGuide }
+    package static var _providesAlignmentGuide: Bool { Content._providesAlignmentGuide }
 }
 
 @MainActor extension OffsetView: AlignmentGuideQuerying {
@@ -181,7 +181,7 @@ private protocol BorderRingQuerying {
     /// Its content's answer: a positioned view places its one view, so a
     /// guide in it is the positioned view's to report, moved by where it put
     /// the view.
-    public static var _providesAlignmentGuide: Bool { Content._providesAlignmentGuide }
+    package static var _providesAlignmentGuide: Bool { Content._providesAlignmentGuide }
 }
 
 @MainActor extension PositionView: AlignmentGuideQuerying {
@@ -206,7 +206,7 @@ private protocol BorderRingQuerying {
 @MainActor extension OverlayModifier {
     /// Its base's answer: an overlay is laid out at its base's size and
     /// place, so the base's guides are the overlaid view's, as SwiftUI's are.
-    public static var _providesAlignmentGuide: Bool { Base._providesAlignmentGuide }
+    package static var _providesAlignmentGuide: Bool { Base._providesAlignmentGuide }
 }
 
 @MainActor extension OverlayModifier: AlignmentGuideQuerying {

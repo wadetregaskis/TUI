@@ -43,21 +43,21 @@ package final class DepartureStore {
     package var isDrawingThrowaway = false
 
     /// A view's parting picture.
-    public struct Departure {
+    package struct Departure {
         /// Draws the view at `phase` — `1` fully present, `0` fully gone — on
         /// the frame at the time it is handed, in nanoseconds on the frame
         /// clock: a view removed before it had arrived carries its arrival on
         /// as it leaves, as SwiftUI's does (``TransitionClock``), so how
         /// present it is depends on when as well as on the removal's phase.
-        public let render: (_ phase: Double, _ nowNanos: Int64) -> FrameBuffer
+        package let render: (_ phase: Double, _ nowNanos: Int64) -> FrameBuffer
 
         /// The size it occupied: what its picture is drawn at, and the room a
         /// slot keeps where the container holds the room open while it leaves
         /// (an eager stack does not — `StackGlide`).
-        public let width: Int
+        package let width: Int
 
         /// The number of rows it occupied.
-        public let height: Int
+        package let height: Int
 
         /// The animation the transition itself names, if it names one — the
         /// only part of the removal's timing knowable while the view is still
@@ -69,13 +69,13 @@ package final class DepartureStore {
         /// whatever the change's animation, as SwiftUI's does — a double
         /// optional, the third state `removalAnimation(frameAnimation:)`
         /// reads.
-        public let explicitAnimation: Animation??
+        package let explicitAnimation: Animation??
 
         /// The type of the view that left this picture — the view carrying the
         /// transition. A slot plays the picture only if the view it held WAS
         /// that view, or draws it unchanged; see
         /// ``departing(at:ofType:nowNanos:frameAnimation:)``.
-        public let viewType: ObjectIdentifier
+        package let viewType: ObjectIdentifier
 
         /// The view's arrival record in the animation store, which a memo
         /// serving the view at rest declares again with the picture
@@ -84,7 +84,7 @@ package final class DepartureStore {
         package let arrivalKey: AnimationStore.Key?
 
         /// Creates a departure record.
-        public init(
+        package init(
             viewType: Any.Type, width: Int, height: Int, explicitAnimation: Animation??,
             render: @escaping (_ phase: Double, _ nowNanos: Int64) -> FrameBuffer
         ) {
@@ -182,14 +182,14 @@ package final class DepartureStore {
     package var completionTracker: AnimationCompletionTracker?
 
     /// Creates an empty store.
-    public init() {}
+    package init() {}
 
     /// How many departures are being tracked (tests, diagnostics).
-    public var count: Int { entries.count }
+    package var count: Int { entries.count }
 
     /// Whether nothing is tracked at all — the one check a `nil` optional in an
     /// app that animates nothing pays.
-    public var isEmpty: Bool { entries.isEmpty }
+    package var isEmpty: Bool { entries.isEmpty }
 }
 
 extension DepartureStore {
@@ -205,7 +205,7 @@ extension DepartureStore {
     /// `returningFrom` is the removal the view came back during, while it is
     /// still arriving (``removalInterrupted(at:nowNanos:)``): kept with the
     /// entry so each frame of the arrival can ask for it again.
-    public func present(
+    package func present(
         _ departure: Departure, at identity: ViewIdentity, returningFrom: TransitionClock? = nil
     ) {
         guard !isDrawingThrowaway else { return }
@@ -332,7 +332,7 @@ extension DepartureStore {
     /// that nothing plays. A wrapper that draws nothing of its own —
     /// `X.transition(t).onAppear { … }` — is looked through, so that removal
     /// plays.
-    public func departing(
+    package func departing(
         at identity: ViewIdentity, ofType type: Any.Type, nowNanos: Int64,
         frameAnimation: Animation?
     ) -> FrameBuffer? {
@@ -381,7 +381,7 @@ extension DepartureStore {
     ///
     /// Of `type`, as ``departing(at:ofType:nowNanos:frameAnimation:)`` is: a
     /// slot that will not draw a picture must not hold its size open either.
-    public func departingSize(
+    package func departingSize(
         at identity: ViewIdentity, ofType type: Any.Type, nowNanos: Int64,
         frameAnimation: Animation?
     ) -> (width: Int, height: Int)? {
@@ -441,7 +441,7 @@ extension DepartureStore {
     /// Safe on the measure walk, which runs before the frame's presence marks:
     /// a removal that has finished stays finished, and a view that comes back
     /// records a fresh entry when it renders.
-    public func hasDeparture(
+    package func hasDeparture(
         directlyUnder parent: ViewIdentity, addressedAs address: Any.Type, ofType type: Any.Type,
         nowNanos: Int64, frameAnimation: Animation?
     ) -> Bool {
@@ -474,7 +474,7 @@ extension DepartureStore {
     /// view that left the picture must still be of `type`, for the reason the
     /// other question requires it. A removal that has played out is dropped
     /// here, for the reason the other question drops one.
-    public func hasDeparture(
+    package func hasDeparture(
         at identity: ViewIdentity, ofType type: Any.Type, nowNanos: Int64,
         frameAnimation: Animation?
     ) -> Bool {
@@ -508,7 +508,7 @@ extension DepartureStore {
     /// `type` is an autoclosure, asked only where an entry is present at
     /// `identity`: working it out is a walk of existential-metatype casts, and
     /// while any transition is on screen every `AnyView` render asks.
-    public func noteDrawnUnchanged(
+    package func noteDrawnUnchanged(
         at identity: ViewIdentity, leftBy type: @autoclosure () -> Any.Type, byErasing eraser: Any.Type
     ) {
         guard !isDrawingThrowaway else { return }
@@ -566,7 +566,7 @@ extension DepartureStore {
     }
 
     /// Whether anything is still leaving — the run loop's question, asked once.
-    public func hasDepartures(at nowNanos: Int64) -> Bool {
+    package func hasDepartures(at nowNanos: Int64) -> Bool {
         entries.values.contains { entry in
             guard let left = entry.leftAtNanos, let animation = entry.animation,
                 !entry.presentThisPass
@@ -576,7 +576,7 @@ extension DepartureStore {
     }
 
     /// Starts a pass: every view is provisionally absent until it re-declares.
-    public func beginRenderPass() {
+    package func beginRenderPass() {
         for key in entries.keys {
             entries[key]?.presentThisPass = false
         }
@@ -662,7 +662,7 @@ extension DepartureStore {
     /// the end of the pass belongs to a view that left with no host to ask (a
     /// subtree removed whole, a `nil` that flattens to several children) and
     /// would otherwise sit in the store forever.
-    public func endRenderPass() {
+    package func endRenderPass() {
         guard !entries.isEmpty else { return }
         var stale: [ViewIdentity] = []
         for (identity, entry) in entries
@@ -673,7 +673,7 @@ extension DepartureStore {
     }
 
     /// Drops everything.
-    public func removeAll() {
+    package func removeAll() {
         entries.removeAll()
         carries.removeAll()
     }

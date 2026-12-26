@@ -14,18 +14,18 @@ import TUIView
 /// time, so this mirrors ``EnvironmentModifier`` (View + Renderable + Layoutable)
 /// rather than using the plain `.environment(_:_:)` setter.
 nonisolated package struct StyleCascadeModifier<Content: View>: View {
-    public let content: Content
-    public let scope: StyleScope
-    public let attributes: StyleAttributes
+    package let content: Content
+    package let scope: StyleScope
+    package let attributes: StyleAttributes
 
-    public init(content: Content, scope: StyleScope, attributes: StyleAttributes) {
+    package init(content: Content, scope: StyleScope, attributes: StyleAttributes) {
         self.content = content
         self.scope = scope
         self.attributes = attributes
     }
 
     /// Not used during rendering — ``Renderable`` conformance takes priority.
-    @MainActor public var body: some View { content }
+    @MainActor package var body: some View { content }
 
     @MainActor private func modifiedContext(_ context: RenderContext) -> RenderContext {
         // Noted, as `EnvironmentModifier` notes the value it writes: a memo
@@ -53,13 +53,13 @@ nonisolated package struct StyleCascadeModifier<Content: View>: View {
 }
 
 @MainActor extension StyleCascadeModifier: Renderable {
-    public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+    package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         TUIView.renderToBuffer(content, context: modifiedContext(context))
     }
 }
 
 @MainActor extension StyleCascadeModifier: Layoutable {
-    public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+    package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureChild(content, proposal: proposal, context: modifiedContext(context))
     }
 }
@@ -185,12 +185,12 @@ extension View {
 ///   publishing it once around the pair. What changes is only that the members
 ///   stay the enclosing container's own children.
 @MainActor extension StyleCascadeModifier: ContentRewrapping {
-    public var wrappedContent: Content { content }
+    package var wrappedContent: Content { content }
 
     /// Its content's context: the style it publishes (``SingleContentWrapper/wrappedContentContext(_:)``).
-    public func wrappedContentContext(_ context: RenderContext) -> RenderContext? { modifiedContext(context) }
+    package func wrappedContentContext(_ context: RenderContext) -> RenderContext? { modifiedContext(context) }
 
-    public func rewrapping<V: View>(_ view: V) -> any View {
+    package func rewrapping<V: View>(_ view: V) -> any View {
         StyleCascadeModifier<V>(content: view, scope: scope, attributes: attributes)
     }
 }

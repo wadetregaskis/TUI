@@ -26,7 +26,7 @@ nonisolated package struct ListRowSeparatorModifier<Content: View>: View {
     /// The edges to apply the separator to.
     let edges: VerticalEdge.Set
 
-    @MainActor public var body: Never {
+    @MainActor package var body: Never {
         fatalError("ListRowSeparatorModifier renders via Renderable")
     }
 }
@@ -40,7 +40,7 @@ extension ListRowSeparatorModifier: Equatable where Content: Equatable {}
 // MARK: - Renderable
 
 @MainActor extension ListRowSeparatorModifier: Renderable {
-    public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+    package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         renderReportingSeparator(content, change: .visibility(visibility, edges), sections: false, context: context)
     }
 }
@@ -49,7 +49,7 @@ extension ListRowSeparatorModifier: Equatable where Content: Equatable {}
 
 @MainActor extension ListRowSeparatorModifier: Layoutable {
     /// Measured as it is drawn (``measureReportingSeparator(_:change:sections:proposal:context:)``).
-    public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+    package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureReportingSeparator(
             content, change: .visibility(visibility, edges), sections: false, proposal: proposal, context: context)
     }
@@ -68,10 +68,10 @@ extension ListRowSeparatorModifier: Equatable where Content: Equatable {}
         ListRowSeparatorModifier<V>(content: view, visibility: visibility, edges: edges)
     }
 
-    public var wrappedContent: Content { content }
+    package var wrappedContent: Content { content }
 
     /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
-    public func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
+    package func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
 }
 
 // MARK: - Seeing Through the Wrapper (alignment guides)
@@ -84,7 +84,7 @@ extension ListRowSeparatorModifier: Equatable where Content: Equatable {}
 @MainActor extension ListRowSeparatorModifier {
     /// Its content's answer: it draws its content unchanged, so a guide inside
     /// is its own.
-    public static var _providesAlignmentGuide: Bool { Content._providesAlignmentGuide }
+    package static var _providesAlignmentGuide: Bool { Content._providesAlignmentGuide }
 }
 
 @MainActor extension ListRowSeparatorModifier: GuideReaching {

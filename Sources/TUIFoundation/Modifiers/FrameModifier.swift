@@ -110,7 +110,7 @@ nonisolated package struct FlexibleFrameView<Content: View>: View {
         set { maxHeightWord = FrameWord.pack(newValue) }
     }
 
-    @MainActor public var body: Never {
+    @MainActor package var body: Never {
         fatalError("FlexibleFrameView renders via Renderable")
     }
 }
@@ -252,7 +252,7 @@ extension FlexibleFrameView: Equatable where Content: Equatable {
 }
 
 @MainActor extension FlexibleFrameView: Renderable {
-    public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+    package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         // Calculate the target width and height based on constraints (the same
         // computation the measure pass uses, see contentTargetWidth/Height).
         let offeredNoWidth = isOfferedNoWidth(in: context)
@@ -586,7 +586,7 @@ extension FlexibleFrameView: Equatable where Content: Equatable {
     /// other constraint shape measures analytically
     /// too, by mirroring `renderToBuffer`'s sizing math around one content
     /// measure — see `measureAnalytically(proposal:context:)`.
-    public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+    package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         guard hasInfiniteMaxWidth else {
             return measureAnalytically(proposal: proposal, context: context)
         }
@@ -814,7 +814,7 @@ extension FlexibleFrameView: Animatable {
     /// pinned, 1 or 0. Between two pinned lengths the second stays 1. On the
     /// way from one that was not, it is something else, and the length is left
     /// at the new one.
-    public var animatableData: AnimatablePair<AnimatablePair<Double, Double>, AnimatablePair<Double, Double>> {
+    package var animatableData: AnimatablePair<AnimatablePair<Double, Double>, AnimatablePair<Double, Double>> {
         get {
             AnimatablePair(
                 Self.pinned(minWidth, idealWidth, maxWidth),
@@ -868,9 +868,9 @@ extension FlexibleFrameView: Animatable {
 ///   member separately produces. A `.frame(maxWidth: .infinity)` on a `Group`
 ///   therefore gives every member the greed, and they share the slack.
 @MainActor extension FlexibleFrameView: ContentRewrapping {
-    public var wrappedContent: Content { content }
+    package var wrappedContent: Content { content }
 
-    public func rewrapping<V: View>(_ view: V) -> any View {
+    package func rewrapping<V: View>(_ view: V) -> any View {
         FlexibleFrameView<V>(
             content: view,
             minWidth: minWidth, idealWidth: idealWidth, maxWidth: maxWidth,
@@ -882,7 +882,7 @@ extension FlexibleFrameView: Animatable {
     /// A frame lays its content out anew, at the size it chooses, so a
     /// priority written inside it is not the frame's, as SwiftUI loses one
     /// under `.frame(minWidth: 0)` (measured): a layout modifier, as padding and a position are.
-    public static var _providesLayoutValues: Bool { false }
+    package static var _providesLayoutValues: Bool { false }
 }
 
 /// Body deliberately empty: `ChildViewProvider` has the whole implementation

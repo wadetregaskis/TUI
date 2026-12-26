@@ -33,7 +33,7 @@ package enum OverlayLevel: Int, Sendable, Comparable, CaseIterable {
 
     // Not `<`: an explicit `<` is one more overload in every `a < b` an importer type-checks (Q-API-1, 2026-12-13).
     @_implements(Comparable, <(_:_:))
-    public static func _isLess(_ lhs: Self, _ rhs: Self) -> Bool {
+    package static func _isLess(_ lhs: Self, _ rhs: Self) -> Bool {
         lhs.rawValue < rhs.rawValue
     }
 }
@@ -56,20 +56,20 @@ package enum OverlayLevel: Int, Sendable, Comparable, CaseIterable {
 package struct OverlayLayer: Sendable, Equatable {
     /// The column offset of the layer's top-left corner, relative to the
     /// top-left of the ``FrameBuffer`` that carries it.
-    public var offsetX: Int
+    package var offsetX: Int
 
     /// The row offset of the layer's top-left corner, relative to the
     /// top-left of the ``FrameBuffer`` that carries it.
-    public var offsetY: Int
+    package var offsetY: Int
 
     /// The layer's rendered content.
-    public var content: FrameBuffer
+    package var content: FrameBuffer
 
     /// The semantic stacking level.
-    public var level: OverlayLevel
+    package var level: OverlayLevel
 
     /// The fine-grained stacking order within a ``level`` (higher draws later).
-    public var zIndex: Double
+    package var zIndex: Double
 
     /// The ``zIndex`` for a layer that is a view's own displaced DRAWING —
     /// `.offset`, `.position`, a transition's overshoot — rather than a
@@ -94,7 +94,7 @@ package struct OverlayLayer: Sendable, Equatable {
     /// view bouncing inside a dialog draws above the dialog while one bouncing
     /// on the page behind it draws below. The ordering is relative because the
     /// nesting is.
-    public static let displacedDrawingZIndex: Double = -1
+    package static let displacedDrawingZIndex: Double = -1
 
     /// The height of the anchoring control sitting immediately above
     /// ``offsetY``.
@@ -112,7 +112,7 @@ package struct OverlayLayer: Sendable, Equatable {
     /// overlay culling, which measures a layer's extent from
     /// `offsetY - anchorHeight`, so a control on the last visible row must
     /// declare its height or its popover is discarded unseen.
-    public var anchorHeight: Int
+    package var anchorHeight: Int
 
     /// The width of the control the layer hangs BESIDE, ending at
     /// ``offsetX`` — or `nil` for a layer that hangs below its anchor, as
@@ -143,12 +143,12 @@ package struct OverlayLayer: Sendable, Equatable {
     /// in the composite area instead (used by screen-level modals/alerts, which
     /// must centre on the whole screen regardless of where in the tree they were
     /// attached). Anchored overlays (popovers) leave this `false`.
-    public var centered: Bool
+    package var centered: Bool
 
     /// When `true`, the compositor dims everything beneath this layer before
     /// drawing it — a flat, inert backdrop so the layer reads as modal. Used by
     /// modals/alerts; popovers and notifications leave this `false`.
-    public var dimsBackground: Bool
+    package var dimsBackground: Bool
 
     /// Whether this layer is a SCREEN-level panel rather than part of the
     /// drawing of the view that emitted it.
@@ -181,7 +181,7 @@ package struct OverlayLayer: Sendable, Equatable {
     /// actually want. If a centred non-presentation or an uncentred modal ever
     /// exists, this property is the one line to change, and the three modifiers
     /// stay correct by construction.
-    public var isScreenLevel: Bool { centered }
+    package var isScreenLevel: Bool { centered }
 
     // Until 590e71a4 compositing replaced the base cell under every overlay
     // cell, field included, so every surface was opaque by accident.
@@ -207,7 +207,7 @@ package struct OverlayLayer: Sendable, Equatable {
     /// at it, while a menu leaking the page behind it depends on the palette
     /// and can survive a whole release unnoticed. The default that fails
     /// loudly is the safer one.
-    public var isOpaque: Bool = true
+    package var isOpaque: Bool = true
 
     // See `Opacity as composition.md` §96.2.
     /// What a modifier outside the view that emitted this SURFACE (``isOpaque``)
@@ -259,7 +259,7 @@ package struct OverlayLayer: Sendable, Equatable {
     /// opaque anchored surface exactly as a menu is, and differs only in this.
     /// It defaults to `false` so a new kind of layer is culled with its anchor
     /// unless its presenter says otherwise — the old behaviour of every layer.
-    public var holdsInput: Bool = false
+    package var holdsInput: Bool = false
 
     /// The identity of the presented content this layer draws — a sheet's or
     /// a cover's (keyed by its item, where it has one), an alert's, a
@@ -343,7 +343,7 @@ package struct OverlayLayer: Sendable, Equatable {
     ///     it (default: `true`) — see ``isOpaque``.
     ///   - holdsInput: Whether the layer holds the input while it is drawn
     ///     (default: `false`) — see ``holdsInput``.
-    public init(
+    package init(
         offsetX: Int,
         offsetY: Int,
         content: FrameBuffer,
@@ -434,7 +434,7 @@ package struct OverlayLayer: Sendable, Equatable {
     /// part of it falls off the screen — a drag preview that slides back is a
     /// row that stops following the cursor, and the wider the preview the
     /// sooner it happens. (A full-width Table row detached after three cells.)
-    public var clampsToScreen: Bool = true
+    package var clampsToScreen: Bool = true
 
     // The `clampsToScreen` policy: 018429dd, 2026-07-30.
     /// Resolves this layer's on-screen placement within a `maxWidth` × `maxHeight`
@@ -447,7 +447,7 @@ package struct OverlayLayer: Sendable, Equatable {
     /// back up. The same nudge keeps it within the right edge. Both are the
     /// ``clampsToScreen`` policy: a layer that declines it stays where it was
     /// put and loses the overhang out of its content instead.
-    public func placed(maxWidth: Int, maxHeight: Int) -> (content: FrameBuffer, x: Int, y: Int) {
+    package func placed(maxWidth: Int, maxHeight: Int) -> (content: FrameBuffer, x: Int, y: Int) {
         placed(maxWidth: maxWidth, maxHeight: maxHeight, centringHeight: maxHeight)
     }
 
@@ -607,7 +607,7 @@ package struct OverlayLayer: Sendable, Equatable {
     ///   - height: The container's height in rows.
     /// - Returns: The clipped layer, `self` when it was already inside, or
     ///   `nil` when nothing of it survives.
-    public func clipped(toWidth width: Int, height: Int) -> Self? {
+    package func clipped(toWidth width: Int, height: Int) -> Self? {
         // Already inside: the overwhelmingly common case, and worth a test to
         // skip re-measuring every line of every layer on every frame.
         if offsetX >= 0, offsetY >= 0, offsetX + content.width <= width,
@@ -709,7 +709,7 @@ package struct OverlayLayer: Sendable, Equatable {
     ///   - dx: The horizontal shift in columns.
     ///   - dy: The vertical shift in rows.
     /// - Returns: A shifted copy of the layer (or `self` when ``centered``).
-    public func shifted(byX dx: Int, y dy: Int) -> Self {
+    package func shifted(byX dx: Int, y dy: Int) -> Self {
         guard !centered else { return self }
         var copy = self
         copy.offsetX += dx

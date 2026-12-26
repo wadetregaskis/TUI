@@ -57,7 +57,7 @@ package final class VolatileReadTracker {
     /// its *pulse-timer* demand from this count alone; folding animation
     /// requests in would spin the pulse clock whenever any scheduler-driven
     /// animation (a Spinner, say) is on screen.
-    public var reads: Int { unsafe counts.reads }
+    package var reads: Int { unsafe counts.reads }
 
     /// The reads that still ask for frames: ``reads`` less those a render
     /// made for a picture it then threw away whole (``discardReads(_:)``).
@@ -128,7 +128,7 @@ package final class VolatileReadTracker {
     /// belongs here, because nothing in the rendered buffer reveals the
     /// registration (unlike hit-test regions and overlays, which travel in the
     /// buffer and so are gated directly).
-    public var sideEffects: Int { unsafe counts.sideEffects }
+    package var sideEffects: Int { unsafe counts.sideEffects }
 
     /// Monotonic count of per-frame registrations the buffer memo can make
     /// again on a cache hit, because the registrar also recorded them in the
@@ -173,7 +173,7 @@ package final class VolatileReadTracker {
     /// includes it: the measure memo, `List`'s hug-width memo and the size
     /// half of the value memo replay nothing, so a registration has to stop
     /// them exactly as it did before it became replayable.
-    public var replayableEffects: Int { unsafe counts.replayableEffects }
+    package var replayableEffects: Int { unsafe counts.replayableEffects }
 
     // Modifier keys held were counted in `reads` until 2026-11-10.
     /// Monotonic count of reads of a value that no memo KEYS on and that no
@@ -247,7 +247,7 @@ package final class VolatileReadTracker {
 
     /// The combined count a value-memoizing view snapshots around a scoped
     /// render: any delta means the subtree is unsafe to cache.
-    public var cacheUnsafeCount: Int {
+    package var cacheUnsafeCount: Int {
         unsafe counts.reads &+ counts.sideEffects &+ counts.replayableEffects
             &+ counts.unkeyedReads
     }
@@ -256,15 +256,15 @@ package final class VolatileReadTracker {
     /// count the buffer memo's store gate reads, since that memo stores a
     /// subtree's replayable registrations with its buffer and makes them again
     /// on every hit.
-    public var unreplayableCount: Int {
+    package var unreplayableCount: Int {
         unsafe counts.reads &+ counts.sideEffects &+ counts.unkeyedReads
     }
 
     /// Creates a tracker with zero counts.
-    public init() {}
+    package init() {}
 
     /// Records that a per-frame-volatile environment value was read.
-    public func recordVolatileRead() {
+    package func recordVolatileRead() {
         unsafe counts.reads &+= 1
     }
 
@@ -272,13 +272,13 @@ package final class VolatileReadTracker {
     /// preference write/observation, an `onChange` comparison, …) — work a
     /// cached buffer cannot reproduce, so the value memos must decline to
     /// cache the subtree that performed it.
-    public func recordRenderSideEffect() {
+    package func recordRenderSideEffect() {
         unsafe counts.sideEffects &+= 1
     }
 
     /// Records a per-frame registration the buffer memo can replay — see
     /// ``replayableEffects``.
-    public func recordReplayableEffect() {
+    package func recordReplayableEffect() {
         unsafe counts.replayableEffects &+= 1
     }
 

@@ -34,7 +34,7 @@ package enum TerminalWidthCorpus {
         /// The single `Character` — every entry is one grapheme cluster.
         package var character: Character { Character(text) }
 
-        public var description: String { "\(id) (\(category))" }
+        package var description: String { "\(id) (\(category))" }
 
         /// The cluster as codepoints, for a bug report.
         package var codepoints: String {

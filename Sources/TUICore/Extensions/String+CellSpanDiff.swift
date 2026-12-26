@@ -12,7 +12,7 @@
 package struct ANSICellSpan: Equatable, Sendable {
     /// The 0-based visible column the run starts at. Move the cursor there
     /// (`column + 1` in the terminal's 1-based coordinates) before writing.
-    public let column: Int
+    package let column: Int
 
     /// The bytes to write once the cursor is at ``column``: the styling this run
     /// needs, then its cells.
@@ -27,7 +27,7 @@ package struct ANSICellSpan: Equatable, Sendable {
     /// row in isolation and closes it; ``ANSIRowCells/diff(replacing:mergingGapsUpTo:continuing:)``
     /// hands the running state back so a caller writing many rows can keep it,
     /// and that caller owes the terminal the closing reset.
-    public let content: String
+    package let content: String
 
     /// How many visible single-column cells ``content`` writes, so a writer
     /// emitting a later span on the same row knows where the cursor landed.
@@ -63,7 +63,7 @@ package enum ANSICellDiff: Equatable, Sendable {
     /// changes with ``ANSIRowCells/diff(replacing:mergingGapsUpTo:continuing:)``
     /// is only WHEN it is owed — once at the end of a run of rows rather than
     /// once per row.
-    public func closingStyling(from emitted: SGRState?) -> Self {
+    package func closingStyling(from emitted: SGRState?) -> Self {
         guard case .spans(var spans) = self, let last = spans.last,
             emitted?.isDefault == false
         else { return self }

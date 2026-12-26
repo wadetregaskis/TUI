@@ -17,7 +17,7 @@ nonisolated package struct DimmedModifier<Content: View>: View {
     /// The content to dim.
     let content: Content
 
-    @MainActor public var body: Never {
+    @MainActor package var body: Never {
         fatalError("DimmedModifier renders via Renderable")
     }
 }
@@ -62,7 +62,7 @@ private enum DimmedOrnaments {
 // MARK: - Renderable
 
 @MainActor extension DimmedModifier: Renderable {
-    public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+    package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         // Rendered through the backdrop isolation, so what LOOKS inert IS
         // inert. `.dimmed()` flattens its content to a recessive text layer;
         // that is a statement about the content's role, and content in that
@@ -288,7 +288,7 @@ private struct Flattening {
     /// Dimming rewrites each line in place — same line count, each padded to the
     /// content width — so the dimmed layer is exactly `content`'s size and
     /// flexibility.
-    public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+    package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureChild(content, proposal: proposal, context: context)
     }
 }
@@ -301,14 +301,14 @@ private struct Flattening {
 @MainActor extension DimmedModifier: ContentRewrapping {
     /// Its content's geometry is its own — it dims the cells its content drew, where they are — so a guide
     /// inside it passes unmoved (``SingleContentWrapper/_keepsContentGeometry``).
-    public static var _keepsContentGeometry: Bool { true }
+    package static var _keepsContentGeometry: Bool { true }
 
-    public var wrappedContent: Content { content }
+    package var wrappedContent: Content { content }
 
     /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
-    public func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
+    package func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
 
-    public func rewrapping<V: View>(_ view: V) -> any View {
+    package func rewrapping<V: View>(_ view: V) -> any View {
         DimmedModifier<V>(content: view)
     }
 }

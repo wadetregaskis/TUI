@@ -134,16 +134,16 @@ extension EnvironmentValues {
 /// representative; where one is painted along a control, as a gauge's track
 /// is, the ramp itself (`EnvironmentValues.tintPaint`).
 nonisolated package struct TintModifier<Content: View, S: ShapeStyle>: View {
-    public let content: Content
-    public let tint: S?
+    package let content: Content
+    package let tint: S?
 
-    public init(content: Content, tint: S?) {
+    package init(content: Content, tint: S?) {
         self.content = content
         self.tint = tint
     }
 
     /// Not used during rendering — ``Renderable`` conformance takes priority.
-    @MainActor public var body: some View { content }
+    @MainActor package var body: some View { content }
 
     @MainActor private func modifiedContext(_ context: RenderContext) -> RenderContext {
         guard let tint else { return context }
@@ -208,13 +208,13 @@ nonisolated package struct TintModifier<Content: View, S: ShapeStyle>: View {
 }
 
 @MainActor extension TintModifier: Renderable {
-    public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+    package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         TUIView.renderToBuffer(content, context: modifiedContext(context))
     }
 }
 
 @MainActor extension TintModifier: Layoutable {
-    public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+    package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureChild(content, proposal: proposal, context: modifiedContext(context))
     }
 }
@@ -254,12 +254,12 @@ extension View {
 ///   publishing it once around the pair. What changes is only that the members
 ///   stay the enclosing container's own children.
 @MainActor extension TintModifier: ContentRewrapping {
-    public var wrappedContent: Content { content }
+    package var wrappedContent: Content { content }
 
     /// Its content's context: the tint it publishes (``SingleContentWrapper/wrappedContentContext(_:)``).
-    public func wrappedContentContext(_ context: RenderContext) -> RenderContext? { modifiedContext(context) }
+    package func wrappedContentContext(_ context: RenderContext) -> RenderContext? { modifiedContext(context) }
 
-    public func rewrapping<V: View>(_ view: V) -> any View {
+    package func rewrapping<V: View>(_ view: V) -> any View {
         TintModifier<V, S>(content: view, tint: tint)
     }
 }

@@ -24,7 +24,7 @@ extension RenderCache {
     ///   entry by, and whether it must be — are changed only on the main
     ///   actor, by the drain and the lookup, and a caller holding a returned
     ///   entry never reads them.
-    public final class CacheEntry {
+    package final class CacheEntry {
         /// What the subtree was drawn from and under, when its row can be
         /// re-checked (Option C): `nil` for an entry a soft drain must drop.
         ///
@@ -44,16 +44,16 @@ extension RenderCache {
         /// The type-erased view value at the time of caching.
         ///
         /// Cast back to the concrete `Equatable` type for comparison.
-        public let viewSnapshot: Any
+        package let viewSnapshot: Any
 
         /// The rendered output buffer.
-        public let buffer: FrameBuffer
+        package let buffer: FrameBuffer
 
         /// The available width when this entry was cached.
-        public let contextWidth: Int
+        package let contextWidth: Int
 
         /// The available height when this entry was cached.
-        public let contextHeight: Int
+        package let contextHeight: Int
 
         /// Where this view sat in a `.gradientExtent(.subtree)` ramp when the
         /// buffer was rendered — `nil` when no ramp spanned it, which is almost
@@ -64,7 +64,7 @@ extension RenderCache {
         /// at its OLD position after something above it changed height:
         /// inserting a row at the top of a four-row ramp left the rows below it
         /// wearing the three-row ramp's colours.
-        public let gradientFrame: GradientFrame?
+        package let gradientFrame: GradientFrame?
 
         /// The surface the subtree was painted OVER.
         ///
@@ -81,7 +81,7 @@ extension RenderCache {
         /// `environment.surfaceBackground` directly (`TabView` does), which
         /// bypasses `noteAppliedEnvironment` and so leaves nothing else to
         /// notice it.
-        public let surfaceBackground: Color?
+        package let surfaceBackground: Color?
 
         // `SizeEntry` has had this arrangement since commit 7db94fe9.
         /// Where this view sat.
@@ -94,7 +94,7 @@ extension RenderCache {
         /// recent structurally-equal chain rather than the first the bucket ever
         /// saw; both prunes compare identities structurally, so that is the same
         /// answer to the same question. `SizeEntry` is arranged the same way.
-        public let identity: ViewIdentity
+        package let identity: ViewIdentity
 
         /// The replayable registrations the subtree made while it rendered,
         /// into its own key channels, which a hit makes again in order — see
@@ -137,7 +137,7 @@ extension RenderCache {
         }
 
         /// Creates a new cache entry.
-        public convenience init(
+        package convenience init(
             identity: ViewIdentity,
             viewSnapshot: Any, buffer: FrameBuffer, contextWidth: Int, contextHeight: Int,
             gradientFrame: GradientFrame? = nil,

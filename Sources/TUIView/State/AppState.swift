@@ -108,7 +108,7 @@ package final class AppState: Sendable {
     package let identityKeyTable = IdentityKeyTable()
 
     /// Creates a new app state instance.
-    public init() {}
+    package init() {}
 }
 
 // MARK: - Public API
@@ -122,7 +122,7 @@ extension AppState {
     /// **not** need to manually clear the render cache. `RenderLoop`
     /// automatically detects environment changes via `EnvironmentSnapshot`
     /// comparison and clears the cache when needed.
-    public func setNeedsRender() {
+    package func setNeedsRender() {
         let observers = lock.withLock { state -> [@Sendable () -> Void] in
             state.needsRender = true
             state.recordAmbientTransaction()
@@ -148,7 +148,7 @@ extension AppState {
     /// frame already on screen. If it cannot — because some view still animates
     /// the old way, by reading the phase during its own render — it falls back
     /// to a full render, which is exactly the behaviour this replaces.
-    public func setNeedsAnimationTick(_ clock: AnimationClock) {
+    package func setNeedsAnimationTick(_ clock: AnimationClock) {
         let observers = lock.withLock { state -> [@Sendable () -> Void] in
             state.pendingAnimationClocks.insert(clock)
             return state.observers
@@ -168,7 +168,7 @@ extension AppState {
     /// get a pass each (``transactionScopeWillBegin(_:)``), as SwiftUI gives
     /// them an update each. Where no walk can be made between them they share
     /// this pass, under the *last* transaction.
-    public func consumePendingTransaction() -> Transaction? {
+    package func consumePendingTransaction() -> Transaction? {
         lock.withLock { state in
             defer {
                 state.pendingTransaction = nil
@@ -184,7 +184,7 @@ extension AppState {
     /// under, clearing them. Called by the run loop with
     /// ``consumePendingTransaction()``: the pass that renders the change
     /// places them (`AnimationCompletionTracker`).
-    public func consumePendingCompletions() -> [AnimationCompletion] {
+    package func consumePendingCompletions() -> [AnimationCompletion] {
         lock.withLock { state in
             defer { state.pendingCompletions = [] }
             return state.pendingCompletions
@@ -192,7 +192,7 @@ extension AppState {
     }
 
     /// Takes the clocks that have ticked since the last call, clearing them.
-    public func consumePendingAnimationClocks() -> Set<AnimationClock> {
+    package func consumePendingAnimationClocks() -> Set<AnimationClock> {
         lock.withLock { state in
             defer { state.pendingAnimationClocks = [] }
             return state.pendingAnimationClocks
@@ -210,7 +210,7 @@ extension AppState {
     /// cache at its next frame.
     ///
     /// Thread-safe: can be called from any thread.
-    public func setNeedsRenderWithCacheClear() {
+    package func setNeedsRenderWithCacheClear() {
         let observers = lock.withLock { state -> [@Sendable () -> Void] in
             state.needsRender = true
             state.needsCacheClear = true
@@ -227,28 +227,28 @@ extension AppState {
 
 extension AppState {
     /// Whether state has changed since last render.
-    public var needsRender: Bool {
+    package var needsRender: Bool {
         lock.withLock { $0.needsRender }
     }
 
     /// Registers an observer to be notified of state changes.
     ///
     /// - Parameter callback: The callback to invoke on state change.
-    public func observe(_ callback: @escaping @Sendable () -> Void) {
+    package func observe(_ callback: @escaping @Sendable () -> Void) {
         lock.withLock { state in
             state.observers.append(callback)
         }
     }
 
     /// Clears all observers.
-    public func clearObservers() {
+    package func clearObservers() {
         lock.withLock { state in
             state.observers.removeAll()
         }
     }
 
     /// Resets the needs render flag.
-    public func didRender() {
+    package func didRender() {
         lock.withLock { state in
             state.needsRender = false
         }
@@ -259,7 +259,7 @@ extension AppState {
     /// Called by the render loop at the start of each frame. Returns `true`
     /// if any `@Observable` property changed since the last render, signaling
     /// that the render cache should be fully cleared.
-    public func consumeNeedsCacheClear() -> Bool {
+    package func consumeNeedsCacheClear() -> Bool {
         lock.withLock { state in
             let value = state.needsCacheClear
             state.needsCacheClear = false
@@ -296,7 +296,7 @@ extension AppState {
     /// run loop, restore the terminal to its prior state, and return from
     /// `App.main()` — exactly the same shutdown path that the built-in quit
     /// key follows. Safe to call from any thread.
-    public func requestExit() {
+    package func requestExit() {
         let observers = lock.withLock { state -> [@Sendable () -> Void] in
             state.shouldExit = true
             return state.observers
@@ -310,7 +310,7 @@ extension AppState {
     ///
     /// Returns `true` once after ``requestExit()`` has been called. Called by
     /// `AppRunner` once per loop iteration.
-    public func consumeShouldExit() -> Bool {
+    package func consumeShouldExit() -> Bool {
         lock.withLock { state in
             let value = state.shouldExit
             state.shouldExit = false

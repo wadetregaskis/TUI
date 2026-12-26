@@ -192,7 +192,7 @@ import TUIStyling
     /// a moved `EnvironmentSnapshot` and a moved width or colour generation —
     /// are exactly the ones such a record cannot detect for itself, so it
     /// carries this number and compares it.
-    public private(set) var clearGeneration = 0
+    package private(set) var clearGeneration = 0
 
     /// How many subtree clears have dropped memoized SIZES — every
     /// ``clearAffected(by:keepingSizes:includingDescendants:)`` that does not keep them. That is the
@@ -204,7 +204,7 @@ import TUIStyling
     /// Beside ``clearGeneration`` for the same reason: something that keeps a
     /// size OUTSIDE this cache, and needs to hear when one in it would have
     /// been dropped, carries this number and compares it.
-    public internal(set) var sizeClearGeneration = 0
+    package internal(set) var sizeClearGeneration = 0
 
     /// How many clears this cache has made, whole or of a subtree, sizes kept
     /// or not: every `@State` and `@Observable` write drained, every focus move
@@ -368,11 +368,11 @@ import TUIStyling
     /// What ``verifiesMeasureMemo`` found: one line per served size that a fresh
     /// measurement disagreed with. Capped, because a broken memo produces them by
     /// the thousand and the first few say everything.
-    public internal(set) var measureMemoMismatches: [String] = []
+    package internal(set) var measureMemoMismatches: [String] = []
 
     /// What ``verifiesRenderMemo`` found: one line per served buffer a fresh
     /// render disagreed with. Capped, for the reason the measure twin is.
-    public internal(set) var renderMemoMismatches: [String] = []
+    package internal(set) var renderMemoMismatches: [String] = []
 
     /// This pass's resolved children, per stack — scratch, like
     /// ``measureEntries``; emptied by ``beginRenderPass()``.
@@ -400,30 +400,30 @@ import TUIStyling
     /// last frame's — and wants it without `TUI_DEBUG_RENDER`, because the
     /// number is the only way to tell a memo that never engaged from one that
     /// engaged and did not pay (this memo shipped inert once already).
-    public private(set) var measureMemoTotals: (hits: Int, misses: Int) = (0, 0)
+    package private(set) var measureMemoTotals: (hits: Int, misses: Int) = (0, 0)
 
     /// Cumulative measure-memo stores across every pass this cache has served:
     /// the misses whose answer was kept, where ``measureMemoTotals`` says only
     /// how many missed.
-    public private(set) var measureMemoStores = 0
+    package private(set) var measureMemoStores = 0
 
     /// Cumulative child-views memo counts across every pass this cache has
     /// served — `resolveChildViews(from:context:)`, for content that asks to be
     /// remembered. The twin of ``measureMemoTotals``, for the same reason: a
     /// memo that never engages looks exactly like one that engages and does not
     /// help.
-    public private(set) var childViewsMemoTotals: (hits: Int, misses: Int) = (0, 0)
+    package private(set) var childViewsMemoTotals: (hits: Int, misses: Int) = (0, 0)
 
     /// Cumulative measures the measure memo neither looked up nor kept because
     /// the view's value could not be hashed (the value-hash plan's `bypass` shape) —
     /// counted beside ``measureMemoTotals``, where they are neither a hit nor a
     /// miss.
-    public private(set) var measureMemoBypasses = 0
+    package private(set) var measureMemoBypasses = 0
 
     /// Cumulative resolutions the child-views memo neither looked up nor kept
     /// because the content's value could not be hashed — the twin of
     /// ``measureMemoBypasses``.
-    public private(set) var childViewsMemoBypasses = 0
+    package private(set) var childViewsMemoBypasses = 0
 
     /// The value-hash plans this cache's memos key views by: which bytes of a
     /// type's values the hash may read, and what it reads through typed Swift
@@ -474,7 +474,7 @@ import TUIStyling
     /// context a walk captured may name an earlier walk's tracker than this —
     /// the one that last drew a control a later walk kept from a memo — and the
     /// wheel over a `List` measured rows in one, against these counters.
-    public internal(set) var volatileReadTracker: VolatileReadTracker?
+    package internal(set) var volatileReadTracker: VolatileReadTracker?
 
     /// Whether a probe (`measureChildRememberingOnlyItself`) is measuring,
     /// with ``volatileReadTracker`` detached for the subtree beneath it.
@@ -556,7 +556,7 @@ import TUIStyling
 
     /// What the last ``removeInactive()`` walked and dropped, for a harness
     /// that reports it beside its timings (`Stress --bench` does).
-    public var lastPruneSummary: String {
+    package var lastPruneSummary: String {
         "render: \(lastPrune.renderEntries) sizes: \(lastPrune.sizeEntries) retainedChecks: \(lastPrune.retainedChecks) "
             + "dropped: \(lastPrune.prunedRender)+\(lastPrune.prunedSizes)"
     }
@@ -629,7 +629,7 @@ import TUIStyling
     package let handle = Handle()
 
     /// Cumulative cache performance statistics.
-    public internal(set) var stats = Stats()
+    package internal(set) var stats = Stats()
 
     /// Cumulative row-shaped work, for the controls that draw rows.
     ///
@@ -644,7 +644,7 @@ import TUIStyling
     /// ``RowWork/bodies`` is written once per composite body evaluated, the
     /// commonest event of a frame. The cache is used on the main actor alone,
     /// so two accesses never overlap.
-    @exclusivity(unchecked) public var rowWork = RowWork()
+    @exclusivity(unchecked) package var rowWork = RowWork()
 
     /// Where the animation clocks stand at the frame being drawn: the instant an
     /// entry stored now draws its animated cells at, and the one a lookup asks
@@ -696,7 +696,7 @@ import TUIStyling
 
     /// Reports `@State` written mid-walk, when `TUI_DIAGNOSE_BODY_MUTATION=1`
     /// asked for it. `nil` otherwise, which is the whole of its cost.
-    public var bodyMutationDiagnostic: BodyMutationDiagnostic? =
+    package var bodyMutationDiagnostic: BodyMutationDiagnostic? =
         BodyMutationDiagnostic.isEnabled ? BodyMutationDiagnostic() : nil
     {
         didSet { link.setDiagnostic(bodyMutationDiagnostic) }
@@ -765,12 +765,12 @@ import TUIStyling
     package weak var internedIDTable: (any InternedIDTable)?
 
     /// Whether debug logging is enabled via the `TUI_DEBUG_RENDER` environment variable.
-    public static let debugEnabled: Bool = {
+    package static let debugEnabled: Bool = {
         ProcessInfo.processInfo.environment["TUI_DEBUG_RENDER"] == "1"
     }()
 
     /// Creates an empty render cache.
-    public convenience init() {
+    package convenience init() {
         self.init(valueHashPlans: ValueHashPlans())
     }
 
@@ -792,10 +792,10 @@ import TUIStyling
     }
 
     /// The number of cached entries (for testing/debugging).
-    public var count: Int { entries.count }
+    package var count: Int { entries.count }
 
     /// Whether the cache is empty.
-    public var isEmpty: Bool { entries.isEmpty }
+    package var isEmpty: Bool { entries.isEmpty }
 }
 
 // MARK: - Internal API
@@ -823,7 +823,7 @@ extension RenderCache {
     /// An entry that stored registrations is looked up as if no focus section
     /// were in force; the value memo asks `lookupEntry`, which is told the
     /// section.
-    public func lookup<V: Equatable>(
+    package func lookup<V: Equatable>(
         identity: ViewIdentity,
         view: V,
         contextWidth: Int,
@@ -1034,7 +1034,7 @@ extension RenderCache {
     ///     rendered, for the same reason: its translucent ink is already
     ///     blended against this colour, so a later lookup over another one
     ///     misses.
-    public func store<V: Equatable>(
+    package func store<V: Equatable>(
         identity: ViewIdentity,
         view: V,
         buffer: FrameBuffer,
@@ -1133,7 +1133,7 @@ extension RenderCache {
     ///   next frame, so the entry lived one frame to be pruned on the next: a
     ///   Tab past 100,000 rows stored 60,000 entries, and the still frame after
     ///   it spent 100 ms freeing them.
-    public static func isStorable(
+    package static func isStorable(
         buffer: FrameBuffer,
         context: RenderContext,
         readVolatile: Bool,
@@ -1188,7 +1188,7 @@ extension RenderCache {
     /// - Returns: The cached size, or `nil` on a miss.
     ///   A size stored with a lapse is a miss from the frame drawn at that
     ///   instant on (`holds(lapsingAt:)`).
-    public func lookupSize<V: Equatable>(key: SizeKey, view: V) -> ViewSize? {
+    package func lookupSize<V: Equatable>(key: SizeKey, view: V) -> ViewSize? {
         lookupHeldSize(key: key, view: view)?.size
     }
 
@@ -1200,7 +1200,7 @@ extension RenderCache {
     /// the cache's walks open. The kept sizes the framework measures are
     /// stored with the lease of the measure that found them
     /// (the package `storeSize(key:identity:view:size:lapsingAt:lease:)`).
-    public func storeSize<V: Equatable>(
+    package func storeSize<V: Equatable>(
         key: SizeKey, identity: ViewIdentity, view: V, size: ViewSize, lapsingAt: Date? = nil
     ) {
         storeSize(key: key, identity: identity, view: view, size: size, lapsingAt: lapsingAt, lease: nil, revalidation: nil)
@@ -1237,7 +1237,7 @@ extension RenderCache {
     ///   - availableHeight: This query's available height.
     ///   - verticalBudget: `min(proposalHeight ?? .max, availableHeight)` — the
     ///     tallest answer this query could accept unclamped.
-    public func lookupMeasure(
+    package func lookupMeasure(
         key: MeasureKey,
         proposalWidthWasSpecified: Bool,
         proposalHeight: Int?,
@@ -1311,7 +1311,7 @@ extension RenderCache {
 
     /// The children a stack resolved earlier this pass for the same content
     /// value, or `nil`. See `resolveChildViews(from:context:)`.
-    public func lookupChildViews(key: ChildViewsKey) -> [ChildView]? {
+    package func lookupChildViews(key: ChildViewsKey) -> [ChildView]? {
         guard let entry = childViewEntries[key] else {
             childViewsMemoTotals.misses &+= 1
             return nil
@@ -1323,7 +1323,7 @@ extension RenderCache {
     /// Remembers a stack's resolved children for the rest of the pass, and
     /// keeps the content value `key` was made from alive with them (see
     /// `ChildViewsEntry`).
-    public func storeChildViews(key: ChildViewsKey, children: [ChildView], resolvedFrom content: Any) {
+    package func storeChildViews(key: ChildViewsKey, children: [ChildView], resolvedFrom content: Any) {
         childViewEntries[key] = ChildViewsEntry(children: children, content: content)
     }
 
@@ -1333,7 +1333,7 @@ extension RenderCache {
     /// are candidates for garbage collection.
     ///
     /// - Parameter identity: The view identity to mark as active.
-    public func markActive(_ identity: ViewIdentity) {
+    package func markActive(_ identity: ViewIdentity) {
         activeIdentities.insert(identity)
     }
 
@@ -1354,14 +1354,14 @@ extension RenderCache {
     /// on the next frame.
     ///
     /// - Parameter root: The cached view's own identity.
-    public func retainSubtree(_ root: ViewIdentity) {
+    package func retainSubtree(_ root: ViewIdentity) {
         retainedSubtreeRoots.append(root)
     }
 
     /// Begins a new render pass by draining any deferred `@State` invalidations,
     /// clearing the active identity set, and snapshotting the current stats for
     /// per-frame delta calculation.
-    public func beginRenderPass() {
+    package func beginRenderPass() {
         throwawayDepth = 0
         // The claim moved — a different host is being rendered as — so every
         // memoized size was measured against a width that no longer applies.
@@ -1472,7 +1472,7 @@ extension RenderCache {
     ///
     /// Any entry whose identity was not marked active during this render pass
     /// is removed. Prevents memory leaks from permanently removed views.
-    public func removeInactive() {
+    package func removeInactive() {
         bodyKeep.reset()
         var retainedChecks = 0
         // The pass's retained roots, indexed for the prune: it asks of every
@@ -1600,7 +1600,7 @@ extension RenderCache {
     /// (theme, appearance) that affect all views simultaneously.
     /// For state changes that only affect a subtree, prefer
     /// ``clearAffected(by:keepingSizes:includingDescendants:)``.
-    public func clearAll() {
+    package func clearAll() {
         clearGeneration &+= 1
         invalidationGeneration &+= 1
         stats.clears &+= 1
@@ -1611,7 +1611,7 @@ extension RenderCache {
     }
 
     /// Removes all cached entries, resets GC state, and clears statistics.
-    public func reset() {
+    package func reset() {
         throwawayDepth = 0
         entries.removeAll()
         sizeEntries.removeAll()
@@ -1633,14 +1633,14 @@ extension RenderCache {
     }
 
     /// Resets the cumulative statistics counters to zero.
-    public func resetStats() { stats = Stats() }
+    package func resetStats() { stats = Stats() }
 
     /// Logs a per-frame summary to stderr if debug logging is enabled.
     ///
     /// Call this at the end of each render pass (after ``removeInactive()``)
     /// to emit a one-line summary showing **this frame's** cache activity
     /// (delta since ``beginRenderPass()``) plus the current entry count.
-    public func logFrameStats() {
+    package func logFrameStats() {
         guard Self.debugEnabled else { return }
         let frame = stats.delta(since: statsAtFrameStart)
         let rate =

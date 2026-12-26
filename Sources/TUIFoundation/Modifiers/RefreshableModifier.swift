@@ -246,7 +246,7 @@ nonisolated package struct RefreshableModifier<Content: View>: View {
     let action: @Sendable () async -> Void
 
     /// Not used during rendering — ``Renderable`` conformance takes priority.
-    @MainActor public var body: some View { content }
+    @MainActor package var body: some View { content }
 
     /// This frame's handle to the refresh: the closure just built, bound to the
     /// run state that has been there all along.
@@ -274,7 +274,7 @@ nonisolated package struct RefreshableModifier<Content: View>: View {
 }
 
 @MainActor extension RefreshableModifier: Renderable {
-    public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+    package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         let action = resolvedAction(context)
         let childContext = context.withDerivedEnvironment(
             context.environment.setting(\.refresh, to: action))
@@ -398,7 +398,7 @@ enum RefreshRegistrar {
     /// The spinner overlays the content rather than displacing it, so the size
     /// is the content's whether a refresh is running or not — which is also
     /// what keeps the layout from twitching when one starts.
-    public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+    package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureChild(
             content, proposal: proposal,
             context: context.withDerivedEnvironment(

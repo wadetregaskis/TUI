@@ -26,28 +26,28 @@ import TUIStyling
     // enums). `ContainerLayoutPaddingTests`.
 
     /// The key path to modify.
-    public let keyPath: WritableKeyPath<EnvironmentValues, V>
+    package let keyPath: WritableKeyPath<EnvironmentValues, V>
 
     /// The content view.
-    public let content: Content
+    package let content: Content
 
     /// The value to inject.
-    public let value: V
+    package let value: V
 
     /// Creates a new environment modifier.
-    public init(content: Content, keyPath: WritableKeyPath<EnvironmentValues, V>, value: V) {
+    @usableFromInline package init(content: Content, keyPath: WritableKeyPath<EnvironmentValues, V>, value: V) {
         self.content = content
         self.keyPath = keyPath
         self.value = value
     }
     /// Not used during rendering — ``Renderable`` conformance takes priority.
-    @MainActor public var body: some View {
+    @MainActor @usableFromInline package var body: some View {
         content
     }
 }
 
 @MainActor extension EnvironmentModifier: Renderable {
-    public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+    @usableFromInline package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         TUIView.renderToBuffer(content, context: contentContext(context))
     }
 
@@ -235,7 +235,7 @@ enum NotedEnvironmentValue<V> {
     /// Forwarding the measurement to the content under the modified
     /// environment matches the semantics of the render path and skips
     /// rendering the (possibly expensive) content to measure it.
-    public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+    @usableFromInline package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         // Also on the measure walk. The measure memo has the same environment
         // blind spot as the buffer cache, and measurement runs first, so a
         // change noticed only on the render walk would already have served a

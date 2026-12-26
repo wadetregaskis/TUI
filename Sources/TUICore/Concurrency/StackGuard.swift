@@ -123,7 +123,7 @@ package enum StackGuard {
     /// — plus several levels of slack (the guard is polled every few frames of
     /// descent, not every byte). 256 KB on an 8 MB stack costs ~3% of depth and
     /// leaves a wide margin.
-    public static let reserveBytes: UInt = 256 * 1024
+    package static let reserveBytes: UInt = 256 * 1024
 
     /// One thread's usable stack, as the guard needs to see it.
     ///
@@ -173,7 +173,7 @@ package enum StackGuard {
     /// from its out-of-line slow path, so the counter lives there. A `false`
     /// from `hasHeadroomUncounted()` stops no descent, and is not counted.
     @MainActor
-    public static var truncationCount = 0
+    package static var truncationCount = 0
 
     /// How many times one walk stops before it starts stopping sooner: a page
     /// that reaches the limit stops a handful of times, a dozen or two with its
@@ -293,7 +293,7 @@ package enum StackGuard {
     /// bound from one thread being applied to another's stack pointer.
     @inline(__always)
     @MainActor
-    public static func hasHeadroom() -> Bool {
+    package static func hasHeadroom() -> Bool {
         let stackPointer = currentStackPointer()
         let extent = cachedExtent
         // The stack grows DOWN: more recursion → lower addresses. Headroom

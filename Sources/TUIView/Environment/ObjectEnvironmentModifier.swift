@@ -21,10 +21,10 @@ import TUICore
 /// on `View` instead.
 nonisolated package struct ObjectEnvironmentModifier<Content: View, T: Observable>: View {
     /// The content view.
-    public let content: Content
+    package let content: Content
 
     /// The observable object to inject, or `nil` to clear one of its type.
-    public let object: T?
+    package let object: T?
 
     /// Creates a new object environment modifier.
     ///
@@ -32,13 +32,13 @@ nonisolated package struct ObjectEnvironmentModifier<Content: View, T: Observabl
     ///   - content: The child view tree.
     ///   - object: The observable object to make available, or `nil` to
     ///     clear one of its type placed further out.
-    public init(content: Content, object: T?) {
+    package init(content: Content, object: T?) {
         self.content = content
         self.object = object
     }
 
     /// Not used during rendering. ``Renderable`` conformance takes priority.
-    @MainActor public var body: some View {
+    @MainActor package var body: some View {
         content
     }
 }
@@ -46,7 +46,7 @@ nonisolated package struct ObjectEnvironmentModifier<Content: View, T: Observabl
 // MARK: - Renderable
 
 @MainActor extension ObjectEnvironmentModifier: Renderable {
-    public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+    package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         TUIView.renderToBuffer(content, context: objectContext(context))
     }
 }
@@ -61,7 +61,7 @@ nonisolated package struct ObjectEnvironmentModifier<Content: View, T: Observabl
     /// fallback (which would render the content to measure it). Mirrors
     /// ``EnvironmentModifier``'s conformance; injecting an observable has no
     /// layout effect, only an environment one.
-    public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
+    package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         measureChild(content, proposal: proposal, context: objectContext(context))
     }
 
@@ -81,12 +81,12 @@ nonisolated package struct ObjectEnvironmentModifier<Content: View, T: Observabl
 ///   publishing it once around the pair. What changes is only that the members
 ///   stay the enclosing container's own children.
 @MainActor extension ObjectEnvironmentModifier: ContentRewrapping {
-    public var wrappedContent: Content { content }
+    package var wrappedContent: Content { content }
 
     /// Its content's context: the object it publishes (``SingleContentWrapper/wrappedContentContext(_:)``).
-    public func wrappedContentContext(_ context: RenderContext) -> RenderContext? { objectContext(context) }
+    package func wrappedContentContext(_ context: RenderContext) -> RenderContext? { objectContext(context) }
 
-    public func rewrapping<V: View>(_ view: V) -> any View {
+    package func rewrapping<V: View>(_ view: V) -> any View {
         ObjectEnvironmentModifier<V, T>(content: view, object: object)
     }
 }
