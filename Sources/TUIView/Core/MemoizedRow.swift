@@ -41,6 +41,28 @@ import TUICore
         }
         return equal(lhs.value)
     }
+
+    /// When both boxes wrap same-length `[Element]` arrays of the same
+    /// `Equatable` `Element` type, returns an O(1) per-index equality test.
+    package func elementEquality(with other: Self, count: Int) -> ((Int) -> Bool)? {
+        guard let lhs = value as? any _EquatableElementCollection, lhs.equatableElementCount == count else {
+            return nil
+        }
+        return lhs.equatableElementPredicate(comparing: other.value)
+    }
+}
+
+private protocol _EquatableElementCollection {
+    var equatableElementCount: Int { get }
+    func equatableElementPredicate(comparing other: Any) -> ((Int) -> Bool)?
+}
+
+extension Array: _EquatableElementCollection where Element: Equatable {
+    fileprivate var equatableElementCount: Int { count }
+    fileprivate func equatableElementPredicate(comparing other: Any) -> ((Int) -> Bool)? {
+        guard let rhs = other as? [Element], rhs.count == count else { return nil }
+        return { index in self[index] == rhs[index] }
+    }
 }
 
 // MARK: - Memoized Row

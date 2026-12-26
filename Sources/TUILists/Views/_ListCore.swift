@@ -3301,12 +3301,29 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
             let rows =
                 ScrollExtentEstimator.keepsEveryHeight(count: source.count, precision: precision)
                 ? source.signature : nil
-            let cachedProfile =
-                handler.extentProfileCache.flatMap { $0.signature == signature && $0.rows == rows ? $0.profile : nil }
+            let cachedProfile: ScrollExtentProfile?
+            let unchangedRow: ((Int) -> Bool)?
+            if let held = handler.extentProfileCache, held.signature == signature {
+                if held.rows == rows {
+                    cachedProfile = held.profile
+                    unchangedRow = nil
+                } else if let oldRows = held.rows, let newRows = rows,
+                    let eq = oldRows.elementEquality(with: newRows, count: source.count)
+                {
+                    cachedProfile = held.profile
+                    unchangedRow = eq
+                } else {
+                    cachedProfile = nil
+                    unchangedRow = nil
+                }
+            } else {
+                cachedProfile = nil
+                unchangedRow = nil
+            }
             let metrics = ScrollExtentEstimator.lineMetrics(
                 visible: visible, count: source.count, topClip: origin.topClip,
                 precision: precision,
-                cached: cachedProfile,
+                cached: cachedProfile, unchangedRow: unchangedRow,
                 height: { onScreen[$0] ?? source.content(at: $0).heightAlone })
             if !context.isMeasuring, let profile = metrics.profile {
                 handler.extentProfileCache = (signature: signature, rows: rows, profile: profile)

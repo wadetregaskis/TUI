@@ -90,12 +90,22 @@ package enum ScrollExtentEstimator {
         topClip: Int,
         precision: ScrollExtentPrecision,
         cached: ScrollExtentProfile? = nil,
+        unchangedRow: ((Int) -> Bool)? = nil,
         height: (Int) -> Int
     ) -> (extent: Int, offset: Int, profile: ScrollExtentProfile?) {
         guard count > 0 else { return (extent: 0, offset: 0, profile: nil) }
         let clamped = visible.clamped(to: 0..<count)
+        var visibleHeights: [Int] = []
+        visibleHeights.reserveCapacity(clamped.count)
         var linesVisible = 0
-        for index in clamped { linesVisible += height(index) }
+        for index in clamped {
+            let rowHeight = height(index)
+            visibleHeights.append(rowHeight)
+            linesVisible += rowHeight
+        }
+        func measuredHeight(_ index: Int) -> Int {
+            clamped.contains(index) ? visibleHeights[index - clamped.lowerBound] : height(index)
+        }
 
         let linesAbove: Int
         let linesBelow: Int
@@ -107,9 +117,9 @@ package enum ScrollExtentEstimator {
             // cache here would quietly sell them the approximation they
             // declined. The cheap case below is the one worth keeping.
             var above = 0
-            for index in 0..<clamped.lowerBound { above += height(index) }
+            for index in 0..<clamped.lowerBound { above += measuredHeight(index) }
             var below = 0
-            for index in clamped.upperBound..<count { below += height(index) }
+            for index in clamped.upperBound..<count { below += measuredHeight(index) }
             (linesAbove, linesBelow) = (above, below)
         } else if keepsEveryHeight(count: count, precision: precision) {
             // Exact because it is CHEAP, not because anyone asked — and it was
@@ -126,10 +136,26 @@ package enum ScrollExtentEstimator {
             // not. One `Int` per row, under the signature the mean already uses.
             let sums: [Int]
             if case .prefixSums(let cachedSums) = cached, cachedSums.count == count + 1 {
-                sums = cachedSums
+                if let isUnchanged = unchangedRow {
+                    var built = [Int](repeating: 0, count: count + 1)
+                    for index in 0..<count {
+                        let rowHeight: Int
+                        if clamped.contains(index) {
+                            rowHeight = visibleHeights[index - clamped.lowerBound]
+                        } else if isUnchanged(index) {
+                            rowHeight = cachedSums[index + 1] - cachedSums[index]
+                        } else {
+                            rowHeight = height(index)
+                        }
+                        built[index + 1] = built[index] + rowHeight
+                    }
+                    sums = built
+                } else {
+                    sums = cachedSums
+                }
             } else {
                 var built = [Int](repeating: 0, count: count + 1)
-                for index in 0..<count { built[index + 1] = built[index] + height(index) }
+                for index in 0..<count { built[index + 1] = built[index] + measuredHeight(index) }
                 sums = built
             }
             profileUsed = .prefixSums(sums)
@@ -142,7 +168,7 @@ package enum ScrollExtentEstimator {
             // One mean, applied to both sides, so the two ends of the estimate
             // are drawn from the same sample and stay mutually consistent.
             let cachedMean: Double? = if case .mean(let value) = cached { value } else { nil }
-            let mean = cachedMean ?? meanRowHeight(count: count, height: height)
+            let mean = cachedMean ?? meanRowHeight(count: count, height: measuredHeight)
             profileUsed = .mean(mean)
             linesAbove = Int(cells: (Double(clamped.lowerBound) * mean).rounded())
             linesBelow = Int(cells: (Double(count - clamped.upperBound) * mean).rounded())

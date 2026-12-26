@@ -2457,12 +2457,29 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         let rows =
             ScrollExtentEstimator.keepsEveryHeight(count: data.count, precision: precision)
             ? Self.rowsSignature(of: data) : nil
-        let cachedProfile =
-            handler.extentProfileCache.flatMap { $0.signature == signature && $0.rows == rows ? $0.profile : nil }
+        let cachedProfile: ScrollExtentProfile?
+        let unchangedRow: ((Int) -> Bool)?
+        if let held = handler.extentProfileCache, held.signature == signature {
+            if held.rows == rows {
+                cachedProfile = held.profile
+                unchangedRow = nil
+            } else if let oldRows = held.rows, let newRows = rows,
+                let eq = oldRows.elementEquality(with: newRows, count: data.count)
+            {
+                cachedProfile = held.profile
+                unchangedRow = eq
+            } else {
+                cachedProfile = nil
+                unchangedRow = nil
+            }
+        } else {
+            cachedProfile = nil
+            unchangedRow = nil
+        }
         let metrics = ScrollExtentEstimator.lineMetrics(
             visible: window.range, count: data.count, topClip: window.topClip,
             precision: precision,
-            cached: cachedProfile, height: height)
+            cached: cachedProfile, unchangedRow: unchangedRow, height: height)
         if !context.isMeasuring, let profile = metrics.profile {
             handler.extentProfileCache = (signature: signature, rows: rows, profile: profile)
         }

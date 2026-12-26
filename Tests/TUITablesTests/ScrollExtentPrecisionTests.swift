@@ -17,6 +17,7 @@ import Testing
 @testable import TUILists
 import TUITables
 @testable import TUITestSupport
+@testable import TUIView
 
 private struct ExtentRow: Identifiable {
     let id: Int
@@ -339,5 +340,45 @@ struct ScrollExtentPrecisionTests {
                 env.scrollExtentPrecision = .exact
             })
         #expect(approximate.lines == exact.lines)
+    }
+
+    @Test("Incremental prefix-sum update re-measures only visible rows (once each) and changed off-screen rows")
+    func incrementalPrefixSumsMeasureOnlyChangedAndVisibleRows() {
+        let count = 60
+        let initialValues = varyingHeights(count)
+        let firstOracle = Heights(initialValues)
+        let first = ScrollExtentEstimator.lineMetrics(
+            visible: 10..<15, count: count, topClip: 0, precision: .approximate,
+            height: firstOracle.height)
+        #expect(first.extent == firstOracle.total)
+        #expect(firstOracle.asked.count == count)
+
+        var updatedValues = initialValues
+        updatedValues[3] = 9
+        updatedValues[42] = 7
+        var callCounts: [Int: Int] = [:]
+        let oldBox = AnyEquatableBox(initialValues)
+        let newBox = AnyEquatableBox(updatedValues)
+        let eq = oldBox.elementEquality(with: newBox, count: count)
+        #expect(eq != nil)
+
+        let second = ScrollExtentEstimator.lineMetrics(
+            visible: 10..<15, count: count, topClip: 0, precision: .approximate,
+            cached: first.profile, unchangedRow: eq
+        ) { index in
+            callCounts[index, default: 0] += 1
+            return updatedValues[index]
+        }
+
+        let expectedTotal = updatedValues.reduce(0, +)
+        let expectedOffset = updatedValues[0..<10].reduce(0, +)
+        #expect(second.extent == expectedTotal)
+        #expect(second.offset == expectedOffset)
+        #expect(Set(callCounts.keys) == Set([3, 10, 11, 12, 13, 14, 42]))
+        #expect(callCounts.values.allSatisfy { $0 == 1 }, "visible rows must not be measured twice: \(callCounts)")
+
+        // Mismatched element types or counts decline safely.
+        #expect(AnyEquatableBox([1, 2, 3]).elementEquality(with: AnyEquatableBox(["1", "2", "3"]), count: 3) == nil)
+        #expect(AnyEquatableBox([1, 2, 3]).elementEquality(with: AnyEquatableBox([1, 2]), count: 3) == nil)
     }
 }
