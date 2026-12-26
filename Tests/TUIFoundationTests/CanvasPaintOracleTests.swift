@@ -117,6 +117,53 @@ struct CanvasPaintOracleTests {
         }
     }
 
+    @Test("Small, disjoint, and inverse clips on a larger canvas match the old clip")
+    func smallAndDisjointClipsMatchOldClip() {
+        let cases: [(paths: [Path], inverse: [Bool], antialiased: Bool)] = [
+            // Small clip inside a larger canvas.
+            ([Path(CGRect(x: 3.25, y: 1.5, width: 4.5, height: 2.25))], [false], true),
+            // Disjoint stacked normal clips -> empty mask.
+            ([Path(CGRect(x: 1, y: 1, width: 2, height: 2)), Path(CGRect(x: 10, y: 1, width: 2, height: 2))], [false, false], true),
+            // Off-canvas normal clip -> empty mask.
+            ([Path(CGRect(x: -5, y: -5, width: 2, height: 2))], [false], false),
+            // Off-canvas inverse clip -> full canvas kept.
+            ([Path(CGRect(x: -5, y: -5, width: 2, height: 2))], [true], true),
+            // Normal clip followed by disjoint inverse clip -> preserves first clip.
+            ([Path(CGRect(x: 1, y: 1, width: 3, height: 2)), Path(CGRect(x: 12, y: 1, width: 3, height: 2))], [false, true], true),
+            // Normal clip followed by overlapping inverse clip -> punches a hole.
+            ([Path(CGRect(x: 1, y: 1, width: 6, height: 3)), Path(CGRect(x: 3, y: 1.5, width: 2, height: 1.5))], [false, true], true),
+        ]
+        for testCase in cases {
+            var drawn: CanvasMask?
+            var device = CGAffineTransform.identity
+            _ = canvasSurface(columns: 20, rows: 6) { context, _ in
+                device = context.surface.deviceMatrix
+                for (path, inverse) in zip(testCase.paths, testCase.inverse) {
+                    context.clip(
+                        to: path, style: FillStyle(antialiased: testCase.antialiased),
+                        options: inverse ? .inverse : [])
+                }
+                drawn = context.clipMask
+            }
+            guard let drawn else {
+                Issue.record("no clip")
+                continue
+            }
+            let old = zip(testCase.paths, testCase.inverse).reduce(nil as OldMask?) { previous, step in
+                let polygons = step.0.applying(device).contours(tolerance: GraphicsContext.flattening).map(\.points)
+                return OldMask(
+                    counts: OldScan.counts(
+                        polygons: polygons, evenOdd: false, width: drawn.width, height: drawn.height, samples: 4),
+                    width: drawn.width, height: drawn.height, previous: previous,
+                    antialiased: testCase.antialiased, inverse: step.1)
+            }
+            #expect(drawn.alpha == old?.alpha)
+            let bounds = [drawn.bounds.minX, drawn.bounds.minY, drawn.bounds.maxX, drawn.bounds.maxY]
+            let oldBounds = old.map { [$0.bounds.minX, $0.bounds.minY, $0.bounds.maxX, $0.bounds.maxY] } ?? []
+            #expect(bounds == oldBounds)
+        }
+    }
+
     @Test("A raster made with a fill holds its bytes in every pixel, in order")
     func filledRaster() {
         let colour = CanvasRGBA(red: 1, green: 2, blue: 3, alpha: 4)

@@ -92,6 +92,188 @@ final class CanvasMask {
         }
         return Double(sum) / Double(across * down * 255)
     }
+
+    private struct ClipScan {
+        let polygons: [[CGPoint]]
+        let evenOdd: Bool
+        let samples: Int
+        let keptShare: [Double]
+        let keptByte: [UInt8]
+        let width: Int
+        let height: Int
+        let polyBox: (minX: Int, minY: Int, maxX: Int, maxY: Int)?
+        let previous: CanvasMask?
+    }
+
+    /// A mask from `polygons` in pixel coordinates, scanned only over the
+    /// polygons' bounding box via ``CoverageScan`` rather than the whole raster.
+    init(
+        polygons: [[CGPoint]], evenOdd: Bool, antialiased: Bool, inverse: Bool,
+        width: Int, height: Int, previous: CanvasMask?
+    ) {
+        self.width = width
+        self.height = height
+        let samples = 4
+        let whole = samples * samples
+        let keptShare = (0...whole).map { count -> Double in
+            var share = Double(count) / Double(whole)
+            if !antialiased { share = share >= 0.5 ? 1 : 0 }
+            return inverse ? 1 - share : share
+        }
+        let keptByte = keptShare.map { UInt8(clamping: Int(clamping: min(255, ($0 * 255).rounded()))) }
+        let scan = ClipScan(
+            polygons: polygons, evenOdd: evenOdd, samples: samples, keptShare: keptShare, keptByte: keptByte,
+            width: width, height: height, polyBox: CanvasRaster.pixelBox(of: polygons, width: width, height: height),
+            previous: previous)
+
+        if !inverse {
+            var buffer = [UInt8](repeating: 0, count: width * height)
+            let newBounds = Self.fillNormalClip(into: &buffer, scan: scan)
+            alpha = buffer
+            bounds = newBounds
+        } else {
+            let (buffer, newBounds) = Self.fillInverseClip(scan: scan)
+            alpha = buffer
+            bounds = newBounds
+        }
+    }
+
+    private static func fillNormalClip(
+        into buffer: inout [UInt8], scan: ClipScan
+    ) -> (minX: Int, minY: Int, maxX: Int, maxY: Int) {
+        guard let polyBox = scan.polyBox else { return (0, 0, 0, 0) }
+        let box: (minX: Int, minY: Int, maxX: Int, maxY: Int)
+        if let prev = scan.previous {
+            let b = (
+                minX: max(polyBox.minX, prev.bounds.minX), minY: max(polyBox.minY, prev.bounds.minY),
+                maxX: min(polyBox.maxX, prev.bounds.maxX), maxY: min(polyBox.maxY, prev.bounds.maxY))
+            guard b.minX < b.maxX, b.minY < b.maxY else { return (0, 0, 0, 0) }
+            box = b
+        } else {
+            box = polyBox
+        }
+        let shifted = scan.polygons.map {
+            $0.map { CGPoint(x: $0.x - CGFloat(box.minX), y: $0.y - CGFloat(box.minY)) }
+        }
+        var seen = (minX: scan.width, minY: scan.height, maxX: 0, maxY: 0)
+        buffer.withUnsafeMutableBufferPointer { dst in
+            CoverageScan.rows(
+                of: shifted, evenOdd: scan.evenOdd, width: box.maxX - box.minX, height: box.maxY - box.minY,
+                samples: scan.samples
+            ) { localY, runs in
+                let y = box.minY + localY
+                let rowBase = y * scan.width + box.minX
+                var rowBounds = (minX: scan.width, maxX: 0)
+                for run in runs where scan.keptShare[run.count] > 0 {
+                    if let prev = scan.previous {
+                        let share = scan.keptShare[run.count]
+                        for localX in run.pixels {
+                            let index = rowBase + localX
+                            let kept = share * Double(prev.alpha[index])
+                            guard kept > 0 else { continue }
+                            unsafe dst[index] = UInt8(clamping: Int(clamping: min(255, kept.rounded())))
+                            let x = box.minX + localX
+                            if rowBounds.minX == scan.width { rowBounds.minX = x }
+                            rowBounds.maxX = x + 1
+                        }
+                    } else {
+                        unsafe dst[(rowBase + run.pixels.lowerBound)..<(rowBase + run.pixels.upperBound)]
+                            .update(repeating: scan.keptByte[run.count])
+                        if rowBounds.minX == scan.width { rowBounds.minX = box.minX + run.pixels.lowerBound }
+                        rowBounds.maxX = box.minX + run.pixels.upperBound
+                    }
+                }
+                if rowBounds.minX < rowBounds.maxX {
+                    seen = (min(seen.minX, rowBounds.minX), min(seen.minY, y), max(seen.maxX, rowBounds.maxX), y + 1)
+                }
+            }
+        }
+        return seen.minX < seen.maxX ? seen : (0, 0, 0, 0)
+    }
+
+    private static func fillInverseClip(
+        scan: ClipScan
+    ) -> ([UInt8], (minX: Int, minY: Int, maxX: Int, maxY: Int)) {
+        if let prev = scan.previous {
+            var buffer = prev.alpha
+            let prevBounds = prev.bounds
+            guard prevBounds.minX < prevBounds.maxX, prevBounds.minY < prevBounds.maxY else {
+                return (buffer, (0, 0, 0, 0))
+            }
+            guard let polyBox = scan.polyBox else { return (buffer, prevBounds) }
+            let overlap = (
+                minX: max(polyBox.minX, prevBounds.minX), minY: max(polyBox.minY, prevBounds.minY),
+                maxX: min(polyBox.maxX, prevBounds.maxX), maxY: min(polyBox.maxY, prevBounds.maxY))
+            guard overlap.minX < overlap.maxX, overlap.minY < overlap.maxY else { return (buffer, prevBounds) }
+            let shifted = scan.polygons.map {
+                $0.map { CGPoint(x: $0.x - CGFloat(overlap.minX), y: $0.y - CGFloat(overlap.minY)) }
+            }
+            buffer.withUnsafeMutableBufferPointer { dst in
+                CoverageScan.rows(
+                    of: shifted, evenOdd: scan.evenOdd, width: overlap.maxX - overlap.minX,
+                    height: overlap.maxY - overlap.minY, samples: scan.samples
+                ) { localY, runs in
+                    let rowBase = (overlap.minY + localY) * scan.width + overlap.minX
+                    for run in runs where scan.keptShare[run.count] < 1 {
+                        let share = scan.keptShare[run.count]
+                        if share == 0 {
+                            unsafe dst[(rowBase + run.pixels.lowerBound)..<(rowBase + run.pixels.upperBound)]
+                                .update(repeating: 0)
+                        } else {
+                            for localX in run.pixels {
+                                let index = rowBase + localX
+                                let kept = share * Double(prev.alpha[index])
+                                unsafe dst[index] = kept > 0
+                                    ? UInt8(clamping: Int(clamping: min(255, kept.rounded()))) : 0
+                            }
+                        }
+                    }
+                }
+            }
+            return (buffer, computeBounds(of: buffer, width: scan.width, within: prevBounds))
+        }
+        var buffer = [UInt8](repeating: 255, count: scan.width * scan.height)
+        guard scan.width > 0, scan.height > 0 else { return (buffer, (0, 0, 0, 0)) }
+        guard let polyBox = scan.polyBox else { return (buffer, (0, 0, scan.width, scan.height)) }
+        let shifted = scan.polygons.map {
+            $0.map { CGPoint(x: $0.x - CGFloat(polyBox.minX), y: $0.y - CGFloat(polyBox.minY)) }
+        }
+        buffer.withUnsafeMutableBufferPointer { dst in
+            CoverageScan.rows(
+                of: shifted, evenOdd: scan.evenOdd, width: polyBox.maxX - polyBox.minX,
+                height: polyBox.maxY - polyBox.minY, samples: scan.samples
+            ) { localY, runs in
+                let rowBase = (polyBox.minY + localY) * scan.width + polyBox.minX
+                for run in runs where scan.keptShare[run.count] < 1 {
+                    unsafe dst[(rowBase + run.pixels.lowerBound)..<(rowBase + run.pixels.upperBound)]
+                        .update(repeating: scan.keptByte[run.count])
+                }
+            }
+        }
+        if polyBox.minY > 0 || polyBox.maxY < scan.height {
+            return (buffer, (0, 0, scan.width, scan.height))
+        }
+        return (buffer, computeBounds(of: buffer, width: scan.width, within: (0, 0, scan.width, scan.height)))
+    }
+
+    /// Tight bounding box of non-zero entries in `alpha` within `region`.
+    private static func computeBounds(
+        of alpha: [UInt8], width: Int, within region: (minX: Int, minY: Int, maxX: Int, maxY: Int)
+    ) -> (minX: Int, minY: Int, maxX: Int, maxY: Int) {
+        var seen = (minX: region.maxX, minY: region.maxY, maxX: 0, maxY: 0)
+        alpha.withUnsafeBufferPointer { buf in
+            for y in region.minY..<region.maxY {
+                let rowStart = y * width
+                var first = region.minX
+                while first < region.maxX, unsafe buf[rowStart + first] == 0 { first += 1 }
+                guard first < region.maxX else { continue }
+                var last = region.maxX - 1
+                while last > first, unsafe buf[rowStart + last] == 0 { last -= 1 }
+                seen = (min(seen.minX, first), min(seen.minY, y), max(seen.maxX, last + 1), y + 1)
+            }
+        }
+        return seen.minX < seen.maxX ? seen : (0, 0, 0, 0)
+    }
 }
 
 /// A rectangle of pixels: what `GraphicsContext` paints into, one for the
