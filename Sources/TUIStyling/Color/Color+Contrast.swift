@@ -29,14 +29,14 @@ private enum ContrastFloorMemo {
             asRendered: Bool,
             minimum: Double
         ) {
-            packedRGBs =
-                UInt64(ink.0)
-                | (UInt64(ink.1) << 8)
-                | (UInt64(ink.2) << 16)
-                | (UInt64(target.0) << 24)
-                | (UInt64(target.1) << 32)
-                | (UInt64(target.2) << 40)
-                | (asRendered ? (1 << 48) : 0)
+            var bits = UInt64(ink.0)
+            bits |= UInt64(ink.1) << 8
+            bits |= UInt64(ink.2) << 16
+            bits |= UInt64(target.0) << 24
+            bits |= UInt64(target.1) << 32
+            bits |= UInt64(target.2) << 40
+            if asRendered { bits |= 1 << 48 }
+            packedRGBs = bits
             minimumBits = minimum.bitPattern
         }
     }
