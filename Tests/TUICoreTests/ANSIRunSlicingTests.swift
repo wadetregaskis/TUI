@@ -136,4 +136,23 @@ struct ANSIRunSlicingTests {
         #expect("a\u{1B}[31m\u{0301}b".ansiAwareSlices(runWidths: [1, 1]) == ["a", "\u{1B}[31m\u{0301}b"])
         #expect("\u{0301}ab".ansiAwareSlices(runWidths: [1, 1]) == ["\u{0301}a", "b"])
     }
+
+    @Test("ansiAwareSliceWithWidth matches ansiAwareSlice and reports exact strippedLength")
+    func sliceWithWidthMatchesStrippedLength() {
+        for row in rows {
+            let total = row.strippedLength
+            for start in 0...(total + 2) {
+                for count in 0...(total + 2) {
+                    let expected = row.ansiAwareSlice(visibleStart: start, visibleCount: count)
+                    let withNil = row.ansiAwareSliceWithWidth(visibleStart: start, visibleCount: count)
+                    let withKnown = row.ansiAwareSliceWithWidth(
+                        visibleStart: start, visibleCount: count, knownVisibleWidth: total)
+                    #expect(withNil.slice == expected)
+                    #expect(withNil.visibleWidth == expected.strippedLength)
+                    #expect(withKnown.slice == expected)
+                    #expect(withKnown.visibleWidth == expected.strippedLength)
+                }
+            }
+        }
+    }
 }

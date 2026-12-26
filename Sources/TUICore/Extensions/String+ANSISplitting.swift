@@ -439,7 +439,16 @@ extension String {
     ///   - visibleStart: The first visible column to include (0-based).
     ///   - visibleCount: How many visible columns to include.
     public func ansiAwareSlice(visibleStart: Int, visibleCount: Int) -> String {
-        guard visibleCount > 0 else { return "" }
+        ansiAwareSliceWithWidth(visibleStart: visibleStart, visibleCount: visibleCount).slice
+    }
+
+    /// Like ``ansiAwareSlice(visibleStart:visibleCount:)``, but also returns the
+    /// slice's visible cell width (and accepts an already-known `strippedLength`
+    /// to avoid rescanning when `visibleStart == 0`).
+    package func ansiAwareSliceWithWidth(
+        visibleStart: Int, visibleCount: Int, knownVisibleWidth: Int? = nil
+    ) -> (slice: String, visibleWidth: Int) {
+        guard visibleCount > 0 else { return ("", 0) }
         guard visibleStart > 0 else {
             // Not `ansiAwarePrefix`, whose documented contract EXCLUDES a wide
             // glyph straddling its right edge. This function's is that the
@@ -449,13 +458,13 @@ extension String {
             // cuts a row into runs and concatenates the slices unpadded, and
             // the first run starts at column 0: one cell short there shifted
             // every later run a column left.
-            let width = strippedLength
-            if width <= visibleCount { return self }
+            let width = knownVisibleWidth ?? strippedLength
+            if width <= visibleCount { return (self, width) }
             // Not closed at the cut: the slice's other windows are not (a run
             // slicer concatenates them, each restating its own style), and the
             // window at column zero must not differ from the rest.
             let (prefix, got) = exactAnsiAwarePrefixWithWidth(visibleCount: visibleCount, closingStyling: false)
-            return got < visibleCount ? prefix + Self.spaces(visibleCount - got) : prefix
+            return (got < visibleCount ? prefix + Self.spaces(visibleCount - got) : prefix, visibleCount)
         }
 
         let end = visibleStart + visibleCount
@@ -522,7 +531,8 @@ extension String {
             }
             return true
         }
-        return carriedStyle.prefix() + body + (enteredWindow && !closedAtCut ? link.closingIfOpen : "")
+        let sliceWidth = max(0, min(visible, end) - visibleStart)
+        return (carriedStyle.prefix() + body + (enteredWindow && !closedAtCut ? link.closingIfOpen : ""), sliceWidth)
     }
 
     /// Like ``ansiAwarePrefix(visibleCount:)`` but cursor-aware — clips so

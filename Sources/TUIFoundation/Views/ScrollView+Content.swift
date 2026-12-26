@@ -648,18 +648,24 @@ extension _ScrollViewCore {
         var visibleWidths: [Int] = []
         visibleWidths.reserveCapacity(viewportHeight)
         for (offset, line) in window.enumerated() {
-            if horizontalEnabled {
+            let known: Int? =
+                full.linesAreUniformWidth ? full.width : full.lineWidths?[scrollOffset + offset]
+            if horizontalEnabled, !(horizontalOffset == 0 && (known ?? Int.max) <= viewportWidth) {
                 // A negative offset is narrow content placed across the window
                 // by its alignment anchor: blank columns first.
                 let lead = max(0, -horizontalOffset)
-                let sliced = line.ansiAwareSlice(
-                    visibleStart: max(0, horizontalOffset), visibleCount: max(0, viewportWidth - lead))
-                visibleLines.append((lead > 0 ? String.spaces(lead) + sliced : sliced).padToVisibleWidth(viewportWidth))
-                visibleWidths.append(max(viewportWidth, lead + sliced.strippedLength))
+                let (sliced, slicedWidth) = line.ansiAwareSliceWithWidth(
+                    visibleStart: max(0, horizontalOffset), visibleCount: max(0, viewportWidth - lead),
+                    knownVisibleWidth: known)
+                let totalWidth = lead + slicedWidth
+                let combined = lead > 0 ? String.spaces(lead) + sliced : sliced
+                visibleLines.append(
+                    totalWidth >= viewportWidth
+                        ? combined
+                        : combined.padToVisibleWidth(viewportWidth, knownVisibleWidth: totalWidth))
+                visibleWidths.append(max(viewportWidth, totalWidth))
                 continue
             }
-            let known: Int? =
-                full.linesAreUniformWidth ? full.width : full.lineWidths?[scrollOffset + offset]
             let width = known ?? line.strippedLength
             if width >= viewportWidth {
                 visibleLines.append(line)
