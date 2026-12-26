@@ -16,11 +16,13 @@ import UniformTypeIdentifiers
 
 @testable import TUIDocuments
 @testable import TUIFoundation
+@testable import TUITestSupport
 
 @Observable
 private final class ObservedRefDoc: ReferenceFileDocument, @unchecked Sendable {
     static var readableContentTypes: [UTType] { [.plainText] }
     var text: String
+    @ObservationIgnored var snapshotCount = 0
 
     init(text: String = "") {
         self.text = text
@@ -31,7 +33,8 @@ private final class ObservedRefDoc: ReferenceFileDocument, @unchecked Sendable {
     }
 
     func snapshot(contentType: UTType) throws -> String {
-        text
+        snapshotCount += 1
+        return text
     }
 
     func fileWrapper(snapshot: String, configuration: WriteConfiguration) throws -> FileWrapper {
@@ -40,24 +43,133 @@ private final class ObservedRefDoc: ReferenceFileDocument, @unchecked Sendable {
 }
 
 @MainActor
-@Suite("ReferenceDocumentStore edit observation stays armed and notifies synchronously on MainActor")
+private final class PausingReferenceStore: DocumentStore {
+    let inner: ReferenceDocumentStore<ObservedRefDoc>
+    var readStarted = false
+    private var resumeContinuation: CheckedContinuation<Void, Never>?
+
+    init(inner: ReferenceDocumentStore<ObservedRefDoc>) {
+        self.inner = inner
+    }
+
+    var readableContentTypes: [UTType] { inner.readableContentTypes }
+    var writableContentTypes: [UTType] { inner.writableContentTypes }
+    var hasDocument: Bool { inner.hasDocument }
+    var canMakeNew: Bool { inner.canMakeNew }
+
+    func makeNew() { inner.makeNew() }
+
+    func resumeRead() {
+        resumeContinuation?.resume()
+        resumeContinuation = nil
+    }
+
+    func read(from url: URL, as type: UTType) async throws -> @MainActor () -> Void {
+        readStarted = true
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            self.resumeContinuation = continuation
+        }
+        return try await inner.read(from: url, as: type)
+    }
+
+    func save(to url: URL, as type: UTType, existing: URL?) async -> Result<URL, any Error> {
+        await inner.save(to: url, as: type, existing: existing)
+    }
+
+    func prepareSave(to url: URL, as type: UTType, existing: URL?) -> @MainActor () async -> Result<URL, any Error> {
+        inner.prepareSave(to: url, as: type, existing: existing)
+    }
+
+    func watchForEdits(contentType: UTType, _ edited: @escaping @MainActor @Sendable () -> Void) {
+        inner.watchForEdits(contentType: contentType, edited)
+    }
+
+    func configuration(in session: DocumentSession) -> Any? {
+        inner.configuration(in: session)
+    }
+}
+
+@MainActor
+@Suite("ReferenceDocumentStore edit observation avoids per-edit snapshots while catching save/open races")
 struct DocumentObservationGapTests {
 
-    @Test("Observable ReferenceFileDocument marks edited synchronously and tracks subsequent edits")
-    func tracksMultipleMainActorEditsSynchronously() async {
+    @Test("Observable ReferenceFileDocument marks edited synchronously without re-snapshotting on every dirty edit")
+    func doesNotResnapshotOnEveryDirtyEdit() async {
         let doc = ObservedRefDoc(text: "initial")
         let store = ReferenceDocumentStore<ObservedRefDoc>(make: { doc })
         let session = DocumentSession(store: store, isViewer: false)
 
         #expect(!session.isEdited)
-        doc.text = "first"
-        #expect(session.isEdited, "first MainActor mutation should mark session edited synchronously")
+        #expect(doc.snapshotCount == 1, "initial watch arms observation with one snapshot")
 
-        // Allow observation re-arming on the MainActor, then verify a second mutation
-        // still increments editCount (needed by DocumentSession.open(_:) during async read).
-        await Task.yield()
-        let countAfterFirst = session.editCount
+        for step in 1...10 {
+            doc.text = "edit \(step)"
+            if step == 1 {
+                #expect(session.isEdited, "first MainActor mutation should mark session edited synchronously")
+            }
+            await Task.yield()
+        }
+        #expect(doc.snapshotCount == 1, "dirty edits must not re-snapshot on every keystroke, got \(doc.snapshotCount)")
+    }
+
+    @Test("Observation re-arms when save starts and after a clean save completes")
+    func rearmsForSaveAndAfterCleanSave() async throws {
+        let fileURL = TestFiles.folder.appendingPathComponent("obs-note-\(UUID().uuidString).txt")
+
+        let doc = ObservedRefDoc(text: "initial")
+        let store = ReferenceDocumentStore<ObservedRefDoc>(make: { doc })
+        let session = DocumentSession(store: store, isViewer: false)
+
+        doc.text = "first"
+        #expect(session.isEdited)
+        session.savePanelChose(fileURL)
+        await settle(until: { !session.isEdited && !session.isWriting }, timeout: .seconds(10))
+        #expect(!session.isEdited)
+
+        // Clean again: the next mutation must mark edited synchronously.
         doc.text = "second"
-        #expect(session.editCount > countAfterFirst, "second Observable mutation was missed because observation was one-shot")
+        #expect(session.isEdited, "observation must be armed after a clean save")
+
+        // Start a save, then mutate synchronously while the write task is in flight:
+        // write(to:then:) re-arms observation before capturing editsSaved, so the
+        // edit keeps session.isEdited true once the save finishes.
+        session.save()
+        #expect(session.isWriting)
+        doc.text = "during-save"
+        await settle(until: { !session.isWriting }, timeout: .seconds(10))
+        #expect(session.isEdited, "edit made during an in-flight save must keep session.isEdited true")
+    }
+
+    @Test("Observation re-arms before async open read so edits during open re-prompt")
+    func rearmsBeforeAsyncOpenRead() async throws {
+        let otherURL = TestFiles.folder.appendingPathComponent("obs-other-\(UUID().uuidString).txt")
+        try Data("from disk".utf8).write(to: otherURL)
+
+        let doc = ObservedRefDoc(text: "initial")
+        let pausingStore = PausingReferenceStore(inner: ReferenceDocumentStore<ObservedRefDoc>(make: { doc }))
+        let session = DocumentSession(store: pausingStore, isViewer: false)
+
+        // Make the document dirty so open(_:) asks pastChanges() first.
+        doc.text = "dirty-before-open"
+        #expect(session.isEdited)
+
+        let openTask = Task { try await session.open(otherURL) }
+        await settle(until: { session.isAskingToSave }, timeout: .seconds(10))
+        let countBeforeDontSave = session.editCount
+        session.isAskingToSave = false
+        session.answerDontSave()
+
+        // Wait until open(_:) has passed pastChanges(), re-armed watch(), and entered store.read.
+        await settle(until: { pausingStore.readStarted }, timeout: .seconds(10))
+        doc.text = "edited-during-open"
+        #expect(session.editCount > countBeforeDontSave, "open(_:) must re-arm observation before async read")
+        pausingStore.resumeRead()
+
+        // Because editCount increased during read, open(_:) must prompt a second time.
+        await settle(until: { session.isAskingToSave }, timeout: .seconds(10))
+        #expect(session.isAskingToSave, "edit during async open read must re-prompt before replacing")
+        session.isAskingToSave = false
+        session.answerCancel()
+        _ = try? await openTask.value
     }
 }

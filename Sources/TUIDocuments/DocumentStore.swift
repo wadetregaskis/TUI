@@ -216,8 +216,10 @@ final class ReferenceDocumentStore<Document: ReferenceFileDocument>: DocumentSto
 
     /// Watches both ways a document can say it changed. Observation is asked
     /// about what a snapshot reads, the document's stored state; on `@MainActor`
-    /// mutations `edited` is notified synchronously and tracking re-arms on the
-    /// next main-actor turn so subsequent edits keep being observed.
+    /// mutations `edited` is notified synchronously. Observation is one-shot per
+    /// `watchForEdits` call so subsequent edits while already dirty do not
+    /// snapshot the whole document on every keystroke; `DocumentSession` re-arms
+    /// when the document becomes clean again or before a save/open checkpoint.
     func watchForEdits(contentType: UTType, _ edited: @escaping @MainActor @Sendable () -> Void) {
         watchGeneration &+= 1
         let generation = watchGeneration
@@ -268,9 +270,6 @@ final class ReferenceDocumentStore<Document: ReferenceFileDocument>: DocumentSto
     ) {
         guard watchGeneration == generation else { return }
         edited()
-        Task { @MainActor [weak self] in
-            self?.armObservation(generation: generation, contentType: contentType, edited: edited)
-        }
     }
 
     func configuration(in session: DocumentSession) -> Any? {

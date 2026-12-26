@@ -281,7 +281,11 @@ final class DocumentSession {
     func open(_ url: URL) async throws {
         let url = try FileDocumentRead.fileToRead(at: url, among: store.readableContentTypes)
         let type = FileDocumentRead.contentType(of: url, among: store.readableContentTypes)
-        let edits = try await pastChanges()
+        _ = try await pastChanges()
+        // Re-arm observation before the async read so edits made while the
+        // replacement file is being read still increment `editCount`.
+        watch()
+        let edits = editCount
         openGeneration &+= 1
         let thisOpen = openGeneration
         // Before the read: a change made during it is one made since.
@@ -319,6 +323,7 @@ final class DocumentSession {
         diskContentType = type
         isFileWritable = true
         isEdited = editCount != edits
+        if !isEdited { watch() }
         fileState = DocumentFileState(of: url)
     }
 
