@@ -62,8 +62,46 @@ struct SFSymbolsDrawingTests {
             return true
         }
         _ = TerminalClient.drawsSFSymbolsAtLaunch(environment: ["TUI_SF_SYMBOLS": "0"], fontAvailable: true, isLocal: isLocal)
-        _ = TerminalClient.drawsSFSymbolsAtLaunch(environment: [:], fontAvailable: false, isLocal: isLocal)
+        _ = TerminalClient.drawsSFSymbolsAtLaunch(
+            environment: ["TMUX": "/tmp/tmux-501/default,1,0"], fontAvailable: false, isLocal: isLocal)
         #expect(asked == 0, "inside tmux the question costs a subprocess")
+    }
+
+    @Test("The font probe is skipped when TUI_SF_SYMBOLS decides or a non-tmux session is remote")
+    func fontProbeAskedOnlyWhenNeeded() {
+        var probed = 0
+        let probe: () -> Bool = {
+            probed += 1
+            return true
+        }
+        // Keep calls outside `#expect(...)` so the macro doesn't eagerly bind
+        // the `@autoclosure` argument expression for failure reporting.
+        let envOff = TerminalClient.drawsSFSymbolsAtLaunch(
+            environment: ["TUI_SF_SYMBOLS": "0"], fontAvailable: probe(), isLocal: { true })
+        let envOn = TerminalClient.drawsSFSymbolsAtLaunch(
+            environment: ["TUI_SF_SYMBOLS": "1"], fontAvailable: probe(), isLocal: { false })
+        let remoteNoTmux = TerminalClient.drawsSFSymbolsAtLaunch(
+            environment: [:], fontAvailable: probe(), isLocal: { false })
+        #expect(!envOff)
+        #expect(envOn)
+        #expect(!remoteNoTmux)
+        #expect(probed == 0)
+        // Inside tmux, the font is checked before spawning tmux for locality.
+        var asked = 0
+        let missingFont: () -> Bool = {
+            probed += 1
+            return false
+        }
+        let tmuxMissingFont = TerminalClient.drawsSFSymbolsAtLaunch(
+            environment: ["TMUX": "/tmp/tmux-501/default,1,0"],
+            fontAvailable: missingFont(),
+            isLocal: {
+                asked += 1
+                return true
+            })
+        #expect(!tmuxMissingFont)
+        #expect(probed == 1)
+        #expect(asked == 0)
     }
 
     // MARK: - The views

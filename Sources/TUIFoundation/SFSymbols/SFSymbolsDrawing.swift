@@ -102,15 +102,24 @@ extension TerminalClient {
     ///
     /// - Parameters:
     ///   - environment: The environment the app was started in.
-    ///   - fontAvailable: Whether this Mac has the SF Symbols font.
+    ///   - fontAvailable: Whether this Mac has the SF Symbols font. Evaluated
+    ///     only when `TUI_SF_SYMBOLS` leaves the question open — and outside
+    ///     tmux, only after `isLocal()` confirms a local session — so remote
+    ///     and explicitly configured launches skip the CoreText font search.
     ///   - isLocal: Whether the user is at this machine: inside tmux it asks
     ///     tmux for its clients, which is why it is asked once.
     package static func drawsSFSymbolsAtLaunch(
         environment: [String: String] = ProcessInfo.processInfo.environment,
-        fontAvailable: Bool = SFSymbol.isFontAvailable,
+        fontAvailable: @autoclosure () -> Bool = SFSymbol.isFontAvailable,
         isLocal: () -> Bool = { SessionLocality.isLocal() }
     ) -> Bool {
         if let requested = sfSymbolsRequested(environment: environment) { return requested }
-        return fontAvailable && isLocal()
+        // Inside tmux `isLocal()` spawns a subprocess, so check the font first
+        // there; outside tmux `isLocal()` reads only the process table, so
+        // check locality first to avoid CoreText's fallback search over ssh.
+        if environment["TMUX"]?.isEmpty == false {
+            return fontAvailable() && isLocal()
+        }
+        return isLocal() && fontAvailable()
     }
 }
