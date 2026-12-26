@@ -18,6 +18,9 @@ struct AnchoredSampleRecord {
     var rowsCount: Int
     let sampleCount: Int
     let proposalWidth: Int
+    let availableWidth: Int
+    let hasExplicitWidth: Bool
+    let hasExplicitHeight: Bool
     let sizes: [ViewSize]
     let pureRowBuilder: PureRowBuilder?
     let sampleTotal: Int
@@ -25,6 +28,7 @@ struct AnchoredSampleRecord {
     let widthGeneration: Int
     let measureGeneration: UInt8
     let clearGeneration: Int
+    let sampledGeneration: Int
     var verifiedGeneration: Int
     var lapsesAt: Date?
     let lease: ObservationLease?
@@ -37,8 +41,75 @@ struct AnchoredSampleRecord {
         leases.use(challengeLease)
     }
 
+    @MainActor
+    static func verified(
+        for children: ChildViewCollection, state: StackWindowState,
+        width: Int, context: RenderContext
+    ) -> Self? {
+        guard let signature = children.dataSignature else { return nil }
+        let sampleSize = min(children.count, 16)
+        let currentSizeGen = context.renderCache?.sizeClearGeneration ?? 0
+        guard
+            let record = state.anchoredSamples.first(where: {
+                $0.sampledGeneration == currentSizeGen
+                    && $0.isCurrent(in: context, proposalWidth: width, sampleCount: sampleSize)
+            }),
+            children.count >= record.sampleCount,
+            signature.prefixMatches(record.rows, count: record.sampleCount)
+        else { return nil }
+        record.use(in: context)
+        context.environment.volatileReadTracker?.recordServedHold(lapsingAt: record.lapsesAt)
+        return record
+    }
+
+    /// Returns the sampled natural size for `ordinal` if valid for `context`'s
+    /// vertical budget, verifying against a fresh measure when
+    /// `RenderCache.verifiesMeasureMemo` is enabled.
+    @MainActor
+    func naturalSize(
+        at ordinal: Int, children: ChildViewCollection, proposal: ProposedViewSize,
+        context: RenderContext, onFresh: (ChildView) -> Void
+    ) -> ViewSize? {
+        guard ordinal < sizes.count, sizes[ordinal].isNaturalSize, sizes[ordinal].height <= context.availableHeight
+        else { return nil }
+        guard RenderCache.verifiesMeasureMemo else { return sizes[ordinal] }
+        let child = children[ordinal]
+        let fresh = child.measure(proposal: proposal, context: context)
+        context.renderCache?.markActive(child.identity(under: context))
+        onFresh(child)
+        if fresh != sizes[ordinal] {
+            context.renderCache?.noteMeasureMemoMismatch(
+                viewType: "AnchoredSampleRow[\(ordinal)]", served: sizes[ordinal], fresh: fresh,
+                proposal: proposal, availableWidth: context.availableWidth,
+                availableHeight: context.availableHeight, identity: context.identity.path)
+        }
+        return fresh
+    }
+
+    /// Measures `ordinal` using the sampled natural size when available,
+    /// otherwise building and measuring `children[ordinal]`.
+    @MainActor
+    static func measureRow(
+        _ sample: Self?, at ordinal: Int, children: ChildViewCollection,
+        proposal: ProposedViewSize, context: RenderContext, onBuilt: (ChildView) -> Void
+    ) -> ViewSize {
+        if let served = sample?.naturalSize(
+            at: ordinal, children: children, proposal: proposal, context: context, onFresh: onBuilt)
+        {
+            return served
+        }
+        let child = children[ordinal]
+        let measured = child.measure(proposal: proposal, context: context)
+        context.renderCache?.markActive(child.identity(under: context))
+        onBuilt(child)
+        return measured
+    }
+
     func isCurrent(in context: RenderContext, proposalWidth: Int, sampleCount: Int) -> Bool {
         self.proposalWidth == proposalWidth
+            && availableWidth == context.availableWidth
+            && hasExplicitWidth == context.hasExplicitWidth
+            && hasExplicitHeight == context.hasExplicitHeight
             && self.sampleCount == sampleCount
             && widthGeneration == TerminalWidthTraits.generation
             && measureGeneration == context.measureGeneration
@@ -367,17 +438,27 @@ struct AnchoredSampleRecord {
             !sampled.allSatisfy({ $0.height <= 0 }),
             !hasUncomparable
         {
+            let sizeGen = context.renderCache?.sizeClearGeneration ?? 0
             let record = AnchoredSampleRecord(
                 rows: prefixRows, rowsCount: count,
-                sampleCount: sample.count, proposalWidth: widthLimit, sizes: sampled,
+                sampleCount: sample.count, proposalWidth: widthLimit,
+                availableWidth: context.availableWidth,
+                hasExplicitWidth: context.hasExplicitWidth,
+                hasExplicitHeight: context.hasExplicitHeight,
+                sizes: sampled,
                 pureRowBuilder: children.pureRowBuilder, sampleTotal: sampleTotal, widestOrdinal: widestOrdinal,
                 widthGeneration: TerminalWidthTraits.generation,
                 measureGeneration: context.measureGeneration,
                 clearGeneration: context.renderCache?.clearGeneration ?? 0,
-                verifiedGeneration: context.renderCache?.sizeClearGeneration ?? 0,
+                sampledGeneration: sizeGen,
+                verifiedGeneration: sizeGen,
                 lapsesAt: hold.lapsesAt, lease: lease, challengeLease: nil)
             if let existing = state.anchoredSamples.firstIndex(where: {
-                $0.proposalWidth == widthLimit && $0.measureGeneration == context.measureGeneration
+                $0.proposalWidth == widthLimit
+                    && $0.availableWidth == context.availableWidth
+                    && $0.hasExplicitWidth == context.hasExplicitWidth
+                    && $0.hasExplicitHeight == context.hasExplicitHeight
+                    && $0.measureGeneration == context.measureGeneration
             }) {
                 state.anchoredSamples[existing] = record
             } else {

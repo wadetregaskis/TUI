@@ -38,6 +38,7 @@ private final class AnchoredWindowFrame {
     let anchor: ScrollContentAnchor
     let proposal: ProposedViewSize
     let context: RenderContext
+    private let currentSample: AnchoredSampleRecord?
 
     private(set) var sawSpacer = false
     /// The lines the top-row hold moved the offset by on this frame
@@ -62,22 +63,22 @@ private final class AnchoredWindowFrame {
         self.anchor = anchor
         self.proposal = proposal
         self.context = context
+        let width = proposal.width ?? context.availableWidth
+        currentSample = AnchoredSampleRecord.verified(for: children, state: state, width: width, context: context)
         // The pitches this frame records are of these rows, at this width.
-        pitches = state.noteRowShape(width: proposal.width ?? context.availableWidth, children: children)
+        pitches = state.noteRowShape(width: width, children: children)
     }
 
     func pitch(of ordinal: Int) -> Int {
         if let cached = pitchCache[ordinal] { return cached }
-        let child = children[ordinal]
-        if child.isSpacer { sawSpacer = true }
-        let measured = child.measure(proposal: proposal, context: context)
-        // Keep a measure-only row's memo entries alive across the pass GC:
-        // an off-window row touched only by this pitch walk never renders,
-        // so nothing else marks it — and unmarked entries are pruned at the
-        // end of every pass, forcing a full re-measure every frame. Bounded
-        // by the rows this frame touches, unlike marking inside the memo
-        // itself (which is O(tree) on eager stacks).
-        context.renderCache?.markActive(child.identity(under: context))
+        // Serve natural sizes from the verified sample when available; otherwise
+        // build, measure, and mark active so off-window rows survive pass GC.
+        let measured = AnchoredSampleRecord.measureRow(
+            currentSample, at: ordinal, children: children, proposal: proposal, context: context
+        ) { child in
+            if child.isSpacer { sawSpacer = true }
+            built[ordinal] = child
+        }
         // AFTER-spacing semantics: a row's pitch is its height plus the gap
         // BELOW it (every row but the last has one). `fill` advances by the
         // pitch of the row it just placed, so the gap must ride the row
@@ -96,7 +97,6 @@ private final class AnchoredWindowFrame {
         pitchCache[ordinal] = value
         heightCache[ordinal] = height
         widthCache[ordinal] = measured.width
-        built[ordinal] = child
         // The running pitch prices rows with a gap below them, and a total
         // takes the last gap off once, so the last row counts with the gap it
         // does not draw. Counted without it, a walk up from the end over a few
