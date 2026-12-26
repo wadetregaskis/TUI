@@ -135,50 +135,35 @@ struct _SectionCore<Parent: View, Content: View, Footer: View>: View, Renderable
             return renderStacked(layout: stack.layout, pins: stack.pins, context: context)
         }
 
-        var lines: [String] = []
-        // A `Section` assembles its lines by hand rather than compositing, so
-        // EVERYTHING a child's buffer carries beside those lines is lost unless
-        // it is carried deliberately — and each of the three is lost silently,
-        // in a way that reads as an ordinary page:
-        //
-        // - a dropped **run** is a spinner or a caret that only keeps moving
-        //   because something else forces a full re-render;
-        // - a dropped **hit-test region** is a control that draws its hover and
-        //   focus states perfectly and cannot be clicked;
-        // - a dropped **overlay** is a `.sheet`, `.alert`, `.popover`, `Picker`
-        //   drop-down or `.contextMenu` that never reaches the root compositor
-        //   — for a modal, one that takes the keyboard and then does not appear.
-        //
-        // Only the runs were carried at first, which is how the other two came
-        // to be missing for as long as they were: the class was noticed and one
-        // instance of it fixed.
-        var runs: [AnimatedCellRun] = []
-        // The parts' layers, gathered as a stack gathers its children's: what
-        // a part draws past its region is cut where a later part paints, so it
-        // is drawn over the parts before it and under the parts after it. A
-        // buffer of no lines, not the section's: it only carries the layers,
-        // so that the stack's own two steps (`coverOverflow(under:at:)`,
-        // `appendOverlays(of:shiftedByX:y:)`) do the work and keep the hint
-        // that none is overflow: a part that carries no layer costs a test.
-        var layers = FrameBuffer()
-        var regions: [HitTestRegion] = []
-        var faded: [OpacityRegion] = []
-        func take(_ buffer: FrameBuffer) {
-            let dy = lines.count
-            runs += buffer.shiftedAnimatedCells(byX: 0, y: dy)
-            layers.coverOverflow(under: buffer, at: (x: 0, y: dy))
-            layers.appendOverlays(of: buffer, shiftedByX: 0, y: dy)
-            regions.appendShifted(buffer.hitTestRegions, byX: 0, y: dy)
-            faded += buffer.shiftedOpacityRegions(byX: 0, y: dy)
-            lines.append(contentsOf: buffer.lines)
+        // Assemble directly through `FrameBuffer.appendVertically` so each
+        // part's known `width`, `linesAreUniformWidth`, and `lineWidths`
+        // propagate without re-scanning `strippedLength` across every line,
+        // while carrying runs, overflow layers, hit-test regions, and opacity
+        // claims verbatim.
+        var buffer = FrameBuffer()
+        func take(_ part: FrameBuffer) {
+            if !part.lines.isEmpty {
+                buffer.appendVertically(part)
+                return
+            }
+            let dy = buffer.lines.count
+            buffer.coverOverflow(under: part, at: (x: 0, y: dy))
+            buffer.appendOverlays(of: part, shiftedByX: 0, y: dy)
+            buffer.appendHitTestRegions(of: part, shiftedByX: 0, y: dy)
+            if !part.animatedCells.isEmpty {
+                buffer.animatedCells.append(contentsOf: part.shiftedAnimatedCells(byX: 0, y: dy))
+            }
+            if !part.opacityRegions.isEmpty {
+                buffer.opacityRegions.append(contentsOf: part.shiftedOpacityRegions(byX: 0, y: dy))
+            }
         }
         // A header or footer outside a scroll band is not drawn, but its
         // controls are carried at their place beside the band, as a windowed
         // stack grafts an off-band row: a focus move onto one still finds where
         // to scroll.
-        func carry(_ buffer: FrameBuffer, at dy: Int) {
-            layers.appendOverlays(of: buffer, shiftedByX: 0, y: dy)
-            regions.appendShifted(buffer.hitTestRegions, byX: 0, y: dy)
+        func carry(_ part: FrameBuffer, at dy: Int) {
+            buffer.appendOverlays(of: part, shiftedByX: 0, y: dy)
+            buffer.appendHitTestRegions(of: part, shiftedByX: 0, y: dy)
         }
 
         // The header and footer as written: outside a `List`, a section gives
@@ -222,19 +207,11 @@ struct _SectionCore<Parent: View, Content: View, Footer: View>: View, Renderable
             }
         }
 
-        var buffer = FrameBuffer(lines: lines)
-        buffer.overlays = layers.overlays
-        buffer.hitTestRegions = regions
         // A measure pass draws nothing, so a run left on it would describe cells
         // that were never on screen — and keep the animation clock alive from a
-        // pass that produced no frame. Overlays and regions carry either way,
-        // as they do through `replacingLines`: neither holds a clock open, and
-        // a measure buffer is discarded whole.
-        if !context.isMeasuring { buffer.animatedCells = runs }
-        // Carries either way, with the overlays and regions rather than with
-        // the runs: it holds no clock open, and a translucent view inside a
-        // section is as translucent while being measured as while being drawn.
-        buffer.opacityRegions = faded
+        // pass that produced no frame. Overlays, regions, and opacity claims
+        // carry either way: none holds a clock open.
+        if context.isMeasuring { buffer.animatedCells.removeAll() }
         return buffer
     }
 
