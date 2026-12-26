@@ -1124,11 +1124,16 @@ extension String {
         index: inout Int, width: inout Int, bounded: Bool, limit: Int
     ) -> Bool {
         guard state == .normal else { return false }
+        let low: UInt64 = 0x0101_0101_0101_0101
+        let high: UInt64 = 0x8080_8080_8080_8080
+        let esc: UInt64 = 0x1B1B_1B1B_1B1B_1B1B
         while index + 8 <= count, !bounded || width + 8 <= limit {
             let word = unsafe raw.loadUnaligned(fromByteOffset: index, as: UInt64.self)
-            guard word & 0x8080_8080_8080_8080 == 0 else { return false }
-            let xored = word ^ 0x1B1B_1B1B_1B1B_1B1B
-            guard ((xored &- 0x0101_0101_0101_0101) & ~xored & 0x8080_8080_8080_8080) == 0 else { return false }
+            guard word & high == 0 else { return false }
+            let xored = word ^ esc
+            let borrow = xored &- low
+            let hasESC = borrow & ~xored & high
+            guard hasESC == 0 else { return false }
             width += 8
             index += 8
         }
