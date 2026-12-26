@@ -427,6 +427,22 @@ final class FileBrowser {
         rowIndex[url].map { rows[$0] } ?? folderEntry(for: url)
     }
 
+    /// Whether the folder currently shown lists a subfolder named `name`
+    /// (including hidden folders), without touching the file system on the main
+    /// actor. While the folder is still loading (`listed == nil` or for a
+    /// previous folder), returns `false`; `FilePanel.save()` still verifies on
+    /// disk when the user confirms.
+    func hasFolder(named name: String) -> Bool {
+        guard let listed, listed.directory == directory else { return false }
+        #if os(macOS) || os(Windows)
+            return listed.entries.contains {
+                $0.isFolder && $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame
+            }
+        #else
+            return listed.entries.contains { $0.isFolder && $0.name == name }
+        #endif
+    }
+
     /// The rows of `urls` the folder shown lists, in the rows' order, then
     /// those its branches list, by path: a lookup per URL, never a scan of
     /// the folder.

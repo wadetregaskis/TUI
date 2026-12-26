@@ -506,7 +506,7 @@ struct FilePanel: View {
     /// (`resolvingSymlinksInPath()`, a file-system call for each link
     /// selected), which is the confirmation's to do, not each body's.
     private var canConfirm: Bool {
-        if request.saveContentTypes != nil { return saveDestination != nil }
+        if request.saveContentTypes != nil { return saveDestination(checkingDisk: false) != nil }
         let selected = selectedEntries
         let choosesAny = selected.contains(where: \.isChoosable) || (canChooseCurrentFolder && selected.isEmpty)
         return choosesAny || openableSelection(selected) != nil
@@ -516,17 +516,26 @@ struct FilePanel: View {
     /// (``SaveName/resolve(_:contentTypes:)``); `nil` for a name no file can
     /// have, or one that is a folder's in the folder shown (unless a save type
     /// itself conforms to `.directory`, as a package does).
-    private var saveDestination: URL? {
+    ///
+    /// Pass `checkingDisk: false` during `body` evaluation so typing never
+    /// performs a synchronous main-actor `stat`; `save()` passes `true` so
+    /// confirmation always checks the live file system.
+    private func saveDestination(checkingDisk: Bool) -> URL? {
         guard let types = request.saveContentTypes, let resolved = SaveName.resolve(name, contentTypes: types)
         else { return nil }
         let destination = browser.directory.appendingPathComponent(resolved)
         let allowsDirectory = types.contains { $0.conforms(to: .directory) }
-        var isDirectory: ObjCBool = false
-        if !allowsDirectory,
-            unsafe FileManager.default.fileExists(atPath: destination.path, isDirectory: &isDirectory),
-            isDirectory.boolValue
-        {
-            return nil
+        if !allowsDirectory {
+            if checkingDisk {
+                var isDirectory: ObjCBool = false
+                if unsafe FileManager.default.fileExists(atPath: destination.path, isDirectory: &isDirectory),
+                    isDirectory.boolValue
+                {
+                    return nil
+                }
+            } else if browser.hasFolder(named: resolved) {
+                return nil
+            }
         }
         return destination
     }
@@ -577,7 +586,7 @@ struct FilePanel: View {
     /// Saves under the name typed, in the folder shown — once the user says
     /// to replace the file already there, if there is one.
     private func save() {
-        guard let destination = saveDestination else { return }
+        guard let destination = saveDestination(checkingDisk: true) else { return }
         if FileManager.default.itemExists(atPath: destination.path) {
             replacing = destination
             return
