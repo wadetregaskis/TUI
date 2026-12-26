@@ -343,14 +343,23 @@ private struct _GeometryReaderCore<Content: View>: View, Renderable, Layoutable,
         // rather than `FrameBuffer(lines:)`, which would silently drop the
         // content's overlays and hit-test regions.
         if buffer.width < width || buffer.lines.count < height {
-            var padded = buffer.lines.map { line -> String in
-                let shortfall = width - line.strippedLength
-                return shortfall > 0 ? line + String.spaces(shortfall) : line
+            var padded: [String]
+            if buffer.linesAreUniformWidth && buffer.width == width {
+                padded = buffer.lines
+            } else {
+                padded = buffer.lines.enumerated().map { row, line in
+                    let lineWidth = buffer.knownWidth(ofRow: row, line: line)
+                    return lineWidth < width
+                        ? line.padToVisibleWidth(width, knownVisibleWidth: lineWidth)
+                        : line
+                }
             }
-            while padded.count < height {
-                padded.append(String.spaces(width))
+            if padded.count < height {
+                let blank = String.spaces(width)
+                padded.append(contentsOf: repeatElement(blank, count: height - padded.count))
             }
-            buffer = buffer.replacingLines(padded, width: width, uniformWidth: true)
+            let uniform = buffer.width <= width
+            buffer = buffer.replacingLines(padded, width: max(buffer.width, width), uniformWidth: uniform)
         }
 
         // A reader that asked about another space stamps where it begins, for
