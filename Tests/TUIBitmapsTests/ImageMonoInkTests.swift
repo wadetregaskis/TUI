@@ -373,4 +373,20 @@ struct ImageMonoInkTests {
         }
         #expect(!overPicture.isEmpty, "\(drawn.opacityRegions)")
     }
+
+    @Test("Shared ink threshold key ignores dithering unless posterization is set")
+    func sharedInkThresholdKeyNormalizesDithering() {
+        let unposterizedNone = SharedInkThresholdSettings(
+            toneCurve: nil, posterizationLevels: nil, dithering: .none)
+        let unposterizedFloyd = SharedInkThresholdSettings(
+            toneCurve: nil, posterizationLevels: nil, dithering: .floydSteinberg)
+        #expect(unposterizedNone == unposterizedFloyd)
+
+        let posterizedNone = SharedInkThresholdSettings(
+            toneCurve: nil, posterizationLevels: 4, dithering: .none)
+        let posterizedFloyd = SharedInkThresholdSettings(
+            toneCurve: nil, posterizationLevels: 4, dithering: .floydSteinberg)
+        #expect(posterizedNone != posterizedFloyd)
+        #expect(unposterizedNone != posterizedNone)
+    }
 }

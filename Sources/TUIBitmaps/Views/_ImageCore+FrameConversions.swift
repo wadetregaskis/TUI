@@ -155,11 +155,23 @@ private struct FrameConversionJob: Sendable {
 
 /// What an animation's shared ink threshold depends on: the settings that move
 /// its tones (``ASCIIConverter/sharedInkThreshold(of:)``).
+///
+/// `ImageAdjustments` is deliberately omitted because
+/// ``ASCIIConverter/sharedInkThreshold(of:)`` is measured before adjustments,
+/// and `dithering` is normalised to `.none` when `posterizationLevels == nil`
+/// because dithering only affects the threshold via posterisation. If
+/// `sharedInkThreshold(of:)` ever reads `adjustments`, put them back in this
+/// key.
 struct SharedInkThresholdSettings: Equatable {
     let toneCurve: ASCIIToneCurve?
-    let adjustments: ImageAdjustments
     let posterizationLevels: Int?
     let dithering: DitheringMode
+
+    init(toneCurve: ASCIIToneCurve?, posterizationLevels: Int?, dithering: DitheringMode) {
+        self.toneCurve = toneCurve
+        self.posterizationLevels = posterizationLevels
+        self.dithering = posterizationLevels == nil ? .none : dithering
+    }
 }
 
 extension _ImageCore {
@@ -176,7 +188,7 @@ extension _ImageCore {
         return playing.sharedInkThreshold(
             SharedInkThresholdSettings(
                 toneCurve: environment.imageToneCurve?.resolved(with: environment.palette),
-                adjustments: environment.imageAdjustments, posterizationLevels: environment.imagePosterization,
+                posterizationLevels: environment.imagePosterization,
                 dithering: environment.imageDithering))
     }
 }
@@ -193,7 +205,7 @@ extension PlayingFrame {
         guard let animation = playback.animation else { return nil }
         if let held = playback.sharedInkThreshold, held.settings == settings { return held.value }
         let converter = ASCIIConverter(
-            dithering: settings.dithering, toneCurve: settings.toneCurve, adjustments: settings.adjustments,
+            dithering: settings.dithering, toneCurve: settings.toneCurve,
             posterizationLevels: settings.posterizationLevels)
         let value = converter.sharedInkThreshold(of: animation.frames.map(\.image))
         playback.sharedInkThreshold = (settings, value)
