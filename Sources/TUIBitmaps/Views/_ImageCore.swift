@@ -116,7 +116,7 @@ struct _ImageCore: View, Renderable, Layoutable {
             let phaseKey = StateStorage.StateKey(
                 identity: context.identity, propertyIndex: StateIndex.phase)
             let phaseBox: StateBox<ImageLoadingPhase> = stateStorage.storage(
-                for: phaseKey, default: decoded?.phase ?? .loading)
+                for: phaseKey, default: decoded?.catalogFilePath != nil ? .loading : (decoded?.phase ?? .loading))
             // Still loading, a picture the cache holds is the one the render
             // pass about to follow will draw (``cachedPhase(of:cache:maxPixelCount:)``).
             var phase = phaseBox.value
@@ -131,7 +131,7 @@ struct _ImageCore: View, Renderable, Layoutable {
                 for: StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.lastSource),
                 default: nil)
             if let last = lastSource.value, last != source {
-                phase = decoded?.phase ?? .loading
+                phase = decoded?.catalogFilePath != nil ? .loading : (decoded?.phase ?? .loading)
             }
             // A picture the cache holds, or a small file the render pass will
             // decode on this frame (``smallFilePhase(path:settings:)``):
@@ -140,6 +140,16 @@ struct _ImageCore: View, Renderable, Layoutable {
             // its header, nothing decoded (``measuredSize(context:)``): the
             // render decodes it for the box this measure answers.
             if case .loading = phase {
+                if let catalogFilePath = decoded?.catalogFilePath {
+                    if let size = try? PlatformImageLoader().pictureSize(
+                        atPath: catalogFilePath, maxPixelCount: environment.imageMaxPixelCount)
+                    {
+                        return size.width > 0 && size.height > 0 ? size : nil
+                    }
+                    return decoded?.catalogPhase(in: environment.resolvedURLImageCache).pictureSize.flatMap {
+                        $0.width > 0 && $0.height > 0 ? $0 : nil
+                    }
+                }
                 return measuredSize(context: context).flatMap { $0.width > 0 && $0.height > 0 ? $0 : nil }
             }
             guard let size = phase.pictureSize else { return nil }
@@ -266,7 +276,7 @@ struct _ImageCore: View, Renderable, Layoutable {
         // Retrieve or create persistent phase state
         let phaseKey = StateStorage.StateKey(identity: identity, propertyIndex: StateIndex.phase)
         let phaseBox: StateBox<ImageLoadingPhase> = stateStorage.storage(
-            for: phaseKey, default: decoded?.phase ?? .loading)
+            for: phaseKey, default: decoded?.catalogFilePath != nil ? .loading : (decoded?.phase ?? .loading))
         stateStorage.markActive(identity)
         let pin = pixelPin(context: context)
         // What a measure decoded: drawn by a view only ever measured (a tab's
@@ -354,10 +364,12 @@ struct _ImageCore: View, Renderable, Layoutable {
         // Reloading what the cache let go of (``manageLoadLifecycle``): until
         // it lands, what the view last drew of it, where that still fits.
         var held = phaseBox.value
-        if context.isMeasuring, case .loading = held,
-            let kept = measuredPhase(context: context, reduction: reduced.reduction, size: reduced.size)
-        {
-            held = kept
+        if context.isMeasuring, case .loading = held {
+            if let decoded, decoded.catalogFilePath != nil {
+                held = decoded.catalogPhase(in: context.environment.resolvedURLImageCache)
+            } else if let kept = measuredPhase(context: context, reduction: reduced.reduction, size: reduced.size) {
+                held = kept
+            }
         }
         guard case let (phase, decodedPixels, canvas)? = drawablePhase(held, pin: pin.value, context: context) else {
             return lastDrawing(of: phaseBox.value, width: renderWidth, height: renderHeight, context: context)
@@ -495,6 +507,42 @@ extension _ImageCore {
         var reductionForSize: (@Sendable ((width: Int, height: Int)) -> Int)?
     }
 
+    /// The initial phase for `decoded`, routing scaled uncompiled
+    /// asset-catalogue images through `cache` instead of decoding eagerly.
+    func initialDecodedPhase(in cache: URLImageCache?) -> ImageLoadingPhase? {
+        guard let decoded else { return nil }
+        return decoded.catalogFilePath != nil ? decoded.catalogPhase(in: cache) : decoded.phase
+    }
+
+    /// Synchronizes `phaseBox` when `decoded` supplies pixels directly or via
+    /// the bounded `URLImageCache` for scaled uncompiled asset catalogues.
+    private func syncDecodedPhase(
+        phaseBox: StateBox<ImageLoadingPhase>, ownerChanged: Bool, pin: ImagePixelPin?, cache: URLImageCache?
+    ) -> Bool {
+        guard let decoded else { return false }
+        if decoded.catalogFilePath != nil {
+            let needsPixels: Bool =
+                switch phaseBox.value {
+                case .loading: true
+                case .cached(let held): pin?.pixels(of: held) == nil && held.pixels(in: cache) == nil
+                case .success, .reduced, .failure: false
+                }
+            guard needsPixels else { return false }
+            phaseBox.value = decoded.catalogPhase(in: cache)
+            return true
+        }
+        // A row coming back after the cache let its picture go loads it again
+        // from above, an `AsyncImage`'s load: a new decode under the same
+        // source, which the phase has to follow, or the view goes on asking the
+        // cache for the old one. Only when `ownerChanged` is true so a
+        // box-resize reload on the same `AsyncImage` load is not overwritten.
+        if ownerChanged, case .cached(let held) = phaseBox.value, decoded.cachedPicture?.decode !== held.decode {
+            phaseBox.value = decoded.phase
+            return true
+        }
+        return false
+    }
+
     /// Render-pass-only load management: resets the phase on a source change,
     /// starts the load task on first appearance, and registers the
     /// cancel-on-disappear handler. Split from `renderToBuffer` so the
@@ -532,7 +580,7 @@ extension _ImageCore {
             fileState?.loadingReduction = nil
             // Pixels that came with the image are the new phase: nothing is
             // going to load them.
-            phaseBox.value = decoded?.phase ?? .loading
+            phaseBox.value = initialDecodedPhase(in: settings.urlCache) ?? .loading
         }
         // Only on an actual change. `StateBox.value.didSet` invalidates
         // unconditionally — it cannot compare, since `Value` is not constrained
@@ -547,15 +595,7 @@ extension _ImageCore {
             changes = true
         }
 
-        // A row coming back after the cache let its picture go loads it again
-        // from above, an `AsyncImage`'s load: a new decode under the same
-        // source, which the phase has to follow, or the view goes on asking the
-        // cache for the old one. Only when `ownerChanged` is true so a
-        // box-resize reload on the same `AsyncImage` load is not overwritten.
-        if let decoded, ownerChanged, case .cached(let held) = phaseBox.value,
-            decoded.cachedPicture?.decode !== held.decode
-        {
-            phaseBox.value = decoded.phase
+        if syncDecodedPhase(phaseBox: phaseBox, ownerChanged: ownerChanged, pin: pin, cache: settings.urlCache) {
             changes = true
         }
 

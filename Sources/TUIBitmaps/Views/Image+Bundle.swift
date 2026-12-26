@@ -131,16 +131,16 @@ import TUIImage
 extension AssetCatalog {
     private static let decoded = Mutex<[String: _DecodedImage]>([:])
 
-    /// The pixels of an image set's picture drawn at another scale than 1,
-    /// decoded the first time they are drawn and kept for the process, so
-    /// the same object — and the same name, to a memo — comes back every
-    /// frame.
+    /// The lightweight wrapper for an image set's picture drawn at another
+    /// scale than 1, reused so the same object — and the same name, to a memo —
+    /// comes back every frame. Its decoded pixels live in the environment's
+    /// bounded ``URLImageCache`` rather than here.
     static func decodedImage(for file: ImageFile) -> _DecodedImage {
         let key = "\(file.scale)@\(file.path)"
         return decoded.withLock { decoded in
             if let known = decoded[key] { return known }
             let path = file.path
-            let made = _DecodedImage(owner: key as NSString, pointSizing: .scale(file.scale)) {
+            let made = _DecodedImage(catalogFilePath: path, owner: key as NSString, scale: file.scale) {
                 (try? PlatformImageLoader().loadImage(from: path)) ?? RGBAImage(width: 0, height: 0, pixels: [])
             }
             decoded[key] = made

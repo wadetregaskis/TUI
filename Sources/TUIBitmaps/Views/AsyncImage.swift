@@ -76,6 +76,11 @@ package final class _DecodedImage: @unchecked Sendable {  // swiftlint:disable:t
     let reducedPicture: ReducedPicture?
     private let cache: URLImageCache?
 
+    /// Non-nil when this wrapper represents a scaled uncompiled asset-catalogue
+    /// file whose pixels live in the environment's bounded ``URLImageCache``
+    /// rather than being retained on this object for the life of the process.
+    let catalogFilePath: String?
+
     /// The load's own pixels, kept until the view has first drawn them, and
     /// then let go (``letGoOfLandedPixels()``): between a load and the frame
     /// that draws it, the cache can file another decode over this one or evict
@@ -120,6 +125,7 @@ package final class _DecodedImage: @unchecked Sendable {  // swiftlint:disable:t
         self.cachedPicture = nil
         self.reducedPicture = nil
         self.cache = nil
+        self.catalogFilePath = nil
     }
 
     /// A reduced picture decoded without a cache keeping it, at `scale` pixels
@@ -135,6 +141,7 @@ package final class _DecodedImage: @unchecked Sendable {  // swiftlint:disable:t
         self.cachedPicture = nil
         self.reducedPicture = picture
         self.cache = nil
+        self.catalogFilePath = nil
     }
 
     /// The picture `cache` keeps as `picture`, at `scale` pixels per point —
@@ -155,6 +162,7 @@ package final class _DecodedImage: @unchecked Sendable {  // swiftlint:disable:t
         self.cachedPicture = picture
         self.reducedPicture = nil
         self.cache = cache
+        self.catalogFilePath = nil
     }
 
     /// Pixels drawn out of `owner` by `draw`, the first time they are wanted,
@@ -168,10 +176,27 @@ package final class _DecodedImage: @unchecked Sendable {  // swiftlint:disable:t
         self.cachedPicture = nil
         self.reducedPicture = nil
         self.cache = nil
+        self.catalogFilePath = nil
         switch pointSizing {
         case .scale(let scale): self.pointSizing = .scale(Self.sanitized(scale))
         case .points: self.pointSizing = pointSizing
         }
+    }
+
+    /// A scaled uncompiled asset-catalogue file whose pixels are loaded on
+    /// demand into the environment's bounded ``URLImageCache`` instead of being
+    /// held permanently on this object.
+    init(catalogFilePath: String, owner: AnyObject, scale: Double, draw: @escaping () -> RGBAImage) {
+        self.isLoad = false
+        self.owner = owner
+        self.drawn = Mutex(nil)
+        self.landedPixels = Mutex(nil)
+        self.draw = draw
+        self.pointSizing = .scale(Self.sanitized(scale))
+        self.cachedPicture = nil
+        self.reducedPicture = nil
+        self.cache = nil
+        self.catalogFilePath = catalogFilePath
     }
 
     /// The image's size in points, given its pixels.
@@ -211,10 +236,39 @@ package final class _DecodedImage: @unchecked Sendable {  // swiftlint:disable:t
         landedPixels.withLock { $0 = nil }
     }
 
+    /// Resolves a scaled catalogue image's loading phase through `cache`,
+    /// decoding on a miss and filing the pixels under the cache's byte limit
+    /// rather than retaining them on this wrapper.
+    func catalogPhase(in cache: URLImageCache?) -> ImageLoadingPhase {
+        guard let catalogFilePath else { return phase }
+        let key = PlatformImageLoader.cacheKey(forFile: catalogFilePath, reducedBy: 1)
+            ?? "\(pointSizing)@\(catalogFilePath)"
+        if let cache, let entry = cache.entry(key) {
+            return .cached(
+                CachedPicture(
+                    key: key, decode: entry.decode, width: entry.image.width, height: entry.image.height,
+                    source: .file(catalogFilePath)))
+        }
+        let image = draw()
+        if let cache, image.width > 0, image.height > 0 {
+            cache.set(key, image: image)
+            if let entry = cache.entry(key), DecodedPixels(entry.image) == DecodedPixels(image) {
+                return .cached(
+                    CachedPicture(
+                        key: key, decode: entry.decode, width: image.width, height: image.height,
+                        source: .file(catalogFilePath)))
+            }
+        }
+        return .success(image)
+    }
+
     /// These pixels at `scale` pixels per point: the same pixels, shared, and
     /// this image itself where the scale is the one it has.
     func scaled(_ scale: Double) -> _DecodedImage {
         guard pointSizing != .scale(Self.sanitized(scale)) else { return self }
+        if let catalogFilePath, let owner {
+            return _DecodedImage(catalogFilePath: catalogFilePath, owner: owner, scale: scale, draw: draw)
+        }
         if let cachedPicture {
             return _DecodedImage(
                 cached: cachedPicture, in: cache, scale: scale, landedPixels: landedPixels.withLock { $0 })
@@ -235,6 +289,9 @@ package final class _DecodedImage: @unchecked Sendable {  // swiftlint:disable:t
     package var pixels: RGBAImage {
         // Read back each time from the cache that keeps them, never kept here.
         if cachedPicture != nil { return landedPixels.withLock { $0 } ?? draw() }
+        // Scaled asset-catalogue files route through URLImageCache in views;
+        // direct reads decode on demand without retaining pixels permanently.
+        if catalogFilePath != nil { return draw() }
         if let kept = drawn.withLock({ $0 }) { return kept }
         // Outside the lock: decoding is slow, and drawing out an app's picture
         // runs AppKit's code. Two threads asking at once draw the same pixels.

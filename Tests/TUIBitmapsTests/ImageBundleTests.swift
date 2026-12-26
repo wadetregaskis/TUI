@@ -10,9 +10,13 @@
 import Foundation
 import Testing
 
+@testable import TUIApp
 @testable import TUIBitmaps
+@testable import TUICore
 @testable import TUIFoundation
+@testable import TUIImage
 @testable import TUITestSupport
+@testable import TUIView
 
 @MainActor
 @Suite("Named images in a bundle")
@@ -40,5 +44,128 @@ struct ImageBundleTests {
         #expect(plain == Image("fixture", bundle: bundle, label: Text("A fixture")))
         #expect(plain == Image(decorative: "fixture", bundle: bundle))
         #expect(plain != Image("missing", bundle: bundle))
+    }
+
+    private func makeScaledCatalogBundle(
+        names: [(String, (r: UInt8, g: UInt8, b: UInt8))], width: Int = 8, height: Int = 8
+    ) throws -> (url: URL, bundle: Bundle) {
+        let root = URL(fileURLWithPath: TestFiles.path)
+            .appendingPathComponent("tui-scaled-catalog-\(UUID().uuidString)", isDirectory: true)
+        let catalog = root.appendingPathComponent("Assets.xcassets", isDirectory: true)
+        try FileManager.default.createDirectory(at: catalog, withIntermediateDirectories: true)
+        for (name, color) in names {
+            let imageset = catalog.appendingPathComponent("\(name).imageset", isDirectory: true)
+            try FileManager.default.createDirectory(at: imageset, withIntermediateDirectories: true)
+            let fixture = try BitmapFixture(width: width, height: height, left: color, right: color)
+            defer { withExtendedLifetime(fixture) {} }
+            let fileName = "\(name.lowercased())@2x.bmp"
+            try FileManager.default.copyItem(
+                at: URL(fileURLWithPath: fixture.path),
+                to: imageset.appendingPathComponent(fileName))
+            let contents = """
+                {
+                  "images": [
+                    { "filename": "\(fileName)", "idiom": "universal", "scale": "2x" }
+                  ],
+                  "info": { "author": "xcode", "version": 1 }
+                }
+                """
+            try Data(contents.utf8).write(to: imageset.appendingPathComponent("Contents.json"))
+        }
+        let bundle = try #require(Bundle(path: root.path))
+        return (root, bundle)
+    }
+
+    private func renderFrame<V: View>(
+        _ view: V, tui: TUIContext, cache: URLImageCache, width: Int = 8, height: Int = 4
+    ) -> FrameBuffer {
+        var environment = EnvironmentValues()
+        environment.applyRuntimeServices(from: tui)
+        environment.urlImageCache = cache
+        let context = RenderContext(
+            availableWidth: width, availableHeight: height, environment: environment, tuiContext: tui)
+        tui.lifecycle.beginRenderPass()
+        tui.stateStorage.beginRenderPass()
+        let buffer = renderToBuffer(view, context: context)
+        tui.lifecycle.endRenderPass()
+        tui.stateStorage.endRenderPass()
+        return buffer
+    }
+
+    @Test("Scaled asset-catalogue images store pixels in URLImageCache and reload cleanly after eviction", .drawsInTruecolor)
+    func scaledCatalogImagesRespectCacheByteLimit() throws {
+        let side = 8
+        let oneImageBytes = side * side * 4
+        let cache = URLImageCache(byteLimit: oneImageBytes * 2)
+        let (root, bundle) = try makeScaledCatalogBundle(
+            names: [
+                ("One", (255, 0, 0)),
+                ("Two", (0, 255, 0)),
+                ("Three", (0, 0, 255)),
+                ("Four", (255, 255, 0)),
+            ],
+            width: side, height: side)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let oneFile = try #require(AssetCatalog.imageFile(named: "One", in: bundle, for: .light))
+        let oneKey = try #require(PlatformImageLoader.cacheKey(forFile: oneFile.path, reducedBy: 1))
+        let firstDecoded = AssetCatalog.decodedImage(for: oneFile)
+        #expect(AssetCatalog.decodedImage(for: oneFile) === firstDecoded)
+        #expect(firstDecoded.pointSizing == .scale(2))
+
+        let tui = TUIContext()
+        var firstOneLines: [String] = []
+        for name in ["One", "Two", "Three", "Four"] {
+            let buffer = renderFrame(Image(name, bundle: bundle).resizable(), tui: tui, cache: cache)
+            #expect(!buffer.lines.joined().stripped.isEmpty, "image \(name) drew nothing")
+            #expect(cache.byteCount <= cache.byteLimit)
+            if name == "One" { firstOneLines = buffer.lines }
+        }
+        // Revisiting an evicted image reloads and draws it synchronously on the first frame.
+        #expect(cache.entry(oneKey) == nil, "One should have been evicted from the 2-image cache")
+        let reloaded = renderFrame(Image("One", bundle: bundle).resizable(), tui: tui, cache: cache)
+        #expect(reloaded.lines == firstOneLines)
+        #expect(reloaded.lines.joined().contains("255;0;0"))
+        #expect(cache.byteCount <= cache.byteLimit)
+        // Wrapper identity stays stable across cache churn.
+        #expect(AssetCatalog.decodedImage(for: oneFile) === firstDecoded)
+    }
+
+    @Test("On-screen scaled asset-catalogue images stay drawn after URLImageCache eviction until disappear", .drawsInTruecolor)
+    func onScreenScaledCatalogImagesStayPinnedAcrossEviction() throws {
+        let side = 8
+        let oneImageBytes = side * side * 4
+        let cache = URLImageCache(byteLimit: oneImageBytes)
+        let (root, bundle) = try makeScaledCatalogBundle(
+            names: [
+                ("Red", (255, 0, 0)),
+                ("Blue", (0, 0, 255)),
+            ],
+            width: side, height: side)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let redPath = try #require(AssetCatalog.imageFile(named: "Red", in: bundle, for: .light)?.path)
+        let redKey = try #require(PlatformImageLoader.cacheKey(forFile: redPath, reducedBy: 1))
+
+        let tui = TUIContext()
+        let pair = HStack(spacing: 0) {
+            Image("Red", bundle: bundle).resizable().frame(width: 4, height: 2)
+            Image("Blue", bundle: bundle).resizable().frame(width: 4, height: 2)
+        }
+
+        let firstFrame = renderFrame(pair, tui: tui, cache: cache)
+        let firstJoined = firstFrame.lines.joined()
+        #expect(firstJoined.contains("255;0;0"))
+        #expect(firstJoined.contains("0;0;255"))
+        #expect(cache.entry(redKey) == nil, "Blue should have evicted Red from the 1-image cache")
+        #expect(cache.byteCount <= cache.byteLimit)
+
+        // Second frame: Red was evicted from URLImageCache by Blue, yet stays pinned while visible.
+        let secondFrame = renderFrame(pair, tui: tui, cache: cache)
+        #expect(secondFrame.lines == firstFrame.lines)
+
+        // Disappearing releases the pins without crashing and keeps the cache bounded.
+        _ = renderFrame(EmptyView(), tui: tui, cache: cache)
+        #expect(cache.byteCount <= cache.byteLimit)
     }
 }

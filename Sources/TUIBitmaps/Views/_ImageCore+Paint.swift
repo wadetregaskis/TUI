@@ -62,12 +62,15 @@ extension _ImageCore {
     @MainActor
     func paintPixels(context: RenderContext) -> ImagePaintPixels? {
         guard let stateStorage = context.stateStorage, let lifecycle = context.environment.lifecycle else {
-            return decoded.map { ImagePaintPixels($0.pixels, pointSize: $0.pointSize(of: $0.pixels)) }
+            return decoded.map {
+                let pixels = $0.pixels
+                return ImagePaintPixels(pixels, pointSize: $0.pointSize(of: pixels))
+            }
         }
         let identity = context.identity
         let phaseBox: StateBox<ImageLoadingPhase> = stateStorage.storage(
             for: StateStorage.StateKey(identity: identity, propertyIndex: PaintStateIndex.phase),
-            default: decoded?.phase ?? .loading)
+            default: decoded?.catalogFilePath != nil ? .loading : (decoded?.phase ?? .loading))
         stateStorage.markActive(identity)
         let lastSourceBox: StateBox<ImageSource?> = stateStorage.storage(
             for: StateStorage.StateKey(identity: identity, propertyIndex: PaintStateIndex.lastSource), default: nil)
@@ -93,6 +96,19 @@ extension _ImageCore {
             {
                 phaseBox.value = .loading
                 lifecycle.resetAppearance(token: token)
+            }
+            if let decoded, decoded.catalogFilePath != nil {
+                let needsCatalogPixels: Bool =
+                    switch phaseBox.value {
+                    case .loading: true
+                    case .cached(let picture):
+                        kept.pixels(from: DecodedPixels(decode: picture.decode), source: source, owner: owner) == nil
+                            && picture.pixels(in: cache) == nil
+                    case .success, .reduced, .failure: false
+                    }
+                if needsCatalogPixels {
+                    phaseBox.value = decoded.catalogPhase(in: cache)
+                }
             }
             // Presence a memo can say again where the frame changes nothing,
             // as the image's own (`manageLoadLifecycle`).
