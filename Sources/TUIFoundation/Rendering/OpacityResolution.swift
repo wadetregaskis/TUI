@@ -298,8 +298,7 @@ extension FrameBuffer {
                 rebuildCovered(row, line, covering, sharing: nil, substituting: { $0.cellAlpha })
             }
         } else {
-            for row in rewritten.indices {
-                let covering = translucent.filter { $0.spans(row: row) }
+            OpacityRowReuse.forEachCoveredRow(in: rewritten.indices, claims: translucent) { row, covering in
                 rewritten[row] =
                     rebuildCovered(row, rewritten[row], covering, sharing: nil) { $0.cellAlpha } ?? rewritten[row]
             }

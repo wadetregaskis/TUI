@@ -102,6 +102,10 @@ package final class OpacityRowReuse {
 
     private var inputs: Inputs?
     private var rows: [Row?] = []
+    /// Cached per-row buckets for the last `claims` array passed to ``rebuild``,
+    /// avoiding repeated O(rows × claims) scans on still or partially changed frames.
+    private var lastClaims: [OpacityRegion]?
+    private var lastBuckets: [[OpacityRegion]?]?
     /// Each row's cells that leave their field to the page, for the line it was
     /// last asked of (``columnsLeavingFieldToPage(row:line:width:)``).
     private var leftToPage: [LeftToPage?] = []
@@ -143,10 +147,65 @@ package final class OpacityRowReuse {
     ///     `nil` where there is none: then no such row is kept.
     ///   - rebuild: A row's rebuild, from its index, its line and the claims
     ///     covering it, or `nil` where it leaves the line alone.
+    /// Buckets `claims` by the rows they span in a single O(claims + spannedRows)
+    /// pass, preserving each row's claim order.
+    static func bucketClaims(_ claims: [OpacityRegion], rowCount: Int) -> [[OpacityRegion]?] {
+        var buckets = [[OpacityRegion]?](repeating: nil, count: rowCount)
+        for claim in claims {
+            let start = max(0, claim.offsetY)
+            let end = min(rowCount, claim.offsetY + claim.height)
+            guard start < end else { continue }
+            for row in start..<end {
+                if buckets[row] == nil {
+                    buckets[row] = [claim]
+                } else {
+                    buckets[row]?.append(claim)
+                }
+            }
+        }
+        return buckets
+    }
+
+    /// Visits each row in `rows` covered by at least one claim, bucketing once
+    /// when `claims.count > 8` to avoid O(rows × claims) scans.
+    static func forEachCoveredRow(
+        in rows: Range<Int>, claims: [OpacityRegion], _ body: (Int, [OpacityRegion]) -> Void
+    ) {
+        if claims.count > 8 {
+            let buckets = bucketClaims(claims, rowCount: rows.upperBound)
+            for row in rows {
+                if let covering = buckets[row] { body(row, covering) }
+            }
+            return
+        }
+        for row in rows {
+            let covering = claims.filter { $0.spans(row: row) }
+            if !covering.isEmpty { body(row, covering) }
+        }
+    }
+
     func rebuild(
         _ lines: inout [String], claims: [OpacityRegion], under inputs: Inputs, images: TerminalImageStore?,
         with rebuild: (Int, String, [OpacityRegion]) -> String?
     ) {
+        if claims.count > 8 {
+            let buckets: [[OpacityRegion]?]
+            if let cached = lastBuckets, cached.count == lines.count, lastClaims == claims {
+                buckets = cached
+            } else {
+                buckets = Self.bucketClaims(claims, rowCount: lines.count)
+                lastClaims = claims
+                lastBuckets = buckets
+            }
+            keeping(
+                &lines, under: inputs,
+                covering: { buckets[$0] },
+                pictureQuestions: images.map { images in { images.copyQuestions } },
+                with: { row, line, covering, _ in .line(rebuild(row, line, covering)) })
+            return
+        }
+        lastClaims = nil
+        lastBuckets = nil
         keeping(
             &lines, under: inputs,
             covering: { row in
