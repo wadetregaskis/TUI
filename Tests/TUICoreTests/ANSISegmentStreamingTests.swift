@@ -59,6 +59,12 @@ struct ANSISegmentStreamingTests {
         "─\u{0308}x █\u{200D}▀ ⣿\u{FE0F}",
         "a─\u{1F3FD}│…é│",
         "│\r\n│\r\u{1B}[0m\n",
+        // Standalone non-ASCII followed by combining marks, Prepend, ZWJ, CR+LF, and Kitty placeholders.
+        "│ Café résumé — naïve façade · 1234567890 │",
+        "é\u{0301}a─\u{0308}日本語\u{0301}ok",
+        "\u{0600}a\u{0600}é\u{0600}日",  // Arabic number sign (Prepend) joins following standalone
+        "│ a👨‍👩‍👧‍👦b 🇺🇸c é\r\n日本語 │",
+        "\u{10EEEE}\u{0305}\u{0305}\u{0305}│next",  // Kitty image placeholder + diacritics
     ]
 
     /// Equal as *values*: `ANSISegment` is not `Equatable`, so the comparison

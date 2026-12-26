@@ -285,32 +285,77 @@ extension String {
         var runStart: String.Index?
 
         /// Yields the visible run `[runStart, end)`; `false` if `body` stopped.
+        @inline(__always)
+        func isStandalone(_ value: UInt32) -> Bool {
+            value < 0x80 || Character.isStandaloneClusterScalar(value)
+        }
+
         func flushVisible(before end: UnicodeScalarView.Index) -> Bool {
             guard var cursor = runStart else { return true }
             runStart = nil
+            var scalar = scalars[cursor]
+            var value = scalar.value
+            var curStandalone = isStandalone(value)
             while cursor < end {
-                let value = scalars[cursor].value
                 let next = scalars.index(after: cursor)
-                guard value < 0x80, next == end || scalars[next].value < 0x80,
-                    !(value == 0x0D && next < end && scalars[next].value == 0x0A)
-                else {
-                    // Not provably a standalone cluster: cluster the remainder
-                    // the general way. Safe to split here because the previous
-                    // iteration proved a break at `cursor` (or `cursor` is the
-                    // start of the run, which is a break by construction).
-                    //
-                    // `body` is called in the `where` — once per character, as
-                    // it would be in the loop body — and the loop body is
-                    // reached only when it asked to stop.
+                if next == end {
+                    if curStandalone {
+                        return body(.visible(Character(scalar)))
+                    }
                     for character in String(scalars[cursor..<end])
                     where !body(.visible(character)) {
                         return false
                     }
                     return true
                 }
-                let scalar = Unicode.Scalar(UInt8(truncatingIfNeeded: value))
-                if !body(.visible(Character(scalar))) { return false }
-                cursor = next
+                let nextScalar = scalars[next]
+                let nextValue = nextScalar.value
+                let nextStandalone = isStandalone(nextValue)
+                if curStandalone, nextStandalone, !(value == 0x0D && nextValue == 0x0A) {
+                    if !body(.visible(Character(scalar))) { return false }
+                    cursor = next
+                    scalar = nextScalar
+                    value = nextValue
+                    curStandalone = nextStandalone
+                    continue
+                }
+                // Not provably a standalone cluster: cluster only up to the
+                // next boundary between two standalone scalars (never splitting
+                // CR+LF or a preceding non-standalone scalar like ZWJ/Prepend
+                // from its follower).
+                var spanEnd = next
+                var prevValue = value
+                var prevStandalone = curStandalone
+                var svScalar = nextScalar
+                var sv = nextValue
+                var svStandalone = nextStandalone
+                while true {
+                    let after = scalars.index(after: spanEnd)
+                    if prevStandalone, svStandalone, !(prevValue == 0x0D && sv == 0x0A) {
+                        if after == end { break }
+                        let afterValue = scalars[after].value
+                        if isStandalone(afterValue), !(sv == 0x0D && afterValue == 0x0A) {
+                            break
+                        }
+                    }
+                    prevValue = sv
+                    prevStandalone = svStandalone
+                    spanEnd = after
+                    if spanEnd == end { break }
+                    svScalar = scalars[spanEnd]
+                    sv = svScalar.value
+                    svStandalone = isStandalone(sv)
+                }
+                for character in String(scalars[cursor..<spanEnd])
+                where !body(.visible(character)) {
+                    return false
+                }
+                cursor = spanEnd
+                if cursor < end {
+                    scalar = svScalar
+                    value = sv
+                    curStandalone = svStandalone
+                }
             }
             return true
         }
