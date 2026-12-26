@@ -517,8 +517,9 @@ private struct ClaimsUnderALayer {
         return leaves
     }
 
+    // H-67. Probe: Tools/SwiftUIProbes/Blend modes/blendbackdrops.out.
     /// For each of `width` columns on the layer's row `row`, whether the layer
-    /// fades that cell on what is behind it (see H-67 / `hasFadeOnWhatIsBehind`);
+    /// fades that cell on what is behind it (``FrameBuffer/hasFadeOnWhatIsBehind``);
     /// `nil` when no fading claim or translucent run overlaps `row`.
     private func layerColumnsFading(onRow row: Int, width: Int) -> [Bool]? {
         guard width > 0 else { return nil }
