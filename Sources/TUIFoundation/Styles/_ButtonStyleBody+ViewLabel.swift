@@ -126,9 +126,20 @@ extension _ButtonStyleBody {
             // One ramp for the cycle, not one per frame: `focusIndicatorPrefix`
             // used to resolve its own colour from a `SelectionEmphasis`, so
             // drawing sixteen frames rebuilt the identical ramp sixteen times.
+            // Skip building all sixteen prefixes while measuring or when still.
             let ends = BorderRenderer.focusIndicatorEnds(palette: palette, on: surface)
-            let prefixes = cycle.colors(dim: ends.dim, bright: ends.bright).map {
-                BorderRenderer.focusIndicatorPrefix(isFocused: indicating, color: $0)
+            let animates = !context.isMeasuring && cycle.isAnimating(dim: ends.dim, bright: ends.bright)
+            let prefixes: [String]
+            let nowPrefix: String
+            if animates {
+                prefixes = cycle.colors(dim: ends.dim, bright: ends.bright).map {
+                    BorderRenderer.focusIndicatorPrefix(isFocused: indicating, color: $0)
+                }
+                nowPrefix = prefixes[cycle.step % prefixes.count]
+            } else {
+                prefixes = []
+                nowPrefix = BorderRenderer.focusIndicatorPrefix(
+                    isFocused: indicating, color: cycle.colorNow(dim: ends.dim, bright: ends.bright))
             }
             let body = TUIView.renderToBuffer(
                 labelView.foregroundStyle(labelFg),
@@ -140,7 +151,7 @@ extension _ButtonStyleBody {
             let blank = BorderRenderer.focusIndicatorPrefix(isFocused: false, color: ends.dim)
             var buffer = FrameBuffer(
                 lines: body.lines.enumerated().map { row, line in
-                    (row == 0 ? prefixes[cycle.step % prefixes.count] : blank) + line
+                    (row == 0 ? nowPrefix : blank) + line
                 })
             guard !context.isMeasuring else { return buffer }
             // The label's own runs ride the prefix's width to the right.
@@ -156,7 +167,7 @@ extension _ButtonStyleBody {
             buffer.hitTestRegions = body.shiftedHitTestRegions(
                 byX: BorderRenderer.focusIndicatorWidth, y: 0)
             // The ends asked too, as for a string label: one colour is a still prefix.
-            if cycle.isAnimating(dim: ends.dim, bright: ends.bright), !body.lines.isEmpty {
+            if animates, !body.lines.isEmpty {
                 buffer.animatedCells.append(
                     AnimatedCellRun(
                         offsetX: 0, offsetY: 0,

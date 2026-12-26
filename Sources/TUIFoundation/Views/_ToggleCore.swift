@@ -286,6 +286,7 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
 
         let dim: Color
         let bright: Color
+        let isMeasuring: Bool
 
         @MainActor
         init(isFocused: Bool, dim: Color, bright: Color, resting: Color, context: RenderContext) {
@@ -293,6 +294,7 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
             self.dim = dim
             self.bright = bright
             self.resting = resting
+            self.isMeasuring = context.isMeasuring
         }
 
         /// The colour to draw right now.
@@ -300,10 +302,11 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
         var now: Color { cycle.isFocused ? cycle.colorNow(dim: dim, bright: bright) : resting }
 
         /// The indicator's run — it opens the toggle's row, so its offset is the
-        /// buffer's origin. Nil when the indicator is not breathing.
+        /// buffer's origin. Nil when the indicator is not breathing or when measuring.
         @MainActor
         func run(draw: (Color) -> String) -> AnimatedCellRun? {
-            cycle.run(dim: dim, bright: bright, offsetX: 0, offsetY: 0, draw: draw)
+            guard !isMeasuring else { return nil }
+            return cycle.run(dim: dim, bright: bright, offsetX: 0, offsetY: 0, draw: draw)
         }
 
         // "Opacity as composition" §44.
@@ -315,7 +318,7 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
         /// because a breath whose ends disagree is silent otherwise.
         @MainActor
         func claims(at claimsAt: (Color) -> [OpacityRegion]) -> [OpacityRegion] {
-            if cycle.isAnimating {
+            if !isMeasuring, cycle.isAnimating {
                 // Every frame's claims, built for the assertion — as the scrollbar's and
                 // the scroll indicator's are.
                 assertFramesOweOneClaim(

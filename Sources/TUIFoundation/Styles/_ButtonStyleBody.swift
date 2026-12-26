@@ -457,9 +457,20 @@ struct _ButtonStyleBody: View, Renderable {
         // One ramp for the cycle, not one per frame: `focusIndicatorPrefix`
         // used to resolve its own colour from a `SelectionEmphasis`, so
         // drawing sixteen frames rebuilt the identical ramp sixteen times.
+        // Skip building all sixteen prefixes while measuring or when still.
         let ends = BorderRenderer.focusIndicatorEnds(palette: palette, on: surface)
-        let prefixes = cycle.colors(dim: ends.dim, bright: ends.bright).map {
-            BorderRenderer.focusIndicatorPrefix(isFocused: indicating, color: $0)
+        let animates = !context.isMeasuring && cycle.isAnimating(dim: ends.dim, bright: ends.bright)
+        let prefixes: [String]
+        let nowPrefix: String
+        if animates {
+            prefixes = cycle.colors(dim: ends.dim, bright: ends.bright).map {
+                BorderRenderer.focusIndicatorPrefix(isFocused: indicating, color: $0)
+            }
+            nowPrefix = prefixes[cycle.step % prefixes.count]
+        } else {
+            prefixes = []
+            nowPrefix = BorderRenderer.focusIndicatorPrefix(
+                isFocused: indicating, color: cycle.colorNow(dim: ends.dim, bright: ends.bright))
         }
         // Opaque bytes plus a region, the pairing §26.1 states: an SGR
         // emitter has no backdrop, so a translucent cascade colour —
@@ -467,8 +478,7 @@ struct _ButtonStyleBody: View, Renderable {
         // faded `.tint` reaching `palette.accent` through `restingColor` —
         // goes into the claim below and never into the escape.
         let styledLabel = ANSIRenderer.render(paddedLabel, with: textStyle.opaqueColours)
-        var buffer = FrameBuffer(
-            lines: [prefixes[cycle.step % prefixes.count] + styledLabel])
+        var buffer = FrameBuffer(lines: [nowPrefix + styledLabel])
         // The label's own cells begin past the two the focus prefix always
         // reserves — it pads with spaces when unfocused, which is what keeps
         // a row of buttons aligned. Nothing animates over the label here;
@@ -481,7 +491,7 @@ struct _ButtonStyleBody: View, Renderable {
         }
         // Between the two ends, not only the frames: where the accent or the surface has
         // no RGB they are one colour, and sixteen prefixes of it are a still picture.
-        if cycle.isAnimating(dim: ends.dim, bright: ends.bright), !context.isMeasuring {
+        if animates {
             buffer.animatedCells = [
                 AnimatedCellRun(
                     offsetX: 0, offsetY: 0,
