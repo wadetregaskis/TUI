@@ -93,34 +93,40 @@ package enum HelpRegion {
                 // the dispatcher keeps this closure in its own table: it is
                 // alive whenever it calls it.
                 let arrival = Int64(bitPattern: dispatcher?.nowNanos() ?? MonotonicClock.nowNanoseconds)
+                let deferredInvalidation: (() -> Void)? =
+                    (!trigger.showsEverything && !captured.isEmpty) ? { drawing.changed() } : nil
                 tooltips.hovering(
                     captured, owner: owner, handlerID: idBox.id, nowNanos: arrival,
-                    style: capturedStyle, delaySeconds: capturedDelay)
-                // This view is the candidate now, which is tooltip-session
-                // state no memo keys on: a row memoized above it was served as
-                // it was stored, so nothing asked for the wake at the end of
-                // the delay — the loop slept past it — and no popover was
-                // attached when a frame came anyway. So its own buffers and
-                // those containing it are dropped, and the view draws on the
-                // next frame, which an arrival always asks for, and asks for
-                // its wake. Its sizes are kept: a candidate moves no cell, since
-                // the popover is an overlay and the status-bar tooltip is drawn
-                // at the root. Dropped as a `@State` write drops a view, sizes
-                // and all, an arrival sent every windowed stack in the app
-                // back to re-measure its widest row. Applied at once, as
-                // a focus move is: events arrive on the main actor, between
-                // frames. Nothing is stored while the tooltip is pending (the
-                // wake is a side effect) or up (a popover is an overlay), so
-                // its leaving needs no report.
-                drawing.changed()
-                return true
+                    style: capturedStyle, delaySeconds: capturedDelay,
+                    pendingInvalidation: deferredInvalidation)
+                // Only drop buffers and request a frame right away when the
+                // tooltip actually shows now (`.always` or zero/elapsed delay).
+                // For a positive delay, the run loop holds `pendingDeadlineNanos`
+                // and fires `pendingInvalidation` when the deadline arrives, so
+                // sweeping the pointer across views with `.help(_:)` draws no
+                // frames until the pointer rests.
+                if trigger.showsEverything
+                    || (!captured.isEmpty && tooltips.isCandidateDue(owner: owner, text: captured, nowNanos: arrival))
+                {
+                    drawing.changed()
+                    return true
+                }
+                return false
             case .exited:
-                tooltips.leaving(captured, owner: owner)
+                let departure = Int64(bitPattern: dispatcher?.nowNanos() ?? MonotonicClock.nowNanoseconds)
+                let wasShowing = tooltips.leaving(captured, owner: owner, nowNanos: departure)
                 // Under `.always` the panel IS stored, ranked first for the
                 // pointer (`TooltipState.placementRank`), so its leaving is a
                 // change to report, as the arrival was.
-                if trigger.showsEverything { drawing.changed() }
-                return true
+                if trigger.showsEverything {
+                    drawing.changed()
+                    return true
+                }
+                if wasShowing {
+                    if capturedStyle == .popover { drawing.changed() }
+                    return true
+                }
+                return false
             default:
                 // Claim nothing else, so clicks and the wheel still reach
                 // whatever is underneath — `help(_:)` must not make a view

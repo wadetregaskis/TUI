@@ -806,6 +806,10 @@ extension AppRunner {
             // can disagree about whether a deadline has passed.
             let now = MonotonicClock.nowNanoseconds
             if let frameTrace, pacer.isAnimationDue(now: now) { frameTrace.note(.wake) }
+            if tuiContext.tooltipState.fireDuePendingInvalidations(nowNanos: Int64(bitPattern: now)) {
+                frameTrace?.note(.wake)
+                pacer.requestRender()
+            }
 
             // Render if a frame is due — a state change, or an animation lattice
             // or wake whose deadline `now` has reached — AND the frame-rate cap has

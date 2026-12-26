@@ -31,10 +31,20 @@ extension AppRunner {
     /// reason `foldPendingWork` gives: its one caller is the `while isRunning`
     /// loop, which nothing a unit test can drive reaches.
     func betweenFrames(renderer: RenderLoop<A>, pacer: FramePacer, now: UInt64) -> UInt64? {
-        renderer.keepHostStateAlive(atNanos: Int64(bitPattern: now))
+        let nowSigned = Int64(bitPattern: now)
+        renderer.keepHostStateAlive(atNanos: nowSigned)
+        let hostDeadline = renderer.hostState.keepAliveDeadline
+        let tooltipDeadline = tuiContext.tooltipState.pendingDeadlineNanos(nowNanos: nowSigned)
+        let soonest: Int64? =
+            switch (hostDeadline, tooltipDeadline) {
+            case (let a?, let b?): min(a, b)
+            case (let a?, nil): a
+            case (nil, let b?): b
+            case (nil, nil): nil
+            }
         return pacer.waitNanos(
             now: now, pollingPendingInput: terminal.hasPendingInput,
-            until: renderer.hostState.keepAliveDeadline.map { UInt64(bitPattern: $0) })
+            until: soonest.map { UInt64(bitPattern: max(0, $0)) })
     }
 
     /// What the exit writes before the terminal leaves the alternate screen:

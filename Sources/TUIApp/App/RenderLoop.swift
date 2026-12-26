@@ -663,6 +663,9 @@ extension RenderLoop {
             // frame's instant first, against the last frame's regions.
             driveTimedInput(nowNanos: frameNowNanos, scheduler: animationScheduler)
         }
+        // Fire any deferred hover-tooltip invalidations whose delay elapsed by
+        // this frame's instant so memoized ancestors re-draw and attach it.
+        _ = tuiContext.tooltipState.fireDuePendingInvalidations(nowNanos: frameNowNanos)
 
         beginRenderPass()
 

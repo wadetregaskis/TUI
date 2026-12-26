@@ -97,6 +97,10 @@ public final class TooltipState {
         /// bar is answered by the panel; the run loop has only the root
         /// environment and could not tell.
         var style: TooltipStyle
+        /// Deferred cache invalidation for a hover candidate waiting out its
+        /// delay; invoked once when `showAtNanos` arrives and cleared on fire
+        /// or removal.
+        var pendingInvalidation: (() -> Void)?
 
         /// Whether this is the candidate of the view `owner` names, whose
         /// help is `text` (`TooltipState.publishedBy(_:_:owner:text:)`).
@@ -308,7 +312,8 @@ public final class TooltipState {
     ///     measured from.
     package func hovering(
         _ text: String, owner: String? = nil, handlerID: HitTestRegion.HandlerID?, nowNanos: Int64,
-        style: TooltipStyle = .popover, delaySeconds: Double = 0
+        style: TooltipStyle = .popover, delaySeconds: Double = 0,
+        pendingInvalidation: (() -> Void)? = nil
     ) {
         // Re-entering the SAME region must not restart the delay: the
         // dispatcher synthesises `.entered` whenever the cursor crosses a
@@ -332,6 +337,11 @@ public final class TooltipState {
         if var held, isSame(held) {
             held.text = text
             if let handlerID { held.handlerID = handlerID }
+            if held.showAtNanos > nowNanos, held.showAtNanos != .max, let pendingInvalidation {
+                held.pendingInvalidation = pendingInvalidation
+            } else if nowNanos >= held.showAtNanos {
+                held.pendingInvalidation = nil
+            }
             hoveredViews.removeAll(where: isSame)
             hoveredViews.append(held)
             self.held = nil
@@ -340,13 +350,54 @@ public final class TooltipState {
         if let index = hoveredViews.firstIndex(where: isSame) {
             hoveredViews[index].text = text
             if let handlerID { hoveredViews[index].handlerID = handlerID }
+            if hoveredViews[index].showAtNanos > nowNanos, hoveredViews[index].showAtNanos != .max,
+                let pendingInvalidation
+            {
+                hoveredViews[index].pendingInvalidation = pendingInvalidation
+            } else if nowNanos >= hoveredViews[index].showAtNanos {
+                hoveredViews[index].pendingInvalidation = nil
+            }
             return
         }
+        let showAt = Self.showAt(nowNanos: nowNanos, delaySeconds: delaySeconds)
+        let deferred = (showAt > nowNanos && showAt != .max && !text.isEmpty) ? pendingInvalidation : nil
         hoveredViews.append(
             Candidate(
                 text: text, handlerID: handlerID, owner: owner, sinceNanos: nowNanos,
-                showAtNanos: Self.showAt(nowNanos: nowNanos, delaySeconds: delaySeconds),
-                style: style))
+                showAtNanos: showAt, style: style, pendingInvalidation: deferred))
+    }
+
+    /// Whether the hover candidate published by `owner` / `text` is already due
+    /// to show at `nowNanos`.
+    package func isCandidateDue(owner: String?, text: String, nowNanos: Int64) -> Bool {
+        if let candidate = hoveredViews.last(where: { $0.isPublished(by: owner, text: text) }) {
+            return !candidate.text.isEmpty && nowNanos >= candidate.showAtNanos
+        }
+        if let held, held.isPublished(by: owner, text: text) {
+            return !held.text.isEmpty && nowNanos >= held.showAtNanos
+        }
+        return false
+    }
+
+    /// Fires and clears any deferred hover-candidate cache invalidations whose
+    /// delay has elapsed by `nowNanos`. Returns `true` when at least one fired.
+    @discardableResult
+    package func fireDuePendingInvalidations(nowNanos: Int64) -> Bool {
+        var fired = false
+        for index in hoveredViews.indices where hoveredViews[index].showAtNanos <= nowNanos {
+            if let invalidate = hoveredViews[index].pendingInvalidation {
+                hoveredViews[index].pendingInvalidation = nil
+                invalidate()
+                fired = true
+            }
+        }
+        if var held, held.showAtNanos <= nowNanos, let invalidate = held.pendingInvalidation {
+            held.pendingInvalidation = nil
+            self.held = held
+            invalidate()
+            fired = true
+        }
+        return fired
     }
 
     /// Keeps the pointer's candidates in step with the hover observers the
@@ -406,15 +457,27 @@ public final class TooltipState {
     ///   - owner: The view's identity, which finds its candidate however its
     ///     text has changed since, and not a candidate of another view with
     ///     the same text (`publishedBy(_:_:owner:text:)`).
-    package func leaving(_ text: String, owner: String? = nil) {
+    @discardableResult
+    package func leaving(_ text: String, owner: String? = nil, nowNanos: Int64? = nil) -> Bool {
         guard let index = hoveredViews.lastIndex(where: { $0.isPublished(by: owner, text: text) })
-        else { return }
+        else { return false }
+        let removed = hoveredViews[index]
+        var movedToHeld = false
         if reshapeIsTooltipReflow, held == nil, index == hoveredViews.count - 1 {
-            held = hoveredViews[index]
+            held = removed
             heldPresentations = reshapePresentations
             heldRegion = nil
+            movedToHeld = true
         }
         hoveredViews.remove(at: index)
+        guard let now = nowNanos else { return true }
+        let wasShowing = !movedToHeld && !removed.text.isEmpty && now >= removed.showAtNanos
+        // Leaving a nested child can expose a parent candidate whose delay has
+        // already elapsed; fire its deferred invalidation so its tooltip draws.
+        let exposedParent = fireDuePendingInvalidations(nowNanos: now)
+        let parentAlreadyDue =
+            pointerCandidate.map { !$0.text.isEmpty && now >= $0.showAtNanos } ?? false
+        return wasShowing || exposedParent || parentAlreadyDue
     }
 
     /// Takes the help a hovered view drew this frame, where it has changed

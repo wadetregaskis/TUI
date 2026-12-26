@@ -770,7 +770,14 @@ package final class HeadlessApp {
     /// idle. A harness renders whenever it is told to, so a wake nobody
     /// declared shows only here.
     package func nextWake(after nanos: Int64) -> Int64? {
-        animationScheduler.nextFiring(after: nanos)
+        let scheduled = animationScheduler.nextFiring(after: nanos)
+        let tooltip = tuiContext.tooltipState.pendingDeadlineNanos(nowNanos: nanos)
+        switch (scheduled, tooltip) {
+        case (let a?, let b?): return min(a, b)
+        case (let a?, nil): return a
+        case (nil, let b?): return b
+        case (nil, nil): return nil
+        }
     }
 }
 

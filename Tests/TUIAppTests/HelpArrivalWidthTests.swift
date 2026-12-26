@@ -79,10 +79,11 @@ private struct HelpPage: App {
 @MainActor
 @Suite("A pointer arriving on help text keeps the sizes it moved nothing of")
 struct HelpArrivalWidthTests {
-    /// The pointer arriving on a view with help text in a row on screen: the
-    /// view is dropped from the cache so it draws and asks for the tooltip's
-    /// wake, and nothing about it changes size. Reported as a `@State` write
-    /// is, it dropped sizes too, and the stack re-measured its widest row.
+    /// The pointer arriving on a view with help text in a row on screen does
+    /// not drop cached buffers while the tooltip delay is still running; once
+    /// the delay expires, the deferred invalidation drops the view's buffers
+    /// so it attaches its tooltip without dropping sizes or re-measuring the
+    /// stack's widest row.
     @Test("A pointer arriving on help text in a windowed stack does not re-check its width")
     func helpArrivalInTheStack() throws {
         let built = BuildCount()
@@ -98,13 +99,43 @@ struct HelpArrivalWidthTests {
         let y = try #require(lines.firstIndex { $0.contains("33333333") }, "precondition: row 3 is on screen")
         let x = lines[y].distance(from: lines[y].startIndex, to: try #require(lines[y].range(of: "33333333")).lowerBound)
         let (generation, clears) = (app.renderCache.sizeClearGeneration, app.renderCache.stats.subtreeClears)
+        _ = app.takeFrameRequest()
         app.send(MouseEvent(button: .none, phase: .moved, x: x + 1, y: y))
+        #expect(!app.takeFrameRequest(), "entering a plain .help view with a positive delay should request no frame")
         for _ in 0..<3 { step() }
-        #expect(app.renderCache.stats.subtreeClears > clears, "precondition: the arrival was reported")
+        #expect(
+            app.renderCache.stats.subtreeClears == clears,
+            "buffers should not be dropped before the tooltip delay expires")
+        // Advance past the default 0.6s tooltip delay so the deferred invalidation fires.
+        app.frame(atNanos: 2_000_000_000)
+        #expect(app.renderCache.stats.subtreeClears > clears, "deferred invalidation should fire when delay elapses")
         #expect(
             app.renderCache.sizeClearGeneration == generation,
-            "the arrival dropped sizes: \(app.renderCache.sizeClearGeneration - generation) clears")
+            "the tooltip invalidation dropped sizes: \(app.renderCache.sizeClearGeneration - generation) clears")
         let widestBuilt = built.byRow[200] ?? 0
         #expect(widestBuilt == 0, "the widest row was re-measured \(widestBuilt) times")
+    }
+
+    @Test("Sweeping the pointer across .help rows requests no frames and still shows tooltip after delay")
+    func sweepRequestsNoFramesUntilRest() throws {
+        let built = BuildCount()
+        let app = TestApp(HelpPage(count: built), width: 60, height: 16)
+        app.frame(atNanos: 1_000_000_000)
+        _ = app.takeFrameRequest()
+        let lines = app.screen.lines
+        let y = try #require(lines.firstIndex { $0.contains("33333333") })
+        let x = lines[y].distance(from: lines[y].startIndex, to: try #require(lines[y].range(of: "33333333")).lowerBound)
+        // Enter row 3 and leave it immediately before the 0.6s delay expires.
+        app.send(MouseEvent(button: .none, phase: .moved, x: x + 1, y: y))
+        #expect(!app.takeFrameRequest(), "entering row 3 before delay should not request a frame")
+        #expect(app.nextWake(after: 1_000_000_000) != nil, "pending tooltip deadline should be exposed via nextWake")
+        app.send(MouseEvent(button: .none, phase: .moved, x: x + 1, y: y + 1))
+        #expect(!app.takeFrameRequest(), "leaving row 3 before tooltip showed should not request a frame")
+        #expect(app.nextWake(after: 1_000_000_000) == nil, "leaving should clear pending tooltip deadline")
+        // Re-enter row 3 and rest past the 0.6s delay: tooltip must appear.
+        app.send(MouseEvent(button: .none, phase: .moved, x: x + 1, y: y))
+        let due = try #require(app.nextWake(after: 1_000_000_000))
+        app.frame(atNanos: due)
+        #expect(app.screen.lines.contains { $0.contains("about row 3") })
     }
 }
