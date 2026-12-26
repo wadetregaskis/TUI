@@ -28,6 +28,10 @@ package struct CompositeEnvironment {
     /// (`OpacityBlend+Pictures.swift`); `nil` where there are none to know.
     package var images: TerminalImageStore?
 
+    /// Returns the next per-layer ``OpacityRowReuse`` store scoped to the
+    /// enclosing composite identity, or `nil` when row reuse is unavailable.
+    var nextRowReuse: (() -> OpacityRowReuse?)?
+
     package init(palette: any Palette, linearLight: Bool, images: TerminalImageStore? = nil) {
         self.palette = palette
         self.linearLight = linearLight
@@ -39,5 +43,23 @@ package struct CompositeEnvironment {
         self.init(
             palette: environment.palette, linearLight: environment.blendsInLinearLight,
             images: environment.terminalImageStore)
+    }
+
+    /// Returns a copy wired to per-layer row reuse stores kept in
+    /// `context.renderCache`'s ``LayerCompositeKeep`` for `ownerType` at
+    /// `context.identity` (unchanged when measuring or without a cache).
+    @MainActor
+    func withRowReuse(context: RenderContext, ownerType: Any.Type) -> Self {
+        guard !context.isMeasuring, let cache = context.renderCache else { return self }
+        let store = cache.plainMemo.layerComposites
+        let slot = context.identity.structuralHash ^ ObjectIdentifier(ownerType).hashValue
+        var index = 0
+        var copy = self
+        copy.nextRowReuse = {
+            let current = index
+            index += 1
+            return store.rowReuse(at: slot, index: current, make: { OpacityRowReuse() }) as? OpacityRowReuse
+        }
+        return copy
     }
 }

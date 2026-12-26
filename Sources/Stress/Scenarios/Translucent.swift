@@ -213,7 +213,11 @@ private struct FadedOneRowView: View {
         let tick = clock.tick
         let bg = VStack(alignment: .leading, spacing: 0) {
             ForEach(0..<40, id: \.self) { row in
-                Text(row == 10 ? "live row \(tick % 1000)                                        " : "static background row \(row)                                ")
+                let label =
+                    row == 10
+                    ? "live row \(tick % 1000)                                        "
+                    : "static background row \(row)                                "
+                Text(label)
                     .background(row.isMultiple(of: 2) ? Color.rgb(30, 40, 70) : Color.rgb(50, 30, 50))
             }
         }

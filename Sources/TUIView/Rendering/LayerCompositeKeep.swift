@@ -163,12 +163,26 @@ package final class LayerCompositeKeep {
         var earlier: Kept?
     }
 
+    /// Per-slot row-reuse stores for in-tree translucent composites, typed as
+    /// `AnyObject` because `TUIFoundation`'s `OpacityRowReuse` lives above `TUIView`.
+    private struct RowReusePlace {
+        var pass: Int
+        var stores: [AnyObject]
+    }
+
     private var table: [Int: Place] = [:]
+    private var rowReuses: [Int: RowReusePlace] = [:]
+
+    /// Cap on sub-layer row-reuse stores retained per composite slot.
+    package static let maxRowReusesPerSlot = 8
 
     private var pass = 0
 
     /// How many composites are kept, for a census of the caches.
     package var count: Int { table.values.reduce(0) { $0 + ($1.earlier == nil ? 1 : 2) } }
+
+    /// How many composite slots hold row-reuse stores, for testing pruning.
+    package var rowReuseSlotCount: Int { rowReuses.count }
 
     package init() {}
 
@@ -176,22 +190,43 @@ package final class LayerCompositeKeep {
     /// longer drawn, or no longer drawn beside a live timeline.
     func beginPass() {
         pass &+= 1
-        guard !table.isEmpty else { return }
         let cutoff = pass - 1
-        var changed: [(slot: Int, place: Place?)] = []
-        for (slot, place) in table where place.latest.pass < cutoff || (place.earlier?.pass ?? cutoff) < cutoff {
-            // What is left of the place: the one of its two still drawn, as its latest.
-            let left = [place.latest, place.earlier].compactMap { $0 }.filter { $0.pass >= cutoff }
-            changed.append((slot, left.first.map { Place(latest: $0, earlier: left.dropFirst().first) }))
+        if !table.isEmpty {
+            var changed: [(slot: Int, place: Place?)] = []
+            for (slot, place) in table where place.latest.pass < cutoff || (place.earlier?.pass ?? cutoff) < cutoff {
+                // What is left of the place: the one of its two still drawn, as its latest.
+                let left = [place.latest, place.earlier].compactMap { $0 }.filter { $0.pass >= cutoff }
+                changed.append((slot, left.first.map { Place(latest: $0, earlier: left.dropFirst().first) }))
+            }
+            for (slot, place) in changed {
+                table[slot] = place
+            }
         }
-        for (slot, place) in changed {
-            table[slot] = place
+        if !rowReuses.isEmpty {
+            let staleSlots = rowReuses.compactMap { slot, place in place.pass < cutoff ? slot : nil }
+            for slot in staleSlots {
+                rowReuses.removeValue(forKey: slot)
+            }
         }
     }
 
     /// Drops everything kept.
     func dropAll() {
         table.removeAll()
+        rowReuses.removeAll()
+    }
+
+    /// Returns the `index`th row-reuse store for `slot` (creating it with `make`
+    /// if needed), or `nil` past ``maxRowReusesPerSlot``.
+    package func rowReuse(at slot: Int, index: Int, make: () -> AnyObject) -> AnyObject? {
+        guard index >= 0, index < Self.maxRowReusesPerSlot else { return nil }
+        var place = rowReuses[slot] ?? RowReusePlace(pass: pass, stores: [])
+        place.pass = pass
+        while place.stores.count <= index {
+            place.stores.append(make())
+        }
+        rowReuses[slot] = place
+        return place.stores[index]
     }
 
     /// The composite kept at `slot` of exactly these inputs, or `nil`.
@@ -207,6 +242,7 @@ package final class LayerCompositeKeep {
             return nil
         }
         table[slot] = place
+        if rowReuses[slot] != nil { rowReuses[slot]?.pass = pass }
         counts.served &+= 1
         return place.latest.result
     }

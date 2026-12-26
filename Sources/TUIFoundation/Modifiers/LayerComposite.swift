@@ -303,7 +303,7 @@ func compositeDrawnLayer(
     _ overlayBuffer: FrameBuffer, at offset: (x: Int, y: Int), over baseBuffer: FrameBuffer,
     context: RenderContext, modifierType: Any.Type, blanksCover: Bool = true
 ) -> FrameBuffer {
-    let composite = CompositeEnvironment(context.environment)
+    let composite = CompositeEnvironment(context.environment).withRowReuse(context: context, ownerType: modifierType)
     // Served from the last frame while a timeline is live, when nothing it is made of moved.
     var kept = KeptLayerComposite(.over, layer: overlayBuffer, at: offset, base: baseBuffer, composite, context, modifierType)
     if let served = kept?.served() { return served }
@@ -388,7 +388,7 @@ func compositeDrawnLayer(
     // size, the layer onto it at its offset, then the base over both — asking
     // for a render at each step of a run of the layer whose field the base
     // shows and whose frames turn it.
-    let composite = CompositeEnvironment(context.environment)
+    let composite = CompositeEnvironment(context.environment).withRowReuse(context: context, ownerType: modifierType)
     // Served from the last frame while a timeline is live, when nothing it is made of moved.
     var kept = KeptLayerComposite(.under, layer: layerBuffer, at: offset, base: baseBuffer, composite, context, modifierType)
     if let served = kept?.served() { return served }

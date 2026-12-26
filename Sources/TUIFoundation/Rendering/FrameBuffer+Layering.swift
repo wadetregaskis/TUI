@@ -45,7 +45,7 @@ extension FrameBuffer {
         // The runs of a lower layer a later one shows the field of, whose frames turn
         // it: punched under the later layer, they ask for a render at their steps.
         var showingThrough: [AnimatedCellRun] = []
-        let composite = CompositeEnvironment(context.environment)
+        let composite = CompositeEnvironment(context.environment).withRowReuse(context: context, ownerType: Self.self)
         var laid = LaidLayers()
         var next = 0
         while next < layers.count {

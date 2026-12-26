@@ -10,6 +10,7 @@ import Testing
 @testable import TUIFoundation
 @testable import TUIStyling
 @testable import TUITestSupport
+@testable import TUIView
 
 /// ``OpacityRowReuse``: the screen root's resolution answers an unchanged row with
 /// what it made of it last time, and draws exactly what a fresh one draws.
@@ -267,6 +268,85 @@ struct OpacityRowReuseTests {
         #expect(reuse.columnsLeavingFieldToPage(row: 0, line: painted, width: 3) == [false, false, true])
         reuse.removeAll()
         #expect(reuse.columnsLeavingFieldToPage(row: 1, line: painted, width: 3) == [false, false, true])
+    }
+
+    @Test("In-tree translucent overlay and ZStack reuse matches a fresh render across changing rows, ragged included")
+    func inTreeTranslucentPanelsMatchFreshRenders() {
+        func baseView(tick: Int) -> some View {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(0..<6, id: \.self) { row in
+                    Text(row == 2 ? "live row \(tick)    " : "static row \(row)  ")
+                        .background(row.isMultiple(of: 2) ? Color.rgb(30, 40, 70) : Color.rgb(50, 30, 50))
+                }
+            }
+        }
+        let uniformPanel = VStack(alignment: .leading, spacing: 0) {
+            ForEach(0..<5, id: \.self) { row in
+                Text("panel row \(row)")
+                    .background(Color.rgb(200, 120, 40).opacity(0.6))
+            }
+        }
+        let raggedPanel = VStack(alignment: .leading, spacing: 0) {
+            Text("top").background(Color.rgb(180, 90, 40).opacity(0.5))
+            Text("much wider row").background(Color.rgb(40, 120, 180).opacity(0.5))
+            Text("mid").background(Color.rgb(90, 180, 90).opacity(0.5))
+            Text("tail").background(Color.rgb(180, 90, 180).opacity(0.5))
+        }
+
+        let reuseCache = RenderCache()
+        for tick in 0..<5 {
+            var reusedContext = makeRenderContext(width: 24, height: 8)
+            var reusedEnv = reusedContext.environment
+            reusedEnv.renderCache = reuseCache
+            reusedContext = reusedContext.withEnvironment(reusedEnv)
+
+            var freshContext = makeRenderContext(width: 24, height: 8)
+            var freshEnv = freshContext.environment
+            freshEnv.renderCache = RenderCache()
+            freshContext = freshContext.withEnvironment(freshEnv)
+
+            reuseCache.plainMemo.layerComposites.beginPass()
+
+            let overlayReused = renderToBuffer(baseView(tick: tick).overlay { uniformPanel }, context: reusedContext)
+            let overlayFresh = renderToBuffer(baseView(tick: tick).overlay { uniformPanel }, context: freshContext)
+            #expect(overlayReused.lines == overlayFresh.lines, "uniform overlay tick \(tick)")
+
+            let raggedReused = renderToBuffer(baseView(tick: tick).overlay { raggedPanel }, context: reusedContext)
+            let raggedFresh = renderToBuffer(baseView(tick: tick).overlay { raggedPanel }, context: freshContext)
+            #expect(raggedReused.lines == raggedFresh.lines, "ragged overlay tick \(tick)")
+
+            let zReused = renderToBuffer(ZStack { baseView(tick: tick); raggedPanel }, context: reusedContext)
+            let zFresh = renderToBuffer(ZStack { baseView(tick: tick); raggedPanel }, context: freshContext)
+            #expect(zReused.lines == zFresh.lines, "zstack tick \(tick)")
+        }
+        #expect(reuseCache.plainMemo.layerComposites.rowReuseSlotCount > 0)
+    }
+
+    @Test("LayerCompositeKeep.beginPass prunes unused row-reuse slots even when no timeline composite is kept")
+    func layerCompositeKeepPrunesRowReusesWithoutTimelineTable() {
+        let keep = LayerCompositeKeep()
+        #expect(keep.counts.kept == 0)
+        #expect(keep.rowReuseSlotCount == 0)
+
+        keep.beginPass()
+        let first = keep.rowReuse(at: 42, index: 0, make: { OpacityRowReuse() })
+        #expect(first != nil)
+        #expect(keep.counts.kept == 0)
+        #expect(keep.rowReuseSlotCount == 1)
+
+        // One idle pass keeps the previous pass's slot (`cutoff = pass - 1`).
+        keep.beginPass()
+        #expect(keep.rowReuseSlotCount == 1)
+
+        // A second pass without touching slot 42 prunes it even though `table` is empty.
+        keep.beginPass()
+        #expect(keep.rowReuseSlotCount == 0)
+
+        // Slots beyond the per-slot cap are declined.
+        for index in 0..<LayerCompositeKeep.maxRowReusesPerSlot {
+            #expect(keep.rowReuse(at: 7, index: index, make: { OpacityRowReuse() }) != nil)
+        }
+        #expect(keep.rowReuse(at: 7, index: LayerCompositeKeep.maxRowReusesPerSlot, make: { OpacityRowReuse() }) == nil)
     }
 }
 
