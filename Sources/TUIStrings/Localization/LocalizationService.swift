@@ -636,13 +636,20 @@ public final class LocalizationService: Sendable {
         return state.withLock { state in
             let own = state.lookupCodes[0]
             let other = language.flatMap { $0 == own ? nil : $0 }
+            let memoKey = ResolvedStrings.Key(
+                key: key, swiftUIKey: nil, tableName: nil, bundle: nil, language: other, isFramework: true)
+            if let answer = state.resolved.answer(for: memoKey) { return (answer, other ?? own) }
             let codes = other.map { Self.lookupCodes(asked: [$0], language: .english) } ?? state.lookupCodes
+            var answer: String?
             for code in codes {
                 if let value = _frameworkValue(key, in: code, state: &state) {
-                    return (value, other ?? own)
+                    answer = value
+                    break
                 }
             }
-            return (_frameworkFallback(key, tables: state.bundleTables), other ?? own)
+            let resolved = answer ?? _frameworkFallback(key, tables: state.bundleTables)
+            state.resolved.remember(resolved, for: memoKey)
+            return (resolved, other ?? own)
         }
     }
 

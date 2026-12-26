@@ -24,13 +24,21 @@ struct ResolvedStrings {
         /// The language read first, where it is not the service's own: a
         /// subtree's `\.locale` naming another. `nil` for the service's.
         let language: String?
+        /// Whether this entry was resolved through ``LocalizationService/frameworkReading(_:in:)``
+        /// rather than an app's ``LocalizationService/reading(_:swiftUIKey:tableName:bundle:in:)``,
+        /// keeping TUI's own keys distinct from app keys of the same spelling.
+        let isFramework: Bool
 
-        init(key: String, swiftUIKey: String?, tableName: String?, bundle: Bundle?, language: String? = nil) {
+        init(
+            key: String, swiftUIKey: String?, tableName: String?, bundle: Bundle?,
+            language: String? = nil, isFramework: Bool = false
+        ) {
             self.key = key
             self.swiftUIKey = swiftUIKey
             self.tableName = tableName
             self.bundle = bundle.map(ObjectIdentifier.init)
             self.language = language
+            self.isFramework = isFramework
         }
     }
 
