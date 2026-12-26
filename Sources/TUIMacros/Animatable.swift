@@ -22,10 +22,10 @@
 import TUICore
 
 /// A member and extension macro that, when applied to a struct, class or
-/// enum declaration, synthesizes the conformance to `Animatable` and its
-/// requirement, the `animatableData` property, using the existing animatable
-/// properties of the type this macro is applied to — mirrors SwiftUI's
-/// `Animatable()`.
+/// enum declaration, synthesises the conformance to `Animatable` and its
+/// requirement, the `animatableData` property, using the existing
+/// animatable properties of the type this macro is applied to — mirrors
+/// SwiftUI's `Animatable()`.
 ///
 /// ```swift
 /// @Animatable
@@ -37,7 +37,7 @@ import TUICore
 /// }
 /// ```
 ///
-/// In the above code, `animatableData` is synthesized from `width` and `fill`
+/// In the above code, `animatableData` is synthesised from `width` and `fill`
 /// — an `AnimatableValues` of their own `AnimatableData`s, in the order they
 /// are declared. Since changes to `isOpaque` cannot be animated, it is
 /// annotated with ``AnimatableIgnored()``.
@@ -48,8 +48,9 @@ import TUICore
 /// to a type that already conforms to `Animatable`, and a type with no
 /// animatable property is an error, as in SwiftUI.
 ///
-/// TUI's `Animatable` is main-actor isolated, so the synthesized
-/// `animatableData` is too.
+/// TUI's `Animatable` is `nonisolated`, so the synthesised `animatableData`
+/// is `nonisolated` too — allowing main-actor-isolated views to satisfy the
+/// conformance when their animatable properties are stored values.
 @attached(extension, conformances: Animatable)
 @attached(member, names: named(animatableData))
 public macro Animatable() = #externalMacro(module: "TUIMacrosPlugin", type: "AnimatableMacro")

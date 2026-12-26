@@ -31,39 +31,11 @@
 /// Conform to `FormStyle` and implement ``makeBody(configuration:)``, laying out
 /// `configuration.content` however you like.
 ///
-/// ## Styles and the render cache
+/// ## Performance
 ///
-/// ``TUI/View/formStyle(_:)`` puts the style into the environment, and the
-/// render cache keeps memoized subtrees honest by comparing each injected value
-/// with the one applied there last frame. A value it cannot compare may have
-/// changed under a buffer it is about to serve with nothing able to notice, so
-/// every memo below one declines to cache at all — not the form alone, but
-/// everything under the modifier, which for a form is usually a whole settings
-/// panel.
-///
-/// All three built-in styles are therefore `Equatable`. None of them holds
-/// anything, and they are pure markers: ``Form`` reads the style's TYPE and
-/// nothing else, picking the grouped layout for ``GroupedFormStyle`` and the
-/// columns layout for the other two. So `==` within a type is vacuously true and
-/// two instances of one really do lay out the same form. Between types it is the
-/// downcast in the comparison that answers, and a swap from grouped to columns
-/// takes away the border the sections were drawn in.
-///
-/// The comparison is blunter than the presentation, and deliberately so.
-/// ``AutomaticFormStyle`` and ``ColumnsFormStyle`` lay out identically —
-/// `automatic` resolves to columns here — but a swap between them still compares
-/// unequal and clears. That costs a redraw the frame did not need; the error runs
-/// toward invalidating, never toward serving a stale buffer.
-///
-/// A custom style need not conform. One that is not `Equatable` simply turns
-/// memoization off below itself, which costs render time rather than
-/// correctness.
-///
-/// - Note: SwiftUI's form styles declare no such conformance, and this is one of
-///   the places a terminal renderer has to differ. SwiftUI diffs the view graph
-///   the compiler builds for it and never has to ask whether an environment
-///   value changed; TUI re-runs `body` and compares values, so here the
-///   question must be answerable.
+/// Every built-in form style conforms to `Equatable` so TUI can skip redundant
+/// redraws for subtrees under ``TUI/View/formStyle(_:)``. Custom styles are
+/// encouraged to conform as well; see <doc:KeepingYourAppFast>.
 @preconcurrency @MainActor
 public protocol FormStyle {
     /// A view representing the form's body.

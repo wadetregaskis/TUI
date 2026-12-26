@@ -21,12 +21,12 @@ public struct AlternatingRowBackgroundBehavior: Hashable, Sendable {
 
     private let kind: Kind
 
+    // Measured on macOS: Table stripes under every style; List stripes only when its style asks.
     /// Stripes as the list or table does by itself.
     ///
-    /// This defers to the component, as on macOS (measured): a `Table`
-    /// stripes under every style, and a `List` stripes only when its style
-    /// asks (`ListStyle.alternatingRowColors`), which none of the built-in
-    /// ones does.
+    /// This defers to the component, matching macOS: a `Table` stripes under
+    /// every style, and a `List` stripes only when its style asks
+    /// (`ListStyle.alternatingRowColors`), which none of the built-in ones does.
     public static let automatic = Self(kind: .automatic)
 
     /// Stripes the rows.

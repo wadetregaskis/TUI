@@ -75,17 +75,14 @@ public enum MousePhase: Sendable, Equatable {
     /// a single tick at the cursor's current position.
     case scrolled
 
-    /// Synthetic phase: the cursor just entered a region whose
-    /// handler is registered. Emitted by `MouseEventDispatcher`
-    /// in response to a `.moved` event that transitioned the
-    /// cursor onto a different region from where it was before.
-    /// No corresponding raw terminal event — the dispatcher
-    /// owns the enter / exit state machine.
+    /// Synthetic phase: the pointer just entered a region with a registered
+    /// hover handler, emitted when a `.moved` event transitions the pointer
+    /// onto a different region. No raw terminal event corresponds to this
+    /// phase.
     case entered
 
-    /// Synthetic phase: the cursor just left a region whose
-    /// handler is still registered. Fires alongside `.entered`
-    /// on the new region. Same notes as `.entered`.
+    /// Synthetic phase: the pointer just left a region with a registered hover
+    /// handler. Fires alongside `.entered` on the new region.
     case exited
 }
 

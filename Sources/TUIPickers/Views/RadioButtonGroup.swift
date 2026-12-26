@@ -10,8 +10,11 @@ import TUIFoundation
 
 /// An interactive radio button group for single-selection from multiple options.
 ///
-/// Radio buttons can be arranged vertically or horizontally. Each option is focusable
-/// and supports keyboard navigation with arrow keys. Selection can be changed with Enter or Space.
+/// Radio buttons can be arranged vertically or horizontally. The group is a
+/// single Tab stop; arrow keys move between options and Enter or Space selects.
+/// For standard SwiftUI radio lists, prefer ``Picker`` with
+/// ``RadioGroupPickerStyle``; use `RadioButtonGroup` when options carry their
+/// own nested controls (``RadioButtonItem``).
 ///
 /// ## Rendering
 ///

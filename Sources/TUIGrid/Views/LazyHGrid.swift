@@ -56,10 +56,13 @@ import TUIView
 ///   horizontal ``ScrollView`` too, as a ``LazyHStack`` there builds every
 ///   column.
 ///
-/// - Note: Under a screen pushed over a `NavigationStack`'s root, a grid in the
-///   root draws none of its cells, and keeps their state for the pop, whose
-///   frame draws them. SwiftUI's evaluates a covered lazy grid's changed cells:
-///   a deliberate deviation.
+/// - Note: **Differs from SwiftUI** — under a screen pushed over a
+///   ``NavigationStack``'s root, a grid in the root draws none of its cells and
+///   keeps their state until the screen is popped (SwiftUI evaluates a covered
+///   lazy grid's changed cells; see <doc:DifferencesFromSwiftUI>).
+///
+/// Use `LazyHGrid` for horizontally scrolling strips of tiles; use ``LazyVGrid``
+/// for vertical reflowing grids or ``Grid`` for static two-dimensional layouts.
 nonisolated public struct LazyHGrid<Content: View>: View {
     /// The row tracks.
     public let rows: [GridItem]

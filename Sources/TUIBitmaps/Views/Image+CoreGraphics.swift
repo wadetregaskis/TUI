@@ -17,7 +17,7 @@
     @MainActor extension Image {
         // Decisions B43, recorded in
         // `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
-        /// Creates a labeled image based on a Core Graphics image instance —
+        /// Creates a labelled image based on a Core Graphics image instance —
         /// mirrors SwiftUI's `init(_:scale:orientation:label:)`.
         ///
         /// Its natural size is its pixels over `scale`, in points, as SwiftUI's
@@ -47,7 +47,7 @@
             self.init(drawingOutOf: cgImage, scale: Double(scale), orientation: orientation)
         }
 
-        /// Creates an unlabeled, decorative image based on a Core Graphics
+        /// Creates an unlabelled, decorative image based on a Core Graphics
         /// image instance — mirrors SwiftUI's
         /// `init(decorative:scale:orientation:)`.
         ///

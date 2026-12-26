@@ -138,10 +138,9 @@ extension Animation {
     /// with no bounce. It is 92% of the way at 0.35 s and makes its last
     /// visible change at about 0.84 s.
     ///
-    /// Apple documents `default` as a spring of response 0.55, but the
-    /// curve SwiftUI draws on macOS 15.8 is the 0.5 one, ``spring`` (measured
-    /// frame by frame).
-    /// Before macOS 14 SwiftUI's default was an ease-in-out, as TUI's was.
+    /// Apple documents `default` as a spring of response 0.55, whereas
+    /// SwiftUI's actual default curve is the 0.5 ``spring``; TUI matches that
+    /// behaviour. Before macOS 14 SwiftUI's default was an ease-in-out.
     public static let `default` = Animation.spring
 
     /// A constant rate over `duration`.
@@ -395,8 +394,8 @@ extension Animation {
     // keyframes/p10.swift and p11.swift.
     /// This animation, started `delay` seconds later.
     ///
-    /// Composed as SwiftUI's is, each modifier wrapping the animation before
-    /// it (measured): a delay written before
+    /// Composed as in SwiftUI, each modifier wrapping the animation before
+    /// it: a delay written before
     /// ``repeatCount(_:autoreverses:)`` or ``repeatForever(autoreverses:)``
     /// comes again before every pass, reversed ones too, and one written
     /// after them comes once; a delay written before ``speed(_:)`` is scaled

@@ -27,10 +27,9 @@ extension Text {
     ///
     /// `pauseTime` stops the timer where SwiftUI stops it, which counting
     /// down is not where one might guess. Counting up, the timer stops at the
-    /// time gone at `pauseTime`. Counting down, it stops when what it SHOWS
-    /// reaches `pauseTime − start` — SwiftUI's own documented example pauses a
-    /// twelve-minute countdown whose pause time is ten minutes in "when
-    /// reaching 10:00", and that is what it does (measured on macOS 15).
+    /// time gone at `pauseTime`. Counting down, it stops when what it shows
+    /// reaches `pauseTime − start` — pausing a twelve-minute countdown whose
+    /// pause time is ten minutes in when it reaches `10:00`.
     ///
     /// - Parameters:
     ///   - timerInterval: When the timer starts and when it finishes.

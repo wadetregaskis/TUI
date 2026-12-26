@@ -9,25 +9,25 @@ import TUIFoundation
 /// A padded, optionally titled container with background support.
 ///
 /// `Card` is the most feature-rich of the simple containers. It combines
-/// border, inner padding, optional background color, optional title, and
+/// border, inner padding, optional background colour, optional title, and
 /// optional footer into one view. Everything is optional — a bare `Card`
 /// with no title or footer still adds padding (default: 1 on all sides),
 /// giving content room to breathe inside the border.
 ///
-/// ## How Card Differs from Box and Panel
+/// ## How Card Differs from `.border()`, Panel and GroupBox
 ///
-/// | Feature | Box | Card | Panel |
-/// |---------|-----|------|-------|
-/// | Border | Yes | Yes | Yes |
-/// | Padding | No | **Yes (default: 1 all sides)** | Yes (default: horizontal 1) |
-/// | Background color | No | **Optional** | No |
-/// | Title | No | **Optional** | Required |
-/// | Footer | No | **Optional** | Optional |
-/// | Rendering | Composite (`body`) | Primitive (`Renderable`) | Primitive (`Renderable`) |
+/// | Feature | `.border()` | `Card` | ``Panel`` | ``GroupBox`` |
+/// |---------|-------------|--------|-----------|--------------|
+/// | Border | Yes | Yes | Yes | Yes |
+/// | Padding | No | **Yes (default: 1 all sides)** | Yes (default: horizontal 1) | No |
+/// | Background colour | No | **Optional** | No | No |
+/// | Title | No | **Optional** | Required (in top border) | Optional (above box) |
+/// | Footer | No | **Optional** | Optional | No |
 ///
 /// Use `Card` when content needs **visual padding and optional structure**.
-/// A simple bordered view is too tight (no padding), and a ``Panel`` forces you to
-/// provide a title. `Card` sits in between: comfortable defaults, with the
+/// A plain `.border()` has no padding, a ``Panel`` requires a title, and
+/// ``GroupBox`` is the SwiftUI-standard choice when you only need a label above
+/// a plain border. `Card` sits in between: comfortable defaults, with the
 /// option to add a title, footer, and background as needed.
 ///
 /// ## Typical Use Cases
@@ -35,7 +35,7 @@ import TUIFoundation
 /// - Displaying a block of information (user profile, system status)
 /// - Self-contained content sections in a dashboard layout
 /// - Forms or detail views with an action footer (Save / Cancel)
-/// - Highlighted content with a distinct background color
+/// - Highlighted content with a distinct background colour
 ///
 /// ## Structure
 ///
@@ -101,9 +101,9 @@ nonisolated public struct Card<Content: View, Footer: View>: View {
     /// - Parameters:
     ///   - titleKey: The key for the card title.
     ///   - borderStyle: The border style (default: appearance borderStyle).
-    ///   - borderColor: The border color (default: theme border).
-    ///   - titleColor: The title color (default: theme accent).
-    ///   - backgroundColor: The background color (default: nil).
+    ///   - borderColor: The border colour (default: theme border).
+    ///   - titleColor: The title colour (default: theme accent).
+    ///   - backgroundColor: The background colour (default: nil).
     ///   - padding: The inner padding (default: 1 on all sides).
     ///   - showFooterSeparator: Whether to show separator before footer (default: true).
     ///   - content: The content of the card.
@@ -150,9 +150,9 @@ nonisolated public struct Card<Content: View, Footer: View>: View {
     /// - Parameters:
     ///   - title: The title.
     ///   - borderStyle: The border style (default: appearance borderStyle).
-    ///   - borderColor: The border color (default: theme border).
-    ///   - titleColor: The title color (default: theme accent).
-    ///   - backgroundColor: The background color (default: nil).
+    ///   - borderColor: The border colour (default: theme border).
+    ///   - titleColor: The title colour (default: theme accent).
+    ///   - backgroundColor: The background colour (default: nil).
     ///   - padding: The inner padding (default: 1 on all sides).
     ///   - showFooterSeparator: Whether to show separator before footer (default: true).
     ///   - content: The content of the card.
@@ -202,9 +202,9 @@ nonisolated public struct Card<Content: View, Footer: View>: View {
     /// - Parameters:
     ///   - title: The title (default: `nil`, for an untitled card).
     ///   - borderStyle: The border style (default: appearance borderStyle).
-    ///   - borderColor: The border color (default: theme border).
-    ///   - titleColor: The title color (default: theme accent).
-    ///   - backgroundColor: The background color (default: nil).
+    ///   - borderColor: The border colour (default: theme border).
+    ///   - titleColor: The title colour (default: theme accent).
+    ///   - backgroundColor: The background colour (default: nil).
     ///   - padding: The inner padding (default: 1 on all sides).
     ///   - showFooterSeparator: Whether to show separator before footer (default: true).
     ///   - content: The content of the card.
@@ -321,9 +321,9 @@ extension Card where Footer == EmptyView {
     /// - Parameters:
     ///   - titleKey: The key for the card title.
     ///   - borderStyle: The border style (default: appearance borderStyle).
-    ///   - borderColor: The border color (default: theme border).
-    ///   - titleColor: The title color (default: theme accent).
-    ///   - backgroundColor: The background color (default: nil).
+    ///   - borderColor: The border colour (default: theme border).
+    ///   - titleColor: The title colour (default: theme accent).
+    ///   - backgroundColor: The background colour (default: nil).
     ///   - padding: The inner padding (default: 1 on all sides).
     ///   - content: The content of the card.
     public init(
@@ -357,9 +357,9 @@ extension Card where Footer == EmptyView {
     /// - Parameters:
     ///   - title: The title.
     ///   - borderStyle: The border style (default: appearance borderStyle).
-    ///   - borderColor: The border color (default: theme border).
-    ///   - titleColor: The title color (default: theme accent).
-    ///   - backgroundColor: The background color (default: nil).
+    ///   - borderColor: The border colour (default: theme border).
+    ///   - titleColor: The title colour (default: theme accent).
+    ///   - backgroundColor: The background colour (default: nil).
     ///   - padding: The inner padding (default: 1 on all sides).
     ///   - content: The content of the card.
     @_disfavoredOverload
@@ -395,15 +395,15 @@ extension Card where Footer == EmptyView {
     /// title-less ``init(borderStyle:borderColor:backgroundColor:padding:content:)``
     /// below, which wins `Card { … }` on being the only candidate that is not
     /// disfavoured. This one still has to keep its default, though: that
-    /// initializer takes no `titleColor`, so `Card(titleColor:) { … }` reaches
+    /// initialiser takes no `titleColor`, so `Card(titleColor:) { … }` reaches
     /// only here.
     ///
     /// - Parameters:
     ///   - title: The title (default: `nil`, for an untitled card).
     ///   - borderStyle: The border style (default: appearance borderStyle).
-    ///   - borderColor: The border color (default: theme border).
-    ///   - titleColor: The title color (default: theme accent).
-    ///   - backgroundColor: The background color (default: nil).
+    ///   - borderColor: The border colour (default: theme border).
+    ///   - titleColor: The title colour (default: theme accent).
+    ///   - backgroundColor: The background colour (default: nil).
     ///   - padding: The inner padding (default: 1 on all sides).
     ///   - content: The content of the card.
     @_disfavoredOverload
@@ -439,8 +439,8 @@ extension Card where Footer == EmptyView {
     ///
     /// - Parameters:
     ///   - borderStyle: The border style (default: appearance borderStyle).
-    ///   - borderColor: The border color (default: theme border).
-    ///   - backgroundColor: The background color (default: nil).
+    ///   - borderColor: The border colour (default: theme border).
+    ///   - backgroundColor: The background colour (default: nil).
     ///   - padding: The inner padding (default: 1 on all sides).
     ///   - content: The content of the card.
     public init(

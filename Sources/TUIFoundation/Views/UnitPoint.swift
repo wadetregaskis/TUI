@@ -6,7 +6,7 @@
 
 // MARK: - UnitPoint
 
-/// A normalized point in a view's coordinate space, matching SwiftUI's
+/// A normalised point in a view's coordinate space, matching SwiftUI's
 /// `UnitPoint`: `(0, 0)` is the top-leading corner, `(1, 1)` the
 /// bottom-trailing one.
 ///
@@ -17,10 +17,10 @@
 /// `Codable` as in SwiftUI, over its two stored coordinates. As with ``Angle``,
 /// the encoded shape is what this type stores, not an interchange format.
 public struct UnitPoint: Hashable, Sendable, Codable {
-    /// The normalized horizontal position (0 = leading, 1 = trailing).
+    /// The normalised horizontal position (0 = leading, 1 = trailing).
     public var x: Double
 
-    /// The normalized vertical position (0 = top, 1 = bottom).
+    /// The normalised vertical position (0 = top, 1 = bottom).
     public var y: Double
 
     /// Creates a unit point at the top-leading corner, ``zero``.

@@ -198,7 +198,7 @@ extension EnvironmentValues {
         set { self[ImageShapeAwareKey.self] = newValue }
     }
 
-    /// The color mode for ASCII art rendering.
+    /// The colour mode for ASCII art rendering.
     var imageColorMode: ASCIIColorMode {
         get { self[ImageColorModeKey.self] }
         set { self[ImageColorModeKey.self] = newValue }
@@ -245,7 +245,7 @@ extension EnvironmentValues {
         set { self[ImageAdjustmentsKey.self] = newValue }
     }
 
-    /// How many levels each channel is posterized to, or `nil` for none — see
+    /// How many levels each channel is posterised to, or `nil` for none — see
     /// ``View/imagePosterization(levels:)``.
     var imagePosterization: Int? {
         get { self[ImagePosterizationKey.self] }

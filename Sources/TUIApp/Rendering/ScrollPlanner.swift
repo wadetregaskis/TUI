@@ -423,7 +423,7 @@ extension ScrollPlan {
 
 // MARK: - The census
 
-// `Tools/Profiling/scroll_census.py` reads these lines.
+// `Tools/Profiling/scroll_output.py` reads these lines.
 /// `TUI_SCROLL_CENSUS`: one tab-separated line per written frame, `-` for
 /// standard output or a path.
 /// Costs nothing when unset but one stored optional's check per frame.

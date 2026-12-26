@@ -98,7 +98,7 @@ extension AlertScene where Message == EmptyView {
 
     /// Makes an alert scene from a title string and the alert's buttons —
     /// mirrors SwiftUI's `init(_:isPresented:actions:)`, disfavoured so a
-    /// literal is a localized key.
+    /// literal is a localised key.
     ///
     /// - Parameters:
     ///   - title: The alert's title, shown as written.
@@ -148,7 +148,7 @@ extension AlertScene {
 
     /// Makes an alert scene from a title string, the alert's buttons and its
     /// message — mirrors SwiftUI's `init(_:isPresented:actions:message:)`,
-    /// disfavoured so a literal is a localized key.
+    /// disfavoured so a literal is a localised key.
     ///
     /// - Parameters:
     ///   - title: The alert's title, shown as written.
@@ -210,10 +210,10 @@ extension AlertScene where Message == EmptyView {
     /// Makes an alert scene from a title string, whose buttons are built from a
     /// value — mirrors SwiftUI's
     /// `init(_:isPresented:presenting:actions:)`, disfavoured so a literal is a
-    /// localized key.
+    /// localised key.
     ///
     /// - Parameters:
-    ///   - title: The alert's title, as `Text`.
+    ///   - title: The alert's title, shown as written.
     ///   - isPresented: A binding that keeps the alert up while it is `true`.
     ///   - data: The value the buttons are built from. While it is `nil`,
     ///     nothing is presented.
@@ -275,7 +275,7 @@ extension AlertScene {
     /// Makes an alert scene from a title string, whose buttons and message are
     /// built from a value — mirrors SwiftUI's
     /// `init(_:isPresented:presenting:actions:message:)`, disfavoured so a
-    /// literal is a localized key.
+    /// literal is a localised key.
     ///
     /// - Parameters:
     ///   - title: The alert's title, shown as written.

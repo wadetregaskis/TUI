@@ -51,12 +51,12 @@ public struct GridItem: Sendable, Equatable {
         case adaptive(minimum: Int, maximum: Int = .max)
     }
 
-    // Hunt 11-20, SCROLL-10: a size set after init skipped the hold.
+    // Hunt 11-20, SCROLL-10: a size set after init skipped the hold, and `.fixed(.max)`
+    // beside another track overflowed the track sums.
     /// How this track claims space.
     ///
-    /// Held on every write, as `init` holds it: a value set after `init`
-    /// skipped the hold, and `.fixed(.max)` beside another track overflowed
-    /// the track sums.
+    /// Clamped on every write, as in `init`, so extreme values cannot overflow
+    /// track sums.
     public var size: Size {
         didSet { size = size.held }
     }

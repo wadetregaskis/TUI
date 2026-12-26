@@ -16,7 +16,7 @@ import Foundation
 import TUICore
 import TUIView
 
-/// A value that can replace the default text view rendering behavior —
+/// A value that can replace the default text view rendering behaviour —
 /// mirrors SwiftUI's `TextRenderer`.
 ///
 /// ```swift

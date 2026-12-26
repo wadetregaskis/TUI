@@ -26,7 +26,7 @@ import TUILists
 /// - Keyboard navigation (Up/Down/Home/End/PageUp/PageDown)
 /// - Single or multi-selection via bindings
 /// - Configurable column widths (fixed, flexible, ratio, fit)
-/// - Column alignment (leading, center, trailing)
+/// - Column alignment (leading, centre, trailing)
 /// - Cells that are a property's string, a `Text`, or any view
 /// - ANSI-aware column layout
 /// - Scrolling with automatic viewport management
@@ -61,7 +61,7 @@ import TUILists
 /// columns computed from data. A cell is one line unless its column's
 /// `lineLimit(_:)` allows more.
 ///
-/// The rows are a collection's elements, or — with the `rows:` initializers,
+/// The rows are a collection's elements, or — with the `rows:` initialisers,
 /// `Table(of:columns:rows:)` and its siblings — whatever a ``TableRowBuilder``
 /// closure gives: ``TableRow``s, `ForEach` of rows, an `if`, a `Group`, and
 /// ``Section``s, each drawn under a header row across the table that the
@@ -152,6 +152,14 @@ import TUILists
 /// it keeps its `●`. A selected row that is not the cursor draws its `●` and no
 /// fill, which is what it has always done. A palette that states ordinary
 /// colours is unaffected, on any terminal.
+///
+/// ## Choosing a Collection Container
+///
+/// Use `Table` for multi-column tabular data with headers, sorting, column
+/// resizing, and column customisation. Use ``List`` for single-column rows,
+/// swipe actions, and drag-to-reorder, or ``Grid`` for small static
+/// two-dimensional layouts without selection or scrolling. See
+/// <doc:ListAndTable>.
 public struct Table<Value: Identifiable>: View {
     /// The data items to display.
     let data: [Value]
@@ -415,6 +423,7 @@ extension Table {
         }
     }
 
+    // Note: whether a disabled `NSTableView` greys its text is not measured.
     /// Makes a table with a row for each element of `data`.
     ///
     /// Nothing is selectable and there is no binding to write into. The rows
@@ -427,8 +436,7 @@ extension Table {
     /// be chosen from them. `.disabled(true)` is not the same thing: that also
     /// takes the table out of the focus ring and stops the pointer, so it can
     /// no longer be scrolled at all. It does not grey the rows: a disabled
-    /// subtree's text draws as it does enabled (whether a disabled `NSTableView`
-    /// greys its text is not measured).
+    /// subtree's text draws as it does enabled.
     ///
     /// - Parameters:
     ///   - data: The rows' data; each element is one row.

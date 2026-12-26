@@ -56,9 +56,9 @@ extension Scene {
     /// the Edit menu's Undo, Redo, Cut, Copy and Paste, and the View menu's
     /// preferences. Commands written
     /// outside it still do, as
-    /// SwiftUI composes them on macOS (measured on macOS 15.8, where
-    /// `.commands { A }.commandsRemoved()` left no menu of A's or of the app's, and `.commandsRemoved().commands
-    /// { A }` left A's alone). With nothing left, the scene has no menu bar.
+    /// SwiftUI composes them on macOS: `.commands { A }.commandsRemoved()`
+    /// leaves neither `A`'s menus nor the app's, whereas
+    /// `.commandsRemoved().commands { A }` leaves `A`'s alone. With nothing left, the scene has no menu bar.
     ///
     /// - Returns: This scene, without the commands declared inside this
     ///   modifier or its own.

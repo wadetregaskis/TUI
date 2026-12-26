@@ -74,50 +74,34 @@ extension LabeledContentStyle {
 
 // Probes: Tools/SwiftUIProbes/Foreground style on controls (FGSWEEP)/fgsweep.out (the foreground style
 // on a value and a field); Tools/SwiftUIProbes/Trailing values and labels (trailing multi-line values).
-/// The default labeled content style, laid out as SwiftUI's is for where the
-/// row stands (measured on macOS 15.8):
+// Measured on macOS 15.8:
+// - Standalone hugs; list row has leading label + trailing value; grouped form starts fields/sliders at 45%
+//   (`_GroupedLabeledRow`).
+// - Explicit `.foregroundStyle` wins over the secondary tier, reaching value text and fields whole.
+// - A row of a TUI `Form` is laid out directly by `_FormFieldRow`, not through this style.
+// - In a list row the leftover goes to the CONTENT via a flexible frame, not a Spacer beside it, because
+//   Spacer and TextField are both width-flexible and would split the line. The label goes through
+//   `_CollapsingLabel` so `.labelsHidden()` collapses the gap too.
+// - Trailing multi-line content trails line by line via `EnvironmentValues.unstatedMultilineTextAlignment`
+//   (measured on macOS 15.8) so it yields to any explicit alignment and does not bleed into presented
+//   surfaces (found by the BUGS13 lane's second review when `.multilineTextAlignment(.trailing)` was used).
+/// The default labelled content style, adapting its layout to where the row
+/// appears:
 ///
-/// - **On its own**, the row hugs: the content right after the label, a field
-///   or a slider filling the rest of the line, the lines of a multi-line value
-///   leading.
-/// - **In a list's row**, the label leads and a fixed value sits at the
-///   trailing edge, each line of a multi-line value ending there; a field or a
-///   slider fills the rest after the label.
-/// - **In a grouped form**, as in a list's row, except that a field or a
-///   slider starts at 45% of the row (`_GroupedLabeledRow`).
+/// - **On its own**, the row hugs its content right after the label, with a
+///   field or slider filling the rest of the line and multi-line values aligned
+///   to the leading edge.
+/// - **In a ``List`` row**, the label leads and a fixed value sits at the
+///   trailing edge (with each line of a multi-line value trailing-aligned); a
+///   field or slider fills the remaining space after the label.
+/// - **In a grouped ``Form``**, as in a list row, except that a field or slider
+///   starts at 45% of the row width.
 ///
-/// In both, the content's text is drawn in the secondary tier, as SwiftUI's
-/// is: a value's `Text` is greyed, while a field's, a button's, a slider's or a
-/// toggle's own drawing is not. A ``View/foregroundStyle(_:)-(S)`` the app
-/// states wins over the tier, and reaches the value's text and a field's alike,
-/// whole rather than at a secondary level of it (measured on macOS 15.8).
-///
-/// A row of a TUI `Form` is not drawn through this style: the form lays its
-/// labelled rows out itself (`_FormFieldRow`).
-///
-/// In a list's row the leftover goes to the CONTENT, not to a spacer beside it.
-/// A `Spacer` is width-flexible and so is a `TextField`, and the stack
-/// distributes to flexible children evenly — so a labelled field came out with
-/// half the line spent on the gap in front of it. A flexible frame gives the
-/// content the whole remainder and aligns a fixed-width content (the `value:`
-/// overloads' `Text`) at its trailing edge. The label goes through
-/// `_CollapsingLabel`, the unit every labelled control uses, so `.labelsHidden()`
-/// leaves the content holding the whole row, and its separating space is the
-/// gap after the label.
-///
-/// A trailing content of several lines trails line by line: each line of its
-/// text ends at the trailing edge (`EnvironmentValues.unstatedMultilineTextAlignment`),
-/// as SwiftUI's does, its wrapped lines too (measured). The frame alone places
-/// the content as one block, its lines leading inside it, which is SwiftUI's
-/// frame and draws "short" over "a much longer line" with "short" left of the
-/// trailing edge.
-///
-/// Only where the app states no alignment: one stated on the `LabeledContent`
-/// or above it, or inside the content, wins. And only in the content's own
-/// drawing: a surface the content presents — a popover, a sheet, an alert —
-/// is drawn somewhere else, and leads its lines as it would anywhere (found by
-/// the BUGS13 lane's second review, when this style still wrote
-/// `.multilineTextAlignment(.trailing)` on the content).
+/// In a list row or grouped form, the content's text uses the secondary
+/// foreground tier (muting plain value text while leaving interactive controls
+/// at full contrast). An explicit ``View/foregroundStyle(_:)-(S)`` overrides
+/// that tier for both values and controls. An explicit
+/// ``View/multilineTextAlignment(_:)`` overrides the trailing line alignment.
 nonisolated public struct AutomaticLabeledContentStyle: LabeledContentStyle, Equatable, Sendable {
     public init() {}
 

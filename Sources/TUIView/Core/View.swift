@@ -8,72 +8,40 @@ import TUICore
 
 /// The base protocol for all TUI views.
 ///
-/// `View` is the central protocol in TUI and works similarly to `View` in SwiftUI.
-/// It defines how components declare their structure and content.
-///
-/// Every View defines a `body` composed of other Views.
-/// This enables a hierarchical, declarative UI description.
-///
-/// ## Dual Rendering System
-///
-/// TUI uses two rendering paths:
-///
-/// - **Composite views** implement `body` to compose other views.
-///   The rendering system recurses into `body` to resolve the tree.
-/// - **Primitive views** additionally conform to `Renderable` and
-///   produce a ``FrameBuffer`` directly. They set `body: Never`
-///   (which `fatalError`s if called) because their `body` is never used.
-///
-/// The free function `renderToBuffer(_:context:)` checks `Renderable`
-/// first, then falls back to `body`. See `Renderable` for details.
-///
-/// ## Creating a composite view
+/// `View` is the central protocol in TUI and mirrors SwiftUI's `View`.
+/// Implement ``body`` by composing other views to declare your interface.
 ///
 /// ```swift
-/// struct MyView: View {
+/// struct GreetingView: View {
+///     var name: String
+///
 ///     var body: some View {
-///         Text("Hello, TUI!")
-///     }
-/// }
-/// ```
-///
-/// ## Creating a primitive view
-///
-/// ```swift
-/// struct MyPrimitive: View {
-///     var body: Never { fatalError() }
-/// }
-///
-/// extension MyPrimitive: Renderable {
-///     func renderToBuffer(context: RenderContext) -> FrameBuffer {
-///         FrameBuffer(text: "output")
+///         VStack(alignment: .leading) {
+///             Text("Hello, \(name)!")
+///             Text("Press q to quit.")
+///         }
 ///     }
 /// }
 /// ```
 ///
 /// ## Thread Safety
 ///
-/// Like SwiftUI, all view operations are confined to the main actor.
-/// This ensures thread-safe access to state, environment, and rendering.
-/// The isolation is `@preconcurrency`, as SwiftUI's is: a module still built
-/// in the Swift 5 language mode that uses a view where the compiler cannot
-/// prove the main actor gets a warning rather than an error.
+/// Like SwiftUI, all view operations are confined to the main actor, ensuring
+/// thread-safe access to state, environment, and rendering. The isolation is
+/// `@preconcurrency`, as SwiftUI's is: a module still built in the Swift 5
+/// language mode that uses a view where the compiler cannot prove the main
+/// actor gets a warning rather than an error.
 @preconcurrency @MainActor
 public protocol View {
-    /// The type of the body view.
+    /// The type of view representing the body of this view.
     ///
-    /// Swift automatically infers this type from the `body` implementation.
-    /// Primitive views that conform to `Renderable` set this to `Never`.
+    /// Swift infers this type automatically from your ``body`` implementation.
     associatedtype Body: View
 
-    /// The content and behavior of this view.
+    /// The content and behaviour of this view.
     ///
-    /// Implement this property to define the structure of your view
-    /// by composing other `View` types.
-    ///
-    /// For primitive views that conform to `Renderable`, set this
-    /// to `Never` with a `fatalError` body. The rendering system will
-    /// call `renderToBuffer(context:)` instead.
+    /// Implement this property to declare the structure of your view by
+    /// composing other `View` types.
     @ViewBuilder
     var body: Body { get }
 

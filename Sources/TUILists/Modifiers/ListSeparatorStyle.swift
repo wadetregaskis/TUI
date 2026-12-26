@@ -39,7 +39,7 @@ import TUIView
 /// | `.line` | hidden: no built-in style spends a row on one unasked | a rule line of its own |
 ///
 /// So by default (`.automatic`), a list on a terminal that draws hairlines —
-/// Ghostty, measured — has SwiftUI's separators and the density of one without
+/// such as Ghostty — has SwiftUI's separators and the density of one without
 /// them, and a list anywhere else looks as it always has.
 public enum ListSeparatorStyle: Sendable, Equatable {
     /// A hairline where the terminal draws one, a rule line elsewhere

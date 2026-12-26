@@ -59,18 +59,20 @@ import Foundation
 ///   is zero and `╭` where it is not; a fill is cells of the paint, its rounded
 ///   corners cut in quadrants (in whole cells where the terminal's font has
 ///   none), one row ending in the caps `▐ ▌`. A wide or
-///   dashed stroke is drawn by the rasterizer instead.
+///   dashed stroke is drawn by the rasteriser instead.
 /// - **Everything else** — ``Circle``, ``Ellipse``, a ``Path``, a shape of your
-///   own, a transformed or trimmed shape — is rasterized: each cell's two halves
+///   own, a transformed or trimmed shape — is rasterised: each cell's two halves
 ///   are drawn at the share of them the shape covers, as alpha, which the
 ///   compositor blends into whatever is behind. That is antialiasing; a
 ///   ``FillStyle`` that turns it off draws a half where at least half is
 ///   covered.
 ///
-/// A shape draws within its frame: a stroke centred on the frame's edge loses
-/// its outer half, where SwiftUI draws it past the frame. Use
+/// Differs from SwiftUI: a shape draws within its frame, so a stroke centred on
+/// the frame's edge loses its outer half where SwiftUI draws it past the frame
+/// (see <doc:DifferencesFromSwiftUI>). Use
 /// ``InsettableShape/strokeBorder(_:lineWidth:antialiased:)`` for the whole of
-/// the line.
+/// the line. For immediate-mode drawing of multiple shapes, text or images in
+/// one pass, use ``Canvas`` instead (see <doc:DrawingWithCanvas>).
 nonisolated public protocol Shape: Sendable, Animatable, View {
     /// The outline of this shape, drawn to fit `rect`.
     ///

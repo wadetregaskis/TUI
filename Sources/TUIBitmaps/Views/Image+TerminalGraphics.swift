@@ -27,7 +27,7 @@ extension View {
     ///
     /// ```swift
     /// Image(.file("logo.png"))
-    ///     .imageCharacterSet(.blocks(.halves))
+    ///     .imageCharacterSet(.blocks(.fine))
     ///     .terminalGraphics(false)   // the ramp IS the design
     /// ```
     ///
@@ -59,10 +59,10 @@ extension View {
     /// Sets the terminal cell's pixel size for the subtree — what an
     /// ``Image`` is resampled to before it is handed to the terminal.
     ///
-    /// Published automatically at startup from `TIOCGWINSZ`, which all four
-    /// measured hosts answer. Override it for a terminal that reports nothing
-    /// or reports nonsense; the sibling ``View/imageCellAspect(_:)`` is the
-    /// one to reach for if the problem is that pictures look *stretched*
+    /// Published automatically at startup from `TIOCGWINSZ`, which most
+    /// terminal emulators report. Override it for a terminal that reports
+    /// nothing or reports nonsense; the sibling ``View/imageCellAspect(_:)`` is
+    /// the one to reach for if the problem is that pictures look *stretched*
     /// rather than *soft*.
     ///
     /// - Parameter pixels: The cell's size.
@@ -74,7 +74,7 @@ extension View {
     /// Sets the terminal cell's size in points for the subtree — what an
     /// ``Image`` that is not resizable divides its natural size by.
     ///
-    /// Published automatically on the hosts whose reports have been measured
+    /// Published automatically where the terminal reports its cell dimensions
     /// (see ``EnvironmentValues/imageCellPoints``). Set it for a terminal
     /// TUI cannot ask, to give its images their natural size; set `nil` to
     /// have them fit what they are offered instead.

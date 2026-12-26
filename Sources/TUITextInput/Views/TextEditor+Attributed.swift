@@ -33,7 +33,8 @@ extension TextEditor {
     /// a cell cannot show — a font's size and family, kerning, tracking, a
     /// baseline offset — is not drawn. Disabled, the editor fades its runs'
     /// colours toward the page, keeping their hue, where SwiftUI's fades
-    /// nothing: a deliberate deviation (see ``TextEditor``).
+    /// nothing: a deliberate deviation (see ``TextEditor`` and
+    /// <doc:DifferencesFromSwiftUI>).
     ///
     /// The editor edits the value in place, so every character it does not
     /// touch keeps its attributes. Typed text takes the attributes macOS's
@@ -51,7 +52,7 @@ extension TextEditor {
     /// writes — after recolouring the text in `onChange`, or loading another —
     /// is taken whole, as it is in a `String` editor: its characters are read
     /// and compared with the editor's, about 0.2 ns a character (0.5 ms for a
-    /// 2.4 MB text of 640,000 runs, measured on macOS 15.8.3), the text is laid
+    /// 2.4 MB text of 640,000 runs), the text is laid
     /// out afresh if they changed, and the styles of the lines on screen are
     /// read again. Foundation gives no cheaper way to learn that only the
     /// attributes changed.

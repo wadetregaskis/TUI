@@ -8,10 +8,11 @@ import TUICore
 
 // MARK: - AnyView
 
-/// A type-erased view for conditional returns.
+/// A type-erased view.
 ///
-/// Use `AnyView` when you need to return different view types
-/// from a conditional expression.
+/// Use `AnyView` when you need to store or return heterogeneous view types
+/// whose concrete type cannot be expressed statically — for example, in an
+/// array of mixed views or a dynamic plugin boundary.
 ///
 /// ```swift
 /// func content(showDetail: Bool) -> AnyView {
@@ -22,6 +23,11 @@ import TUICore
 ///     }
 /// }
 /// ```
+///
+/// Prefer ``ViewBuilder`` conditionals (`if`/`else`, `switch`) or `Group` over
+/// `AnyView` whenever the branches are known at compile time: swapping the
+/// concrete view type inside an `AnyView` resets its `@State` and invalidates
+/// cached subtrees beneath it.
 nonisolated public struct AnyView: View {
     /// The wrapped child, stored as a single existential so the (often large,
     /// deeply-generic) view value is boxed ONCE here rather than captured into a

@@ -189,7 +189,7 @@ nonisolated public struct Text: View, Equatable, Sendable {
     /// Creates a text view with the specified string, displayed as-is.
     ///
     /// This is the overload a non-literal `String` binds to, so text you
-    /// computed — a name, a file path, a value already localized — is never
+    /// computed — a name, a file path, a value already localised — is never
     /// used as a lookup key.
     ///
     /// - Parameter content: The text to display.
@@ -198,7 +198,7 @@ nonisolated public struct Text: View, Equatable, Sendable {
     ///   ``init(_:tableName:bundle:comment:)`` instead of this one. Without it Swift
     ///   picks `String` — the default type for a string literal — and no literal
     ///   would ever be looked up. SwiftUI marks its own `StringProtocol`
-    ///   initializer the same way, for the same reason.
+    ///   initialiser the same way, for the same reason.
     @_disfavoredOverload
     @inlinable
     public init<S: StringProtocol>(_ content: S) {
@@ -444,7 +444,7 @@ extension Text {
         return copy
     }
 
-    // Measured: Tools/SwiftUIProbes/Text foregroundStyle levels (TXTFG)/stacked.out.
+    // Measured on macOS 15.8.3: Tools/SwiftUIProbes/Text foregroundStyle levels (TXTFG)/stacked.out.
     /// Sets this text's weight — mirrors SwiftUI's `fontWeight(_:)`.
     ///
     /// A terminal has three weights rather than nine, so they map the way
@@ -458,13 +458,13 @@ extension Text {
     ///
     /// The first weight written wins, as in SwiftUI. A ``bold(_:)`` written
     /// before it applies to it: `.bold().fontWeight(.light)` is light, and
-    /// `.bold().fontWeight(.regular)` bold (measured, macOS 15.8.3).
+    /// `.bold().fontWeight(.regular)` is bold.
     ///
     /// - Parameter weight: The weight to apply, or `nil` for the font's own:
     ///   what the text's font makes it, over any weight or bold stated around
-    ///   it — SwiftUI's meaning for `nil` on a `Text` (measured: under
-    ///   `.fontWeight(.heavy)` or `.bold()`, `Text("x").fontWeight(nil)` is
-    ///   regular, and `.font(.body.bold())` keeps it bold).
+    ///   it (for example, under `.fontWeight(.heavy)` or `.bold()`,
+    ///   `Text("x").fontWeight(nil)` is regular, while `.font(.body.bold())`
+    ///   keeps it bold).
     /// - Returns: A new text at the corresponding intensity.
     public func fontWeight(_ weight: FontWeight?) -> Text {
         var copy = self
@@ -518,9 +518,9 @@ extension Text {
         return copy
     }
 
-    /// Inverts foreground and background colors.
+    /// Inverts foreground and background colours.
     ///
-    /// - Returns: A new text with inverted colors.
+    /// - Returns: A new text with inverted colours.
     public func inverted() -> Text {
         var copy = self
         copy.style.isInverted = true

@@ -15,16 +15,13 @@ import TUIFoundation
 // MARK: - Drag Session
 
 // Decisions A53: `onDragSessionUpdated(_:)` is an open question.
+// A macOS 26 API, so nothing about it could be measured on macOS 15.8: it
+// follows SwiftUI's documentation, and its descriptions are TUI's own spelling.
 /// Describes the ongoing dragging session — SwiftUI's `DragSession`, as a
 /// drag's source sees it.
 ///
-/// The values exist; nothing in TUI hands one out yet. SwiftUI's
-/// `onDragSessionUpdated(_:)`, which reports them, is an open question, so its
-/// spelling does not compile here.
-///
-/// A macOS 26 API, so nothing about it could be measured on the machine this
-/// was written on (macOS 15.8): it follows SwiftUI's documentation, and its
-/// descriptions are TUI's own spelling.
+/// The type and its nested values exist, though `onDragSessionUpdated(_:)` is
+/// not yet implemented, so nothing in TUI hands out a `DragSession` yet.
 public struct DragSession: Identifiable {
     /// The identifier of a drag session.
     ///

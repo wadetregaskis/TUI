@@ -6,9 +6,10 @@
 
 // MARK: - Section
 
+// Collapsible section behaviour outside List verified against SwiftUI on macOS 15.8.
 /// A container view that groups content with optional header and footer.
 ///
-/// `Section` organizes list content into logical groups with visual headers
+/// `Section` organises list content into logical groups with visual headers
 /// and footers. When used inside a `List`, sections provide hierarchical
 /// structure with appropriate styling.
 ///
@@ -54,10 +55,10 @@
 /// parts along its row, a `Grid` gives each a row of its own and a `Layout`
 /// sees each as a subview. The header and footer are drawn as written, with no
 /// styling of their own, and a collapsible section shows its header as written
-/// and its content only while expanded — as SwiftUI does (measured on macOS
-/// 15.8). A modifier written on the section reaches each part, as one on a
-/// `Group` reaches each member. Drawn on its own — a view's whole `body` — a
-/// section stacks its parts vertically, as a `Group` does.
+/// and its content only while expanded. A modifier written on the section
+/// reaches each part, as one on a `Group` reaches each member. Drawn on its
+/// own — a view's whole `body` — a section stacks its parts vertically, as a
+/// `Group` does.
 ///
 /// A lazy stack that pins its sections' headers or footers (`pinnedViews:`)
 /// keeps its own sections whole, to pin them, and lays each one's parts out as
@@ -112,7 +113,7 @@ nonisolated public struct Section<Parent, Content, Footer> {
 extension Section where Parent: View, Content: View, Footer: View {
     /// Creates a section with content, header, and footer.
     ///
-    /// This is the most flexible initializer, matching SwiftUI's signature.
+    /// This is the most flexible initialiser, matching SwiftUI's signature.
     ///
     /// - Parameters:
     ///   - content: A ViewBuilder that defines the section's main content.
@@ -189,7 +190,7 @@ extension Section where Parent: View, Content: View, Footer: View, Parent == Emp
 extension Section where Parent: View, Content: View, Footer: View, Parent == Text, Footer == EmptyView {
     /// Creates a section with a string title as the header.
     ///
-    /// This convenience initializer matches SwiftUI's `Section(_ title:content:)`.
+    /// This convenience initialiser matches SwiftUI's `Section(_ title:content:)`.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the header text — a literal is looked up, see
@@ -229,7 +230,8 @@ extension Section where Parent: View, Content: View, Footer: View, Parent == Tex
 // MARK: - Collapsible (isExpanded:)
 
 extension Section where Parent: View, Content: View, Footer: View, Parent == Text, Footer == EmptyView {
-    /// Creates a section with a localized title as its header, and a binding
+    // Collapsible section outside List verified against SwiftUI on macOS 15.8.
+    /// Creates a section with a localised title as its header, and a binding
     /// to whether its content is shown.
     ///
     /// In a `List` the header carries a disclosure triangle — `▼` while the
@@ -237,8 +239,7 @@ extension Section where Parent: View, Content: View, Footer: View, Parent == Tex
     /// Tab stop that Return or Space toggles, Right opens and Left closes, and
     /// a click toggles, as a ``DisclosureGroup``'s header is. A collapsed
     /// section's rows leave the list. Anywhere else the header is drawn as
-    /// written and the content only while the binding is `true`, as SwiftUI's
-    /// is (measured on macOS 15.8).
+    /// written and the content only while the binding is `true`.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the header text — a literal is looked up, see

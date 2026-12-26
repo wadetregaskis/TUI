@@ -33,12 +33,13 @@ public enum CoordinateSpace: Hashable {
     /// The local coordinate space of the current view: its origin is `(0, 0)`.
     case local
 
+    // Fallback to global when undeclared verified against SwiftUI on macOS 15.
     /// A named reference to a view's local coordinate space — one
     /// ``View/coordinateSpace(_:)`` declared, or the nearest scroll view's
     /// (``CoordinateSpaceProtocol/scrollView``).
     ///
-    /// Where no view declares the name around the asking view, the space is
-    /// the global one, as SwiftUI's is (measured on macOS 15).
+    /// Where no view declares the name around the asking view, the space falls
+    /// back to the global coordinate space.
     case named(AnyHashable)
 }
 

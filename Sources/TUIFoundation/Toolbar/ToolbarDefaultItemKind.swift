@@ -60,8 +60,8 @@ public struct ToolbarDefaultItemKind {
     /// ``DefaultToolbarItem`` of this kind puts in a bar — ▶ while the inspector
     /// shows, ◀ while it is hidden.
     ///
-    /// A TUI addition: SwiftUI puts no button for an inspector in a toolbar
-    /// (measured on macOS 15.8), and an app adds its own. So the
+    /// A TUI addition: SwiftUI puts no button for an inspector in a toolbar,
+    /// and an app adds its own. So the
     /// window's bars show none unless a ``DefaultToolbarItem`` places one.
     public static var inspectorToggle: Self { Self(kind: .inspectorToggle) }
 

@@ -6,10 +6,12 @@
 
 import TUIFoundation
 
-/// A modal dialog view with a title, customizable content, and optional footer.
+/// A modal dialog view with a title, customisable content, and optional footer.
 ///
-/// `Dialog` is more flexible than `AlertPanel` — it accepts any content,
-/// making it suitable for forms, selections, or complex interactions.
+/// `Dialog` is more flexible than ``AlertPanel`` — it accepts any content,
+/// making it suitable for forms, selections, or complex interactions. Present
+/// it with ``View/sheet(isPresented:onDismiss:content:)`` or
+/// ``View/modal(isPresented:onDismiss:content:)``; see <doc:Presentation>.
 ///
 /// ## Structure
 ///

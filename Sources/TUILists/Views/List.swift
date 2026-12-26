@@ -10,7 +10,8 @@ import TUIFoundation
 
 // Q-API-3 (owner, 2026-12-13): SwiftUI's two generic parameters. The footer was a third, `Footer`, and a
 // selectionless list's `SelectionValue` was `Int`; both are gone, the footer erased (`ListFooter`).
-/// A scrollable list with keyboard navigation and single selection.
+/// A scrollable list with keyboard navigation and optional single or multiple
+/// selection.
 ///
 /// `List` displays a vertical collection of items inside a bordered container
 /// with support for:
@@ -119,6 +120,14 @@ import TUIFoundation
 ///
 /// When content extends beyond the viewport, scroll indicators (arrows)
 /// appear at the top and/or bottom edges inside the container.
+///
+/// ## Choosing a Collection Container
+///
+/// Use `List` for single-column selectable rows, sections, outlines, swipe
+/// actions, and drag-to-reorder. Use ``Table`` for multi-column sortable data,
+/// ``Form`` for aligned labelled controls, or ``LazyVStack`` inside a
+/// ``ScrollView`` when you want custom scrollable rows without list chrome or
+/// selection. See <doc:ListAndTable>.
 nonisolated public struct List<SelectionValue: Hashable, Content: View>: View {
     /// The optional title displayed in the border.
     let title: String?

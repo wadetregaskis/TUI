@@ -19,15 +19,15 @@ import TUIStyling
 /// ```
 ///
 /// Inside the start radius every cell is the first stop; past the end radius
-/// every cell is the last. The ramp does not repeat — measured against
-/// SwiftUI, which clamps at both ends.
+/// every cell is the last. The ramp does not repeat, matching SwiftUI's
+/// clamping at both ends.
 ///
 /// ## The one deviation: radii are cells
 ///
-/// SwiftUI's radii are `CGFloat` lengths. Here they are `Int` **cells**,
-/// because every other dimension in this framework is
-/// (``View/frame(width:height:alignment:)``) and a fractional radius has nothing to
-/// round to on a character grid.
+/// - Note: **Differs from SwiftUI** — `startRadius` and `endRadius` are `Int`
+///   **cells** rather than `CGFloat` points (see <doc:DifferencesFromSwiftUI>),
+///   matching ``View/frame(width:height:alignment:)`` because fractional radii
+///   have nothing to round to on a character grid.
 ///
 /// A cell is about twice as tall as it is wide, so a radius counted equally in
 /// both directions would draw an ellipse rather than the circle it names. The

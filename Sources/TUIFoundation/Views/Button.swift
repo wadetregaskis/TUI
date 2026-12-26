@@ -29,7 +29,7 @@ public struct ButtonRole: Equatable, Sendable {
 
     /// A role that indicates a destructive action.
     ///
-    /// Destructive buttons are styled with the error color to indicate danger.
+    /// Destructive buttons are styled with the error colour to indicate danger.
     /// Use for buttons that delete user data or perform irreversible operations.
     public static let destructive = Self("destructive")
 
@@ -74,7 +74,7 @@ nonisolated public struct DefaultButtonLabel: View {
 /// ## Styling
 ///
 /// A button's appearance is controlled by its ``ButtonStyle``, applied with
-/// the ``View/buttonStyle(_:)-59pbq`` modifier rather than an initializer argument —
+/// the ``View/buttonStyle(_:)-59pbq`` modifier rather than an initialiser argument —
 /// mirroring SwiftUI:
 ///
 /// ```swift
@@ -200,7 +200,7 @@ nonisolated public struct Button: View {
 
     /// Creates a button with an optional role for semantic meaning.
     ///
-    /// Use this initializer to create buttons with roles like `.cancel` or `.destructive`.
+    /// Use this initialiser to create buttons with roles like `.cancel` or `.destructive`.
     /// The role affects button ordering in alerts and can influence styling.
     ///
     /// This matches the SwiftUI signature:
@@ -1074,9 +1074,9 @@ extension _ButtonCore {
 /// its legacy key encodings resends a held key at its own autorepeat rate and
 /// reports no release, and each copy is indistinguishable from a fresh press —
 /// so there a held Return, Space or shortcut acts again with every copy,
-/// whatever the behavior. Where the terminal speaks the kitty keyboard
+/// whatever the behaviour. Where the terminal speaks the kitty keyboard
 /// protocol, which TUI turns on wherever the terminal answers its query, a
-/// repeat is reported as one, and the behavior holds: ``enabled`` acts on the
+/// repeat is reported as one, and the behaviour holds: ``enabled`` acts on the
 /// press and on each repeat, at the terminal's own key-repeat rate; the other
 /// two act on the press alone. ``EnvironmentValues/terminalCapabilities``'
 /// ``TerminalCapabilities/Feature/keyRepeats`` says which is the case. The mouse half
@@ -1085,7 +1085,7 @@ public struct ButtonRepeatBehavior: Hashable, Sendable {
     private enum Kind: Hashable, Sendable { case automatic, enabled, disabled }
     private let kind: Kind
 
-    /// The automatic repeat behavior: a button acts once — on the mouse's
+    /// The automatic repeat behaviour: a button acts once — on the mouse's
     /// release, and on a key's press.
     public static let automatic = Self(kind: .automatic)
 
@@ -1132,9 +1132,9 @@ extension View {
     /// repeats: one speaking the kitty keyboard protocol
     /// (``TerminalCapabilities/Feature/keyRepeats``). A terminal in its legacy
     /// encodings sends each repeat as another press, so there a held key acts
-    /// again and again under every behavior, `.disabled` included.
+    /// again and again under every behaviour, `.disabled` included.
     ///
-    /// - Parameter behavior: The repeat behavior.
+    /// - Parameter behavior: The repeat behaviour.
     /// - Returns: A view whose buttons repeat, or do not, as `behavior` says.
     nonisolated public func buttonRepeatBehavior(_ behavior: ButtonRepeatBehavior) -> some View {
         environment(\.buttonRepeatBehavior, behavior)

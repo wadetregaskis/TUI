@@ -6,26 +6,23 @@
 
 import Foundation
 
+// Inside a container, `resolveChildViews` asks `ForEach` for one `ChildView`
+// per element. Used as a bare `body`, `@ViewBuilder.buildBlock` returns it
+// unchanged and its `Renderable` conformance stacks the elements vertically.
 /// A view that generates views from a collection of data.
 ///
 /// `ForEach` iterates over a collection and creates a view for each
 /// element. The collection elements must be `Identifiable` or an
 /// explicit ID key path must be provided.
 ///
-/// ## Rendering
+/// ## Layout behaviour
 ///
-/// Inside a container, `ForEach` is transparent: `resolveChildViews` asks it
-/// for one `ChildView` per element — each of the views of a row of several
-/// — and the stack lays those out as its own siblings, so a `ForEach` in a
-/// `VStack` is indistinguishable from writing the rows out by hand.
+/// Inside a container such as a ``VStack`` or ``HStack``, `ForEach` is
+/// transparent: each element becomes a direct child of the enclosing stack,
+/// indistinguishable from writing the rows out by hand.
 ///
-/// Used as an entire `body` — which is how Apple's own `ForEach`
-/// documentation writes it — it stacks its elements vertically itself, via
-/// its ``Renderable`` conformance. That case is NOT reached through a
-/// container, because `body` is a `@ViewBuilder` block and `buildBlock` of a
-/// single element returns it unchanged; before the conformance existed the
-/// renderer fell through to its empty-buffer branch and such a view drew
-/// nothing at all.
+/// Used directly as a view's `body` with no surrounding container, `ForEach`
+/// stacks its elements vertically.
 ///
 /// # Example with Identifiable
 ///
@@ -79,7 +76,7 @@ nonisolated public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Co
     /// ``init(storing:id:content:)``.
     @usableFromInline let idKeyPath: KeyPath<Data.Element, ID>?
 
-    /// Reads an element's ID directly, when the initializer knew what reads
+    /// Reads an element's ID directly, when the initialiser knew what reads
     /// it — `\.id` of an `Identifiable` element, or `\.self` — and `nil` when
     /// only ``idKeyPath`` says; see ``elementID(of:)``.
     @usableFromInline let directID: ((Data.Element) -> ID)?

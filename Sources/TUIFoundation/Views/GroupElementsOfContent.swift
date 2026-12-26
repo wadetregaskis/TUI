@@ -14,7 +14,7 @@ extension Group {
     // Where the members differ from SwiftUI's: decisions D1S.
     /// Makes a group whose content is built from another view's members.
     ///
-    /// Use this initializer to build a container of your own: `transform`
+    /// Use this initialiser to build a container of your own: `transform`
     /// receives `view`'s members as a ``SubviewsCollection`` and builds the
     /// group's content from them.
     ///

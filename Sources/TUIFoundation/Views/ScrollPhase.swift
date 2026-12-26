@@ -85,18 +85,15 @@ public struct ScrollPhaseChangeContext: Sendable {
     /// The scroll view's geometry when its phase changed.
     public let geometry: ScrollGeometry
 
-    // Measured: decisions B27.
+    // Measured on macOS 15.8 (decisions B27): SwiftUI reports (0, 0) at appear
+    // and at both changes of an animated `scrollTo`.
     /// How fast the view was scrolling when its phase changed, in cells per
     /// second. Optional, as SwiftUI's is.
     ///
-    /// Always `(0, 0)` here, and never `nil`: at the first report and at
-    /// every change a terminal produces. That is what SwiftUI reports where
-    /// it was measured — `(0, 0)` at its appear call and at both changes of an
-    /// animated `scrollTo` (macOS 15.8). A terminal reports no
-    /// speed, only discrete steps: the change to ``ScrollPhase/interacting``
-    /// comes one step in, before there is a rate, and the change to
-    /// ``ScrollPhase/idle`` a quarter of a second after the last step, when the
-    /// view is still.
+    /// Always `(0, 0)` here, and never `nil`. A terminal reports no velocity,
+    /// only discrete steps: the change to ``ScrollPhase/interacting`` comes one
+    /// step in, before there is a rate, and the change to ``ScrollPhase/idle``
+    /// a quarter of a second after the last step, when the view is still.
     public let velocity: CellVector?
 }
 

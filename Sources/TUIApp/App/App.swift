@@ -57,7 +57,7 @@ public protocol App {
     @SceneBuilder
     var body: Body { get }
 
-    /// Initializes the app.
+    /// Initialises the app.
     init()
 
     /// The maximum render frame rate, in frames per second.

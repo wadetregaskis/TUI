@@ -160,7 +160,7 @@ where Label == TUIFoundation.Label<Text, _SymbolIcon>, Description == Text?, Act
     ///   - systemImage: The SF Symbol name, e.g. `"tray"`.
     ///   - description: An optional sentence below the title. It is a ``Text``
     ///     rather than a key because that is SwiftUI's shape here, and `Text`'s
-    ///     own literal initializer already treats a literal as a key.
+    ///     own literal initialiser already treats a literal as a key.
     public init(
         _ titleKey: LocalizedStringKey,
         systemImage: String,

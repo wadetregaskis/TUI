@@ -308,7 +308,7 @@ package enum PixelResampler {
     /// integer sum of bytes is the cheapest arithmetic there is, and exact.
     ///
     /// `Float(Int(byte))`, not `Float(byte)`: there is no `Float.init(UInt8)`,
-    /// so the short spelling binds the generic initializer, which an
+    /// so the short spelling binds the generic initialiser, which an
     /// unspecialised debug build calls through a protocol witness. Same value.
     private static func filterRow(
         _ row: UnsafePointer<UInt8>, bytesPerPixel: Int, spans: UnsafePointer<Span>, weights: UnsafePointer<Float>,

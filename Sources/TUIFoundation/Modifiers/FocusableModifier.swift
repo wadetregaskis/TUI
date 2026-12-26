@@ -47,11 +47,12 @@ extension View {
     /// `false` is the other half of the parameter and not merely the absence of
     /// the first: it takes the content OUT of the ring, so a control that
     /// registers a stop of its own — a `Button`, a `TextField` — stops being a
-    /// Tab stop and stops answering Return. It differs from SwiftUI in two ways,
-    /// both of which follow from a terminal modifier addressing a SUBTREE where
+    /// Tab stop and stops answering Return. Differs from SwiftUI in two ways,
+    /// both of which follow from a terminal modifier addressing a subtree where
     /// SwiftUI addresses one node: it reaches every control inside, and it is
-    /// ADDITIVE — an inner `.focusable(true)` does not re-open a subtree an
-    /// ancestor closed, exactly as `.disabled(false)` cannot re-enable one.
+    /// additive — an inner `.focusable(true)` does not re-open a subtree an
+    /// ancestor closed, exactly as `.disabled(false)` cannot re-enable one
+    /// (see <doc:DifferencesFromSwiftUI>).
     ///
     /// While the view holds the focus it draws the standard focus tint behind
     /// its cells, breathing on the shared clock as a list's cursor row does:

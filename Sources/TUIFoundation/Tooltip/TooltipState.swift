@@ -249,6 +249,9 @@ public final class TooltipState {
     /// The focus identity `keyboardRevealed` was granted for.
     private var revealedFocusID: String?
 
+    // The alternative was an F-key, declined by the project owner because F-keys
+    // are frequently claimed system-wide and would fail differently and less
+    // visibly.
     /// The key that reveals the focused view's tooltip. `?` by default, `nil` to
     /// claim no key at all.
     ///
@@ -259,19 +262,12 @@ public final class TooltipState {
     ///
     /// ## Known caveat: a focused text control swallows `?`
     ///
-    /// `?` is punctuation, and `InputHandler`'s layer 0 gives a focused
-    /// `TextField`, `SecureField`, `TextEditor` or `DatePicker` first refusal on
-    /// every printable key — so inside one, `?` is typed and this is never
-    /// reached. That is the correct precedence (a help key must not stop the
-    /// reader typing a question mark) and it is a real hole: the controls whose
-    /// help most needs explaining are exactly the ones the key cannot reach.
-    /// Their tooltips are still available by hovering, and an app that wants a
-    /// keyboard route inside a text field should set this to a key text input
-    /// does not consume.
-    ///
-    /// The alternative was an F-key, declined by the project owner because F-keys
-    /// are frequently claimed system-wide and would fail differently and less
-    /// visibly.
+    /// `?` is punctuation, so a focused `TextField`, `SecureField`, `TextEditor`
+    /// or `DatePicker` receives printable keys first — inside one, `?` is typed
+    /// and this key is not reached. That is the right precedence (a help key
+    /// must not stop the reader typing a question mark), though it means
+    /// tooltips on text controls are reached by hovering instead, or by setting
+    /// `helpKey` to a key that text input does not consume.
     public var helpKey: Key? = .character("?")
 
     // MARK: The Help menu's choices

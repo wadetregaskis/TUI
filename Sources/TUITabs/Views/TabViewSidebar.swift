@@ -332,9 +332,9 @@ public struct TabBarPlacement: Hashable, Sendable {
     /// Which placement this is.
     private let name: String
 
+    // Measured on macOS 15.8 for `.automatic`, `.tabBarOnly` and `.grouped`.
     /// The bar of tabs above a tab view's content: where every TUI tab view
-    /// style but `.sidebarAdaptable` puts them, as macOS's do (measured on
-    /// macOS 15.8, for `.automatic`, `.tabBarOnly` and `.grouped`).
+    /// style except `.sidebarAdaptable` puts them, matching macOS.
     public static let topBar = Self(name: "topBar")
 
     /// A bar of tabs below the content. No TUI tab view style puts its tabs
@@ -364,10 +364,10 @@ private struct TabBarShowingSectionsKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    // Matches macOS 15.8's reported values.
     /// Where the enclosing tab view draws its tabs: ``TabBarPlacement/topBar``
     /// inside a tab view that draws a strip, ``TabBarPlacement/sidebar``
-    /// inside a `.sidebarAdaptable` one, and `nil` outside any — what macOS
-    /// 15.8 reports, as measured.
+    /// inside a `.sidebarAdaptable` one, and `nil` outside any.
     public var tabBarPlacement: TabBarPlacement? { tabBarPlacementValue }
 
     /// ``tabBarPlacement``, as the tab view writes it.
@@ -376,10 +376,11 @@ extension EnvironmentValues {
         set { self[TabBarPlacementKey.self] = newValue }
     }
 
+    // Matches macOS 15.8.
     /// Whether the enclosing tab view shows its sections as sections: `true`
     /// inside a `.sidebarAdaptable` tab view, whose sidebar lists each section
     /// under its header, and `false` in a strip, which lists a section's tabs
-    /// among the others (as measured on macOS 15.8).
+    /// among the others.
     public var isTabBarShowingSections: Bool { tabBarShowingSections }
 
     /// ``isTabBarShowingSections``, as the tab view writes it.

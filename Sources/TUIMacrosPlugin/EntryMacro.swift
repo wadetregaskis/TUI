@@ -16,17 +16,17 @@ import SwiftSyntaxMacros
 
 // MARK: - @Entry
 
-// SwiftUI's expansion measured 2026-10-18.
+// SwiftUI's expansion measured with `-dump-macro-expansions` on macOS 15
+// (2026-10-18).
 /// Writes an entry's key and accessors, as SwiftUI's `@Entry` does: the
 /// property reads and writes `self[__Key_name.self]`, and a private peer
 /// `__Key_name` conforms to the key protocol of the type being extended, its
-/// default value the property's initializer.
+/// default value the property's initialiser.
 ///
-/// The expansion is SwiftUI's, spelled with TUI's modules (measured with
-/// `-dump-macro-expansions` on macOS 15): the default value is
-/// re-evaluated at each read (`@__EntryDefaultValue`, so a stored static never
-/// has to be `Sendable`), an `Optional` with no initializer defaults to `nil`,
-/// and a focused value's key names the type without its `?`.
+/// The expansion matches SwiftUI's, spelled with TUI's modules: the default
+/// value is re-evaluated at each read (`@__EntryDefaultValue`, so a stored
+/// static never has to be `Sendable`), an `Optional` with no initialiser
+/// defaults to `nil`, and a focused value's key names the type without its `?`.
 public struct EntryMacro: AccessorMacro, PeerMacro {
     public static func expansion(
         of node: AttributeSyntax, providingAccessorsOf declaration: some DeclSyntaxProtocol,
@@ -146,7 +146,7 @@ public struct EntryMacro: AccessorMacro, PeerMacro {
 // MARK: - @__EntryDefaultValue
 
 /// Turns the key's `static var defaultValue = …` into a getter that returns
-/// the initializer, so the default is made at each read, as SwiftUI's is, and
+/// the initialiser, so the default is made at each read, as SwiftUI's is, and
 /// a static stored value never has to be `Sendable`. Not for apps: `@Entry`
 /// writes it.
 public struct EntryDefaultValueMacro: AccessorMacro {

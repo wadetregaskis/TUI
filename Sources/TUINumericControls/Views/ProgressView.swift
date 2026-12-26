@@ -61,9 +61,9 @@ import TUIFoundation
 /// }
 /// ```
 ///
-/// ## Colors
+/// ## Colours
 ///
-/// | Part | Color |
+/// | Part | Colour |
 /// |------|-------|
 /// | Filled bar | the ``View/tint(_:)-(S?)`` where one is stated (a gradient's ramp across the bar), else `palette.foregroundSecondary` |
 /// | Empty bar | `palette.foregroundTertiary` |
@@ -71,7 +71,7 @@ import TUIFoundation
 /// | Label | inherited from environment |
 /// | CurrentValueLabel | inherited from environment |
 ///
-/// ## Size Behavior
+/// ## Size Behaviour
 ///
 /// The bar fills the full `availableWidth`. When a label or currentValueLabel
 /// is provided, the view is 2 lines tall; otherwise 1 line.

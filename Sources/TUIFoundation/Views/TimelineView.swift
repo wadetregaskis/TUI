@@ -45,14 +45,14 @@ import TUIView
 public struct TimelineView<Schedule, Content> where Schedule: TimelineSchedule {
     /// What the content is being rendered for.
     public struct Context {
+        // Verified on macOS: SwiftUI itself reports `.live` for every schedule on desktop.
         /// How often the view is being updated.
         ///
         /// SwiftUI reports a reduced cadence on a display in an always-on
         /// low-power state, so that content can drop its seconds hand. A
-        /// terminal has no such state — measured on macOS, SwiftUI itself
-        /// reports ``live`` for every schedule — so this is always ``live``
-        /// here. It exists so content written against SwiftUI compiles and
-        /// reads the same.
+        /// terminal has no such state, so this is always ``live`` here. It
+        /// exists so content written against SwiftUI compiles and reads the
+        /// same.
         public enum Cadence: Comparable, Hashable, Sendable {
             /// Updating as often as the schedule asks.
             case live

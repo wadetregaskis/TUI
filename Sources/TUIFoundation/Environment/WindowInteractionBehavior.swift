@@ -11,7 +11,7 @@ import TUICore
 
 // MARK: - The Behavior
 
-/// Options for enabling and disabling window interaction behaviors — mirrors
+/// Options for enabling and disabling window interaction behaviours — mirrors
 /// SwiftUI's `WindowInteractionBehavior`.
 ///
 /// Used with ``View/windowDismissBehavior(_:)``: the one window interaction a
@@ -26,14 +26,14 @@ public struct WindowInteractionBehavior: Sendable, Equatable {
 
     private let kind: Kind
 
-    /// The automatic behavior: enabled or disabled by the enclosing scene —
+    /// The automatic behaviour: enabled or disabled by the enclosing scene —
     /// for dismissal, enabled.
     public static let automatic = Self(kind: .automatic)
 
-    /// The enabled behavior.
+    /// The enabled behaviour.
     public static let enabled = Self(kind: .enabled)
 
-    /// The disabled behavior.
+    /// The disabled behaviour.
     public static let disabled = Self(kind: .disabled)
 }
 
@@ -55,7 +55,7 @@ extension View {
     /// Close Window — as macOS takes away its close button and ⌘W. The app can
     /// still close it, with `dismissWindow`.
     ///
-    /// - Parameter behavior: The dismiss behavior.
+    /// - Parameter behavior: The dismiss behaviour.
     /// - Returns: A view whose window closes only as `behavior` allows.
     nonisolated public func windowDismissBehavior(_ behavior: WindowInteractionBehavior) -> some View {
         _WindowDismissBehaviorModifier(content: self, behavior: behavior)

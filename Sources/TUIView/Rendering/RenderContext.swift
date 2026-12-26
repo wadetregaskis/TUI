@@ -87,7 +87,7 @@ public struct RenderContext {
     /// that defines what "in sync" means for code that can call it:
     /// ``withEnvironment(_:)``, the only write that can change a service.
     ///
-    /// The initializer below does NOT call it. The mirrors have no default
+    /// The initialiser below does NOT call it. The mirrors have no default
     /// value, so they must be assigned before any method may run on `self`; it
     /// spells the same two assignments out instead, and the two must be kept in
     /// step. `servicesAreMirrored` is what notices if they are not.

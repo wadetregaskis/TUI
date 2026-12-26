@@ -100,7 +100,7 @@ public struct ShadowStyle: Equatable, Sendable {
     /// it.
     ///
     /// - Parameters:
-    ///   - color: The shadow's color: black at a third by default, as in
+    ///   - color: The shadow's colour: black at a third by default, as in
     ///     SwiftUI.
     ///   - radius: The shadow's size: how many cells its alpha falls off across.
     ///   - x: A horizontal offset you use to position the shadow relative to
@@ -121,7 +121,7 @@ public struct ShadowStyle: Equatable, Sendable {
     /// radius.
     ///
     /// - Parameters:
-    ///   - color: The shadow's color: black at a little over half by default,
+    ///   - color: The shadow's colour: black at a little over half by default,
     ///     as in SwiftUI.
     ///   - radius: The shadow's size: how many cells in from an edge its alpha
     ///     falls off across.

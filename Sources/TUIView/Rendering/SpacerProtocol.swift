@@ -7,7 +7,7 @@
 /// A protocol for views that act as flexible spacers in layout containers.
 ///
 /// This protocol decouples the layout system from the concrete `Spacer` type,
-/// allowing `ChildView` and `ChildInfo` to detect spacer behavior without
+/// allowing `ChildView` and `ChildInfo` to detect spacer behaviour without
 /// depending on a specific view type.
 ///
 /// The concrete `Spacer` view conforms to this protocol.

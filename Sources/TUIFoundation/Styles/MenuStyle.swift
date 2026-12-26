@@ -106,26 +106,11 @@ public struct MenuStyleConfiguration {
 /// - ``InlineMenuStyle`` (``inline``) — the items expanded in place under a
 ///   heading, always visible.
 ///
-/// ## Styles and the render cache
+/// ## Performance
 ///
-/// ``View/menuStyle(_:)`` puts the style into the environment, and the render
-/// cache keeps memoized subtrees honest by comparing each injected value with
-/// the one applied there last frame. A value it cannot compare may have changed
-/// under a buffer it is about to serve with nothing able to notice, so every
-/// memo below one declines to cache at all.
-///
-/// Both built-in styles are therefore `Equatable`, as is the row styling a menu
-/// injects around its items. Without that, nothing under a styled menu could be
-/// memoized — which is every row of an inline menu, the shape a terminal app's
-/// landing screen is usually made of. A custom style need not conform: one that
-/// does not simply turns memoization off below itself, which costs render time
-/// rather than correctness.
-///
-/// - Note: SwiftUI's `DefaultMenuStyle` declares no such conformance, and this
-///   is one of the places a terminal renderer has to differ. SwiftUI diffs the
-///   view graph the compiler builds for it and never has to ask whether an
-///   environment value changed; TUI re-runs `body` and compares values, so
-///   here the question must be answerable.
+/// Every built-in menu style conforms to `Equatable` so TUI can skip redundant
+/// redraws for subtrees under ``View/menuStyle(_:)``. Custom styles are
+/// encouraged to conform as well; see <doc:KeepingYourAppFast>.
 @preconcurrency @MainActor
 public protocol MenuStyle {
     /// The type of view this style draws a menu as.

@@ -18,43 +18,12 @@
 /// - ``BalancedNavigationSplitViewStyle``: Columns share space proportionally.
 /// - ``ProminentDetailNavigationSplitViewStyle``: Detail gets more space.
 ///
-/// ## Styles and the render cache
+/// ## Performance
 ///
-/// ``TUI/View/navigationSplitViewStyle(_:)`` puts the style into the
-/// environment, and the render cache keeps memoized subtrees honest by comparing
-/// each injected value with the one applied there last frame. A value it cannot
-/// compare may have changed under a buffer it is about to serve with nothing
-/// able to notice, so every memo below one declines to cache at all — and what
-/// sits below this modifier is a whole split view, all of its columns.
-///
-/// All four built-in styles are therefore `Equatable`. A built-in's body is its
-/// columns laid out by its three read-only proportions below, which is all
-/// ``NavigationSplitView`` consults under one; a custom style's
-/// `makeBody(configuration:)` draws around that. None of the four holds
-/// anything, so `==` within a type is vacuously true, and two instances of one
-/// type really do size the columns identically — there is no state for them to
-/// differ in, and the numbers they answer with depend only on the type they
-/// share.
-///
-/// Equality is per-type, and that is load-bearing rather than incidental here.
-/// ``SizeToFitFromLeftNavigationSplitViewStyle`` carries exactly
-/// ``AutomaticNavigationSplitViewStyle``'s proportions and differs only in
-/// ``sizesToFit``, which selects a different sizing algorithm outright. A
-/// comparison written structurally across the protocol — matching the
-/// proportions, or a shared `==` on an extension — would call those two equal
-/// and let a split laid out one way be served where the other was asked for. The
-/// per-type conformance cannot: the comparison downcasts to `Self` first, so two
-/// different styles are never equal whatever they hold.
-///
-/// A custom style need not conform. One that is not `Equatable` simply turns
-/// memoization off below itself, which costs render time rather than
-/// correctness.
-///
-/// - Note: SwiftUI's navigation split view styles declare no such conformance,
-///   and this is one of the places a terminal renderer has to differ. SwiftUI
-///   diffs the view graph the compiler builds for it and never has to ask
-///   whether an environment value changed; TUI re-runs `body` and compares
-///   values, so here the question must be answerable.
+/// Every built-in navigation split view style conforms to `Equatable` so TUI
+/// can skip redundant redraws for subtrees under
+/// ``TUI/View/navigationSplitViewStyle(_:)``. Custom styles are encouraged to
+/// conform as well; see <doc:KeepingYourAppFast>.
 @preconcurrency @MainActor
 public protocol NavigationSplitViewStyle {
     /// The type of view this style draws a navigation split view as.

@@ -16,7 +16,7 @@ import TUIFoundation
 ///
 /// The control is one focus stop, as macOS's is. Left and Right move a cursor
 /// among the segments without choosing, wrapping at the ends; Space chooses the
-/// segment under it, as does a click (measured on macOS 15.8). Return chooses
+/// segment under it, as does a click. Return chooses
 /// too, as it does in a radio group — on macOS it does nothing.
 ///
 /// A `Divider` among the options sets the groups either side apart with a

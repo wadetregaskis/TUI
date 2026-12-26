@@ -24,8 +24,8 @@ extension LocalizedStringKey.StringInterpolation {
     /// at each change. So do the controls that draw a title key as its `Text`
     /// — a button's and a colour picker's title, a field's placeholder, a
     /// toggle's label — and a table column's header. What takes the
-    /// key only for its string — a navigation title, an alert's title, as
-    /// SwiftUI's do (measured) — reads it once, when it is built.
+    /// key only for its string — a navigation title, an alert's title, as in
+    /// SwiftUI — reads it once, when it is built.
     ///
     /// - Parameters:
     ///   - date: The date to append.

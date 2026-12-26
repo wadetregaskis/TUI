@@ -29,13 +29,12 @@ extension TerminalCapabilities {
         // The line-style table was read by the owner on 2026-10-18.
         /// `underline(pattern: .double)` draws two lines.
         ///
-        /// From TUI's table of measured terminals (`TerminalHost.lineStyles`),
-        /// at launch: supported on Ghostty,
-        /// iTerm2 and Warp; unsupported on Apple Terminal, where the text gets
-        /// a single line. Undetermined for the run on every other terminal,
-        /// which gets a single line too, and under tmux, which draws the
-        /// style in each terminal attached that can and a single line in the
-        /// others.
+        /// From TUI's table of measured terminals, at launch: supported on
+        /// Ghostty, iTerm2 and Warp; unsupported on Apple Terminal, where the
+        /// text gets a single line. Undetermined for the run on every other
+        /// terminal, which gets a single line too, and under tmux, which draws
+        /// the style in each terminal attached that can and a single line in
+        /// the others.
         public static let doubleUnderline = Self(rawValue: 1 << 0)
 
         /// `underline(pattern: .curly)` draws a wavy line.
@@ -60,12 +59,12 @@ extension TerminalCapabilities {
         /// text's colour. Undetermined elsewhere, as ``doubleUnderline`` is.
         public static let underlineColor = Self(rawValue: 1 << 4)
 
+        // Apple Terminal 455.1 measured: draws text with no strikethrough line.
         /// `strikethrough()` draws a line through the text.
         ///
         /// From the table, at launch: supported on Ghostty, iTerm2 and Warp;
-        /// unsupported on Apple Terminal, which draws the text with no line
-        /// (measured, 455.1). Undetermined elsewhere, as ``doubleUnderline``
-        /// is.
+        /// unsupported on Apple Terminal, which draws the text with no line.
+        /// Undetermined elsewhere, as ``doubleUnderline`` is.
         public static let strikethrough = Self(rawValue: 1 << 5)
 
         /// A strikethrough's own colour, `strikethrough(_:color:)`, is drawn.

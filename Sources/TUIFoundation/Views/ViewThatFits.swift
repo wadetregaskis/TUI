@@ -44,6 +44,11 @@ public enum Axis: Int8, CaseIterable, Hashable, Sendable, CustomStringConvertibl
 
 // MARK: - ViewThatFits
 
+// Maintainer note: `ViewThatFits`'s size depends on the available width, not
+// the proposal alone — it satisfies `ViewSize`'s flexibility contract at a
+// given width, answering the proposed width (or `availableWidth` when nil).
+// A parent that measures and renders at different widths can land on different
+// candidates; measure and render at the same width (cf. `TabView`'s content centring).
 /// A view that picks the first of its child views that fits the available
 /// space, falling back to the last child when none of them fit.
 ///
@@ -82,20 +87,6 @@ public enum Axis: Int8, CaseIterable, Hashable, Sendable, CustomStringConvertibl
 /// vertical axis, a candidate whose reported height *tracks* the space it is
 /// offered carries no ideal to compare against, so it is accepted there: a view
 /// that fills the height it is given cannot overflow it.
-///
-/// - Important: A `ViewThatFits`'s size depends on the **available width**, not
-///   the proposal alone — it reports (and renders) whichever candidate currently
-///   fits. It satisfies the flexibility contract (``ViewSize``) — measured and
-///   rendered sizes agree *at a given width* — but unlike an ordinary fixed view
-///   its size is not constant across widths. It answers the width the caller
-///   **proposes**, falling back to the available width when the proposal names
-///   none — so a parent that proposes the width it will render at gets the
-///   candidate it will draw. A parent that renders it at a width it never
-///   proposed can still land on a different candidate and mis-size it; measure
-///   and render it at the **same** width. (A
-///   panel sized to its widest child then rendering a narrower child at the panel
-///   width must clamp the rendered buffer back to the child's natural width
-///   rather than re-render it narrower — see `TabView`'s content centring.)
 nonisolated public struct ViewThatFits<Content: View>: View {
     /// The axes along which candidate fit is evaluated.
     let axes: Axis.Set

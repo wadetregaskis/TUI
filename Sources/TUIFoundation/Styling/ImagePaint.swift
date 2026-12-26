@@ -24,8 +24,7 @@ import TUIView
 /// The region, `sourceRect`, is a rectangle in the image's unit space; it is
 /// drawn at its size in points — the image's size in points times the
 /// region's share of it — times `scale`, and repeated across and down from the
-/// top-leading corner of what is filled, as SwiftUI repeats it (measured on
-/// macOS 15.8). Each cell takes the
+/// top-leading corner of what is filled, matching SwiftUI. Each cell takes the
 /// region's colour over the cell, averaged; a cell is a point's worth of
 /// columns as the terminal's cell is points (``EnvironmentValues/imageCellPoints``),
 /// so a 64-point tile in a terminal whose cell is 8 × 16 points is eight
@@ -107,8 +106,7 @@ extension ShapeStyle where Self == ImagePaint {
 // MARK: - The paint
 
 /// An ``ImagePaint`` resolved: the image, the region and the scale, and — once
-/// whatever draws with it has asked (`Paint.materializingImages(in:owner:)`) —
-/// the image's pixels.
+/// loaded for drawing — the image's pixels.
 ///
 /// Two sources are equal when they describe the same image in the same way
 /// and hold the same pixels, so one whose pixels have arrived differs from one

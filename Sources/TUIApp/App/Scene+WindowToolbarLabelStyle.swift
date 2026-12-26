@@ -35,12 +35,12 @@ extension Scene {
     }
 
     /// Sets the label style of items in a toolbar and enables user
-    /// customization — mirrors SwiftUI's `Scene.windowToolbarLabelStyle(_:)`.
+    /// customisation — mirrors SwiftUI's `Scene.windowToolbarLabelStyle(_:)`.
     ///
     /// As ``windowToolbarLabelStyle(fixed:)``, from a binding read every
     /// frame — typically an `@AppStorage`, so the choice outlives the run —
     /// and written when the person chooses a label style in the toolbar's
-    /// context menu or its customization panel (`toolbar(id:content:)`):
+    /// context menu or its customisation panel (`toolbar(id:content:)`):
     ///
     /// ```swift
     /// @AppStorage("ToolbarLabelStyle") private var labelStyle: ToolbarLabelStyle = .iconOnly

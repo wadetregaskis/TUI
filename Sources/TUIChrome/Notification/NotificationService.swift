@@ -249,7 +249,7 @@ public final class NotificationService: Sendable {
 // MARK: - Public API
 
 extension NotificationService {
-    /// Posts a new notification with localized text.
+    /// Posts a new notification with localised text.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``. The notification appears immediately and

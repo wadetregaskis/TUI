@@ -23,10 +23,8 @@ extension Text {
     /// The `Text` of the key, as `Text(LocalizedStringKey(key))` is: read as the
     /// app's own keys are (see ``LocalizationService``), and read again when it
     /// is drawn under a subtree whose `\.locale` names another language, its
-    /// Markdown drawn. So SwiftUI's nearest, `Text(_:)` of a
-    /// `LocalizedStringResource`, reads (measured on macOS 15).
-    /// It used to resolve the key when it was made and keep the words, so a
-    /// subtree's `\.locale` did not reach it.
+    /// Markdown drawn — matching SwiftUI's `Text(_:)` of a
+    /// `LocalizedStringResource`.
     ///
     /// - Parameter key: The dot-notation key for the localized string.
     public init(localized key: String) {
@@ -36,21 +34,21 @@ extension Text {
 
 // MARK: - Changing What the Service Holds
 
-/// The two calls that change what `LocalizationService` reads, each the
-/// service's own half followed by a request for the frame that shows it. Here,
-/// beside the views, and not on the service: the service sits below the views
-/// and the app's render state (`AppState`), and once TUI is split into
-/// modules it cannot name them. So the service keeps the change and this asks
-/// for the frame, with no hook or registry between the two.
-///
-/// The frame is asked of every app running from the service — its run loop
-/// notes it for the length of its run — and of the app whose work made the
-/// change (`AmbientApp`), a headless app's (`appsShowingChanges`). So a
-/// language picked in an app's settings, translations registered as it
-/// draws, and either made on a queue of a framework's own — a download's
-/// callback, a `DispatchQueue.global()` block — all reach the screen. A change
-/// made before any app runs — translations registered in an app's `main` —
-/// asks no app, and needs none: the first frame is still to come.
+// The two calls that change what `LocalizationService` reads, each the
+// service's own half followed by a request for the frame that shows it. Here,
+// beside the views, and not on the service: the service sits below the views
+// and the app's render state (`AppState`), and once TUI is split into
+// modules it cannot name them. So the service keeps the change and this asks
+// for the frame, with no hook or registry between the two.
+//
+// The frame is asked of every app running from the service — its run loop
+// notes it for the length of its run — and of the app whose work made the
+// change (`AmbientApp`), a headless app's (`appsShowingChanges`). So a
+// language picked in an app's settings, translations registered as it
+// draws, and either made on a queue of a framework's own — a download's
+// callback, a `DispatchQueue.global()` block — all reach the screen. A change
+// made before any app runs — translations registered in an app's `main` —
+// asks no app, and needs none: the first frame is still to come.
 extension LocalizationService {
     /// Changes the active language and persists the preference.
     ///

@@ -546,7 +546,7 @@ extension TextField where Label == Text {
 extension TextField {
     /// Creates a text field with a prompt generated from a `Text` and a custom label.
     ///
-    /// Use this initializer when you need a custom label view instead of a simple string.
+    /// Use this initialiser when you need a custom label view instead of a simple string.
     ///
     /// # Example
     ///
@@ -674,7 +674,7 @@ extension TextField {
     /// pressing Enter.
     ///
     /// (SwiftUI carries this signal as the classic
-    /// `TextField(_:text:onEditingChanged:)` initializer parameter; TUI
+    /// `TextField(_:text:onEditingChanged:)` initialiser parameter; TUI
     /// exposes it as a modifier, per its modifier-first convention for
     /// options beyond the core SwiftUI signatures.)
     ///

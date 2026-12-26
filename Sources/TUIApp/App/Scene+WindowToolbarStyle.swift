@@ -11,7 +11,7 @@ import TUIFoundation
 
 // MARK: - Window Toolbar Style
 
-/// A specification for the appearance and behavior of a window's toolbar —
+/// A specification for the appearance and behaviour of a window's toolbar —
 /// mirrors SwiftUI's `WindowToolbarStyle`.
 ///
 /// In a terminal the style is how EVERY bar of the window — the top bar and

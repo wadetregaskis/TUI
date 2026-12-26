@@ -80,7 +80,7 @@ extension WindowGroup: ConfiguringScene {
 // MARK: - Public Modifier
 
 extension Scene {
-    /// Sets the color palette for this scene — its content and every
+    /// Sets the colour palette for this scene — its content and every
     /// out-of-tree surface (app header, status bar).
     ///
     /// This is the scene-level counterpart to ``View/palette(_:)``: it lets the
@@ -100,8 +100,7 @@ extension Scene {
     /// ```
     ///
     /// Applying `.palette(_:)` to the root *view* inside the `WindowGroup`
-    /// remains equivalent and is honoured identically (see `WindowGroup`'s
-    /// `ConfiguringScene` conformance).
+    /// remains equivalent and is honoured identically.
     ///
     /// - Parameter palette: The palette to apply.
     /// - Returns: A scene that applies the palette.

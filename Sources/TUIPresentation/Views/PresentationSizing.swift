@@ -86,12 +86,15 @@ public struct PresentationSizingContext {
 
 // MARK: - The system sizings
 
+// Measured on macOS 15.8: `.automatic` resolves to `.form.fitted(horizontal: false, vertical: true)`
+// (a filling sheet 470 points wide by its content's height).
 /// The sizing a sheet has unless it asks for another: as big as its content.
 ///
-/// macOS 15.8 resolves `.automatic` to `.form.fitted(horizontal: false,
-/// vertical: true)` (measured: a filling sheet 470 points wide by its
-/// content's height); a terminal sheet has always fitted its content, and
-/// `.automatic` keeps it so, so no sheet that does not ask changes size.
+/// > Note: **Differs from SwiftUI** — SwiftUI on macOS resolves `.automatic`
+/// > to a fixed-width form sheet fitted vertically; a TUI sheet fits its
+/// > content on both axes by default so terminal sheets do not claim empty
+/// > width unless asked (see <doc:DifferencesFromSwiftUI>). Pass `.form` or
+/// > `.page` via ``View/presentationSizing(_:)`` for fixed proportions.
 public struct AutomaticPresentationSizing: PresentationSizing {
     public func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize {
         .unspecified
@@ -105,10 +108,10 @@ public struct FittedPresentationSizing: PresentationSizing {
     }
 }
 
+// Approximates the 470-by-400-point sheet measured on macOS 15.8 for `.form`.
 /// A sizing that suits forms, a little narrower than `.page`: 64 columns by
 /// 25 rows, or the terminal's own width or the content area's height where
-/// they are less — about the 470-by-400-point sheet macOS
-/// 15.8 proposes for `.form` (measured).
+/// they are less.
 public struct FormPresentationSizing: PresentationSizing {
     /// The columns a form sheet is proposed.
     static let width = 64

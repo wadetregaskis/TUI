@@ -61,8 +61,7 @@ extension View {
     /// and footer are; a tab view drawing a strip, or a compact size class's,
     /// has no sidebar to put it in. A sidebar tab view nested in one of the
     /// tabs draws it too, unless it has one of its own, as it draws the outer
-    /// one's header and footer (SwiftUI's draws those; its content toolbar is
-    /// not on macOS, where that was measured).
+    /// one's header and footer.
     ///
     /// - Parameters:
     ///   - placement: The content view whose toolbar to populate.

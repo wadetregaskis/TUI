@@ -37,7 +37,7 @@ import TUIView
 /// It is what ``View/focusScope(_:)``, ``View/prefersDefaultFocus(_:in:)`` and
 /// ``ResetFocusAction`` key a scope by.
 ///
-/// Read before the view first renders — in an initializer, say — the value is
+/// Read before the view first renders — in an initialiser, say — the value is
 /// a placeholder unique to this property value, as SwiftUI's is outside a
 /// body.
 @propertyWrapper

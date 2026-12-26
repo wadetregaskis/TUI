@@ -32,9 +32,9 @@ import TUIStyling
 ///
 /// ## What SwiftUI hides and this does not
 ///
-/// SwiftUI keeps the three stored properties `package`, so a `LinearGradient`
-/// is write-only to its callers. TUI exposes them: a terminal app writing
-/// its own `Renderable` has to be able to ask what it was handed. Additive, so
+/// SwiftUI keeps the three stored properties internal, so a `LinearGradient`
+/// is write-only to its callers. TUI exposes them so custom shape styles and
+/// views can inspect the gradient they were handed. Additive, so
 /// nothing that compiles against SwiftUI behaves differently here.
 public struct LinearGradient: ShapeStyle, Equatable, Sendable {
     /// The stops.

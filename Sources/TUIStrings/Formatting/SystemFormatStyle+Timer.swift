@@ -22,7 +22,7 @@ extension SystemFormatStyle {
     /// A reading the face cannot hold in `maxFieldCount` fields is spelt in
     /// units, truncated (`1 hour, 2 minutes`), and so is any reading at a
     /// precision coarser than a second, without its seconds (`27 hours,
-    /// 46 minutes`) — SwiftUI's behaviour, measured on macOS 15.
+    /// 46 minutes`), matching SwiftUI's behaviour.
     public struct Timer: DiscreteFormatStyle, Codable, Hashable, Sendable {
         /// The type of data to format.
         public typealias FormatInput = Date

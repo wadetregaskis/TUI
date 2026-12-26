@@ -13,7 +13,7 @@ import TUIFoundation
 import TUIImage
 
 @MainActor extension Image {
-    /// Creates a labeled image that you can use as content for controls —
+    /// Creates a labelled image that you can use as content for controls —
     /// mirrors SwiftUI's `init(_:bundle:)`.
     ///
     /// SwiftUI looks the name up in an asset catalogue. Xcode compiles one;
@@ -52,7 +52,7 @@ import TUIImage
         self = Self.bundleResource(named: name, in: bundle) ?? Image(.file(name))
     }
 
-    /// Creates a labeled image that you can use as content for controls,
+    /// Creates a labelled image that you can use as content for controls,
     /// with the specified label — mirrors SwiftUI's `init(_:bundle:label:)`.
     ///
     /// Found as ``init(_:bundle:)`` finds it. `label` is accepted for the
@@ -67,7 +67,7 @@ import TUIImage
         self = Self.bundleResource(named: name, in: bundle) ?? Image(.file(name))
     }
 
-    /// Creates an unlabeled, decorative image — mirrors SwiftUI's
+    /// Creates an unlabelled, decorative image — mirrors SwiftUI's
     /// `init(decorative:bundle:)`.
     ///
     /// Found as ``init(_:bundle:)`` finds it.

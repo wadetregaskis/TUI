@@ -13,7 +13,8 @@ extension View {
     ///
     /// This modifier mirrors SwiftUI's `.alert(isPresented:)` pattern. When
     /// `isPresented` is `true`, the base content is dimmed and the alert is
-    /// displayed centered on top.
+    /// displayed centred on top. See <doc:Presentation> for choosing between
+    /// alerts, confirmation dialogues, sheets, popovers, and full-screen covers.
     ///
     /// Choosing any action closes the alert, so an action does not flip
     /// `isPresented` itself. Escape chooses the `.cancel`-role button.
@@ -369,12 +370,12 @@ extension View {
     /// an item starts fresh. Keep the ids distinct: two items whose ids are
     /// equal are one view, as in SwiftUI.
     ///
-    /// This deviates from SwiftUI on macOS, which keeps one sheet and one
-    /// state for every item and hands the content the new item, running no
-    /// `onAppear`. To get that, hold the state in the presenting view and
-    /// pass it in, or present on a flag
-    /// (``sheet(isPresented:onDismiss:content:)``) and read the item in the
-    /// content.
+    /// > Note: **Differs from SwiftUI** — on macOS, SwiftUI keeps one sheet
+    /// > and one state for every item and hands the content the new item,
+    /// > running no `onAppear` (see <doc:DifferencesFromSwiftUI>). To share
+    /// > state across items, hold it in the presenting view and pass it in, or
+    /// > present on a flag (``sheet(isPresented:onDismiss:content:)``) and read
+    /// > the item in the content.
     ///
     /// ```swift
     /// @State var editing: Row?
@@ -516,7 +517,7 @@ extension View {
             isPresented: isPresented, style: .fullScreen, itemID: nil, onDismiss: onDismiss, modal: content)
     }
 
-    // Deviation W17: per-item state, as for sheet(item:).
+    // Deviation W17: per-item state, as for sheet(item:) (measured on macOS, where there is no full-screen cover).
     /// Presents a full-screen cover for a currently-selected item. Matches
     /// SwiftUI's `fullScreenCover(item:onDismiss:content:)`.
     ///
@@ -524,9 +525,10 @@ extension View {
     /// ``sheet(item:onDismiss:content:)``: a cover shown for a different item
     /// starts with fresh state, and each item's content keeps its state while
     /// the cover is up, so switched back to an item it is as it was left.
-    /// SwiftUI's `sheet(item:)` keeps one state for every item instead
-    /// (measured on macOS, where there is no full-screen cover); to get that,
-    /// hold the state in the presenting view.
+    ///
+    /// > Note: **Differs from SwiftUI** — SwiftUI's `sheet(item:)` keeps one
+    /// > state for every item instead (see <doc:DifferencesFromSwiftUI>); to
+    /// > share state across items, hold it in the presenting view.
     ///
     /// - Parameters:
     ///   - item: A binding to an optional, identifiable item; non-`nil` presents.

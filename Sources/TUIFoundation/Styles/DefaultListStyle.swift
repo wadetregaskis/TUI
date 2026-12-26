@@ -7,7 +7,7 @@
 // MARK: - Default
 
 // Decisions A46.
-/// The list style that describes a platform's default behavior and appearance
+/// The list style that describes a platform's default behaviour and appearance
 /// for a list: in TUI, a bordered box — the look a list has always had
 /// here, where SwiftUI's macOS default draws no border.
 ///

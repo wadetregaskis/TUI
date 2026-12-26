@@ -250,10 +250,9 @@ public struct TerminalClient: Sendable, Equatable {
     /// what the detection exists to avoid. `nil` (the default) means "use what
     /// was detected", and is the only setting an app should ship with.
     ///
-    /// It applies process-wide and takes effect on the next frame:
-    /// `FrameDiffWriter` notices the change and repaints in full, because a row
-    /// whose bytes happen not to change would otherwise keep the compensation
-    /// of the model it was built under.
+    /// It applies process-wide and takes effect on the next frame, triggering a
+    /// full repaint so rows whose text has not changed still pick up the new
+    /// terminal model's compensation.
     ///
     /// ```swift
     /// TerminalClient.simulated = .appleTerminal   // see Apple Terminal's workarounds
@@ -500,9 +499,9 @@ public struct TerminalClient: Sendable, Equatable {
     /// quirk set's implied claims when one is being explored, the identified
     /// (or simulated) host's otherwise.
     ///
-    /// Called once at startup, before the render loop is built, because
-    /// `FrameDiffWriter` and every layout pass read the claim — and again by
-    /// the diagnostic setters, whose whole point is changing it.
+    /// Called once at startup, before the first frame, so every layout pass and
+    /// emitted row reads the active host's width claims — and again by the
+    /// diagnostic setters, whose whole point is changing them.
     @MainActor
     public static func applyWidthTraits() {
         TerminalWidthTraits.current =
@@ -561,11 +560,9 @@ public struct TerminalClient: Sendable, Equatable {
 
     /// `text` with `program`'s cursor-advance divergences compensated for.
     ///
-    /// The single place the per-host model is chosen — `FrameDiffWriter` builds
-    /// every row through this, and the public entry point is the same function
-    /// rather than a copy of it, because two copies of this table would drift
-    /// and the symptom of the drift is a row that looks right until something
-    /// on it changes.
+    /// The single place the per-host model is chosen — the renderer builds
+    /// every row through this same function rather than a copy of it, so the
+    /// public entry point and live output stay in sync.
     ///
     /// - Parameters:
     ///   - text: a whole row, or a fragment of one.

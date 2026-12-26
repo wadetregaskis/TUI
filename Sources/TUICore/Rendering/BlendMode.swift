@@ -13,12 +13,11 @@
 ///
 /// A cell has two colours, its ink and its field, and a mode works on each with
 /// its own counterpart behind it, as ``View/opacity(_:)`` does: the ink against
-/// what is behind the glyph, the field against the field. The arithmetic is
-/// SwiftUI's on macOS, measured: on the
-/// colours' encoded sRGB values, not linear light, with the W3C compositing
-/// specification's formulas, except ``softLight``, which macOS draws with the
-/// simpler `(1 − 2s)·b² + 2s·b`. A translucent view mixes the blended colour
-/// with what is behind it by its opacity: `(1 − α)·b + α·B(b, s)`.
+/// what is behind the glyph, the field against the field. The arithmetic matches
+/// SwiftUI on macOS: it operates on the colours' encoded sRGB values, not linear
+/// light, using the W3C compositing specification's formulas, except
+/// ``softLight``, which uses `(1 − 2s)·b² + 2s·b`. A translucent view mixes the
+/// blended colour with what is behind it by its opacity: `(1 − α)·b + α·B(b, s)`.
 ///
 /// The glyph is a decision, as under ``View/opacity(_:)``: a cell holds one
 /// character, so where both sides draw one the view's is drawn at or above

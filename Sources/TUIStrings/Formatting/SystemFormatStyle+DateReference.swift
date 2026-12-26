@@ -17,8 +17,7 @@ extension SystemFormatStyle {
     /// Formats a point of reference — usually now — as a reference to `date`.
     /// Near it, relatively: `now`, `in 2 minutes`, `1 hour ago`, `yesterday`,
     /// `in 5 days`. Far from it, absolutely: `Friday, May 8` in the same
-    /// year, `May 2026` in another. The rules are SwiftUI's, measured on
-    /// macOS 15 and pinned in `SystemFormatStyleDateTests`:
+    /// year, `May 2026` in another. The formatting follows SwiftUI's rules:
     ///
     /// - The point of reference is taken to the nearest second, and the
     ///   relative form is Foundation's `Date.AnchoredRelativeFormatStyle`

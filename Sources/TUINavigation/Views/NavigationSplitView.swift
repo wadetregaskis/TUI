@@ -19,7 +19,7 @@ import TUIFoundation
 /// ## Two-Column Layout
 ///
 /// To create a two-column navigation split view, use the
-/// ``init(sidebar:detail:)`` initializer:
+/// ``init(sidebar:detail:)`` initialiser:
 ///
 /// ```swift
 /// @State private var selectedID: String?
@@ -44,7 +44,7 @@ import TUIFoundation
 /// ## Three-Column Layout
 ///
 /// To create a three-column view, use the ``init(sidebar:content:detail:)``
-/// initializer:
+/// initialiser:
 ///
 /// ```swift
 /// @State private var categoryID: String?
@@ -143,18 +143,23 @@ import TUIFoundation
 /// divider when the split widens again.
 ///
 /// Which column is on top starts as the sidebar. To read it or set it, pass a
-/// ``NavigationSplitViewColumn`` binding to an initializer such as
+/// ``NavigationSplitViewColumn`` binding to an initialiser such as
 /// ``init(preferredCompactColumn:sidebar:detail:)``: the split view writes it as
 /// the person goes forward and back. Column visibility is ignored while the
 /// split view is collapsed, as SwiftUI ignores it, and so are the handles and
 /// the column widths. The columns behind the one on top keep their state; a
 /// column ahead of it is not drawn until something brings it to the top.
 ///
-/// ## TUI-Specific Behavior
+/// ## TUI-Specific Behaviour
 ///
 /// - Columns are separated by a vertical line character (`│`).
 /// - The split view renders within the content area between AppHeader and StatusBar.
 /// - Column widths are determined by the ``NavigationSplitViewStyle``.
+///
+/// Use `NavigationSplitView` for two- or three-column master–detail layouts
+/// with collapsible sidebars and compact-width collapse. Use ``HSplitView`` or
+/// ``VSplitView`` for general resizable panes without navigation semantics, or
+/// ``NavigationStack`` for single-column drill-down. See <doc:Navigation>.
 nonisolated public struct NavigationSplitView<Sidebar: View, Content: View, Detail: View>: View {
     /// The sidebar column content.
     let sidebar: Sidebar

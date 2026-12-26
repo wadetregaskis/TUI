@@ -12,7 +12,7 @@ import TUIFoundation
 // MARK: - The Toggle
 
 // Refusal review O9, ruled (b); decisions O9, B-O9-11.
-/// A specialized button for toggling the visibility of a window — mirrors
+/// A specialised button for toggling the visibility of a window — mirrors
 /// SwiftUI's `WindowVisibilityToggle`.
 ///
 /// ```swift
@@ -40,7 +40,7 @@ public struct WindowVisibilityToggle<Label: View> {
 
     @Environment(\.scenePresenter) private var presenter
 
-    /// The content and behavior of this view.
+    /// The content and behaviour of this view.
     @MainActor @ViewBuilder public var body: some View {
         let presenter = presenter
         let windowID = windowID
@@ -84,7 +84,7 @@ public struct DefaultWindowVisibilityToggleLabel {
         self.windowID = windowID
     }
 
-    /// The content and behavior of this view.
+    /// The content and behaviour of this view.
     @MainActor @ViewBuilder public var body: some View {
         let isShown = presenter?.isShowingWindow(windowID) == true
         let title = presenter?.listedScenes.first { $0.id == windowID }?.title ?? windowID

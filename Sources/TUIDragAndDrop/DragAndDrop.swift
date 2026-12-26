@@ -354,10 +354,10 @@ extension View {
     /// none is given a stop, and reads ``EnvironmentValues/isFocused`` to show
     /// it.
     ///
-    /// Deviation from SwiftUI, forced by the terminal: the payload needs no
-    /// `Transferable` conformance (CoreTransferable is Apple-only, and there
-    /// is no system pasteboard to marshal through — drags stay inside the
-    /// app).
+    /// Differs from SwiftUI: the payload needs no `Transferable` conformance
+    /// (CoreTransferable is Apple-only, and there is no system pasteboard to
+    /// marshal through — drags stay inside the app; see
+    /// <doc:DifferencesFromSwiftUI>).
     ///
     /// - Parameter payload: The value delivered on drop, evaluated when the
     ///   drag begins.
@@ -389,8 +389,8 @@ extension View {
     /// zone. On release, `action` receives the dropped values and a
     /// ``DropInfo`` (the drop cell in the view's local space plus the
     /// modifiers held at release — a deliberate deviation from SwiftUI's
-    /// `CGPoint`, since a terminal deals in cells and CAN observe modifiers
-    /// throughout a drag); return whether the drop was accepted.
+    /// `CGPoint`, since a terminal deals in cells and can observe modifiers
+    /// throughout a drag; see <doc:DifferencesFromSwiftUI>); return whether the drop was accepted.
     ///
     /// - Parameters:
     ///   - payloadType: The payload type this destination accepts.

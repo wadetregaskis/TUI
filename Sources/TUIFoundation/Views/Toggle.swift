@@ -6,7 +6,11 @@
 
 // MARK: - ToggleStyle Protocol
 
-/// The appearance and behavior of a toggle.
+// Render-cache note: `View/toggleStyle(_:)` puts the style in the environment;
+// `RenderCache` compares injected values against the previous frame and disables
+// memoization below any non-Equatable value. Built-in styles are empty structs
+// whose `==` is vacuously true within a type and distinguishes types by downcast.
+/// The appearance and behaviour of a toggle.
 ///
 /// To configure the style for a single `Toggle` or for all toggle instances
 /// in a view hierarchy, use the `toggleStyle(_:)` modifier.
@@ -21,9 +25,8 @@
 ///
 /// > Note: `.automatic` and `.checkbox` both draw a checkbox. `.switch` does
 /// > NOT — it draws a two-position switch: a coloured track with a two-cell
-/// > knob on the side it points to, over a distinct background. `_ToggleCore`
-/// > branches on `is SwitchToggleStyle` to pick it. The *glyphs* of the
-/// > checkbox (■/□ or ⬛︎/⬜︎ or `[x]`/`[ ]` — see `ToggleCharacterSet`) are a separate,
+/// > knob on the side it points to, over a distinct background. The *glyphs*
+/// > of the checkbox (`■`/`□` or `⬛︎`/`⬜︎` or `[x]`/`[ ]`) are a separate,
 /// > TUI-specific choice — see ``ToggleCharacterSet`` and
 /// > ``View/toggleCharacterSet(_:)``.
 ///
@@ -43,31 +46,12 @@
 /// built-in styles above don't implement `makeBody` — they render procedurally
 /// (with the focus glow and ``ToggleCharacterSet`` glyphs); only custom styles use it.
 ///
-/// ## Styles and the render cache
+/// ## Performance and `Equatable`
 ///
-/// ``View/toggleStyle(_:)`` puts the style into the environment, and the render
-/// cache keeps memoized subtrees honest by comparing each injected value with
-/// the one applied there last frame. A value it cannot compare may have changed
-/// under a buffer it is about to serve with nothing able to notice, so every
-/// memo below one declines to cache at all.
-///
-/// All three built-in styles are therefore `Equatable`. Without that, a single
-/// `.toggleStyle(...)` turned the cache off for everything below it — the
-/// toggle's label, and whatever ``Toggle/toggleContent(_:)`` puts under it. None
-/// of them holds anything, so `==` within a type is vacuously true and every
-/// instance of one styles a toggle identically. Between types it is the
-/// downcast in the comparison that answers, which is what a toggle needs: the
-/// style's dynamic type is the whole of what it contributes to the drawing, so
-/// a checkbox replaced by a switch must read as a change, and does.
-///
-/// A custom style need not conform: one that does not simply turns memoization
-/// off below itself, which costs render time rather than correctness.
-///
-/// - Note: SwiftUI's toggle styles declare no such conformance, and this is one
-///   of the places a terminal renderer has to differ. SwiftUI diffs the view
-///   graph the compiler builds for it and never has to ask whether an
-///   environment value changed; TUI re-runs `body` and compares values, so
-///   here the question must be answerable.
+/// All built-in toggle styles conform to `Equatable` so applying
+/// ``View/toggleStyle(_:)`` over a subtree does not prevent TUI from reusing
+/// unchanged child output across frames. If you write a custom `ToggleStyle`
+/// and apply it high in a view tree, conform it to `Equatable` as well.
 @preconcurrency @MainActor
 public protocol ToggleStyle {
     /// A view representing the toggle's appearance.
@@ -206,6 +190,8 @@ nonisolated public struct CheckboxToggleStyle: ToggleStyle, Equatable, Sendable 
     }
 }
 
+// `Equatable` on the same terms as `DefaultToggleStyle`; `_ToggleCore` branches
+// on `is SwitchToggleStyle` to draw the track rather than a checkbox.
 /// The toggle drawn as a switch whose knob sits at one end or the other.
 ///
 /// In TUI this renders a coloured track with a two-cell knob on the side the
@@ -223,11 +209,6 @@ nonisolated public struct CheckboxToggleStyle: ToggleStyle, Equatable, Sendable 
 /// square corners. The caps breathe the accent while it holds the focus, and the
 /// knob is the accent when on. Under Braille it takes the shape's dotted ends,
 /// and under `.blank` it is the knob alone.
-///
-/// `Equatable` on the same terms as ``DefaultToggleStyle``, and this is the one
-/// whose type changes what gets drawn: `_ToggleCore` picks the track over the
-/// checkbox on `is SwitchToggleStyle` alone. A frame that swaps a checkbox style
-/// for this one is a change, and the comparison's downcast is what says so.
 nonisolated public struct SwitchToggleStyle: ToggleStyle, Equatable, Sendable {
     public init() {}
 
@@ -364,23 +345,23 @@ extension View {
 ///
 /// ```
 /// □ Label     (OFF - dimmed)
-/// ■ Label     (ON - accent color)
+/// ■ Label     (ON - accent colour)
 /// ```
 ///
 /// The checkbox glyphs are configurable — see ``ToggleCharacterSet``.
 ///
-/// When focused, the brackets pulse in the accent color.
+/// When focused, the brackets pulse in the accent colour.
 ///
 /// ## Styling
 ///
-/// Use the `toggleStyle(_:)` modifier to customize appearance:
+/// Use the ``View/toggleStyle(_:)`` modifier to customise appearance:
 ///
 /// ```swift
 /// Toggle("Option", isOn: $isOn)
 ///     .toggleStyle(.checkbox)
 /// ```
 ///
-/// Available styles: `.automatic`, `.checkbox`, `.switch`
+/// Available styles: `.automatic`, `.checkbox`, `.switch`, and `.button`.
 ///
 /// > Note: In TUI `.automatic` and `.checkbox` draw a checkbox; `.switch`
 /// > draws a two-position switch.

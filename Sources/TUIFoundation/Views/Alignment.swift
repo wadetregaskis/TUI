@@ -376,25 +376,25 @@ public struct Alignment: Sendable, Equatable {
     /// Top leading.
     public static let topLeading = Self(horizontal: .leading, vertical: .top)
 
-    /// Top center.
+    /// Top centre.
     public static let top = Self(horizontal: .center, vertical: .top)
 
     /// Top trailing.
     public static let topTrailing = Self(horizontal: .trailing, vertical: .top)
 
-    /// Center leading.
+    /// Centre leading.
     public static let leading = Self(horizontal: .leading, vertical: .center)
 
-    /// Center.
+    /// Centre.
     public static let center = Self(horizontal: .center, vertical: .center)
 
-    /// Center trailing.
+    /// Centre trailing.
     public static let trailing = Self(horizontal: .trailing, vertical: .center)
 
     /// Bottom leading.
     public static let bottomLeading = Self(horizontal: .leading, vertical: .bottom)
 
-    /// Bottom center.
+    /// Bottom centre.
     public static let bottom = Self(horizontal: .center, vertical: .bottom)
 
     /// Bottom trailing.

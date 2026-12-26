@@ -12,8 +12,8 @@ import TUICore
 ///
 /// When TUI renders an `EquatableView`, it compares the current content with
 /// the previously cached value. If the content is unchanged **and** the available
-/// size hasn't changed, the cached ``FrameBuffer`` is returned immediately —
-/// skipping the entire subtree rendering.
+/// size hasn't changed, the cached rendering is reused immediately — skipping
+/// the entire subtree.
 ///
 /// ## Usage
 ///
@@ -43,15 +43,15 @@ import TUICore
 ///
 /// By `==`, and, for a view of plain data every byte of which is defined (only
 /// numbers, `Bool`s and structs of them, with no padding), by its bytes too:
-/// the content is unchanged when its bytes are the same OR its `==` says so, as
-/// SwiftUI compares an `EquatableView` (measured). So a view holding a NaN is
-/// served though `NaN != NaN`. A view that is not plain data, one holding a
-/// `String` say, is compared by its `==` alone.
+/// the content is unchanged when its bytes are the same OR its `==` says so,
+/// matching SwiftUI's `EquatableView`. So a view holding a `NaN` is served
+/// even though `NaN != NaN`. A view that is not plain data — one holding a
+/// `String`, for example — is compared by its `==` alone.
 ///
 /// ## When to Use
 ///
 /// - **Large static subtrees** — views with many children that rarely change
-/// - **Expensive rendering** — views whose `body` or `renderToBuffer` is costly
+/// - **Expensive rendering** — views whose `body` is costly to evaluate
 /// - **Animation siblings** — static views next to animated ones
 ///
 /// ## When NOT to Use
@@ -60,18 +60,17 @@ import TUICore
 ///   so the view struct compares as equal even when state changed)
 /// - Views that change every frame (the cache overhead adds no value)
 /// - Views that depend on environment values that change frequently
-/// - Views containing interactive elements (Button, Toggle, Slider, …) or
-///   animating ones (Spinner, an indeterminate ProgressView): these are
-///   detected — hit-test regions/overlays in the buffer, volatile reads, and
-///   animation requests all decline the cache — so the wrapper is *safe*, it
+/// - Views containing interactive elements (`Button`, `Toggle`, `Slider`, …) or
+///   animating ones (`Spinner`, an indeterminate `ProgressView`): TUI detects
+///   these automatically and declines the cache, so the wrapper is *safe* — it
 ///   just buys nothing there.
 ///
 /// ## Cache Invalidation
 ///
 /// The render cache is selectively cleared when `@State` values change:
 /// only cache entries in the ancestor/descendant path of the changed state
-/// are invalidated. Sibling subtrees retain their cached buffers.
-/// Pulse animation changes do **not** invalidate the cache, which is why
+/// are invalidated. Sibling subtrees retain their cached results.
+/// Focus and ambient animations do **not** invalidate the cache, which is why
 /// subtrees containing focused interactive views should not be wrapped.
 ///
 /// - SeeAlso: ``View/equatable()``

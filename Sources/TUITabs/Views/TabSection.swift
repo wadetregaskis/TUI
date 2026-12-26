@@ -9,6 +9,7 @@
 
 import TUIFoundation
 
+// Measured on macOS 15.8: a grouped tab view's bar lists a section's tabs as its own.
 /// A named group of tabs, which a sidebar lists under a header of its own.
 ///
 /// ```swift
@@ -23,8 +24,7 @@ import TUIFoundation
 ///
 /// In a tab bar — the strip every TUI tab view style but the sidebar draws
 /// — a section's tabs stand among the others and its header is not shown, as
-/// SwiftUI documents for a tab bar (measured on macOS 15.8 too: a grouped tab
-/// view's bar lists a section's tabs as its own).
+/// SwiftUI documents for a tab bar.
 public struct TabSection<Header: View, Content: TabContent, Footer: View, SelectionValue: Hashable>: TabContent
 where SelectionValue == Content.TabValue {
     /// The selection type of the section's tabs.

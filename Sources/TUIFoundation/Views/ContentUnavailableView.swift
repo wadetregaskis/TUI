@@ -13,7 +13,7 @@
 /// empty lists, and error states.
 ///
 /// The view arranges a label, an optional description, and optional actions
-/// vertically, centered in the available space.
+/// vertically, centred in the available space.
 ///
 /// ## Examples
 ///

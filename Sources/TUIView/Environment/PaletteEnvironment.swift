@@ -34,11 +34,10 @@ extension EnvironmentValues {
     /// .environment(\.palette, SystemPalette(.green))
     /// ```
     ///
-    /// Access the palette in `renderToBuffer(context:)`:
+    /// Access the palette from any view with ``Environment``:
     ///
     /// ```swift
-    /// let palette = context.environment.palette
-    /// let fg = palette.foreground
+    /// @Environment(\.palette) private var palette
     /// ```
     public var palette: any Palette {
         get { self[PaletteKey.self] }
@@ -308,22 +307,23 @@ private struct PaletteManagerKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// The palette manager for cycling and setting palettes.
+    // Created by `AppRunner` and published by `RenderLoop.buildEnvironment()`.
+    // Historically this returned a shared singleton, which caused parallel
+    // headless renders / tests to cross-contaminate. Following `focusManager`
+    // and `keyEventDispatcher`, runtime services are Optional so absent means
+    // absent.
+    /// The palette manager for cycling and switching palettes at runtime.
     ///
     /// ```swift
-    /// context.environment.paletteManager?.cycleNext()
-    /// context.environment.paletteManager?.setCurrent(SystemPalette(.amber))
+    /// @Environment(\.paletteManager) private var paletteManager
+    ///
+    /// Button("Next Theme") {
+    ///     paletteManager?.cycleNext()
+    /// }
     /// ```
     ///
-    /// `nil` outside a running application. These are the app's own objects,
-    /// created by `AppRunner` and published by `RenderLoop.buildEnvironment()`
-    /// — so a bare `EnvironmentValues()` (a headless render, a test) has none,
-    /// which is the truth. It used to hand out a SHARED instance instead, and
-    /// every such render mutated the same object: two tests rendering sheets in
-    /// parallel both registered their ESC item into it and read each other's
-    /// back. The convention here is the one `focusManager` and
-    /// `keyEventDispatcher` already follow — a runtime service is Optional, and
-    /// absent means absent.
+    /// `nil` outside a running application (such as in a standalone headless
+    /// render or unit test).
     public var paletteManager: ThemeManager? {
         get { self[PaletteManagerKey.self] }
         set { self[PaletteManagerKey.self] = newValue }

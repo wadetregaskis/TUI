@@ -63,15 +63,15 @@ package struct TextAttributes: Hashable, @unchecked Sendable {  // swiftlint:dis
 }
 
 extension Text {
-    // Measured: Tools/SwiftUIProbes/Text foregroundStyle levels (TXTFG)/stacked.out.
+    // Measured on macOS 15.8.3: Tools/SwiftUIProbes/Text foregroundStyle levels (TXTFG)/stacked.out.
     /// Adds a custom attribute to the text view — mirrors SwiftUI's
     /// `Text.customAttribute(_:)`.
     ///
     /// Only one attribute of each type may be attached to each text view: the
-    /// last one written, which replaces one of its type written before it —
-    /// on this text, or on a text inside a concatenation it is written on.
-    /// Unlike the style modifiers, which keep the first, this is what SwiftUI's
-    /// renderer reads (measured, macOS 15.8.3).
+    /// last one written replaces one of its type written before it — on this
+    /// text, or on a text inside a concatenation it is written on. Unlike the
+    /// style modifiers, which keep the first, a text renderer reads the last
+    /// custom attribute written for each type.
     /// A text renderer finds it on the runs of the attributed span
     /// (`run[T.self]`); without one, the text draws as it would without it.
     ///

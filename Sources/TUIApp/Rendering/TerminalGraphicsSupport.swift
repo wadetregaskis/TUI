@@ -15,8 +15,8 @@ extension TerminalClient {
     /// What the startup handshake was told, or `nil` if it never ran — no
     /// terminal, an answer already forced, or a host measured to print APC.
     ///
-    /// The counterpart of `TerminalHost.startupIdentity` for graphics, and
-    /// deliberately not a host table. See `TerminalGraphicsQuery`.
+    /// Deliberately determined by a live handshake rather than a static host
+    /// table.
     ///
     /// Public because "never asked" and "asked, and told no" are different
     /// facts about a terminal and a diagnostic has to be able to tell them
@@ -185,8 +185,8 @@ extension TerminalClient {
     }
 
     /// Whether transmissions to this terminal are deflated: pictures at all,
-    /// then the override, the environment, the handshake — and a zlib to do
-    /// it with, since `SystemZlib` is what deflates them.
+    /// then the override, the environment, the handshake — and a system zlib
+    /// available to deflate them.
     @MainActor public static var graphicsCompressionSupported: Bool {
         guard graphicsSupported, SystemZlib.isAvailable else { return false }
         if let graphicsCompressionSupport { return graphicsCompressionSupport }
@@ -209,9 +209,8 @@ extension TerminalClient {
     static let playbackTrustsHandshake = false
 
     /// Whether an animated picture's frames are handed to the terminal to play:
-    /// pictures at all, then the override, `TUI_GRAPHICS_PLAYBACK` (`1` or `0`), then
-    /// the handshake, in which the terminal has to add a frame and say which, once
-    /// `playbackTrustsHandshake` lets it.
+    /// pictures at all, then the override, `TUI_GRAPHICS_PLAYBACK` (`1` or `0`),
+    /// then the handshake (where enabled).
     ///
     /// Off with `0` is the answer to give a terminal that said so and then drew
     /// nothing, as ``graphicsCompressionSupport`` has it.

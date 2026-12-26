@@ -112,10 +112,13 @@ extension TerminalClient {
     /// |---|---|---|
     /// | iTerm2 | yes | its own "Drawing: Underline OSC 8 hyperlinks" setting; tmux gives it the `hyperlinks` feature |
     /// | Ghostty | yes | per-page hyperlink storage in its cell model; `link-previews` has an `osc8` mode; ⌘-shift-hover shows the destination |
+    /// | GNOME Terminal | yes | VTE's explicit hyperlink support |
+    /// | Windows Terminal | yes | stores OSC 8 links on cells and opens them on Ctrl-click |
     /// | tmux | yes | stores links in its grid — `capture-pane -H` reads them back |
     /// | xterm.js | yes | the buffer keeps the link against the cells; the page says how to follow one (`linkHandler`) |
     /// | Apple Terminal | no | swallows the sequence and keeps nothing; no hyperlink support anywhere in the app |
     /// | Warp | no | see below |
+    /// | conhost | no | swallows the sequence and does nothing with it |
     /// | unidentified | no | an unmeasured host gets the answer that cannot hurt |
     ///
     /// **Warp is a deliberate `false` rather than an unknown.** It swallows the
@@ -149,13 +152,13 @@ extension TerminalClient {
     /// detected.
     ///
     /// The counterpart of ``simulatedQuirks`` for the capability half: TUI
-    /// has models for five terminals and there are a great many more, most of
-    /// which do support OSC 8. `true` turns links on for a host with no
-    /// measurement; `false` turns them off — which an app may genuinely want
-    /// even on a host that honours them, because wherever the terminal DOES
-    /// open a link itself it does so over the top of ``OpenURLAction``, and an
-    /// app that intercepts its own URL scheme would find the system opener
-    /// handling links it meant to keep.
+    /// has models for a fixed set of measured terminals and there are a great
+    /// many more, most of which do support OSC 8. `true` turns links on for a
+    /// host with no measurement; `false` turns them off — which an app may
+    /// genuinely want even on a host that honours them, because wherever the
+    /// terminal DOES open a link itself it does so over the top of
+    /// ``OpenURLAction``, and an app that intercepts its own URL scheme would
+    /// find the system opener handling links it meant to keep.
     ///
     /// `nil` (the default) means "use the measured table", unless
     /// `TUI_HYPERLINKS` is set in the environment — `1` for on, `0` for off

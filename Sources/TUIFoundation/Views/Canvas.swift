@@ -48,6 +48,13 @@ import TUIView
 /// that reads what nothing tracks (a plain class, a global, the clock) is drawn
 /// as it was until one of those happens. Drive one from a ``TimelineView``, by
 /// putting the canvas inside its content, to animate it.
+///
+/// ## When to use
+///
+/// Use `Canvas` for immediate-mode procedural graphics such as charts,
+/// sparklines, maps or particle effects. For a single reusable vector outline
+/// or fill, conform to ``Shape`` instead; for standard text and controls,
+/// compose ordinary `View`s. See <doc:DrawingWithCanvas>.
 nonisolated public struct Canvas<Symbols: View>: View {
     /// The views the renderer can draw by tag (``GraphicsContext/resolveSymbol(id:)``).
     public var symbols: Symbols

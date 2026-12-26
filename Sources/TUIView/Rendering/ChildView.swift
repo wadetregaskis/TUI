@@ -243,7 +243,7 @@ package struct ChildView {
 
     /// Creates a child view wrapper with an explicit child index for identity propagation.
     ///
-    /// Use this initializer when wrapping children from a `TupleView` or similar
+    /// Use this initialiser when wrapping children from a `TupleView` or similar
     /// container so that each child receives a unique `ViewIdentity` during
     /// measure and render passes.
     ///
@@ -266,7 +266,7 @@ package struct ChildView {
         self.isDeparting = false
     }
 
-    /// Full-field copy initializer backing ``reindexed(to:providerSlot:)``.
+    /// Full-field copy initialiser backing ``reindexed(to:providerSlot:)``.
     private init(
         view: any View,
         identityType: Any.Type?,
@@ -935,7 +935,7 @@ package struct ChildView {
     /// The context to measure / render the child in: the identity resolved
     /// ahead of use when there is one, else the parent context with this
     /// child's identity appended, or the parent context unchanged when
-    /// `identityType` is `nil` (the no-disambiguation initializer).
+    /// `identityType` is `nil` (the no-disambiguation initialiser).
     ///
     /// The resolved identity is asked for FIRST, before the transparent early
     /// return, because a transparent child can carry one: the single view of a

@@ -23,7 +23,7 @@ package enum JSONToken: Hashable, Sendable {
     /// Any other string, its quotes included; unterminated, it runs to the
     /// line's end.
     case string
-    /// A backslash escape inside a string (or key): `\n`, `\"`, `é`.
+    /// A backslash escape inside a string (or key): `\n`, `\"`, `\u00e9`.
     case escape
     case number
     /// `true`, `false` or `null`.

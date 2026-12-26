@@ -26,7 +26,7 @@ extension ASCIIConverter {
     /// have no meaning without glyphs — the charset, its size, shape matching,
     /// edge line tracing, supersampling — are simply not consulted.
     ///
-    /// ## The two deliberate differences from the glyph path
+    /// ## Deliberate differences from the glyph path
     ///
     /// - **The colour mode is honoured as asked, not capped by
     ///   ``ColorDepth``.** That ladder exists because SGR cannot
@@ -49,13 +49,10 @@ extension ASCIIConverter {
     ///
     /// ## Mono has to be given its two colours
     ///
-    /// ``ASCIIColorMode/mono``'s conversion emits no colour at all — that is
-    /// the point of it — and the character renderer relies on that:
-    /// `_ImageCore.inked(_:monoColours:)` states the ink and paper around the
-    /// converted lines *after* the render cache, so a style or theme change
-    /// re-colours a cached conversion for free. They are the view's
-    /// `.foregroundStyle` and `.backgroundStyle`, the palette's foreground and
-    /// background where neither is stated.
+    /// ``ASCIIColorMode/mono``'s glyph conversion emits no ANSI colour codes —
+    /// foreground and background colours are applied around the converted lines
+    /// from the view's `.foregroundStyle` and `.backgroundStyle` (falling back
+    /// to the theme's foreground and background).
     ///
     /// Pixels have no such inheritance. A pixel is a colour or it is nothing,
     /// so mono here means "these two colours", and they must be named. The

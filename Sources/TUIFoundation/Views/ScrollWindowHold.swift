@@ -10,7 +10,7 @@
 
 // MARK: - ScrollWindowHold
 
-// Measured: Tools/SwiftUIProbes/Scroll anchoring/hold.out and reorder.out.
+// Measured on macOS 15.8: Tools/SwiftUIProbes/Scroll anchoring/hold.out and reorder.out.
 /// What a scrollable keeps in place when rows are inserted, removed or resized
 /// above the ones it shows, and nothing else holds it.
 ///
@@ -37,22 +37,21 @@
 ///     .scrollWindowHold(.offset)
 /// ```
 ///
-/// ``topRow`` is SwiftUI's behaviour, measured on macOS 15.8: a `LazyVStack`
-/// in a `ScrollView`, scrolled to row 10, keeps row 10 at the top when five
-/// rows are inserted above it, and keeps its offset — showing the new rows —
-/// when it is at its top.
-/// `List`, `Table` and the windowed lazy stacks hold here; an eager `VStack`
-/// does not, as SwiftUI's does not — its rows are drawn whole and clipped,
-/// with no window to hold — and a held row's line is kept through removals and
-/// height changes above it too, where SwiftUI's lazy stack moves on a removal.
+/// ``topRow`` matches SwiftUI's behaviour: a ``LazyVStack`` in a
+/// ``ScrollView``, scrolled to row 10, keeps row 10 at the top when five rows
+/// are inserted above it, and keeps its offset — showing the new rows — when
+/// it is at its top.
+/// ``List``, ``Table`` and the windowed lazy stacks hold here; an eager
+/// ``VStack`` does not — its rows are drawn whole and clipped, with no window
+/// to hold — and a held row's line is kept through removals and height changes
+/// above it too.
 /// A change made under `Transaction.scrollContentOffsetAdjustmentBehavior =
 /// .disabled` is not held, under either value; nor is a reorder that takes the
 /// top row away from the rows either side of it — a sort — which keeps the
-/// offset, as SwiftUI's does.
+/// offset.
 ///
 /// TUI-specific: SwiftUI has no setting for this, and
-/// `defaultScrollAnchor(_:for: .sizeChanges)` does not change it there
-/// (measured: every anchor holds the row alike).
+/// `defaultScrollAnchor(_:for: .sizeChanges)` does not change it there.
 public enum ScrollWindowHold: Hashable, Sendable {
     /// The row at the top of the viewport keeps its line as rows change above
     /// it, and the rows on screen with it. When that row itself goes, the row

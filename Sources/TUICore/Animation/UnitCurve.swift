@@ -100,8 +100,8 @@ public struct UnitCurve: Hashable, Sendable {
     /// ```
     ///
     /// The inverse of `circularEaseInOut` is the curve swapped as this says —
-    /// fast at the ends and level in the middle — where SwiftUI, measured,
-    /// answers `circularEaseInOut` itself.
+    /// fast at the ends and level in the middle — whereas SwiftUI returns
+    /// `circularEaseInOut` itself.
     public var inverse: Self {
         switch function {
         case .linear:

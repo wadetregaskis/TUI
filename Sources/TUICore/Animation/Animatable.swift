@@ -16,6 +16,7 @@
 /// ```swift
 /// struct Bar: View, Animatable {
 ///     var fraction: Double
+///     var width: Int = 20
 ///
 ///     // The one continuous thing about this view. Everything else — the
 ///     // width, the glyphs, the colour — is a function of it.

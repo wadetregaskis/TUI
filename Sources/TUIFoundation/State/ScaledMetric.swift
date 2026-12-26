@@ -7,13 +7,15 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// Measured on macOS 15: a `@ScaledMetric` of 10 reads 10 at every
+// `\.dynamicTypeSize` from `.xSmall` to `.accessibility5`, written or not, for
+// any text style.
 /// A dynamic property that scales a numeric value — mirrors SwiftUI's
 /// `ScaledMetric`.
 ///
 /// On iOS the value grows with the user's Dynamic Type size. On macOS it does
-/// not: measured on macOS 15, a `@ScaledMetric` of 10 reads 10 at every
-/// `\.dynamicTypeSize` from `.xSmall` to `.accessibility5`, written or not, for
-/// any text style. TUI matches that, and a terminal gives the same answer
+/// not: a `@ScaledMetric` of 10 reads 10 at every `\.dynamicTypeSize`, for any
+/// text style. TUI matches that, and a terminal gives the same answer
 /// for its own reason: the user sets the text size in the emulator, and a
 /// dimension in cells grows with the font already.
 ///

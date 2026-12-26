@@ -11,19 +11,19 @@
 import TUICore
 
 extension Binding {
-    // Measured 2026-10-18 (SwiftUI traps). Deliberate deviations S7.
+    // Measured 2026-10-18 (SwiftUI traps: an `AnyHashable(Int8(7))` written
+    // through a projection of a `Binding<Int>` fails its cast). Deliberate
+    // deviations S7.
     /// Makes a binding that reads and writes `base`'s value as an
-    /// `AnyHashable`, as SwiftUI's `Binding(_:)` with an `AnyHashable` value
-    /// does.
+    /// `AnyHashable`, matching SwiftUI's `Binding(_:)` for `AnyHashable`.
     ///
     /// A read wraps `base`'s value in `AnyHashable`; a write unwraps it and
-    /// writes it to `base`, under `base`'s transaction where it has one.
+    /// writes it to `base`, under `base`'s transaction when it has one.
     ///
-    /// A write whose value is not a `V` has nowhere to go. SwiftUI traps on it
-    /// (measured: an `AnyHashable(Int8(7))` written through a
-    /// projection of a `Binding<Int>` fails its cast). TUI reports it through
-    /// `SoftTrap` — a debug build stops there too — and a release build drops
-    /// the write, leaving `base` as it was.
+    /// - Note: **Differs from SwiftUI.** Writing a value whose concrete type
+    ///   is not `V` traps in SwiftUI. TUI traps in debug builds, and in release
+    ///   builds logs a diagnostic and drops the write, leaving `base`
+    ///   unchanged. See <doc:DifferencesFromSwiftUI>.
     ///
     /// - Parameter base: The binding to a `Hashable` value to wrap.
     public init<V: Hashable>(_ base: Binding<V>) where Value == AnyHashable {

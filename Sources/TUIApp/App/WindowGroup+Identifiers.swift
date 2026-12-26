@@ -40,7 +40,7 @@ extension WindowGroup {
     /// opens its windows — mirrors SwiftUI's `init(_:id:makeContent:)`.
     ///
     /// - Parameters:
-    ///   - titleKey: The key for the localized title of the group's windows.
+    ///   - titleKey: The key for the localised title of the group's windows.
     ///   - id: The name ``EnvironmentValues/openWindow`` opens the group's
     ///     windows by. Give each scene its own.
     ///   - makeContent: Builds the views of each window the group opens.
@@ -52,7 +52,7 @@ extension WindowGroup {
     /// its windows — mirrors SwiftUI's `init(_:id:makeContent:)`.
     ///
     /// Generic over `StringProtocol`, as SwiftUI's is, and disfavoured, so a
-    /// string literal binds to the localized form above.
+    /// string literal binds to the localised form above.
     ///
     /// - Parameters:
     ///   - title: The title of the group's windows, shown as written.
@@ -78,14 +78,14 @@ extension WindowGroup {
     /// `init(_:makeContent:)`.
     ///
     /// - Parameters:
-    ///   - titleKey: The key for the localized title of the group's windows.
+    ///   - titleKey: The key for the localised title of the group's windows.
     ///   - makeContent: Builds the views of each window the group opens.
     public init(_ titleKey: LocalizedStringKey, @ViewBuilder makeContent: @escaping () -> Content) {
         self.init(title: Text(titleKey), id: nil, makeContent: makeContent)
     }
 
     /// Makes a window group from a title string — mirrors SwiftUI's
-    /// `init(_:makeContent:)`, disfavoured so a literal is a localized key.
+    /// `init(_:makeContent:)`, disfavoured so a literal is a localised key.
     ///
     /// - Parameters:
     ///   - title: The title of the group's windows, shown as written.

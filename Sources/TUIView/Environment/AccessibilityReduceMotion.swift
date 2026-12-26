@@ -26,24 +26,31 @@ extension EnvironmentValues {
     /// ``TransitionProperties/hasMotion``) plays as `.opacity` instead, as
     /// SwiftUI's does.
     ///
-    /// TUI also holds still what would move in X and Y: an animated change
-    /// of ``View/offset(x:y:)-(Int,Int)``, ``View/position(x:y:)``, padding or a fixed
-    /// frame — and an offset in a ``View/visualEffect(_:)`` or a
-    /// ``View/shadow(color:radius:x:y:)`` — jumps to its end value (a shadow's
-    /// radius still grows), and a dragged view's picture neither lifts out of
-    /// its place nor flies back to it when the drag is cancelled: it is at the
-    /// pointer from the start, and gone where it is at the end. Motion here means spatial
-    /// motion: colour and opacity
-    /// animations, the focus breath, the caret's blink, spinners, progress
-    /// indicators and symbol effects each say something, and keep moving.
-    /// A scroll is held still: a `ScrollView`'s, a `List`'s or a `Table`'s
-    /// `scrollTo` or `ScrollPosition` request made inside an animation, and
-    /// the page keys under `scrollKeyboardAnimation(_:)`, jump to their target
-    /// rather than glide there. An animated `Image` shows its first frame, unless
-    /// the app says that picture is content to play regardless, with the TUI-specific
-    /// `imageAnimationRespectsReduceMotion(_:)`. An ``Animatable`` view of the app's own, a keyframe animator's
-    /// tracks and a custom layout's data animate as they did; read this value
-    /// to hold them still too, as in SwiftUI:
+    /// When `true`, TUI holds spatial motion still while keeping informative
+    /// visual cues running:
+    ///
+    /// - **Transitions**: any transition with motion (see
+    ///   ``TransitionProperties/hasMotion``) plays as `.opacity` instead, as
+    ///   in SwiftUI.
+    /// - **Geometry & shadows**: animated changes to
+    ///   ``View/offset(x:y:)-(Int,Int)``, ``View/position(x:y:)``, padding,
+    ///   fixed frames, ``View/visualEffect(_:)`` offsets, and
+    ///   ``View/shadow(color:radius:x:y:)`` offsets jump directly to their end
+    ///   value (a shadow's radius still grows).
+    /// - **Dragging**: a dragged view neither lifts out of its place nor flies
+    ///   back when cancelled — it stays at the pointer from the start and
+    ///   disappears on release.
+    /// - **Scrolling**: animated `scrollTo`, `ScrollPosition`, and
+    ///   `scrollKeyboardAnimation(_:)` page jumps snap straight to their
+    ///   target.
+    /// - **Animated images**: show their first frame unless the app opts in
+    ///   with `imageAnimationRespectsReduceMotion(_:)`.
+    /// - **Still animated**: colour and opacity animations, focus breathing,
+    ///   caret blinking, spinners, progress indicators, and symbol effects
+    ///   remain active because they convey state rather than spatial movement.
+    /// - **Custom animations**: your own ``Animatable`` views, keyframe
+    ///   tracks, and custom layout data still animate; read this value to hold
+    ///   them still too, as in SwiftUI:
     ///
     /// ```swift
     /// @Environment(\.accessibilityReduceMotion) private var reduceMotion

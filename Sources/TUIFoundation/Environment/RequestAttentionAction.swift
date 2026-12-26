@@ -35,7 +35,7 @@ import TUICore
 /// `OSC 9` notification (`ESC ] 9 ; message ESC \`) on a terminal documented to
 /// post one — Ghostty and iTerm2 — and as `BEL` on every other, which the
 /// terminal sounds, flashes or marks as its user has set it. tmux passes no
-/// notification on (measured), so inside tmux it is the bell, which tmux
+/// notification on, so inside tmux it is the bell, which tmux
 /// passes on. Requests made between two frames are written together: each
 /// message once, and the bell once. Nothing reports whether the person saw
 /// it. ``EnvironmentValues/terminalCapabilities``' ``TerminalCapabilities/Feature/notifications`` says

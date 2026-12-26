@@ -89,8 +89,8 @@ public struct AnyGradient: ShapeStyle, Hashable, Sendable {
     /// The stops this resolves to.
     ///
     /// SwiftUI exposes nothing here — its `AnyGradient` is opaque. TUI
-    /// answers, for the same reason ``LinearGradient`` exposes its own storage:
-    /// an app writing a `Renderable` has to be able to ask what it was handed.
+    /// exposes the stops for the same reason ``LinearGradient`` exposes its
+    /// properties, so callers can inspect the gradient they were handed.
     /// It takes an environment because a derived gradient's base colour may be
     /// a palette role.
     ///
@@ -140,6 +140,15 @@ public struct AnyGradient: ShapeStyle, Hashable, Sendable {
 // MARK: - The gradient a colour carries
 
 extension Color {
+    // Measured against SwiftUI's own renderer (`ImageRenderer` over
+    // one-cell-wide strips), its lighter end sits at these HSL lightnesses:
+    //   grey 128            base L 0.502 -> SwiftUI 0.647, here 0.652
+    //   rgb(51, 102, 204)   base L 0.500 -> SwiftUI 0.639, here 0.650
+    //   rgb(0, 153, 51)     base L 0.300 -> SwiftUI 0.451, here 0.450
+    //   white               base L 1.000 -> SwiftUI 1.000, here 1.000
+    //   black               base L 0.000 -> SwiftUI 0.198, here 0.150
+    // `+0.15` in lightness is the single-parameter fit to that set, holding
+    // hue and saturation as `Color.ensuringContrast(atLeast:against:)` does.
     /// A subtle top-to-bottom gradient derived from this colour: a lighter
     /// version of it at the top, the colour itself at the bottom.
     ///
@@ -148,29 +157,8 @@ extension Color {
     ///     .foregroundStyle(Color.blue.gradient)
     /// ```
     ///
-    /// ## How this differs from SwiftUI's
-    ///
-    /// SwiftUI derives its lighter end in a perceptual space TUI does not
-    /// have, so the two agree on the *shape* — hue held, lightness raised, the
-    /// base colour at the bottom — and part company in the last few percent.
-    /// Measured against SwiftUI's own renderer (`ImageRenderer` over
-    /// one-cell-wide strips), its lighter end sits at these HSL lightnesses:
-    ///
-    /// | base | base L | SwiftUI's top | here |
-    /// |---|---|---|---|
-    /// | grey 128 | 0.502 | 0.647 | 0.652 |
-    /// | `rgb(51, 102, 204)` | 0.500 | 0.639 | 0.650 |
-    /// | `rgb(0, 153, 51)` | 0.300 | 0.451 | 0.450 |
-    /// | white | 1.000 | 1.000 | 1.000 |
-    /// | black | 0.000 | 0.198 | 0.150 |
-    ///
-    /// `+0.15` in lightness is the single-parameter fit to that set, and hue
-    /// and saturation are held — which is what
-    /// ``Color/ensuringContrast(atLeast:against:)`` also does when it has to
-    /// move a colour, so the framework moves colours one way rather than two.
-    /// SwiftUI additionally moves saturation, by an amount that is not one
-    /// number (it rose for the blue and fell for the green); black is the row
-    /// that misses, and a terminal has nothing to show the difference with.
+    /// TUI derives the lighter top stop by raising HSL lightness by 15% while
+    /// preserving hue and saturation, keeping the base colour at the bottom.
     public var gradient: AnyGradient {
         AnyGradient(derivedFrom: self)
     }

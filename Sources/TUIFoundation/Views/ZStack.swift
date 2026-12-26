@@ -20,6 +20,14 @@
 /// what's beneath, give the child a background, after its padding:
 /// `.padding(.horizontal, 1).background(.background)`.
 ///
+/// ## When to use
+///
+/// Use `ZStack` when every layer should contribute to the stack's overall
+/// size. When one primary view should determine the size and another should
+/// be sized to fit behind or in front of it, prefer
+/// ``View/background(alignment:content:)`` or ``View/overlay(alignment:content:)``. See
+/// <doc:LayoutSystem>.
+///
 /// # Example
 ///
 /// Centre a label over a filled background. There is no need to pad the label
@@ -48,7 +56,7 @@ nonisolated public struct ZStack<Content: View>: View {
     /// Creates a z-stack with the specified options.
     ///
     /// - Parameters:
-    ///   - alignment: The alignment of children (default: .center).
+    ///   - alignment: The alignment of children (default: `.center`).
     ///   - content: A ViewBuilder that defines the children.
     public init(
         alignment: Alignment = .center,

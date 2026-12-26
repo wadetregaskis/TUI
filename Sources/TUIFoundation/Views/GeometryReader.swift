@@ -13,6 +13,12 @@ import TUIView
 // B-D5G-3 (the scene root reads the window's layers composited), B-D5G-2 (a
 // `Table` cell corrected on the first frame; a reader no owner finds goes
 // unchecked).
+// Two-pass prediction internals: TUI draws bottom-up, so containers that know
+// child origins ahead of drawing (stacks, Grid, custom Layout, ScrollView,
+// padding, borders, frame, overlays, ZStack, offset, position) carry the
+// reader's origin down, and others reuse the prior frame's resolved origin.
+// The space owner (named view, scroll view, scene root) verifies the origin
+// after drawing and re-renders the subtree once in the same frame if it moved.
 /// The size and coordinate space of the container reading it.
 ///
 /// Handed to a ``GeometryReader``'s content closure so the content can size
@@ -21,39 +27,15 @@ import TUIView
 /// global one, one a parent named with ``View/coordinateSpace(_:)``, or the
 /// nearest scroll view's; ``bounds(of:)`` for the reverse.
 ///
-/// ## How a terminal answers where a view is
-///
-/// TUI draws bottom-up: a container renders a child, then places it, so a
-/// reader does not know where it sits while its content is being built — which
-/// is when it asks. It is answered with a prediction: the containers above it
-/// that know where they will place a child before drawing it (the stacks,
-/// `Grid`, a custom `Layout`, a scroll view, `.padding`, borders, `.frame`,
-/// overlays, `ZStack`, `.offset`, `.position`) carry the reader's origin down,
-/// and what the others add — usually the same every frame — is taken from
-/// where the owner of the space found it last frame. The owner (the named
-/// view, the scroll view, the scene root) finds it again once it has drawn,
-/// and when the answer was wrong — the first frame, or one on which something
-/// the prediction does not follow moved it — draws its subtree once more with
-/// the right answer, in the same frame. (A reader is greedy, so its own
-/// content can never move it, and one more drawing settles it.)
-///
-/// What reaches the screen is drawn from where the reader really is — in a
-/// presented surface (a sheet, a popover) and in a window bar's content
-/// (`.toolbar` items) too, since the scene root reads the whole screen with
-/// the window's layers composited into it, and inside a `Table` cell, which
-/// carries no origin down and so is corrected on a reader's first frame —
-/// except where no owner finds it once the frame is drawn: a view under a
-/// container that redraws its content's lines into a new buffer without the hit-test regions in them, which carry the
-/// markers, is not found, and a reader there is told where the containers
-/// above it would place it, and nothing checks it.
+/// ``frame(in:)`` resolves accurately inside stacks, scroll views, sheets,
+/// popovers, window toolbars, and ``Table`` cells on the frame it is drawn.
 ///
 /// ## What this deliberately does not have
 ///
-/// SwiftUI's `GeometryProxy` also carries `safeAreaInsets`. A terminal has no
-/// safe area — the whole grid is addressable, and TUI's chrome (app header,
-/// status bar) has already been subtracted from what a view is offered —
-/// so answering it with a constant would be answering a question the caller
-/// should not be asking.
+/// Differs from SwiftUI: `GeometryProxy` omits `safeAreaInsets`. A terminal
+/// has no safe area — the whole grid is addressable, and TUI's chrome (app
+/// header, status bar) has already been subtracted from what a view is offered.
+/// See <doc:DifferencesFromSwiftUI> and <doc:LayoutSystem>.
 ///
 /// Nor is it `Equatable` or `Sendable`, as SwiftUI's is not (its `Sendable`
 /// conformance is explicitly unavailable). A proxy answers from the walk that

@@ -13,10 +13,10 @@ import TUIStyling
 // MARK: - View Extension
 
 extension View {
-    /// Sets the text cursor style for text fields within this view.
+    /// Sets the text cursor style for text controls within this view.
     ///
-    /// Use this modifier to customize the cursor appearance in ``TextField``
-    /// and ``SecureField`` components.
+    /// Use this modifier to customise the cursor appearance in ``TextField``,
+    /// ``SecureField``, and ``TextEditor`` views.
     ///
     /// ```swift
     /// TextField("Name", text: $name)

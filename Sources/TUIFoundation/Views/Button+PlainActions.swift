@@ -115,21 +115,21 @@ func mainActorAction(_ action: @escaping @MainActor () -> Void) -> () -> Void {
 // TUI's own buttons that hold a plain value hand it to the `storedAction:`
 // initializers or through `assumedMainActorAction(_:)` instead.
 extension Button {
-    /// As the initializer of the same shape taking a `@MainActor` action, for a
+    /// As the initialiser of the same shape taking a `@MainActor` action, for a
     /// closure value that is not one.
     @_documentation(visibility: private)
     public init(_ titleKey: LocalizedStringKey, action: @escaping @isolated(any) () -> Void) {
         self.init(storedAction: plainAction(action), titleKey: titleKey, role: nil)
     }
 
-    /// As the initializer of the same shape taking a `@MainActor` action, for a
+    /// As the initialiser of the same shape taking a `@MainActor` action, for a
     /// closure value that is not one.
     @_documentation(visibility: private)
     public init(_ titleKey: LocalizedStringKey, role: ButtonRole?, action: @escaping @isolated(any) () -> Void) {
         self.init(storedAction: plainAction(action), titleKey: titleKey, role: role)
     }
 
-    /// As the initializer of the same shape taking a `@MainActor` action, for a
+    /// As the initialiser of the same shape taking a `@MainActor` action, for a
     /// closure value that is not one.
     @_documentation(visibility: private)
     public init(role: ButtonRole, action: @escaping @isolated(any) () -> Void) {
@@ -143,7 +143,7 @@ extension Button {
     // call, given or defaulted, the value takes the twin (measured on 6.2.4,
     // 6.3.3 and 6.4.3, in statements and in view builders).
 
-    /// As the initializers taking a `@MainActor` action and a label, with or
+    /// As the initialisers taking a `@MainActor` action and a label, with or
     /// without a role, for a closure value that is not one.
     @_documentation(visibility: private)
     public init<Label: View>(
@@ -152,7 +152,7 @@ extension Button {
         self.init(storedAction: plainAction(action), role: role, label: label)
     }
 
-    /// As the initializer of the same shape taking a `@MainActor` action, for a
+    /// As the initialiser of the same shape taking a `@MainActor` action, for a
     /// closure value that is not one.
     @_documentation(visibility: private)
     public init(_ titleKey: LocalizedStringKey, systemImage: String, action: @escaping @isolated(any) () -> Void) {
@@ -161,7 +161,7 @@ extension Button {
         }
     }
 
-    /// As the initializer of the same shape taking a `@MainActor` action, for a
+    /// As the initialiser of the same shape taking a `@MainActor` action, for a
     /// closure value that is not one.
     @_documentation(visibility: private)
     public init(
@@ -177,7 +177,7 @@ extension Button {
 // The twins for a title that is a `String` (any `StringProtocol`), disfavoured
 // as their `@MainActor` initializers are.
 extension Button {
-    /// As the initializer of the same shape taking a `@MainActor` action, for a
+    /// As the initialiser of the same shape taking a `@MainActor` action, for a
     /// closure value that is not one.
     @_documentation(visibility: private)
     @_disfavoredOverload
@@ -185,7 +185,7 @@ extension Button {
         self.init(storedAction: plainAction(action), title: title, role: nil)
     }
 
-    /// As the initializer of the same shape taking a `@MainActor` action, for a
+    /// As the initialiser of the same shape taking a `@MainActor` action, for a
     /// closure value that is not one.
     @_documentation(visibility: private)
     @_disfavoredOverload
@@ -193,7 +193,7 @@ extension Button {
         self.init(storedAction: plainAction(action), title: title, role: role)
     }
 
-    /// As the initializer of the same shape taking a `@MainActor` action, for a
+    /// As the initialiser of the same shape taking a `@MainActor` action, for a
     /// closure value that is not one.
     @_documentation(visibility: private)
     @_disfavoredOverload
@@ -203,7 +203,7 @@ extension Button {
         self.init(title, systemImage: systemImage, role: nil, action: action)
     }
 
-    /// As the initializer of the same shape taking a `@MainActor` action, for a
+    /// As the initialiser of the same shape taking a `@MainActor` action, for a
     /// closure value that is not one.
     @_documentation(visibility: private)
     @_disfavoredOverload

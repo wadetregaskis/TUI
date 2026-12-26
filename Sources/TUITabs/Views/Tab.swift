@@ -502,10 +502,11 @@ public struct TabRole: Hashable, Sendable {
     /// Which role this is.
     private let name: String
 
+    // Measured on macOS 15.8 in a grouped tab view: an untitled `.search` tab is labelled "Search".
     /// The search role: a tab whose content searches.
     ///
-    /// A search tab with no title of its own is labelled "Search", as SwiftUI
-    /// labels it (measured on macOS 15.8, in a grouped tab view).
+    /// A search tab with no title of its own is labelled "Search", matching
+    /// SwiftUI.
     public static var search: Self { Self(name: "search") }
 
     /// The label a tab of this role has when it is given no title.

@@ -109,7 +109,7 @@ extension CustomizableToolbarContent {
     /// SwiftUI's `CustomizableToolbarContent.customizationBehavior(_:)`.
     ///
     /// - Parameter behavior: What the person may do with the content.
-    /// - Returns: The content, customized as `behavior` says.
+    /// - Returns: The content, customised as `behavior` says.
     nonisolated public func customizationBehavior(_ behavior: ToolbarCustomizationBehavior) -> some CustomizableToolbarContent {
         _AnnotatedToolbarContent(content: self) { $0.customization.behavior = behavior }
     }
@@ -119,7 +119,7 @@ extension CustomizableToolbarContent {
     /// `CustomizableToolbarContent.defaultCustomization(_:options:)`.
     ///
     /// ``Visibility/hidden`` starts the items out of the toolbar, for the
-    /// person to add from the customization panel;
+    /// person to add from the customisation panel;
     /// ``ToolbarCustomizationOptions/alwaysAvailable`` keeps an item the
     /// person removes in the toolbar's overflow menu.
     ///
@@ -128,7 +128,7 @@ extension CustomizableToolbarContent {
     ///     ``Visibility/hidden`` starts them out of it.
     ///   - options: Extra choices for the items, such as
     ///     ``ToolbarCustomizationOptions/alwaysAvailable``.
-    /// - Returns: The content, customized as stated.
+    /// - Returns: The content, customised as stated.
     nonisolated public func defaultCustomization(
         _ defaultVisibility: Visibility = .automatic, options: ToolbarCustomizationOptions = []
     ) -> some CustomizableToolbarContent {
@@ -142,7 +142,7 @@ extension CustomizableToolbarContent {
     /// `CustomizableToolbarContent.hidden(_:)`.
     ///
     /// A hidden item is out of the bar, whatever the person chose, and is
-    /// still listed in the customization panel, where the person can place
+    /// still listed in the customisation panel, where the person can place
     /// it for when the app shows it again.
     ///
     /// - Parameter hidden: Whether the toolbar item is hidden.

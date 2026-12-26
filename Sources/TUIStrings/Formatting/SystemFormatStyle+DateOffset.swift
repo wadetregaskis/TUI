@@ -15,8 +15,7 @@ extension SystemFormatStyle {
     ///
     /// Formats a date — usually now — as its offset from `anchor`: positive
     /// when the date is later, negative (`−`, U+2212) when it is earlier. The
-    /// rules are SwiftUI's, measured on macOS 15 and pinned in
-    /// `SystemFormatStyleDateTests`:
+    /// formatting follows SwiftUI's rules:
     ///
     /// - Up to `maxFieldCount` units from the most significant that is not
     ///   zero, truncated: `1 hour, 2 minutes` until the third minute is done.

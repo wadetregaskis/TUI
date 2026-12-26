@@ -21,11 +21,11 @@ public struct SpringLoadingBehavior: Hashable, Sendable {
     private enum Kind: Hashable, Sendable { case automatic, enabled, disabled }
     private let kind: Kind
 
+    // Default spring-loading participation verified against SwiftUI on macOS 15.8.
     /// Each kind of view does what it does by default.
     ///
-    /// A tab spring-loads, and a button does not — measured on macOS 15.8, where an
-    /// `.automatic` button, link, navigation link and disclosure group are not
-    /// spring-loaded and the same views under `.enabled` are.
+    /// A tab spring-loads, while a button, link, navigation link and
+    /// disclosure group do not unless given ``enabled``.
     public static let automatic = Self(kind: .automatic)
 
     /// Every view that can spring-load does.
@@ -82,12 +82,12 @@ extension View {
     /// .springLoadingBehavior(.enabled)
     /// ```
     ///
-    /// The views that spring-load are the ones macOS's do (measured on macOS
-    /// 15.8): a ``Button`` in any style, a ``NavigationLink``, a ``Link``, a
-    /// `.button` ``Toggle``, a ``DisclosureGroup``'s header (which opens or
-    /// closes it) and a segmented ``Picker``'s segments, all only under
-    /// `.enabled`; and, as SwiftUI documents, a ``TabView``'s tabs, which
-    /// spring-load unless told `.disabled`. A ``Menu``, a menu or radio-group
+    /// The views that spring-load match macOS's defaults: a ``Button`` in any
+    /// style, a ``NavigationLink``, a ``Link``, a `.button` ``Toggle``, a
+    /// ``DisclosureGroup``'s header (which opens or closes it) and a segmented
+    /// ``Picker``'s segments, all only under `.enabled`; and, as SwiftUI
+    /// documents, a ``TabView``'s tabs, which spring-load unless told
+    /// `.disabled`. A ``Menu``, a menu or radio-group
     /// ``Picker`` and a checkbox ``Toggle`` never do. While the pause runs
     /// the control draws as hovered, and as it fires as pressed, as macOS
     /// highlights it. The pause is the user's spring-loading delay where

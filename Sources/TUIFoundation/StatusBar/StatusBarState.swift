@@ -295,14 +295,14 @@ public final class StatusBarState {
     /// The horizontal alignment of items.
     public var alignment: StatusBarAlignment = .justified
 
-    /// The color for shortcut keys, or `nil` (the default) for the palette's
+    /// The colour for shortcut keys, or `nil` (the default) for the palette's
     /// accent.
     ///
     /// Resolved against the palette each time the bar is drawn, so a palette role
     /// follows a change of theme. Any colour set here is drawn as set.
     public var highlightColor: Color?
 
-    /// The color for labels, or `nil` (the default) for the palette's foreground.
+    /// The colour for labels, or `nil` (the default) for the palette's foreground.
     ///
     /// Resolved against the palette each time the bar is drawn, like
     /// ``highlightColor``.
@@ -406,6 +406,7 @@ public final class StatusBarState {
     /// the bar's items for their own. Reset every frame with the override.
     public var itemActionsSuppressed = false
 
+    // Published via `FocusRegistration.publishActivationLabel(_:context:isFocused:)`.
     /// What Return would do to whatever holds the focus right now, or `nil`
     /// when nothing has said.
     ///
@@ -415,8 +416,7 @@ public final class StatusBarState {
     /// the row that opens a dialog and wrong over the toggle beside it, and the
     /// page cannot know which is which.
     ///
-    /// Published by the focused control each render (see
-    /// `FocusRegistration.publishActivationLabel(_:context:isFocused:)`) and
+    /// Published by the focused control each render and
     /// cleared at the top of every frame, so a control that lost the focus
     /// never leaves its verb behind. A control that does nothing with Return —
     /// a slider, a stepper — publishes nothing.
@@ -426,14 +426,13 @@ public final class StatusBarState {
     /// page that declares one says what Return does there, and keeps it.
     public var activationLabelOverride: String?
 
+    // Flipped by `_StatusBarCore`'s per-item mouse handler on `.entered`/`.exited`.
     /// The `id` of the status-bar item the mouse cursor is
     /// currently hovering over, or `nil` if the cursor isn't on
     /// any item.
     ///
-    /// Flipped by `_StatusBarCore`'s per-item mouse handler in
-    /// response to the dispatcher's synthetic `.entered` /
-    /// `.exited` events. The renderer reads it to apply a
-    /// hover-bumped tint on the matching item.
+    /// Updated automatically as the pointer enters and leaves items, and read
+    /// when rendering to apply a hover tint on the matching item.
     public var hoveredItemID: String?
 
     /// Creates a new status bar state.

@@ -210,7 +210,7 @@ public struct FrameBuffer: Sendable, Equatable {
         self.lineWidths = nil
     }
 
-    /// Initializer that accepts pre-computed width.
+    /// Creates a buffer with a pre-computed visible width.
     ///
     /// Use this when the width is already known to avoid redundant computation.
     ///

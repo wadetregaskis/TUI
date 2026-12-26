@@ -312,7 +312,7 @@ extension OpenWindowAction {
     }
 
     /// Opens a window that's associated with the specified identifier, using
-    /// the specified sharing behavior — mirrors SwiftUI's
+    /// the specified sharing behaviour — mirrors SwiftUI's
     /// `callAsFunction(id:sharingBehavior:)`.
     ///
     /// - Parameters:
@@ -327,7 +327,7 @@ extension OpenWindowAction {
     }
 
     /// Opens a window defined by a window group that presents the type of the
-    /// specified value, using the specified sharing behavior — mirrors
+    /// specified value, using the specified sharing behaviour — mirrors
     /// SwiftUI's `callAsFunction(value:sharingBehavior:)`.
     ///
     /// - Parameters:
@@ -345,7 +345,7 @@ extension OpenWindowAction {
 
     /// Opens a window defined by the window group that presents the specified
     /// value type and that's associated with the specified identifier, using
-    /// the specified sharing behavior — mirrors SwiftUI's
+    /// the specified sharing behaviour — mirrors SwiftUI's
     /// `callAsFunction(id:value:sharingBehavior:)`.
     ///
     /// - Parameters:

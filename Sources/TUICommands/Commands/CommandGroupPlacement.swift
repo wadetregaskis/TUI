@@ -16,8 +16,7 @@ import TUIFoundation
 /// or replaces — mirrors SwiftUI's `CommandGroupPlacement`.
 ///
 /// No menu shows a placement's name. Each belongs to one of the standard
-/// menus, as on macOS (measured on macOS 15.8 with SwiftUI's own main menu
-/// read back): the app's menu, File, Edit, Format, View, Window and Help. A
+/// menus, as on macOS: the app's menu, File, Edit, Format, View, Window and Help. A
 /// menu shows its groups in the order below, each set off from the next by a
 /// separator, and a standard menu with nothing in any of its groups is not
 /// drawn.
@@ -25,9 +24,12 @@ import TUIFoundation
 /// What each group holds before an app changes it is TUI's: the commands a
 /// terminal app has — About and Quit in the app's menu, Undo, Redo, Cut, Copy
 /// and Paste in the Edit menu, each doing what its key does — and, in the View
-/// menu, the accessibility and display preferences (``accessibility``). A terminal app has
-/// no documents, no windows to arrange and no services menu, so the other
-/// groups are empty, and an app fills them with ``CommandGroup``.
+/// menu, the accessibility and display preferences (``accessibility``). A
+/// single-window `WindowGroup` scene has no documents, no windows to arrange
+/// and no services menu, so the other groups start empty (a `DocumentGroup`
+/// adds File commands to ``newItem`` and ``saveItem``, and multi-window scenes
+/// add Close and window-list commands), and an app fills or replaces any group
+/// with ``CommandGroup``.
 /// `commandsRemoved()` takes TUI's away.
 public struct CommandGroupPlacement: Hashable, Sendable {
     /// Which group: also the order of the groups across the menu bar.
@@ -155,7 +157,7 @@ public struct CommandGroupPlacement: Hashable, Sendable {
 
     /// The group for commands that work on the toolbar.
     ///
-    /// By default, while the page shows a customizable toolbar
+    /// By default, while the page shows a customisable toolbar
     /// (`toolbar(id:content:)`), this group includes "Customise Toolbar…",
     /// which opens its customisation panel — the keyboard's way to it, which
     /// macOS leaves to ``ToolbarCommands``. ``ToolbarCommands`` adds Hide

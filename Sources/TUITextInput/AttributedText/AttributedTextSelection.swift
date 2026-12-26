@@ -145,8 +145,8 @@ public struct AttributedTextSelection: Equatable, Sendable {
     ///
     /// Those given with the insertion point (or by
     /// ``AttributedString/transformAttributes(in:body:)`` at it),
-    /// until the caret moves. Otherwise the macOS text system's rule, measured
-    /// on macOS 15.8: the attributes of the character before the
+    /// until the caret moves. Otherwise, following the macOS text system's
+    /// rule: the attributes of the character before the
     /// caret; at a paragraph's start, those of the paragraph's first character
     /// (its line break, if the paragraph is empty); at the text's start, those
     /// of its first character; over a selection, those of the selection's

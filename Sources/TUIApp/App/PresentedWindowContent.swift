@@ -21,7 +21,7 @@ import TUIFoundation
 /// the window presents, so `openWindow(value:)` with the new value brings it to
 /// the front.
 ///
-/// You don't create one directly: the window group's initializers do.
+/// You don't create one directly: the window group's initialisers do.
 nonisolated public struct PresentedWindowContent<Data, Content>: View
 where Data: Decodable & Encodable & Hashable, Content: View {
     /// The window's content for its value.

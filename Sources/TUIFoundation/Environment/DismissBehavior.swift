@@ -9,7 +9,7 @@
 
 import TUICore
 
-/// Programmatic window dismissal behaviors — mirrors SwiftUI's
+/// Programmatic window dismissal behaviours — mirrors SwiftUI's
 /// `DismissBehavior`.
 ///
 /// Set one on the transaction a ``DismissWindowAction`` is called in:
@@ -37,18 +37,18 @@ public struct DismissBehavior: Sendable, Equatable {
     /// Whether a window showing a modal presentation is dismissed too.
     let isDestructive: Bool
 
-    /// The interactive dismiss behavior — the default — that does not dismiss
+    /// The interactive dismiss behaviour — the default — that does not dismiss
     /// a window showing a modal presentation, as a person closing it could
     /// not.
     public static let interactive = Self(isDestructive: false)
 
-    /// The destructive dismiss behavior, that dismisses a window regardless of
+    /// The destructive dismiss behaviour, that dismisses a window regardless of
     /// what it is showing; what its presentations held is lost with them.
     public static let destructive = Self(isDestructive: true)
 }
 
 extension Transaction {
-    /// The behavior of a window dismissal made under this transaction —
+    /// The behaviour of a window dismissal made under this transaction —
     /// mirrors SwiftUI's `Transaction.dismissBehavior`. ``DismissBehavior/interactive``
     /// unless set.
     public var dismissBehavior: DismissBehavior {

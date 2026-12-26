@@ -41,6 +41,7 @@ public final class TestHighlightSession<Token: Hashable & Sendable> {
             case marks(count: Int)
         }
 
+        /// Whether the publish carried line tokens or marks.
         public var kind: Kind
         /// The version of the text it was for.
         public var version: Int

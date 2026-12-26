@@ -103,7 +103,7 @@ extension View {
     ///
     /// System items are the built-in shortcuts:
     /// - **quit** (`q`): Always shown by default
-    /// - **theme** (`t`): Cycles through available color themes
+    /// - **theme** (`t`): Cycles through available colour themes
     /// - **appearance** (`a`): Cycles through border appearances
     ///
     /// # Example

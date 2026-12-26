@@ -6,7 +6,7 @@
 
 // MARK: - View Spacing
 
-// Measured: Tools/SwiftUIProbes/Stack spacing per pair/distances.out.
+// Measured on macOS 15: Tools/SwiftUIProbes/Stack spacing per pair/distances.out.
 /// The spacing a view prefers between itself and the next view, edge by edge.
 ///
 /// A ``Layout`` that places subviews by their preferences reads each one's
@@ -35,10 +35,9 @@
 /// way to any edge that states a value, which in TUI is ``zero``'s. So a
 /// view that asks for no space beside it gets none from its neighbour either —
 /// two views are apart by the default distance only when both facing edges are
-/// the default — and a union with ``zero`` is ``zero`` on the edges merged.
-/// Measured on SwiftUI (macOS 15): `ViewSpacing.zero` against `ViewSpacing()`
-/// is 0 apart either way round, and `.zero` merged with `ViewSpacing()` is
-/// still 0 from it.
+/// the default — and a union with ``zero`` is ``zero`` on the edges merged
+/// (`ViewSpacing.zero` against `ViewSpacing()` is `0` apart either way
+/// round, and `.zero` merged with `ViewSpacing()` is still `0` from it).
 public struct ViewSpacing: Equatable, Sendable {
     // Each edge is a stated distance or ``unstated``, the default. The
     // sentinel is the smallest Int so that a merge is `max` and a stated edge

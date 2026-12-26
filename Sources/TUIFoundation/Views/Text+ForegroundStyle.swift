@@ -14,7 +14,8 @@ import TUICore
 import TUIStyling
 
 extension Text {
-    // Measured: Tools/SwiftUIProbes/Text foregroundStyle levels (TXTFG)/ (nested.out among them).
+    // Measured on macOS 15.8.3: Tools/SwiftUIProbes/Text foregroundStyle levels (TXTFG)/
+    // (nested.out among them: secondary red #FF9C96, palette tiers #808080/#272727, quarter red #FFCDCA).
     // The unanimated style is deliberate deviation T10, decisions WL-Q1.
     /// Sets the style of the text displayed by this view — mirrors SwiftUI's
     /// `Text.foregroundStyle(_:)`.
@@ -27,14 +28,12 @@ extension Text {
     /// level named by ``View/foregroundStyle(_:_:)`` plays no part in a text's
     /// own: under `.foregroundStyle(.red, .blue)` the text's `.secondary` is
     /// still the secondary red, where a `View`'s `.foregroundStyle(.secondary)`
-    /// draws blue (measured, macOS 15.8.3: #FF9C96). Under a
-    /// view's own level with no style above it — a `VStack`'s
-    /// `.foregroundStyle(.secondary)` — a text's level replaces that level
-    /// rather than fading it further: its `.secondary` is the palette's
-    /// secondary tier and its `.primary` the foreground, as SwiftUI's are
-    /// (#808080 and #272727). Under a level of a colour it is a
-    /// level of that level: below `.foregroundStyle(.red)`, a view's
-    /// `.secondary` makes a text's own `.secondary` red at a quarter (#FFCDCA).
+    /// draws blue. Under a view's own level with no style above it — a
+    /// `VStack`'s `.foregroundStyle(.secondary)` — a text's level replaces that
+    /// level rather than fading it further: its `.secondary` is the palette's
+    /// secondary tier and its `.primary` the foreground. Under a level of a
+    /// colour it is a level of that level: below `.foregroundStyle(.red)`, a
+    /// view's `.secondary` makes a text's own `.secondary` red at a quarter.
     /// Any other style — `.tint`, `.foreground`, a gradient — is resolved where
     /// the text is drawn too.
     ///

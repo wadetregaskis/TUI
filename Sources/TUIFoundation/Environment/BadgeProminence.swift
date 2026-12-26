@@ -10,6 +10,8 @@ import TUICore
 import TUIStyling
 import TUIView
 
+// Measured on macOS 15.8, a list's `.increased` badge is the same capsule as
+// its `.standard` one, in the default style and the sidebar style alike.
 /// How much a badge stands out.
 ///
 /// A badge may say something you can safely ignore, such as how many items a
@@ -29,10 +31,8 @@ import TUIView
 ///
 /// A `List` draws its badges in the palette's tertiary foreground, and a
 /// ``decreased`` badge in its quaternary, the dimmest text it has. An
-/// ``increased`` badge is a ``standard`` one with its text in bold. Measured on
-/// macOS 15.8, a list's `.increased` badge is the same capsule as its
-/// `.standard` one, in the default style and the sidebar style alike; here the
-/// level says something, or nobody could tell which they had asked for.
+/// ``increased`` badge is a ``standard`` one with its text in bold so the
+/// prominence level remains visually distinct in a terminal.
 public struct BadgeProminence: Hashable, Sendable {
     /// Where this prominence sits: below, at or above the standard.
     private let level: Int8
@@ -103,10 +103,10 @@ extension View {
     /// anything containing it, it reaches every row's badge; written on a row
     /// around its `.badge(_:)` — `.badge(5).badgeProminence(.decreased)` — it
     /// reaches that badge, and wins over the list's; written inside it —
-    /// `.badgeProminence(.decreased).badge(5)` — it does not, as measured on
-    /// macOS 15.8. Between the badge and the prominence only other
-    /// environment writes are seen through: a `.badge(_:)` with any other
-    /// modifier after it is not seen as the row's badge at all.
+    /// `.badgeProminence(.decreased).badge(5)` — it does not. Between the badge
+    /// and the prominence only other environment writes are seen through: a
+    /// `.badge(_:)` with any other modifier after it is not seen as the row's
+    /// badge at all.
     ///
     /// - Parameter prominence: The prominence to apply to badges.
     nonisolated public func badgeProminence(_ prominence: BadgeProminence) -> some View {

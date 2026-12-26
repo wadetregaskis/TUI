@@ -27,7 +27,7 @@ nonisolated public struct _ImageIcon: View {
 }
 
 extension Label where Title == Text, Icon == _ImageIcon {
-    /// Creates a label with a localized title and an icon from an image
+    /// Creates a label with a localised title and an icon from an image
     /// resource — mirrors SwiftUI's `Label(_:image:)` with a resource name.
     ///
     /// The image is found as ``Image/init(_:bundle:)`` finds it, a plain image
@@ -57,7 +57,7 @@ extension Label where Title == Text, Icon == _ImageIcon {
 
 extension ContentUnavailableView
 where Label == TUIFoundation.Label<Text, _ImageIcon>, Description == Text?, Actions == EmptyView {
-    /// Creates an empty-state view with an image resource beside a localized
+    /// Creates an empty-state view with an image resource beside a localised
     /// title — mirrors SwiftUI's `init(_:image:description:)` with a resource
     /// name.
     ///

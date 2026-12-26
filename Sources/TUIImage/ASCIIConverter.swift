@@ -59,44 +59,37 @@ public enum ASCIICharacterSet: Sendable, Equatable {
         /// background to fill, so it falls back to a `█` / space threshold.
         case solid
 
+        // Emitted grid gap-free invariant is pinned by `HalfBlocksRenderTests`.
         /// Half-block cells (`▄`) with independent foreground / background
         /// colours — two image pixels per cell, whose sub-cells are very
         /// nearly square. The default block style.
         ///
         /// Named for the resolution it achieves, not for the glyph it uses:
         /// it is the FINEST of the non-Braille block styles, twice the
-        /// vertical resolution of ``solid`` and ``coarse``. (It was briefly
-        /// spelled `half`, after the ▄ half-block — which read as *half* the
-        /// resolution, the exact opposite of what it delivers.)
+        /// vertical resolution of ``solid`` and ``coarse``.
         ///
         /// > Note: this paints pixels into BOTH the cell foreground and
         /// > background, so a faithful image depends on the terminal drawing
         /// > `▄` cleanly across the whole cell. The emitted grid is itself
-        /// > gap-free (pinned by `HalfBlocksRenderTests`); seams come from
-        /// > the terminal's glyph rendering (e.g. Terminal.app + SF Mono).
-        /// > When a terminal bands, use ``solid``.
+        /// > gap-free; seams come from the terminal's glyph rendering
+        /// > (e.g. Terminal.app + SF Mono). When a terminal bands, use ``solid``.
         case fine
 
         /// Unicode Braille patterns: 2×4 dots per cell, 256 patterns.
         /// The highest spatial resolution.
         case braille
 
+        // Interleaving the two families (`▏▁▎▂▍▃▌▄▋▅▊▆▉▇█`) would make coverage
+        // monotone and break the intended stylisation (`blockRampIsStylised` pins this).
         /// The fifteen block-element eighths (`▁▂▃▄▅▆▇█▉▊▋▌▍▎▏`) mapped from
         /// luminance, one image pixel per cell — ``coarse`` with three times
         /// the levels, and the same lack of any need for colour.
         ///
-        /// In code point order, which is deliberately not ink order: the
-        /// bottom eighths fill upward to `█`, then the left eighths empty back
-        /// down to `▏`. Coverage therefore peaks in the middle of the ramp and
-        /// falls away, and since a luminance ramp indexes by brightness, this
-        /// paints mid-tones solid and returns highlights as fine vertical
-        /// rules. That is the effect the style is for — it stylises the
-        /// picture rather than reproducing its tone.
-        ///
-        /// Interleaving the two families (`▏▁▎▂▍▃▌▄▋▅▊▆▉▇█`) would make
-        /// coverage monotone and reproduce tone faithfully. It is the obvious
-        /// correction to make here and it is not one; `blockRampIsStylised`
-        /// fails if someone makes it.
+        /// Ordered by code point rather than ink coverage: the bottom eighths
+        /// fill upward to `█`, then the left eighths empty back down to `▏`.
+        /// Coverage therefore peaks in the middle of the ramp and falls away,
+        /// painting mid-tones solid and highlights as fine vertical rules —
+        /// intentionally stylising the picture rather than reproducing its tone.
         case ramp
     }
 
@@ -195,7 +188,7 @@ public enum ASCIICharacterSet: Sendable, Equatable {
 
 // MARK: - Color Mode
 
-/// Controls how colors are rendered in ASCII art output.
+/// Controls how colours are rendered in ASCII art output.
 public enum ASCIIColorMode: Sendable, Equatable {
     /// 24-bit RGB using `\e[38;2;R;G;B` sequences. Best quality.
     case trueColor
@@ -233,7 +226,7 @@ public enum ASCIIColorMode: Sendable, Equatable {
     /// for "red". See `ASCIIConverter.recoloured`.
     case ansi16
 
-    /// 24 shades of gray: the terminal's own grey ramp, emitted as `38;5;n`
+    /// 24 shades of grey: the terminal's own grey ramp, emitted as `38;5;n`
     /// with `n` in 232…255, whose RGB is 8, 18, … 238.
     ///
     /// 24 in both renderings of a picture. Drawn as pixels through terminal
@@ -346,7 +339,7 @@ public enum ASCIIColorMode: Sendable, Equatable {
 
 // MARK: - Dithering Mode
 
-/// The dithering algorithm applied during color quantization.
+/// The dithering algorithm applied during colour quantisation.
 public enum DitheringMode: Sendable, Equatable, Hashable {
     /// Floyd–Steinberg error diffusion at full strength (`1.0`).
     public static var floydSteinberg: Self { .floydSteinberg(strength: 1) }
@@ -382,14 +375,14 @@ public enum DitheringMode: Sendable, Equatable, Hashable {
 
 // MARK: - ASCII Converter
 
-/// Converts an `RGBAImage` to colored ASCII art strings.
+/// Converts an ``RGBAImage`` to coloured ``ASCIIArt``.
 ///
 /// The conversion pipeline:
-/// 1. Scale image to target character dimensions
-/// 2. Apply aspect ratio correction (terminal chars are ~2:1)
-/// 3. Optionally apply dithering
-/// 4. Map each pixel to a character based on luminance
-/// 5. Colorize each character using the selected color mode
+/// 1. Resample the image to target dimensions (accounting for ~2:1 terminal cell aspect ratio)
+/// 2. Apply colour adjustments, tone curve, local edge contrast, and posterisation
+/// 3. Optionally apply dithering during colour quantisation
+/// 4. Map each cell to a character by luminance or shape matching
+/// 5. Colourise each character using the selected colour mode
 public struct ASCIIConverter: Sendable {
 
     /// The fundamental glyph charset (and its size).
@@ -566,14 +559,13 @@ public struct ASCIIConverter: Sendable {
 
 extension ASCIIColorMode {
 
-    /// Returns the closest color mode the given terminal depth can render correctly.
+    /// Returns the closest colour mode the given terminal depth can render correctly.
     ///
     /// Emitting a mode the terminal does not support produces corrupt
-    /// output — for example, a `\e[38;2;R;G;B m` sequence on a 256-color
+    /// output — for example, a `\e[38;2;R;G;B m` sequence on a 256-colour
     /// terminal is partially interpreted and garbles the image. This
     /// helper downgrades the requested mode to one the terminal can
-    /// handle, mirroring the downsampling that `ANSIRenderer` performs
-    /// for non-image colors.
+    /// handle, matching TUI's downsampling for non-image colours.
     public func effective(for depth: ColorDepth) -> ASCIIColorMode {
         switch (self, depth) {
         case (.mono, _):
@@ -613,13 +605,14 @@ extension ASCIIColorMode {
 
 extension ASCIIConverter {
 
-    /// Converts an image to an array of ANSI-colored strings (one per row).
+    /// Converts an image to styled ``ASCIIArt`` (lines plus alpha coverage runs).
     ///
     /// - Parameters:
     ///   - image: The source image.
-    ///   - width: Target width in characters.
-    ///   - height: Target height in characters.
-    /// - Returns: An array of ANSI-formatted strings representing the ASCII art.
+    ///   - width: Target width in character cells.
+    ///   - height: Target height in character cells.
+    /// - Returns: The converted ``ASCIIArt`` (empty when `image` or either
+    ///   target dimension is non-positive).
     public func convert(_ image: RGBAImage, width: Int, height: Int) -> ASCIIArt {
         guard image.width > 0, image.height > 0, width > 0, height > 0 else {
             return ASCIIArt(lines: [])

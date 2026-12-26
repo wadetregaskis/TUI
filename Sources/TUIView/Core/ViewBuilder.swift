@@ -47,10 +47,8 @@ public struct ViewBuilder {
 
     // MARK: - Multiple Views (Parameter Pack)
 
-    /// Builds multiple views into a TupleView using Swift Parameter Packs.
-    ///
-    /// This single overload replaces the previous 9 arity-specific `buildBlock`
-    /// overloads (`TupleView2` through `TupleView10`), removing the 10-child limit.
+    /// Builds multiple views into a ``TupleView`` using Swift parameter packs,
+    /// supporting any number of child views without a fixed arity limit.
     public static func buildBlock<each C: View>(
         _ content: repeat each C
     ) -> TupleView<repeat each C> {

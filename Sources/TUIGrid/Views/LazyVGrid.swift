@@ -67,10 +67,15 @@ import TUIView
 /// outside a scroll view, and one with sections, whose views are all made as
 /// its sections are taken apart, build every view.
 ///
-/// - Note: Under a screen pushed over a `NavigationStack`'s root, a grid in the
-///   root draws none of its cells, and keeps their state for the pop, whose
-///   frame draws them. SwiftUI's evaluates a covered lazy grid's changed cells:
-///   a deliberate deviation.
+/// - Note: **Differs from SwiftUI** — under a screen pushed over a
+///   ``NavigationStack``'s root, a grid in the root draws none of its cells and
+///   keeps their state until the screen is popped (SwiftUI evaluates a covered
+///   lazy grid's changed cells; see <doc:DifferencesFromSwiftUI>).
+///
+/// Use `LazyVGrid` for flowing collections of uniform or reflowing tiles; use
+/// ``Grid`` for small, static two-dimensional layouts with column alignment or
+/// cell spanning, and ``List`` or ``Table`` for selectable, keyboard-navigable
+/// rows.
 nonisolated public struct LazyVGrid<Content: View>: View {
     /// The column tracks.
     public let columns: [GridItem]

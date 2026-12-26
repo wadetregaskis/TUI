@@ -140,8 +140,8 @@ extension ShapeStyle {
     ///
     /// It fixes the ramp's **scale**, not its **origin**: every leaf still
     /// anchors the ramp at itself, so three stacked rows under a vertical
-    /// gradient `.in(_:)` a tall rect all render alike. That is measured
-    /// SwiftUI behaviour, not a simplification, and it is why `.in(_:)`
+    /// gradient `.in(_:)` a tall rect all render alike. That matches
+    /// SwiftUI's behaviour, not a simplification, and it is why `.in(_:)`
     /// cannot express "one ramp spanning a set of views".
     /// ``View/gradientExtent(_:)`` is the modifier that can, and it wins over
     /// this one because it names an origin as well as a size.
@@ -152,8 +152,7 @@ extension ShapeStyle {
     ///
     /// An ``ImagePaint`` reads the other half: its tiles start at the
     /// rectangle's origin, in cells from the top-leading corner of what is
-    /// filled, and the rectangle's size changes nothing — as SwiftUI's do,
-    /// measured on macOS 15.8.
+    /// filled, and the rectangle's size changes nothing, matching SwiftUI.
     ///
     /// - Parameter rect: The rectangle to resolve in: a ramp reads its size,
     ///   an image paint its origin.

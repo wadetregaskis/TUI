@@ -9,6 +9,7 @@ import TUIView
 
 // MARK: - Subview
 
+// Alignment guide, zIndex and layoutValue forwarding verified on macOS 15.8.
 /// One member of another view, handed to you to place as you like.
 ///
 /// You get one from ``Group/init(subviews:transform:)`` or
@@ -25,9 +26,9 @@ import TUIView
 ///
 /// To the container it is placed in, a proxy is its view: a `Spacer` placed
 /// through one is a spacer, with its minimum length; an `.alignmentGuide`, a
-/// `.zIndex` or a `.layoutValue` on the view is the proxy's, as SwiftUI's is
-/// (measured on macOS 15.8). A guide or a value written on the proxy itself
-/// wins over the view's, as any modifier outside does.
+/// `.zIndex` or a `.layoutValue` on the view is the proxy's. A guide or a value
+/// written on the proxy itself wins over the view's, as any modifier outside
+/// does.
 nonisolated public struct Subview: View, @MainActor Identifiable {
     /// The member, its identity pinned where it was resolved.
     let child: ChildView

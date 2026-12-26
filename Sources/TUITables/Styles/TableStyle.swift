@@ -28,9 +28,9 @@ import TUIFoundation
 /// | ``inset`` | No border: the header and rows inset a cell from the table's edges. |
 /// | ``surface`` | TUI's own, a prototype: `.inset` on a surface of its own, the header a step stronger. |
 ///
-/// Stripes are not a style's: every style stripes every other row, as a macOS
-/// `Table` does under each (measured), and `.alternatingRowBackgrounds(_:)`
-/// turns them off or on under any style, as in SwiftUI.
+/// Stripes are not a style's: every style stripes every other row, matching
+/// macOS `Table`, and `.alternatingRowBackgrounds(_:)` turns them off or on
+/// under any style, as in SwiftUI.
 ///
 /// ## Custom styles
 ///
@@ -47,12 +47,12 @@ import TUIFoundation
 /// }
 /// ```
 ///
-/// ## Styles and the render cache
+/// ## Performance
 ///
-/// The built-in styles are `Equatable` for the reason ``FormStyle``'s are:
-/// ``View/tableStyle(_:)`` puts the style in the environment, and a value the
-/// render cache cannot compare turns memoization off beneath it. A custom style
-/// that is not `Equatable` costs render time, never correctness.
+/// Conform custom styles to `Equatable` where possible: ``View/tableStyle(_:)``
+/// places the style in the environment, and a style that cannot be compared
+/// prevents TUI from skipping redundant redraws beneath it. A non-`Equatable`
+/// custom style costs render time, never correctness.
 @preconcurrency @MainActor
 public protocol TableStyle {
     /// The view this style makes a table into.
@@ -224,12 +224,13 @@ private struct TableStyleKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    // The render cache compares this value between frames; a non-Equatable
+    // custom style disables subtree memoisation.
     /// The style ``Table`` views render with. Set via ``View/tableStyle(_:)``.
     /// Default: ``AutomaticTableStyle``.
     ///
-    /// The render cache compares this value between frames to decide whether
-    /// what it memoized below is still good, so a style that is not
-    /// `Equatable` turns memoization off in its subtree — see ``TableStyle``.
+    /// Conform custom styles to `Equatable` where possible so TUI can skip
+    /// redundant redraws beneath this modifier — see ``TableStyle``.
     public var tableStyle: any TableStyle {
         get { self[TableStyleKey.self] }
         set { self[TableStyleKey.self] = newValue }

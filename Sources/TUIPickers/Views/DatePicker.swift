@@ -28,10 +28,10 @@ public struct DatePickerComponents: OptionSet, Sendable {
 /// It renders inline as an editable field — `YYYY-MM-DD HH:MM`, or just the date
 /// or time components requested. When focused, Left/Right move between the
 /// components, Up/Down adjust the active one, Page Up/Down move it by a coarse
-/// step (a decade, a quarter, a week — see `DateFieldModel.pageStep(_:)`),
+/// step (a decade, a quarter, a week),
 /// Home/End send it to the ends of its own range, and typing digits sets it —
 /// digits from any script, though the field's own presentation stays ASCII on
-/// purpose (see `DateFieldModel`):
+/// purpose:
 ///
 /// ```swift
 /// @State private var when = Date()
@@ -40,11 +40,11 @@ public struct DatePickerComponents: OptionSet, Sendable {
 /// DatePicker("Time", selection: $when, in: earliest..., displayedComponents: .hourAndMinute)
 /// ```
 ///
-/// > Note: Unlike SwiftUI, this is an inline stepper-style field — the
+/// > Note: Differs from SwiftUI — this is an inline stepper-style field (the
 /// > `.graphical` style draws a calendar, and a `.compact` field opens one in
-/// > a popover — it lays the components out in a fixed `YYYY-MM-DD HH:MM` order
+/// > a popover), it lays the components out in a fixed `YYYY-MM-DD HH:MM` order
 /// > rather than the environment locale's, and it omits the watchOS-only
-/// > `.hourMinuteAndSecond` component. Components wrap within their field (no
+/// > `.hourMinuteAndSecond` component (see <doc:DifferencesFromSwiftUI>). Components wrap within their field (no
 /// > carry) and an edit is held within the `in:` range. A date outside the
 /// > range is shown at the range's nearest end and left as it is until it is
 /// > edited. As in SwiftUI, an edit changes only the component edited: a time

@@ -54,7 +54,7 @@ extension Scene {
     /// again.
     ///
     /// - Parameters:
-    ///   - titleKey: The key for the checkbox's localized label.
+    ///   - titleKey: The key for the checkbox's localised label.
     ///   - isSuppressed: Whether the person asked not to be shown the alert
     ///     again.
     /// - Returns: A scene whose alerts show the checkbox.
@@ -64,7 +64,7 @@ extension Scene {
 
     /// Enables user suppression of an alert with a custom suppression message
     /// — mirrors SwiftUI's `Scene.dialogSuppressionToggle(_:isSuppressed:)`,
-    /// disfavoured so a literal is a localized key.
+    /// disfavoured so a literal is a localised key.
     ///
     /// - Parameters:
     ///   - title: The checkbox's label, shown as written.

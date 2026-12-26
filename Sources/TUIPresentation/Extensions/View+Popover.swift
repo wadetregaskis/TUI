@@ -63,7 +63,7 @@ extension View {
             arrowEdge: arrowEdge ?? .bottom, itemKey: nil)
     }
 
-    // Deviation W17: per-item state, as for sheet(item:).
+    // Deviation W17: per-item state, as for sheet(item:) (measured on macOS; its popover was not).
     /// Presents a popover for a currently-selected item. Matches SwiftUI's
     /// `popover(item:attachmentAnchor:arrowEdge:content:)`.
     ///
@@ -71,9 +71,11 @@ extension View {
     /// ``View/sheet(item:onDismiss:content:)``: a popover presented for a
     /// different item starts with fresh state, and each item's content keeps
     /// its state while the popover is up, so switched back to an item it is
-    /// as it was left. SwiftUI's `sheet(item:)` keeps one state for every item
-    /// instead (measured on macOS; its popover was not); to get that, hold the
-    /// state in the presenting view.
+    /// as it was left.
+    ///
+    /// > Note: **Differs from SwiftUI** — SwiftUI's `sheet(item:)` keeps one
+    /// > state for every item instead (see <doc:DifferencesFromSwiftUI>); to
+    /// > share state across items, hold it in the presenting view.
     ///
     /// - Parameters:
     ///   - item: A binding to an optional, identifiable item; non-`nil` presents.

@@ -64,8 +64,8 @@ import TUIFoundation
 /// twentieth of its range, or a cell where a cell is more.
 ///
 /// This deliberately departs from SwiftUI, whose arrow keys move a step-less
-/// `Slider` a twentieth of its range (measured on macOS 15.8.3), which jumps
-/// several cells of a terminal track at once. A slider moves no more than a
+/// `Slider` a twentieth of its range, which jumps
+/// several cells of a terminal track at once (see <doc:DifferencesFromSwiftUI>). A slider moves no more than a
 /// cell by default, unless the user holds Shift or the code sets a step. A
 /// `step:` is always moved by as given, across several cells if it spans them.
 ///
@@ -73,8 +73,7 @@ import TUIFoundation
 ///
 /// The `label` (or string title) describes the slider's purpose, and is drawn
 /// to the left of the track on the same line, shortening the track to fit — as
-/// macOS SwiftUI draws it (measured by hosting real `Slider`s in an
-/// `NSHostingView`; iOS hides it). With no label the track starts at column 0.
+/// macOS SwiftUI draws it (iOS hides it). With no label the track starts at column 0.
 /// `.labelsHidden()` takes the label's cells away.
 ///
 /// ```swift

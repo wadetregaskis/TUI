@@ -49,7 +49,7 @@ extension ShapeStyle where Self == Color {
     public static var brown: Color { Color.brown }
     /// A white colour.
     public static var white: Color { Color.white }
-    /// A context-dependent gray colour.
+    /// A context-dependent grey colour.
     public static var gray: Color { Color.gray }
     /// A black colour.
     public static var black: Color { Color.black }

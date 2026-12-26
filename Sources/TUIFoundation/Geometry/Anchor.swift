@@ -12,6 +12,11 @@ import TUICore
 // MARK: - Anchor
 
 // The layer reader's correction: decisions A2.
+// Resolution internals: the view making an anchor stamps a
+// `HitTestRegion.geometryMarker(_:)`. `overlayPreferenceValue` /
+// `backgroundPreferenceValue` locate that marker in the drawn base before
+// building the layer; the reader's own place in the layer is exact when it
+// fills the layer and corrected once when it does not.
 /// A piece of one view's geometry, such as its bounds, sealed up so that
 /// another view can read it in its own coordinates.
 ///
@@ -34,18 +39,11 @@ import TUICore
 /// The values are cells: an `Anchor<CellRect>` is SwiftUI's
 /// `Anchor<CGRect>`, an `Anchor<CellPoint>` its `Anchor<CGPoint>`.
 ///
-/// ## How a terminal resolves one
-///
-/// The view that makes an anchor stamps a geometry marker where it begins
-/// (`HitTestRegion.geometryMarker(_:)`). An `overlayPreferenceValue` or
-/// `backgroundPreferenceValue` reading the anchor finds that marker in the base
-/// it drew, before it builds the layer, so a reader in the layer resolves the
-/// anchor against where the anchored view really is; the reader's own place in
-/// the layer is found as a named space's reader is — exact for a reader that
-/// fills the layer (the common case), and corrected once when it does not.
-/// An anchor kept elsewhere — in `@State`, read by a reader in
-/// another subtree — resolves through the global space, from where the anchored
-/// view was when the last frame was drawn, as SwiftUI's does.
+/// An anchor read inside `overlayPreferenceValue` or `backgroundPreferenceValue`
+/// resolves against the anchored view's exact position in the same frame. An
+/// anchor stored elsewhere — such as in `@State` and read in another subtree —
+/// resolves through the global coordinate space using the anchored view's
+/// position from the last drawn frame, matching SwiftUI.
 public struct Anchor<Value>: Equatable, Hashable, Sendable {
     /// The marker of the view the anchor was made by.
     let site: HitTestRegion.HandlerID

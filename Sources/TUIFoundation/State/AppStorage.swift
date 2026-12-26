@@ -12,7 +12,10 @@ import TUIView
 
 /// A property wrapper that reads and writes to persistent storage.
 ///
-/// Use `@AppStorage` to persist simple values across app launches.
+/// Use `@AppStorage` to persist app-wide preferences across launches.
+/// For per-window or per-session restoration state (such as a selected tab or
+/// scroll position), use ``SceneStorage`` instead; for ephemeral view state,
+/// use `@State`.
 /// Values are `Codable`, or `RawRepresentable` with a `Codable` raw value,
 /// which is what is stored.
 ///
@@ -22,7 +25,7 @@ import TUIView
 /// struct SettingsView: View {
 ///     @AppStorage("username") var username = "Guest"
 ///     @AppStorage("darkMode") var darkMode = false
-///     @AppStorage("fontSize") var fontSize = 14
+///     @AppStorage("itemsPerPage") var itemsPerPage = 25
 ///
 ///     var body: some View {
 ///         VStack {

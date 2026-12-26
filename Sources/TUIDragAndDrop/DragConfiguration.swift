@@ -13,14 +13,14 @@ import TUIView
 
 // MARK: - Drag Configuration
 
-// Owner ruling B-BITEMS1-1.
+// Owner ruling B-BITEMS1-1. A macOS 26 API, written from its documentation
+// (nothing about it could be measured on macOS 15.8).
 /// What a drag's source lets a drop do with the items — SwiftUI's
 /// `DragConfiguration`.
 ///
 /// Applied with ``View/dragConfiguration(_:)``.
 /// TUI's drags stay inside the app, so ``operationsWithinApp`` is the one that
-/// counts. A macOS 26 API, written from its documentation: nothing about it
-/// could be measured on macOS 15.8.
+/// counts.
 public struct DragConfiguration: CustomDebugStringConvertible, Sendable {
     /// What a drop inside this app may do with the items.
     ///

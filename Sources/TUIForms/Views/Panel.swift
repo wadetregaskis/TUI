@@ -6,31 +6,30 @@
 
 import TUIFoundation
 
-/// A labeled container — always has a title, optionally a footer.
+/// A labelled container — always has a title, optionally a footer.
 ///
 /// `Panel` groups content under a visible heading. The title is mandatory,
 /// which makes it the right choice when the user needs to know *what* a
 /// section contains at a glance. Think of it as an HTML `<fieldset>` or
 /// a desktop "group box".
 ///
-/// ## How Panel Differs from Box and Card
+/// ## How Panel Differs from `.border()`, Card and GroupBox
 ///
-/// | Feature | Box | Card | Panel |
-/// |---------|-----|------|-------|
-/// | Border | Yes | Yes | Yes |
-/// | Padding | No | Yes (default: 1 all sides) | **Yes (default: horizontal 1)** |
-/// | Background color | No | Optional | **No** |
-/// | Title | No | Optional | **Required** |
-/// | Footer | No | Optional | **Optional** |
-/// | Rendering | Composite (`body`) | Primitive (`Renderable`) | Primitive (`Renderable`) |
+/// | Feature | `.border()` | ``Card`` | `Panel` | ``GroupBox`` |
+/// |---------|-------------|----------|---------|--------------|
+/// | Border | Yes | Yes | Yes | Yes |
+/// | Padding | No | Yes (default: 1 all sides) | **Yes (default: horizontal 1)** | No |
+/// | Background colour | No | Optional | **No** | No |
+/// | Title | No | Optional | **Required (in top border)** | Optional (above box) |
+/// | Footer | No | Optional | **Optional** | No |
 ///
-/// Use `Panel` when the section **must have a label**. A plain border has no
-/// title at all, and a ``Card`` makes it optional — so if you skip the
-/// title on a Card, there's nothing telling the user what they're looking
-/// at. Panel enforces that every instance has a visible heading.
+/// Use `Panel` when the section **must have a label**. A plain `.border()` has no
+/// title at all, a ``Card`` makes it optional, and ``GroupBox`` places its
+/// label above the border rather than in the top border. `Panel` enforces that
+/// every instance has a visible heading in its top border.
 ///
-/// Note that Panel has **less default padding** than Card (horizontal 1
-/// only, no vertical) and does **not** support background colors. This
+/// Note that `Panel` has **less default padding** than ``Card`` (horizontal 1
+/// only, no vertical) and does **not** support background colours. This
 /// keeps it lightweight — if you need a background or generous padding,
 /// use ``Card`` instead.
 ///
@@ -38,10 +37,10 @@ import TUIFoundation
 ///
 /// - Settings or configuration sections ("Network", "Display", "Audio")
 /// - Grouping related form fields under a heading
-/// - Sidebar sections with a labeled header
+/// - Sidebar sections with a labelled header
 /// - Any place where a named region helps orientation
 ///
-/// ## Behavior by Appearance
+/// ## Behaviour by Appearance
 ///
 /// - **Standard appearances** (line, rounded, doubleLine, heavy):
 ///   Title is rendered **in the top border** (e.g. `┤ Settings ├`).
@@ -66,7 +65,7 @@ import TUIFoundation
 ///     }
 /// }
 ///
-/// // Customized panel
+/// // Customised panel
 /// Panel("Settings", borderStyle: .doubleLine, titleColor: .cyan) {
 ///     Text("Content")
 /// }
@@ -92,8 +91,8 @@ nonisolated public struct Panel<Content: View, Footer: View>: View {
     /// - Parameters:
     ///   - titleKey: The title to display.
     ///   - borderStyle: The border style (default: appearance borderStyle).
-    ///   - borderColor: The border color (default: theme border).
-    ///   - titleColor: The title color (default: theme accent).
+    ///   - borderColor: The border colour (default: theme border).
+    ///   - titleColor: The title colour (default: theme accent).
     ///   - padding: The inner padding (default: horizontal 1, vertical 0).
     ///   - showFooterSeparator: Whether to show separator before footer (default: true).
     ///   - content: The main content of the panel.
@@ -125,8 +124,8 @@ nonisolated public struct Panel<Content: View, Footer: View>: View {
     /// - Parameters:
     ///   - title: The title to display.
     ///   - borderStyle: The border style (default: appearance borderStyle).
-    ///   - borderColor: The border color (default: theme border).
-    ///   - titleColor: The title color (default: theme accent).
+    ///   - borderColor: The border colour (default: theme border).
+    ///   - titleColor: The title colour (default: theme accent).
     ///   - padding: The inner padding (default: horizontal 1, vertical 0).
     ///   - showFooterSeparator: Whether to show separator before footer (default: true).
     ///   - content: The main content of the panel.
@@ -198,8 +197,8 @@ extension Panel where Footer == EmptyView {
     /// - Parameters:
     ///   - titleKey: The title to display in the top border.
     ///   - borderStyle: The border style (default: appearance borderStyle).
-    ///   - borderColor: The border color (default: theme border).
-    ///   - titleColor: The title color (default: theme accent).
+    ///   - borderColor: The border colour (default: theme border).
+    ///   - titleColor: The title colour (default: theme accent).
     ///   - padding: The inner padding (default: horizontal 1, vertical 0).
     ///   - content: The content of the panel.
     public init(
@@ -225,8 +224,8 @@ extension Panel where Footer == EmptyView {
     /// - Parameters:
     ///   - title: The title to display in the top border.
     ///   - borderStyle: The border style (default: appearance borderStyle).
-    ///   - borderColor: The border color (default: theme border).
-    ///   - titleColor: The title color (default: theme accent).
+    ///   - borderColor: The border colour (default: theme border).
+    ///   - titleColor: The title colour (default: theme accent).
     ///   - padding: The inner padding (default: horizontal 1, vertical 0).
     ///   - content: The content of the panel.
     @_disfavoredOverload

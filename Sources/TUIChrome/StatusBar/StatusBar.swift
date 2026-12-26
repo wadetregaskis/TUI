@@ -30,7 +30,7 @@ import TUIFoundation
 /// area overlays are composited in, so it is never dimmed by a modal, and a
 /// click on an item does what its key does.
 ///
-/// The other initializers draw a line of the items they are given, in a style
+/// The other initialisers draw a line of the items they are given, in a style
 /// of their own — a status bar as a view anywhere.
 ///
 /// # Layout
@@ -57,10 +57,10 @@ nonisolated public struct StatusBar: View {
     /// The horizontal alignment of user items within the left container.
     public let alignment: StatusBarAlignment
 
-    /// The color for shortcut keys, or `nil` for the palette's accent.
+    /// The colour for shortcut keys, or `nil` for the palette's accent.
     public let highlightColor: Color?
 
-    /// The color for labels, or `nil` for the palette's foreground.
+    /// The colour for labels, or `nil` for the palette's foreground.
     public let labelColor: Color?
 
     /// This frame's tooltip, already wrapped to the bar's content width.
@@ -105,9 +105,9 @@ nonisolated public struct StatusBar: View {
     ///   - systemItems: System items (right container).
     ///   - style: The visual style (default: `.bordered`).
     ///   - alignment: The alignment of user items (default: `.leading`).
-    ///   - highlightColor: The color for shortcut keys (default: `nil`, the
+    ///   - highlightColor: The colour for shortcut keys (default: `nil`, the
     ///     palette's accent).
-    ///   - labelColor: The color for labels (default: `nil`, the palette's
+    ///   - labelColor: The colour for labels (default: `nil`, the palette's
     ///     foreground).
     ///   - tooltipLines: This frame's tooltip, already wrapped to the bar's
     ///     content width (default: none).
@@ -135,9 +135,9 @@ nonisolated public struct StatusBar: View {
     ///   - items: All items to display (will be treated as user items).
     ///   - style: The visual style (default: `.bordered`).
     ///   - alignment: The horizontal alignment (default: `.justified`).
-    ///   - highlightColor: The color for shortcut keys (default: `nil`, the
+    ///   - highlightColor: The colour for shortcut keys (default: `nil`, the
     ///     palette's accent).
-    ///   - labelColor: The color for labels (default: `nil`, the palette's
+    ///   - labelColor: The colour for labels (default: `nil`, the palette's
     ///     foreground).
     public init(
         items: [any StatusBarItemProtocol],
@@ -159,9 +159,9 @@ nonisolated public struct StatusBar: View {
     /// - Parameters:
     ///   - style: The visual style.
     ///   - alignment: The horizontal alignment.
-    ///   - highlightColor: The color for shortcut keys, or `nil` for the palette's
+    ///   - highlightColor: The colour for shortcut keys, or `nil` for the palette's
     ///     accent.
-    ///   - labelColor: The color for labels, or `nil` for the palette's foreground.
+    ///   - labelColor: The colour for labels, or `nil` for the palette's foreground.
     ///   - builder: A closure that returns items.
     public init(
         style: ChromeStyle = .bordered,

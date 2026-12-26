@@ -49,6 +49,10 @@ import TUILists
 /// In the ``PageTabViewStyle`` there is no strip: the tabs are pages, shown one
 /// at a time over a row of dots, and the dots take the focus and the arrows,
 /// as does a control on the page that doesn't use ← and → itself.
+///
+/// Use `TabView` for top-level peer sections; use ``NavigationStack`` for
+/// drill-down hierarchies or ``NavigationSplitView`` for side-by-side
+/// master–detail layouts. See <doc:Navigation>.
 public struct TabView<SelectionValue: Hashable, Content: View>: View {
     /// The selection binding, or `nil` for a tab view built without one, which
     /// keeps its own (``shownTab``).

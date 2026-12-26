@@ -17,7 +17,7 @@
     extension Image {
         // Decisions B43, recorded in
         // `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
-        /// Creates a SwiftUI image from an AppKit image instance — mirrors
+        /// Creates an image from an AppKit image instance — mirrors
         /// SwiftUI's `init(nsImage:)`.
         ///
         /// Its natural size is the `NSImage`'s `size`, in points, as SwiftUI's

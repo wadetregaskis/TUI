@@ -16,13 +16,14 @@ import Foundation
 public struct SizeDependentTextVariant: TextVariantPreference, Sendable {}
 
 extension TextVariantPreference where Self == SizeDependentTextVariant {
+    // Spelling steps verified against SwiftUI on macOS 15.
     /// Lets a text shorten itself to fit: it shows the longest of its
     /// spellings that the room it is given can hold.
     ///
     /// Of the spellings a text can give, it chooses the widest that fits the
     /// space it is offered without cutting a word or running past its line
     /// limit — wrapping first, as any text does. The live time formats are
-    /// the texts with spellings to choose from (measured on macOS 15):
+    /// the texts with spellings to choose from:
     ///
     /// | Text | Spellings, widest first |
     /// |---|---|

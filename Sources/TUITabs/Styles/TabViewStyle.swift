@@ -11,6 +11,8 @@ import TUIFoundation
 
 // MARK: - TabViewStyle
 
+// Measured on macOS 15.8: `.automatic` and `.tabBarOnly` put a segmented tab bar
+// in the window toolbar; `.grouped` is an `NSTabView` over a bordered box.
 /// A specification for the appearance and interaction of a ``TabView``.
 ///
 /// Set it with ``View/tabViewStyle(_:)``:
@@ -32,26 +34,23 @@ import TUIFoundation
 /// | ``bordered`` | **TUI-specific.** Box-drawn folder tabs joined to a box around the content; in a compact size class, ``compact``'s strip. |
 /// | ``page`` | One page at a time, with a row of dots beneath that marks which; ← and → turn the page. See ``PageTabViewStyle``. |
 ///
-/// The folder tabs of ``bordered`` and ``grouped`` minimize to the strip in a
+/// The folder tabs of ``bordered`` and ``grouped`` minimise to the strip in a
 /// horizontally compact size class under ``View/tabBarMinimizeBehavior(_:)``'s
 /// `.automatic`, the default: in a terminal narrower than 80 columns, or
 /// where the app writes `.compact` into `\.horizontalSizeClass`.
 ///
-/// Measured on macOS 15.8: `.automatic` and `.tabBarOnly` both put a segmented
-/// tab bar in the window's toolbar, and `.grouped` is an `NSTabView` — the
-/// tabs in a segmented bar over a bordered box holding the content. A terminal
-/// view has no toolbar to put a bar in, so the first two draw TUI's strip
-/// above the content, and the third its folder tabs over a box.
+/// A terminal view has no window toolbar to host a segmented tab bar, so
+/// `.automatic` and `.tabBarOnly` draw TUI's compact strip above the content,
+/// and `.grouped` draws folder tabs over a bordered box.
 ///
 /// Like TUI's other style protocols this one has no requirements, and the
 /// framework reads a style off its type: a type of the app's own draws as
 /// ``automatic``.
 ///
-/// ## Styles and the render cache
+/// ## Performance
 ///
-/// The built-in styles are `Equatable` for the reason ``PickerStyle``'s are:
-/// ``View/tabViewStyle(_:)`` puts the style in the environment, and a value the
-/// render cache cannot compare turns memoization off beneath it.
+/// The built-in styles conform to `Equatable` so TUI can skip redundant redraws
+/// beneath ``View/tabViewStyle(_:)``.
 @preconcurrency @MainActor
 public protocol TabViewStyle {}
 
@@ -100,15 +99,15 @@ nonisolated public struct GroupedTabViewStyle: TabViewStyle, Equatable, Sendable
     public init() {}
 }
 
+// Measured on macOS 15.8: an `NSSplitView` whose leading pane is an outline list
+// of the tabs, a `TabSection`'s header above its tabs, and a badge at a row's trailing edge.
 /// A tab view style that adapts to each platform, and on macOS always shows a
 /// sidebar: in TUI too, a sidebar listing the tabs — each section under its
 /// header, each tab with its badge — beside the selected tab's content.
 ///
-/// Measured on macOS 15.8: an `NSSplitView` whose leading pane is an outline
-/// list of the tabs, a ``TabSection``'s header above its tabs and a badge at a
-/// row's trailing edge. The sidebar here is a `List`: the arrow keys and a click
-/// choose a tab, a disabled tab is stepped over, and the keyboard reaches the
-/// content after it. ``View/tabViewSidebarHeader(content:)``,
+/// The sidebar is a `List`: the arrow keys and a click choose a tab, a disabled
+/// tab is stepped over, and the keyboard reaches the content after it.
+/// ``View/tabViewSidebarHeader(content:)``,
 /// ``View/tabViewSidebarFooter(content:)`` and
 /// ``View/tabViewSidebarBottomBar(content:)`` add views above and below it.
 ///

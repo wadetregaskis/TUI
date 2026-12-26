@@ -47,7 +47,7 @@ extension View {
     ///     }
     /// ```
     ///
-    /// The set the closures receive, as measured on macOS:
+    /// The set the closures receive, matching macOS:
     ///
     /// - a secondary click on a **selected** row: the whole selection;
     /// - on a row that is **not** selected: that row alone, the selection
@@ -74,8 +74,8 @@ extension View {
     /// row double-clicked (its first click having selected it), or the cursor
     /// row. With a primary action, Return activates and Space still selects.
     /// A container whose rows are not identified by `I`, and a `List` with no
-    /// selection binding (measured on macOS), take neither the menu nor the
-    /// action, and leave their rows' own menus be.
+    /// selection binding, take neither the menu nor the action, and leave their
+    /// rows' own menus be.
     ///
     /// The cursor row is where the arrows went, which by default in TUI is not
     /// the selection: TUI keeps a keyboard cursor apart from the selection,

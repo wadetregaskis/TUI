@@ -142,7 +142,7 @@ extension View {
     /// so a shadow lighter than half shows nothing there.
     ///
     /// - Parameters:
-    ///   - color: The shadow's color: black at a third by default, as in
+    ///   - color: The shadow's colour: black at a third by default, as in
     ///     SwiftUI.
     ///   - radius: How many cells the shadow's alpha falls off across beyond its
     ///     edge. A radius of zero is a sharp shadow; one past 32 is drawn as 32,

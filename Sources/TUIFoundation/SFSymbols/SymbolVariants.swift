@@ -190,7 +190,7 @@ extension View {
 /// The icon half of ``Label/init(_:systemImage:)``, resolved at RENDER time.
 ///
 /// Resolution has to be deferred: the variant lives in the environment, and an
-/// initializer cannot read it. So the label stores the symbol's NAME and this
+/// initialiser cannot read it. So the label stores the symbol's name and this
 /// view turns it into a glyph while rendering, applying whatever variant is in
 /// force at that point in the tree.
 ///

@@ -15,7 +15,7 @@
 /// ~11% combined. The padding count is always a small terminal column count, so
 /// one fixed run covers it: ``asciiSpaces(_:)`` returns a borrowed `Substring`
 /// prefix of this run with **zero** per-call allocation. The run is an immutable
-/// `Sendable` `String` initialized once, so a plain `static let` is already
+/// `Sendable` `String` initialised once, so a plain `static let` is already
 /// data-race-free (every access is a pure read of immutable storage).
 private enum ASCIISpaces {
     /// The cached length. Generous relative to real terminal widths (a 1024-cell

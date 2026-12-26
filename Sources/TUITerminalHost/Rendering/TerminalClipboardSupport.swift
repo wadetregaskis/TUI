@@ -30,8 +30,7 @@ extension TerminalClient {
         /// "Applications in terminal may access clipboard" does; or the
         /// terminal says it can in its Device Attributes; or tmux, told to
         /// with `set-clipboard on`, or GNU screen or tmux, through their
-        /// passthroughs (`ClipboardPassthrough`), pass it on to whatever
-        /// terminal they are drawn in.
+        /// passthroughs, pass it on to whatever terminal they are drawn in.
         case unconfirmed
 
         /// The terminal is not known to write it.
@@ -132,7 +131,7 @@ extension TerminalClient {
     /// | Host | Writes | Evidence |
     /// |---|---|---|
     /// | Ghostty | yes | `clipboard-write = allow` is its default (its OSC 52 page and config reference); measured, 1.3.1 |
-    /// | Windows Terminal | yes, up to a size | measured, 1.24.12741.0: ST, BEL and an empty selector all arrive; a write over `windowsClipboardWriteBytes` is dropped (`largestClipboardWrite(of:)`, measured, 1.25.3131.0) |
+    /// | Windows Terminal | yes, up to ~24 KiB of text | ST, BEL and an empty selector all arrive; a write over 32,756 bytes of base64 is dropped |
     /// | conhost | yes, up to a size | measured, build 26300: as Windows Terminal, the same codebase |
     /// | iTerm2 | only with a setting | "Applications in terminal may access clipboard", off by default; measured both ways, 3.7.6 |
     /// | tmux | only with `set-clipboard on`, or through its passthrough | `external`, the default, ignores an application's write; `on` keeps it as a buffer and passes it on; under `allow-passthrough` TUI wraps the write and tmux passes it on (measured, 3.7c) |

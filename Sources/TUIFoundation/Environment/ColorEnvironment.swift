@@ -71,8 +71,8 @@ extension View {
     /// Sets the foreground style for this view and its children.
     ///
     /// The style propagates through the view hierarchy via the environment.
-    /// Child views that render text or other colored content should read
-    /// `context.environment.foregroundStyle` and apply it.
+    /// Child views that render text or other coloured content read
+    /// `EnvironmentValues.foregroundStyle` and apply it.
     ///
     /// ## Example
     ///
@@ -94,7 +94,7 @@ extension View {
     ///   — to fade it. `Text` is the most-rendered view in the framework and a
     ///   store lookup per `Text` would be paid by every app on every frame.
     ///
-    /// - Parameter style: The color to apply as foreground style.
+    /// - Parameter style: The colour or style to apply as the foreground style.
     /// - Returns: A view with the foreground style set.
     nonisolated public func foregroundStyle<S: ShapeStyle>(_ style: S) -> some View {
         _StyleEnvironmentView(

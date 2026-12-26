@@ -41,13 +41,12 @@ nonisolated public struct Spacer: View, Equatable, Sendable {
 
     /// Creates a spacer with optional minimum length.
     ///
-    /// - Parameter minLength: The minimum length, in cells. If nil, the
+    /// - Parameter minLength: The minimum length, in cells. If `nil`, the
     ///   spacer is never shorter than the default distance between two views
-    ///   along its stack's axis — one column in a row, none in a column — as
-    ///   SwiftUI's is never shorter than the system spacing (measured: 8
-    ///   points). Beside it the stack puts no gap of its own where its
-    ///   `spacing` is `nil`, so a row with no room to spare is as wide with a
-    ///   spacer as without one.
+    ///   along its stack's axis — one column in a row, none in a column — just
+    ///   as SwiftUI's is never shorter than the system spacing. Beside it the
+    ///   stack puts no gap of its own where its `spacing` is `nil`, so a row
+    ///   with no room to spare is as wide with a spacer as without one.
     public init(minLength: Int? = nil) {
         self.minLength = minLength?.heldToStatedLength
     }

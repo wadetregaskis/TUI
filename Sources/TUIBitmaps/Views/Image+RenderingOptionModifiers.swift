@@ -39,7 +39,7 @@ extension View {
         environment(\.imageShapeAware, shapeAware)
     }
 
-    /// Sets the color mode for ASCII art image rendering.
+    /// Sets the colour mode for ASCII art image rendering.
     ///
     /// ## Mono draws in the view's colours
     ///
@@ -75,7 +75,7 @@ extension View {
     /// keeps the label's resting colour, the bright end of the breath, so it is
     /// sent once rather than once per frame.
     ///
-    /// - Parameter colorMode: The color mode to use.
+    /// - Parameter colorMode: The colour mode to use.
     /// - Returns: A modified view.
     nonisolated public func imageColorMode(_ colorMode: ASCIIColorMode) -> some View {
         environment(\.imageColorMode, colorMode)
@@ -198,13 +198,13 @@ extension View {
     }
 
     /// Reduces each of the pictures' colour channels to `levels` evenly spaced
-    /// values, black to white — a posterize. TUI-specific.
+    /// values, black to white — a posterisation. TUI-specific.
     ///
     /// The last change to the picture, after ``imageToneCurve(_:)`` and
     /// ``imageEdgeContrast(_:)``, and before the colour mode draws it, so it
     /// reaches the characters and the pixels a terminal draws alike. A colour
     /// mode that reduces the colours again (a palette, greyscale, mono) draws
-    /// the posterized picture in its own.
+    /// the posterised picture in its own.
     ///
     /// ``imageDithering(_:)`` dithers it, as it dithers every reduction of a
     /// picture's colours — so this is what gives a dither something to do in
@@ -225,8 +225,8 @@ extension View {
 
     /// Sets the dithering mode for ASCII art image rendering: how the error
     /// of every reduction of a picture's colours is spread — the colour
-    /// mode's, and a posterization's (``imagePosterization(levels:)``). At
-    /// true colour without a posterization there is nothing to spread, and
+    /// mode's, and a posterisation's (``imagePosterization(levels:)``). At
+    /// true colour without a posterisation there is nothing to spread, and
     /// it changes nothing.
     ///
     /// - Parameter dithering: The dithering algorithm.
@@ -235,7 +235,7 @@ extension View {
         environment(\.imageDithering, dithering)
     }
 
-    /// Sets the localized placeholder text shown while an image is loading.
+    /// Sets the localised placeholder text shown while an image is loading.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``. The text is not optional in this overload:

@@ -393,7 +393,7 @@ extension View {
     /// overriding the automatic "first focusable" choice.
     ///
     /// It is applied once, at either priority, and then the user controls the
-    /// focus: as in SwiftUI, measured on macOS 15, no later render takes it
+    /// focus: as in SwiftUI, no later render takes it
     /// back from where Tab, a click or a `@FocusState` write put it. Of two
     /// defaults that want the initial focus, a
     /// `.userInitiated` one wins.
@@ -410,9 +410,9 @@ extension View {
 /// When `.defaultFocus(_:_:priority:)` is applied. Mirrors SwiftUI's
 /// `DefaultFocusEvaluationPriority`.
 ///
-/// Both set the initial focus once and then leave the user in control, as
-/// both did in SwiftUI on macOS 15, where neither re-applied on a render, and
-/// Tab into the region went to its first control, not to the default.
+/// Both set the initial focus once and then leave the user in control: neither
+/// re-applies on subsequent renders, and tabbing into the region moves to its
+/// first control rather than back to the default.
 public enum DefaultFocusEvaluationPriority: Sendable {
     /// Set the initial focus once, then leave the user in control (default).
     case automatic

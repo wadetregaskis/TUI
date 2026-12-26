@@ -30,12 +30,16 @@ extension TestScreen {
         public var foreground: Colour?
         /// The field, or `nil` for the terminal's default.
         public var background: Colour?
+        /// Whether the cell is drawn in bold (SGR 1).
         public var isBold: Bool
+        /// Whether the cell is drawn faint or dimmed (SGR 2).
         public var isFaint: Bool
+        /// Whether the cell is drawn in italic (SGR 3).
         public var isItalic: Bool
         /// The underline, as SGR `4:n` numbers its shape: 1 single, 2 double,
         /// 3 curly, 4 dotted, 5 dashed; `nil` for none.
         public var underline: Int?
+        /// Whether the cell is drawn struck through (SGR 9).
         public var isStruckThrough: Bool
         /// Whether the cell is drawn in reverse video.
         public var isReversed: Bool

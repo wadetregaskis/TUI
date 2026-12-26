@@ -97,9 +97,9 @@ import TUICore
 /// `posix_spawn` with the
 /// `POSIX_SPAWN_SETSIGDEF` and `POSIX_SPAWN_SETSIGMASK` flags (every signal in
 /// the first set, none in the mask), and `waitpid` for it. Not Foundation's
-/// `Process`: it starts its child in a process group of its own (measured on
-/// macOS), which the terminal treats as a background job, so an editor that
-/// reads the keyboard is stopped by `SIGTTIN` and never returns. And with the
+/// `Process`: it starts its child in a process group of its own, which the
+/// terminal treats as a background job, so an editor that reads the keyboard is
+/// stopped by `SIGTTIN` and never returns. And with the
 /// defaults, because a program inherits the signals its parent ignores: the
 /// app ignores `SIGPIPE` always, and `SIGINT` and `SIGQUIT` for the hand-off,
 /// so a program spawned without them could not be stopped by ⌃C.

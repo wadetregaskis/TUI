@@ -14,6 +14,7 @@ import TUIView
 
 // MARK: - TabViewCustomization
 
+// Measured on macOS 15.8: `.hidden` removes a tab from the sidebar but not from a tab strip.
 /// What a person has changed in a `.sidebarAdaptable` tab view's sidebar:
 /// which tabs it shows, and in what order.
 ///
@@ -41,8 +42,8 @@ import TUIView
 /// ```
 ///
 /// A tab whose sidebar visibility is `.hidden` is left out of the sidebar —
-/// not out of a tab strip, which a customization does not change (both as
-/// measured on macOS 15.8). A section's tab order, and the order of the
+/// not out of a tab strip, which customisation does not change, matching macOS.
+/// A section's tab order, and the order of the
 /// sections, are applied to the sidebar when the value holds one. A person
 /// reorders the identified sections in the sidebar, as macOS lets them be
 /// dragged: from the keyboard with a section's header focused — Ctrl-R, the
@@ -284,13 +285,14 @@ extension TabContent {
         _TabCustomizationIDContent(content: self, id: id)
     }
 
+    // Measured on macOS 15.8: hiding a tab for `.tabBar` or `.automatic` leaves it in both the tab
+    // bar and the sidebar, with or without a customisation bound.
     /// Says whether this tab or tab section starts out shown in the
     /// placements given.
     ///
-    /// Measured on macOS 15.8, hiding a tab for `.tabBar` or `.automatic`
-    /// leaves it in both the tab bar and the sidebar, with or without a
-    /// customization bound, and TUI draws it so too; the placement it acts
-    /// on, `.sidebar`, is not one macOS has.
+    /// Matching macOS, hiding a tab for `.tabBar` or `.automatic` leaves it in
+    /// both the tab bar and the sidebar, with or without a customisation bound;
+    /// the placement it acts on, `.sidebar`, is not one macOS has.
     ///
     /// - Parameters:
     ///   - visibility: Whether it starts out shown.

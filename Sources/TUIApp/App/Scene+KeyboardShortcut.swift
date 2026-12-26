@@ -35,7 +35,7 @@ extension Scene {
     ///   - key: The key equivalent the person presses.
     ///   - modifiers: The modifier keys, by default ⌘, through the scene's
     ///     `commandKey`.
-    ///   - localization: How the shortcut is localized.
+    ///   - localization: How the shortcut is localised.
     /// - Returns: A scene that opens on the key.
     public func keyboardShortcut(
         _ key: KeyEquivalent, modifiers: EventModifiers = .command,

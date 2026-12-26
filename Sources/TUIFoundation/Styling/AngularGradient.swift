@@ -31,9 +31,8 @@ import TUIStyling
 ///
 /// A cell whose angle falls outside `startAngle…endAngle` takes **whichever
 /// end is angularly nearer** — it does not wrap back through the ramp.
-/// Measured against SwiftUI: a `0°…180°` sweep of red→blue stays blue from
-/// 180° round to 270°, then is abruptly red again the rest of the way. The
-/// seam is real, and it is SwiftUI's.
+/// For example, a `0°…180°` sweep of red→blue stays blue from 180° round to
+/// 270°, then switches to red for the rest of the circle, matching SwiftUI.
 public struct AngularGradient: ShapeStyle, Equatable, Sendable {
     /// The stops.
     public var gradient: Gradient

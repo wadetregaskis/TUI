@@ -8,11 +8,13 @@ import Foundation
 
 // MARK: - Image
 
-/// Displays an image as colored ASCII art in the terminal.
+/// Displays an image as coloured ASCII art in the terminal.
 ///
 /// `Image` loads a raster image from a file path or URL, converts it to
-/// colored ASCII characters, and displays it at the specified size.
+/// coloured ASCII characters, and displays it at the specified size.
 /// Loading happens asynchronously; a placeholder is shown while loading.
+/// See <doc:WorkingWithImages> for a full guide to rendering modes, sizing
+/// and dithering.
 ///
 /// ## Usage
 ///
@@ -61,7 +63,7 @@ import Foundation
 ///
 /// ## Placeholder
 ///
-/// While loading, a centered placeholder is displayed. By default this is an
+/// While loading, a centred placeholder is displayed. By default this is an
 /// animated ``Spinner``, above the placeholder text when there is some. It
 /// animates at the speed set for spinners (see
 /// ``View/indicatorAnimationSpeed(_:for:)``) and is drawn in this image's

@@ -218,9 +218,8 @@ public final class TestApp {
     /// let glyphs = app.screen
     /// ```
     ///
-    /// The same goes for `ColorDepth.withCurrent(_:operation:)`,
-    /// `TerminalHyperlink.withSupport(_:operation:)` and the other pins of
-    /// what a terminal draws.
+    /// The same goes for `ColorDepth.withCurrent(_:operation:)` and the other
+    /// pins of what a terminal draws.
     public var screen: TestScreen {
         start()
         drawAskedFrames()

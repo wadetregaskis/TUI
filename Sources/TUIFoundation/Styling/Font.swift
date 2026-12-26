@@ -77,8 +77,8 @@ public struct Font: Sendable, Hashable {
     ///
     /// Every cell is drawn in the one monospaced face the user configured, so
     /// `.default` and `.monospaced` both describe it and both are honoured.
-    /// `.serif` and `.rounded` change the face (macOS's serif widens text,
-    /// measured), so they are absent and fail to compile rather than be
+    /// `.serif` and `.rounded` change the face (macOS's serif widens text),
+    /// so they are absent and fail to compile rather than be
     /// accepted and ignored.
     public enum Design: Sendable, Hashable {
         /// The default font design: the terminal's own face.

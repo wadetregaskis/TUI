@@ -16,10 +16,10 @@ import TUIFoundation
 ///
 /// Scenes sit between the ``App`` and ``View`` layers in TUI's
 /// architecture. While views define the content, scenes define how
-/// that content is organized at the application level.
+/// that content is organised at the application level.
 ///
-/// Currently, TUI provides one scene type:
-/// - ``WindowGroup``: Displays content in the terminal window
+/// TUI provides built-in scenes including ``WindowGroup``, ``Window``,
+/// ``DocumentGroup``, ``Settings``, and ``AlertScene``.
 ///
 /// ## Conforming to Scene
 ///
@@ -58,11 +58,8 @@ import TUIFoundation
 public protocol Scene {
     /// The type of scene this scene is composed of.
     ///
-    /// Swift infers this from the `body` implementation. The framework's
-    /// own primitives — ``WindowGroup`` and the wrappers the scene
-    /// modifiers produce — set it to `Never` and render through
-    /// `SceneRenderable` instead, exactly as a primitive `View` sets
-    /// `View.Body` to `Never` and renders through `Renderable`.
+    /// Swift infers this from the `body` implementation. Built-in primitive
+    /// scenes such as ``WindowGroup`` set it to `Never`.
     associatedtype Body: Scene
 
     /// The content and behaviour of this scene.
@@ -199,8 +196,8 @@ public struct WindowGroup<Content: View>: Scene {
         self.title = title
     }
 
-    /// `WindowGroup` is a primitive scene: it renders through
-    /// `SceneRenderable` and this is never called.
+    /// `WindowGroup` is a built-in primitive scene; this property is never
+    /// called.
     public var body: Never {
         fatalError("WindowGroup renders via SceneRenderable")
     }

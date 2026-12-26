@@ -126,12 +126,13 @@ public struct ScrollPosition: Equatable {
     /// (``request``).
     var requestToken: Int = 0
 
+    // Verified against SwiftUI: `scrollTo` and frame renders never set this to true.
     /// Whether the person using the app scrolled the view to where it is,
     /// rather than code. Matches SwiftUI's property of the same name.
     ///
-    /// Set by the scroll view when the user scrolls — the wheel, the keys, the
-    /// scrollbar — and never by a `scrollTo` or by a frame being drawn (both
-    /// measured on SwiftUI). Writable as SwiftUI's is: setting it to `true`
+    /// Set by the scroll view when the user scrolls — via the mouse wheel,
+    /// keyboard or scrollbar — and never by a programmatic `scrollTo` or by a
+    /// frame being drawn. Writable, as in SwiftUI: setting it to `true`
     /// drops a requested edge or offset, which no longer describes where the
     /// view is, and every `scrollTo` sets it back to `false`.
     public var isPositionedByUser: Bool = false {

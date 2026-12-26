@@ -8,25 +8,23 @@
 //  License: MIT
 
 // See `Documentation/Colour and styling/Opacity as composition.md` §42.
-/// One converted picture.
+// Previously `ASCIIConverter.convert(_:width:height:)` returned `[String]`, which
+// had nowhere to carry per-cell alpha; renderers composited over black instead.
+/// The result of converting an ``RGBAImage`` to styled terminal text.
 ///
-/// ``ASCIIConverter/convert(_:width:height:)`` returned `[String]` until the glyph
-/// path started carrying alpha, and that was the whole reason it could not: a cell's
-/// colours are chosen from pixels that may be partly or wholly transparent, and a
-/// string has nowhere to say so. The renderers composited over BLACK instead — every
-/// one of them read colour and never alpha — so a logo with a transparent surround
-/// came out as an explicit black rectangle: invisible on a dark theme, glaring on a
-/// light one.
+/// Carries the ANSI-styled cell rows alongside per-cell opacity runs
+/// (``coverage``) and fully transparent runs (``uncovered``), so callers can
+/// composite semi-transparent images over whatever sits behind them rather than
+/// flattening onto a solid background.
 public struct ASCIIArt: Sendable, Equatable {
     /// The styled lines, one per cell row.
     public var lines: [String]
 
-    /// The cells whose ink or field was drawn at less than full coverage.
+    /// Runs of cells whose glyph (ink) or background (field) has partial
+    /// coverage (`< 255`).
     ///
-    /// **Empty for a fully opaque picture**, which is nearly every picture — the
-    /// same contract `Text.uniformAlphaClaims` states: "no claim" has to be cheaper
-    /// than a list of claims that say nothing, and a photograph has no transparency
-    /// at all.
+    /// Empty for a fully opaque image, avoiding per-cell allocation on the
+    /// common path.
     public var coverage: [CoverageRun]
 
     // See `Documentation/Colour and styling/Opacity as composition.md` §70.5.
@@ -65,6 +63,7 @@ public struct ASCIIArt: Sendable, Equatable {
         set { cachedUniformWidth.value = newValue }
     }
 
+    /// Creates a converted picture from styled lines and optional alpha runs.
     public init(lines: [String], coverage: [CoverageRun] = [], uncovered: [CoverageRun] = []) {
         self.lines = lines
         self.coverage = coverage
@@ -81,26 +80,26 @@ public struct ASCIIArt: Sendable, Equatable {
         self.cachedUniformWidth = CachedWidth(value: knownUniformWidth)
     }
 
-    /// A run of adjacent cells on one line whose ink and field share a coverage.
+    // Coalescing mirrors `Array.appendCoalescing` on `OpacityRegion` one module up.
+    /// A contiguous run of cells on one line whose ink and field share a coverage.
     ///
-    /// Runs rather than cells because an image's alpha is mostly large uniform areas:
-    /// a logo's transparent surround is one run per line, and a photograph is none at
-    /// all. The coalescing is the same rule `Array.appendCoalescing` applies to
-    /// `OpacityRegion`s one module up, for the same reason — the resolver's cost is
-    /// per region per covered row.
+    /// Stored as runs rather than individual cells because an image's alpha is
+    /// typically uniform across large regions (such as a transparent surround),
+    /// and a fully opaque photograph produces no runs at all.
     public struct CoverageRun: Sendable, Equatable {
-        /// The line, indexed into ``ASCIIArt/lines``.
+        /// The zero-based row index into ``ASCIIArt/lines``.
         public var line: Int
 
-        /// The cells, in that line's own columns.
+        /// The zero-based column range on that line.
         public var columns: Range<Int>
 
-        /// What the glyph was drawn at. `.max` where the cell draws none.
+        /// Foreground (glyph) coverage (`0` = transparent, `.max` = opaque or no glyph).
         public var ink: UInt8
 
-        /// What the cell's background was drawn at. `.max` where it paints none.
+        /// Background (cell field) coverage (`0` = transparent, `.max` = opaque or unpainted).
         public var field: UInt8
 
+        /// Creates a coverage run for a contiguous column range on a single line.
         public init(line: Int, columns: Range<Int>, ink: UInt8, field: UInt8) {
             self.line = line
             self.columns = columns

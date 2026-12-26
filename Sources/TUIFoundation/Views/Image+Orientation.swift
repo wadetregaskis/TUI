@@ -8,11 +8,11 @@
 //  License: MIT
 
 @MainActor extension Image {
+    // Raw values verified against SwiftUI on macOS 15.
     /// The orientation of an image — mirrors SwiftUI's `Image.Orientation`.
     ///
-    /// Each names how the image is turned from the orientation of its
-    /// original pixel data. The raw values are SwiftUI's (measured on macOS
-    /// 15).
+    /// Each case names how the image is turned from the orientation of its
+    /// original pixel data, using SwiftUI's raw values.
     @frozen
     public enum Orientation: UInt8, CaseIterable, Hashable, Sendable {
         /// The original pixel data matches the image's intended display

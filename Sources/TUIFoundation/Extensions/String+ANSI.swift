@@ -27,8 +27,8 @@ extension String {
     /// This string wrapped in the escape sequences that draw it with the given
     /// styling, self-contained and reset at the end.
     ///
-    /// The escape hatch for code that assembles terminal cells directly — a
-    /// `Renderable` view of your own, or the frames of an ``AnimatedCellRun``.
+    /// The escape hatch for code that assembles terminal cells directly, such
+    /// as the frames of an ``AnimatedCellRun``.
     /// Ordinary content should be a ``Text`` with the usual modifiers, which
     /// goes through the same renderer and additionally inherits the style
     /// cascade, the palette and the disabled state.

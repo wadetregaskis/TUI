@@ -30,7 +30,7 @@ import TUIFoundation
 /// The action runs on the main actor, at the moment of the choice. It is
 /// `@Sendable` because a post may come from any thread.
 ///
-/// TUI-specific: SwiftUI has no toast. The initializers follow `Button`'s.
+/// TUI-specific: SwiftUI has no toast. The initialisers follow `Button`'s.
 public struct NotificationAction: Sendable {
     /// The button's title, looked up already where it was a key.
     let title: String
@@ -43,7 +43,7 @@ public struct NotificationAction: Sendable {
     let handler: @MainActor @Sendable () -> Void
 
     /// A button titled with `titleKey`, a key looked up in the app's
-    /// localizations as a `Text` literal's is.
+    /// localisations as a `Text` literal's is.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the button's title.

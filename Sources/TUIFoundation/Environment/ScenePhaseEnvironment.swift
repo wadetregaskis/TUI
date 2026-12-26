@@ -50,6 +50,8 @@ import TUICore
 /// - On macOS, SwiftUI's ``inactive`` is transitional. Here it lasts for as
 ///   long as the terminal window is unfocused.
 ///
+/// See <doc:DifferencesFromSwiftUI>.
+///
 /// What an inactive scene changes is how it looks, through
 /// ``EnvironmentValues/appearsActive``: the focus is parked rather than lost,
 /// so focus indicators stay on screen and hold still — a highlighted row in the

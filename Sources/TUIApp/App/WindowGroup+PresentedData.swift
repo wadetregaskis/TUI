@@ -105,7 +105,7 @@ extension WindowGroup {
     /// a value — mirrors SwiftUI's `init(_:for:content:)`.
     ///
     /// - Parameters:
-    ///   - titleKey: The key for the localized title of the group's windows.
+    ///   - titleKey: The key for the localised title of the group's windows.
     ///   - type: The type of value each of the group's windows presents.
     ///   - content: Builds the views of each window the group opens, from a
     ///     binding to the value that window presents.
@@ -153,7 +153,7 @@ extension WindowGroup {
     /// `init(_:for:content:defaultValue:)`.
     ///
     /// - Parameters:
-    ///   - titleKey: The key for the localized title of the group's windows.
+    ///   - titleKey: The key for the localised title of the group's windows.
     ///   - type: The type of value each of the group's windows presents.
     ///   - content: Builds the views of each window the group opens, from a
     ///     binding to the value that window presents.
@@ -211,7 +211,7 @@ extension WindowGroup {
     /// `init(_:id:for:content:)`.
     ///
     /// - Parameters:
-    ///   - titleKey: The key for the localized title of the group's windows.
+    ///   - titleKey: The key for the localised title of the group's windows.
     ///   - id: The name ``EnvironmentValues/openWindow`` opens the group's
     ///     windows by. Give each scene its own.
     ///   - type: The type of value each of the group's windows presents.
@@ -267,7 +267,7 @@ extension WindowGroup {
     /// SwiftUI's `init(_:id:for:content:defaultValue:)`.
     ///
     /// - Parameters:
-    ///   - titleKey: The key for the localized title of the group's windows.
+    ///   - titleKey: The key for the localised title of the group's windows.
     ///   - id: The name ``EnvironmentValues/openWindow`` opens the group's
     ///     windows by. Give each scene its own.
     ///   - type: The type of value each of the group's windows presents.

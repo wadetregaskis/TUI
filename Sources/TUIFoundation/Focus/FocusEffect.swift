@@ -22,15 +22,13 @@ private struct FocusEffectEnabledKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    // Framework controls should read this through `RenderContext.indicatesFocus(_:)`
+    // rather than directly so focus-effect suppression is combined consistently.
     /// Whether controls in this subtree may show that they are focused.
     ///
-    /// Read it through ``RenderContext/indicatesFocus(_:)`` rather than
-    /// directly: every control has to combine it with its own focus state the
-    /// same way, and one place to do that is one fewer place to forget.
-    ///
-    /// What is read here is the COMBINED answer — ``View/focusEffectDisabled(_:)``
-    /// ANDs into it rather than overwriting it — so a control never has to ask
-    /// what any ancestor said. A direct write is a plain write, as SwiftUI's is.
+    /// What is read here is the combined answer — ``View/focusEffectDisabled(_:)``
+    /// ANDs into it rather than overwriting it — so a view never has to check
+    /// what any ancestor set. A direct write replaces the value, as in SwiftUI.
     public var isFocusEffectEnabled: Bool {
         get { self[FocusEffectEnabledKey.self] }
         set { self[FocusEffectEnabledKey.self] = newValue }

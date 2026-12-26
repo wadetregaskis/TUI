@@ -68,7 +68,7 @@ import TUICore
 /// frame. Past a few thousand rows, reach for ``LazyVStack`` — inside a
 /// `ScrollView` it reports its extent without laying every row out and
 /// renders only the band the viewport shows, so the per-frame cost stops
-/// tracking the row count.
+/// tracking the row count. See <doc:ScrollingGuide> and <doc:KeepingYourAppFast>.
 ///
 /// > Note: Both axes are supported. Pass `.vertical` (the default),
 ///   `.horizontal`, or `[.horizontal, .vertical]`. When horizontal
@@ -82,7 +82,9 @@ nonisolated public struct ScrollView<Content: View>: View {
     /// The content of the scroll view.
     public var content: Content
 
-    // Measured 2026-10-18.
+    // Measured on macOS 15 (2026-10-18): `showsIndicators = false` under
+    // `.scrollIndicators(.visible)` shows its scroller, under `.automatic` does
+    // not, and a nested scroll view shows its own.
     /// Whether the scroll view displays its indicators when nothing says
     /// otherwise. The default is `true`.
     ///
@@ -90,12 +92,9 @@ nonisolated public struct ScrollView<Content: View>: View {
     /// choice to the view (``ScrollIndicatorVisibility/automatic``, the
     /// default): a stated `.visible`, `.hidden` or `.never` around the view
     /// still wins, and a scroll view nested in the content keeps its own
-    /// indicators — all as SwiftUI's does (measured on macOS 15:
-    /// `showsIndicators = false` under `.scrollIndicators(.visible)` shows its
-    /// scroller, under `.automatic` does not, and a nested scroll view shows
-    /// its own).
+    /// indicators.
     ///
-    /// The initializer that takes it, `ScrollView(_:showsIndicators:content:)`,
+    /// The initialiser that takes it, `ScrollView(_:showsIndicators:content:)`,
     /// is deprecated in SwiftUI and absent here; the property is not deprecated
     /// there, so code that reads or sets it compiles.
     public var showsIndicators: Bool = true
@@ -129,7 +128,7 @@ nonisolated public struct ScrollView<Content: View>: View {
     ///   - content: A ViewBuilder that defines the content to
     ///     scroll.
     ///
-    /// - Note: SwiftUI's `showsIndicators:` initializer is deliberately
+    /// - Note: SwiftUI's `showsIndicators:` initialiser is deliberately
     ///   absent — it is deprecated there in favour of `scrollIndicators(_:)`,
     ///   and TUI does not carry deprecated spellings. The
     ///   ``showsIndicators`` property it set is not deprecated, and is here.
@@ -179,10 +178,10 @@ nonisolated public struct ScrollView<Content: View>: View {
         return copy
     }
 
+    // Internally `_ScrollViewCore` registers no viewport mouse handler while disabled.
     /// Creates a disabled version of this scroll view: no keyboard focus, and
-    /// the wheel does not scroll it either — `_ScrollViewCore` registers no
-    /// viewport mouse handler while disabled, so a tick falls through to
-    /// whatever is behind. The body also applies
+    /// the wheel does not scroll it either, letting scroll events pass through
+    /// to whatever is behind. The body also applies
     /// ``TUI/View/disabled(_:)`` to the content, so what is inside is
     /// disabled too, as it is everywhere else.
     ///

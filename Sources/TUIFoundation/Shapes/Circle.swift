@@ -11,12 +11,12 @@ import CoreGraphics
 #endif
 import Foundation
 
-/// A circle centered on the frame of the view containing it — mirrors
+/// A circle centred on the frame of the view containing it — mirrors
 /// SwiftUI's `Circle`.
 ///
 /// Its diameter is the frame's shorter side in square units, so in a frame
 /// twice as wide as it is tall — 10 × 5 cells at the usual aspect — it fills
-/// the frame and is round on screen. It is drawn by the rasterizer, its rim
+/// the frame and is round on screen. It is drawn by the rasteriser, its rim
 /// blended into what is behind.
 nonisolated public struct Circle: Shape {
     /// How far this circle is inset inside its frame, by ``inset(by:)``.

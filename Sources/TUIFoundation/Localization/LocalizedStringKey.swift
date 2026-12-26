@@ -19,7 +19,7 @@ import Foundation
 /// ## Why a string literal is a key and a `String` is not
 ///
 /// This is SwiftUI's rule, and it falls out of overload resolution rather than
-/// from anything magic: ``Text`` has one initializer taking a
+/// from anything magic: ``Text`` has one initialiser taking a
 /// `LocalizedStringKey` and another generic over `StringProtocol`, and Swift
 /// prefers the concrete one for a literal. So a literal is a key; a `String`
 /// you computed is content. ``Text/init(verbatim:)`` opts a literal
@@ -184,7 +184,7 @@ public struct LocalizedStringKey: Equatable, Hashable, Sendable {
     /// > Important: Write the disfavoured twin **generic over `StringProtocol`**,
     ///   as SwiftUI does, not as a concrete `String`. `@_disfavoredOverload`
     ///   alone is not enough: Swift 6.3 ranks a concrete `String` parameter
-    ///   above `LocalizedStringKey` for a literal anyway once the initializer
+    ///   above `LocalizedStringKey` for a literal anyway once the initialiser
     ///   takes another required argument, so the literal stops being a key with
     ///   no diagnostic. Swift 6.2 did not, which is how the concrete spelling
     ///   shipped working and later broke.

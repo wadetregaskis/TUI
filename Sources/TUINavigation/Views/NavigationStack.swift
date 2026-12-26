@@ -75,13 +75,18 @@ import TUIView
 ///   a covered row's `onChange`, `onAppear` and `.task` wait for it, and a
 ///   destination declared inside a lazy row is not found while it is covered.
 ///   SwiftUI's covered `List` and `Table` wait as well; its lazy stacks and
-///   grids evaluate their changed rows, which TUI's do not, on purpose.
+///   grids evaluate their changed rows, whereas TUI's wait (see
+///   <doc:DifferencesFromSwiftUI>).
 /// - A screen comes and goes at once, unless it zooms
 ///   (`.navigationTransition(.zoom(sourceID:in:))` on the screen, with
 ///   ``View/matchedTransitionSource(id:in:)`` on the view it zooms from): it is
 ///   then revealed from its source's frame, and folded back into it when it is
 ///   popped (``ZoomNavigationTransition``); a picture on it is scaled and moved
 ///   with the rectangle rather than cut by it.
+///
+/// Use `NavigationStack` for drill-down hierarchies; use ``NavigationSplitView``
+/// for side-by-side master–detail layouts, or ``TabView`` for top-level
+/// peer sections. See <doc:Navigation>.
 public struct NavigationStack<Root: View> {
 
     /// Where the path is kept. Every case is normalised to the same pair of

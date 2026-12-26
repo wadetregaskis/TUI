@@ -101,7 +101,7 @@ package final class InMemoryURLOpener: URLOpenerBackend {
     private let urls = Lock<[URL]>(initialState: [])
 
     /// An opener that has been handed nothing. Spelled out because the
-    /// implicit initializer is internal, and every context TUIFoundation
+    /// implicit initialiser is internal, and every context TUIFoundation
     /// makes holds one.
     package init() {}
 

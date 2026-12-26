@@ -369,7 +369,8 @@ extension View {
     ///     used to make a left-aligned, fixed-width column (labels, channel
     ///     sliders, table cells), not to centre content in slack space. Centring
     ///     by default would surprise TUI authors and silently shift such columns.
-    ///     Pass an explicit `alignment:` when you do want centring.
+    ///     Pass an explicit `alignment:` when you do want centring. See
+    ///     <doc:DifferencesFromSwiftUI>.
     /// - Returns: A view constrained to the specified frame.
     nonisolated public func frame(
         width: Int? = nil,

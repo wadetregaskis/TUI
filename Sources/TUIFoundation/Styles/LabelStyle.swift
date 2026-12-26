@@ -52,31 +52,11 @@ public struct LabelStyleConfiguration {
 /// toolbar can drop to ``IconOnlyLabelStyle`` when the terminal is narrow
 /// without every call site changing.
 ///
-/// ## Styles and the render cache
+/// ## Performance
 ///
-/// ``View/labelStyle(_:)`` puts the style into the environment, and the render
-/// cache keeps memoized subtrees honest by comparing each injected value with
-/// the one applied there last frame. A value it cannot compare may have changed
-/// under a buffer it is about to serve with nothing able to notice, so every
-/// memo below one declines to cache at all.
-///
-/// All four built-in styles are therefore `Equatable`. Without that, the very
-/// thing this protocol is for — a whole toolbar dropping to
-/// ``IconOnlyLabelStyle`` — turned memoization off for that entire subtree.
-/// None of them holds anything, so `==` within a type is vacuously true and
-/// every instance of one arranges a label identically. Between types it is the
-/// downcast in the comparison that answers, which is what a label needs: the
-/// style's dynamic type is the whole of the arrangement, so a title replaced by
-/// an icon must read as a change, and does.
-///
-/// A custom style need not conform: one that does not simply turns memoization
-/// off below itself, which costs render time rather than correctness.
-///
-/// - Note: SwiftUI's label styles declare no such conformance, and this is one
-///   of the places a terminal renderer has to differ. SwiftUI diffs the view
-///   graph the compiler builds for it and never has to ask whether an
-///   environment value changed; TUI re-runs `body` and compares values, so
-///   here the question must be answerable.
+/// Every built-in label style conforms to `Equatable` so TUI can skip redundant
+/// redraws for subtrees under ``View/labelStyle(_:)``. Custom styles are
+/// encouraged to conform as well; see <doc:KeepingYourAppFast>.
 @preconcurrency @MainActor
 public protocol LabelStyle {
     /// The type of view this style draws a label as.

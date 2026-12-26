@@ -55,11 +55,11 @@ extension View {
     /// Says how a search field in the toolbar should behave. Mirrors SwiftUI's
     /// `searchToolbarBehavior(_:)`.
     ///
-    /// The only behavior there is, ``SearchToolbarBehavior/automatic``, is the
+    /// The only behaviour there is, ``SearchToolbarBehavior/automatic``, is the
     /// one a searchable's field has: it is drawn where it always is, at the top
     /// of the searchable subtree.
     ///
-    /// - Parameter behavior: The behavior.
+    /// - Parameter behavior: The toolbar behaviour for the search field.
     /// - Returns: This view, unchanged.
     nonisolated public func searchToolbarBehavior(_ behavior: SearchToolbarBehavior) -> some View {
         self
@@ -73,9 +73,9 @@ extension View {
     /// presented, and ``SearchPresentationToolbarBehavior/avoidHidingContent``
     /// asks it not to. Here presenting search — the field taking the focus —
     /// hides nothing: a navigation bar's title and the content around the
-    /// field stay where they are. So both behaviors are what already happens.
+    /// field stay where they are. So both behaviours are what already happen.
     ///
-    /// - Parameter behavior: The behavior.
+    /// - Parameter behavior: The toolbar behaviour while search is presented.
     /// - Returns: This view, unchanged.
     nonisolated public func searchPresentationToolbarBehavior(
         _ behavior: SearchPresentationToolbarBehavior

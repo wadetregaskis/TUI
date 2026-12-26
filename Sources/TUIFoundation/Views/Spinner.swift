@@ -387,7 +387,7 @@ extension SpinnerStyle {
 /// // With label
 /// Spinner("Loading...")
 ///
-/// // Bouncing style with custom color
+/// // Bouncing style with custom colour
 /// Spinner("Processing...", style: .bouncing, color: .cyan)
 /// ```
 ///
@@ -431,7 +431,7 @@ nonisolated public struct Spinner: View {
     /// The spinner color (uses theme accent if nil).
     let color: Color?
 
-    /// Creates a spinner with a localized label.
+    /// Creates a spinner with a localised label.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``. The label is not optional in this overload:
@@ -441,7 +441,7 @@ nonisolated public struct Spinner: View {
     /// - Parameters:
     ///   - labelKey: The key for text displayed after the spinner indicator.
     ///   - style: The animation style (default: `.dots`).
-    ///   - color: The spinner color (default: theme accent).
+    ///   - color: The spinner colour (default: theme accent).
     public init(
         _ labelKey: LocalizedStringKey,
         style: SpinnerStyle = .dots,
@@ -464,7 +464,7 @@ nonisolated public struct Spinner: View {
     /// - Parameters:
     ///   - label: Text displayed after the spinner indicator.
     ///   - style: The animation style (default: `.dots`).
-    ///   - color: The spinner color (default: theme accent).
+    ///   - color: The spinner colour (default: theme accent).
     @_disfavoredOverload
     public init<S: StringProtocol>(
         _ label: S,
@@ -491,7 +491,7 @@ nonisolated public struct Spinner: View {
     /// - Parameters:
     ///   - label: Text displayed after the spinner indicator, or `nil` for none.
     ///   - style: The animation style (default: `.dots`).
-    ///   - color: The spinner color (default: theme accent).
+    ///   - color: The spinner colour (default: theme accent).
     @_disfavoredOverload
     public init(
         _ label: String? = nil,

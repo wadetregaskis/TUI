@@ -124,7 +124,7 @@ extension View {
 // MARK: - Palette
 
 extension View {
-    /// Sets the color palette for this view and its descendants.
+    /// Sets the colour palette for this view and its descendants.
     ///
     /// # Example
     ///

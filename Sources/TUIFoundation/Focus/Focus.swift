@@ -6,9 +6,12 @@
 
 // MARK: - Focus Manager
 
+// Low-level registration (used by framework controls and tests):
+//   focusManager.registerSection(id: "playlist")
+//   focusManager.register(button, inSection: "playlist")
 /// Manages focus state across the application.
 ///
-/// The focus manager organizes interactive elements into **focus sections**.
+/// The focus manager organises interactive elements into **focus sections**.
 /// Each section is a named, focusable area (e.g. a sidebar, a content panel,
 /// a modal) that contains its own list of focusable elements.
 ///
@@ -17,33 +20,12 @@
 /// - **Enter/Space** activates the focused element.
 ///
 /// Elements registered without an explicit section go into a default section.
-/// When only one section exists, Tab cycles elements within it (legacy behavior).
+/// When only one section exists, Tab cycles elements within it (legacy behaviour).
 ///
-/// `FocusManager` is injected via the Environment system.
-/// Each app instance gets its own `FocusManager`, ensuring test isolation.
-///
-/// # Usage
-///
-/// ```swift
-/// // Access via Environment in views
-/// let focusManager = context.environment.focusManager
-///
-/// // Register a section (done by .focusSection() modifier)
-/// focusManager.registerSection(id: "playlist")
-///
-/// // Register a focusable element in a section
-/// focusManager.register(button, inSection: "playlist")
-///
-/// // Move focus
-/// focusManager.focusNextInSection()     // within active section
-/// focusManager.focusPreviousInSection() // within active section
-/// focusManager.activateNextSection()    // switch to next section
-///
-/// // Check focus
-/// if focusManager.isFocused(button) {
-///     // render focused style
-/// }
-/// ```
+/// Each app instance has its own `FocusManager`, ensuring isolation between
+/// windows and tests. In app code, prefer `@FocusState`, `.focusSection()`,
+/// and `.focusID(_:)` rather than calling `FocusManager` directly — see
+/// <doc:FocusSystem>.
 public final class FocusManager {
     /// The default section ID for elements registered without an explicit section.
     package static let defaultSectionID = "__default__"

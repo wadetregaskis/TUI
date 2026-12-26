@@ -10,6 +10,14 @@
 ///
 /// `HStack` arranges its child views side by side, from left to right.
 ///
+/// ## When to use
+///
+/// Use `HStack` for toolbars, status rows, label-value pairs and side-by-side
+/// panes where flexible children share the offered width. Inside a horizontal
+/// ``ScrollView`` with many columns, prefer ``LazyHStack`` so only visible
+/// columns render each frame; for multi-row column alignment, see ``Grid``.
+/// See <doc:LayoutSystem>.
+///
 /// # Example
 ///
 /// ```swift
@@ -49,7 +57,7 @@ nonisolated public struct HStack<Content: View>: View {
     /// Creates a horizontal stack with the specified options.
     ///
     /// - Parameters:
-    ///   - alignment: The vertical alignment of children (default: .center).
+    ///   - alignment: The vertical alignment of children (default: `.center`).
     ///   - spacing: The blank columns between children, or `nil` (the default)
     ///     for what each pair of neighbours prefers: one column between two
     ///     views, none beside a custom ``Layout`` whose
@@ -57,8 +65,8 @@ nonisolated public struct HStack<Content: View>: View {
     ///     horizontal half of ``ViewSpacing``.
     ///     A negative spacing overlaps neighbours, the later on top, as in
     ///     SwiftUI; it pulls a child back no further than the start of the
-    ///     stack (a deliberate deviation: SwiftUI moves it past the stack's
-    ///     edge).
+    ///     stack (Differs from SwiftUI: SwiftUI moves it past the stack's
+    ///     edge; see <doc:DifferencesFromSwiftUI>).
     ///   - content: A ViewBuilder that defines the children.
     public init(
         alignment: VerticalAlignment = .center,

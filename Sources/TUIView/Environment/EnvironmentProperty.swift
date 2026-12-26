@@ -16,27 +16,26 @@ import TUICore
 /// always reflects the current environment (including any modifications
 /// from parent views).
 ///
-/// # KeyPath-Based Access
+/// ## KeyPath-Based Access
 ///
 /// ```swift
-/// struct MyView: View {
+/// struct StatusLabel: View {
 ///     @Environment(\.palette) var palette
-///     @Environment(\.isDisabled) var isDisabled
+///     @Environment(\.isEnabled) var isEnabled
 ///
 ///     var body: some View {
-///         Text("Hello")
-///             .foregroundColor(palette.accent)
+///         Text(isEnabled ? "Ready" : "Disabled")
+///             .foregroundStyle(palette.accent)
 ///     }
 /// }
 /// ```
 ///
-/// # Type-Based Access (Observable Objects)
+/// ## Type-Based Access (Observable Objects)
 ///
 /// ```swift
 /// @Observable
-/// class AppModel {
+/// final class AppModel {
 ///     var count = 0
-///     init() {}
 /// }
 ///
 /// struct ContentView: View {
@@ -48,21 +47,14 @@ import TUICore
 /// }
 /// ```
 ///
-/// # How It Works
+/// ## Resolution in Closures and Outside the View Tree
 ///
-/// The rendering pipeline resolves each view's environment *at render time*
-/// (after any `.environment()` modifiers applied by parents) and stores it in a
-/// reference box held by this wrapper — see the property walk (`PropertyWalk`),
-/// which the renderer runs before evaluating a view's `body`. Because the box
-/// is a reference shared with any closure that captures the view (a `Button`
-/// action, an `.onKeyEvent` handler, a `Binding`'s `set:`), `@Environment`
-/// resolves correctly **inside those closures too** — not only during `body` —
-/// matching SwiftUI. (Reading the active environment lazily at access time, the
-/// old behaviour, returned defaults in deferred closures.)
-///
-/// As a fallback, when no box has been populated (a view rendered before the
-/// resolve pass, or read outside the render tree as in tests), it reads the
-/// active render environment, and finally the framework defaults.
+/// TUI resolves each view's environment before evaluating its `body` and
+/// preserves that resolved environment for any closures that capture the view
+/// (such as a `Button` action, an `.onKeyEvent` handler, or a `Binding`
+/// setter), matching SwiftUI. Reading an `@Environment` property outside a
+/// rendered view (for example, in a unit test) falls back to the environment
+/// key's default value.
 @propertyWrapper
 public struct Environment<Value> {
     // How the value is looked up: by key path, or — for an observable object —
@@ -311,10 +303,9 @@ package protocol EnvironmentResolvable {
     ///
     /// Called by the renderer on every `@Environment` it finds on a view,
     /// immediately before the view's `body` runs, so a wrapper answers from
-    /// the values in force at *its* position in the tree. Outside a render
-    /// pass a wrapper has no environment and reads its default — which is why
-    /// an event closure must capture what it needs at render time rather than
-    /// reaching for `@Environment` when the event arrives.
+    /// the values in force at *its* position in the tree (and continues to do
+    /// so inside deferred closures via its shared `EnvironmentBox`). Outside
+    /// a render pass, an unresolved wrapper falls back to its key's default.
     ///
     /// - Parameter environment: The values in force where the view sits.
     func resolveEnvironment(_ environment: EnvironmentValues)

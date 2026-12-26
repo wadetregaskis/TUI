@@ -31,13 +31,12 @@ import Foundation
 /// }
 /// ```
 ///
-/// Every number here is SwiftUI's, measured on its own `Spring` — including
-/// two of its quirks, kept so that ported arithmetic agrees: an overdamped
-/// spring's `stiffness` reads `(2ζ² − 1)` times the stiffness it moves with,
-/// and the settling duration of a critically or overdamped spring is found in
-/// steps of a tenth of a second. The motion itself is the closed form of a
-/// damped harmonic oscillator, which is also what TUI's spring animations
-/// are drawn with.
+/// Every number here matches SwiftUI's `Spring` — including two of its quirks,
+/// kept so that ported arithmetic agrees: an overdamped spring's `stiffness`
+/// reads `(2ζ² − 1)` times the stiffness it moves with, and the settling
+/// duration of a critically or overdamped spring is found in steps of a tenth
+/// of a second. The motion itself is the closed form of a damped harmonic
+/// oscillator, which is also what TUI's spring animations are drawn with.
 public struct Spring: Hashable, Sendable {
     /// The time for one undamped oscillation, the spring's pace.
     private let pace: Double
@@ -119,9 +118,9 @@ public struct Spring: Hashable, Sendable {
     ///   - epsilon: The threshold for how small all subsequent values need to
     ///     be before the spring is considered to have settled.
     ///
-    /// The spring is solved from SwiftUI's own relation (measured), which is
-    /// not the one ``settlingDuration`` answers by: as there, the spring made
-    /// here reports a somewhat longer settling duration than it was asked
+    /// The spring is solved from SwiftUI's own relation, which is
+    /// not the one ``settlingDuration`` answers by: as in SwiftUI, the spring
+    /// made here reports a somewhat longer settling duration than it was asked
     /// for.
     public init(settlingDuration: TimeInterval, dampingRatio: Double, epsilon: Double = 0.001) {
         let ratio = min(dampingRatio, 1)
@@ -197,7 +196,7 @@ public struct Spring: Hashable, Sendable {
     /// swings more and takes longer to stop.
     ///
     /// For an overdamped spring this is `(2ζ² − 1)` times the stiffness the
-    /// spring moves with, as SwiftUI reports it (measured).
+    /// spring moves with, matching SwiftUI.
     public var stiffness: Double {
         let natural = springMass * (2 * Double.pi / pace) * (2 * Double.pi / pace)
         return ratio <= 1 ? natural : natural * (2 * ratio * ratio - 1)
@@ -352,9 +351,8 @@ public struct Spring: Hashable, Sendable {
     /// The push on a weight at `position`, moving at `velocity`, from a spring
     /// moving `fromValue` to `toValue`.
     ///
-    /// The position is relative to `fromValue`, as SwiftUI takes it
-    /// (measured): the force at the start of the travel is the force at a
-    /// `position` of zero.
+    /// The position is relative to `fromValue`, matching SwiftUI: the force at
+    /// the start of the travel is the force at a `position` of zero.
     @MainActor
     public func force<V: Animatable>(fromValue: V, toValue: V, position: V, velocity: V) -> V {
         var result = fromValue

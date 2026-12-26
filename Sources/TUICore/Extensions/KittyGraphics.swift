@@ -289,7 +289,7 @@ public enum KittyGraphics {
     /// Every byte an escape is built from is ASCII by construction — the
     /// protocol's keys, the digits, and the base64 alphabet — so there is no
     /// decoding to get wrong. Written this way rather than through a decoding
-    /// initializer because an image's payload is megabytes and this is the one
+    /// initialiser because an image's payload is megabytes and this is the one
     /// place it is copied.
     package static func ascii(_ bytes: [UInt8]) -> String {
         String(unsafeUninitializedCapacity: bytes.count) { buffer in

@@ -99,11 +99,9 @@ private enum DateStyleFormatMemo {
 // MARK: - DateStyle
 
 @MainActor extension Text {
+    // Output strings measured on SwiftUI (macOS 15, `en_US`) and pinned in `TextDateStyleTests`.
     /// A predefined style used to display a `Date` — mirrors SwiftUI's
     /// `Text.DateStyle`.
-    ///
-    /// Every string below was measured on SwiftUI (macOS 15, `en_US`) and is
-    /// pinned in `TextDateStyleTests`.
     public struct DateStyle: Sendable, Hashable, Codable {
         /// Which style this is. Encoded as SwiftUI encodes it, `{"storage":2}`
         /// for `.relative`.

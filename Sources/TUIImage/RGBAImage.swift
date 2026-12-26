@@ -13,12 +13,16 @@ import TUICore
 /// Used as the intermediate representation for image data before
 /// ASCII art conversion. Each channel is stored as a `UInt8` (0-255).
 public struct RGBA: Sendable, Equatable {
+    /// The red channel (0–255).
     public var r: UInt8
+    /// The green channel (0–255).
     public var g: UInt8
+    /// The blue channel (0–255).
     public var b: UInt8
+    /// The alpha channel (0 = transparent, 255 = opaque).
     public var a: UInt8
 
-    /// Creates an opaque pixel with the given RGB values.
+    /// Creates a pixel with the given RGBA channel values (opaque by default).
     public init(r: UInt8, g: UInt8, b: UInt8, a: UInt8 = .max) {
         self.r = r
         self.g = g
@@ -100,16 +104,13 @@ extension RGBAImage {
         pixels[y * width + x] = value
     }
 
+    // Through an unsafe buffer rather than an index loop: this runs once per
+    // non-true-colour conversion and again per mono recolouring, over a
+    // megapixel, and a debug build charges a bounds check and an exclusivity
+    // check for every subscript at both ends.
     /// Replaces every pixel with `transform(pixel)`, in place.
     ///
-    /// One pass over the buffer rather than a `map` into a second one: this
-    /// runs on the scaled image at conversion time, and an extra allocation the
-    /// size of the render grid is the kind of thing that shows up in a profile
-    /// of an image redrawn on every spinner tick.
-    /// Through an unsafe buffer rather than an index loop: this runs once per
-    /// non-true-colour conversion and again per mono recolouring, over a
-    /// megapixel, and a debug build charges a bounds check and an exclusivity
-    /// check for every subscript at both ends.
+    /// Mutates the pixel buffer in a single pass without allocating a second copy.
     public mutating func mapPixels(_ transform: (RGBA) -> RGBA) {
         pixels.withUnsafeMutableBufferPointer { buffer in
             for index in 0..<buffer.count { unsafe buffer[index] = unsafe transform(buffer[index]) }
@@ -172,7 +173,7 @@ extension RGBAImage {
 
 extension RGBAImage {
 
-    /// Returns a scaled copy using nearest-neighbor interpolation.
+    /// Returns a scaled copy using nearest-neighbour interpolation.
     ///
     /// - Parameters:
     ///   - targetWidth: The desired width.
@@ -220,27 +221,21 @@ extension RGBAImage {
     }
 
     // One resampling step for every picture: the owner's ruling O-36 (a), 2026-11-22.
-    /// Returns a copy resampled to `targetWidth` × `targetHeight` pixels: the
-    /// one resampler every picture is resized by (`PixelResampler`).
+    // Replaces an earlier bilinear read (which sampled 2 × 2 source pixels per target
+    // pixel however far it shrank, aliasing fine detail) and an integer-factor box
+    // reduction ahead of it, so every picture is resized in one pass via `PixelResampler`.
+    /// Returns a copy resampled to `targetWidth` × `targetHeight` pixels.
     ///
-    /// Along an axis that shrinks, each pixel is the average of every source
-    /// pixel it covers, each weighted by how much of it is covered, so nothing
-    /// is skipped however large the source: a one-pixel line still counts, and
-    /// the picture's total is kept. Along an axis that grows (or keeps its
-    /// length), each pixel is read bilinearly from the two source pixels
-    /// nearest `x × width / targetWidth`. Each axis on its own: a picture
-    /// squeezed across and stretched down averages across and interpolates
-    /// down.
+    /// Along an axis that shrinks, each pixel is the area-weighted average of
+    /// every source pixel it covers, so fine detail is preserved without
+    /// aliasing. Along an axis that grows (or keeps its length), each pixel is
+    /// interpolated bilinearly from the two nearest source pixels. Each axis is
+    /// handled independently: an image squeezed horizontally and stretched
+    /// vertically averages across and interpolates down.
     ///
-    /// The average is weighted by coverage (premultiplied), in the encoded
-    /// sRGB values the pixels hold: a transparent pixel's colour, which means
-    /// nothing, lends none to its neighbours, and a pixel with no coverage at
-    /// all comes out `(0, 0, 0, 0)`.
-    ///
-    /// It replaced a bilinear read that took 2 × 2 source pixels per target
-    /// pixel however far it shrank (and so aliased fine detail) and a box
-    /// reduction by whole factors that files were given ahead of it, so every
-    /// picture is resized in one step.
+    /// Averaging is alpha-weighted (premultiplied) in the encoded sRGB values
+    /// the pixels hold, so transparent pixels do not bleed colour into opaque
+    /// neighbours, and a pixel with zero coverage comes out `(0, 0, 0, 0)`.
     ///
     /// - Parameters:
     ///   - targetWidth: The desired width.

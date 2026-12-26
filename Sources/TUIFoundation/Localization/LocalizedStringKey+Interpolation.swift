@@ -66,9 +66,8 @@ extension LocalizedStringKey.StringInterpolation {
     /// ```
     ///
     /// A `Text` made from the key draws the interpolated one's runs where
-    /// its placeholder stands, as SwiftUI does (measured on
-    /// macOS 15: each such `Text` renders exactly as the deprecated
-    /// `+` of its pieces). Its own attributes win, and what it leaves
+    /// its placeholder stands, as SwiftUI does (each such `Text` renders
+    /// identically to joining its pieces). Its own attributes win, and what it leaves
     /// unset comes from around it: inside `**…**` an italic fragment is
     /// bold too, and a `.bold(false)` one stays plain; a modifier on the
     /// whole `Text` is the base beneath everything, so the fragment's own

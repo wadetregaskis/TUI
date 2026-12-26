@@ -21,21 +21,20 @@ extension ListStyle {
 
 // MARK: - Plain List Style
 
+// `Equatable` for the reason given under `ListStyle`: a memo below a value
+// the render cache cannot compare declines to cache. It holds nothing, and its
+// three answers are literal constants, so every instance styles a list
+// identically.
 /// A list style that uses minimal visual styling with no borders or backgrounds.
 ///
 /// PlainListStyle renders lists with no border, no padding insets,
-/// and no row background colors. This matches SwiftUI's `.listStyle(.plain)`.
+/// and no row background colours. This matches SwiftUI's `.listStyle(.plain)`.
 ///
 /// # Rendering
 /// - Rows display full width without padding
 /// - No border around the list
 /// - No row separators or backgrounds
 /// - Content takes full available space
-///
-/// `Equatable` for the reason given under ``ListStyle``: a memo below a value
-/// the render cache cannot compare declines to cache. It holds nothing, and its
-/// three answers are literal constants, so every instance styles a list
-/// identically.
 public struct PlainListStyle: ListStyle, Equatable, Sendable {
     /// Creates a plain list style.
     public init() {}

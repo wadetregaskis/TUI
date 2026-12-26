@@ -12,6 +12,7 @@ import TUIStyling
 
 // MARK: - MeshGradient
 
+// Rendering rules measured against SwiftUI on macOS 15.8.
 /// A gradient that blends across and down at once, between colours pinned to
 /// the points of a grid.
 ///
@@ -21,7 +22,7 @@ import TUIStyling
 /// vertex on the mesh's rim has no neighbour on one side or two, and the
 /// control points on those sides go unused. Control points can be given
 /// (``init(width:height:bezierPoints:colors:background:smoothsColors:colorSpace:)``)
-/// or implied by the positions of a vertex's neighbors
+/// or implied by the positions of a vertex's neighbours
 /// (``init(width:height:points:colors:background:smoothsColors:colorSpace:)``).
 ///
 /// ```swift
@@ -50,9 +51,9 @@ import TUIStyling
 /// cells, is a picture instead, the mesh's colour at every pixel, as the other
 /// gradients are.
 ///
-/// ## Measured against SwiftUI
+/// ## Rendering behaviour
 ///
-/// Every rule below came off pixels SwiftUI drew on macOS 15.8:
+/// Each mesh follows SwiftUI's rendering rules:
 ///
 /// - **Each patch is a Coons patch**: its four edges are cubic Béziers through
 ///   the vertices' control points, and its interior blends them.
@@ -106,7 +107,7 @@ public struct MeshGradient: ShapeStyle, Equatable, Sendable {
     /// The colours, for the `resolvedColors:` form.
     private var storedResolvedColors: [Color.Resolved]
 
-    /// The color used to fill the area the mesh does not cover. `.clear` by
+    /// The colour used to fill the area the mesh does not cover. `.clear` by
     /// default, which leaves whatever is behind showing.
     public var background: Color
 
@@ -114,7 +115,7 @@ public struct MeshGradient: ShapeStyle, Equatable, Sendable {
     /// blend bilinearly across each patch.
     public var smoothsColors: Bool
 
-    /// The color space the vertex colours are blended in.
+    /// The colour space the vertex colours are blended in.
     public var colorSpace: Gradient.ColorSpace
 
     /// Which of `storedPoints` and `storedBezierPoints` is in use.
@@ -215,7 +216,7 @@ public struct MeshGradient: ShapeStyle, Equatable, Sendable {
         case bezierPoints([BezierPoint])
     }
 
-    /// An array of colors.
+    /// An array of colours, either unresolved or pre-resolved.
     public enum Colors: Equatable, Sendable {
         case colors([Color])
         case resolvedColors([Color.Resolved])
@@ -230,10 +231,10 @@ public struct MeshGradient: ShapeStyle, Equatable, Sendable {
     ///   - height: the number of vertices in each column.
     ///   - locations: the vertices, row by row: `width × height` of them.
     ///   - colors: the vertices' colours, in the same order.
-    ///   - background: the color that fills the area the mesh does not cover.
+    ///   - background: the colour that fills the area the mesh does not cover.
     ///   - smoothsColors: whether the colours between vertices follow cubic
     ///     curves rather than blending bilinearly.
-    ///   - colorSpace: the color space the colours are blended in.
+    ///   - colorSpace: the colour space the colours are blended in.
     public init(
         width: Int, height: Int, locations: Locations, colors: Colors, background: Color = .clear,
         smoothsColors: Bool = true, colorSpace: Gradient.ColorSpace = .device

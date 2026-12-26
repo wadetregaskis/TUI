@@ -121,8 +121,7 @@ extension Group: Scene where Content: Scene {
         self = .grouping(content())
     }
 
-    /// A group is a container: it renders through `SceneRenderable`, and this
-    /// is never called.
+    /// A group is a built-in scene container; this property is never called.
     public var body: Never { fatalError("Group renders its scenes via SceneRenderable") }
 }
 

@@ -69,8 +69,8 @@ import TUIFoundation
 /// have handed the password to `pbcopy`. Paste still works — the promise is
 /// one-directional, and pasting in is how a password manager fills the field.
 ///
-/// Two more things differ from ``TextField``, both as `NSSecureTextField` does
-/// them (measured on macOS 15.8). Ctrl+K deletes to the end without keeping
+/// Two more things differ from ``TextField``, matching AppKit's
+/// `NSSecureTextField`. Ctrl+K deletes to the end without keeping
 /// what it deleted, so no part of a password waits in the field for a Ctrl+Y.
 /// And the word commands (Option with the arrows, B and F, Backspace and
 /// Delete) go one character at a time, so none of them shows where the words of
@@ -232,7 +232,7 @@ extension SecureField where Label == Text {
 extension SecureField {
     /// Creates a secure field with a custom label.
     ///
-    /// Use this initializer when you need a custom label view instead of a simple string.
+    /// Use this initialiser when you need a custom label view instead of a simple string.
     ///
     /// # Example
     ///

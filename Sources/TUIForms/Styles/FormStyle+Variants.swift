@@ -22,11 +22,10 @@ extension FormStyle {
 
 // MARK: - Built-in Form Styles
 
+// `Equatable` for the reason given under `FormStyle`: a memo below a value the
+// render cache cannot compare declines to cache.
 /// The default form style: **columns** in TUI (the classic macOS form layout),
 /// matching how `automatic` resolves on macOS.
-///
-/// `Equatable` for the reason given under ``FormStyle``: a memo below a value the
-/// render cache cannot compare declines to cache.
 nonisolated public struct AutomaticFormStyle: FormStyle, Equatable, Sendable {
     /// The form, laid out in this style — what a style composing this one
     /// draws. ``Form`` lays a built-in style out itself, reading the rows out
@@ -39,12 +38,11 @@ nonisolated public struct AutomaticFormStyle: FormStyle, Equatable, Sendable {
     public init() {}
 }
 
+// `Equatable` on the same terms as `AutomaticFormStyle`. Laying out identically
+// to it does not make it compare equal to it — see `FormStyle`.
 /// A form style that aligns labels in a right-justified column against a shared
 /// pillar of whitespace, with controls left-aligned after it — the classic macOS
 /// "Settings" look.
-///
-/// `Equatable` on the same terms as ``AutomaticFormStyle``. Laying out identically
-/// to it does not make it compare equal to it — see ``FormStyle``.
 nonisolated public struct ColumnsFormStyle: FormStyle, Equatable, Sendable {
     /// The form, laid out in this style — what a style composing this one
     /// draws. ``Form`` lays a built-in style out itself, reading the rows out
@@ -58,6 +56,9 @@ nonisolated public struct ColumnsFormStyle: FormStyle, Equatable, Sendable {
 }
 
 // Deliberate deviation V13 (owner, 2026-12-10): sizes its width to fit by default; .grouped(fillsWidth: true) gives SwiftUI's full-width boxes.
+// `Equatable` on the same terms as `AutomaticFormStyle`, and this is the half
+// that earns the cross-type comparison: replacing it with either of the others
+// takes the section borders away.
 /// A form style that draws each ``Section`` as a bordered group with its title —
 /// the grouped (iOS-style) layout — and spreads each field row across it, as
 /// SwiftUI's does: the label at the leading edge, a fixed value at the trailing
@@ -72,10 +73,6 @@ nonisolated public struct ColumnsFormStyle: FormStyle, Equatable, Sendable {
 ///   or row by default so leading labels and trailing controls remain readable
 ///   together on wide terminals (see <doc:DifferencesFromSwiftUI>). Pass
 ///   ``FormStyle/grouped(fillsWidth:)`` with `true` for SwiftUI's full-width boxes.
-///
-/// `Equatable` on the same terms as ``AutomaticFormStyle``, and this is the half
-/// that earns the cross-type comparison: replacing it with either of the others
-/// takes the section borders away.
 nonisolated public struct GroupedFormStyle: FormStyle, Equatable, Sendable {
     /// Whether the form's grouped boxes expand to fill the available width
     /// (matching SwiftUI), rather than sizing to fit their content.
@@ -135,14 +132,12 @@ private struct FormStyleKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    // The built-in styles are Equatable so the render cache can memoise subtrees beneath them.
     /// The form style for this environment.
     ///
     /// Controls how ``Form`` views render. Set via the
     /// ``View/formStyle(_:)`` modifier. Default: ``AutomaticFormStyle``
     /// (columns).
-    ///
-    /// The built-in styles are `Equatable` so that a memo below one can still
-    /// store — see ``FormStyle`` for why the render cache has to ask.
     public var formStyle: any FormStyle {
         get { self[FormStyleKey.self].style }
         set { self[FormStyleKey.self] = self[FormStyleKey.self].pushing(newValue) }

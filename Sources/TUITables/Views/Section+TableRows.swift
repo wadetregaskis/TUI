@@ -128,9 +128,9 @@ where
     Parent: TableRowContent, Content: TableRowContent, Footer: TableRowContent,
     Parent.TableRowValue == Content.TableRowValue, Footer.TableRowValue == Content.TableRowValue
 {
+    // Measured on macOS 15.8: a collapsed section keeps its header and hides its rows.
     /// Appends the section: its header row, then its rows — none while a
-    /// collapsible section is collapsed, its header staying, as SwiftUI's
-    /// table draws it (measured on macOS 15.8).
+    /// collapsible section is collapsed, its header staying, matching SwiftUI.
     @MainActor
     public static func _appendRows(_ content: Self, to rows: inout _TableRowList<Content.TableRowValue>) {
         if let header = content.header as? any _TableSectionHeaderView {

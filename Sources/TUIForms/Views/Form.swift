@@ -57,10 +57,12 @@ import TUIFoundation
 ///   In a grouped form a `Toggle`'s label leads the row and its checkbox trails
 ///   it, as SwiftUI's does; there the box takes the click.
 /// - **Buttons** — a `Button` written bare sits in the control column, where a
-///   checkbox does, and in a grouped form at the row's leading edge: where
-///   SwiftUI's form puts it (measured).
+///   checkbox does, and in a grouped form at the row's leading edge, matching
+///   SwiftUI.
 ///   ``View/formRowAlignment(_:)`` puts one elsewhere, a dialog's confirmation
 ///   button at the trailing edge with `.formRowAlignment(.trailing)`.
+///
+/// See <doc:TextInputAndForms> for a full guide to forms and input controls.
 ///
 /// ```swift
 /// Form {

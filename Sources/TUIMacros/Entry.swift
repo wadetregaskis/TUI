@@ -60,7 +60,7 @@
 /// The macro writes what SwiftUI's writes: a getter and a setter on the
 /// property that read and write `self[__Key_name.self]`, and a private key
 /// type `__Key_name` beside it whose default value is the property's
-/// initializer, made anew at each read. An `Optional` with no initializer
+/// initialiser, made anew at each read. An `Optional` with no initialiser
 /// defaults to `nil`. Anywhere else, or with neither a default nor an
 /// `Optional` type, it is an error that says what is missing.
 @attached(accessor) @attached(peer, names: prefixed(__Key_))

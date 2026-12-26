@@ -11,6 +11,7 @@ import TUICore
 import TUIView
 
 extension View {
+    // Behaviour measured on macOS 15.
     /// Adds an action to be called when the view crosses the threshold to be
     /// considered on or off screen.
     ///
@@ -29,7 +30,7 @@ extension View {
     /// }
     /// ```
     ///
-    /// As in SwiftUI (measured on macOS 15): the action is called once when the
+    /// As in SwiftUI, the action is called once when the
     /// view first appears — with `true` or `false` — and then each time the
     /// fraction of the view the nearest scroll view shows crosses `threshold`.
     /// A fraction exactly at the threshold counts as shown, so a threshold of

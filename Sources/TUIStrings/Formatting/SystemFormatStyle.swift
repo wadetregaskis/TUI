@@ -11,6 +11,7 @@
 
 import Foundation
 
+// Measured on macOS 15 and pinned in the `SystemFormatStyle…Tests` suites.
 /// A namespace for format styles that implement designs used across Apple's
 /// platforms — mirrors SwiftUI's `SystemFormatStyle`.
 ///
@@ -25,8 +26,7 @@ import Foundation
 /// ```
 ///
 /// The outputs carry no attributes: a terminal draws the characters. Their
-/// strings are SwiftUI's, measured on macOS 15 and pinned in the
-/// `SystemFormatStyle…Tests` suites.
+/// strings follow SwiftUI's formatting rules.
 public enum SystemFormatStyle: Sendable {}
 
 extension SystemFormatStyle {

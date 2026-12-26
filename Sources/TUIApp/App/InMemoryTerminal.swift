@@ -37,7 +37,7 @@ final class InMemoryTerminal: HostStateKeeping {
     /// What the frames have set on this terminal beyond its cells.
     var hostState = TerminalHostState()
 
-    // The tool: `Tools/Profiling/scroll_verify.py`.
+    // The tool: `Tools/Profiling/scroll_output.py`.
     /// `TUI_HEADLESS_STREAM`: every byte this terminal is sent, to a file, so
     /// a tool can play a session's output through a real terminal or a model of
     /// one.

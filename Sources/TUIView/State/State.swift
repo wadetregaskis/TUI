@@ -10,52 +10,49 @@ import TUICore
 
 // MARK: - State Property Wrapper
 
-/// A property wrapper that stores mutable state for a view.
+/// A property wrapper that stores mutable state owned by a view.
 ///
-/// When the value changes, the view hierarchy is re-rendered.
-/// Use `@State` for simple value types owned by a single view.
-///
-/// # Example
+/// When the value changes, TUI updates the parts of the view hierarchy that
+/// depend on it. Use `@State` for value types or `@Observable` objects whose
+/// lifetime belongs to a single view.
 ///
 /// ```swift
 /// struct CounterView: View {
-///     @State var count = 0
+///     @State private var count = 0
 ///
 ///     var body: some View {
 ///         VStack {
 ///             Text("Count: \(count)")
-///             // When count changes, view re-renders
+///             Button("Increment") { count += 1 }
 ///         }
 ///     }
 /// }
 /// ```
 ///
-/// # Accessing the Binding
+/// ## Accessing a Binding
 ///
-/// Use the `$` prefix to get a `Binding` to the state:
+/// Prefix the property name with `$` to pass a two-way ``Binding`` to a child
+/// view or control:
 ///
 /// ```swift
-/// Menu(selection: $selectedIndex)
+/// Toggle("Auto-save", isOn: $autoSave)
 /// ```
 ///
-/// # Render Integration
+/// ## Identity and Lifetime
 ///
-/// `@State` binds to persistent storage at **render time, by the view's own
-/// structural identity** — not at construction. When `renderToBuffer` (or
-/// `measureChild`) processes a view, the property walk (`PropertyWalk`)
-/// visits its `@State` properties (in declaration order) and points each at the
-/// `StateStorage` slot keyed by `(this view's identity, property index)`.
+/// TUI ties `@State` storage to the view's **structural identity** in the
+/// hierarchy rather than to a particular struct instance. State therefore
+/// survives view re-evaluations, while conditionally swapped branches (`if` /
+/// `switch`) each keep their own independent storage. If the same view value
+/// is placed in two positions, each position receives its own storage.
 ///
-/// Keying by the view's *own* identity — rather than the scope it was
-/// constructed in — is what keeps conditionally-swapped views (`if` / `switch`
-/// branches, which carry distinct `#true` / `#false` identities) from aliasing
-/// each other's state. Values survive view reconstruction because the same
-/// identity always resolves to the same `StateBox`. One value drawn at two
-/// places keeps a state for each: each place's copy is bound to its own box,
-/// as SwiftUI installs each place's state in its own copy.
+/// ## Choosing a State Wrapper
 ///
-/// A mutation drops what the render cache kept for the view and asks the
-/// view's app for a frame, through the cache's link the box is bound to.
+/// - Use `@State` for transient state owned by this view.
+/// - Use ``Binding`` for mutable state owned by a parent view.
+/// - Use `@SceneStorage` or `@AppStorage` when the value should persist across
+///   runs or scenes.
+/// - Use ``Environment`` for values shared down a subtree.
 @propertyWrapper
 public struct State<Value> {
     /// Reference-typed backing whose `box` is bound to the persistent
@@ -68,16 +65,12 @@ public struct State<Value> {
     // The frame's snapshot: owner 2026-11-22, O25-D-2.
     /// The current state value.
     ///
-    /// Read and written on any thread, as SwiftUI's, never waiting for the
-    /// main actor: one value behind a lock of its box's, which a write on any
-    /// thread stores at once and every read takes, but one in a render pass on
-    /// the main actor, which reads the pass's snapshot (`StateBacking.value`).
-    ///
-    /// Every read in a frame gives what the frame's first read gave, a
-    /// child's through a `Binding` included: a write from another thread shows
-    /// from the next frame, which it asks for. A body that writes its state
-    /// reads its write back. SwiftUI's snapshot is each body's; this one is
-    /// the frame's.
+    /// Safe to read and write from any thread without waiting for the main
+    /// actor, matching SwiftUI. During a render pass on the main actor, reads
+    /// return a consistent snapshot for the frame (including reads through a
+    /// child's ``Binding``), so a write from another thread takes effect on
+    /// the next frame; a `body` that writes its own state reads the new value
+    /// back immediately.
     public var wrappedValue: Value {
         get { backing.value }
         nonmutating set { backing.value = newValue }
@@ -117,10 +110,10 @@ public struct State<Value> {
     }
 }
 
-/// A `State` crosses to another thread, as SwiftUI's does, where its value
-/// can: SwiftUI's conformance exactly (`SwiftUICore.swiftinterface`, macOS 26.2
-/// SDK). What it does there is `StateBacking.value`'s to say
-/// (State+OffMain.swift).
+// A `State` crosses to another thread, as SwiftUI's does, where its value
+// can: SwiftUI's conformance exactly (`SwiftUICore.swiftinterface`, macOS 26.2
+// SDK). What it does there is `StateBacking.value`'s to say
+// (State+OffMain.swift).
 extension State: Sendable where Value: Sendable {}
 
 // MARK: - State backing

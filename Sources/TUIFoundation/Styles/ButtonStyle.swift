@@ -165,39 +165,12 @@ public struct ButtonStyleConfiguration {
 /// }
 /// ```
 ///
-/// ## Styles and the render cache
+/// ## Performance
 ///
-/// ``View/buttonStyle(_:)-59pbq`` puts the style into the environment, and the render
-/// cache keeps memoized subtrees honest by comparing each injected value with
-/// the one applied there last frame. A value it cannot compare may have changed
-/// under a buffer it is about to serve with nothing able to notice, so every
-/// memo below one declines to cache at all.
-///
-/// Every built-in style is therefore `Equatable`. Without that, nothing under a
-/// `.buttonStyle(...)` could be memoized — and because the modifier flows
-/// through the environment, one call on a container turns the cache off for
-/// everything inside it, buttons and their neighbours alike.
-///
-/// For the styles that hold nothing the conformance is a formality: every
-/// instance styles a button identically. For the two that hold something it is
-/// load-bearing, and it is what keeps this a performance fix rather than a
-/// stale serve: a swatch built from a changed colour must compare unequal to
-/// the one before it, or the cache would hand it the buffer painted in the old
-/// colour. A custom style need not conform: one that does not simply turns
-/// memoization off below itself, which costs render time rather than
-/// correctness.
-///
-/// A style of your own is on the main actor, as the protocol is, so the `==`
-/// the compiler would write for it is too, and in the Swift 6 language mode
-/// that is an error: `Equatable` asks for one that runs anywhere. Write it
-/// yourself as `nonisolated static func ==`, comparing what the style holds
-/// (by identity, for a model object), as in SwiftUI.
-///
-/// - Note: SwiftUI's `DefaultButtonStyle` declares no such conformance, and
-///   this is one of the places a terminal renderer has to differ. SwiftUI diffs
-///   the view graph the compiler builds for it and never has to ask whether an
-///   environment value changed; TUI re-runs `body` and compares values, so
-///   here the question must be answerable.
+/// Every built-in button style conforms to `Equatable` so TUI can skip
+/// redundant redraws for subtrees under ``View/buttonStyle(_:)-59pbq``.
+/// Custom styles are encouraged to conform as well (using `nonisolated static func ==`
+/// in Swift 6); see <doc:KeepingYourAppFast>.
 ///
 /// - Note: The built-in styles draw terminal-specific flourishes (half-block
 ///   caps, a pulsing focus glow) that require procedural buffer rendering.

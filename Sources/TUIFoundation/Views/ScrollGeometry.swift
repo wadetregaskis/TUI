@@ -12,11 +12,14 @@ import TUIView
 
 // MARK: - ScrollGeometry
 
+// Readings verified against SwiftUI on macOS 15 (including alignment-anchor
+// top inset behaviour: three 20-point rows at the bottom of a 300-point view
+// report container 300, top inset 240, offset -240).
 /// The geometry of a scroll view: how big its content is, where it is
 /// scrolled to, and how much of it shows. Matches SwiftUI's type of the same
 /// name, in cells.
 ///
-/// The readings are SwiftUI's, measured on macOS 15:
+/// The fields follow SwiftUI's conventions:
 ///
 /// - ``contentOffset`` is where the scroll view is in its content. Content
 ///   margins sit before the content's origin, so scrolled to the top with a
@@ -38,12 +41,9 @@ import TUIView
 ///
 /// Content shorter than the view and placed lower down it by its alignment
 /// anchor (``ScrollAnchorRole/alignment``) reports the room above it as more
-/// top inset, with the offset above it, and that room does NOT come off
-/// ``containerSize``: SwiftUI's reading, measured on macOS 15 — three 20-point
-/// rows at the bottom of a 300-point view report a container of 300, a top
-/// inset of 240 and an offset of -240, so ``visibleRect`` is 540 tall and
-/// ``bounds`` is 300 tall from -240. With no content margins as well, ``bounds``
-/// then ends where the content does: `bounds.maxY == contentSize.height`.
+/// top inset, with the offset above it, and that room does not come off
+/// ``containerSize``. With no content margins as well, ``bounds`` then ends
+/// where the content does: `bounds.maxY == contentSize.height`.
 public struct ScrollGeometry: Equatable, Sendable {
     /// Where the scroll view is in its content: the column and row of the
     /// content at the top-leading corner of ``bounds``.

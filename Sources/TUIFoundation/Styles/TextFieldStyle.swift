@@ -43,33 +43,11 @@
 /// readable property, so a caller *can* conform — the styles here are simply
 /// the two the framework draws.
 ///
-/// ## Styles and the render cache
+/// ## Performance
 ///
-/// ``TUI/View/textFieldStyle(_:)`` puts the style into the environment, and
-/// the render cache keeps memoized subtrees honest by comparing each injected
-/// value with the one applied there last frame. A value it cannot compare may
-/// have changed under a buffer it is about to serve with nothing able to notice,
-/// so every memo below one declines to cache at all — not the fields alone, but
-/// everything under the modifier.
-///
-/// Both built-in styles are therefore `Equatable`. Neither holds anything, so
-/// `==` within a type is vacuously true and every instance of one draws a field
-/// identically. Between types it is the downcast in the comparison that answers,
-/// which is what a field needs in both directions at once: the caps a style does
-/// or does not draw are two cells of width as well as two glyphs, so a swap
-/// changes what the field measures as much as what it paints, and must read as a
-/// change.
-///
-/// A custom style need not conform — the paragraph above says a caller can write
-/// one, and that stays true. One that is not `Equatable` simply turns
-/// memoization off below itself, which costs render time rather than
-/// correctness.
-///
-/// - Note: SwiftUI's text field styles declare no such conformance, and this is
-///   one of the places a terminal renderer has to differ. SwiftUI diffs the view
-///   graph the compiler builds for it and never has to ask whether an
-///   environment value changed; TUI re-runs `body` and compares values, so
-///   here the question must be answerable.
+/// Every built-in text field style conforms to `Equatable` so TUI can skip
+/// redundant redraws for subtrees under ``TUI/View/textFieldStyle(_:)``.
+/// Custom styles are encouraged to conform as well; see <doc:KeepingYourAppFast>.
 public protocol TextFieldStyle {
     /// Whether the field paints its own surface: the field-background colour
     /// behind the text, and the caps at either end.

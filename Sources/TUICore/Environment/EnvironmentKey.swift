@@ -12,7 +12,9 @@ import Observation
 /// views see when no ancestor has set one.
 ///
 /// Declare a type conforming to this protocol, then give
-/// `EnvironmentValues` a property that reads and writes through it.
+/// ``EnvironmentValues`` a property that reads and writes through it (or use
+/// the `@Entry` macro from `TUIMacros` to generate the key and accessors in
+/// one line).
 ///
 /// # Example
 ///
@@ -162,16 +164,11 @@ public struct EnvironmentValues {
         set { storage[ObjectIdentifier(type)] = newValue }
     }
 
-    /// The object stored under `type`, looked up without knowing the type
-    /// statically — the untyped twin of ``subscript(observable:)``.
-    ///
-    /// It exists so `@Environment(SomeModel.self)` can hold a **metatype** for
-    /// its lookup instead of a closure that captures one. That is not a style
-    /// preference: a closure is two words, which pushed the property wrapper to
-    /// 32 bytes, past the three-word inline buffer of an existential — and the
-    /// renderer projects every `@Environment` property through `Any` to resolve
-    /// it, so every such property of every view was paying a heap box on every
-    /// body. With a metatype the wrapper is 16 bytes and the box is inline.
+    // Exists so `@Environment(SomeModel.self)` can hold a metatype instead of
+    // a closure that captures one (which pushed the wrapper to 32 bytes, past
+    // the 24-byte inline existential buffer and onto the heap on every body).
+    /// Returns the observable object stored under `type` without knowing the
+    /// type statically — the untyped twin of ``subscript(observable:)``.
     ///
     /// - Parameter type: The observable type to look up.
     /// - Returns: The stored object, or `nil` if none was injected.

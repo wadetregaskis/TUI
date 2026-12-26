@@ -214,12 +214,12 @@ struct Keyframe<Value: Animatable> {
 /// the order the tracks are written. Where two move the same property, the
 /// later one wins.
 ///
-/// The curves are SwiftUI's (measured): adjacent cubic keyframes form a
-/// Catmull–Rom spline, a cubic keyframe takes its starting velocity from a
-/// keyframe of another kind before it, a spring keyframe without a duration
-/// runs until it is within 0.0001 of its target, and a spring that is cut short
-/// hands on the value and velocity it had reached. A time before the start is
-/// the start, where SwiftUI extrapolates a spring backwards.
+/// The curves match SwiftUI's: adjacent cubic keyframes form a Catmull–Rom
+/// spline, a cubic keyframe takes its starting velocity from a keyframe of
+/// another kind before it, a spring keyframe without a duration runs until it
+/// is within 0.0001 of its target, and a spring that is cut short hands on the
+/// value and velocity it had reached. A time before the start clamps to the
+/// start (whereas SwiftUI extrapolates a spring backwards).
 public struct KeyframeTimeline<Value> {
     private let initialValue: Value
     private let resolved: _ResolvedKeyframes<Value>

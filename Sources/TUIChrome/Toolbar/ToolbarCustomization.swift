@@ -14,14 +14,14 @@ import TUIFoundation
 
 extension View {
     /// Populates the toolbar or navigation bar with the specified items,
-    /// allowing for user customization — mirrors SwiftUI's
+    /// allowing for user customisation — mirrors SwiftUI's
     /// `toolbar(id:content:)`.
     ///
     /// The items join the window's bars as `toolbar(content:)`'s do. Those
-    /// made with an identifier — `ToolbarItem(id:)` — the person customizes:
+    /// made with an identifier — `ToolbarItem(id:)` — the person customises:
     /// from the bar's context menu (a right-click on the top bar, or Shift+F10
     /// while one of its items has the focus) or the menu bar's View ▸
-    /// Customize Toolbar… (F10, then View: offered whether or not the scene's
+    /// Customise Toolbar… (F10, then View: offered whether or not the scene's
     /// commands include `ToolbarCommands`, which macOS needs for it; a scene
     /// with no `commands` has no menu bar), a panel lists them, where the
     /// person puts each in the bar or takes it out, and moves it among the
@@ -42,7 +42,7 @@ extension View {
     ///
     /// What the person chose is kept per `id` in the app's default storage
     /// (the store an `@AppStorage` that names none uses), under
-    /// `"TUI Toolbar Configuration <id>"`, as macOS keeps a customized
+    /// `"TUI Toolbar Configuration <id>"`, as macOS keeps a customised
     /// toolbar's configuration under its identifier; an item the app adds
     /// later appears in the bar after the ones the person arranged.
     ///
@@ -56,7 +56,7 @@ extension View {
     ///   - id: The toolbar's name, unique in the app; its arrangement is kept
     ///     under it.
     ///   - content: The items the toolbar offers.
-    /// - Returns: A view that declares the customizable items.
+    /// - Returns: A view that declares the customisable items.
     nonisolated public func toolbar<Content: CustomizableToolbarContent>(
         id: String, @ToolbarContentBuilder content: () -> Content
     ) -> some View {

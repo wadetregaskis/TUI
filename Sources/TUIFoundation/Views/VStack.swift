@@ -9,7 +9,15 @@
 /// A view that arranges its children vertically.
 ///
 /// `VStack` stacks its child views on top of each other, from top to bottom.
-/// This corresponds to the default behavior in a terminal.
+/// This corresponds to the default behaviour in a terminal.
+///
+/// ## When to use
+///
+/// Use `VStack` for small to medium static layouts where you want flexible
+/// children (such as ``Spacer`` or scrollable panes) to share the available
+/// height. Inside a ``ScrollView`` with hundreds or thousands of rows, prefer
+/// ``LazyVStack`` so only the visible viewport is rendered each frame; for
+/// two-dimensional row/column alignment, see ``Grid``. See <doc:LayoutSystem>.
 ///
 /// # Example
 ///
@@ -43,14 +51,14 @@ nonisolated public struct VStack<Content: View>: View {
     /// Creates a vertical stack with the specified options.
     ///
     /// - Parameters:
-    ///   - alignment: The horizontal alignment of children (default: .center, like SwiftUI).
+    ///   - alignment: The horizontal alignment of children (default: `.center`, like SwiftUI).
     ///   - spacing: The blank lines between children, or `nil` (the default)
     ///     for what views prefer between them: none, the vertical half of
     ///     ``ViewSpacing``.
     ///     A negative spacing overlaps neighbours, the later on top, as in
     ///     SwiftUI; it pulls a child back no further than the start of the
-    ///     stack (a deliberate deviation: SwiftUI moves it past the
-    ///     stack's edge).
+    ///     stack (Differs from SwiftUI: SwiftUI moves it past the stack's
+    ///     edge; see <doc:DifferencesFromSwiftUI>).
     ///   - content: A ViewBuilder that defines the children.
     public init(
         alignment: HorizontalAlignment = .center,

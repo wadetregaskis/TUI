@@ -9,7 +9,9 @@
 // The deviations: §2.8 of `Documentation/SwiftUI parity/SwiftUI compatibility
 // guide.md`. A covered root's rows: the owner's ruling A-NAVHIDDEN-1 (b),
 // 2026-11-30 (deviation F5); probe: `Tools/SwiftUIProbes/Covered navigation
-// root (NAV-HIDDEN)/covered-lazy.out`.
+// root (NAV-HIDDEN)/covered-lazy.out`. Pinned header/footer push-off and
+// section spacing verified on macOS 15.8.
+// Internally shares `_VStackCore` with `VStack` using the `.window` overflow policy.
 /// A view that arranges its children in a line that grows vertically,
 /// rendering only the children that fit.
 ///
@@ -47,18 +49,17 @@
 /// enclosing vertical ``ScrollView`` while any of its section's content is
 /// under it, and is pushed up and away by the section's last row — so the
 /// next section's header takes over; a pinned footer stays at the bottom the
-/// same way, never above its section's first row. That is SwiftUI's rule,
-/// measured on macOS 15.8, and it holds wherever the stack sits in the
-/// scroll view's content, windowed or not. Under the "N more above / below"
-/// indicators (`.scrollIndicatorStyle(.text)`) a pinned header sits below the
-/// line rather than under it. A control in a pinned header is clicked where
-/// it is drawn, and the rows it covers cannot be; focus moving onto a row
-/// scrolls it clear of the pinned header, though `scrollTo(_:anchor:)` puts
-/// a row under it, as SwiftUI's does. Only the stack's own
-/// sections pin — written in its content or made there by a `ForEach` — and
-/// outside a scroll view nothing does. A section of its own is laid out as
-/// the stack lays out its children, `spacing` between its header and its
-/// first row as between any two rows (SwiftUI's spacing, measured).
+/// same way, never above its section's first row. That rule holds wherever
+/// the stack sits in the scroll view's content, windowed or not. Under the
+/// "N more above / below" indicators (`.scrollIndicatorStyle(.text)`) a pinned
+/// header sits below the line rather than under it. A control in a pinned
+/// header is clicked where it is drawn, and the rows it covers cannot be;
+/// focus moving onto a row scrolls it clear of the pinned header, though
+/// `scrollTo(_:anchor:)` puts a row under it, as SwiftUI's does. Only the
+/// stack's own sections pin — written in its content or made there by a
+/// `ForEach` — and outside a scroll view nothing does. A section of its own
+/// is laid out as the stack lays out its children, with `spacing` between its
+/// header and its first row as between any two rows.
 ///
 /// ```swift
 /// ScrollView {
@@ -93,12 +94,11 @@
 ///   the fold a windowed stack answers from the widest row it has drawn or
 ///   sampled, never below the band it is currently drawing.
 ///
-/// - Note: Under a screen pushed over a `NavigationStack`'s root, a lazy
-///   stack in the root draws none of its rows, and keeps their state, its
-///   scroll position and the focus for the pop, whose frame draws them; a
-///   covered row's `onChange`, `onAppear` and `.task` wait for the pop.
-///   SwiftUI's evaluates a covered lazy stack's changed rows (measured): a
-///   deliberate deviation.
+/// - Note: Differs from SwiftUI: under a screen pushed over a
+///   ``NavigationStack``'s root, a lazy stack in the root draws none of its
+///   rows and keeps their state, its scroll position and the focus for the
+///   pop, whose frame draws them; a covered row's `onChange`, `onAppear` and
+///   `.task` wait for the pop. See <doc:DifferencesFromSwiftUI>.
 ///
 /// # Example
 ///
@@ -112,11 +112,13 @@
 /// }
 /// ```
 ///
-/// - Note: `LazyVStack` shares its rendering core (`_VStackCore`) with
-///   ``VStack``; the only difference is the `.window` overflow policy, which
-///   appends whole children while they fit `availableHeight` and stops at the
-///   first that would overflow (rather than `VStack`'s `.clip`, which distributes
-///   and clips trailing rows at the cell).
+/// ## When to use
+///
+/// Prefer `LazyVStack` over ``VStack`` inside a ``ScrollView`` when displaying
+/// hundreds or thousands of rows, or in a fixed-height pane that should stop at
+/// whole rows rather than clipping mid-row. For short, static layouts, ``VStack``
+/// is simpler and distributes flexible height across its children. See
+/// <doc:ScrollingGuide> and <doc:KeepingYourAppFast>.
 nonisolated public struct LazyVStack<Content: View>: View {
     /// The horizontal alignment of the children.
     public let alignment: HorizontalAlignment
@@ -134,7 +136,7 @@ nonisolated public struct LazyVStack<Content: View>: View {
     /// alignment, pinning behaviour and content.
     ///
     /// - Parameters:
-    ///   - alignment: The horizontal alignment of children (default: .center).
+    ///   - alignment: The horizontal alignment of children (default: `.center`).
     ///   - spacing: The blank lines between children, or `nil` (the default)
     ///     for what views prefer between them: none.
     ///   - pinnedViews: The kinds of child views that will be pinned to the
@@ -163,6 +165,8 @@ nonisolated public struct LazyVStack<Content: View>: View {
 // MARK: - LazyHStack
 
 // A covered root's views: the owner's ruling A-NAVHIDDEN-1 (b), 2026-11-30.
+// Pinned horizontal section behaviour verified on macOS 15.8.
+// Internally shares `_HStackCore` with `HStack` using the `.window` overflow policy.
 /// A view that arranges its children in a line that grows horizontally,
 /// rendering only the children that fit.
 ///
@@ -191,7 +195,7 @@ nonisolated public struct LazyVStack<Content: View>: View {
 /// enclosing horizontal ``ScrollView`` while any of its section's content is
 /// under it, and is pushed off by the section's last column; a pinned footer
 /// stays at the trailing edge the same way — ``LazyVStack``'s rule turned on
-/// its side, as SwiftUI's is (measured on macOS 15.8):
+/// its side:
 ///
 /// ```swift
 /// ScrollView(.horizontal) {
@@ -216,15 +220,12 @@ nonisolated public struct LazyVStack<Content: View>: View {
 /// not scroll it clear of a pinned header, as it does in a column.
 ///
 /// - Note: `LazyHStack` is the horizontal twin of ``LazyVStack`` — see its
-///   discussion for the render-window semantics, the `ScrollView` caveat, and
-///   the documented deviations from SwiftUI, among them that a lazy stack in a
-///   navigation stack's covered root draws none of its views until the pop.
-///
-/// - Note: `LazyHStack` shares its rendering core (`_HStackCore`) with
-///   ``HStack``; the only difference is the `.window` overflow policy, which
-///   appends whole children while they fit `availableWidth` and stops at the
-///   first that would overflow (rather than `HStack`'s `.clip`, which distributes
-///   and clips trailing columns at the cell).
+///   discussion for the render-window semantics, the ``ScrollView`` behaviour,
+///   and the documented differences from SwiftUI (see
+///   <doc:DifferencesFromSwiftUI>), including that a lazy stack in a navigation
+///   stack's covered root draws none of its views until the pop. Prefer
+///   `LazyHStack` over ``HStack`` inside a horizontal ``ScrollView`` with many
+///   columns, or when clipping should stop at whole children.
 nonisolated public struct LazyHStack<Content: View>: View {
     /// The vertical alignment of the children.
     public let alignment: VerticalAlignment
@@ -246,7 +247,7 @@ nonisolated public struct LazyHStack<Content: View>: View {
     /// alignment, pinning behaviour and content.
     ///
     /// - Parameters:
-    ///   - alignment: The vertical alignment of children (default: .center).
+    ///   - alignment: The vertical alignment of children (default: `.center`).
     ///   - spacing: The blank columns between children, or `nil` (the default)
     ///     for what each pair of neighbours prefers: one column between two
     ///     views, none beside a custom ``Layout`` that asks for none on that

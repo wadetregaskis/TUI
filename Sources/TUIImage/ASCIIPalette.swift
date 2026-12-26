@@ -128,7 +128,7 @@ public struct ASCIIPalette: Sendable, Equatable {
     public struct Adaptive: Sendable, Equatable, Hashable {
         /// Which `count` colours — see ``Adaptation``.
         public let method: Adaptation
-        /// How many.
+        /// The number of colours to derive.
         public let count: Int
         /// Which colours it may choose them from — see ``AdaptationTarget``.
         public let target: AdaptationTarget

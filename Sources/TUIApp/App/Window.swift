@@ -78,8 +78,7 @@ public struct Window<Content: View>: Scene {
         group = WindowGroup(title: Text(title), id: id, content: content())
     }
 
-    /// `Window` is a primitive scene: it renders through `SceneRenderable`, and
-    /// this is never called.
+    /// `Window` is a built-in primitive scene; this property is never called.
     public var body: Never {
         fatalError("Window renders via SceneRenderable")
     }

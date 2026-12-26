@@ -8,17 +8,15 @@
 
 /// A two-way connection to a mutable value.
 ///
-/// `Binding` provides read and write access to a value owned elsewhere.
-/// Use bindings to connect interactive views to state.
-///
-/// # Example
+/// `Binding` provides read and write access to a value owned elsewhere,
+/// connecting interactive controls to state owned by a parent view or model.
 ///
 /// ```swift
-/// struct ContentView: View {
-///     @State var selectedIndex = 0
+/// struct PreferencesView: View {
+///     @State private var autoSave = true
 ///
 ///     var body: some View {
-///         Menu(items: menuItems, selection: $selectedIndex)
+///         Toggle("Auto-save", isOn: $autoSave)
 ///     }
 /// }
 /// ```

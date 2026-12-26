@@ -11,11 +11,9 @@ extension View {
     /// Declares that some of this view's cells animate, and hands the run loop
     /// the finished frames for them (see ``AnimatedCellRun``).
     ///
-    /// The route out of "read the phase while rendering", for a view assembled
-    /// by *composition* rather than by a `Renderable` core. A `Renderable` puts
-    /// its runs straight onto the buffer it built; a view whose body is other
-    /// views has no buffer of its own to put them on, so it declares them here
-    /// and this modifier attaches them to whatever the body rendered to.
+    /// Use this modifier on a custom view assembled by composition to attach
+    /// precomputed animated cell runs to its rendered output, rather than
+    /// re-rendering the view on every tick.
     ///
     /// Offsets are relative to this view's own top-left, and travel with it —
     /// padding, borders and stacks shift the runs along with the cells they

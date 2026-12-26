@@ -68,32 +68,11 @@
 /// honour it, and a custom style that wants to reads `\.labelsVisibility` from
 /// the environment itself.
 ///
-/// ## Styles and the render cache
+/// ## Performance
 ///
-/// ``View/gaugeStyle(_:)`` puts the style into the environment, and the render
-/// cache keeps memoized subtrees honest by comparing each injected value with
-/// the one applied there last frame. A value it cannot compare may have changed
-/// under a buffer it is about to serve with nothing able to notice, so every
-/// memo below one declines to cache at all — not the gauge alone, but everything
-/// under the modifier.
-///
-/// All seven built-in styles are therefore `Equatable`. None of them holds
-/// anything, and the only thing the framework ever reads off a style is
-/// `builtInShape`, which is a function of the type and of nothing else — so
-/// `==` within a type is vacuously true and two instances of one really do draw
-/// the same gauge. Between types it is the downcast in the comparison that
-/// answers, and that is what a gauge needs: a swap from a bar to a ring changes
-/// the drawing's height as well as its glyphs.
-///
-/// A custom style need not conform. One that is not `Equatable` simply turns
-/// memoization off below itself, which costs render time rather than
-/// correctness.
-///
-/// - Note: SwiftUI's gauge styles declare no such conformance, and this is one
-///   of the places a terminal renderer has to differ. SwiftUI diffs the view
-///   graph the compiler builds for it and never has to ask whether an
-///   environment value changed; TUI re-runs `body` and compares values, so
-///   here the question must be answerable.
+/// Every built-in gauge style conforms to `Equatable` so TUI can skip redundant
+/// redraws for subtrees under ``View/gaugeStyle(_:)``. Custom styles are
+/// encouraged to conform as well; see <doc:KeepingYourAppFast>.
 @preconcurrency @MainActor
 public protocol GaugeStyle {
     /// A view representing the gauge's appearance.
@@ -139,9 +118,9 @@ public struct GaugeStyleConfiguration {
     /// The label for a value marked on the gauge, type-erased.
     public typealias MarkedValueLabel = AnyView
 
-    /// The current value of the gauge, normalized to `0.0...1.0`.
+    /// The current value of the gauge, normalised to `0.0...1.0`.
     ///
-    /// ``Gauge`` normalizes against the bounds it was given and clamps, so a
+    /// ``Gauge`` normalises against the bounds it was given and clamps, so a
     /// style never has to — and never sees the original units. Same range, and
     /// the same documented range, as SwiftUI's.
     public let value: Double

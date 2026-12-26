@@ -26,39 +26,11 @@
 /// > written against SwiftUI keeps compiling. ``menu`` is genuinely
 /// > different: it collapses to a single line and expands on demand.
 ///
-/// ## Styles and the render cache
+/// ## Performance
 ///
-/// ``TUI/View/pickerStyle(_:)`` puts the style into the environment, and the
-/// render cache keeps memoized subtrees honest by comparing each injected value
-/// with the one applied there last frame. A value it cannot compare may have
-/// changed under a buffer it is about to serve with nothing able to notice, so
-/// every memo below one declines to cache at all — not the picker alone, but
-/// everything under the modifier.
-///
-/// All four built-in styles are therefore `Equatable`. None of them holds
-/// anything, and the only thing the framework ever reads off a style is
-/// `resolvesToMenu`, which is a function of the type and of nothing else — so
-/// `==` within a type is vacuously true and two instances of one really do draw
-/// the same picker. Between types it is the downcast in the comparison that
-/// answers, and a swap across the menu/inline divide changes a picker's height
-/// as well as its glyphs: one collapsed line becomes a row per option.
-///
-/// The comparison is blunter than the presentation, and deliberately so.
-/// ``DefaultPickerStyle`` and ``MenuPickerStyle`` draw identically, as do
-/// ``InlinePickerStyle`` and ``RadioGroupPickerStyle``, but a swap within either
-/// pair still compares unequal and clears. That costs a redraw the frame did not
-/// need; the error runs toward invalidating, never toward serving a stale
-/// buffer.
-///
-/// A custom style need not conform. One that is not `Equatable` simply turns
-/// memoization off below itself, which costs render time rather than
-/// correctness.
-///
-/// - Note: SwiftUI's picker styles declare no such conformance, and this is one
-///   of the places a terminal renderer has to differ. SwiftUI diffs the view
-///   graph the compiler builds for it and never has to ask whether an
-///   environment value changed; TUI re-runs `body` and compares values, so
-///   here the question must be answerable.
+/// Every built-in picker style conforms to `Equatable` so TUI can skip redundant
+/// redraws for subtrees under ``TUI/View/pickerStyle(_:)``. Custom styles are
+/// encouraged to conform as well; see <doc:KeepingYourAppFast>.
 public protocol PickerStyle {}
 
 // MARK: - Built-in Picker Styles

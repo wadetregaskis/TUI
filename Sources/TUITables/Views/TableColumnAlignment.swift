@@ -41,20 +41,16 @@ public struct TableColumnAlignment: Hashable, Sendable {
     /// Against the column's trailing edge.
     public static var trailing: Self { Self(kind: .trailing) }
 
+    // Measured on macOS 26.2: every numbering system tried (`latn`, `arab`, `arabext`, `hebr`) aligned trailing.
     /// The alignment for a column of numbers.
     ///
     /// Use it for a column that is mostly numbers, so that their last digits
-    /// line up and they are quick to compare. It aligns trailing.
-    ///
-    /// SwiftUI documents it as following the current locale's numbering
-    /// system — trailing for a left-to-right one, leading for a right-to-left
-    /// one. Measured on macOS 26.2, every numbering system tried aligned
-    /// trailing (see `numeric(_:)`), and so does this.
+    /// line up and they are quick to compare. It aligns trailing, matching
+    /// SwiftUI on macOS.
     public static var numeric: Self { Self(kind: .numeric(nil)) }
 
-    /// The alignment for a column of numbers written in
-    /// `numberingSystem`. It aligns trailing: SwiftUI on macOS 26.2 aligned
-    /// `latn`, `arab`, `arabext` and `hebr` numbers trailing alike.
+    /// The alignment for a column of numbers written in `numberingSystem`.
+    /// Aligns trailing, matching SwiftUI on macOS.
     ///
     /// - Parameter numberingSystem: The numbering system the column's numbers
     ///   are written in.

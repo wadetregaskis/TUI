@@ -84,11 +84,11 @@ public struct InspectorCommands: Commands {
 /// window's top bar goes, whatever the page declares, until Show Toolbar
 /// brings it back. Disabled while the page places nothing in the top bar. And
 /// View ▸ Customise Toolbar…, which opens the customisation panel of the
-/// page's customizable toolbar (`toolbar(id:content:)`); disabled while it has
+/// page's customisable toolbar (`toolbar(id:content:)`); disabled while it has
 /// none.
 ///
 /// A scene with a menu bar has View ▸ Customise Toolbar… without these
-/// commands too, while the page shows a customizable toolbar: the scene's own
+/// commands too, while the page shows a customisable toolbar: the scene's own
 /// item, in the toolbar group (``CommandGroupPlacement/toolbar``). These
 /// commands' item stands in for it, so the menu never has two.
 public struct ToolbarCommands: Commands {

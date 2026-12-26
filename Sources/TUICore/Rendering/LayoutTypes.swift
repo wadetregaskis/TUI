@@ -68,49 +68,36 @@ public struct ProposedViewSize: Equatable, Sendable {
     }
 }
 
-/// The size a view needs and whether it can flex.
+// Measure/render equivalence invariant (for available extent `E`):
+// - flexible axis ⟹ `rendered == E` (it fills) and `reported ≤ E` (a minimum);
+// - fixed axis ⟹ `rendered == reported` (exact).
+// For `Layoutable` views, `sizeThatFits` is the canonical source of this flag.
+// `measureChild`'s fallback for `Renderable`-only views reports fixed (a single
+// render); the old "+8" render probe was retired because it over-reported
+// wrapping content as flexible.
+/// The size a view needs, in terminal cells, and whether it can flex.
 ///
-/// Views return this from `sizeThatFits` to communicate their space requirements.
+/// Views and custom `Layout` implementations return `ViewSize` from
+/// `sizeThatFits` to communicate their space requirements.
 ///
-/// ## Flexibility contract
+/// ## Flexibility Contract
 ///
-/// An axis is **flexible** iff, when offered more space than the view's ideal
-/// along that axis, the view's *rendered output fills the offered extent*. The
-/// reported `width`/`height` is then a **minimum**. Examples: `Spacer`,
-/// `.frame(maxWidth: .infinity)`, `List` (fills its column).
+/// - **Flexible axis**: when offered more space than the view's ideal along
+///   that axis, the view's rendered output fills the offered extent, and the
+///   reported `width` or `height` is a **minimum** (for example, `Spacer`,
+///   `.frame(maxWidth: .infinity)`, or `List`).
+/// - **Fixed axis**: the view renders at a specific size and does not grow
+///   past its ideal when offered more; the reported `width` or `height` is
+///   **exact**.
 ///
-/// An axis is **fixed** iff the view renders at a specific size and does *not*
-/// grow past its ideal when offered more. The reported `width`/`height` is then
-/// **exactly** what it renders.
+/// - Important: Wrapping `Text` is **fixed**, not flexible. It reflows to fit
+///   within narrower proposals up to its single-line width, but never expands
+///   past its ideal width to fill unbounded space.
 ///
-/// - Important: A *wrapping* `Text` is **fixed**, not flexible. It reflows to
-///   use width up to its ideal (single-line) width — so the retired render-twice
-///   "+8" probe saw the width grow when the proposal was *below* that ideal and
-///   would wrongly call it flexible — but it never grows *past* the ideal, so it
-///   does not fill arbitrary space. Flexibility means "fills unbounded available
-///   space", not "reflows within it".
-///
-/// - Important: A few views — `ViewThatFits` above all — are **available-width
-///   dependent**: their reported (and rendered) size is a function of the
-///   *available* extent, not the proposal alone, because they switch which
-///   candidate they present as the space changes. They still honour the contract
-///   (measured == rendered *at a given width*), but their size is not constant
-///   across widths the way an ordinary fixed view's is. A parent must therefore
-///   measure and render such a child at the **same** available width; measuring
-///   at one width and rendering at another can land on different candidates and
-///   mis-size it.
-///
-/// This yields the invariant the measure/render equivalence harness asserts, for
-/// available extent `E`:
-/// - flexible axis ⟹ `rendered == E` (it fills) and `reported ≤ E` (a minimum);
-/// - fixed axis ⟹ `rendered == reported` (exact).
-///
-/// For a `Layoutable` view, `sizeThatFits` is the **canonical** (and now sole)
-/// source of this flag. `measureChild`'s fallback for the remaining
-/// `Renderable`-only views reports **fixed** (a single render); a view that
-/// fills its width must conform to `Layoutable` to advertise it. (The fallback
-/// once guessed flexibility from a "+8" render probe, but that approximation
-/// over-reported wrapping content and was retired — it was never the contract.)
+/// - Important: Views such as `ViewThatFits` choose different candidates at
+///   different available widths, so their reported size depends on the
+///   proposed width even though each candidate honours the contract at that
+///   width.
 ///
 /// Two sizes are equal when they describe the same box with the same
 /// flexibility; ``isNaturalSize`` is not compared.

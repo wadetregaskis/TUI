@@ -13,13 +13,13 @@
 
     import Foundation
 
+    // Behaviour measured on macOS 15.8; `FileWrapperTests` pass against both.
     /// A representation of a node (a file, directory, or symbolic link) in the
     /// file system — Foundation's `FileWrapper`, for the platforms whose
     /// Foundation has none.
     ///
-    /// Its Swift surface is Foundation's, so a ``FileDocument`` compiles
-    /// unchanged on both, and it behaves as Foundation's does (measured on
-    /// macOS 15.8; `FileWrapperTests` pass against both), with four
+    /// Its Swift surface matches Foundation's, so a ``FileDocument`` compiles
+    /// unchanged on both, and it behaves as Foundation's does, with four
     /// exceptions:
     ///
     /// - `regularFileContents`, `fileWrappers` and `symbolicLinkDestinationURL`

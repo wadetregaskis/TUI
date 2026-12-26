@@ -191,11 +191,12 @@ extension EnvironmentValues {
     /// hairline idiom, draws a one-row line. Read-only, as in SwiftUI.
     public var pixelLength: Int { 1 }
 
+    // Measured on macOS: a `.body` text under `.accessibility5` is the same
+    // width it is under `.xSmall`.
     /// The Dynamic Type size, ``DynamicTypeSize/large`` unless something sets it.
     ///
     /// The terminal owns the font, so no size changes how TUI draws text —
-    /// and SwiftUI on macOS ignores it for text too (measured: a `.body` text
-    /// under `.accessibility5` is the width it is under `.xSmall`). It is
+    /// matching SwiftUI on macOS, which ignores it for text too. It is
     /// settable, and ``View/dynamicTypeSize(_:)-(DynamicTypeSize)`` sets it, for
     /// an app's own views to read.
     public var dynamicTypeSize: DynamicTypeSize {
@@ -265,6 +266,7 @@ extension EnvironmentValues {
     public var layoutDirection: LayoutDirection { .leftToRight }
 
     // Bold drawn brighter: Terminal compatibility survey.
+    // Measured on macOS: light → regular, regular → bold, bold stays bold.
     /// The weight the user has asked text to be drawn at: `nil` unless
     /// something sets it, meaning no preference — macOS's answer under the
     /// default setting, and a terminal reports none.
@@ -272,12 +274,11 @@ extension EnvironmentValues {
     /// Under ``LegibilityWeight/bold`` every piece of text TUI draws is a
     /// tier heavier — faint draws plain, plain draws bold, bold stays bold —
     /// as SwiftUI draws all of its text a weight heavier, control labels
-    /// included (measured: light → regular, regular → bold, bold stays). A
-    /// terminal has three weights where a font has nine, so the step is one
-    /// of those. What faint means other than a weight — a disabled control,
-    /// ``View/dimmed()``, a redacted `.invalidated` figure — is not a weight,
-    /// and stays faint; nor does anything that is not text, a border or a
-    /// bar, get heavier. Some terminals draw bold as a brighter colour, which
+    /// included. A terminal has three weights where a font has nine, so the
+    /// step is one of those. What faint means other than a weight — a disabled
+    /// control, ``View/dimmed()``, a redacted `.invalidated` figure — is not a
+    /// weight, and stays faint; nor does anything that is not text, a border or
+    /// a bar, get heavier. Some terminals draw bold as a brighter colour, which
     /// the heavier text inherits.
     public var legibilityWeight: LegibilityWeight? {
         get { self[LegibilityWeightKey.self] }

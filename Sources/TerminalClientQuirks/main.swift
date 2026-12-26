@@ -33,10 +33,10 @@ struct TerminalClientQuirksApp: App {
     }
 }
 
-/// The tab host. `TerminalClient.current` is read once here rather than in each
-/// screen: it cannot change while the app runs (the identification happens
-/// before the first frame), and reading it once means the five screens cannot
-/// disagree about what they are describing.
+/// The tab host. `TerminalClient.effective` and `TerminalClient.current` are
+/// read once per frame here and passed to every tab so the five screens cannot
+/// disagree about which client they are describing when "Render as" changes
+/// the simulated client or a new tmux client attaches.
 struct QuirksContentView: View {
     @State private var tab = 0
 

@@ -8,26 +8,16 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// SwiftUI behaviours noted below were measured on macOS 15 (enum case
+// reset, `@Observable` reads in `update()`, `unowned` vs `weak` references,
+// and class-hosted properties).
 /// A stored property of a view that the framework brings up to date before
 /// the view's `body` runs.
 ///
-/// Conform a property wrapper to it and the `@State`, `@Environment` and other
-/// dynamic properties it holds behave as they would on the view itself: the
-/// state is kept for the place the view is in the tree, and the environment is
-/// the one in force there.
-///
-/// The framework finds a view's properties from its fields' declared types,
-/// once per view type, as SwiftUI does: a custom `Mirror` changes nothing,
-/// and a field that cannot hold a property is never read. It also finds one
-/// in an optional, an existential (whatever the field held first), a class
-/// property's own fields, and a modifier stored in a field, where SwiftUI
-/// finds none.
-///
-/// Each `@State` is kept for where it is declared in the view, whatever the
-/// view's other fields hold, and for each place the view is drawn at.
-/// In an enum, a view that is one or a property
-/// that is one, a case that replaces another starts the `@State` it holds at
-/// their defaults, as SwiftUI's does (measured on macOS 15).
+/// Conform a property wrapper to `DynamicProperty` so that the `@State`,
+/// `@Environment`, and other dynamic properties it holds behave as they would
+/// directly on the view: state is kept for the view's position in the tree,
+/// and the environment is the one in force there.
 ///
 /// ```swift
 /// @propertyWrapper
@@ -39,28 +29,38 @@
 /// }
 /// ```
 ///
-/// ``update()`` is called before every evaluation of the view's `body`, after
-/// the properties inside it have been given their values, and what it changes
-/// in the property's own stored values is what `body` then reads, as in
-/// SwiftUI: the property is written back into the view `body` is evaluated on.
-/// What it reads of an `@Observable` object is observed as `body`'s reads
-/// are, so a change to it draws the view again, as SwiftUI does (measured on
-/// macOS 15).
-/// A struct's own fields, an optional's wrapped value and an enum's payload
-/// are written back. In an `indirect` enum case, `update()` still runs, on a
-/// copy, so what it changes is seen only through what the property holds by
-/// reference; so it does in every enum's payload on WebAssembly and Windows,
-/// where the walk cannot reach a payload where it lies. A property held `unowned` is updated where it is (it is a
-/// class), and one held `weak` is not updated, as in SwiftUI (both measured
-/// on macOS 15). What a class property holds is the object's: every view
-/// holding it binds its `@State` to the object's own state, so one object
-/// has one state whichever views show it, and a write to it redraws every
-/// view drawn holding it. An object made anew with each value of the view
-/// holding it keeps that view's state from frame to frame, as a view value's
-/// `@State` does. Its `@Environment` is each holding view's while that view's
-/// body and content run, and at rest — in an action's closure — the first
-/// view's drawn holding it.
-/// SwiftUI installs nothing inside a class (measured on macOS 15).
+/// ## Discovery and Storage
+///
+/// TUI discovers dynamic properties from a view's declared field types once per
+/// view type, as SwiftUI does: a custom `Mirror` changes nothing, and fields
+/// that cannot hold a dynamic property are never inspected. Each `@State` is
+/// keyed by its declaration position and the view's place in the tree; in an
+/// `enum`, switching to a different case resets the `@State` values carried by
+/// that case to their defaults.
+///
+/// ## Calling `update()`
+///
+/// ``update()`` runs before every evaluation of the view's `body`, after nested
+/// dynamic properties have been populated, and mutations made to the property's
+/// stored fields are visible to `body`. Any `@Observable` properties read
+/// inside `update()` are tracked, so subsequent changes trigger a re-render.
+///
+/// ## Container and Reference-Type Rules
+///
+/// - **Structs, optionals, and enums**: mutations in `update()` are written
+///   back into the view. In an `indirect` enum case — and in all enum payloads
+///   on WebAssembly and Windows — `update()` runs on a copy, so only mutations
+///   through reference types persist.
+/// - **`unowned` and `weak` references**: an `unowned` property is updated in
+///   place; a `weak` property is not updated, matching SwiftUI.
+/// - **Class properties**: TUI also discovers dynamic properties inside
+///   optionals, existentials, stored modifiers, and class properties (where
+///   SwiftUI installs none). A class object's `@State` belongs to the object
+///   itself, redrawing every view holding it when changed (unless a fresh
+///   instance is created on every render, in which case it adopts the view's
+///   place). Its `@Environment` reflects each holding view while that view's
+///   body runs, and the first holding view's environment inside deferred
+///   closures.
 public protocol DynamicProperty {
     /// Brings the property's own stored values up to date.
     ///

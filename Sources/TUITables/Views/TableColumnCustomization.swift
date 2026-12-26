@@ -47,12 +47,11 @@ import TUIFoundation
 /// or shown, and a column's ``TableColumnContent/disabledCustomizationBehavior(_:)``
 /// takes away the gestures it names.
 ///
-/// Resizing needs neither a binding nor an identifier, as on macOS, where
-/// every column of every table resizes (measured): a
-/// width given to a column this records nothing for — a column with no
-/// identifier, or any column of a table bound to none — is kept by the table
-/// itself, for as long as it is shown, by the column's identifier, or by its
-/// place in the table's column closure.
+/// Resizing needs neither a binding nor an identifier, matching macOS, where
+/// every column of every table resizes: a width given to a column this records
+/// nothing for — a column with no identifier, or any column of a table bound
+/// to none — is kept by the table itself, for as long as it is shown, by the
+/// column's identifier, or by its place in the table's column closure.
 public struct TableColumnCustomization<RowValue: Identifiable>: Equatable, Sendable, Codable {
     /// Each customizable column's stated visibility, by identifier. A column
     /// with no entry is `.automatic`.

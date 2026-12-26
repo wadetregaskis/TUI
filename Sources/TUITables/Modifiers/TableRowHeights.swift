@@ -12,16 +12,16 @@ import TUIFoundation
 
 // MARK: - TableRowHeights
 
+// Measured on macOS: `NSTableView.usesAutomaticRowHeights` grows a cell holding a VStack of two
+// Texts to a 40-point row where one-line rows are 24 points.
 /// How a ``Table``'s rows are given their heights.
 ///
-/// TUI-specific: SwiftUI's table on macOS always grows a row to its tallest
-/// cell (`NSTableView.usesAutomaticRowHeights` — measured: a cell holding a
-/// `VStack` of two `Text`s makes a 40-point row where one-line rows are 24).
-/// A TUI table keeps each cell to one line unless its column's
-/// `lineLimit(_:)` allows more, because growing rows means measuring them: a
-/// table whose rows may differ in height lays every row out to learn its
-/// height, where a table of one-line rows knows its size without building a
-/// row. ``automatic`` opts in to SwiftUI's behaviour, and pays that.
+/// > Note: **Differs from SwiftUI** — SwiftUI's macOS table always grows each
+/// > row to its tallest cell. A TUI table keeps each cell to one line by
+/// > default unless its column's `lineLimit(_:)` allows more, so single-line
+/// > tables can size themselves without building every row (see
+/// > <doc:DifferencesFromSwiftUI>). Pass ``automatic`` to opt in to SwiftUI's
+/// > variable-height behaviour (which lays out every row to learn its height).
 ///
 /// ```swift
 /// Table(people) {

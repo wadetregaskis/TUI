@@ -12,36 +12,26 @@ import TUIStyling
 
 // MARK: - Paint
 
-/// A style, resolved: the concrete thing a cell is painted with.
+// Why `Paint` is a concrete `Equatable` enum rather than `any ShapeStyle`:
+//
+// - **The render memo**: `ShapeStyle` carries no `Equatable` refinement, so a
+//   third-party style that has none would answer `.incomparable` at
+//   `RenderCache.noteAppliedEnvironment` (which unwraps `any P` to the concrete
+//   type); the answer would fall through ignored, and the slot would be
+//   deadened for good (`previous.isComparable = false`, RenderCache.swift:1079)
+//   — never `.changed` again, so the subtree would keep stale ink. A concrete
+//   `Equatable` enum makes `.incomparable` unreachable by construction, as
+//   `ThemeModifier`'s `some Equatable` does by type.
+// - **One slot, not two**: a colour and a gradient share
+//   `EnvironmentValues.foregroundStyle`, so a leaf reads one dictionary key
+//   however it was styled, and an outer gradient with an inner colour has an
+//   unambiguous answer instead of two keys and no rule for ordering them.
+/// A resolved ``ShapeStyle``: the concrete fill or ink a cell is painted with.
 ///
-/// Every ``ShapeStyle`` reduces to one of these before anything is drawn, and
-/// this — not the style — is what travels in the environment. That is
-/// deliberate and load-bearing in two ways:
-///
-/// - **The render memo**, and for a stronger reason than the one written here
-///   until now. That reason was wrong three times over. An existential does not
-///   "answer no" to `value is any Equatable`: converting `any P` to the `Any`
-///   that `RenderCache.noteAppliedEnvironment` takes unwraps it to the CONCRETE
-///   type, so an `any ShapeStyle` holding a `Color` answers yes perfectly well
-///   — the same measurement `TintModifier` records for `any Palette`.
-///   `noteAppliedEnvironment` does not set `hasUncomparableEnvironmentValue`
-///   either; it only RETURNS `.incomparable`, and the only writes of that flag
-///   are `EnvironmentModifier`'s (Environment.swift:47 and :140). And this slot
-///   is not published through that modifier: `_StyleEnvironmentView` is, and it
-///   matches `.changed` alone, so nothing there refuses a memo store.
-///
-///   What is true is worse, which is why the enum stays. `ShapeStyle` carries
-///   no `Equatable` refinement, so a third-party style that has none would
-///   answer `.incomparable` at that site; the answer would fall through
-///   ignored, and the slot would be DEADENED for good (`previous.isComparable
-///   = false`, RenderCache.swift:1079) — never `.changed` again, so the subtree
-///   keeps the ink it was painted with. Wrong pixels, not lost memoization. A
-///   concrete `Equatable` enum makes `.incomparable` unreachable by
-///   construction, as `ThemeModifier`'s `some Equatable` does by type.
-/// - **One slot, not two.** A colour and a gradient share
-///   ``EnvironmentValues/foregroundStyle``, so a leaf reads one dictionary key
-///   however it was styled, and an outer gradient with an inner colour has an
-///   unambiguous answer instead of two keys and no rule for ordering them.
+/// Every ``ShapeStyle`` reduces to a `Paint` before drawing, and `Paint` is
+/// what travels through ``EnvironmentValues/foregroundStyle`` and
+/// ``EnvironmentValues/backgroundStyle`` so solid colours, gradients, mesh
+/// gradients, image paints and shadows share a single environment slot.
 public enum Paint: Equatable, Sendable {
     /// One colour, everywhere.
     case color(Color)
@@ -229,7 +219,8 @@ public struct GradientPaint: Equatable, Sendable {
 
 // MARK: - The geometry
 
-// The measurements: `Documentation/Colour and styling/Gradients where a colour is accepted.md` §3.
+// The measurements: `Documentation/Colour and styling/Gradients where a colour is accepted.md` §3
+// (verified against SwiftUI's `ImageRenderer`).
 /// Where a cell sits along a ramp — the one question the four gradient types
 /// answer differently.
 ///
@@ -238,10 +229,7 @@ public struct GradientPaint: Equatable, Sendable {
 /// ``AngularGradient`` are thin: they carry SwiftUI's spelling, and this
 /// carries the meaning.
 ///
-/// ## Measured against SwiftUI, not guessed
-///
-/// Every rule here — and the two deviations — came off pixels rendered by
-/// `ImageRenderer`. The ones nobody guesses right:
+/// ## Geometry rules
 ///
 /// - **`t` clamps at both ends.** Inside ``radial(center:startRadius:endRadius:)``'s
 ///   start radius every cell is the first stop, and past its end radius every
@@ -250,8 +238,7 @@ public struct GradientPaint: Equatable, Sendable {
 ///   on screen, because y grows downward.
 /// - **Outside an angular sweep, a cell takes the nearer of the two ends** —
 ///   not a wrap back through the ramp. A `0°…180°` sweep is blue from 180°
-///   round to 270° and then abruptly red again, which is the seam SwiftUI
-///   draws.
+///   round to 270° and then switches to red, matching SwiftUI.
 public enum GradientGeometry: Equatable, Sendable {
     /// A ramp along the line from `from` to `to`, in the unit space of
     /// whatever is being painted.

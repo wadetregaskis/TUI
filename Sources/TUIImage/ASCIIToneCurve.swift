@@ -59,11 +59,14 @@ public struct ASCIIToneCurve: Sendable, Equatable, ExpressibleByArrayLiteral {
     /// apart by which of these two properties is populated.
     public let channels: Channels?
 
-    /// One "this becomes that".
+    /// A single luminance-to-colour mapping stop ("this tone becomes that colour").
     public struct Stop: Sendable, Equatable {
+        /// The source colour whose luminance determines this stop's position on the tone axis.
         public let from: Color
+        /// The replacement colour at this stop's luminance.
         public let to: Color
 
+        /// Creates a stop mapping `from`'s luminance to `to`.
         public init(from: Color, to: Color) {
             self.from = from
             self.to = to
@@ -112,10 +115,14 @@ public struct ASCIIToneCurve: Sendable, Equatable, ExpressibleByArrayLiteral {
     /// needs a full three-dimensional table, and there is no editing a cube of
     /// 35,937 entries in a terminal.
     public struct Channels: Sendable, Equatable {
+        /// The transfer ramp for the red channel.
         public let red: Ramp
+        /// The transfer ramp for the green channel.
         public let green: Ramp
+        /// The transfer ramp for the blue channel.
         public let blue: Ramp
 
+        /// Creates independent transfer ramps for the red, green, and blue channels.
         public init(red: Ramp, green: Ramp, blue: Ramp) {
             self.red = red
             self.green = green
@@ -148,11 +155,14 @@ public struct ASCIIToneCurve: Sendable, Equatable, ExpressibleByArrayLiteral {
     /// The same reading as ``Stop``, one dimension down — an input picks a
     /// position and the value there replaces it.
     public struct Ramp: Sendable, Equatable, ExpressibleByArrayLiteral {
-        /// One control point.
+        /// A single control point mapping an input level to an output level, both in `0...1`.
         public struct Point: Sendable, Equatable {
+            /// The input channel level (`0` = dark, `1` = bright).
             public let input: Double
+            /// The output channel level (`0` = dark, `1` = bright).
             public let output: Double
 
+            /// Creates a control point mapping `input` to `output`.
             public init(input: Double, output: Double) {
                 self.input = input
                 self.output = output
@@ -162,6 +172,7 @@ public struct ASCIIToneCurve: Sendable, Equatable, ExpressibleByArrayLiteral {
         /// The points, sorted by input.
         public let points: [Point]
 
+        /// Creates a ramp from control points, sorting them by `input`.
         public init(_ points: [Point]) {
             self.points = points.sorted {
                 if $0.input.isNaN != $1.input.isNaN { return $1.input.isNaN }
@@ -169,10 +180,12 @@ public struct ASCIIToneCurve: Sendable, Equatable, ExpressibleByArrayLiteral {
             }
         }
 
+        /// Creates a ramp from `(input, output)` pairs in `0...1`.
         public init(_ pairs: [(Double, Double)]) {
             self.init(pairs.map { Point(input: $0.0, output: $0.1) })
         }
 
+        /// Creates a ramp from an array literal of `(input, output)` pairs.
         public init(arrayLiteral elements: (Double, Double)...) {
             self.init(elements)
         }
@@ -230,6 +243,7 @@ public struct ASCIIToneCurve: Sendable, Equatable, ExpressibleByArrayLiteral {
         let blue: Double
     }
 
+    /// Creates a luminance-indexed tone curve from colour stops.
     public init(_ stops: [Stop]) {
         self.stops = stops
         self.channels = nil
@@ -253,10 +267,12 @@ public struct ASCIIToneCurve: Sendable, Equatable, ExpressibleByArrayLiteral {
         Self(Channels(red: red, green: green, blue: blue))
     }
 
+    /// Creates a tone curve from `(from, to)` colour pairs.
     public init(_ pairs: [(Color, Color)]) {
         self.init(pairs.map { Stop(from: $0.0, to: $0.1) })
     }
 
+    /// Creates a tone curve from an array literal of `(from, to)` colour pairs.
     public init(arrayLiteral elements: (Color, Color)...) {
         self.init(elements)
     }

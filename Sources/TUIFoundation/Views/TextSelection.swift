@@ -7,6 +7,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// Automatic affinity rules verified against macOS 15.8 text system.
 /// The direction a caret leans at a position two lines share — mirrors
 /// SwiftUI's `TextSelectionAffinity`.
 ///
@@ -14,11 +15,10 @@
 /// start of the next. Upstream puts the caret at the end of the earlier row;
 /// downstream at the start of the later one. A vertical ``TextField`` draws its
 /// caret there by the affinity. Under `.automatic` each caret keeps its own
-/// lean, as the macOS text system does (measured on macOS 15.8): an edit —
-/// typing, a deletion, a paste — and the end of a line (Ctrl-E) leave it
-/// upstream, and so does a selection the app writes; an arrow key, a word
-/// move, the start of a line (Ctrl-A) and a click leave it downstream. Up and
-/// Down, and a click past a wrapped row's
+/// lean, as the macOS text system does: an edit — typing, a deletion, a paste —
+/// and the end of a line (Ctrl-E) leave it upstream, and so does a selection
+/// the app writes; an arrow key, a word move, the start of a line (Ctrl-A) and
+/// a click leave it downstream. Up and Down, and a click past a wrapped row's
 /// end, keep to the row the affinity picks: under `.upstream` the start of a
 /// wrapped row is the end of the row before it, so a caret moved or clicked
 /// onto that row lands after its first character. A selection's ends are not
