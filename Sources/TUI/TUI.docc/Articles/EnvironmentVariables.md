@@ -299,8 +299,8 @@ Two of the variables above are worth knowing for tests too. `TUI_CONFIG_DIR` kee
 | `TUI_RUN_BODY_ON_EVERY_FRAME` | No setting | The variable is the only way. | Once |
 | `TUI_IMAGE_CACHE_SIZE` | Wins | `.urlImageCache(_:)` with a `URLImageCache(byteLimit:)` of the app's own. | Once |
 | `TUI_RECORD_SNAPSHOTS` | No setting | The variable is the only way. | Each use |
-| `TUI_VERIFY_RENDER_MEMO` | Wins | Assign `RenderCache.verifiesRenderMemo`. | Once |
-| `TUI_VERIFY_MEASURE_MEMO` | Wins | Assign `RenderCache.verifiesMeasureMemo`. | Once |
+| `TUI_VERIFY_RENDER_MEMO` | No setting | The variable is the only way. | Once |
+| `TUI_VERIFY_MEASURE_MEMO` | No setting | The variable is the only way. | Once |
 | `TUI_DEBUG_RENDER` | No setting | The variable is the only way. | Once |
 | `TUI_FRAME_TRACE` | No setting | The variable is the only way. | Once |
 | `TUI_DIAGNOSE_BODY_MUTATION` | No setting | The variable is the only way. | Once |

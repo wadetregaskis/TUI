@@ -22,13 +22,11 @@ extension TUIEnvironmentVariables {
         TUIEnvironmentVariable(
             "TUI_VERIFY_RENDER_MEMO", .developer, .diagnostics,
             values: "Any value, even `0` or an empty one, or a path with a `/` in it to log to",
-            effect: "Renders again every picture the render cache serves, draws the fresh one, and reports any that differ. For finding a view that doesn't update.",
-            code: .overrides("Assign `RenderCache.verifiesRenderMemo`.")),
+            effect: "Renders again every picture the render cache serves, draws the fresh one, and reports any that differ. For finding a view that doesn't update."),
         TUIEnvironmentVariable(
             "TUI_VERIFY_MEASURE_MEMO", .developer, .diagnostics,
             values: "Any value, even `0` or an empty one, or a path with a `/` in it to log to",
-            effect: "Measures again every size the render cache serves, uses the fresh one, and reports any that differ.",
-            code: .overrides("Assign `RenderCache.verifiesMeasureMemo`.")),
+            effect: "Measures again every size the render cache serves, uses the fresh one, and reports any that differ."),
         TUIEnvironmentVariable(
             "TUI_DEBUG_RENDER", .developer, .diagnostics,
             values: "`1`",
