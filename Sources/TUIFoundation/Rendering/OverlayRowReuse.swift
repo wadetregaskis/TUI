@@ -33,6 +33,11 @@ package final class OverlayRowReuse {
     /// frame.
     private var splices: [OpacityRowReuse] = []
 
+    /// Each floating layer's own opacity resolution against what lies behind
+    /// it, kept separately from ``splices`` so splice cuts and resolved lines
+    /// never share slots.
+    private var layerResolutions: [OpacityRowReuse] = []
+
     /// How many of a frame's layers keep their splice's rows: every row of the
     /// screen, kept once for each, and a frame can draw hundreds of small layers (a
     /// panel's shadow, content past a region), whose rows a splice past these
@@ -59,5 +64,13 @@ package final class OverlayRowReuse {
         guard index < Self.keptSplices else { return nil }
         while splices.count <= index { splices.append(OpacityRowReuse()) }
         return splices[index]
+    }
+
+    /// The reuse for the opacity resolution of the frame's `index`th floating
+    /// layer, counting from 0, or `nil` past the first ``keptSplices``.
+    package func layerResolution(_ index: Int) -> OpacityRowReuse? {
+        guard index < Self.keptSplices else { return nil }
+        while layerResolutions.count <= index { layerResolutions.append(OpacityRowReuse()) }
+        return layerResolutions[index]
     }
 }

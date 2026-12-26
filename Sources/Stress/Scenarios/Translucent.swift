@@ -65,6 +65,9 @@ enum TranslucentScenario {
         ScenarioVariant(
             id: "words-tint", summary: "the same words over a faded colour in a .background { }",
             axis: "behind", make: { config in AnyView(WordsView(config: config, behind: .tint)) }),
+        ScenarioVariant(
+            id: "faded-one-row", summary: "a 30-row faded panel over a 40-row page where only 1 row changes",
+            axis: "layer", make: { config in AnyView(FadedOneRowView(config: config)) }),
     ]
 }
 
@@ -197,4 +200,31 @@ private struct TranslucentView: View {
         .rgb(30, 30, 60), .rgb(60, 30, 30), .rgb(30, 60, 30),
         .rgb(60, 60, 30), .rgb(30, 60, 60), .rgb(60, 30, 60),
     ]
+}
+
+/// A 30-row translucent panel overlaid on a 40-row page where only one row
+/// changes each tick, exercising per-row reuse over a non-empty destination.
+private struct FadedOneRowView: View {
+    let config: StressConfig
+
+    @Environment(StressClock.self) private var clock
+
+    var body: some View {
+        let tick = clock.tick
+        let bg = VStack(alignment: .leading, spacing: 0) {
+            ForEach(0..<40, id: \.self) { row in
+                Text(row == 10 ? "live row \(tick % 1000)                                        " : "static background row \(row)                                ")
+                    .background(row.isMultiple(of: 2) ? Color.rgb(30, 40, 70) : Color.rgb(50, 30, 50))
+            }
+        }
+        let panel = VStack(alignment: .leading, spacing: 0) {
+            ForEach(0..<30, id: \.self) { row in
+                Text("translucent overlay row \(row)            ")
+                    .foregroundStyle(.rgb(255, 240, 180))
+                    .background(.rgb(20, 60, 80))
+            }
+        }
+        .opacity(0.6)
+        return bg.overlay(alignment: .center) { panel }
+    }
 }

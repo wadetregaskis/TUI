@@ -63,6 +63,10 @@ package final class OpacityRowReuse {
         /// a layer's splice made (``splicing(_:layer:under:with:)``); `nil` for a
         /// resolution's and a veil's.
         var splice: Splice?
+        /// Horizontal offset of the layer relative to the destination behind it,
+        /// when resolving over a non-empty destination (`nil` when resolving
+        /// over nothing).
+        var destinationShift: Int?
         // Read by the blend from where they are kept for the whole process, so
         // taken here, as the blend will find them.
         var depth = ColorDepth.current
@@ -97,6 +101,9 @@ package final class OpacityRowReuse {
         /// How wide the layer's line spliced over it is, for a splice's row; `nil`
         /// for every other row, and for a splice's row the layer does not reach.
         var layerWidth: Int?
+        /// The destination line behind this row when resolving over a non-empty
+        /// destination; `nil` otherwise.
+        var behindLine: String?
         var answer: Answer
     }
 
@@ -188,6 +195,29 @@ package final class OpacityRowReuse {
         _ lines: inout [String], claims: [OpacityRegion], under inputs: Inputs, images: TerminalImageStore?,
         with rebuild: (Int, String, [OpacityRegion]) -> String?
     ) {
+        rebuildRows(
+            &lines, claims: claims, under: inputs, images: images,
+            behind: { _ in nil }, rejectsCycling: false, with: rebuild)
+    }
+
+    /// Rebuilds each covered row of `lines` against its destination row behind
+    /// it (`behind`), reusing rows whose layer line, destination line, claims,
+    /// and `inputs` match the previous pass. Rows with cycling fades or image
+    /// placeholders (on either side, when the store was consulted) are not kept.
+    func rebuildOverDestination(
+        _ lines: inout [String], behind: (Int) -> String, claims: [OpacityRegion], under inputs: Inputs,
+        images: TerminalImageStore?, with rebuild: (Int, String, [OpacityRegion]) -> String?
+    ) {
+        rebuildRows(
+            &lines, claims: claims, under: inputs, images: images,
+            behind: { .some(behind($0)) }, rejectsCycling: true, with: rebuild)
+    }
+
+    private func rebuildRows(
+        _ lines: inout [String], claims: [OpacityRegion], under inputs: Inputs, images: TerminalImageStore?,
+        behind: (Int) -> String?, rejectsCycling: Bool,
+        with rebuild: (Int, String, [OpacityRegion]) -> String?
+    ) {
         if claims.count > 8 {
             let buckets: [[OpacityRegion]?]
             if let cached = lastBuckets, cached.count == lines.count, lastClaims == claims {
@@ -200,6 +230,7 @@ package final class OpacityRowReuse {
             keeping(
                 &lines, under: inputs,
                 covering: { buckets[$0] },
+                behind: behind, rejectsCycling: rejectsCycling,
                 pictureQuestions: images.map { images in { images.copyQuestions } },
                 with: { row, line, covering, _ in .line(rebuild(row, line, covering)) })
             return
@@ -212,6 +243,7 @@ package final class OpacityRowReuse {
                 let covering = claims.filter { $0.spans(row: row) }
                 return covering.isEmpty ? nil : covering
             },
+            behind: behind, rejectsCycling: rejectsCycling,
             pictureQuestions: images.map { images in { images.copyQuestions } },
             with: { row, line, covering, _ in .line(rebuild(row, line, covering)) })
     }
@@ -264,7 +296,10 @@ package final class OpacityRowReuse {
     /// where its rebuild asked nothing. `nil` keeps no such row.
     private func keeping(
         _ lines: inout [String], under inputs: Inputs, covering claimsOn: (Int) -> [OpacityRegion]?,
-        layer layerOn: (Int) -> String? = { _ in nil }, pictureQuestions: (() -> Int)? = nil,
+        layer layerOn: (Int) -> String? = { _ in nil },
+        behind behindOn: (Int) -> String? = { _ in nil },
+        rejectsCycling: Bool = false,
+        pictureQuestions: (() -> Int)? = nil,
         with rebuild: (Int, String, [OpacityRegion], Int?) -> Answer
     ) {
         if inputs != self.inputs {
@@ -279,14 +314,16 @@ package final class OpacityRowReuse {
             guard let covering = claimsOn(row) else { continue }
             let layerLine = layerOn(row)
             let layerWidth = layerLine?.strippedLength
+            let behindLine = behindOn(row)
+            let isCycling = rejectsCycling && covering.contains { $0.cycle != nil }
             func apply(_ answer: Answer) {
                 switch answer {
                 case .line(let rebuilt): if let rebuilt { lines[row] = rebuilt }
                 case .pieces(let pieces): lines[row] = pieces.joined(around: layerLine ?? "")
                 }
             }
-            if rows.indices.contains(row), let kept = rows[row], kept.line == line, kept.layerWidth == layerWidth,
-                kept.covering == covering
+            if !isCycling, rows.indices.contains(row), let kept = rows[row], kept.line == line,
+                kept.layerWidth == layerWidth, kept.behindLine == behindLine, kept.covering == covering
             {
                 apply(kept.answer)
                 continue
@@ -294,16 +331,24 @@ package final class OpacityRowReuse {
             let asked = pictureQuestions?()
             let answer = rebuild(row, line, covering, layerWidth)
             apply(answer)
+            if isCycling {
+                if rows.indices.contains(row) { rows[row] = nil }
+                continue
+            }
             // A picture's blend may ask the store for a copy of it, which a kept
             // answer would not: such a row is rebuilt every frame. (Nothing of a
             // layer's line is kept, so a picture in it is drawn afresh as it is.)
             let askedNothing = asked != nil && asked == pictureQuestions?()
-            guard askedNothing || !line.unicodeScalars.contains(.terminalImagePlaceholder) else {
+            let hasPicture =
+                line.unicodeScalars.contains(.terminalImagePlaceholder)
+                || (behindLine?.unicodeScalars.contains(.terminalImagePlaceholder) ?? false)
+            guard askedNothing || !hasPicture else {
                 if rows.indices.contains(row) { rows[row] = nil }
                 continue
             }
             if rows.count <= row { rows.append(contentsOf: repeatElement(nil, count: row + 1 - rows.count)) }
-            rows[row] = Row(line: line, covering: covering, layerWidth: layerWidth, answer: answer)
+            rows[row] = Row(
+                line: line, covering: covering, layerWidth: layerWidth, behindLine: behindLine, answer: answer)
         }
     }
 

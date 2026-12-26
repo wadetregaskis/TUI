@@ -229,4 +229,78 @@ struct OverlayRowReuseTests {
         #expect(cuts(["a", picture, "c"], layer: [nil, "yy", "y" + picture]) == [picture, "c"])
         #expect(cuts(["a", picture, "c"], layer: [nil, "yy", "y" + picture]) == [picture])
     }
+
+    @Test("A floating layer's resolution reuses unchanged rows over a destination and drops pictures and cycles")
+    func floatingLayerResolutionReusesUnchangedRows() {
+        let reuse = OpacityRowReuse()
+        let claims = [OpacityRegion(offsetX: 0, offsetY: 0, width: 6, height: 3, opacity: 0.5)]
+        let inputs = OpacityRowReuse.Inputs(
+            surface: .rgb(0, 0, 0), defaultForeground: .rgb(255, 255, 255), statingTheSurface: true,
+            fillingStatedTerminalField: true, destinationShift: 2)
+        func resolve(_ lines: [String], behind: [String], under inputs: OpacityRowReuse.Inputs, claims: [OpacityRegion]) -> [Int] {
+            var asked: [Int] = []
+            var out = lines
+            reuse.rebuildOverDestination(
+                &out, behind: { behind[$0] }, claims: claims, under: inputs, images: nil,
+                with: { row, line, _ in
+                    asked.append(row)
+                    return line + "|" + behind[row]
+                })
+            #expect(out == lines.indices.map { lines[$0] + "|" + behind[$0] })
+            return asked
+        }
+        #expect(resolve(["a", "b", "c"], behind: ["x", "y", "z"], under: inputs, claims: claims) == [0, 1, 2])
+        #expect(resolve(["a", "b", "c"], behind: ["x", "y", "z"], under: inputs, claims: claims).isEmpty)
+        // Changing one destination row rebuilds only that row.
+        #expect(resolve(["a", "b", "c"], behind: ["x", "Y", "z"], under: inputs, claims: claims) == [1])
+        // Changing the horizontal shift invalidates all rows.
+        var shifted = inputs
+        shifted.destinationShift = 3
+        #expect(resolve(["a", "b", "c"], behind: ["x", "Y", "z"], under: shifted, claims: claims) == [0, 1, 2])
+        // A picture in the destination behind a row prevents caching that row.
+        let picture = String(Character(Unicode.Scalar.terminalImagePlaceholder)) + "p"
+        #expect(resolve(["a", "b", "c"], behind: ["x", picture, "z"], under: shifted, claims: claims) == [1])
+        #expect(resolve(["a", "b", "c"], behind: ["x", picture, "z"], under: shifted, claims: claims) == [1])
+        // A cycling fade is never cached.
+        var cycling = OpacityRegion(offsetX: 0, offsetY: 2, width: 6, height: 1, opacity: 0.5)
+        cycling.cycle = OpacityCycle(phases: [0.5, 1.0], clock: .content)
+        let cycleClaims = [OpacityRegion(offsetX: 0, offsetY: 0, width: 6, height: 2, opacity: 0.5), cycling]
+        #expect(resolve(["a", "b", "c"], behind: ["x", "y", "z"], under: shifted, claims: cycleClaims) == [0, 1, 2])
+        #expect(resolve(["a", "b", "c"], behind: ["x", "y", "z"], under: shifted, claims: cycleClaims) == [2])
+    }
+
+    @Test("Floating translucent overlay compositing through OverlayRowReuse matches fresh frames")
+    func floatingTranslucentOverlayMatchesFresh() {
+        let palette = makeRenderContext(width: 24, height: 40).environment.palette
+        let rows = OverlayRowReuse()
+        #expect(rows.layerResolution(0) !== rows.splice(0))
+        #expect(rows.layerResolution(OverlayRowReuse.keptSplices) == nil)
+
+        func frame(row10: String, overlayRow: String, isOpaque: Bool) -> FrameBuffer {
+            var bg = (0..<40).map { "bg-\($0)     " }
+            bg[10] = row10
+            var fg = (0..<30).map { "fg-\($0) " }
+            fg[5] = overlayRow
+            var panel = FrameBuffer(lines: fg)
+            panel.opacityRegions = [OpacityRegion(offsetX: 0, offsetY: 0, width: 6, height: 30, opacity: 0.5)]
+            var page = FrameBuffer(lines: bg)
+            page.overlays = [OverlayLayer(offsetX: 2, offsetY: 4, content: panel, level: .popover, isOpaque: isOpaque)]
+            return page
+        }
+        let cases: [(String, String, Bool)] = [
+            ("bg-10     ", "fg-5 ", false),
+            ("bg-10     ", "fg-5 ", false),
+            ("BG-10!    ", "fg-5 ", false),
+            ("BG-10!    ", "FG-5!", false),
+            ("BG-10!    ", "FG-5!", true),
+            ("bg-10?    ", "FG-5!", true),
+        ]
+        for (index, (r10, ov, isOpaque)) in cases.enumerated() {
+            let buffer = frame(row10: r10, overlayRow: ov, isOpaque: isOpaque)
+            #expect(
+                buffer.compositingOverlays(maxWidth: 24, maxHeight: 40, palette: palette, images: nil, reusing: rows).lines
+                    == buffer.compositingOverlays(maxWidth: 24, maxHeight: 40, palette: palette, images: nil, reusing: nil).lines,
+                "case \(index)")
+        }
+    }
 }

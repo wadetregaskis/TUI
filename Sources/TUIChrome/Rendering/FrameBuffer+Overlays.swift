@@ -78,6 +78,7 @@ extension FrameBuffer {
         // for the rows each keeps.
         var veils = 0
         var splices = 0
+        var resolutions = 0
         // ONE queue, re-sorted every time a layer is drawn. A layer nested in
         // another layer's content — an alert presented from inside a sheet —
         // is lifted into `overlays` only when its host composites, and a pass
@@ -219,9 +220,7 @@ extension FrameBuffer {
                 // frame, or in flight. It covers only where it draws, as it would in
                 // its place, and as SwiftUI's does.
                 guard layer.isOpaque else {
-                    result.lay(drawnCellsOf: content, at: (x: placed.x, y: placed.y)) {
-                        $0 = $0.compositedResolvingOpacity(with: $1, at: $2, palette: palette, images: images)
-                    }
+                    Self.layFloating(content, at: (placed.x, placed.y), onto: &result, palette: palette, images: images, rows: rows, resolutions: &resolutions)
                     break composing
                 }
                 //
@@ -231,9 +230,10 @@ extension FrameBuffer {
                 // kept ones, and cutting each of them round the sheet again, whatever
                 // the sheet drew, was 10% of a frame.
                 result = result.compositedResolvingOpacity(
-                    with: content, at: (x: placed.x, y: placed.y), palette: palette,
-                    overlayIsPainted: layer.isOpaque, images: images, reusing: rows?.splice(splices))
+                    with: content, at: (x: placed.x, y: placed.y), palette: palette, overlayIsPainted: layer.isOpaque,
+                    images: images, reusing: rows?.splice(splices), reusingResolution: rows?.layerResolution(resolutions))
                 splices += 1
+                resolutions += 1
             }
             // What this layer's content carried, lifted by the composite: into
             // the queue, not the next pass.
@@ -262,5 +262,17 @@ extension FrameBuffer {
             result.overlays = []
         }
         return result
+    }
+
+    private static func layFloating(
+        _ content: Self, at point: (Int, Int), onto result: inout Self, palette: any Palette,
+        images: TerminalImageStore?, rows: OverlayRowReuse?, resolutions: inout Int
+    ) {
+        result.lay(drawnCellsOf: content, at: point) {
+            $0 = $0.compositedResolvingOpacity(
+                with: $1, at: $2, palette: palette, images: images,
+                reusingResolution: rows?.layerResolution(resolutions))
+            resolutions += 1
+        }
     }
 }

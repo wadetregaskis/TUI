@@ -287,22 +287,16 @@ extension FrameBuffer {
         // Over nothing, a row's answer is its line's and its claims' alone, given
         // what the blend reads besides (``OpacityRowReuse``): one the screen's last
         // resolution made of the same line under the same claims is this one's.
-        if let kept, destination.isEmpty {
-            kept.rebuild(
-                &rewritten, claims: translucent,
-                under: OpacityRowReuse.Inputs(
-                    surface: resolvedSurface, defaultForeground: resolvedForeground,
-                    statingTheSurface: statingTheSurface, fillingStatedTerminalField: fillingStatedTerminalField),
-                images: images
-            ) { row, line, covering in
+        let reuseInputs = OpacityRowReuse.Inputs(
+            surface: resolvedSurface, defaultForeground: resolvedForeground,
+            statingTheSurface: statingTheSurface, fillingStatedTerminalField: fillingStatedTerminalField,
+            destinationShift: destination.isEmpty ? nil : position.x)
+        Self.resolveRows(
+            &rewritten, destination: destination, yShift: position.y, translucent: translucent,
+            inputs: reuseInputs, images: images, reusing: frostFields == nil ? kept : nil,
+            rebuild: { row, line, covering in
                 rebuildCovered(row, line, covering, sharing: nil, substituting: { $0.cellAlpha })
-            }
-        } else {
-            OpacityRowReuse.forEachCoveredRow(in: rewritten.indices, claims: translucent) { row, covering in
-                rewritten[row] =
-                    rebuildCovered(row, rewritten[row], covering, sharing: nil) { $0.cellAlpha } ?? rewritten[row]
-            }
-        }
+            })
 
         var result = replacingLines(rewritten)
         result.opacityRegions = []
@@ -342,6 +336,31 @@ extension FrameBuffer {
             of: translucent, over: lines, folding: animatedCells, reusing: destination.isEmpty ? kept : nil,
             rebuilding: rebuildCovered)
         return result
+    }
+
+    /// Rebuilds every covered row of `rewritten`, reusing cached rows when
+    /// `kept` is provided and the resolution has no frost neighbor blur.
+    private static func resolveRows(
+        _ rewritten: inout [String], destination: Self, yShift: Int,
+        translucent: [OpacityRegion], inputs: OpacityRowReuse.Inputs,
+        images: TerminalImageStore?, reusing kept: OpacityRowReuse?,
+        rebuild: (Int, String, [OpacityRegion]) -> String?
+    ) {
+        if let kept, destination.isEmpty {
+            kept.rebuild(&rewritten, claims: translucent, under: inputs, images: images, with: rebuild)
+        } else if let kept {
+            kept.rebuildOverDestination(
+                &rewritten,
+                behind: { row in
+                    let destinationRow = row + yShift
+                    return destination.lines.indices.contains(destinationRow) ? destination.lines[destinationRow] : ""
+                },
+                claims: translucent, under: inputs, images: images, with: rebuild)
+        } else {
+            OpacityRowReuse.forEachCoveredRow(in: rewritten.indices, claims: translucent) { row, covering in
+                rewritten[row] = rebuild(row, rewritten[row], covering) ?? rewritten[row]
+            }
+        }
     }
 
     // "Opacity as composition": §34.3 declined a ramp whose alpha varies in both
@@ -738,13 +757,14 @@ extension FrameBuffer {
         surface: Color? = nil,
         overlayIsPainted: Bool = false,
         images: TerminalImageStore? = nil,
-        reusing rows: OpacityRowReuse? = nil
+        reusing rows: OpacityRowReuse? = nil,
+        reusingResolution: OpacityRowReuse? = nil
     ) -> Self {
         let surface = surface ?? palette.background
         let resolved = overlay.resolvingOpacity(
             over: self, at: position, surface: surface, palette: palette,
             statingTheSurface: true, fillingStatedTerminalField: !overlayIsPainted, buildingRuns: true,
-            images: images)
+            images: images, reusing: reusingResolution)
         let terminalForeground = { Self.reportedTerminalForegroundField }
         guard let rows, overlayIsPainted else {
             return composited(
