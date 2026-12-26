@@ -1,6 +1,6 @@
 # Contributing to TUI
 
-TUI is a SwiftUI-like framework for building Terminal User Interfaces in pure Swift, with no ncurses or external C dependencies (the only C is in-tree: the `stb_image` decoder, used as the image-decoding fallback where AppKit's `NSImage` is unavailable, and, built for WebAssembly alone, two functions that read the stack's bounds). It targets SwiftUI API parity wherever possible.
+TUI is a SwiftUI-like framework for building Terminal User Interfaces in pure Swift, with no ncurses or external C dependencies (the only C is in-tree: the `stb_image` decoder, used as the image-decoding fallback where ImageIO is unavailable, and, built for WebAssembly alone, two functions that read the stack's bounds). It targets SwiftUI API parity wherever possible.
 
 ## Quick start
 
@@ -86,8 +86,8 @@ Four checks run on chosen jobs only:
 
 | Check | Jobs | What it catches |
 |-------|-------|-----------------|
-| Release build (`swift build -c release`: every library target, Stress, Example and the tools; no tests) | `macOS 27 · Swift 6.4`, `Linux · Swift 6.3 · arm64` | Failures that exist only under `-O`. Every other build in CI is debug; on 2026-10-08 Swift 6.3.3 could not build the library in release while every job was green. |
-| Span back-deployment library (`Tools/check-span-compatibility.sh` on that release build's Stress and Example, and on the objects of every module a library product ships; runs locally after `swift build -c release`) | `macOS 27 · Swift 6.4` | An executable that links `libswiftCompatibilitySpan.dylib`, which macOS has only from 26, or a library module that refers to one of its symbols (and so links it into every app that uses the module). Copied out of `.build` such an app stops at launch on macOS 15, as every 6.4 build did until 2026-10-10, through swift-collections. |
+| Release build (`swift build -c release`: every library target, Stress, Example and the tools; no tests) | `macOS 15 · Xcode 26`, `macOS 27 · Swift 6.4`, `Linux · Swift 6.3 · arm64` | Failures that exist only under `-O`. Every other build in CI is debug; on 2026-10-08 Swift 6.3.3 could not build the library in release while every job was green. |
+| Span back-deployment library (`Tools/check-span-compatibility.sh` on that release build's Stress and Example, and on the objects of every module a library product ships; runs locally after `swift build -c release`) | `macOS 15 · Xcode 26`, `macOS 27 · Swift 6.4` | An executable that links `libswiftCompatibilitySpan.dylib`, which macOS has only from 26, or a library module that refers to one of its symbols (and so links it into every app that uses the module). Copied out of `.build` such an app stops at launch on macOS 15, as every 6.4 build did until 2026-10-10, through swift-collections. |
 | Type-check budget (the library rebuilt with every expression capped at a number of solver scopes, `-solver-scope-threshold`) | `macOS 15 · Xcode 26` (6.2.4) at 2,000; `macOS 27 · Swift 6.4` at 1,500 | An expression that has become expensive to type-check, as a count rather than a time, so a slow runner cannot fail it. The count belongs to the compiler, so each job's cap sits just above its own compiler's worst expression. |
 | Module map (`Tools/ModuleMap`) | `macOS 15 · Xcode 26` | A reference that would cross a planned module boundary upward. It reads the index store the build wrote, and the map is the same on every Swift. |
 
@@ -234,9 +234,9 @@ The job is therefore **required** on released toolchains. Observed state:
 
 | Step | Status |
 |---|---|
-| Every library module from `TUICore` to `TUITabImages`, one step each, in dependency order | pass on all five jobs — **binding**. `TUICore`, `TUIStyling`, `TUIImage` and `TUIView` (6.3 on) were binding before; the rest, carved out by the module split in October 2026, were advisory with a 30-minute timeout until CI runs 99 and 100 (2026-11-09) saw every one green on every job, and are binding since 2026-11-10. Their history is in `git log` of this file and of `ci.yml`. |
-| The four lowest modules' test targets (`TUICoreTests` … `TUIImageTests`) | build on all five jobs — **binding** since the same date |
-| `TUIApp`, `TUICommands`, `TUIScenes`, the Example | build on the Windows VM (2026-11-16, 6.3.3 on arm64); not yet seen by CI, so advisory, each with a timeout |
+| Every library module from `TUICore` to `TUITabImages`, one step each, in dependency order | pass on both Windows 6.4 jobs (`Windows Server 2025 · x86_64` and `Windows 11 · arm64`; formerly five jobs across 6.2–6.4) — **binding**. `TUICore`, `TUIStyling`, `TUIImage` and `TUIView` (6.3 on) were binding before; the rest, carved out by the module split in October 2026, were advisory with a 30-minute timeout until CI runs 99 and 100 (2026-11-09) saw every one green on every job, and are binding since 2026-11-10. Their history is in `git log` of this file and of `ci.yml`. |
+| The four lowest modules' test targets (`TUICoreTests` … `TUIImageTests`) | build on both Windows 6.4 jobs — **binding** since the same date |
+| `TUIFilePanelImages`, `TUIJSONStyler`, `TUIEnvironmentDocs`, `TUIApp`, `TUICommands`, `TUIScenes`, the Example | build on the Windows VM (2026-11-16, 6.3.3 on arm64); not yet binding in CI, so advisory (`continue-on-error: true`), each with a timeout |
 | `TUI` (the umbrella), build-tests, test, smoke | pass on the VM as CI runs them (2026-11-17 and 18): `swift test` after build-tests, all 15,667 tests, on 6.3.3 in one process and on 6.4.2 under its default build system, a process a target; and `swift run Stress --selfcheck` on 6.2.4, 6.3.3 and 6.4.2. Windows port.md, "The tests", has the details. Not yet seen by CI, so advisory, each with a timeout |
 
 Do not take the table on trust — it is a record of what CI did, and the whole
@@ -306,7 +306,7 @@ swift build
 # "Build time" in Sources/TUI/TUI.docc/Articles/ShippingAnApp.md.
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcrun swift build --build-tests --scratch-path .build/xcode
 
-# Run all tests (7,591 tests in 1,082 suites, Swift Testing framework)
+# Run all tests (Swift Testing framework)
 swift test
 
 # The same tests, in 12 processes instead of 1: 54.1s -> 14.0s (see below)
@@ -581,11 +581,11 @@ anything at run time:
   properties were `package` before the split began, most of them
   `RenderCache`'s in TUIView: they are owed the same conversion; do not
   copy one.
-- **No stored-property default under an `@inlinable` initializer** whose
+- **No stored-property default under an `@inlinable` initialiser** whose
   value is more than a literal scalar (an empty array, say): a default is a
-  function of its own that every initializer runs, and inlined into another
-  module the initializer calls it out of line. Assign the value in each
-  initializer instead; assigning it while keeping the default changes
+  function of its own that every initialiser runs, and inlined into another
+  module the initialiser calls it out of line. Assign the value in each
+  initialiser instead; assigning it while keeping the default changes
   nothing (`ClaimingRow.claims`).
 - **An `@inlinable` member needs a type the other module can name.** A
   member of a type that is only `package` gets no body another module can
@@ -887,8 +887,9 @@ words, through the framework's entry points (`LocalizedString(frameworkKey:)`
 and `LocalizationService.frameworkString(for:)`), and never by passing
 `key.rawValue` to an initialiser that takes a `String`: that looks it up as
 the app's key, so an app whose `Localizable.strings` happens to spell
-`button.my_new_button` would change TUI's word by accident (see Fallback
-Behavior, above).
+`button.my_new_button` would change TUI's word by accident (see
+[Fallback Behaviour](Sources/TUI/TUI.docc/Articles/Localization.md#fallback-behaviour)
+in the Localization article).
 
 ```swift
 extension LocalizedString {
@@ -970,12 +971,14 @@ swift test --filter LocalizationKeyConsistencyTests
 Edit `Sources/TUIStrings/Localization/LocalizationService+Language.swift`:
 
 ```swift
-public enum Language: String, Codable {
+public enum Language: String, Codable, CaseIterable, Sendable {
     case english = "en"
     case german = "de"
     case french = "fr"
     case italian = "it"
     case spanish = "es"
+    case simplifiedChinese = "zh"
+    case japanese = "ja"
     case portuguese = "pt"  // NEW
 
     public var displayName: String {
@@ -985,6 +988,8 @@ public enum Language: String, Codable {
         case .french: "Français"
         case .italian: "Italiano"
         case .spanish: "Español"
+        case .simplifiedChinese: "简体中文"
+        case .japanese: "日本語"
         case .portuguese: "Português"  // NEW
         }
     }
@@ -1048,9 +1053,9 @@ For example:
 }
 ```
 
-## Architecture
+## Package Design and Dependencies
 
-- **Modular package**: 41 Swift library modules (two of them, `TUIWidthCorpus` and `TUIJSONStyler`, fixtures for the tests and the demo apps with no product), a macro plugin and 2 in-tree C targets, offered as 37 library products: the `TUI` umbrella, which is everything, a product for each module an app or a library may want on its own, and the opt-in `TUIAppKit`, `TUIFilePanelsAppKit` and `TUIMacros` ([Choosing products](https://github.com/wadetregaskis/TUI/blob/main/Sources/TUI/TUI.docc/Articles/ChoosingProducts.md); Project Structure below)
+- **Modular package**: 41 Swift library modules (two of them, `TUIWidthCorpus` and `TUIJSONStyler`, fixtures for the tests and the demo apps with no product, and `TUIStrings` and `TUITerminalHost` re-exported by `TUIFoundation` without separate products), a macro plugin and 2 in-tree C targets, offered as 37 library products: the `TUI` umbrella, which is everything, a product for each module an app or a library may want on its own, and the opt-in `TUIAppKit`, `TUIFilePanelsAppKit` and `TUIMacros` ([Choosing products](Sources/TUI/TUI.docc/Articles/ChoosingProducts.md); Project Structure below)
 - **Per-app state**: every app owns its render state — whether a frame is owed, and the transaction the change behind it was made under — and its views' `@State` and `@Observable` changes reach it through the render cache the app draws with, so two apps in one process never take each other's frames; application state flows through the Environment system. Still process-wide: the localization service (`LocalizationService.shared`), the notification queue (`NotificationService.current`) and the default `@AppStorage` store (`StorageDefaults.backend`)
 - **Pure ANSI rendering**: no ncurses runtime dependency; the only C is the bundled `stb_image` decoder, and only as the fallback where ImageIO is unavailable (selected via `canImport(ImageIO)`, not a hard-coded platform list), and `CWASIStack`'s stack bounds, built for WebAssembly alone
 - **Cross-platform**: works on macOS, Linux (XDG paths supported) and Windows (`%APPDATA%`, the console's own calls behind `#if os(Windows)`)

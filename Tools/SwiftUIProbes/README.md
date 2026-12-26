@@ -168,7 +168,6 @@ messages cite that path), and what cites it.
   `Sources/TUIView/State/State.swift`; `Tests/TUIFoundationTests/DynamicPropertyStateKeyTests.swift` and the other
   `DynamicProperty*Tests.swift` files, `Tests/TUIFoundationTests/StateSharedValueTests.swift`;
   `Documentation/Historical/State and dynamic properties/Finding dynamic properties, and writing back what update() changes.md`,
-  `Documentation/Historical/State and dynamic properties/Finding dynamic properties, and writing back what update() changes.md`,
   `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md`.
 
 ### Class properties held by several views

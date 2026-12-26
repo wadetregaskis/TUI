@@ -3,12 +3,12 @@
 ## Hard Constraints (non-negotiable)
 
 - **Swift 6.2**: `swift-tools-version: 6.2`. Language features up to 6.2 are fair game; nothing newer.
-- **Cross-platform**: Must build and run on macOS, Linux and Windows. CI tests all three (macOS runners, Linux containers, and Windows Server containers, whose console-layer and test steps are advisory for now). A POSIX-only API needs a Windows arm (`#if os(Windows)`).
+- **Cross-platform**: Must build and run on macOS, Linux and Windows. CI tests all three (macOS runners, Linux containers, and native Windows runners on Windows Server 2025 x86_64 and Windows 11 arm64, whose console-layer and test steps are advisory for now). A POSIX-only API needs a Windows arm (`#if os(Windows)`).
 - **CI must pass**: All tests and linting must pass before merge.
 
 ## Project
 
-TUI is a SwiftUI-like framework for building Terminal User Interfaces in pure Swift: no ncurses or external C dependencies (the only C is the in-tree `stb_image` decoder).
+TUI is a SwiftUI-like framework for building Terminal User Interfaces in pure Swift: no ncurses or external C dependencies (the only C is in-tree: the `stb_image` decoder fallback where ImageIO is unavailable, and `CWASIStack` for WebAssembly).
 
 ## Build, Test & Lint
 
@@ -16,11 +16,15 @@ TUI is a SwiftUI-like framework for building Terminal User Interfaces in pure Sw
 # Build
 swift build
 
-# Run all tests (~2,850 tests, Swift Testing framework)
+# Run all tests (Swift Testing framework; prefer parallel_test.py locally)
 swift test
+Tools/ParallelTest/parallel_test.py -j 8
 
-# Run a single test suite
-swift test --filter <TestSuiteName>
+# Run a single test suite (Swift type name, not display string)
+Tools/Dev/quick.py test <TestSuiteName>
+
+# Local CI preflight gate (run on HEAD before pushing)
+Tools/Dev/quick.py preflight
 
 # Lint
 swiftlint
@@ -77,7 +81,7 @@ Prefer pure composition (combining existing Views + modifiers) over `_*Core` + `
 
 ### Directory Structure
 
-See the "Project Structure" section of [README.md](../README.md) for the
+See the [Project structure](../CONTRIBUTING.md#project-structure) section of `CONTRIBUTING.md` for the
 authoritative module and directory layout.
 
 ## SwiftUI API Parity (non-negotiable)
@@ -115,4 +119,4 @@ Public APIs **must** match SwiftUI signatures exactly unless terminal constraint
 
 ## Detailed Architecture Rules
 
-For the full non-negotiable rules — profiling requirements, the terminal-compatibility doc, focus & state rules for interactive views, modifier-first API design, and file organization — see [`.claude/CLAUDE.md`](../.claude/CLAUDE.md).
+For the full non-negotiable rules — profiling requirements, the terminal-compatibility doc, focus & state rules for interactive views, modifier-first API design, and file organisation — see [`.claude/CLAUDE.md`](../.claude/CLAUDE.md).

@@ -77,7 +77,7 @@ longer through `swift test`. One `swift test` process queues every
 suite runs there had grown from 120–290 s (early 2026-09) to 290–650 s, and on
 2026-09-28 the trunk lane's 640.6 s run outlasted a test's 600 s `Task.sleep`
 and failed it (`LifecycleManagerTests`, fixed in `a3bb5790`). The Windows lanes
-still run `swift test`, in their container: they are advisory for tests, and
+still run `swift test`, on their native runners: they are advisory for tests, and
 the harness has run on Windows only on the VM so far (since 2026-11-20; see
 "Toolchains and platforms"). The harness's own unit tests (`python3 -m unittest discover
 -s Tools/ParallelTest -p 'test_*.py'`, ~1 s) run once per CI run, on the
@@ -116,6 +116,7 @@ It still differs from `swift test` in three ways worth knowing:
 | `--plan-only` | print the partition and its proof, run nothing |
 | `--filter REGEX` | restrict to matching test IDs (`Module.Suite/test()`); a suite the filter cuts into runs only its selected tests. Given more than once, a test any of them matches is run, and each must match at least one test: a filter that matches none is refused by name, where as one alternative of a single regex (`A\|B`) it would pass unnoticed |
 | `--no-build` | skip `swift build --build-tests` |
+| `--release` | build and run the tests in release with invariant checks on (`RELEASE_TEST_FLAGS`); with `--no-build`, run a release build made with those flags |
 | `--scratch-path DIR` | the build directory, when not `.build` (each toolchain building into its own) |
 | `--build-system NAME` | SwiftPM's `--build-system` (`native`, `swiftbuild`), when not its default |
 | `--build-jobs N` | compiles the build runs at once (`swift build -j`), when not one a core: `2` for a release build with 6.4.2 on 16 GiB |
@@ -565,7 +566,7 @@ Windows takes its temporary directory from those; a binary with nothing to run
 exits `ERROR_NOT_FOUND` (1168), not 69; a crash's NTSTATUS is reported in
 hexadecimal; and the logs, written in UTF-8, are read and printed as UTF-8
 rather than in the ANSI code page. CI's Windows lanes still run `swift test`,
-in their container.
+on their native runners.
 
 Measured on the VM (Windows 11 arm64, 8 logical cores, 16 GiB; 6.3.3, debug,
 `--no-build -j 4`, no weight cache, 2026-11-20): 15,726 tests in 2,336 suites
@@ -595,7 +596,7 @@ the compiler crashing somewhere new each time, as one compile takes up to
 python3 Tools/ParallelTest/test_parallel_test.py
 ```
 
-97 tests covering the parts that can be tested without running the suite: ID
+106 tests covering the parts that can be tested without running the suite: ID
 escaping and pattern anchoring, the partition proof rejecting a gap or an
 overlap, a filter narrower than a suite running only its selected tests, the
 refusal to run from another checkout, bin packing, both weight paths, all

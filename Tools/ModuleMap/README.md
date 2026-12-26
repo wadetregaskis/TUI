@@ -451,5 +451,5 @@ finding fails it, so that no new upward reference can arrive during the migratio
 annotation (GitHub keeps 10 per step; past that, the tenth says how many more the step's log lists). A failure of the
 tool itself (no index store, a libIndexStore that will not load, a bug) fails the step too, with one error annotation
 saying that nothing was checked. `--exit-zero` is still there for a local run that should only report: with it, new
-findings and a failure of the tool are warning annotations and the exit status is 0. The parity job runs the tool's
+findings and a failure of the tool are warning annotations and the exit status is 0. The lint job runs the tool's
 own unit tests.

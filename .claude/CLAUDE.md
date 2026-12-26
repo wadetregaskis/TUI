@@ -76,7 +76,7 @@
 2. Can I reuse a helper function/extension/modifier? Do it
 3. Does a pattern already exist? Follow it exactly
 4. Am I duplicating logic? Refactor into a shared utility
-5. **Never implement features in isolation**: maximize consistency and minimize maintenance burden
+5. **Never implement features in isolation**: maximise consistency and minimise maintenance burden
 
 ### Workflow
 - **NEVER merge PRs autonomously**: stop after creating, let user merge
@@ -278,7 +278,7 @@ What stays fixed:
 - SwiftUI's own signatures keep SwiftUI's parameter names, order and types
   exactly (see "SwiftUI API Parity" above); a TUI parameter is added, never
   substituted, and always defaulted.
-- Minimize init overloads (each extra one costs type-checking time and risks
+- Minimise init overloads (each extra one costs type-checking time and risks
   ambiguity); prefer `@ViewBuilder` label variants over String convenience inits.
   Check that a new init or parameter makes no existing SwiftUI call ambiguous.
 
@@ -311,11 +311,11 @@ public init(selection: Binding<Selection>, focusID: String, @ViewBuilder content
 ```
 
 #### Modifier-first for subtree-wide behaviour
-TUI-specific behavior that SwiftUI handles via modifiers, or that should apply
+TUI-specific behaviour that SwiftUI handles via modifiers, or that should apply
 to a whole view hierarchy, SHOULD be a modifier:
 - Focus identity: `.focusID(_:)`
 - Placeholder text: `.listEmptyPlaceholder(_:)`
-- Visual customization: `.trackStyle(_:)`, `.buttonStyle(_:)`, etc.
+- Visual customisation: `.trackStyle(_:)`, `.buttonStyle(_:)`, etc.
 
 ### Documentation (non-negotiable)
 

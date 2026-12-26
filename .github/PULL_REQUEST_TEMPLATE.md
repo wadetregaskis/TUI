@@ -6,7 +6,7 @@
 
 - [ ] **Swift 6.2 compatible** (no features requiring a newer compiler)
 - [ ] **Builds on macOS, Linux and Windows** (`swift build` succeeds on each; CI's Windows jobs say so for Windows)
-- [ ] **All tests pass** (`swift test`)
+- [ ] **All tests pass** (`swift test` or `Tools/Dev/quick.py preflight`)
 - [ ] **No new SwiftLint warnings** (`swiftlint`)
 - [ ] Public APIs match SwiftUI signatures (parameter names, order, types)
 - [ ] Modifiers propagate through the View hierarchy

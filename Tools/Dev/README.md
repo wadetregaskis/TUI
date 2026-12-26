@@ -79,7 +79,7 @@ there. `lint` needs a `swiftlint` on `PATH`, which the Windows toolchains do not
 - **Revert to prove a test.** A regression test that passes with its fix taken out tests nothing. Take the fix out,
   run the test, see it fail, put the fix back.
 - **Keep the ratchets in your local check.** `python3 Tools/check-ratchets.py` (sleeps in tests, unsafe-concurrency
-  exceptions) runs in CI's API-parity job, so a local loop that skips it learns about a rise from CI.
+  exceptions) runs in CI's `lint` job, so a local loop that skips it learns about a rise from CI.
 - **Test view-caching changes with `TUI_KEEP_BODIES=all`.** `BodyKeep` only activates for bodies slower than 20 µs, so
   bugs in `BodyKeep`, `FrameBodyKeep`, or `PropertyWalk` can pass on an idle local machine and fail only on a loaded CI
   runner. `preflight` runs the kept-body suites under `TUI_KEEP_BODIES=all` automatically whenever `Sources/TUIView/`
@@ -99,9 +99,9 @@ checks forced on: `assert` and `assertionFailure` kept (`-assert-config Debug`),
 `Tools/ParallelTest/parallel_test.py` is the one list, and says why each flag is there. It is for what differs under
 `-O`: inlining, specialisation, exclusivity, a check only a debug build made.
 
-It is the dearest build there is, so CI runs it only on the weekly schedule and on manual dispatch, as two advisory
-jobs (`release_tests_linux`, `release_tests_macos`). Locally it builds into `.build/release`, a second copy of the
-build beside the debug one: check the disk first.
+It is the dearest build there is, so CI runs it only as two advisory jobs: `release_tests_linux` on the weekly schedule
+and on manual dispatch, and `release_tests_macos` on manual dispatch only (until the macOS issue below is resolved).
+Locally it builds into `.build/release`, a second copy of the build beside the debug one: check the disk first.
 
 Where it stands (2026-11-07, macOS 15.8, Xcode 26.3's Swift 6.2.4): the release build of every test target succeeds,
 after one fix (a closure in `EnvironmentStampTests` whose actor a release build did not infer). Running it does not yet:
