@@ -165,6 +165,18 @@ struct ScrollPlanner {
 
     private mutating func newRow(_ row: Int) -> ANSIRowCells? {
         if let known = newCells[row] { return known }
+        // Once `exactVote` found a shift, a row that moved verbatim already
+        // has its decomposed cells in `oldRow(row + shift)` (typically in
+        // `CellCache`), avoiding re-parsing it during `costInPlace`.
+        let shift = findings.exactShift
+        if shift != 0 {
+            let source = row + shift
+            if source >= 0, source < old.count, new[row] == old[source] {
+                let reused = oldRow(source)
+                newCells[row] = .some(reused)
+                return reused
+            }
+        }
         let made = ANSIRowCells(decomposing: new[row], width: width)
         newCells[row] = .some(made)
         return made
@@ -418,6 +430,62 @@ extension ScrollPlan {
                 cache.cells[row] = inside ? old(source) : nil
             }
         }
+    }
+}
+
+extension FrameDiffWriter {
+    struct ShiftedReuseState {
+        let limit: Int
+        var shift = 0
+        var misses = 0
+        var failedSearches = 0
+    }
+
+    /// Nearby vertical scroll offsets probed when a row misses its same-row
+    /// cache slot during `buildReusingOutputLines`.
+    private static let shiftedReuseDeltas = [-1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6, -8, 8, -10, 10, -12, 12]
+
+    /// Finds an identical raw line from the previous frame at `row` or a nearby
+    /// vertical offset so scrolled rows reuse their finished output lines and
+    /// marks instead of re-running `buildLine`.
+    static func reusablePreviousRow(
+        row: Int, isEmpty: Bool, raw: String,
+        previousRaw: [String], previousHeight: Int, previousBuiltCount: Int,
+        state: inout ShiftedReuseState
+    ) -> Int? {
+        let wasEmpty = row >= previousHeight
+        if isEmpty {
+            return (wasEmpty && row < previousBuiltCount) ? row : nil
+        }
+        if !wasEmpty, row < state.limit, previousRaw[row] == raw {
+            return row
+        }
+        guard state.limit > 0 else { return nil }
+        if state.shift != 0 {
+            let candidate = row + state.shift
+            if candidate >= 0, candidate < state.limit,
+                previousRaw[candidate].utf8.count == raw.utf8.count,
+                previousRaw[candidate] == raw
+            {
+                return candidate
+            }
+        }
+        state.misses += 1
+        // Skip probing on the first miss (so single-row edits in place pay zero
+        // probes) and cap failed searches so whole-screen redraws stay O(N) while
+        // still discovering downward scrolls up to the max probe delta (12).
+        guard state.misses >= 2, state.failedSearches < 12, !raw.isEmpty else { return nil }
+        let rawCount = raw.utf8.count
+        for delta in shiftedReuseDeltas where delta != state.shift {
+            let candidate = row + delta
+            guard candidate >= 0, candidate < state.limit else { continue }
+            if previousRaw[candidate].utf8.count == rawCount, previousRaw[candidate] == raw {
+                state.shift = delta
+                return candidate
+            }
+        }
+        state.failedSearches += 1
+        return nil
     }
 }
 

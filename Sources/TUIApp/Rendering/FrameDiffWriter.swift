@@ -424,20 +424,19 @@ extension FrameDiffWriter {
         var marks: [RowMarks] = []
         if extractsMarks { marks.reserveCapacity(terminalHeight) }
         var builtCount = 0
+        var reuseState = ShiftedReuseState(limit: min(cache.rawHeight, cache.rawLines.count, previousBuilt.count))
 
         for row in 0..<terminalHeight {
             let isEmpty = row >= buffer.height
-            let wasEmpty = row >= cache.rawHeight
-            let rawUnchanged: Bool
-            if isEmpty || wasEmpty {
-                rawUnchanged = isEmpty && wasEmpty   // both empty → identical emptyLine
-            } else {
-                rawUnchanged = row < cache.rawLines.count && cache.rawLines[row] == buffer.lines[row]
-            }
-
-            if canReuse, rawUnchanged, row < previousBuilt.count {
-                lines.append(previousBuilt[row])
-                if extractsMarks { marks.append(row < cache.builtMarks.count ? cache.builtMarks[row] : RowMarks()) }
+            let reusedIndex = canReuse
+                ? Self.reusablePreviousRow(
+                    row: row, isEmpty: isEmpty, raw: isEmpty ? "" : buffer.lines[row],
+                    previousRaw: cache.rawLines, previousHeight: cache.rawHeight,
+                    previousBuiltCount: previousBuilt.count, state: &reuseState)
+                : nil
+            if let source = reusedIndex {
+                lines.append(previousBuilt[source])
+                if extractsMarks { marks.append(source < cache.builtMarks.count ? cache.builtMarks[source] : RowMarks()) }
             } else {
                 let built = buildLine(
                     raw: isEmpty ? nil : buffer.lines[row],

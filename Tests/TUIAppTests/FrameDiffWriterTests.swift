@@ -596,6 +596,45 @@ struct FrameDiffWriterIncrementalReuseTests {
         #expect(writer.rowsBuiltInLastBuild == 1)
     }
 
+    @Test("Scrolled rows reuse their previously built output lines")
+    func scrolledRowsAreReused() {
+        let writer = FrameDiffWriter(program: .unidentified)
+        let terminal = MockTerminal()
+        let width = 30, height = 20
+        let allRows = (0..<40).map { "\u{1B}[38;2;200;210;220mRow \($0): styled content\u{1B}[0m" }
+
+        // Frame 1: initial viewport (rows 0..<20).
+        let frame1 = Array(allRows[0..<20])
+        buildAndCommit(writer, frame1, width: width, height: height, terminal: terminal)
+        #expect(writer.rowsBuiltInLastBuild == height)
+
+        // Frame 2: scroll up by 1 (rows 1..<21) — only the first miss + newly exposed bottom row build.
+        let frame2 = Array(allRows[1..<21])
+        let built2 = buildAndCommit(writer, frame2, width: width, height: height, terminal: terminal)
+        #expect(writer.rowsBuiltInLastBuild <= 2)
+        let cold2 = FrameDiffWriter(program: .unidentified).buildOutputLines(
+            buffer: FrameBuffer(lines: frame2), terminalWidth: width, terminalHeight: height, bgCode: bg, reset: reset)
+        #expect(built2 == cold2)
+
+        // Frame 3: scroll up by 3 (rows 4..<24) — shifts delta from +1 to +3.
+        let frame3 = Array(allRows[4..<24])
+        let built3 = buildAndCommit(writer, frame3, width: width, height: height, terminal: terminal)
+        #expect(writer.rowsBuiltInLastBuild <= 4)
+        let cold3 = FrameDiffWriter(program: .unidentified).buildOutputLines(
+            buffer: FrameBuffer(lines: frame3), terminalWidth: width, terminalHeight: height, bgCode: bg, reset: reset)
+        #expect(built3 == cold3)
+
+        // Frame 4: advance to rows 10..<30, then Frame 5: scroll down by 6 (rows 4..<24, delta -6).
+        let frame4 = Array(allRows[10..<30])
+        _ = buildAndCommit(writer, frame4, width: width, height: height, terminal: terminal)
+        let frame5 = Array(allRows[4..<24])
+        let built5 = buildAndCommit(writer, frame5, width: width, height: height, terminal: terminal)
+        #expect(writer.rowsBuiltInLastBuild <= 7)
+        let cold5 = FrameDiffWriter(program: .unidentified).buildOutputLines(
+            buffer: FrameBuffer(lines: frame5), terminalWidth: width, terminalHeight: height, bgCode: bg, reset: reset)
+        #expect(built5 == cold5)
+    }
+
     @Test("An animation replay must not poison the reuse cache")
     func replayPatchDoesNotPoisonReuse() {
         // The freeze this pins: a focus indicator stuck mid-breath the instant
