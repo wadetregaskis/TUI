@@ -9,6 +9,92 @@
 //  License: MIT
 
 import Foundation
+import Synchronization
+
+/// Bounded pure-function memo for ``DateTextSource`` `.date` and `.time`
+/// formatting, avoiding constructing a fresh `DateFormatter` on every body
+/// evaluation, measure, and draw.
+private enum DateStyleFormatMemo {
+    struct Key: Hashable {
+        let timeIntervalBits: UInt64
+        let dateStyle: UInt
+        let timeStyle: UInt
+        let localeIdentifier: String
+        #if canImport(Darwin)
+            let hourCycle: Locale.HourCycle
+        #endif
+        let calendarIdentifier: Calendar.Identifier
+        let timeZoneIdentifier: String
+        let timeZoneOffset: Int
+        let firstWeekday: Int
+        let minimumDaysInFirstWeek: Int
+    }
+
+    private static let cache = Mutex<[Key: String]>([:])
+
+    static func formatted(
+        date: Date,
+        dateStyle: DateFormatter.Style,
+        timeStyle: DateFormatter.Style,
+        in environment: LiveTextEnvironment
+    ) -> String {
+        #if !canImport(Darwin)
+            if environment.locale == .autoupdatingCurrent || environment.calendar == .autoupdatingCurrent {
+                return buildString(date: date, dateStyle: dateStyle, timeStyle: timeStyle, in: environment)
+            }
+        #endif
+        let calendar = environment.calendar
+        let timeZone = calendar.timeZone
+        #if canImport(Darwin)
+            let key = Key(
+                timeIntervalBits: date.timeIntervalSinceReferenceDate.bitPattern,
+                dateStyle: dateStyle.rawValue,
+                timeStyle: timeStyle.rawValue,
+                localeIdentifier: environment.locale.identifier,
+                hourCycle: environment.locale.hourCycle,
+                calendarIdentifier: calendar.identifier,
+                timeZoneIdentifier: timeZone.identifier,
+                timeZoneOffset: timeZone.secondsFromGMT(for: date),
+                firstWeekday: calendar.firstWeekday,
+                minimumDaysInFirstWeek: calendar.minimumDaysInFirstWeek
+            )
+        #else
+            let key = Key(
+                timeIntervalBits: date.timeIntervalSinceReferenceDate.bitPattern,
+                dateStyle: dateStyle.rawValue,
+                timeStyle: timeStyle.rawValue,
+                localeIdentifier: environment.locale.identifier,
+                calendarIdentifier: calendar.identifier,
+                timeZoneIdentifier: timeZone.identifier,
+                timeZoneOffset: timeZone.secondsFromGMT(for: date),
+                firstWeekday: calendar.firstWeekday,
+                minimumDaysInFirstWeek: calendar.minimumDaysInFirstWeek
+            )
+        #endif
+        if let hit = cache.withLock({ $0[key] }) { return hit }
+        let result = buildString(date: date, dateStyle: dateStyle, timeStyle: timeStyle, in: environment)
+        cache.withLock { cache in
+            if cache.count >= 256 { cache.removeAll(keepingCapacity: true) }
+            cache[key] = result
+        }
+        return result
+    }
+
+    private static func buildString(
+        date: Date,
+        dateStyle: DateFormatter.Style,
+        timeStyle: DateFormatter.Style,
+        in environment: LiveTextEnvironment
+    ) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = environment.locale
+        formatter.calendar = environment.calendar
+        formatter.timeZone = environment.calendar.timeZone
+        formatter.dateStyle = dateStyle
+        formatter.timeStyle = timeStyle
+        return formatter.string(from: date)
+    }
+}
 
 // MARK: - DateStyle
 
@@ -173,13 +259,7 @@ struct DateStyleSource: LiveTextSource, Equatable {
         date dateStyle: DateFormatter.Style, time timeStyle: DateFormatter.Style,
         in environment: LiveTextEnvironment
     ) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = environment.locale
-        formatter.calendar = environment.calendar
-        formatter.timeZone = environment.calendar.timeZone
-        formatter.dateStyle = dateStyle
-        formatter.timeStyle = timeStyle
-        return formatter.string(from: date)
+        DateStyleFormatMemo.formatted(date: date, dateStyle: dateStyle, timeStyle: timeStyle, in: environment)
     }
 
     func nextChange(after now: Date, in environment: LiveTextEnvironment) -> Date? {
