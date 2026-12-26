@@ -850,7 +850,13 @@ extension _ImageCore {
     static func buffer(
         for art: ASCIIArt, monoColours: ImageMonoColours?
     ) -> FrameBuffer {
-        var buffer = FrameBuffer(lines: inked(art, monoColours: monoColours))
+        let lines = inked(art, monoColours: monoColours)
+        var buffer =
+            if let knownWidth = art.knownUniformWidth {
+                FrameBuffer(lines: lines, width: knownWidth, uniformWidth: true)
+            } else {
+                FrameBuffer(lines: lines)
+            }
         buffer.opacityRegions += art.claims
         // The other half of `inked`'s claim/bytes pairing. `art.claims` says what the
         // SOURCE PICTURE owes — its own per-pixel transparency — and is empty for the

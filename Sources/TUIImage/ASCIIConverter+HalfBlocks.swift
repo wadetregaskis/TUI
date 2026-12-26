@@ -172,7 +172,9 @@ extension ASCIIConverter {
                 lines.append(row.finish())
             }
         }
-        return ASCIIArt(lines: lines, coverage: coverage.runs, uncovered: uncovered.runs)
+        return ASCIIArt(
+            lines: lines, coverage: coverage.runs, uncovered: uncovered.runs,
+            knownUniformWidth: width)
     }
 
     /// Monochrome variant: threshold both pixels and pick the block glyph that
@@ -218,7 +220,7 @@ extension ASCIIConverter {
         // whole picture — so there is no alpha to state. What coverage decides here is
         // whether a half is LIT, which `isMonoInk` answers — and, beside the lines, which
         // cells are not there at all, the one thing a colourless line has no byte for.
-        return ASCIIArt(lines: lines, uncovered: uncovered.runs)
+        return ASCIIArt(lines: lines, uncovered: uncovered.runs, knownUniformWidth: width)
     }
 }
 

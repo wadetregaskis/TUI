@@ -222,7 +222,10 @@ extension ASCIIConverter {
                 }
                 lines.append(row.finish())
             }
-            return ASCIIArt(lines: lines, coverage: coverage.runs, uncovered: uncovered.runs)
+            let uniformWidth = columns.characters.allSatisfy { $0.terminalWidth == 1 } ? width : nil
+            return ASCIIArt(
+                lines: lines, coverage: coverage.runs, uncovered: uncovered.runs,
+                knownUniformWidth: uniformWidth)
         }
     }
 

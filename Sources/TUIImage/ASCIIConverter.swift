@@ -994,7 +994,10 @@ extension ASCIIConverter {
             }
         }
 
-        return ASCIIArt(lines: lines, coverage: coverage.runs, uncovered: uncovered.runs)
+        let uniformWidth = ramp.allSatisfy { $0.terminalWidth == 1 } ? width : nil
+        return ASCIIArt(
+            lines: lines, coverage: coverage.runs, uncovered: uncovered.runs,
+            knownUniformWidth: uniformWidth)
     }
 
     /// Converts each pixel to a full-cell background fill: a space whose cell
@@ -1043,7 +1046,9 @@ extension ASCIIConverter {
                 lines.append(row.finish())
             }
         }
-        return ASCIIArt(lines: lines, coverage: coverage.runs, uncovered: uncovered.runs)
+        return ASCIIArt(
+            lines: lines, coverage: coverage.runs, uncovered: uncovered.runs,
+            knownUniformWidth: width)
     }
 
     /// The luminance ramp for the current charset, ordered dark pixel →

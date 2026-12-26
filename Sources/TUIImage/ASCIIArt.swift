@@ -48,10 +48,37 @@ public struct ASCIIArt: Sendable, Equatable {
     /// which is nearly every picture: nothing is recorded and nothing allocated.
     public var uncovered: [CoverageRun]
 
+    /// Wraps a cached layout fact so synthesized `Equatable` ignores it.
+    struct CachedWidth: Sendable, Equatable {
+        var value: Int?
+        static func == (_: Self, _: Self) -> Bool { true }
+    }
+
+    private var cachedUniformWidth = CachedWidth()
+
+    /// The exact visible width of every line when the converter knows every
+    /// glyph emitted is one cell wide (all built-in block, braille, ASCII, and
+    /// Unicode sets, and any single-cell custom ramp), or `nil` when a caller
+    /// must measure the lines (e.g. a custom ramp containing wide glyphs).
+    package var knownUniformWidth: Int? {
+        get { cachedUniformWidth.value }
+        set { cachedUniformWidth.value = newValue }
+    }
+
     public init(lines: [String], coverage: [CoverageRun] = [], uncovered: [CoverageRun] = []) {
         self.lines = lines
         self.coverage = coverage
         self.uncovered = uncovered
+    }
+
+    package init(
+        lines: [String], coverage: [CoverageRun] = [], uncovered: [CoverageRun] = [],
+        knownUniformWidth: Int?
+    ) {
+        self.lines = lines
+        self.coverage = coverage
+        self.uncovered = uncovered
+        self.cachedUniformWidth = CachedWidth(value: knownUniformWidth)
     }
 
     /// A run of adjacent cells on one line whose ink and field share a coverage.

@@ -129,7 +129,9 @@ extension ASCIIConverter {
                 lines.append(row.finish())
             }
 
-            return ASCIIArt(lines: lines, coverage: coverage.runs, uncovered: uncovered.runs)
+            return ASCIIArt(
+                lines: lines, coverage: coverage.runs, uncovered: uncovered.runs,
+                knownUniformWidth: width)
         }
     }
 
