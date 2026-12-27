@@ -29,17 +29,23 @@ struct ColorChannelClampingTests {
         #expect(nanRGB?.red == 0 && nanRGB?.green == 0 && nanRGB?.blue == 0)
     }
 
-    @Test("Color channel conversions handle NaN, infinities, and out-of-range magnitudes without trapping")
+    @Test("Color channel conversions clamp NaN, infinities, and out-of-range magnitudes deterministically")
     func channelConversionsNeverTrap() {
-        _ = Color.hsb(.nan, 50, 50)
-        _ = Color.hsb(.infinity, 200, 200)
-        _ = Color.hsb(-720, -10, .greatestFiniteMagnitude)
-        _ = Color.encodedChannel(.nan)
-        _ = Color.encodedChannel(.infinity)
-        _ = Color.encodedChannel(-.infinity)
-        _ = Color.mixedByte(10, 200, phase: .nan)
-        _ = Color.mixedByte(10, 200, phase: .infinity)
-        _ = Color.rgb(120, 180, 240).opacity(.infinity)
-        _ = Color.rgb(120, 180, 240).opacity(.nan)
+        let nanHSB = Color.hsb(.nan, 50, 50).rgbComponents
+        #expect(nanHSB != nil)
+        let infHSB = Color.hsb(.infinity, 200, 200).rgbComponents
+        #expect(infHSB != nil)
+        let achromaticMax = Color.hsb(-720, -10, .greatestFiniteMagnitude).rgbComponents
+        #expect(achromaticMax?.red == 255 && achromaticMax?.green == 255 && achromaticMax?.blue == 255)
+
+        #expect(Color.encodedChannel(.nan) == 0)
+        #expect(Color.encodedChannel(.infinity) == 255)
+        #expect(Color.encodedChannel(-.infinity) == 0)
+
+        #expect(Color.mixedByte(10, 200, phase: .nan) == 0)
+        #expect(Color.mixedByte(10, 200, phase: .infinity) == 255)
+
+        #expect(Color.rgb(120, 180, 240).opacity(.infinity).alpha == 255)
+        #expect(Color.rgb(120, 180, 240).opacity(.nan).alpha == 0)
     }
 }
