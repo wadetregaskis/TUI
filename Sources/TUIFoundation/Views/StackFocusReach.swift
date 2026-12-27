@@ -93,10 +93,14 @@ import TUIView
         scratch.suppressesAutoFocus = true
         var probeContext = isolated
         probeContext.environment.focusManager = scratch
-        probeContext.isFocusWalkProbe = true
         var steps = 0
         return probeContext.withVolatileReadTracker(VolatileReadTracker()) { probeContext in
+            // The first 16 steps keep normal memo storage so immediate focusable
+            // neighbours and short leaf runs (e.g. an open outline branch) are
+            // served from RenderCache when the band/graft draws them moments later.
+            var rowContext = probeContext
             while rows.contains(probe), steps < cap ?? Int.max {
+                if steps == 16 { rowContext.isFocusWalkProbe = true }
                 let registered = scratch.registrationCount
                 // A row looked at only to see whether Tab can stop at it keeps
                 // none of the state its drawing made, unless it is the stop: a walk
@@ -105,7 +109,7 @@ import TUIView
                 isolated.stateStorage?.beginThrowawayDraw(cache: isolated.renderCache)
                 isolated.environment.focusManager?.noteFocusWalkRow()
                 _ = child(probe).render(
-                    width: width, height: rowHeight(probe), context: probeContext)
+                    width: width, height: rowHeight(probe), context: rowContext)
                 // Asked directly now, rather than inferred from the side effect of
                 // an auto-focus. A disabled control still REGISTERS (with
                 // `canBeFocused` false — the ring filters it at move time), so
