@@ -150,6 +150,7 @@ public struct RenderContext {
 
     @usableFromInline static let explicitWidthBit: UInt8 = 1
     @usableFromInline static let explicitHeightBit: UInt8 = 2
+    @usableFromInline static let focusWalkProbeBit: UInt8 = 4
 
     /// How the words below are spelled: as written, or in ASCII before they
     /// are laid out (`TUI_PLAIN_TEXT=transliterate`) — see ``TextSpelling``.
@@ -211,7 +212,13 @@ public struct RenderContext {
     /// links or live/localized runs, `Divider`) may return an empty buffer,
     /// and value memos read live entries (replaying focus registrations) but
     /// never store probe results into `RenderCache`.
-    package var isFocusWalkProbe: Bool = false
+    ///
+    /// Packed into ``explicitSize`` (bit 2) so `RenderContext`'s stride stays
+    /// 104 bytes.
+    @inlinable package var isFocusWalkProbe: Bool {
+        get { explicitSize & Self.focusWalkProbeBit != 0 }
+        set { explicitSize = newValue ? explicitSize | Self.focusWalkProbeBit : explicitSize & ~Self.focusWalkProbeBit }
+    }
 
     // Bit 7 is the IDEAL-WIDTH mark.
     /// Which generation of the environment a measurement belongs to — the
