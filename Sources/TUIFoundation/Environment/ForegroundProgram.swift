@@ -11,6 +11,8 @@
 #if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
 
     import Foundation
+    import Synchronization
+    import TUICore
 
     #if canImport(Darwin)
         import Darwin
@@ -80,13 +82,35 @@
             // No POSIX_SPAWN_SETPGROUP: the child stays in this process group.
             unsafe posix_spawnattr_setflags(&attributes, Int16(POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK))
 
+            #if canImport(Darwin)
+                var actions: posix_spawn_file_actions_t?
+            #elseif canImport(Musl)
+                var actions = unsafe posix_spawn_file_actions_t()
+            #else
+                var actions = posix_spawn_file_actions_t()
+            #endif
+            unsafe posix_spawn_file_actions_init(&actions)
+            defer { unsafe posix_spawn_file_actions_destroy(&actions) }
+
             var child: pid_t = 0
-            // `posix_spawnp` looks a name up in `PATH`, and takes a name with a
-            // slash in it as a path, as `execvp` does.
-            let failure =
-                executable.searchesPath
-                ? unsafe posix_spawnp(&child, executable.spelling, nil, &attributes, argv, envp)
-                : unsafe posix_spawn(&child, executable.spelling, nil, &attributes, argv, envp)
+            // Under standard error's lock, so that descriptor 2 is not moved
+            // between reading where it stands and the spawn. While a picture is
+            // drawn on another thread 2 is `/dev/null`, and standard error's
+            // own descriptor is set aside (`StandardError.Redirect`): a program
+            // started then had `/dev/null` for its standard error for as long as
+            // it ran, so a build showed no diagnostics and a shell, which is
+            // interactive only with a terminal there, no prompt. The program is
+            // given the one set aside as its 2.
+            let failure = StandardError.lock.withLock { redirect -> Int32 in
+                if redirect.setAside >= 0 {
+                    unsafe posix_spawn_file_actions_adddup2(&actions, redirect.setAside, STDERR_FILENO)
+                }
+                // `posix_spawnp` looks a name up in `PATH`, and takes a name with
+                // a slash in it as a path, as `execvp` does.
+                return executable.searchesPath
+                    ? unsafe posix_spawnp(&child, executable.spelling, &actions, &attributes, argv, envp)
+                    : unsafe posix_spawn(&child, executable.spelling, &actions, &attributes, argv, envp)
+            }
             guard failure == 0 else { throw .couldNotStart(errno: failure) }
             return child
         }

@@ -11,7 +11,11 @@
 
 #if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
 
+    import Foundation
+    import Synchronization
     import Testing
+    import TUICore
+    import TUITestSupport
 
     @testable import TUIFoundation
 
@@ -64,6 +68,62 @@
             #expect(throws: HandOffTerminalAction.LaunchError.couldNotStart(errno: ENOENT)) {
                 try action(running: .name("tui-hand-off-test-no-such-program"))
             }
+        }
+
+        /// Points descriptor 2 at `/dev/null` for `body`, as a picture's draw does
+        /// on macOS (`PlatformImageLoader.suppressingStandardError`), by the same
+        /// steps under the same lock, so that draws under way in other tests
+        /// count with it.
+        private func discardingStandardError(_ body: () throws -> Void) rethrows {
+            StandardError.lock.withLock { redirect in
+                redirect.discards += 1
+                guard redirect.discards == 1 else { return }
+                let devNull = unsafe open("/dev/null", O_WRONLY)
+                guard devNull >= 0 else { return }
+                redirect.setAside = dup(STDERR_FILENO)
+                if redirect.setAside >= 0 { dup2(devNull, STDERR_FILENO) }
+                close(devNull)
+            }
+            defer {
+                StandardError.lock.withLock { redirect in
+                    redirect.discards -= 1
+                    if redirect.discards == 0, redirect.setAside >= 0 {
+                        dup2(redirect.setAside, STDERR_FILENO)
+                        close(redirect.setAside)
+                        redirect.setAside = -1
+                    }
+                }
+            }
+            try body()
+        }
+
+        /// Whether `descriptor` is the null device.
+        private func isNullDevice(_ descriptor: Int32) -> Bool {
+            var own = stat()
+            var null = stat()
+            guard unsafe fstat(descriptor, &own) == 0, unsafe stat("/dev/null", &null) == 0 else { return false }
+            return own.st_dev == null.st_dev && own.st_ino == null.st_ino
+        }
+
+        @Test("A program started while a picture's draw has descriptor 2 on /dev/null gets standard error's own")
+        func standardErrorWhileAPictureIsDrawn() throws {
+            // Where this process's own standard error is the null device the
+            // program's is too, rightly, and there is nothing to tell apart.
+            guard !StandardError.lock.withLock({ isNullDevice($0.descriptor) }) else { return }
+            let report = TestFiles.path + "tui-hand-off-stderr-\(UUID().uuidString)"
+            defer { try? FileManager.default.removeItem(atPath: report) }
+            // `-ef`: the two names are one file. `/dev/fd/2` is the program's own 2.
+            let script = "if [ /dev/fd/2 -ef /dev/null ]; then echo null; else echo own; fi > \"$0\""
+            let action = HandOffTerminalAction(handOff: nil)
+            try discardingStandardError {
+                #expect(isNullDevice(STDERR_FILENO), "the draw's redirect is in place")
+                let ended = try action(running: shell, arguments: ["-c", script, report])
+                #expect(ended == .exit(0))
+            }
+            #expect(try String(contentsOfFile: report, encoding: .utf8) == "own\n")
+            // And with no draw under way, as before.
+            #expect(try action(running: shell, arguments: ["-c", script, report]) == .exit(0))
+            #expect(try String(contentsOfFile: report, encoding: .utf8) == "own\n")
         }
 
         @Test("The program gets its signals at their defaults, whatever the app ignores")

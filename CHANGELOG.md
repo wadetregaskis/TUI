@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A program your app hands the terminal to always gets the terminal as its standard error.** On macOS, one started by
+`handOffTerminal(running:)` while a picture was still being decoded got `/dev/null` instead, for as long as it ran: a build showed no errors, and
+a shell no prompt.
+
 **You can open a menu or a pop-up picker from code.** `Menu` and `Picker` take an optional `isPresented:` binding, just before `content:`:
 `Menu("Actions", isPresented: $isShowingActions) { … }` and `Picker("Theme", selection: $theme, isPresented: $isChoosingTheme) { … }`. Set it
 to `true` and the menu opens with the keyboard, wherever the focus is, even in a text field; choosing an item or pressing Escape sets it back to
