@@ -122,7 +122,7 @@ extension _HStackCore: ScrollPlacing {}
 
     /// The pulled row's positions, kept at its own identity.
     private func pulledRowState(context: RenderContext) -> PulledParallelState {
-        let stateStorage = context.stateStorage!
+        let stateStorage = context.stateStorage ?? StateStorage()
         let key = StateStorage.StateKey(identity: context.identity, propertyIndex: HStackStateIndex.pulledRow)
         let box: StateBox<PulledParallelState> = stateStorage.storage(for: key, default: PulledParallelState())
         // Nothing else marks the row's own identity active (as for a column's

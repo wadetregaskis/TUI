@@ -149,7 +149,7 @@ where K.Value: Equatable {
         // (or an `AnyView`) changes that between frames — both render at the
         // parent identity. This observer would then land on a vanished
         // sibling's slot and read its value as its own previous preference.
-        let storage = context.stateStorage!
+        let storage = context.stateStorage ?? StateStorage()
         let index = storage.nextOnChangeIndex(for: context.identity)
         let key = StateStorage.StateKey(identity: context.identity, propertyIndex: index)
 

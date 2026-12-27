@@ -60,7 +60,7 @@ nonisolated package struct OnChangeModifier<Content: View, V: Equatable>: View {
         guard !context.isMeasuring else {
             return TUIView.renderToBuffer(content, context: context)
         }
-        let storage = context.stateStorage!
+        let storage = context.stateStorage ?? StateStorage()
 
         // The comparison below is per-frame work a cached buffer cannot
         // reproduce: a value-memoized row containing this modifier would

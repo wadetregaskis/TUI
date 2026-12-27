@@ -58,7 +58,7 @@ extension _ScrollViewCore {
         suppressed: Bool = false,
         context: RenderContext
     ) -> Bool {
-        let stateStorage = context.stateStorage!
+        let stateStorage = context.stateStorage ?? StateStorage()
         let lastFocusedKey = StateStorage.StateKey(
             identity: context.identity,
             propertyIndex: StateIndex.lastFocusedID

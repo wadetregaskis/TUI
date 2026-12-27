@@ -104,7 +104,7 @@ extension _ZStackCore: ScrollPlacing {}
 
     /// The pulled layers' positions, kept at the stack's own identity.
     private func pulledLayersState(context: RenderContext) -> PulledParallelState {
-        let stateStorage = context.stateStorage!
+        let stateStorage = context.stateStorage ?? StateStorage()
         let key = StateStorage.StateKey(identity: context.identity, propertyIndex: ZStackStateIndex.pulledLayers)
         let box: StateBox<PulledParallelState> = stateStorage.storage(for: key, default: PulledParallelState())
         stateStorage.markActive(context.identity)

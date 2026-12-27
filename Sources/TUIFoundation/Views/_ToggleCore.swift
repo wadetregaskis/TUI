@@ -821,7 +821,7 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
     @MainActor
     func hover(isDisabled: Bool, context: RenderContext) -> (box: StateBox<Bool>, isHovered: Bool) {
         let hoverKey = StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.isHovered)
-        let box = context.stateStorage!.storage(for: hoverKey, default: false)
+        let box = (context.stateStorage ?? StateStorage()).storage(for: hoverKey, default: false)
         let springLoads = context.environment.dragAndDropSession?.springLoadPhase(of: context.identity) != nil
         return (box, !isDisabled && (box.value || springLoads))
     }
