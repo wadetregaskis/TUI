@@ -15,6 +15,7 @@ import Testing
 @testable import TUIAppTestSupport
 @testable import TUICore
 @testable import TUIFoundation
+import TUIPickers
 import TUIPresentation
 import TUITesting
 @testable import TUITestSupport
@@ -190,5 +191,76 @@ struct FocusFollowsPointerTests {
         #expect(app.focusedID == "second")
         app.hover(at: try cell(app, "First"))
         #expect(app.focusedID == "first")
+    }
+
+    private struct PickerApp: App {
+        struct Order: View {
+            @State private var flavour = 0
+            @State private var sprinkles = false
+
+            var body: some View {
+                VStack(alignment: .leading) {
+                    Picker("Flavour", selection: $flavour) {
+                        Text("Vanilla").tag(0)
+                        Text("Chocolate").tag(1)
+                        Text("Mint").tag(2)
+                    }
+                    .focusID("flavour")
+                    .pickerStyle(.menu)
+                    // Wide, and enough of them, to lie under the drop-down.
+                    Toggle("Sprinkles, hundreds and thousands, and a flake", isOn: $sprinkles)
+                    Button("Order one of these for everybody here") {}
+                    Button("Order two of these for everybody here") {}
+                    Button("Order six of these for everybody here") {}
+                    Button("Order ten of these for everybody here") {}
+                }
+            }
+        }
+
+        var body: some Scene {
+            WindowGroup { Order() }
+                .focusFollowsPointer(true)
+        }
+    }
+
+    /// The drop-down's regions carry no focus id, so the move was looked
+    /// through to the toggle its rows cover, which took the focus: the picker
+    /// lost it and closed, and the click fell on what was beneath.
+    @Test("A pop-up picker's open drop-down keeps the focus while the pointer moves over it")
+    func openDropDownKeepsIt() throws {
+        let app = TestApp(PickerApp())
+        app.advance(by: .milliseconds(20))
+        let sprinkles = try #require(app.screen.lines.first { $0.contains("Sprinkles") })
+        app.click(at: try cell(app, "Vanilla"))
+        app.advance(by: .milliseconds(20))
+        #expect(app.focusedID == "flavour")
+        #expect(app.screen.lines.contains { $0.contains("Mint") }, "the drop-down is open")
+
+        let chocolate = try cell(app, "Chocolate", offset: 1)
+        // The premise: a control lies under that cell, and takes the focus
+        // from a move onto it while the drop-down is closed.
+        app.press(KeyEvent(key: .escape))
+        app.advance(by: .milliseconds(20))
+        app.hover(at: chocolate)
+        #expect(app.focusedID != "flavour", "a control is under the drop-down's row")
+        app.click(at: try cell(app, "Vanilla"))
+        app.advance(by: .milliseconds(20))
+        #expect(app.focusedID == "flavour")
+        #expect(app.screen.lines.contains { $0.contains("Mint") }, "open again")
+
+        app.hover(at: chocolate)
+        app.advance(by: .milliseconds(20))
+        #expect(app.focusedID == "flavour")
+        #expect(app.screen.lines.contains { $0.contains("Mint") }, "and still open under the pointer")
+
+        app.click(at: chocolate)
+        app.advance(by: .milliseconds(20))
+        #expect(!app.screen.lines.contains { $0.contains("Mint") }, "the click chose, and closed it")
+        #expect(app.screen.lines.contains { $0.contains("Chocolate") })
+        #expect(app.screen.lines.first { $0.contains("Sprinkles") } == sprinkles, "and reached nothing beneath")
+
+        // Closed, the focus follows the pointer again.
+        app.hover(at: try cell(app, "Sprinkles", offset: 1))
+        #expect(app.focusedID != "flavour")
     }
 }
