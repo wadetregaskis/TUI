@@ -128,11 +128,7 @@ struct _SliderCore: View, Renderable, Layoutable {
     /// style (colour / underline) applies to the digits only, not the trailing
     /// blank cell the fixed field pads to.
     private var valueDisplayText: String {
-        let range = span
-        let fraction = range > 0
-            ? min(1.0, max(0.0, (value.wrappedValue - bounds.lowerBound) / range))
-            : 0
-        return "\(Int(clamping: (fraction * 100).rounded()))%"
+        "\(Int(clamping: (fraction(of: value.wrappedValue) * 100).rounded()))%"
     }
 
     /// Columns consumed by everything other than the track:
@@ -244,8 +240,7 @@ struct _SliderCore: View, Renderable, Layoutable {
         let isHovered = !isDisabled && hoverBox.value
 
         // Calculate fraction, clamped to [0, 1] to handle out-of-bounds values
-        let range = bounds.upperBound - bounds.lowerBound
-        let fraction = range > 0 ? min(1.0, max(0.0, (value.wrappedValue - bounds.lowerBound) / range)) : 0
+        let fraction = fraction(of: value.wrappedValue)
 
         // The whole cycle, not the live phase: the arrows are handed to the run
         // loop to breathe on their own (see `AnimatedCellRun`). Asking for the
@@ -640,10 +635,19 @@ struct _SliderCore: View, Renderable, Layoutable {
         track: TrackGeometry
     ) {
         let pos = max(0, min(track.width - 1, eventX - track.left))
+        let proportion = track.width > 1 ? Double(pos) / Double(track.width - 1) : 0
         let range = bounds.upperBound - bounds.lowerBound
-        let raw = bounds.lowerBound + (track.width > 1
-            ? Double(pos) / Double(track.width - 1)
-            : 0) * range
+        let raw: Double
+        if range.isFinite {
+            raw = bounds.lowerBound + proportion * range
+        } else {
+            let halfSpan = bounds.upperBound * 0.5 - bounds.lowerBound * 0.5
+            if halfSpan.isFinite {
+                raw = (bounds.lowerBound * 0.5 + proportion * halfSpan) * 2
+            } else {
+                raw = proportion >= 1 ? bounds.upperBound : bounds.lowerBound
+            }
+        }
         let snapped: Double
         if let step, step > 0 {
             let stepsFromLow = ((raw - bounds.lowerBound) / step).rounded()

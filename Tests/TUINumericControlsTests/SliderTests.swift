@@ -61,6 +61,31 @@ struct SliderTests {
         #expect(buffer.lines[0].contains("50%"))
     }
 
+    @Test("Slider displays accurate percentage for wide finite bounds without span overflow")
+    func wideFiniteBoundsPercentage() {
+        let wide = -1e308...1e308
+        var midValue = 0.0
+        let midBuffer = renderToBuffer(
+            Slider(value: Binding(get: { midValue }, set: { midValue = $0 }), in: wide),
+            context: testContext(width: 40)
+        )
+        #expect(midBuffer.lines[0].stripped.contains("50%"), "midpoint: \(midBuffer.lines[0].stripped)")
+
+        var maxValue = 1e308
+        let maxBuffer = renderToBuffer(
+            Slider(value: Binding(get: { maxValue }, set: { maxValue = $0 }), in: wide),
+            context: testContext(width: 40)
+        )
+        #expect(maxBuffer.lines[0].stripped.contains("100%"), "upper bound: \(maxBuffer.lines[0].stripped)")
+
+        var nanValue = Double.nan
+        let nanBuffer = renderToBuffer(
+            Slider(value: Binding(get: { nanValue }, set: { nanValue = $0 }), in: wide),
+            context: testContext(width: 40)
+        )
+        #expect(nanBuffer.lines[0].stripped.contains("0%"), "NaN: \(nanBuffer.lines[0].stripped)")
+    }
+
     @Test("A narrow frame compresses the track, never the chrome")
     func narrowFrameKeepsChrome() {
         // The slider REQUESTS at least `minTrackWidth` of track via

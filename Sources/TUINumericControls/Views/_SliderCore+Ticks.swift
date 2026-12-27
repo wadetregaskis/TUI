@@ -15,9 +15,22 @@ import TUIView
 extension _SliderCore {
     /// Where `value` sits along the bounds, from 0 to 1.
     func fraction(of value: Double) -> Double {
-        let range = bounds.upperBound - bounds.lowerBound
-        guard range > 0 else { return 0 }
-        return min(1, max(0, (value - bounds.lowerBound) / range))
+        let lower = bounds.lowerBound
+        let upper = bounds.upperBound
+        guard upper > lower, !value.isNaN else { return 0 }
+        guard value > lower else { return 0 }
+        guard value < upper else { return 1 }
+        let range = upper - lower
+        if range.isFinite {
+            return min(1, max(0, (value - lower) / range))
+        }
+        // Wide finite bounds (e.g. `-1e308...1e308`) overflow `upper - lower`
+        // to `+.infinity`, turning `(value - lower) / range` into `0` or `NaN`.
+        let halfSpan = upper * 0.5 - lower * 0.5
+        if halfSpan.isFinite, halfSpan > 0 {
+            return min(1, max(0, (value * 0.5 - lower * 0.5) / halfSpan))
+        }
+        return lower.isInfinite && upper.isFinite ? 1 : 0
     }
 
     /// Where the fill starts, along the bounds, or `nil` for the low end.
