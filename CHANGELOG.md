@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**What your app wrote to standard error is shown when it quits, even if a picture was still loading.** On macOS it was thrown away
+if the quit came while a picture was being decoded.
+
 **An app follows the window again after it's resized while the app is suspended.** In a terminal that had been left sending resize
 reports by another program, one report fixed the app's size: after ⌃Z, a resize and `fg`, it drew at the old size.
 

@@ -140,7 +140,10 @@ final class OutputCapture {
         thread.start()
         FatalSignalTerminalRestore.noteCapture(terminal: terminal, error: savedError)
         let wakeWrite = wake[1]
-        FatalSignalTerminalRestore.noteExitEnding { Self.endAtExit(spool, waking: wakeWrite, drained: done) }
+        let ownError = savedError
+        FatalSignalTerminalRestore.noteExitEnding {
+            Self.endAtExit(spool, waking: wakeWrite, drained: done, error: ownError)
+        }
         capture.resume()
         return capture
     }
@@ -218,11 +221,24 @@ final class OutputCapture {
         }
         spool.close()
         if replays {
-            Self.replay(spool, output: 1, error: 2)
+            Self.replay(spool, output: 1, error: Self.replayDescriptor(forError: savedError))
             spool.delete()
         }
         close(terminalDescriptor)
         if savedError >= 0 { close(savedError) }
+    }
+
+    /// Where standard error's records are replayed to: the duplicate of
+    /// standard error's own descriptor made when capturing began, where there
+    /// is one, and descriptor 2 where standard error was not captured (and so
+    /// has no records).
+    ///
+    /// Not descriptor 2 itself: while a picture is drawn on another thread 2 is
+    /// `/dev/null` (`StandardError.Redirect`), and a draw is not cancelled by a
+    /// quit, so quitting while a picture decoded threw away everything the app
+    /// had written to standard error during the run.
+    nonisolated private static func replayDescriptor(forError saved: Int32) -> Int32 {
+        saved >= 0 ? saved : STDERR_FILENO
     }
 
     /// Writes every record in `spool` to `output` or `error`, by its stream,
@@ -241,8 +257,11 @@ final class OutputCapture {
     /// whose thread may be the one exiting, and the drain takes no lock the
     /// exiting thread could hold. A drain that has not ended within a second
     /// (a disk that has stopped answering) leaves the file, and says where.
+    ///
+    /// - Parameter error: The capture's duplicate of standard error's own
+    ///   descriptor, or -1 (``replayDescriptor(forError:)``).
     nonisolated private static func endAtExit(
-        _ spool: OutputSpool, waking wake: Int32, drained: DispatchSemaphore
+        _ spool: OutputSpool, waking wake: Int32, drained: DispatchSemaphore, error: Int32
     ) {
         var byte: UInt8 = 0
         _ = unsafe Foundation.write(wake, &byte, 1)
@@ -253,7 +272,7 @@ final class OutputCapture {
             return
         }
         spool.close()
-        replay(spool, output: STDOUT_FILENO, error: STDERR_FILENO)
+        replay(spool, output: STDOUT_FILENO, error: replayDescriptor(forError: error))
         spool.delete()
     }
 

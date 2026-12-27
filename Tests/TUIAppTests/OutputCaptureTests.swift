@@ -13,9 +13,11 @@
 #if !canImport(WASILibc) && !os(Windows)
 
 import Foundation
+import Synchronization
 import Testing
 
 @testable import TUIApp
+import TUICore
 
 #if canImport(Darwin)
     import Darwin
@@ -189,6 +191,36 @@ struct OutputCaptureTests {
                 exit(0)
             })
         #expect(String(bytes: result.standardOutputContent, encoding: .utf8) == "FRAME|one\nthree\n")
+        #expect((String(bytes: result.standardErrorContent, encoding: .utf8) ?? "").hasSuffix("two\n"))
+    }
+
+    /// A picture's draw points descriptor 2 at `/dev/null` for its length, on
+    /// another thread, and a quit does not cancel it. The replay wrote standard
+    /// error's records to 2, so they went to `/dev/null` and the file was deleted.
+    @Test("Standard error is replayed to its own descriptor, though a picture's draw has 2 on /dev/null at the quit")
+    func replayWhileAPictureIsDrawn() async throws {
+        let result = try #require(
+            await #expect(processExitsWith: .success, observing: [\.standardErrorContent]) {
+                await MainActor.run {
+                    let kept = KeptRecords()
+                    guard let capture = OutputCapture.start(capturesError: true, observer: kept.observer)
+                    else { return report("the capture did not start", on: STDOUT_FILENO) }
+                    FileHandle.standardError.write(Data("two\n".utf8))
+                    guard kept.next("two", reportingTo: capture.terminalDescriptor) else { return }
+                    // A draw's redirect, by its own steps
+                    // (`PlatformImageLoader.suppressingStandardError`), left in
+                    // place as a draw still under way leaves it.
+                    StandardError.lock.withLock { redirect in
+                        redirect.discards += 1
+                        let devNull = unsafe open("/dev/null", O_WRONLY)
+                        redirect.setAside = dup(STDERR_FILENO)
+                        dup2(devNull, STDERR_FILENO)
+                        close(devNull)
+                    }
+                    capture.finish()
+                }
+                exit(0)
+            })
         #expect((String(bytes: result.standardErrorContent, encoding: .utf8) ?? "").hasSuffix("two\n"))
     }
 
