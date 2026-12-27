@@ -292,7 +292,12 @@ struct TextEditorSlicedWorkTests {
             set = set.carried(through: EditorMarkEdit(edit, from: layout), to: after)
             layout = after
         }
-        while !set.isComplete { set = set.searchingOn(bytes: 3_000) }
+        var steps = 0
+        while !set.isComplete, steps < 500 {
+            set = set.searchingOn(bytes: 3_000)
+            steps += 1
+        }
+        #expect(set.isComplete, "sliced search did not complete within 500 slices")
         #expect(set.utf8 == FindMatchSet(query: query, options: FindOptions(), text: layout.text).utf8)
     }
 }
