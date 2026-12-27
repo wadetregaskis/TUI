@@ -387,7 +387,9 @@ public final class TestApp {
         if headless.takeFrameRequest() { drawFrames() }
         let added = headless.lastFrameNanos.addingReportingOverflow(max(0, Self.nanoseconds(in: duration)))
         let target = added.overflow ? Int64.max : added.partialValue
-        while let wake = headless.nextWake(after: headless.lastFrameNanos), wake <= target {
+        while let wake = headless.nextWake(after: headless.lastFrameNanos),
+            wake > headless.lastFrameNanos, wake <= target
+        {
             drawFrames(atNanos: wake)
         }
         drawFrames(atNanos: target)
@@ -433,7 +435,7 @@ public final class TestApp {
     /// - Throws: ``TestAppError`` if `timeout` passes first, with the screen;
     ///   `CancellationError` if the test's task is cancelled first, as by a
     ///   `.timeLimit`.
-    public func wait(for text: String, timeout: Duration = .seconds(60)) async throws {
+    public func wait(for text: String, timeout: Duration = .seconds(15)) async throws {
         try await wait(until: { self.screen.contains(text) }, timeout: timeout, waitingFor: "“\(text)” on the screen")
     }
 
@@ -451,7 +453,7 @@ public final class TestApp {
     ///     takes as long as the work does.
     /// - Throws: ``TestAppError`` if `timeout` passes first, with the screen;
     ///   `CancellationError` if the test's task is cancelled first.
-    public func wait(until condition: @MainActor () -> Bool, timeout: Duration = .seconds(60)) async throws {
+    public func wait(until condition: @MainActor () -> Bool, timeout: Duration = .seconds(15)) async throws {
         try await wait(until: condition, timeout: timeout, waitingFor: "the condition")
     }
 
@@ -506,7 +508,9 @@ public final class TestApp {
     /// ``advance(by:)`` draws them, and then a frame the app asked for since,
     /// at `nanos`. Nothing when the app asked for nothing.
     private func drawFrames(through nanos: Int64) {
-        while let wake = headless.nextWake(after: headless.lastFrameNanos), wake <= nanos {
+        while let wake = headless.nextWake(after: headless.lastFrameNanos),
+            wake > headless.lastFrameNanos, wake <= nanos
+        {
             drawFrames(atNanos: wake)
         }
         if headless.takeFrameRequest() { drawFrames(atNanos: max(nanos, headless.lastFrameNanos)) }

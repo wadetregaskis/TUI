@@ -39,26 +39,24 @@ import TUIFoundation
 /// spinning gate starving the pool (19e2ce85); and each failure was a deadline
 /// running out. So the steady state here yields, and only the grace naps.)
 ///
-/// The deadline is a HANG-BREAKER, NOT A SCHEDULE, and it is long for a
-/// measured reason: in a full run this package's main actor is saturated — 81%
-/// of its tests are `@MainActor` — and a single `Task.yield()` hop has been
-/// measured taking **17.4 s** to come back (also 21.7, 5.0, 3.6). A wait whose
-/// deadline is shorter than one hop gives up on work that was merely queued,
-/// which is a slower way of not waiting at all. Sixty seconds is far past
-/// anything healthy, so it fires only when something is genuinely stuck; the
-/// cost of being generous is paid by broken tests alone.
+/// The deadline is a HANG-BREAKER, NOT A SCHEDULE: 15 seconds is long enough
+/// for healthy work while still failing cleanly (with `Issue.record` and
+/// `HangBreaker`'s report) well before `parallel_test.py`'s 45-second stall
+/// killer terminates the whole test process.
 ///
 /// And no deadline is long enough by itself. On 2026-09-23, with parallel
 /// builds loading the machine, waits in the refresh suites gave up the moment
 /// their first hop came back — "gave up after 1 iterations in 100.67 seconds"
 /// — on work queued behind that hop, which had not had a turn of its own. So
 /// the deadline starts a grace instead of ending the wait (``HangBreaker`` has
-/// the rule): a slow main-actor turn now costs a wait time, not its verdict.
-/// Every turn of the grace naps. There are few of them, and as yields they
-/// could all be over before a hop to the pool had been picked up — so the
-/// grace is also at least ``HangBreaker/minimumGrace`` long, which gives the
-/// pool's leg of the work that long too. That is a margin, not a guarantee: a
-/// pool starved for longer still reads as stuck.
+/// the rule): a slow main-actor turn (even one taking 17–22 s on a saturated
+/// main actor) still gets ``HangBreaker/graceTurns`` turns and at least
+/// ``HangBreaker/minimumGrace`` after waking, costing wait time rather than
+/// its verdict. Every turn of the grace naps. There are few of them, and as
+/// yields they could all be over before a hop to the pool had been picked up —
+/// so the grace is also at least ``HangBreaker/minimumGrace`` long, which gives
+/// the pool's leg of the work that long too. That is a margin, not a guarantee:
+/// a pool starved for longer still reads as stuck.
 ///
 /// Giving up is reported here, with the turn count, the elapsed time and how
 /// long the grace took: the caller's `#expect` says what was not true, and only
@@ -73,7 +71,7 @@ import TUIFoundation
 ///   from the state itself (`isRunning`) or from a frame rendered after it.
 @MainActor
 func settle(
-    until condition: @MainActor () -> Bool, timeout: Duration = .seconds(60)
+    until condition: @MainActor () -> Bool, timeout: Duration = .seconds(15)
 ) async {
     var wait = HangBreaker(timeout: timeout)
     while !condition() {
