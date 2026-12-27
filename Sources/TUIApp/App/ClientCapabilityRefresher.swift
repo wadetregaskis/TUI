@@ -62,14 +62,19 @@ internal final class ClientCapabilityRefresher {
     private var coalescer = ProbeCoalescer()
 
     /// The probe an app's render loop asks with: the static allowlist off
-    /// tmux, and tmux's own answer about the clients attached under it
-    /// (``TerminalHost/probeTmuxClients()``) and about how it advances a
-    /// cluster carrying U+FE0F (``TerminalHost/tmuxWidensVariationSelectors()``).
+    /// tmux, and tmux's combined answer about the clients attached under it
+    /// and how it advances a cluster carrying U+FE0F
+    /// (``TerminalHost/probeTmux()``), in a single subprocess.
     nonisolated static let probeHost: @Sendable () -> ClientCapabilities? = {
         guard TerminalHost.isTmux else { return nativeCapabilities(of: TerminalHost.program) }
-        return probeTmux(
-            clients: TerminalHost.probeTmuxClients,
-            widensVariationSelectors: TerminalHost.tmuxWidensVariationSelectors)
+        return TerminalHost.probeTmux().map(capabilities(from:))
+    }
+
+    /// Converts a combined tmux probe reading into ``ClientCapabilities``.
+    nonisolated static func capabilities(from reading: TerminalHost.TmuxProbeReading) -> ClientCapabilities {
+        var capabilities = TerminalHost.clientCapabilities(tmuxClients: reading.clients)
+        capabilities.tmuxWidensVariationSelectors = reading.widensVariationSelectors
+        return capabilities
     }
 
     /// tmux's answer, from its two questions: the clients attached, and its
@@ -130,19 +135,15 @@ internal final class ClientCapabilityRefresher {
     /// completion.
     var isIdleForTesting: Bool { coalescer.isIdle && sleepingRetries == 0 }
 
-    /// The current answer, seeding it synchronously on the very first call.
-    ///
-    /// The one inline probe means the app never draws its first frame with a
-    /// guessed answer and then visibly corrects it at launch; every later call
-    /// is a pure cache read, and only ``refresh()`` — off the render path —
-    /// ever probes again.
-    func resolve() -> ClientCapabilities {
+    /// Seeds the current answer from a reading already taken at launch,
+    /// without running ``probe`` synchronously on the first frame.
+    @discardableResult
+    func seed(_ reading: ClientCapabilities?) -> ClientCapabilities {
         if let current { return current }
         // At launch there is no previous answer to keep, so a failed seed probe
         // falls to the safe answers — no chrome, strip tones, no progress bar
         // seen (so the app draws its own) — the same fail-closed answer the
         // probe layer gives for an unreachable tmux.
-        let reading = probe()
         let seeded =
             reading
             ?? ClientCapabilities(
@@ -154,6 +155,18 @@ internal final class ClientCapabilityRefresher {
             scheduleRetryIfWarranted()
         }
         return seeded
+    }
+
+    /// The current answer, seeding it synchronously on the very first call
+    /// when ``seed(_:)`` has not already populated it.
+    ///
+    /// The one inline probe means the app never draws its first frame with a
+    /// guessed answer and then visibly corrects it at launch; every later call
+    /// is a pure cache read, and only ``refresh()`` — off the render path —
+    /// ever probes again.
+    func resolve() -> ClientCapabilities {
+        if let current { return current }
+        return seed(probe())
     }
 
     /// Re-probes asynchronously; frames keep rendering with ``current`` while
@@ -260,5 +273,60 @@ internal struct ProbeCoalescer {
         }
         inFlight = false
         return false
+    }
+}
+
+/// Installs tmux's client-change and theme-change hooks off the main actor
+/// after the first frame, triggers one capability refresh once they are in
+/// place (so a client that attached between the startup probe and hook
+/// installation is not missed), and guarantees teardown removes any hooks
+/// that were installed — even if the app quits while installation is still
+/// in flight.
+@MainActor
+internal final class TmuxHookInstaller {
+    private let install: @Sendable () -> Void
+    private let remove: @Sendable () -> Void
+    private let onInstalled: @MainActor () -> Void
+    private var installTask: Task<Bool, Never>?
+    private var stopped = false
+
+    init(
+        install: @escaping @Sendable () -> Void = TerminalHost.installTmuxHooks,
+        remove: @escaping @Sendable () -> Void = TerminalHost.removeTmuxHooks,
+        onInstalled: @escaping @MainActor () -> Void
+    ) {
+        self.install = install
+        self.remove = remove
+        self.onInstalled = onInstalled
+    }
+
+    /// Starts installing hooks off the main actor.
+    func start() {
+        guard !stopped, installTask == nil else { return }
+        let install = self.install
+        installTask = Task.detached(priority: .utility) { [weak self] in
+            if Task.isCancelled { return false }
+            install()
+            await self?.didFinishInstalling()
+            return true
+        }
+    }
+
+    private func didFinishInstalling() {
+        guard !stopped else { return }
+        onInstalled()
+    }
+
+    /// Cancels installation if it has not yet started; otherwise awaits its
+    /// completion and removes the hooks so a quit mid-install never leaks them.
+    func stopAndRemove() async {
+        stopped = true
+        guard let task = installTask else { return }
+        installTask = nil
+        task.cancel()
+        let didInstall = await task.value
+        if didInstall {
+            remove()
+        }
     }
 }

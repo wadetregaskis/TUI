@@ -338,7 +338,7 @@ internal final class RenderLoop<A: App> {
     /// until `self` is. The capture list takes `diffWriter` itself, not `self`
     /// — a generic `self` in the closure would drag the non-Sendable `A.Type`
     /// into the refresher's detached task.
-    private lazy var clientCapabilities = ClientCapabilityRefresher(
+    lazy var clientCapabilities = ClientCapabilityRefresher(
         isRefreshable: ClientCapabilityRefresher.isRefreshable(tmux: program == .tmux, program: program),
         probe: probeClientCapabilities,
         onChange: { [diffWriter, appState = tuiContext.appState] in

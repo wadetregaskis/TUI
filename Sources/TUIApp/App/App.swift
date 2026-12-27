@@ -477,7 +477,7 @@ extension AppRunner {
     }
 
     /// The loop that renders this app's frames to its terminal.
-    private func makeRenderLoop() -> RenderLoop<A> {
+    private func makeRenderLoop(initialTmuxReading: TerminalHost.TmuxProbeReading? = nil) -> RenderLoop<A> {
         let loop = RenderLoop(
             app: app,
             terminal: terminal,
@@ -515,8 +515,17 @@ extension AppRunner {
         loop.textRespelling = PlainTerminalText.respelling(in: TerminalHost.environment)
         // And whether it draws SF Symbols: the user's `TUI_SF_SYMBOLS`, else
         // this Mac's font where the user is provably at it (owner ruling
-        // O-16), asked once, as inside tmux the locality asks tmux.
-        loop.drawsSFSymbols = TerminalClient.drawsSFSymbolsAtLaunch()
+        // O-16), asked once, reusing the startup tmux probe's clients inside
+        // tmux so launch does not spawn a second `list-clients`.
+        loop.drawsSFSymbols = TerminalClient.drawsSFSymbolsAtLaunch(
+            isLocal: {
+                TerminalHost.isTmux
+                    ? TerminalHost.isLocalSession(tmuxClients: initialTmuxReading?.clients)
+                    : SessionLocality.isLocal()
+            })
+        if TerminalHost.isTmux {
+            loop.clientCapabilities.seed(initialTmuxReading.map(ClientCapabilityRefresher.capabilities(from:)))
+        }
         loop.progressEvidence = ProgressEvidence(
             absence: TerminalCapabilities.progressAbsence(
                 program: TerminalHost.program, environment: ProcessInfo.processInfo.environment),
@@ -644,12 +653,16 @@ extension AppRunner {
         terminal.hideCursor()
         terminal.enableRawMode()
 
+        // Under tmux, start the single combined probe off the main actor so it
+        // overlaps with the terminal's startup questions below.
+        let startupTmuxProbe = startStartupTmuxProbe()
+
         // Everything asked of the terminal, before the render loop below. One
         // that lets a question's deadline pass is asked no more of them.
         terminal.askingAtLaunch(askTerminal)
         defer { TerminalURLOpening.runLoopOpener = nil }
 
-        let renderer = makeRenderLoop()
+        let renderer = makeRenderLoop(initialTmuxReading: await startupTmuxProbe?.value)
         startHostSettings(renderer: renderer)
 
         // With `TUI_STILL=1`, nothing on screen changes but as the direct result
@@ -657,23 +670,6 @@ extension AppRunner {
         // (`Documentation/Environment variables for developing TUI.md`).
         if ProcessInfo.processInfo.environment["TUI_STILL"] == "1" {
             renderer.stillDate = FrameClock.nowDate
-        }
-
-        // Under tmux, have it PUSH a SIGWINCH at us whenever a client attaches,
-        // detaches, or changes session — the only events that can change which
-        // terminal is painting our output (and so the emoji-chrome answer). A
-        // same-size attach sends no SIGWINCH of its own, so without this the
-        // answer could go stale until something happened to resize. Comes after
-        // signals.install() so the SIGWINCH source exists before the first
-        // hook can fire. Failure (a tmux too old for these hooks) is tolerated:
-        // the app then adapts only on real resizes.
-        // Also the hooks for a client switching its THEME, which changes what
-        // the pane is painted in without changing which client is attached; they
-        // ride the same SIGWINCH, and go out as their own `set-hook` invocation
-        // so a tmux too old for them cannot take the rest down with them (see
-        // `TerminalHost.installTmuxHooks`).
-        if TerminalHost.isTmux {
-            TerminalHost.installTmuxHooks()
         }
 
         // Apply the initial mouse-tracking mode based on the scene's
@@ -747,6 +743,7 @@ extension AppRunner {
         // loop's first line).
         FatalSignalTerminalRestore.provideAlternateStack()
         pacer.render(now: MonotonicClock.nowNanoseconds, renderOneFrame)
+        let tmuxHooks = startTmuxHooks(renderer: renderer)
 
         // Main loop
         while isRunning {
@@ -844,13 +841,34 @@ extension AppRunner {
         // And the watchdog, before the teardown writes and pops for itself.
         stopStallWatchdog()
         // Cleanup
-        cleanup(renderer: renderer)
+        await cleanup(renderer: renderer, tmuxHooks: tmuxHooks)
     }
 }
 
 // MARK: - Private Helpers
 
 extension AppRunner {
+    /// Starts tmux's single combined startup probe (`list-clients` +
+    /// `variation-selector-always-wide`) off the main actor so its subprocess
+    /// overlaps with `terminal.askingAtLaunch`.
+    private func startStartupTmuxProbe() -> Task<TerminalHost.TmuxProbeReading?, Never>? {
+        guard TerminalHost.isTmux else { return nil }
+        return Task.detached(priority: .userInitiated) { TerminalHost.probeTmux() }
+    }
+
+    /// Installs tmux's client-change and theme-change hooks off the main actor
+    /// after the first frame, then triggers one async capability refresh so a
+    /// client that attached between the startup probe and hook installation is
+    /// not missed.
+    private func startTmuxHooks(renderer: RenderLoop<A>) -> TmuxHookInstaller? {
+        guard TerminalHost.isTmux else { return nil }
+        let installer = TmuxHookInstaller(onInstalled: { [weak renderer] in
+            renderer?.clientCapabilities.refresh()
+        })
+        installer.start()
+        return installer
+    }
+
     /// Masks the user's quit key in the driver while it is to ask before it
     /// quits, or the bindings the frame just registered declare one on a chord
     /// its byte could be for, and gives it back otherwise
@@ -1282,17 +1300,17 @@ extension AppRunner {
         return stoppedForAction
     }
 
-    fileprivate func cleanup(renderer: RenderLoop<A>) {
+    fileprivate func cleanup(renderer: RenderLoop<A>, tmuxHooks: TmuxHookInstaller?) async {
         // First, so that a closure handed to `\.handOffTerminal` from here on
         // (a view's `onDisappear`) just runs, the terminal no longer the app's.
         tuiContext.terminalHandOff.handler = nil
         // Before the terminal teardown: this forks tmux, and doing it while our
-        // pane is still alive is the tidy window. A crash skips this — then the
-        // hooks' own `||` arm removes them on their next firing instead (see
-        // `TerminalHost.tmuxClientChangeHookArguments`).
-        if TerminalHost.isTmux {
-            TerminalHost.removeTmuxHooks()
-        }
+        // pane is still alive is the tidy window. Awaits any in-flight startup
+        // hook installation so a quit mid-install still removes its hooks; skips
+        // removal if installation was cancelled before it began. A crash skips
+        // this — then the hooks' own `||` arm removes them on their next firing
+        // instead (see `TerminalHost.tmuxClientChangeHookArguments`).
+        await tmuxHooks?.stopAndRemove()
         // Give the terminal back the images this app put in it, while there is
         // still a terminal to write to. A transmitted image is retained under
         // its id for as long as the TERMINAL runs, which outlives the app —

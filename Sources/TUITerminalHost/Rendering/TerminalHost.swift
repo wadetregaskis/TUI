@@ -414,7 +414,7 @@ package enum TerminalHost {
 
     /// One terminal attached to a tmux session — what tmux will tell us about
     /// it, and the handle that lets us find out the rest ourselves.
-    package struct TmuxClient: Equatable {
+    package struct TmuxClient: Equatable, Sendable {
         /// The client's XTVERSION reply as `#{client_termtype}` reports it —
         /// "iTerm2 3.6.11", "ghostty 1.3.1", "Warp(v0.2026…)" — or `""` for a
         /// terminal that answered none (Terminal.app, and anything older than
@@ -818,16 +818,105 @@ package enum TerminalHost {
     /// load — could otherwise block the render loop forever on the unbounded
     /// `readDataToEndOfFile`/`waitUntilExit` this used to call. Past the deadline
     /// the child is killed and the probe fails closed.
+    /// The format string `list-clients -F` uses to describe each attached
+    /// client in one line: pid, session pane ids run together (`%0%1%2`),
+    /// comma-separated `client_termfeatures`, and `client_termtype` (spaces and
+    /// all) to end of line.
+    private static let tmuxClientsFormat =
+        "#{client_pid} #{W:#{P:#{pane_id}}} #{client_termfeatures} #{client_termtype}"
+
+    /// Line separating `list-clients` output from `show-options` output in a
+    /// combined ``probeTmux()`` invocation. Starts with a letter so
+    /// `display-message -p` does not need `--` on older tmux versions.
+    static let tmuxProbeSeparator = "TUI_TMUX_PROBE_SEP"
+
+    /// One combined reading of tmux's attached clients and its
+    /// `variation-selector-always-wide` behaviour, gathered in a single
+    /// subprocess (``probeTmux()``).
+    package struct TmuxProbeReading: Equatable, Sendable {
+        package var clients: [TmuxClient]
+        package var widensVariationSelectors: Bool
+
+        package init(clients: [TmuxClient], widensVariationSelectors: Bool) {
+            self.clients = clients
+            self.widensVariationSelectors = widensVariationSelectors
+        }
+    }
+
+    /// The tmux argv that asks for both attached clients and
+    /// `variation-selector-always-wide` in a single subprocess.
+    ///
+    /// `show-options -svq` (quiet, since tmux 1.8) exits 0 with empty output
+    /// when the server is older than 3.6 and does not know
+    /// `variation-selector-always-wide`, so ``parseTmuxProbeOutput(_:environment:)``
+    /// keeps the client list and falls back to `TERM_PROGRAM_VERSION` for the
+    /// option's default.
+    static var tmuxProbeArguments: [String] {
+        [
+            "list-clients", "-F", tmuxClientsFormat,
+            ";",
+            "display-message", "-p", tmuxProbeSeparator,
+            ";",
+            "show-options", "-svq", tmuxVariationSelectorOption,
+        ]
+    }
+
+    /// Asks tmux for both its attached clients and whether it widens U+FE0F
+    /// variation selectors in a single bounded subprocess, or `nil` when tmux
+    /// cannot be asked.
+    package static func probeTmux() -> TmuxProbeReading? {
+        guard tmuxServerIsKnown, let output = runTmux(tmuxProbeArguments) else { return nil }
+        return parseTmuxProbeOutput(output, environment: environment)
+    }
+
+    /// Parses the stdout of ``tmuxProbeArguments`` into a ``TmuxProbeReading``,
+    /// or `nil` if the separator line is missing (truncated or unexpected output).
+    static func parseTmuxProbeOutput(_ output: String, environment: [String: String]) -> TmuxProbeReading? {
+        let rawLines = output.split(separator: "\n", omittingEmptySubsequences: false)
+        let lines = output.hasSuffix("\n") ? rawLines.dropLast() : rawLines[...]
+        guard let separatorIndex = lines.lastIndex(where: { $0 == tmuxProbeSeparator }) else {
+            return nil
+        }
+        let clientLines = lines[..<separatorIndex]
+        let clientsOutput = clientLines.isEmpty ? "" : clientLines.joined(separator: "\n") + "\n"
+        let optionLines = lines[lines.index(after: separatorIndex)...]
+        let trimmedOption = optionLines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        let option: String? = trimmedOption.isEmpty ? nil : trimmedOption
+        return TmuxProbeReading(
+            clients: parseTmuxClients(clientsOutput),
+            widensVariationSelectors: tmuxWidensVariationSelectors(option: option, environment: environment))
+    }
+
+    /// Whether this process's session is provably local, reusing a tmux client
+    /// list that was already probed at launch rather than spawning another
+    /// `tmux list-clients`.
+    package static func isLocalSession(tmuxClients: [TmuxClient]?) -> Bool {
+        #if canImport(Darwin) || canImport(Glibc) || canImport(Musl) || os(Windows)
+            let ownChain = ProcessAncestry.ownCommandNames()
+            let clientChains: [[String]?]?
+            #if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
+                clientChains =
+                    ownChain != nil
+                    ? tmuxClients?.map { client in
+                        client.pid.flatMap { ProcessAncestry.links(from: $0)?.map(\.name) }
+                    }
+                    : nil
+            #else
+                clientChains = nil
+            #endif
+            return SessionLocality.isLocal(
+                environment: ProcessInfo.processInfo.environment,
+                ownChain: ownChain,
+                tmuxClientChains: clientChains,
+                inTmux: true)
+        #else
+            return false
+        #endif
+    }
+
     package static func probeTmuxClients() -> [TmuxClient]? {
         guard tmuxServerIsKnown else { return nil }
-        // One line per attached client. The pid comes first because it is always
-        // digits, then the session's pane ids run together (`%0%1%2`: each
-        // starts with its `%`, and a loop's comma would name the active pane's
-        // format), then the features tmux gives the client, comma-separated
-        // with no space (`bpaste,…,progressbar,title`), and the termtype takes
-        // the rest of the line, spaces and all.
-        let format = "#{client_pid} #{W:#{P:#{pane_id}}} #{client_termfeatures} #{client_termtype}"
-        guard let output = runTmux(["list-clients", "-F", format]) else { return nil }
+        guard let output = runTmux(["list-clients", "-F", tmuxClientsFormat]) else { return nil }
         return parseTmuxClients(output)
     }
 
