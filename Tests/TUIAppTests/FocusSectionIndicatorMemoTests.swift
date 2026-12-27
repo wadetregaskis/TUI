@@ -53,12 +53,14 @@ private final class LoopHarness {
         environment.focusManager = focusManager
         environment.applyRuntimeServices(from: tui)
         // No mouse dispatcher: the box carries no control, and a region would
-        // only bring a second gate into a test about the indicator.
+        // only bring a second gate into a test about the indicator. Build the
+        // context from the environment directly rather than passing
+        // `tuiContext: tui`, which would re-inject `mouseEventDispatcher`.
         environment.mouseEventDispatcher = nil
         environment.installVolatileReadTracker(VolatileReadTracker())
         let context = RenderContext(
             availableWidth: 40, availableHeight: 20,
-            environment: environment, tuiContext: tui)
+            environment: environment, identity: ViewIdentity(path: "Root"))
         tui.stateStorage.beginRenderPass()
         cache.beginRenderPass()
         focusManager.beginRenderPass()

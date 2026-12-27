@@ -38,7 +38,7 @@ struct FatalSignalTerminalRestoreTests {
         try unsafe #require(pipe(&ends) == 0)
         defer {
             close(ends[0])
-            close(ends[1])
+            if ends[1] >= 0 { close(ends[1]) }
         }
         _ = fcntl(ends[1], F_SETFL, fcntl(ends[1], F_GETFL) | O_NONBLOCK)
         // Full: the next write reports EAGAIN.
@@ -70,7 +70,11 @@ struct FatalSignalTerminalRestoreTests {
         debt.withUnsafeBufferPointer { buffer in
             unsafe FatalSignalTerminalRestore.writeOwed(buffer.baseAddress!, count: buffer.count, to: ends[1])
         }
-        drained.waitUntilFinished()
+        // Close the write end so the reader sees EOF (rather than blocking
+        // forever) if `writeOwed` ever drops a byte.
+        close(ends[1])
+        ends[1] = -1
+        #expect(drained.waitUntilFinished(), "reader thread drained within deadline")
         #expect(drained.count == expected)
         #expect(Array(drained.bytes.suffix(debt.count)) == debt, "every byte of the debt, once, in order")
     }
@@ -123,7 +127,7 @@ struct FatalSignalTerminalRestoreTests {
             unsafe seen.record(before: before, first: first, second: second)
         }
         thread.start()
-        seen.waitUntilRecorded()
+        #expect(seen.waitUntilRecorded(), "alternate-stack probe thread finished within deadline")
         #expect(seen.enabled, "the thread has one")
         #expect(seen.kept, "and the second call kept it")
         #expect(seen.ownSize == nil || seen.ownSize == FatalSignalTerminalRestore.alternateStackSize)
@@ -210,7 +214,7 @@ struct FatalSignalTerminalRestoreTests {
         try unsafe #require(pipe(&ends) == 0)
         defer {
             close(ends[0])
-            close(ends[1])
+            if ends[1] >= 0 { close(ends[1]) }
         }
         _ = fcntl(ends[1], F_SETFL, fcntl(ends[1], F_GETFL) | O_NONBLOCK)
         var filler = [UInt8](repeating: 0x2E, count: 4096)
@@ -283,7 +287,8 @@ struct FatalSignalTerminalRestoreTests {
             wait(entered)
 
             Thread {
-                while !FatalSignalTerminalRestore.hasHandedBack {
+                let deadline = Date().addingTimeInterval(5)
+                while !FatalSignalTerminalRestore.hasHandedBack, Date() < deadline {
                     _ = sched_yield()
                 }
                 release.signal()
@@ -340,12 +345,12 @@ private final class ArmingWatch: @unchecked Sendable {
     let sawNothingOwed = Atomic(false)
 
     /// Until the thread has begun to look.
-    func waitUntilLooking() { started.wait() }
+    func waitUntilLooking() { _ = started.wait(timeout: .now() + .seconds(5)) }
 
     /// Tells the thread to stop, and waits until it has.
     func stopLooking() {
         stop.store(true, ordering: .releasing)
-        finished.wait()
+        _ = finished.wait(timeout: .now() + .seconds(5))
     }
 
     func look() {
@@ -382,10 +387,14 @@ private final class AlternateStacks: @unchecked Sendable {
         }
     }
 
-    func waitUntilRecorded() {
+    func waitUntilRecorded(timeout: TimeInterval = 5) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
         condition.lock()
         defer { condition.unlock() }
-        while !recorded { condition.wait() }
+        while !recorded {
+            if !condition.wait(until: deadline) { return recorded }
+        }
+        return true
     }
 }
 
@@ -407,10 +416,14 @@ private final class DrainedBytes: @unchecked Sendable {
         }
     }
 
-    func waitUntilFinished() {
+    func waitUntilFinished(timeout: TimeInterval = 5) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
         condition.lock()
         defer { condition.unlock() }
-        while !done { condition.wait() }
+        while !done {
+            if !condition.wait(until: deadline) { return done }
+        }
+        return true
     }
 }
 
