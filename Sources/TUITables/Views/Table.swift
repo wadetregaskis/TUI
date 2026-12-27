@@ -1357,7 +1357,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         if data.isEmpty {
             // As `emptyContent` draws it: wrapped where it is too long.
             let lines = placeholderLines(innerWidth: innerWidth, rowArea: rowArea, gutter: gutter, context: context)
-            contentSize = (gutter + lines.map(\.strippedLength).max()!, lines.count)
+            contentSize = (gutter + (lines.map(\.strippedLength).max() ?? 0), lines.count)
         } else if wantsScrollbar {
             // The scrollbar path fills the whole content area: every line is
             // the row content padded to `contentInnerWidth` plus the bar's

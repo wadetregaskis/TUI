@@ -46,4 +46,38 @@ struct TableEdgeCaseBugTests {
         _ = measureChild(table, proposal: ProposedViewSize(width: 40, height: 10), context: context)
         #expect(search.found, "ScrollKeyLocate must find visible root row in an outline Table")
     }
+
+    @Test("TableHorizontalWindow handles empty stops, negative start, and out-of-range first without trapping")
+    func horizontalWindowBoundaryGuards() {
+        let emptyWindow = TableHorizontalWindow(
+            first: 3, widths: [], stops: [], minimums: [], extent: 0, viewport: 10,
+            showsVerticalBar: false, barLines: 0)
+        #expect(emptyWindow.offset == 0)
+
+        #expect(
+            TableHorizontalWindow.revealing(
+                column: 0, from: -2, widths: [10, 10], spacing: 1, viewport: 10, stops: []) == 0)
+        #expect(
+            TableHorizontalWindow.revealing(
+                column: 1, from: -1, widths: [10, 10], spacing: 1, viewport: 10, stops: [0, 11]) == 1)
+        #expect(
+            TableHorizontalWindow.shownWidths(from: 5, of: [10, 10], spacing: 1, viewport: 8) == [8])
+        #expect(
+            TableHorizontalWindow.shownWidths(from: -1, of: [10, 10], spacing: 1, viewport: 0) == [1])
+    }
+
+    @Test("Empty Table at 1-cell width with empty placeholder measures and renders without trapping")
+    func emptyTableAtNarrowWidthWithEmptyPlaceholder() {
+        let rows: [TreeRow] = []
+        let table = Table(rows) {
+            TableColumn("Name", value: \.name)
+        }
+        .listEmptyPlaceholder("")
+        let context = RenderContext(availableWidth: 1, availableHeight: 3, tuiContext: TUIContext())
+        let size = measureChild(table, proposal: ProposedViewSize(width: 1, height: 3), context: context)
+        #expect(size.width >= 0)
+        #expect(size.height >= 1)
+        let buffer = renderToBuffer(table, context: context)
+        #expect(!buffer.lines.isEmpty)
+    }
 }

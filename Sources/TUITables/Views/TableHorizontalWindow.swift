@@ -58,7 +58,10 @@ struct TableHorizontalWindow: Equatable {
     let barLines: Int
 
     /// Where the window starts, in cells.
-    var offset: Int { stops[min(first, stops.count - 1)] }
+    var offset: Int {
+        guard !stops.isEmpty else { return 0 }
+        return stops[max(0, min(first, stops.count - 1))]
+    }
 
     // MARK: Arithmetic
 
@@ -121,11 +124,12 @@ struct TableHorizontalWindow: Equatable {
     static func revealing(
         column: Int, from start: Int, widths: [Int], spacing: Int, viewport: Int, stops: [Int]
     ) -> Int {
-        guard widths.indices.contains(column) else { return start }
-        if column <= start { return min(column, stops.count - 1) }
+        guard !stops.isEmpty, widths.indices.contains(column) else { return max(0, start) }
+        let clampedStart = max(0, start)
+        if column <= clampedStart { return min(column, stops.count - 1) }
         let columnStart: Int = widths[..<column].reduce(0, +) + spacing * column
         let columnEnd = columnStart + widths[column]
-        var first = start
+        var first = clampedStart
         while first < min(column, stops.count - 1), columnEnd - stops[first] > viewport { first += 1 }
         return first
     }
@@ -137,6 +141,7 @@ struct TableHorizontalWindow: Equatable {
     /// left, as SwiftUI's last column takes the room past the others: the
     /// window is always filled, so the table is as wide on every column.
     static func shownWidths(from first: Int, of widths: [Int], spacing: Int, viewport: Int) -> [Int] {
+        guard widths.indices.contains(first) else { return [max(1, viewport)] }
         var shown: [Int] = []
         var left = viewport
         for index in first..<widths.count {
