@@ -964,7 +964,10 @@ order-of-magnitude.
     conhost) advance differently from each other (स्त्र 3 and 5; `TerminalClient.widthTraits`).
   - 2048: recorded only. TUI does not set in-band resize: on a native host its report would outrank `COLUMNS`/`LINES`
     and race SIGWINCH (`Terminal.getSize`), so using it needs its own design. Contour answers `reset`; Rio, Tabby,
-    WezTerm, Windows Terminal and conhost `0`; the others are unmeasured.
+    WezTerm, Windows Terminal and conhost `0`; the others are unmeasured. A report that comes anyway (the mode left
+    on by another program; NOT MEASURED that a host keeps it on after that program exits) is believed until
+    `TIOCGWINSZ` gives a size other than the one it gave when the report came
+    (`Terminal.standingWindowSizeReport`): a resize while the app is stopped sends the app no report.
 - Asked again on resize, resume, tmux client or theme change, focus regained and a `997` report; late replies are merged
   by `TerminalColorRefresher` (`Tools/Smoke/colour_query_smoke.py`).
 

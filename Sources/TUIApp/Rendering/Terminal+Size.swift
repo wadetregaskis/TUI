@@ -28,18 +28,42 @@ extension Terminal {
     ///
     /// A report comes first because a host that sends one (the browser page) starts
     /// its guest with the first size in `COLUMNS`/`LINES` and the later ones as
-    /// reports. No terminal sends one unasked, and TUI doesn't ask, so everywhere
-    /// else the variables are the last word. So an export left over from a window
-    /// since resized pins the size, and a SIGWINCH finds nothing to change on an
-    /// axis one of them states.
+    /// reports. TUI doesn't ask for them, so everywhere else the variables are the
+    /// last word: an export left over from a window since resized pins the size,
+    /// and a SIGWINCH finds nothing to change on an axis one of them states. A
+    /// report counts only while nothing newer contradicts it
+    /// (``standingWindowSizeReport()``).
     ///
     /// - Returns: A tuple with width and height in characters/lines.
     func getSize() -> (width: Int, height: Int) {
         Self.size(
-            reported: reportedWindowSize,
+            reported: standingWindowSizeReport(),
             columns: terminalDimension(fromEnvironment: "COLUMNS"),
             lines: terminalDimension(fromEnvironment: "LINES"),
             measured: measuredSize())
+    }
+
+    /// The last in-band report, unless the terminal has measured differently
+    /// since it came: then the window has changed with no report to say so, and
+    /// the report is forgotten.
+    ///
+    /// A terminal can have the mode on though TUI never set it: a program that
+    /// set it and was killed, or a parent sharing the terminal. One report then
+    /// pinned the size for the rest of the run. A resize while the app was
+    /// stopped (⌃Z) or had handed the terminal over sent its report to whatever
+    /// was reading, and the app came back drawing at the old size until the
+    /// window was resized again in front of it.
+    ///
+    /// Where nothing can be measured (wasip1, whose reports are all there is),
+    /// or nothing could be when the report came, the report stands.
+    func standingWindowSizeReport() -> (width: Int, height: Int)? {
+        guard let reported = reportedWindowSize else { return nil }
+        if let then = measuredAtWindowSizeReport, let now = measuredSize(), now != then {
+            reportedWindowSize = nil
+            measuredAtWindowSizeReport = nil
+            return nil
+        }
+        return reported
     }
 
     /// The rule behind ``getSize()``, posed on its inputs. `measured` costs a system
@@ -57,11 +81,11 @@ extension Terminal {
     /// The cells the window really has, whatever `COLUMNS` and `LINES` say: what a
     /// terminal's reply in pixels, which is about the window, has to be divided by.
     func windowGrid() -> (width: Int, height: Int) {
-        reportedWindowSize ?? measuredSize() ?? getSize()
+        standingWindowSizeReport() ?? measuredSize() ?? getSize()
     }
 
     /// What the terminal says its size is, or `nil` where it can't say.
-    private func measuredSize() -> (width: Int, height: Int)? {
+    func measuredSize() -> (width: Int, height: Int)? {
         // No `ioctl` on wasip1, and nothing to ask it: a wasm program has no
         // controlling terminal to measure. The environment is the whole answer
         // there, which is why a WebAssembly host has to put the size in

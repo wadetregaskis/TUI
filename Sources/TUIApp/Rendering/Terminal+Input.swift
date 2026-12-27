@@ -889,6 +889,7 @@ extension Terminal {
             heldSince = nil
             if let size = Self.windowSizeReport(bytes) {
                 reportedWindowSize = size
+                measuredAtWindowSizeReport = measuredSize()
                 windowSizeReportPending = true
                 continue
             }
@@ -914,8 +915,10 @@ extension Terminal {
     ///
     /// What a terminal sends under mode 2048, and what stands in for SIGWINCH
     /// where there is no signal to send: wasip1 has neither, and the browser page
-    /// sends this down the keystroke ring. TUI does not ask for the mode, so
-    /// nothing else sends it.
+    /// sends this down the keystroke ring. TUI does not ask for the mode, but a
+    /// terminal can have it on all the same (left by a program that was killed),
+    /// so a report is believed only until the terminal measures otherwise
+    /// (``standingWindowSizeReport()``).
     static func windowSizeReport(_ bytes: [UInt8]) -> (width: Int, height: Int)? {
         guard bytes.count > 5, bytes[0] == 0x1B, bytes[1] == 0x5B, bytes[bytes.count - 1] == 0x74 else { return nil }
         let fields = bytes[2..<(bytes.count - 1)].split(separator: 0x3B, omittingEmptySubsequences: false)

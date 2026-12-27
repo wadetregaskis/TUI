@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An app follows the window again after it's resized while the app is suspended.** In a terminal that had been left sending resize
+reports by another program, one report fixed the app's size: after ⌃Z, a resize and `fg`, it drew at the old size.
+
 **In rxvt, Shift-Home, Shift-End, Shift-Delete and Shift with the paging keys work, and no longer swallow the key typed after them.** rxvt
 sends these ending in `$`, which TUI didn't take for the end of a key, so a letter typed straight after one was lost.
 

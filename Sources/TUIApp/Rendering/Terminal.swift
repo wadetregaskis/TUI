@@ -271,6 +271,11 @@ final class Terminal: HostStateKeeping {
     /// (``windowSizeReport(_:)``).
     var reportedWindowSize: (width: Int, height: Int)?
 
+    /// What the terminal measured when ``reportedWindowSize`` came, where it
+    /// could: a later measurement that differs outdates the report
+    /// (``standingWindowSizeReport()``).
+    var measuredAtWindowSizeReport: (width: Int, height: Int)?
+
     /// Whether a report has come in that ``consumeWindowSizeReport()`` has not
     /// yet told the run loop about.
     var windowSizeReportPending = false
