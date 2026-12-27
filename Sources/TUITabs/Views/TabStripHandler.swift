@@ -67,16 +67,22 @@ final class TabStripHandler: PersistedFocusable, AutomaticFocusDeclining {
     /// top one, and stepping either way rotates it back to the bottom, so up and
     /// down are inverses of each other.
     private func moveVertically(_ delta: Int) -> Bool {
-        guard rows.count > 1 else { return false }
+        guard rows.count > 1, !values.isEmpty else { return false }
         let current = values.firstIndex(of: selection.wrappedValue) ?? 0
         guard let row = rows.firstIndex(where: { $0.contains(current) }) else { return false }
-        let target = (row + delta % rows.count + rows.count) % rows.count
         let cx = centers[current] ?? 0
-        guard let nearest = rows[target].filter({ !disabledValues.contains(values[$0]) }).min(by: {
-            abs((centers[$0] ?? 0) - cx) < abs((centers[$1] ?? 0) - cx)
-        }) else { return false }
-        selection.wrappedValue = values[nearest]
-        return true
+        let stepSign = delta >= 0 ? 1 : -1
+        for step in 1..<rows.count {
+            let target = ((row + stepSign * step) % rows.count + rows.count) % rows.count
+            if let nearest = rows[target]
+                .filter({ values.indices.contains($0) && !disabledValues.contains(values[$0]) })
+                .min(by: { abs((centers[$0] ?? 0) - cx) < abs((centers[$1] ?? 0) - cx) })
+            {
+                selection.wrappedValue = values[nearest]
+                return true
+            }
+        }
+        return false
     }
 
     /// A paging tab view's ← and → from inside its page: the arrow the

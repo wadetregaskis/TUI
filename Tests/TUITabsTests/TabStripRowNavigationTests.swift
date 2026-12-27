@@ -161,4 +161,28 @@ struct TabStripRowNavigationTests {
         }
         return seen.count
     }
+
+    @Test("Vertical navigation skips an all-disabled row and guards stale row indices")
+    func verticalNavigationSkipsAllDisabledRowAndGuardsStaleIndices() {
+        var selection: AnyHashable = 0
+        let binding = Binding(get: { selection }, set: { selection = $0 })
+        let handler = TabStripHandler(
+            focusID: "strip", selection: binding, values: [0, 1, 2, 3, 4, 5])
+        handler.rows = [[0, 1], [2, 3], [4, 5]]
+        handler.centers = [0: 2, 1: 8, 2: 2, 3: 8, 4: 2, 5: 8]
+        handler.disabledValues = [2, 3]
+
+        // Down from row 0 skips all-disabled row 1 and lands on row 2.
+        #expect(handler.handleKeyEvent(KeyEvent(key: .down)))
+        #expect(selection == AnyHashable(4))
+
+        // Up from row 2 skips all-disabled row 1 and returns to row 0.
+        #expect(handler.handleKeyEvent(KeyEvent(key: .up)))
+        #expect(selection == AnyHashable(0))
+
+        // Stale row indices past values.count do not trap.
+        handler.values = [0, 1]
+        #expect(!handler.handleKeyEvent(KeyEvent(key: .down)))
+        #expect(selection == AnyHashable(0))
+    }
 }
