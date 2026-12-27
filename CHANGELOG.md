@@ -55,6 +55,9 @@ frame ran out of memory. A value past 10000 is now left to the terminal, as 0 is
 **A program your app hands the terminal to always gets the terminal as its standard error.** On macOS, one started by
 `handOffTerminal(running:)` while a picture was still being decoded got `/dev/null` instead, for as long as it ran: a build showed no errors, and
 a shell no prompt.
+**A `ProgressView` or linear `Gauge` with a two-line caption keeps its bar beside other views.** In an `HStack`, a `Grid` cell or a custom
+`Layout`, the caption was measured at the container's whole width, so the view came out a line short and the bar itself was cut.
+
 **An app that converts a text's line endings no longer shifts the caret.** With a `TextEditor` or vertical `TextField` bound to a text
 the app rewrote from CRLF to LF, or back, the caret or selection after the last line break landed a character off.
 

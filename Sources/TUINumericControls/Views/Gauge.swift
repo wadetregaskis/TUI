@@ -330,6 +330,10 @@ private struct _GaugeCore<Label: View, CurrentValueLabel: View, BoundsLabel: Vie
         }
         if case .linear = shape {
             let width = proposal.width ?? context.availableWidth
+            // Grounded into the context, as a progress bar's is: the label
+            // wraps at the width the gauge is drawn at, not the row's.
+            var context = context
+            context.availableWidth = width
             let height = labelLines(width: width, context: context).count + 1
             // Greedy, so no ideal width of its own (`fillingWidth(proposal:)`);
             // the label line is still laid out across the offer.

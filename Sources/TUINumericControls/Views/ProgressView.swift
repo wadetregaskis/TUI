@@ -403,6 +403,12 @@ struct _ProgressViewCore<Label: View, CurrentValueLabel: View>: View, Renderable
     /// that is fully determined by the label's presence.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         let width = proposal.width ?? context.availableWidth
+        // The proposal grounded into the context, as `Grid` grounds its own:
+        // a row proposes a width and leaves the context at the whole row's,
+        // where a caption of two lines wrapped as one and the bar's line was
+        // cut. The render's context is as wide as the bar is drawn.
+        var context = context
+        context.availableWidth = width
         // The label's lines only where they show anything (a blank label
         // like `ProgressView("")` collapses to just the bar). Rendering the
         // label here is cheap and — unlike the bar — starts no animation.
