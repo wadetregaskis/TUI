@@ -87,8 +87,8 @@ struct FilePanelNewFolderPrompt<Content: View>: View {
         }
     }
 
-    /// The name asked for, without the blanks around it.
-    private var trimmedName: String { name.trimmingCharacters(in: .whitespaces) }
+    /// The name asked for, without the blanks or line breaks around it.
+    private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     /// Makes the folder named in the field and opens it, closing the sheet; an
     /// empty name makes nothing, as the Mac's Create is disabled for one, and one

@@ -47,7 +47,7 @@ package enum SaveName {
         {
             return name
         }
-        return name + "." + preferred
+        return name.hasSuffix(".") ? name + preferred : name + "." + preferred
     }
 
     /// The content type to save as, of `types`: the one the name's extension
@@ -82,6 +82,6 @@ package enum SaveName {
                 return (name as NSString).deletingPathExtension + "." + preferred
             }
         }
-        return name + "." + preferred
+        return name.hasSuffix(".") ? name + preferred : name + "." + preferred
     }
 }

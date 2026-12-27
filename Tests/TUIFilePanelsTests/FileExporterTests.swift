@@ -31,6 +31,10 @@ struct SaveNameTests {
         #expect(SaveName.resolve("notes.md", contentTypes: [.plainText]) == "notes.md")
         #expect(SaveName.resolve("notes.pdf", contentTypes: [.plainText]) == "notes.pdf.txt")
         #expect(SaveName.resolve("  notes ", contentTypes: []) == "notes")
+        #if !os(Windows)
+            #expect(SaveName.resolve("notes.", contentTypes: [.plainText]) == "notes.txt")
+        #endif
+        #expect(SaveName.renamed("notes.", as: .plainText, among: [.plainText]) == "notes.txt")
     }
 
     @Test("A name no file can have is no name")
