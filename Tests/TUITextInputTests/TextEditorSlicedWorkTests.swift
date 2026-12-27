@@ -300,4 +300,27 @@ struct TextEditorSlicedWorkTests {
         #expect(set.isComplete, "sliced search did not complete within 500 slices")
         #expect(set.utf8 == FindMatchSet(query: query, options: FindOptions(), text: layout.text).utf8)
     }
+
+    @Test("searchUntil and searchToEnd accumulate slices in place and match a full search")
+    func searchUntilAndSearchToEndMatchFullSearch() {
+        let query = "word"
+        let oracle = FindMatchSet(query: query, options: FindOptions(), text: Self.document)
+        #expect(oracle.count > 10)
+
+        FindMatchCache.$bytesPerSlice.withValue(500) {
+            let cache = FindMatchCache()
+            let initial = cache.matches(of: query, options: FindOptions(), in: Self.document)
+            #expect(!initial.isComplete)
+
+            cache.searchUntil(moreThan: 5)
+            let mid = cache.current
+            #expect(mid != nil && (mid?.count ?? 0) > 5)
+            #expect(mid?.utf8 == Array(oracle.utf8.prefix(mid?.count ?? 0)))
+
+            cache.searchToEnd()
+            let final = cache.current
+            #expect(final?.isComplete == true)
+            #expect(final?.utf8 == oracle.utf8)
+        }
+    }
 }

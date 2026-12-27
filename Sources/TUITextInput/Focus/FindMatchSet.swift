@@ -112,6 +112,39 @@ struct FindMatchSet {
         return Self(query: query, options: options, text: text, utf8: found, searched: end)
     }
 
+    /// These matches with the search gone on in slices of `sliceBytes` until
+    /// more than `count` matches are found or the text ends: for a `String`'s
+    /// array, accumulates into one array rather than copying every match found
+    /// so far on each slice (`searchUntil` / `searchToEnd`).
+    func searching(untilMoreThan count: Int, sliceBytes: Int) -> Self {
+        guard !isComplete, self.count <= count else { return self }
+        if case .buffer = text, case .tree = matches {
+            var found = self
+            while !found.isComplete, found.count <= count {
+                found = found.searchingOn(bytes: sliceBytes)
+            }
+            return found
+        }
+        guard !query.contains(where: \.isNewline) else {
+            return Self(query: query, options: options, text: text)
+        }
+        var accumulated = utf8
+        var cursor = searched
+        let total = text.utf8Count
+        let step = max(1, sliceBytes)
+        if count >= .max - 1 {
+            accumulated += Self.search(query, options: options, in: text, bytes: cursor..<total)
+            cursor = total
+        } else {
+            while cursor < total, accumulated.count <= count {
+                let end = Self.lineStart(atOrAfter: cursor + step, in: text)
+                accumulated += Self.search(query, options: options, in: text, bytes: cursor..<end)
+                cursor = end
+            }
+        }
+        return Self(query: query, options: options, text: text, utf8: accumulated, searched: cursor)
+    }
+
     /// The first line's start at or after `offset` in `text`: just after the
     /// next line feed, or the text's end where none follows (a `String` of
     /// lone carriage returns is searched whole; a buffer's tree knows every
@@ -360,11 +393,8 @@ final class FindMatchCache {
     /// end: what a step to the next match needs, which must not wrap round to
     /// the first before the last is found.
     func searchUntil(moreThan count: Int) {
-        guard var found = current, !found.isComplete, found.count <= count else { return }
-        while !found.isComplete, found.count <= count {
-            found = found.searchingOn(bytes: Self.sliceBytes)
-        }
-        current = found
+        guard let found = current, !found.isComplete, found.count <= count else { return }
+        current = found.searching(untilMoreThan: count, sliceBytes: Self.sliceBytes)
     }
 
     /// Searches on to the text's end: what a step back from the first match,
