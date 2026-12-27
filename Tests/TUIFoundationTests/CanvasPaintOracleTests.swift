@@ -132,6 +132,15 @@ struct CanvasPaintOracleTests {
             ([Path(CGRect(x: 1, y: 1, width: 3, height: 2)), Path(CGRect(x: 12, y: 1, width: 3, height: 2))], [false, true], true),
             // Normal clip followed by overlapping inverse clip -> punches a hole.
             ([Path(CGRect(x: 1, y: 1, width: 6, height: 3)), Path(CGRect(x: 3, y: 1.5, width: 2, height: 1.5))], [false, true], true),
+            // A first inverse clip that takes whole rows off the bottom, off
+            // the top, off both, and past the canvas's edges: the rows it
+            // clears are outside the bounds.
+            ([Path(CGRect(x: 0, y: 3, width: 20, height: 3))], [true], true),
+            ([Path(CGRect(x: 0, y: 0, width: 20, height: 2))], [true], true),
+            ([Path(CGRect(x: -4, y: 2, width: 40, height: 20))], [true], false),
+            ([Path(CGRect(x: -4, y: -9, width: 40, height: 11))], [true], true),
+            ([Path(CGRect(x: 0, y: 2, width: 20, height: 2))], [true], true),
+            ([Path(CGRect(x: 4, y: 3, width: 6, height: 3))], [true], true),
         ]
         for testCase in cases {
             var drawn: CanvasMask?

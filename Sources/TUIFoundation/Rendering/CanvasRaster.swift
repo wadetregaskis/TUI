@@ -250,9 +250,11 @@ final class CanvasMask {
                 }
             }
         }
-        if polyBox.minY > 0 || polyBox.maxY < scan.height {
-            return (buffer, (0, 0, scan.width, scan.height))
-        }
+        // Over the whole canvas, whether or not the shape's box reaches its
+        // top and bottom: a row outside the box is kept whole and one inside
+        // may be cleared whole. (A box short of either edge was answered with
+        // the whole canvas, so a shape that cleared the bottom rows still
+        // gave them as bounds.)
         return (buffer, computeBounds(of: buffer, width: scan.width, within: (0, 0, scan.width, scan.height)))
     }
 
