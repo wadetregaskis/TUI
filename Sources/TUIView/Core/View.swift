@@ -33,7 +33,7 @@ import TUICore
 /// actor gets a warning rather than an error.
 @preconcurrency @MainActor
 public protocol View {
-    /// The type of view representing the body of this view.
+    /// The kind of view that ``body`` returns.
     ///
     /// Swift infers this type automatically from your ``body`` implementation.
     associatedtype Body: View
