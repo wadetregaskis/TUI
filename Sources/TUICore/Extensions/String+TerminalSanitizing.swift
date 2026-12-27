@@ -47,6 +47,12 @@ extension String {
     /// (U+200E, U+200F, U+061C) stay: they reorder nothing past their
     /// neighbours.
     ///
+    /// A line separator and a paragraph separator (U+2028, U+2029) each become
+    /// a line feed: the line break they are, in the spelling every view
+    /// breaks lines at. A text field makes U+2028 for Control-Return, and a
+    /// paste keeps both, so they arrive in what an app then shows elsewhere,
+    /// where they were handed to the terminal to draw in a cell as it pleased.
+    ///
     /// An unterminated sequence is consumed to the end of the string. Content
     /// after a truncated introducer is *inside* the sequence as far as the
     /// terminal is concerned, so leaving it visible would be the same leak by
@@ -120,6 +126,12 @@ extension String {
                         result.unicodeScalars.append(contentsOf: scalars[start..<index])
                         runStart = nil
                     }
+                } else if value == 0x2028 || value == 0x2029 {
+                    if let start = runStart {
+                        result.unicodeScalars.append(contentsOf: scalars[start..<index])
+                        runStart = nil
+                    }
+                    result.unicodeScalars.append("\n")
                 } else if let opened = Self.escapeState(openedByC1: value) {
                     if let start = runStart {
                         result.unicodeScalars.append(contentsOf: scalars[start..<index])
@@ -195,7 +207,8 @@ extension String {
 
     /// Whether this may hold anything ``sanitizedForTerminal`` removes: an
     /// `ESC`, a C1 control, `DEL`, a C0 control other than tab, line feed
-    /// and carriage return, or an explicit directional control.
+    /// and carriage return, an explicit directional control, or a line or
+    /// paragraph separator.
     ///
     /// A *reject*, not a decision: every C1 scalar encodes to UTF-8 as `0xC2`
     /// followed by its low byte, and `0xC2` also leads U+00A0…U+00BF (a
@@ -239,7 +252,7 @@ extension String {
         }
             ?? unicodeScalars.contains {
                 $0.value == 0x1B || Self.isDroppedC0($0.value) || (0x80...0x9F).contains($0.value)
-                    || Self.isDirectionalControl($0.value)
+                    || Self.isDirectionalControl($0.value) || $0.value == 0x2028 || $0.value == 0x2029
             }
     }
 
@@ -260,7 +273,7 @@ extension String {
     /// Whether `value`, a character of U+2000 to U+207F, is one
     /// ``sanitizedForTerminal`` does not leave as it is.
     private static func isSanitizedGeneralPunctuation(_ value: UInt32) -> Bool {
-        isDirectionalControl(value)
+        isDirectionalControl(value) || value == 0x2028 || value == 0x2029
     }
 
     /// Whether `value` is an explicit directional control: an embedding, an

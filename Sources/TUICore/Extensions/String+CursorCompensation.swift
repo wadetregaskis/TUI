@@ -150,6 +150,13 @@ extension String {
     /// after the leading `ESC`, contain only printable bytes, so nothing else in
     /// them is touched.
     ///
+    /// A line separator and a paragraph separator (U+2028, U+2029) are
+    /// replaced with a space as well: line breaks in all but their encoding,
+    /// which claim a cell and which no terminal is known to draw in one. A
+    /// view's words have had them made line feeds already
+    /// (``sanitizedForTerminal``); this is for a row that was not spelled, a
+    /// text editor's line that scrolls sideways among them.
+    ///
     /// A `FrameBuffer` line is, by contract, exactly one terminal row; a stray
     /// control character in one (e.g. user data with an embedded newline placed
     /// verbatim into a cell) otherwise prints literally and shoves the cursor —
@@ -165,6 +172,7 @@ extension String {
             // controls: a pasted U+009B is an 8-bit CSI and a U+0085 a NEL on
             // any host that decodes them, and neither is content in a cell.
             (value < 0x20 && value != 0x1B) || value == 0x7F || (0x80...0x9F).contains(value)
+                || value == 0x2028 || value == 0x2029
         }
         // Fast reject for the clean line that virtually every line is, and which
         // runs once per *changed* terminal row per frame: every byte we'd
@@ -185,6 +193,10 @@ extension String {
                     let byte = unsafe base[i]
                     if (byte < 0x20 && byte != 0x1B) || byte == 0x7F { return true }
                     if byte == 0xC2, i + 1 < count, unsafe base[i + 1] < 0xA0 { return true }
+                    // U+2028 and U+2029: `E2 80 A8` and `E2 80 A9`.
+                    if byte == 0xE2, i + 2 < count, unsafe base[i + 1] == 0x80, unsafe base[i + 2] & 0xFE == 0xA8 {
+                        return true
+                    }
                     i += 1
                 }
                 return false
