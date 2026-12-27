@@ -46,7 +46,7 @@ CI also builds and tests on Linux and Windows (Windows's jobs for the console la
 | Decisions still open | [`Documentation/Open owner decisions.md`](<Documentation/Open owner decisions.md>) |
 | The cheapest build, test and lint loop, and habits that save time | [`Tools/Dev/README.md`](Tools/Dev/README.md) |
 | Profiling and benchmarks | [`Tools/Profiling/README.md`](Tools/Profiling/README.md). `ab_bench.py` is the A/B tool, and its verdict is the result |
-| Driving a real app in a pseudo-terminal | `Tools/Smoke` |
+| Driving a real app in a pseudo-terminal | [`Tools/Smoke/README.md`](Tools/Smoke/README.md) |
 
 ## Habits that matter here
 

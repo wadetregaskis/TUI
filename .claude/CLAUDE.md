@@ -80,7 +80,7 @@
 
 ### Workflow
 - **NEVER merge PRs autonomously**: stop after creating, let user merge
-- **Run `Tools/Dev/quick.py preflight` on the exact `HEAD` commit before handing off commits to push** (`--fast` for quick static/lint checks during iteration, default `preflight` — including full parallel tests, `modulemap.py check`, Public API baseline, Swift 6.4 strict-safety warnings, WASI, and sharded `Stress --check-counts` — before declaring work ready to push, and `--full` before major hand-offs or releases). Do **not** skip full tests or rely on targeted suites alone before pushing, and if you make *any* follow-up commit after `preflight` (even a one-line fix), re-run `preflight` on the new `HEAD`. Do **not** install git `pre-push` hooks or set `core.hooksPath`, since pushes happen from a separate machine where local build/test checks do not work.
+- **Run `Tools/Dev/quick.py preflight` on the exact `HEAD` commit before handing off commits to push** (`--fast` during iteration, default `preflight` before pushing, and `--full` before major hand-offs or releases; see [`Tools/Dev/README.md`](../Tools/Dev/README.md) for the full check list). Do **not** skip full tests or rely on targeted suites alone before pushing, and if you make *any* follow-up commit after `preflight` (even a one-line fix), re-run `preflight` on the new `HEAD`. Do **not** install git `pre-push` hooks or set `core.hooksPath`, since pushes happen from a separate machine where local build/test checks do not work.
 - **When touching `RenderCache`, `BodyKeep`, `FrameBodyKeep`, or `PropertyWalk` (`Sources/TUIView/`):** test with `TUI_KEEP_BODIES=all` (run automatically by `preflight` when `Sources/TUIView/` changes) so kept-body bugs do not hide behind the 20 µs timing threshold on idle local machines, and check `Stress --check-counts` (re-recording `Sources/Stress/Cases/RecordedCounts.txt` with per-case rationale in the commit if a correctness fix intentionally shifts counts).
 
 ### Performance & profiling (non-negotiable)
@@ -342,7 +342,7 @@ Doc comments and the DocC catalog (`Sources/TUI/TUI.docc`) are for app authors
 - **Pictures.** The catalog ships in every package checkout, so SVG diagrams
   and text facsimiles of TUI's output are fine, and a bitmap needs the owner.
 
-### File Organization
+### File Organisation
 
 - Source files SHOULD stay under 500 lines
 - If a file exceeds 500 lines, consider splitting: public API in one file, `_*Core` in another

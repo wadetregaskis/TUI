@@ -135,6 +135,28 @@ Pushes go to `staging`, not to `main`:
 git push origin main:staging
 ```
 
+```mermaid
+flowchart LR
+    staging["Push to staging"] --> lint["lint (SwiftLint & validators)"]
+    lint --> macos["macOS (6.2, 6.3, 6.4, main*)"]
+    lint --> linux["Linux (6.2, 6.3, 6.4, main*)"]
+    lint --> windows["Windows (6.4 x86_64 & arm64)"]
+    lint --> wasm["WebAssembly (6.3.3)"]
+    lint --> docs["DocC (--strict)"]
+    lint --> parity["API parity"]
+    macos --> gate["CI gate"]
+    linux --> gate
+    windows --> gate
+    wasm --> gate
+    docs --> gate
+    parity --> gate
+    gate -->|"all required lanes green"| promote["promote.yml (fast-forward main)"]
+    promote --> main["main"]
+    promote -->|"main moved"| pages["pages.yml (GitHub Pages)"]
+```
+
+<sub>`*` Advisory nightly lane (`continue-on-error`). On version tags (`refs/tags/*`), the `consumer` lane also joins the `CI` gate.</sub>
+
 CI runs on every push to `staging`, each push in a run of its own and none
 cancelled. When a run passes, `.github/workflows/promote.yml` fast-forwards
 `main` to that run's commit and redeploys the site. So `main` only ever holds
@@ -162,7 +184,7 @@ push costs a CI run rather than a red `main` (owner, 2026-11-09).
   the promotion pushes. An admin can bypass it in an emergency.
 
 `git config remote.origin.push refs/heads/main:refs/heads/staging` makes a
-plain `git push` do this. Releases go the same way (RELEASING.md).
+plain `git push` do this. Releases go the same way ([`RELEASING.md`](RELEASING.md)).
 
 ### The project site
 
@@ -417,31 +439,18 @@ swift-testing reports.
    released toolchains, Windows; only the nightly-toolchain jobs are
    advisory (see "What CI covers" above)
 4. No new SwiftLint warnings, and no compiler warnings (see "What CI covers")
-5. Run `Tools/Dev/quick.py preflight` (or `Tools/Dev/quick.py preflight --full`) on your development machine before pushing to catch static/doc/ratchet violations, Swift 6.4 strict-safety warnings, WebAssembly build breaks, and test failures locally (this is run manually rather than from a git `pre-push` hook)
+5. Run `Tools/Dev/quick.py preflight` (or `Tools/Dev/quick.py preflight --full`) on your development machine before pushing to catch static/doc/ratchet violations, Swift 6.4 strict-safety warnings, WebAssembly build breaks, and test failures locally (see [`Tools/Dev/README.md`](Tools/Dev/README.md); this is run manually rather than from a git `pre-push` hook)
 6. Follow the architecture and API rules below
 
 ## Architecture
 
 ### SwiftUI API Parity
 
-Public APIs **must** match SwiftUI signatures exactly unless terminal constraints require deviation (document why in comments).
-
-| Aspect | Requirement |
-|--------|-------------|
-| Parameter names | Exact (`isPresented`, not `isVisible`) |
-| Parameter order | Exact (title, binding, actions, message) |
-| Parameter types | Match closely (ViewBuilder closures, not pre-built values) |
-| Trailing closures | `@ViewBuilder () -> T`, not `String` |
-
-**Before implementing any SwiftUI-equivalent API:** Look up the exact SwiftUI signature first.
+Public APIs **must** match SwiftUI's exact parameter names, order, types, and `@ViewBuilder` trailing closures unless an owner-approved terminal deviation applies. Look up the exact SwiftUI signature before implementing; see [`.claude/CLAUDE.md`](.claude/CLAUDE.md) ("SwiftUI API Parity" and "SwiftUI API Design") for the canonical rules on extensions and deliberate deviations.
 
 ### View Architecture
 
-- Every **public** control must be a `View` with a real `body: some View`
-- The `body` must return actual Views (not `Never`, not `fatalError()`)
-- `Renderable` is only for leaf nodes (`Text`, `Spacer`, `Divider`), private `_*Core` views, layout primitives, and modifier infrastructure — never public controls
-- All modifiers must propagate through the entire View hierarchy
-- Environment values must flow down automatically
+Every **public** control must be a `View` with a real `body: some View` (never `body: Never` or `Renderable` directly) so modifiers and environment values propagate automatically. Prefer pure composition; reserve `Renderable` for leaf nodes, layout primitives, modifier infrastructure, and private `_*Core` views. See [`.claude/CLAUDE.md`](.claude/CLAUDE.md) ("View Architecture" and "Interactive Views: Focus & State") for the full rules and `_*Core` pattern.
 
 ### General Principles
 
@@ -665,7 +674,7 @@ base64. `UserDefaultsStorage` on Linux uses the same format in
 `UserDefaults.json`. The language a person chose is a file of its own,
 `language`, in the same directory.
 
-TUI keeps these keys of its own (`<id>` is a customization identifier, and the
+TUI keeps these keys of its own (`<id>` is a customisation identifier, and the
 part in brackets is there only when one is given):
 
 | Key | Type | Kept by |
@@ -699,7 +708,7 @@ When you change what is saved:
   uses the default, and an older reader never asks for the key.
 - **Make a new field of a saved record optional**, or decode it with
   `decodeIfPresent`, so a record written before the field existed, or by a
-  later writer that leaves it out, still reads. Synthesized `Codable` ignores
+  later writer that leaves it out, still reads. Synthesised `Codable` ignores
   a field it doesn't know, which is what an older reader needs. Never make a
   field required that wasn't, and never remove one an older reader requires:
   write it on as before.
@@ -861,7 +870,7 @@ When you change what is saved:
   parallel" above. CI runs the suite the same way on macOS and Linux (`-j 4`),
   and plain `swift test` on Windows.
 
-## Localizing the framework
+## Localising the framework
 
 TUI's own words live in `Sources/TUIStrings/Localization/`. An app adds or changes words without touching the framework (see the Localization article); this is for changing what TUI ships.
 
@@ -1056,7 +1065,7 @@ For example:
 ## Package Design and Dependencies
 
 - **Modular package**: 41 Swift library modules (two of them, `TUIWidthCorpus` and `TUIJSONStyler`, fixtures for the tests and the demo apps with no product, and `TUIStrings` and `TUITerminalHost` re-exported by `TUIFoundation` without separate products), a macro plugin and 2 in-tree C targets, offered as 37 library products: the `TUI` umbrella, which is everything, a product for each module an app or a library may want on its own, and the opt-in `TUIAppKit`, `TUIFilePanelsAppKit` and `TUIMacros` ([Choosing products](Sources/TUI/TUI.docc/Articles/ChoosingProducts.md); Project Structure below)
-- **Per-app state**: every app owns its render state — whether a frame is owed, and the transaction the change behind it was made under — and its views' `@State` and `@Observable` changes reach it through the render cache the app draws with, so two apps in one process never take each other's frames; application state flows through the Environment system. Still process-wide: the localization service (`LocalizationService.shared`), the notification queue (`NotificationService.current`) and the default `@AppStorage` store (`StorageDefaults.backend`)
+- **Per-app state**: every app owns its render state — whether a frame is owed, and the transaction the change behind it was made under — and its views' `@State` and `@Observable` changes reach it through the render cache the app draws with, so two apps in one process never take each other's frames; application state flows through the Environment system. Still process-wide: the localisation service (`LocalizationService.shared`), the notification queue (`NotificationService.current`) and the default `@AppStorage` store (`StorageDefaults.backend`)
 - **Pure ANSI rendering**: no ncurses runtime dependency; the only C is the bundled `stb_image` decoder, and only as the fallback where ImageIO is unavailable (selected via `canImport(ImageIO)`, not a hard-coded platform list), and `CWASIStack`'s stack bounds, built for WebAssembly alone
 - **Cross-platform**: works on macOS, Linux (XDG paths supported) and Windows (`%APPDATA%`, the console's own calls behind `#if os(Windows)`)
 - **Runs in a browser**: builds for `wasm32-unknown-wasip1`; `Tools/Web/build.sh` compiles the Example app to WebAssembly and `Tools/Web/serve.py` serves it into a terminal made of DOM ([how it works](<Documentation/WebAssembly port.md>))
@@ -1144,7 +1153,7 @@ Sources/
 ├── TUIMacrosPlugin/   Their compiler plugin, on swift-syntax
 ├── TUITesting/        TestApp: an app or a view run in a unit test with no terminal
 ├── TUIStrings/        SF Symbols name table, inline Markdown, format styles,
-│                         localization (translations in 7 languages) and VERSION,
+│                         localisation (translations in 7 languages) and VERSION,
 │                         in the resource bundle TUI_TUIStrings
 ├── TUITerminalHost/   Terminal facts as values: host, identity, quirks, capabilities
 ├── TUIFoundation/     The base: everything the modules below share — layout,
@@ -1219,15 +1228,15 @@ Tools/
 ├── Profiling/            Instruments Time Profiler tooling (record.sh, drive.py,
 │                         analyze_timeprofile.py, idle_cpu.py) and the RenderHarness
 │                         executable (no-PTY render loop for `xctrace --launch`)
-├── Smoke/                Drives the Example and Stress apps through a PTY: walks
-│                         every page (crashes only reachable interactively) and
-│                         probes the suspend / fg resume round trip
+├── Smoke/                Drives Example, Stress and IdleProbe through a PTY: walks
+│                         every page and verifies handshakes, signals, batching and
+│                         persistence (Tools/Smoke/README.md)
 ├── Stress/               Runs Stress's selfcheck and count check as N shards at once
 └── TerminalProbes/       Reproducible terminal-behaviour probes backing
                           Documentation/Terminals/Terminal compatibility survey.md
 
 Benchmarks/
-└── TUIBenchmarks/     ordo-one/package-benchmark suite (color, frame buffer, image,
+└── TUIBenchmarks/     ordo-one/package-benchmark suite (colour, frame buffer, image,
                           input parsing, layout, list/table, render, scroll, text width,
                           view identity); run via `TUI_BENCHMARKS=1 swift package benchmark`
 ```
