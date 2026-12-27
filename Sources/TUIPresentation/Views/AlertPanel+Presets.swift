@@ -28,7 +28,7 @@ import TUIFoundation
 // resolved through the service instead of the key table. Mutation-tested on
 // 6.3.3: remove the attribute and that call does go to the generic form.
 //
-// What the shape preserves is the symmetry `SwiftUI compatibility guide.md` §4a
+// What the shape preserves is the symmetry `Why a title's String twin is generic.md` (Documentation/Historical/Localization)
 // records: `warning(message: "alert.diskFull")` reaches the key overload and is
 // looked up, while `warning(message: computedString)` reaches the generic one
 // and STILL gets the translated `label.warning` title. Neither side gave up its

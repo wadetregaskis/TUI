@@ -1051,8 +1051,7 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   and not the next; the stand-in works on all of them. And delivered to what
   matches a bare key, ⌘K would type a `k` into a field and fire every bare-`k`
   binding.
-- **Decided:** [§4a](<SwiftUI compatibility guide.md#4a-swiftui-has-it--tui-should-add-it>) (the `.keyboardShortcut` row),
-  [Terminal compatibility survey.md](<../Terminals/Terminal compatibility survey.md#command-is-never-reported>),
+- **Decided:** [Terminal compatibility survey.md](<../Terminals/Terminal compatibility survey.md#command-is-never-reported>),
   [B-D1K-1](<../Historical/Input, keys and gestures/The kitty keyboard protocol and modified keys.md#b-d1k-1-under-the-kitty-keyboard-protocol-a--chord-is-delivered-to-onkeypress-and-to-shortcuts-on-request>). **Medium.**
 
 ### I2. Shift on a typed character is the character's case
@@ -1091,8 +1090,7 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   never show here.
 - **Why:** a TUI modifier wraps a subtree. Additive is what stops a Tab
   stop appearing with nothing drawn behind it.
-- **Decided:** [§4a](<SwiftUI compatibility guide.md#4a-swiftui-has-it--tui-should-add-it>) (the Common modifiers row),
-  [FocusableModifier.swift](../../Sources/TUIFoundation/Modifiers/FocusableModifier.swift#L37-L43).
+- **Decided:** [FocusableModifier.swift](../../Sources/TUIFoundation/Modifiers/FocusableModifier.swift#L37-L43).
   **Recorded.**
 
 ### I5. The first control takes the focus by itself
@@ -1118,8 +1116,7 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
 - **Why:** a keyboard interface needs somewhere to start. An app that resigned
   the focus asked for none, and Tab or an arrow from no focus enters the ring
   at its edge.
-- **Decided:** [B35](<../Historical/Input, keys and gestures/Focus, focused values and the default focus.md#b35-what-when-no-other-view-has-focus-means-for-a-preferred-default>), [§4a](<SwiftUI compatibility guide.md#4a-swiftui-has-it--tui-should-add-it>) (the `@FocusState` row
-  states the rule). **Owner** (2026-10-12: an explicit focus overrides the
+- **Decided:** [B35](<../Historical/Input, keys and gestures/Focus, focused values and the default focus.md#b35-what-when-no-other-view-has-focus-means-for-a-preferred-default>). **Owner** (2026-10-12: an explicit focus overrides the
   default, and the automatic choice must not count as held; shipped
   2026-10-13). **Owner** (2026-11-21, O-12 (a), hunt FOCUS-6): narrowed, an
   app's `@FocusState = nil` is honoured.
@@ -1554,8 +1551,7 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   apply), and `.graphical` draws an hour-and-minute field under the month.
 - **Why:** the typing model depends on the columns holding still under the
   caret.
-- **Decided:** [DatePicker.swift](../../Sources/TUIPickers/Views/DatePicker.swift#L43-L55),
-  [§4a](<SwiftUI compatibility guide.md#4a-swiftui-has-it--tui-should-add-it>). **Recorded.**
+- **Decided:** [DatePicker.swift](../../Sources/TUIPickers/Views/DatePicker.swift#L43-L55). **Recorded.**
 
 ### T10. `Text`'s own `foregroundStyle` changes at once under an animation
 
@@ -3293,8 +3289,7 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   terminal would lay it out. The grabber is a one-row rule, drawn only with two
   detents or more. A live sheet presented from a modal presentation is a modal.
 - **Why:** Tab and the arrow keys would reach a page drawn under the sheet.
-- **Decided:** [§4a](<SwiftUI compatibility guide.md#4a-swiftui-has-it--tui-should-add-it>) (the Presentation row),
-  [B-D7S-1](<../Historical/Presentation and windows/Sheets - sizes, detents, live sheets and the page behind.md#b-d7s-1-the-grabber-is-a-rule-of-its-own-and-a-sheet-with-one-detent-has-none-whatever-the-indicator-says>), [B-D7S-4](<../Historical/Presentation and windows/Sheets - sizes, detents, live sheets and the page behind.md#b-d7s-4-a-live-sheet-presented-from-inside-a-modal-presentation-is-a-modal>). **Lane.**
+- **Decided:** [B-D7S-1](<../Historical/Presentation and windows/Sheets - sizes, detents, live sheets and the page behind.md#b-d7s-1-the-grabber-is-a-rule-of-its-own-and-a-sheet-with-one-detent-has-none-whatever-the-indicator-says>), [B-D7S-4](<../Historical/Presentation and windows/Sheets - sizes, detents, live sheets and the page behind.md#b-d7s-4-a-live-sheet-presented-from-inside-a-modal-presentation-is-a-modal>). **Lane.**
 
 ### W5. A critical dialog's caution sign is an emoji
 

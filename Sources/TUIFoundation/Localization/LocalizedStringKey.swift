@@ -155,7 +155,7 @@ public struct LocalizedStringKey: Equatable, Hashable, Sendable {
             liveArguments: liveArguments, styledArguments: styledArguments)
     }
 
-    // How the concrete spelling broke: `SwiftUI compatibility guide.md` §4a.
+    // How the concrete spelling broke: `Documentation/Historical/Localization/Why a title's String twin is generic.md`.
     /// The localized text, resolved through the shared service.
     ///
     /// Every control that takes a title resolves **eagerly**, at construction,
