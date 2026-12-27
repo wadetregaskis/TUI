@@ -131,6 +131,24 @@ struct ImageBundleTests {
         #expect(AssetCatalog.decodedImage(for: oneFile) === firstDecoded)
     }
 
+    /// `Image(url.path)` asks the catalogue before it reads the file, so the names
+    /// are as many as the files an app has shown. Each was kept, as missing.
+    @Test("A name no catalogue has is not kept, however many are asked")
+    func missingNamesAreNotKept() throws {
+        let (root, bundle) = try makeScaledCatalogBundle(names: [("Held", (1, 2, 3))], width: 2, height: 2)
+        defer { try? FileManager.default.removeItem(at: root) }
+        #expect(AssetCatalog.imageFile(named: "Held", in: bundle, for: .light) != nil)
+        let before = AssetCatalog.cachedEntryCount
+        for index in 0..<2_000 {
+            #expect(AssetCatalog.imageFile(named: "/photos/\(index).png", in: bundle, for: .light) == nil)
+            #expect(AssetCatalog.colorSet(named: "tint-\(index)", in: bundle) == nil)
+        }
+        // The table is the process's, so a test beside this one may add a set it
+        // found; none adds thousands.
+        #expect(AssetCatalog.cachedEntryCount - before < 100)
+        #expect(AssetCatalog.imageFile(named: "Held", in: bundle, for: .light) != nil)
+    }
+
     @Test("On-screen scaled asset-catalogue images stay drawn after URLImageCache eviction until disappear", .drawsInTruecolor)
     func onScreenScaledCatalogImagesStayPinnedAcrossEviction() throws {
         let side = 8

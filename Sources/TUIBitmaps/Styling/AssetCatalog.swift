@@ -105,9 +105,22 @@ enum AssetCatalog {
         let name: String
     }
 
+    // A pure function's memo: what a bundle's catalogues hold does not change
+    // while the process runs. Keyed by the bundle, the kind and the name, which is
+    // all the parse reads. Bounded by the sets the bundles asked of have: only a
+    // name a catalogue has is kept (`.missing` is a set that would not parse).
+    // Nothing drops it.
     private static let entries = Mutex<[Key: Entry]>([:])
 
+    /// How many sets are kept, for a test of what is not.
+    static var cachedEntryCount: Int { entries.withLock { $0.count } }
+
     /// The parsed set `name` of `kind` in `bundle`, read once.
+    ///
+    /// A name no catalogue has is not kept: the names are made from data
+    /// (`Image(url.path)` asks here before it reads the file), so keeping each
+    /// grew without end, and the bundle's index of names already answers it with
+    /// one lookup.
     private static func cached(
         _ kind: Kind, _ name: String, _ bundle: Bundle, parse: (String) -> Entry?
     ) -> Entry? {
@@ -115,7 +128,8 @@ enum AssetCatalog {
         if let known = entries.withLock({ $0[key] }) {
             return known == .missing ? nil : known
         }
-        let entry = folder(of: kind, named: name, in: bundle).flatMap(parse) ?? .missing
+        guard let folder = folder(of: kind, named: name, in: bundle) else { return nil }
+        let entry = parse(folder) ?? .missing
         entries.withLock { $0[key] = entry }
         return entry == .missing ? nil : entry
     }

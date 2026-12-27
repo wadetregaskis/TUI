@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`Image(_:)` and `Color(_:)` no longer keep a record of every name that isn't in an asset catalogue.** An app that shows many files by
+path, a file browser say, used a little more memory for each one, for good.
+
 **A monochrome animation switched to while it was still loading settles on the right ink threshold.** It kept one measured from its
 first few frames, so parts that hold still could flicker between ink and paper.
 
