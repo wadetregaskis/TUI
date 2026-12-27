@@ -355,10 +355,14 @@ struct CurveEditorDragAndUndoTests {
         harness.frame(view())
         #expect(box.value.last?.to == .rgb(128, 128, 128), "\(box.value)")
 
-        while manager.canUndo {
+        var steps = 0
+        let maxUndoSteps = 100
+        while manager.canUndo, steps < maxUndoSteps {
+            steps += 1
             manager.undo()
             harness.frame(view())
         }
+        #expect(!manager.canUndo, "undo stack did not drain within \(maxUndoSteps) steps")
         #expect(box.value == original)
     }
 
@@ -387,10 +391,14 @@ struct CurveEditorDragAndUndoTests {
         harness.frame(view())
         #expect(box.value.red.points.last?.output == 0, "\(box.value.red.points)")
 
-        while manager.canUndo {
+        var steps = 0
+        let maxUndoSteps = 100
+        while manager.canUndo, steps < maxUndoSteps {
+            steps += 1
             manager.undo()
             harness.frame(view())
         }
+        #expect(!manager.canUndo, "undo stack did not drain within \(maxUndoSteps) steps")
         #expect(box.value == original, "\(box.value.red.points)")
     }
 }
