@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A program that crashes after your app hands it the terminal no longer leaves the shell without echo.** If a program started by
+`handOffTerminal(running:)` is killed while it has the terminal in raw mode, the app puts the terminal's settings back as they were, so the
+shell has them when the app quits.
+
 **What your app wrote to standard error is shown when it quits, even if a picture was still loading.** On macOS it was thrown away
 if the quit came while a picture was being decoded.
 

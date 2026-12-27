@@ -988,6 +988,24 @@ extension Terminal {
         if exchangeTransport == nil { FatalSignalTerminalRestore.disarm() }
     }
 
+    #if !canImport(WASILibc) && !os(Windows)
+        /// Sets the line settings ``disableRawMode()`` last gave back, again: for
+        /// a handed-off program that a signal ended, which put nothing back.
+        ///
+        /// ``enableRawMode()`` takes what the terminal has as the user's own,
+        /// and ``disableRawMode()`` gives that to the shell at the quit. Right
+        /// after a suspend, where the shell had the terminal; after an editor
+        /// killed in raw mode it left the shell with no echo and no line
+        /// editing until `stty sane`. A shell puts its saved settings back
+        /// after a job that was signalled, and so does this. At once, flushing
+        /// nothing: what was typed since is the app's to read. Does nothing in
+        /// raw mode, or before raw mode was ever on.
+        func putBackLineSettingsHandedOver() {
+            guard !isRawMode, let original = originalTermios else { return }
+            lineDiscipline?.set(original, TCSANOW)
+        }
+    #endif
+
     // Apple Terminal's shapes: `Documentation/Terminals/Terminal compatibility
     // survey.md`, "Asking the terminal — Device Attributes". Found by reading
     // Ghostty's VT reference (`Documentation/Terminals/Ghostty VT reference

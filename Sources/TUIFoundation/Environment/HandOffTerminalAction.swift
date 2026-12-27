@@ -89,6 +89,12 @@ import TUICore
 /// size read again, and every line drawn again. A program that sets modes and
 /// does not put them back cannot leave them on.
 ///
+/// The terminal's own settings (echo, input a line at a time) are another
+/// matter: the app takes them as it finds them, and gives them back to the
+/// shell when it quits, as after a suspend, where you may have run `stty`. So
+/// a closure whose program dies in raw mode should put them back itself.
+/// ``callAsFunction(running:arguments:)`` does, for a program a signal ended.
+///
 /// ## Starting the program
 ///
 /// ``callAsFunction(running:arguments:)`` does this. A closure runs the other
@@ -141,6 +147,13 @@ public struct HandOffTerminalAction {
     /// The action that hands the terminal over through `handOff`.
     package init(handOff: TerminalHandOff?) {
         self.handOff = handOff
+    }
+
+    /// Tells the hand-off under way that the program it ran was ended by a
+    /// signal (``TerminalHandOff/programEndedBySignal``).
+    @MainActor
+    func noteProgramEndedBySignal() {
+        handOff?.programEndedBySignal = true
     }
 
     /// Hands the terminal to another program while `body` runs, and takes it

@@ -20,6 +20,7 @@ import Musl
 import Testing
 
 @testable import TUIApp
+@testable import TUIAppTestSupport
 @testable import TUIFoundation
 @testable import TUITestSupport
 
@@ -123,6 +124,77 @@ struct TerminalLineDisciplineTests {
             && lhs.c_lflag == rhs.c_lflag && cfgetispeed([lhs]) == cfgetispeed([rhs])
             && cfgetospeed([lhs]) == cfgetospeed([rhs])
             && (0..<Int32(NCCS)).allSatisfy { character(lhs, $0) == character(rhs, $0) }
+    }
+
+    /// A line discipline with settings of its own, as a terminal has: what is
+    /// set is what is read next.
+    @MainActor
+    private final class Line {
+        var current = TerminalLineDisciplineTests.cooked()
+        var discipline: LineDiscipline {
+            LineDiscipline(get: { [self] in current }, set: { [self] attributes, _ in current = attributes })
+        }
+    }
+
+    /// An editor killed in raw mode put nothing back. Raw mode made again took
+    /// what it left as the user's own, and the quit gave that to the shell: no
+    /// echo and no line editing until `stty sane`.
+    @Test("After a handed-off program a signal ended, the shell gets the settings it had, not the dead program's")
+    @MainActor func deadProgramsSettingsAreNotAdopted() {
+        let (terminal, _) = ScriptedTerminalOutput.terminal()
+        let line = Line()
+        terminal.scriptedLineDiscipline = line.discipline
+        let shells = line.current
+        terminal.enableRawMode()
+        terminal.disableRawMode()
+        #expect(Self.same(line.current, shells), "handed over as the shell had it")
+
+        // The program's own raw mode, which it never undid.
+        var dead = shells
+        dead.c_lflag &= ~tcflag_t(ECHO | ICANON)
+        dead.c_oflag &= ~tcflag_t(OPOST)
+        line.current = dead
+        terminal.putBackLineSettingsHandedOver()
+        #expect(Self.same(line.current, shells), "put back before raw mode is made again")
+        terminal.enableRawMode()
+        terminal.disableRawMode()
+        #expect(Self.same(line.current, shells), "and the quit gives the shell its own")
+    }
+
+    /// A program that exits is taken to mean what it left, as after a suspend,
+    /// where the user may have run `stty`.
+    @Test("Settings a program left as it exited are kept, and given to the shell at the quit")
+    @MainActor func exitedProgramsSettingsAreKept() {
+        let (terminal, _) = ScriptedTerminalOutput.terminal()
+        let line = Line()
+        terminal.scriptedLineDiscipline = line.discipline
+        terminal.enableRawMode()
+        terminal.disableRawMode()
+        var changed = line.current
+        changed.c_lflag &= ~tcflag_t(ECHOE)
+        line.current = changed
+        terminal.enableRawMode()
+        terminal.disableRawMode()
+        #expect(Self.same(line.current, changed))
+    }
+
+    @Test("Putting the settings back does nothing in raw mode, or before raw mode was ever on")
+    @MainActor func puttingBackIsOnlyForAHandedOverTerminal() {
+        let (terminal, _) = ScriptedTerminalOutput.terminal()
+        let line = Line()
+        terminal.scriptedLineDiscipline = line.discipline
+        let shells = line.current
+        var other = shells
+        other.c_lflag &= ~tcflag_t(ECHO)
+        line.current = other
+        terminal.putBackLineSettingsHandedOver()
+        #expect(Self.same(line.current, other), "nothing handed over yet")
+        line.current = shells
+        terminal.enableRawMode()
+        let raw = line.current
+        terminal.putBackLineSettingsHandedOver()
+        #expect(Self.same(line.current, raw), "raw mode is the app's own")
+        terminal.disableRawMode()
     }
 
     /// `_POSIX_VDISABLE` differs by system, not by C library: a BSD's is

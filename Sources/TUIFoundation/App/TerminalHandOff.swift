@@ -34,6 +34,13 @@ package final class TerminalHandOff {
     /// closure as it is, the terminal being the other program's already.
     package private(set) var isHandedOff = false
 
+    /// Whether a program the hand-off under way started was ended by a signal
+    /// it did not catch (``HandOffTerminalAction/callAsFunction(running:arguments:)``):
+    /// it had no chance to put the terminal's settings back, so the handler
+    /// does, as a shell does after such a job, before it takes the terminal
+    /// back. Cleared as a hand-off starts.
+    package var programEndedBySignal = false
+
     package init() {}
 
     /// Runs `body` with the terminal handed over, where a running app has one
@@ -46,6 +53,7 @@ package final class TerminalHandOff {
     package func run<Value, Failure: Error>(_ body: () throws(Failure) -> Value) throws(Failure) -> Value {
         guard let handler, !isHandedOff else { return try body() }
         isHandedOff = true
+        programEndedBySignal = false
         defer { isHandedOff = false }
         // The handler takes a closure that neither returns nor throws, so it
         // need not be generic: what `body` gives, value or error, is kept here

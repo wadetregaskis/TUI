@@ -59,6 +59,23 @@
             #expect(try action(running: shell, arguments: ["-c", "kill -TERM $$"]) == .uncaughtSignal(SIGTERM))
         }
 
+        /// What the run loop's handler reads once the program has ended, before
+        /// it takes the terminal back: a killed program put nothing back.
+        @Test("The hand-off knows, as the terminal is taken back, whether a signal ended the program")
+        func signalEndingIsKnownToTheHandler() throws {
+            var seen: [Bool] = []
+            let handOff = TerminalHandOff()
+            handOff.handler = { body in
+                body()
+                seen.append(handOff.programEndedBySignal)
+            }
+            let action = HandOffTerminalAction(handOff: handOff)
+            #expect(try action(running: shell, arguments: ["-c", "kill -KILL $$"]) == .uncaughtSignal(SIGKILL))
+            #expect(try action(running: shell, arguments: ["-c", "exit 3"]) == .exit(3))
+            action { _ = 1 }
+            #expect(seen == [true, false, false], "and one hand-off's ending is not the next one's")
+        }
+
         @Test("A program that cannot be started is thrown, not reported as an ending")
         func cannotStart() {
             let action = HandOffTerminalAction(handOff: nil)
