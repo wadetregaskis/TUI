@@ -114,22 +114,16 @@ struct StringANSITests {
         #expect(blank > 0 && blank < checked, "\(blank) of \(checked)")
     }
 
-    @Test("stripped removes nested ANSI codes")
-    func strippedNested() {
-        let text = "\u{1B}[1m\u{1B}[31mBold Red\u{1B}[0m"
-        #expect(text.stripped == "Bold Red")
-    }
-
-    @Test("stripped removes multiple codes in one string")
-    func strippedMultiple() {
-        let text = "\u{1B}[32mGreen\u{1B}[0m and \u{1B}[34mBlue\u{1B}[0m"
-        #expect(text.stripped == "Green and Blue")
-    }
-
-    @Test("stripped handles RGB color codes")
-    func strippedRGB() {
-        let text = "\u{1B}[38;2;255;0;0mRed\u{1B}[0m"
-        #expect(text.stripped == "Red")
+    @Test(
+        "stripped removes nested, multiple, and RGB ANSI sequences",
+        arguments: [
+            ("\u{1B}[1m\u{1B}[31mBold Red\u{1B}[0m", "Bold Red"),
+            ("\u{1B}[32mGreen\u{1B}[0m and \u{1B}[34mBlue\u{1B}[0m", "Green and Blue"),
+            ("\u{1B}[38;2;255;0;0mRed\u{1B}[0m", "Red"),
+        ]
+    )
+    func strippedVariousSequences(input: String, expected: String) {
+        #expect(input.stripped == expected)
     }
 
     @Test("stripped keeps an Extend scalar that immediately follows an SGR terminator")

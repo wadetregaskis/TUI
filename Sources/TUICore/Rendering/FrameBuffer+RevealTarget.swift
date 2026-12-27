@@ -44,7 +44,11 @@ extension FrameBuffer {
             // cursor moving row to row is not re-revealing the frame.
             top = Swift.min(top, region.offsetY - region.revealOutsetTop)
             bottom = Swift.max(bottom, region.offsetY + region.height + region.revealOutsetBottom)
-            if smallest == nil || region.height < smallest!.height { smallest = region }
+            if let current = smallest {
+                if region.height < current.height { smallest = region }
+            } else {
+                smallest = region
+            }
         }
         guard top <= bottom, let smallest else { return nil }
         return wholeControl ? (top, bottom - top) : (smallest.offsetY, smallest.height)
@@ -61,7 +65,11 @@ extension FrameBuffer {
         for region in hitTestRegions where region.focusID == focusID && !region.isGeometryMarker {
             left = Swift.min(left, region.offsetX)
             right = Swift.max(right, region.offsetX + region.width)
-            if smallest == nil || region.height < smallest!.height { smallest = region }
+            if let current = smallest {
+                if region.height < current.height { smallest = region }
+            } else {
+                smallest = region
+            }
         }
         guard left <= right, let smallest else { return nil }
         return wholeControl ? (left, right - left) : (smallest.offsetX, smallest.width)
