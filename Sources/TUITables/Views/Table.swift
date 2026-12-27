@@ -1380,7 +1380,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                     propertyIndex: StateIndex.focusID)
                 let (handler, _) = resolveHandler(
                     persistedFocusID: persistedFocusID,
-                    stateStorage: context.stateStorage!,
+                    stateStorage: context.stateStorage ?? StateStorage(),
                     context: context, contentHeight: rowArea, overflows: { _ in true })
                 let window = reserveIndicatorLines(
                     handler: handler, contentHeight: rowArea, context: context)
@@ -1664,7 +1664,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         let surface: CollectionSurface?
         (context, surface) = CollectionSurface.drawing(context, when: context.environment.tableStyle.builtInChrome == .surface)
         let palette = context.environment.palette
-        let stateStorage = context.stateStorage!
+        let stateStorage = context.stateStorage ?? StateStorage()
         // The enabled selection scopes filed before the cells are drawn: any
         // filed after are the cells' own (see `fileSelectableRows`).
         let scopesBefore = context.environment.mouseEventDispatcher?.enabledSelectionScopeCount ?? 0
