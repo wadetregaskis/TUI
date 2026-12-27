@@ -212,10 +212,14 @@ public struct _TableRowList<Value: Identifiable> {
     /// loops among them that take payloads in between their rows.
     ///
     /// Where no row is more than its value, the branch keeps the values
-    /// (``_TableRowBranch/leaves``) rather than a node made for each.
+    /// (``_TableRowBranch/leaves``) rather than a node made for each. Rows a
+    /// row modifier reached are more than their values, tree or not: their
+    /// traits go with them, as nodes.
     var branch: _TableRowBranch<Value> {
-        guard let builtNodes else { return _TableRowBranch(leaves: values, insertions: insertions) }
-        return _TableRowBranch(nodes: builtNodes, insertions: insertions)
+        if builtNodes == nil, flatTraits == nil {
+            return _TableRowBranch(leaves: values, insertions: insertions)
+        }
+        return _TableRowBranch(nodes: nodes, insertions: insertions)
     }
 
     /// Makes every row here one loop that takes payloads in between its rows.

@@ -151,6 +151,26 @@ struct TableOutlineRowsTwinTests {
         #expect(disabled.map { outline.values[$0].id } == ["bravo"])
     }
 
+    @Test("A row modifier reaches the plain rows of a disclosure row that holds no branch")
+    func traitsOnABranchOfLeaves() throws {
+        // Every row under `folder` is a plain row, so the branch never needed
+        // a node for its tree's sake: the traits alone make them nodes.
+        struct Leaves: TableRowContent {
+            var tableRowBody: some TableRowContent<Node> {
+                DisclosureTableRow(Node(id: "folder"), isExpanded: .constant(true)) {
+                    TableRow(Node(id: "one"))
+                    TableRow(Node(id: "two")).selectionDisabled(true)
+                }
+            }
+        }
+        let outline = _TableOutline(
+            tree: tableRows(of: Leaves()).branch, expansion: OutlineExpansion(StateBox([])))
+        #expect(outline.values.map(\.id) == ["folder", "one", "two"])
+        let traits = try #require(outline.traits)
+        let disabled = outline.values.indices.filter { traits[$0].selectionDisabled == true }
+        #expect(disabled.map { outline.values[$0].id } == ["two"])
+    }
+
     @Test("The same tree as row content and as Table(_:children:) gives the same answers by row")
     func rowContentAndRootsAgree() {
         let model = Model()
