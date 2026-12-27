@@ -4,67 +4,28 @@ A reference for all built-in colour palettes, their tokens, and their cycling or
 
 ## Overview
 
-TUI ships with **17 palettes**: 6 classic-phosphor presets generated from hand-tuned HSL parameters via ``SystemPalette``, 10 ``AppleTerminalPalette`` recreations of the built-in macOS Terminal.app profiles, and ``LiveTerminalPalette``, which states no colour of its own and draws in the user's terminal's. Each palette defines semantic colour tokens that the framework resolves at render time.
+This is the reference catalogue for TUI's **17 built-in palettes** and their cycling order: 6 classic-phosphor presets via ``SystemPalette``, 10 ``AppleTerminalPalette`` recreations of the built-in macOS Terminal.app profiles, and ``LiveTerminalPalette``, which states no colour of its own and draws in the user's terminal's.
 
-Users access palette colours via `Color.palette.*`:
+- To apply, switch or author custom palettes, and to see all 17 semantic ``Palette`` tokens and which controls draw with each, see <doc:ThemingGuide> (<doc:ThemingGuide#Palette-Color-Properties>, <doc:ThemingGuide#What-built-in-controls-draw-with>).
+- For ``Color`` modes, gradients, opacity, shadows and border appearances, see <doc:AppearanceAndColors>.
 
-```swift
-Text("Hello")
-    .foregroundStyle(.palette.accent)
-    .background(.palette.background)
-```
-
-To use a palette, set it on a view:
-
-```swift
-ContentView()
-    .palette(SystemPalette(.amber))
-```
-
-People can also cycle through the palettes at runtime by pressing `t`, once the app has turned that on with `statusBarSystemItems(theme: true)`.
+People can cycle through these palettes at runtime by pressing `t` once the app turns that on with `statusBarSystemItems(theme: true)`, or pick one in the settings panel (F2; see <doc:BuiltInSettings>).
 
 On a terminal with 256 or 16 colours, every colour is drawn as the nearest one the terminal has, and at 16 two of a palette's colours can become the same one: some palettes' grey becomes their text. None becomes the page: text, a border or an accent that would is drawn in the nearest colour that shows. Where the colour a control says a state in becomes the colour it rests in, the control says the state as it does on a terminal with no colour: a focused control shows its label in reverse video, and a disabled one is drawn faint. This needs nothing from your palette, built-in or your own.
 
-## Palette Protocol
+## Classic-Phosphor Presets
 
-TUI uses a single palette protocol:
+``SystemPalette`` generates six classic-phosphor presets from hand-tuned HSL parameters:
 
-- **``Palette``**: 17 essential colour tokens (8 required, 9 with defaults)
+@Image(source: "palette-phosphor-swatches.svg", alt: "Colour swatches for TUI's six classic-phosphor SystemPalette presets: Green, Amber, Red, Violet, Blue and White, showing background, foreground, secondary and tertiary foreground, accent, success, warning, error and info colours.")
 
-```
-Palette (17 properties)
-├── Required: background, foreground, accent, border,
-│             success, warning, error, info
-└── Defaults: statusBarBackground, appHeaderBackground, overlayBackground,
-              foregroundSecondary, foregroundTertiary, foregroundQuaternary,
-              focusBackground, cursorColor, fieldBackground
-```
-
-The 17 built-in palettes are instances of ``SystemPalette`` (the 6 phosphor presets), ``AppleTerminalPalette`` (the 10 Terminal.app profiles) and ``LiveTerminalPalette`` (the terminal's own colours), all of which conform to ``Palette``. Custom palettes can conform to ``Palette`` directly.
-
-## Color Token Categories
-
-| Category | Tokens | Purpose |
-|----------|--------|---------|
-| **Background** | `background`, `statusBarBackground`, `appHeaderBackground`, `overlayBackground` | App background, chrome bars, overlays |
-| **Foreground** | `foreground`, `foregroundSecondary`, `foregroundTertiary`, `foregroundQuaternary` | Primary through quaternary (dimmest) text. Built-in controls also draw the filled part of a track in `foregroundSecondary`, its unlit part and an off switch's track in `foregroundTertiary`, and a scroll track in `foregroundQuaternary` |
-| **Accent** | `accent` | Interactive elements, highlights, status bar shortcut keys, an on switch's track |
-| **Semantic** | `success`, `warning`, `error`, `info` | Status indicators, alert titles, destructive actions (`error`), and with `accent` the default stops of an indeterminate `.gradient` bar |
-| **UI Elements** | `border`, `focusBackground`, `cursorColor`, `fieldBackground` | Borders, focused-row highlight, text cursor, editable-field surface |
-
-The header and the status bar are one material: `statusBarBackground` defaults to `appHeaderBackground` (which in turn defaults to `background`), so a palette states its chrome tone once and both ends of the page take it. Every built-in does. Override `statusBarBackground` only for a palette that genuinely wants the two ends to differ.
-
-Every built-in control draws with these roles, so a palette restyles all of them. See <doc:ThemingGuide#What-built-in-controls-draw-with> for which control uses which role, and for the few colours that stay literal on purpose.
-
-Only 8 tokens are required: the remaining have sensible defaults. See <doc:ThemingGuide> for details on creating custom palettes.
-
-## Green (Default)
+### Green (Default)
 
 Inspired by P1 phosphor CRT monitors (IBM 5151, Apple II). This is the default palette.
 
 **Preset:** ``SystemPalette/Preset/green`` · **ID:** `"green"`
 
-### Core Colors
+#### Core Colors
 
 | Token | Description |
 |-------|-------------|
@@ -74,7 +35,7 @@ Inspired by P1 phosphor CRT monitors (IBM 5151, Apple II). This is the default p
 | `foregroundTertiary` | Subtle green |
 | `accent` | Bright green highlight |
 
-### Semantic Colors
+#### Semantic Colors
 
 | Token | Description |
 |-------|-------------|
@@ -83,20 +44,20 @@ Inspired by P1 phosphor CRT monitors (IBM 5151, Apple II). This is the default p
 | `error` | Orange-red contrast |
 | `info` | Cyan-green tint |
 
-### UI Elements
+#### UI Elements
 
 | Token | Description |
 |-------|-------------|
 | `border` | Dark green |
 | `statusBarBackground` | Very dark green |
 
-## Amber
+### Amber
 
 Inspired by P3 phosphor CRT monitors (IBM 3278, Wyse 50). Warm amber tones reminiscent of 1980s terminals.
 
 **Preset:** ``SystemPalette/Preset/amber`` · **ID:** `"amber"`
 
-### Core Colors
+#### Core Colors
 
 | Token | Description |
 |-------|-------------|
@@ -106,7 +67,7 @@ Inspired by P3 phosphor CRT monitors (IBM 3278, Wyse 50). Warm amber tones remin
 | `foregroundTertiary` | Subtle amber |
 | `accent` | Bright amber highlight |
 
-### Semantic Colors
+#### Semantic Colors
 
 | Token | Description |
 |-------|-------------|
@@ -115,13 +76,13 @@ Inspired by P3 phosphor CRT monitors (IBM 3278, Wyse 50). Warm amber tones remin
 | `error` | Orange-red contrast |
 | `info` | Warm yellow |
 
-## White
+### White
 
 Inspired by P4 phosphor CRT monitors (DEC VT100, VT220). Clean monochrome with cool undertones.
 
 **Preset:** ``SystemPalette/Preset/white`` · **ID:** `"white"`
 
-### Core Colors
+#### Core Colors
 
 | Token | Description |
 |-------|-------------|
@@ -131,7 +92,7 @@ Inspired by P4 phosphor CRT monitors (DEC VT100, VT220). Clean monochrome with c
 | `foregroundTertiary` | Medium grey |
 | `accent` | Pure white highlight |
 
-### Semantic Colors
+#### Semantic Colors
 
 | Token | Description |
 |-------|-------------|
@@ -140,13 +101,13 @@ Inspired by P4 phosphor CRT monitors (DEC VT100, VT220). Clean monochrome with c
 | `error` | Pastel red |
 | `info` | Pastel blue |
 
-## Red
+### Red
 
 Inspired by military and night-vision-friendly displays. Preserves scotopic (night) vision.
 
 **Preset:** ``SystemPalette/Preset/red`` · **ID:** `"red"`
 
-### Core Colors
+#### Core Colors
 
 | Token | Description |
 |-------|-------------|
@@ -156,7 +117,7 @@ Inspired by military and night-vision-friendly displays. Preserves scotopic (nig
 | `foregroundTertiary` | Subtle red |
 | `accent` | Light red highlight |
 
-### Semantic Colors
+#### Semantic Colors
 
 | Token | Description |
 |-------|-------------|
@@ -165,13 +126,13 @@ Inspired by military and night-vision-friendly displays. Preserves scotopic (nig
 | `error` | Pure white (maximum contrast) |
 | `info` | Soft pink |
 
-## Violet
+### Violet
 
 An algorithmically generated palette based on HSL colour theory with a base hue of 270°. All colours are derived from this single hue using saturation and lightness variations.
 
 **Preset:** ``SystemPalette/Preset/violet`` · **ID:** `"violet"`
 
-### How the Violet Preset Works
+#### How the Violet Preset Works
 
 The violet preset takes a base hue (270°) and derives all colour tokens using HSL relationships:
 
@@ -180,7 +141,7 @@ The violet preset takes a base hue (270°) and derives all colour tokens using H
 - **Accent**: Base hue at high lightness (78%) with high saturation
 - **Semantic colours**: green, amber and red for success, warning and error, as every other preset reads them, and `info` at base − 60° (analogous cool).
 
-### Violet Token Values
+#### Violet Token Values
 
 | Token | HSL | Description |
 |-------|-----|-------------|
@@ -196,13 +157,13 @@ The violet preset takes a base hue (270°) and derives all colour tokens using H
 | `border` | hsl(270, 55%, 25%) | Dark purple border |
 | `statusBarBackground` | hsl(270, 35%, 7%) | Very dark violet (the header's tone too) |
 
-## Blue
+### Blue
 
 Inspired by vintage vacuum fluorescent displays (VFDs). The characteristic bright cyan-blue glow.
 
 **Preset:** ``SystemPalette/Preset/blue`` · **ID:** `"blue"`
 
-### Core Colors
+#### Core Colors
 
 | Token | Description |
 |-------|-------------|
@@ -212,7 +173,7 @@ Inspired by vintage vacuum fluorescent displays (VFDs). The characteristic brigh
 | `foregroundTertiary` | Dim blue |
 | `accent` | Lighter blue highlight |
 
-### Semantic Colors
+#### Semantic Colors
 
 | Token | Description |
 |-------|-------------|
@@ -224,6 +185,8 @@ Inspired by vintage vacuum fluorescent displays (VFDs). The characteristic brigh
 ## Terminal.app Profiles
 
 ``AppleTerminalPalette`` recreates the ten profiles that ship with macOS Terminal.app. The defining colours — background, text, bold text, cursor and selection — are the exact sRGB values from Terminal.app's bundled profile files; TUI derives the remaining semantic roles from them (the foreground ladder steps toward the background, `accent` comes from the bold/cursor/selection colours, `focusBackground` is the profile's selection colour, and `success`/`warning`/`error`/`info` are readable green/amber/red/blue tuned to the background's lightness).
+
+@Image(source: "palette-terminal-swatches.svg", alt: "Colour swatches for TUI's ten AppleTerminalPalette profiles: Basic, Grass, Homebrew, Man Page, Novel, Ocean, Pro, Red Sands, Silver Aerogel and Solid Colors, showing background, foreground, secondary and tertiary foreground, accent, success, warning, error and info colours.")
 
 | Profile | Case | ID | Scheme |
 |---------|------|----|--------|
@@ -300,17 +263,6 @@ When pressing `t` to cycle themes (opt-in — see above), palettes rotate in thi
 | 15 | Silver Aerogel | `.silverAerogel` |
 | 16 | Solid Colors | `.solidColors` |
 | 17 | Terminal | `LiveTerminalPalette()` |
-
-## Color Resolution Flow
-
-When you write `.foregroundStyle(.palette.accent)`, TUI resolves the actual colour at render time:
-
-1. **Declaration**: `Color.palette.accent` creates a `Color` with a semantic token (`.accent`)
-2. **Render pass**: The current palette is read from `context.environment.palette`
-3. **Resolution**: The semantic token maps to the palette's `accent` property
-4. **ANSI output**: The resolved RGB colour is converted to terminal escape codes
-
-This means the same view code produces different colours depending on the active palette: no code changes needed when switching themes.
 
 ## Topics
 

@@ -4,9 +4,12 @@ Customise the visual appearance of your TUI application with palettes.
 
 ## Overview
 
-A palette names the colours your whole app is drawn with: backgrounds, text, accents and the parts of controls. TUI includes 17 of them, and you can write your own.
+A ``Palette`` names the 17 semantic colour roles your whole app is drawn with: backgrounds, text tiers, accents and control chrome. This guide covers applying, switching and authoring palettes, what each semantic token controls, and runtime colour editing.
 
-To use one, set it on your app's root view:
+- For the full catalogue, colour swatches and cycling order of TUI's 17 built-in palettes, see <doc:PaletteReference>.
+- For ``Color`` modes (named, ANSI, 256-colour, RGB, OKLCh), gradients, opacity, shadows and border appearances, see <doc:AppearanceAndColors>.
+
+To use a palette, set it on your app's root view:
 
 ```swift
 ContentView()
@@ -114,14 +117,20 @@ struct MyCustomPalette: Palette {
 
 ## Palette Color Properties
 
-- **Backgrounds**: `background`, `statusBarBackground`, `appHeaderBackground`, `overlayBackground`
-- **Foregrounds**: `foreground`, `foregroundSecondary`, `foregroundTertiary`, `foregroundQuaternary`
-- **Accent**: `accent`
-- **Semantic**: `success`, `warning`, `error`, `info`
-- **UI Elements**: `border`, `focusBackground` (focused list/table rows), `cursorColor` (text cursor), `fieldBackground` (editable-field surface)
-- **Scheme**: `colorScheme`, whether the palette paints a light page or a dark one
+A ``Palette`` defines 17 colour tokens — 8 required (`background`, `foreground`, `accent`, `border`, `success`, `warning`, `error`, `info`) and 9 optional with defaults derived from them:
 
-Only 8 properties are required (`background`, `foreground`, `accent`, `border`, `success`, `warning`, `error`, `info`). All others have default implementations that derive from these.
+| Category | Tokens | Purpose |
+|----------|--------|---------|
+| **Background** | `background`, `statusBarBackground`, `appHeaderBackground`, `overlayBackground` | App background, chrome bars, overlays |
+| **Foreground** | `foreground`, `foregroundSecondary`, `foregroundTertiary`, `foregroundQuaternary` | Primary through quaternary (dimmest) text, plus control tracks |
+| **Accent** | `accent` | Interactive elements, highlights, status bar shortcut keys, an on switch's track |
+| **Semantic** | `success`, `warning`, `error`, `info` | Status indicators, alert titles, destructive actions (`error`), and default indeterminate `.gradient` stops |
+| **UI Elements** | `border`, `focusBackground`, `cursorColor`, `fieldBackground` | Borders, focused-row highlight, text cursor, editable-field surface |
+| **Scheme** | `colorScheme` | Whether the palette paints a light page or a dark one |
+
+The header and the status bar are one material: `statusBarBackground` defaults to `appHeaderBackground` (which in turn defaults to `background`), so a palette states its chrome tone once and both ends of the page take it. Override `statusBarBackground` only when the two ends should differ.
+
+Semantic colours such as `Color.palette.accent` resolve against `EnvironmentValues.palette` at render time, so switching palettes restyles every view without changing view code.
 
 ## Light and dark
 

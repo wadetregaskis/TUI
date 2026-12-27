@@ -173,7 +173,7 @@ Table(processes, selection: $selection) { … }
 
 Or turn the list's or table's type select off with ``View/typeSelectDisabled(_:)``: the item with an action on a bare letter then fires and shows while it has the focus, as it does anywhere else.
 
-See <doc:ListAndTable> ("Keyboard Navigation").
+See <doc:CollectionViews#Keyboard-Navigation>.
 
 ## Context Stack
 
@@ -250,41 +250,11 @@ A page that wants Escape (or Return) to do something of its own publishes an ord
 
 A sheet's Escape is the sheet's. Items its content declares with `.statusBarItems` are added to the sheet's own "⎋ dismiss" (or "⎋ cancel", where Escape presses the content's cancel button), never put in its place, so a page's "⎋ back" declared around the view presenting the sheet does not answer Escape while the sheet is up. Content that declares an Escape item of its own keeps it: that item answers the key instead.
 
-### Overriding `⌃Q quit`
+### Overriding or changing the quit item
 
-A user-defined status bar item named by the quit key, with an action, takes the quit key for that view context:
+A user-defined status bar item named by the current quit key (`Shortcut.quit`, or `statusBar.quitShortcut.shortcutSymbol` if moved), with an action, replaces `⌃Q quit` in the bar and intercepts the quit key for that view context only — the menu bar's Quit still quits, and so does `⌃Q` while a sheet is up. See <doc:KeyboardShortcuts#Overriding-the-quit-key-in-a-local-view-context> for an example, or <doc:KeyboardShortcuts#Quitting> to confirm before quitting with `dismissalConfirmationDialog`.
 
-```swift
-EditorView()
-    .statusBarItems {
-        StatusBarItem(shortcut: Shortcut.quit, label: "close") {
-            closeEditor()
-        }
-    }
-```
-
-This works because status bar items with actions are handled before the default quit binding. The item takes the built-in `⌃Q quit` item's place in the bar, and every key press the quit key quits on runs its action instead. It's named by the quit key as the bar draws it, so an app that moves the quit key (below) names its item with `statusBar.quitShortcut.shortcutSymbol`: under ``QuitShortcut/q`` an item named `"q"` takes both `q` and Shift-Q, as the quit does, and an item named `Shortcut.quit` is an item for ⌃Q, which no longer quits.
-
-The item replaces the quit key only, and only while its view context holds the bar: the menu bar's Quit still quits, and so does ⌃Q while a sheet is up. To ask before quitting rather than replace the quit, put `dismissalConfirmationDialog` on the app's top-level content, which asks for every one of them.
-
-### Changing the global quit shortcut
-
-Change the built-in quit key through ``StatusBarState/quitShortcut``:
-
-```swift
-struct ContentView: View {
-    @Environment(\.statusBar) private var statusBar
-
-    var body: some View {
-        MainView()
-            .task {
-                statusBar?.quitShortcut = .escape
-            }
-    }
-}
-```
-
-Available presets include ``QuitShortcut/ctrlQ``, the default, ``QuitShortcut/q``, ``QuitShortcut/escape`` and ``QuitShortcut/ctrlC``. You can also create a fully custom ``QuitShortcut``.
+To change the global quit key and the status bar's quit item together, assign a ``QuitShortcut`` preset (or custom shortcut) to ``StatusBarState/quitShortcut``; see <doc:KeyboardShortcuts#Changing-the-built-in-quit-key>.
 
 ### Hiding the status bar completely
 

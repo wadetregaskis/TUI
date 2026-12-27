@@ -12,8 +12,74 @@ You don't have to do anything for them to work. A change takes effect at once an
 TUI app the person runs. What your code states still wins over what was saved, so an app that has made up its mind looks
 as you meant it to, until someone changes it while it's running.
 
-This article lists the settings. <doc:StateManagement#Settings-for-This-Program-and-All-Programs> says which wins when
-several places disagree, and where they're kept. <doc:KeyboardShortcuts#The-Settings-Panel> is about the panel itself.
+This article covers the settings panel, lists TUI's built-in settings, and explains how to exclude or replace them.
+<doc:StateManagement#Settings-for-This-Program-and-All-Programs> says which value wins when several places disagree, and
+where settings are kept.
+
+## The Settings Panel
+
+F2 opens the settings panel in every app, with or without a menu bar. ``EnvironmentValues/openSettings``, a
+``SettingsLink`` and the menu bar's Settings… item open it too.
+
+### Adding your app's tabs
+
+Declare a ``Settings`` scene to put your app's own tabs first, before a divider and TUI's four tabs (View, Input,
+Scrolling and Accessibility). A `TabView` of `Tab`s becomes one tab each — whether written directly in `Settings` or in
+a view's body (`Settings { SettingsView() }`), with modifiers on it applying to each tab. Any other content becomes a
+single tab named after the app:
+
+```swift
+@main
+struct EditorApp: App {
+    var body: some Scene {
+        WindowGroup { EditorView() }
+        Settings {
+            TabView {
+                Tab("General", systemImage: "gear") { GeneralSettings() }
+                Tab("Editing", systemImage: "pencil") { EditingSettings() }
+            }
+        }
+    }
+}
+```
+
+Build your tabs from `Form`, `Section`, `Toggle`, `Picker` and `Stepper`, as TUI's are, and they look alike. Your
+settings persist however you store them, usually with `@AppStorage`. Settings are app-wide: nothing deeper in the view
+tree adds to them.
+
+### Persistence and the View menu
+
+TUI's built-in settings win for the rest of the run over the system's settings, the `TUI_*` variables and your scene's
+modifiers, and are kept for the program's next run, where those win over them. Each setting has a box before it saying
+whether this program keeps it, and **Settings for All Programs…** switches TUI's tabs to the person's settings for every
+TUI program, until **Done** (see <doc:StateManagement#Settings-for-This-Program-and-All-Programs>).
+
+The menu bar's View menu offers everything in TUI's tabs, most of it in a submenu for each group, and the two change the
+same choices so they always agree: an app may show a menu bar and no settings panel, or the other way round, and lose
+nothing. A display option your scene states itself (such as `.palette(_:)`) is disabled in both, and the panel says why
+underneath it, unless you hand your state to ``DisplayCommands``, whose bindings the panel then writes into too.
+
+### Navigation
+
+The tab strip is a segmented control: ← and → move along it and Space chooses. Tab moves into the active tab, and the
+arrow and paging keys scroll a tab too tall for the terminal while the strip stays put. Escape, F2 or Done closes the
+panel.
+
+### Panel shortcut precedence
+
+**F2 and ⌃, are yours if you bind them.** F2 is answered in the event chain's last layer (as F1 is; see
+<doc:KeyboardShortcuts#Framework-Shortcuts>), so anything of yours on it comes first. `⌃,` is the `Settings` scene's
+key, which a shortcut of your window's on the same chord comes before, and which the scene's `.keyboardShortcut(_:)`
+moves. `⌃,` arrives only where the terminal speaks the kitty keyboard protocol and never on Windows Terminal (which
+keeps `⌃,` for its own settings), so the menu bar's Settings… and the F1 shortcut list name `⌃,` only there (by
+``KeyboardShortcut/isDeliverableInTerminal``) and show F2 elsewhere.
+
+Move F2, or remove it, at the scene:
+
+```swift
+WindowGroup { EditorView() }
+    .settingsPanelKey(.f3)      // or nil for no key: Settings… still opens it
+```
 
 ## The Settings
 
@@ -100,9 +166,25 @@ Two things aren't the person's saved settings, and still count: a `TUI_*` variab
 own setting, such as Reduce Motion in System Settings.
 
 ``BuiltInSetting`` has a name for each setting above (matching its name in the file, except `.highResolutionPictures` for `pictures`), and will have more as TUI adds settings. New ones are offered in
-your app unless you leave them out. The statement is for the whole app, whichever scene makes it, and several add up. To
-take a whole tab away, use ``Scene/builtInSettingsTab(_:visibility:)``, which only hides it: what was saved
-still applies.
+your app unless you leave them out. The statement is for the whole app, whichever scene makes it, and several add up.
+
+### Hiding or replacing TUI's tabs
+
+To hide or replace a whole built-in tab, use ``Scene/builtInSettingsTab(_:visibility:)`` or
+``Scene/builtInSettingsTab(_:content:)`` on each tab you want to change:
+
+```swift
+WindowGroup { EditorView() }
+    .builtInSettingsTab(.view, visibility: .hidden)
+    .builtInSettingsTab(.accessibility) { MyAccessibilitySettings() }
+```
+
+Hiding a tab only removes it from the panel: what was saved still applies. (Use `.builtInSettings(excluding:)` when you
+also want to ignore saved values for a specific setting.)
+
+Tab visibility and replacement modifiers are app-wide, read from any scene: the `Settings` scene's statement wins, then
+the window scenes' in the order you declare them. With no tabs at all, F2 does nothing and the menu bar has no
+Settings….
 
 > Important: Think twice before you leave out a setting that helps someone use your app at all: anything in the
 > Accessibility tab, and Wide Scroll Bars, Breathing Focus, Spell Out Keys, Double-Click Within and the text cursor's
@@ -119,7 +201,13 @@ the app, with `.textCursor(.bar)` say, decides it there.
 
 ## Topics
 
+- ``Settings``
+- ``SettingsLink``
+- ``EnvironmentValues/openSettings``
+- ``Scene/settingsPanelKey(_:)``
+- ``DisplayCommands``
 - ``BuiltInSetting``
 - ``Scene/builtInSettings(excluding:)``
 - ``BuiltInSettingsTab``
 - ``Scene/builtInSettingsTab(_:visibility:)``
+- ``Scene/builtInSettingsTab(_:content:)``

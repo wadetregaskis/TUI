@@ -260,7 +260,7 @@ These keys do something by themselves, once nothing else has taken them. All but
 | ⌃Z | Suspend the app, as the shell's `^Z` would: the whole foreground process group stops, a wrapper the app runs under included (not on Windows, which has no suspending) | Only where the undo keys leave it out, and only once no view has claimed the key, so a focused text field's or editor's undo wins |
 | `?` | Show the focused view's `View.help(_:)` tooltip | Enabled by default; falls through when the focused view has no help text. Reachable behind a modal, unlike `t` and `a` |
 | F1 (fn-F1 on a Mac keyboard) | Show the list of the shortcuts in force, or take it down | Enabled by default; see "The List of Shortcuts" below |
-| F2 (fn-F2 on a Mac keyboard), or ⌃, | Open the settings panel, or close it | Enabled by default. ⌃, is the `Settings` scene's ⌘, through the command key, and arrives only under the kitty keyboard protocol, and never on Windows Terminal, which keeps it for its own settings; see "The Settings Panel" below |
+| F2 (fn-F2 on a Mac keyboard), or ⌃, | Open the settings panel, or close it | Enabled by default. ⌃, is the `Settings` scene's ⌘, through the command key, and arrives only under the kitty keyboard protocol, and never on Windows Terminal, which keeps it for its own settings; see <doc:BuiltInSettings#The-Settings-Panel> |
 | F5 (fn-F5 on a Mac keyboard) | Redraw the whole screen (View ▸ Redraw), for a screen something else wrote over | Enabled by default; anything of yours on F5 comes first, and the menu item then names no key. See "Redrawing the Screen" below |
 | ⌥ with the help key (⌥?), or ⇧F1 | Show every tooltip on the screen at once, or hide them (Help ▸ Show All Tooltips) | Enabled by default. ⇧F1 is for a terminal that doesn't send Option; Apple Terminal sends neither by default, so there the menu item is the way |
 | ⇧F10, or the PC keyboard's Menu key | Open the context menu of what has the focus, or close an open one | Where the focused view has a `.contextMenu`, or is a list, table or tab row with one. The Menu key arrives only under the kitty keyboard protocol |
@@ -679,6 +679,8 @@ everything of yours on the same keys comes first:
 
 A `.disabled()` split view ignores them.
 
+**Settings panel (`F2` / `⌃,`).** Every app also provides a settings panel opened by F2 (answered in the event chain's last layer, so any binding of yours on F2 wins) or by the ``Settings`` scene's `⌃,` chord (under the default `.control` command key, delivered only under the kitty keyboard protocol and never on Windows Terminal). Move or disable F2 with ``Scene/settingsPanelKey(_:)``. See <doc:BuiltInSettings#The-Settings-Panel> for panel navigation, ``Settings`` scene tabs, and built-in settings.
+
 ## Redrawing the Screen
 
 TUI writes only the cells that changed since its last frame, judged against
@@ -765,89 +767,6 @@ WindowGroup { EditorView() }
 
 F1 was chosen over ⇧F1 and ⌃F1 because those don't reach an app everywhere: Apple
 Terminal sends nothing for ⇧F1, and macOS keeps ⌃F1 by default.
-
-## The Settings Panel
-
-F2 opens a small panel of settings in every app, with a menu bar or without
-one. Its tabs are the app's own settings first, from its ``Settings`` scene,
-then TUI's, after a divider:
-
-| Tab | What it holds |
-|-----|---------------|
-| Your app's | A `TabView` of `Tab`s in your `Settings` scene becomes one tab each, whether written there or as the body of a view of your own (`Settings { SettingsView() }`), and modifiers on it apply to each tab; any other content becomes one tab, named after the app |
-| View | The palette, the border style and the control style, then Breathing Focus, Spell Out Keys, Focus Follows Pointer and Arrows Follow Layout |
-| Accessibility | Differentiate Without Colour, Reduce Motion, Reduce Transparency and Increase Contrast |
-
-```swift
-@main
-struct EditorApp: App {
-    var body: some Scene {
-        WindowGroup { EditorView() }
-        Settings {
-            TabView {
-                Tab("General", systemImage: "gear") { GeneralSettings() }
-                Tab("Editing", systemImage: "pencil") { EditingSettings() }
-            }
-        }
-    }
-}
-```
-
-Build your tabs from `Form`, `Section`, `Toggle`, `Picker` and `Stepper`, as
-TUI's are, and they look alike. Your settings persist however you store them,
-usually with `@AppStorage`. TUI's win for the rest of the run over the
-system's settings, the `TUI_*` variables and your scene's modifiers, and are
-kept for the program's next run, where those win over them; each has a box
-before it saying whether this program keeps it, and **Settings for All
-Programs…** turns TUI's tabs to the person's settings for every TUI program,
-until **Done** (see <doc:StateManagement#Settings-for-This-Program-and-All-Programs>).
-The menu bar's View menu offers everything in TUI's tabs, most of it in a
-submenu for each group, and the two change the same choices, so they always agree: an app
-may show a menu bar and no settings panel, or the other way round, and lose
-nothing. A display option your scene states itself (a `.palette(_:)`, say) is
-disabled in both, and the panel says why under it, unless you hand your state
-to ``DisplayCommands``, whose bindings the panel then chooses into too. Settings are app-wide: nothing deeper in the
-view tree adds to them.
-
-The tab strip is a segmented control: ← and → move along it and Space
-chooses. Tab moves into the tab, and the arrow and paging keys scroll a tab too
-tall for the terminal while the strip stays put. Escape, F2 or Done closes it.
-``EnvironmentValues/openSettings``, a ``SettingsLink`` and the menu bar's
-Settings… open it too, and with a menu bar the View menu still offers the same
-choices.
-
-**F2 and ⌃, are yours if you bind them.** F2 is answered in the chain's last
-layer, as F1 is, so anything of yours on it comes first; ⌃, is the `Settings`
-scene's key, which a shortcut of your window's on the same chord comes before,
-and which the scene's `.keyboardShortcut(_:)` moves. ⌃, arrives only where the
-terminal speaks the kitty keyboard protocol, so the menu bar's Settings… and the
-list of shortcuts name it only there, by the rule
-``KeyboardShortcut/isDeliverableInTerminal`` states, and not on Windows Terminal,
-which keeps ⌃, for its own settings; elsewhere both show F2, the key the person
-can press instead. Move F2, or take it away, at the scene:
-
-```swift
-WindowGroup { EditorView() }
-    .settingsPanelKey(.f3)      // or nil for no key: Settings… still opens it
-```
-
-**Hide or replace TUI's tabs** if you have reason to, each on its own:
-
-```swift
-WindowGroup { EditorView() }
-    .builtInSettingsTab(.view, visibility: .hidden)
-    .builtInSettingsTab(.accessibility) { MyAccessibilitySettings() }
-```
-
-To take away one setting rather than a tab, and what was saved for it with it,
-name it: `.builtInSettings(excluding: [.palette])`. <doc:BuiltInSettings> lists
-the settings, and says when not to.
-
-These are app-wide, read from any scene; the `Settings` scene's statement wins,
-then the window scenes' in the order you declare them. With no tab at all, F2
-does nothing and the menu bar has no Settings….
-
-F2 was chosen to sit beside F1, TUI's other key.
 
 ## The Menu Bar's Keys
 

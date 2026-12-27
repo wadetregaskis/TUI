@@ -4,12 +4,11 @@ Control border styles, visual appearances, and the colour system.
 
 ## Overview
 
-TUI separates visual styling into two systems:
+This article covers **border appearances** (``Appearance`` and ``BorderStyle``) and the **``Color`` system** — named, ANSI, 256-colour, RGB and perceptual colour modes, gradients, opacity compositing, and drop shadows.
 
-- **Appearance**: Controls border characters and container styling (rounded, doubleLine, heavy, braille, etc.)
-- **Colours**: A palette-aware colour system with semantic tokens that resolve at render time
-
-Both work with the palettes described in <doc:ThemingGuide>. For bold, italic and other text styles, see <doc:TextStyling>.
+- For applying, switching and authoring colour **palettes** and the 17 semantic tokens, see <doc:ThemingGuide>.
+- For the catalogue, colour swatches and cycling order of the 17 built-in palettes, see <doc:PaletteReference>.
+- For bold, italic and other text styles, see <doc:TextStyling>.
 
 ## Appearances
 

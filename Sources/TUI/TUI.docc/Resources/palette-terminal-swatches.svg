@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 726 398" width="726" height="398" role="img">
+  <title>macOS Terminal.app profile palette swatches</title>
+  <desc>Colour swatches for TUI's ten AppleTerminalPalette profiles (Basic, Grass, Homebrew, Man Page, Novel, Ocean, Pro, Red Sands, Silver Aerogel, Solid Colors), showing background, foreground, secondary and tertiary foreground, accent, and semantic success, warning, error and info colours.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; }
+    .hdr { font-size: 11px; font-weight: 600; fill: #555961; }
+    .name { font-size: 12px; font-weight: 600; fill: #1d1d1f; }
+    .sample { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11px; font-weight: 600; }
+    .swatch { stroke: #000000; stroke-opacity: 0.22; stroke-width: 1; }
+    @media (prefers-color-scheme: dark) {
+      .hdr { fill: #9aa0a6; }
+      .name { fill: #f5f5f7; }
+      .swatch { stroke: #ffffff; stroke-opacity: 0.24; }
+    }
+  </style>
+  <text class="hdr" x="12" y="18">Palette</text>
+  <text class="hdr" x="191" y="18" text-anchor="middle">Bg</text>
+  <text class="hdr" x="253" y="18" text-anchor="middle">Fg</text>
+  <text class="hdr" x="315" y="18" text-anchor="middle">Fg 2</text>
+  <text class="hdr" x="377" y="18" text-anchor="middle">Fg 3</text>
+  <text class="hdr" x="439" y="18" text-anchor="middle">Accent</text>
+  <text class="hdr" x="501" y="18" text-anchor="middle">Success</text>
+  <text class="hdr" x="563" y="18" text-anchor="middle">Warning</text>
+  <text class="hdr" x="625" y="18" text-anchor="middle">Error</text>
+  <text class="hdr" x="687" y="18" text-anchor="middle">Info</text>
+  <rect x="12" y="30" width="32" height="26" rx="4" fill="#FFFFFF" stroke="#999999" stroke-width="1.2"/>
+  <text class="sample" x="28" y="47" text-anchor="middle" fill="#000000">Aa</text>
+  <text class="name" x="54" y="47">Basic</text>
+  <rect class="swatch" x="164" y="30" width="54" height="26" rx="4" fill="#FFFFFF"><title>Basic Bg: #FFFFFF</title></rect>
+  <rect class="swatch" x="226" y="30" width="54" height="26" rx="4" fill="#000000"><title>Basic Fg: #000000</title></rect>
+  <rect class="swatch" x="288" y="30" width="54" height="26" rx="4" fill="#404040"><title>Basic Fg 2: #404040</title></rect>
+  <rect class="swatch" x="350" y="30" width="54" height="26" rx="4" fill="#737373"><title>Basic Fg 3: #737373</title></rect>
+  <rect class="swatch" x="412" y="30" width="54" height="26" rx="4" fill="#3E95FF"><title>Basic Accent: #3E95FF</title></rect>
+  <rect class="swatch" x="474" y="30" width="54" height="26" rx="4" fill="#309149"><title>Basic Success: #309149</title></rect>
+  <rect class="swatch" x="536" y="30" width="54" height="26" rx="4" fill="#B8851E"><title>Basic Warning: #B8851E</title></rect>
+  <rect class="swatch" x="598" y="30" width="54" height="26" rx="4" fill="#BE3B2D"><title>Basic Error: #BE3B2D</title></rect>
+  <rect class="swatch" x="660" y="30" width="54" height="26" rx="4" fill="#317FC4"><title>Basic Info: #317FC4</title></rect>
+  <rect x="12" y="66" width="32" height="26" rx="4" fill="#13773D" stroke="#71A767" stroke-width="1.2"/>
+  <text class="sample" x="28" y="83" text-anchor="middle" fill="#FFF0A5">Aa</text>
+  <text class="name" x="54" y="83">Grass</text>
+  <rect class="swatch" x="164" y="66" width="54" height="26" rx="4" fill="#13773D"><title>Grass Bg: #13773D</title></rect>
+  <rect class="swatch" x="226" y="66" width="54" height="26" rx="4" fill="#FFF0A5"><title>Grass Fg: #FFF0A5</title></rect>
+  <rect class="swatch" x="288" y="66" width="54" height="26" rx="4" fill="#C4D28B"><title>Grass Fg 2: #C4D28B</title></rect>
+  <rect class="swatch" x="350" y="66" width="54" height="26" rx="4" fill="#95BA76"><title>Grass Fg 3: #95BA76</title></rect>
+  <rect class="swatch" x="412" y="66" width="54" height="26" rx="4" fill="#FFB03B"><title>Grass Accent: #FFB03B</title></rect>
+  <rect class="swatch" x="474" y="66" width="54" height="26" rx="4" fill="#69D383"><title>Grass Success: #69D383</title></rect>
+  <rect class="swatch" x="536" y="66" width="54" height="26" rx="4" fill="#ECB851"><title>Grass Warning: #ECB851</title></rect>
+  <rect class="swatch" x="598" y="66" width="54" height="26" rx="4" fill="#EDA49B"><title>Grass Error: #EDA49B</title></rect>
+  <rect class="swatch" x="660" y="66" width="54" height="26" rx="4" fill="#85BBEA"><title>Grass Info: #85BBEA</title></rect>
+  <rect x="12" y="102" width="32" height="26" rx="4" fill="#000000" stroke="#106608" stroke-width="1.2"/>
+  <text class="sample" x="28" y="119" text-anchor="middle" fill="#28FE14">Aa</text>
+  <text class="name" x="54" y="119">Homebrew</text>
+  <rect class="swatch" x="164" y="102" width="54" height="26" rx="4" fill="#000000"><title>Homebrew Bg: #000000</title></rect>
+  <rect class="swatch" x="226" y="102" width="54" height="26" rx="4" fill="#28FE14"><title>Homebrew Fg: #28FE14</title></rect>
+  <rect class="swatch" x="288" y="102" width="54" height="26" rx="4" fill="#1EBF0F"><title>Homebrew Fg 2: #1EBF0F</title></rect>
+  <rect class="swatch" x="350" y="102" width="54" height="26" rx="4" fill="#168C0B"><title>Homebrew Fg 3: #168C0B</title></rect>
+  <rect class="swatch" x="412" y="102" width="54" height="26" rx="4" fill="#00F900"><title>Homebrew Accent: #00F900</title></rect>
+  <rect class="swatch" x="474" y="102" width="54" height="26" rx="4" fill="#69D383"><title>Homebrew Success: #69D383</title></rect>
+  <rect class="swatch" x="536" y="102" width="54" height="26" rx="4" fill="#ECB851"><title>Homebrew Warning: #ECB851</title></rect>
+  <rect class="swatch" x="598" y="102" width="54" height="26" rx="4" fill="#E37063"><title>Homebrew Error: #E37063</title></rect>
+  <rect class="swatch" x="660" y="102" width="54" height="26" rx="4" fill="#74B1E7"><title>Homebrew Info: #74B1E7</title></rect>
+  <rect x="12" y="138" width="32" height="26" rx="4" fill="#FEF49C" stroke="#98925E" stroke-width="1.2"/>
+  <text class="sample" x="28" y="155" text-anchor="middle" fill="#000000">Aa</text>
+  <text class="name" x="54" y="155">Man Page</text>
+  <rect class="swatch" x="164" y="138" width="54" height="26" rx="4" fill="#FEF49C"><title>Man Page Bg: #FEF49C</title></rect>
+  <rect class="swatch" x="226" y="138" width="54" height="26" rx="4" fill="#000000"><title>Man Page Fg: #000000</title></rect>
+  <rect class="swatch" x="288" y="138" width="54" height="26" rx="4" fill="#403D27"><title>Man Page Fg 2: #403D27</title></rect>
+  <rect class="swatch" x="350" y="138" width="54" height="26" rx="4" fill="#726E46"><title>Man Page Fg 3: #726E46</title></rect>
+  <rect class="swatch" x="412" y="138" width="54" height="26" rx="4" fill="#948C44"><title>Man Page Accent: #948C44</title></rect>
+  <rect class="swatch" x="474" y="138" width="54" height="26" rx="4" fill="#309149"><title>Man Page Success: #309149</title></rect>
+  <rect class="swatch" x="536" y="138" width="54" height="26" rx="4" fill="#B8851E"><title>Man Page Warning: #B8851E</title></rect>
+  <rect class="swatch" x="598" y="138" width="54" height="26" rx="4" fill="#BE3B2D"><title>Man Page Error: #BE3B2D</title></rect>
+  <rect class="swatch" x="660" y="138" width="54" height="26" rx="4" fill="#317FC4"><title>Man Page Info: #317FC4</title></rect>
+  <rect x="12" y="174" width="32" height="26" rx="4" fill="#DFDBC3" stroke="#A59687" stroke-width="1.2"/>
+  <text class="sample" x="28" y="191" text-anchor="middle" fill="#4D2F2D">Aa</text>
+  <text class="name" x="54" y="191">Novel</text>
+  <rect class="swatch" x="164" y="174" width="54" height="26" rx="4" fill="#DFDBC3"><title>Novel Bg: #DFDBC3</title></rect>
+  <rect class="swatch" x="226" y="174" width="54" height="26" rx="4" fill="#4D2F2D"><title>Novel Fg: #4D2F2D</title></rect>
+  <rect class="swatch" x="288" y="174" width="54" height="26" rx="4" fill="#725A53"><title>Novel Fg 2: #725A53</title></rect>
+  <rect class="swatch" x="350" y="174" width="54" height="26" rx="4" fill="#8F7C71"><title>Novel Fg 3: #8F7C71</title></rect>
+  <rect class="swatch" x="412" y="174" width="54" height="26" rx="4" fill="#933A21"><title>Novel Accent: #933A21</title></rect>
+  <rect class="swatch" x="474" y="174" width="54" height="26" rx="4" fill="#309149"><title>Novel Success: #309149</title></rect>
+  <rect class="swatch" x="536" y="174" width="54" height="26" rx="4" fill="#A6781B"><title>Novel Warning: #A6781B</title></rect>
+  <rect class="swatch" x="598" y="174" width="54" height="26" rx="4" fill="#BE3B2D"><title>Novel Error: #BE3B2D</title></rect>
+  <rect class="swatch" x="660" y="174" width="54" height="26" rx="4" fill="#317FC4"><title>Novel Info: #317FC4</title></rect>
+  <rect x="12" y="210" width="32" height="26" rx="4" fill="#2B66C9" stroke="#80A3DF" stroke-width="1.2"/>
+  <text class="sample" x="28" y="227" text-anchor="middle" fill="#FFFFFF">Aa</text>
+  <text class="name" x="54" y="227">Ocean</text>
+  <rect class="swatch" x="164" y="210" width="54" height="26" rx="4" fill="#2B66C9"><title>Ocean Bg: #2B66C9</title></rect>
+  <rect class="swatch" x="226" y="210" width="54" height="26" rx="4" fill="#FFFFFF"><title>Ocean Fg: #FFFFFF</title></rect>
+  <rect class="swatch" x="288" y="210" width="54" height="26" rx="4" fill="#CAD9F2"><title>Ocean Fg 2: #CAD9F2</title></rect>
+  <rect class="swatch" x="350" y="210" width="54" height="26" rx="4" fill="#A0BAE7"><title>Ocean Fg 3: #A0BAE7</title></rect>
+  <rect class="swatch" x="412" y="210" width="54" height="26" rx="4" fill="#99C5FF"><title>Ocean Accent: #99C5FF</title></rect>
+  <rect class="swatch" x="474" y="210" width="54" height="26" rx="4" fill="#69D383"><title>Ocean Success: #69D383</title></rect>
+  <rect class="swatch" x="536" y="210" width="54" height="26" rx="4" fill="#ECB851"><title>Ocean Warning: #ECB851</title></rect>
+  <rect class="swatch" x="598" y="210" width="54" height="26" rx="4" fill="#EEA7A0"><title>Ocean Error: #EEA7A0</title></rect>
+  <rect class="swatch" x="660" y="210" width="54" height="26" rx="4" fill="#8ABDEB"><title>Ocean Info: #8ABDEB</title></rect>
+  <rect x="12" y="246" width="32" height="26" rx="4" fill="#000000" stroke="#626262" stroke-width="1.2"/>
+  <text class="sample" x="28" y="263" text-anchor="middle" fill="#F4F4F4">Aa</text>
+  <text class="name" x="54" y="263">Pro</text>
+  <rect class="swatch" x="164" y="246" width="54" height="26" rx="4" fill="#000000"><title>Pro Bg: #000000</title></rect>
+  <rect class="swatch" x="226" y="246" width="54" height="26" rx="4" fill="#F4F4F4"><title>Pro Fg: #F4F4F4</title></rect>
+  <rect class="swatch" x="288" y="246" width="54" height="26" rx="4" fill="#B7B7B7"><title>Pro Fg 2: #B7B7B7</title></rect>
+  <rect class="swatch" x="350" y="246" width="54" height="26" rx="4" fill="#868686"><title>Pro Fg 3: #868686</title></rect>
+  <rect class="swatch" x="412" y="246" width="54" height="26" rx="4" fill="#FFFFFF"><title>Pro Accent: #FFFFFF</title></rect>
+  <rect class="swatch" x="474" y="246" width="54" height="26" rx="4" fill="#69D383"><title>Pro Success: #69D383</title></rect>
+  <rect class="swatch" x="536" y="246" width="54" height="26" rx="4" fill="#ECB851"><title>Pro Warning: #ECB851</title></rect>
+  <rect class="swatch" x="598" y="246" width="54" height="26" rx="4" fill="#E37063"><title>Pro Error: #E37063</title></rect>
+  <rect class="swatch" x="660" y="246" width="54" height="26" rx="4" fill="#74B1E7"><title>Pro Info: #74B1E7</title></rect>
+  <rect x="12" y="282" width="32" height="26" rx="4" fill="#8E3527" stroke="#AB705A" stroke-width="1.2"/>
+  <text class="sample" x="28" y="299" text-anchor="middle" fill="#D7C9A7">Aa</text>
+  <text class="name" x="54" y="299">Red Sands</text>
+  <rect class="swatch" x="164" y="282" width="54" height="26" rx="4" fill="#8E3527"><title>Red Sands Bg: #8E3527</title></rect>
+  <rect class="swatch" x="226" y="282" width="54" height="26" rx="4" fill="#D7C9A7"><title>Red Sands Fg: #D7C9A7</title></rect>
+  <rect class="swatch" x="288" y="282" width="54" height="26" rx="4" fill="#C5A487"><title>Red Sands Fg 2: #C5A487</title></rect>
+  <rect class="swatch" x="350" y="282" width="54" height="26" rx="4" fill="#B6866D"><title>Red Sands Fg 3: #B6866D</title></rect>
+  <rect class="swatch" x="412" y="282" width="54" height="26" rx="4" fill="#E6C72B"><title>Red Sands Accent: #E6C72B</title></rect>
+  <rect class="swatch" x="474" y="282" width="54" height="26" rx="4" fill="#69D383"><title>Red Sands Success: #69D383</title></rect>
+  <rect class="swatch" x="536" y="282" width="54" height="26" rx="4" fill="#ECB851"><title>Red Sands Warning: #ECB851</title></rect>
+  <rect class="swatch" x="598" y="282" width="54" height="26" rx="4" fill="#E57C70"><title>Red Sands Error: #E57C70</title></rect>
+  <rect class="swatch" x="660" y="282" width="54" height="26" rx="4" fill="#74B1E7"><title>Red Sands Info: #74B1E7</title></rect>
+  <rect x="12" y="318" width="32" height="26" rx="4" fill="#929292" stroke="#585858" stroke-width="1.2"/>
+  <text class="sample" x="28" y="335" text-anchor="middle" fill="#000000">Aa</text>
+  <text class="name" x="54" y="335">Silver Aerogel</text>
+  <rect class="swatch" x="164" y="318" width="54" height="26" rx="4" fill="#929292"><title>Silver Aerogel Bg: #929292</title></rect>
+  <rect class="swatch" x="226" y="318" width="54" height="26" rx="4" fill="#000000"><title>Silver Aerogel Fg: #000000</title></rect>
+  <rect class="swatch" x="288" y="318" width="54" height="26" rx="4" fill="#252525"><title>Silver Aerogel Fg 2: #252525</title></rect>
+  <rect class="swatch" x="350" y="318" width="54" height="26" rx="4" fill="#424242"><title>Silver Aerogel Fg 3: #424242</title></rect>
+  <rect class="swatch" x="412" y="318" width="54" height="26" rx="4" fill="#43445C"><title>Silver Aerogel Accent: #43445C</title></rect>
+  <rect class="swatch" x="474" y="318" width="54" height="26" rx="4" fill="#1D582C"><title>Silver Aerogel Success: #1D582C</title></rect>
+  <rect class="swatch" x="536" y="318" width="54" height="26" rx="4" fill="#604610"><title>Silver Aerogel Warning: #604610</title></rect>
+  <rect class="swatch" x="598" y="318" width="54" height="26" rx="4" fill="#882A20"><title>Silver Aerogel Error: #882A20</title></rect>
+  <rect class="swatch" x="660" y="318" width="54" height="26" rx="4" fill="#1F4F7B"><title>Silver Aerogel Info: #1F4F7B</title></rect>
+  <rect x="12" y="354" width="32" height="26" rx="4" fill="#F2DEC9" stroke="#918579" stroke-width="1.2"/>
+  <text class="sample" x="28" y="371" text-anchor="middle" fill="#000000">Aa</text>
+  <text class="name" x="54" y="371">Solid Colors</text>
+  <rect class="swatch" x="164" y="354" width="54" height="26" rx="4" fill="#F2DEC9"><title>Solid Colors Bg: #F2DEC9</title></rect>
+  <rect class="swatch" x="226" y="354" width="54" height="26" rx="4" fill="#000000"><title>Solid Colors Fg: #000000</title></rect>
+  <rect class="swatch" x="288" y="354" width="54" height="26" rx="4" fill="#3D3832"><title>Solid Colors Fg 2: #3D3832</title></rect>
+  <rect class="swatch" x="350" y="354" width="54" height="26" rx="4" fill="#6D645A"><title>Solid Colors Fg 3: #6D645A</title></rect>
+  <rect class="swatch" x="412" y="354" width="54" height="26" rx="4" fill="#067CFF"><title>Solid Colors Accent: #067CFF</title></rect>
+  <rect class="swatch" x="474" y="354" width="54" height="26" rx="4" fill="#309149"><title>Solid Colors Success: #309149</title></rect>
+  <rect class="swatch" x="536" y="354" width="54" height="26" rx="4" fill="#AF7F1D"><title>Solid Colors Warning: #AF7F1D</title></rect>
+  <rect class="swatch" x="598" y="354" width="54" height="26" rx="4" fill="#BE3B2D"><title>Solid Colors Error: #BE3B2D</title></rect>
+  <rect class="swatch" x="660" y="354" width="54" height="26" rx="4" fill="#317FC4"><title>Solid Colors Info: #317FC4</title></rect>
+</svg>

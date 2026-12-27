@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 726 254" width="726" height="254" role="img">
+  <title>Classic-phosphor palette swatches</title>
+  <desc>Colour swatches for TUI's six SystemPalette phosphor presets (Green, Amber, Red, Violet, Blue, White), showing background, foreground, secondary and tertiary foreground, accent, and semantic success, warning, error and info colours.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; }
+    .hdr { font-size: 11px; font-weight: 600; fill: #555961; }
+    .name { font-size: 12px; font-weight: 600; fill: #1d1d1f; }
+    .sample { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11px; font-weight: 600; }
+    .swatch { stroke: #000000; stroke-opacity: 0.22; stroke-width: 1; }
+    @media (prefers-color-scheme: dark) {
+      .hdr { fill: #9aa0a6; }
+      .name { fill: #f5f5f7; }
+      .swatch { stroke: #ffffff; stroke-opacity: 0.24; }
+    }
+  </style>
+  <text class="hdr" x="12" y="18">Palette</text>
+  <text class="hdr" x="191" y="18" text-anchor="middle">Bg</text>
+  <text class="hdr" x="253" y="18" text-anchor="middle">Fg</text>
+  <text class="hdr" x="315" y="18" text-anchor="middle">Fg 2</text>
+  <text class="hdr" x="377" y="18" text-anchor="middle">Fg 3</text>
+  <text class="hdr" x="439" y="18" text-anchor="middle">Accent</text>
+  <text class="hdr" x="501" y="18" text-anchor="middle">Success</text>
+  <text class="hdr" x="563" y="18" text-anchor="middle">Warning</text>
+  <text class="hdr" x="625" y="18" text-anchor="middle">Error</text>
+  <text class="hdr" x="687" y="18" text-anchor="middle">Info</text>
+  <rect x="12" y="30" width="32" height="26" rx="4" fill="#050A05" stroke="#1B6A1B" stroke-width="1.2"/>
+  <text class="sample" x="28" y="47" text-anchor="middle" fill="#33FF33">Aa</text>
+  <text class="name" x="54" y="47">Green</text>
+  <rect class="swatch" x="164" y="30" width="54" height="26" rx="4" fill="#050A05"><title>Green Bg: #050A05</title></rect>
+  <rect class="swatch" x="226" y="30" width="54" height="26" rx="4" fill="#33FF33"><title>Green Fg: #33FF33</title></rect>
+  <rect class="swatch" x="288" y="30" width="54" height="26" rx="4" fill="#27C427"><title>Green Fg 2: #27C427</title></rect>
+  <rect class="swatch" x="350" y="30" width="54" height="26" rx="4" fill="#1F8E1F"><title>Green Fg 3: #1F8E1F</title></rect>
+  <rect class="swatch" x="412" y="30" width="54" height="26" rx="4" fill="#66FF66"><title>Green Accent: #66FF66</title></rect>
+  <rect class="swatch" x="474" y="30" width="54" height="26" rx="4" fill="#33FF33"><title>Green Success: #33FF33</title></rect>
+  <rect class="swatch" x="536" y="30" width="54" height="26" rx="4" fill="#CCFF33"><title>Green Warning: #CCFF33</title></rect>
+  <rect class="swatch" x="598" y="30" width="54" height="26" rx="4" fill="#FF6633"><title>Green Error: #FF6633</title></rect>
+  <rect class="swatch" x="660" y="30" width="54" height="26" rx="4" fill="#33FFCC"><title>Green Info: #33FFCC</title></rect>
+  <rect x="12" y="66" width="32" height="26" rx="4" fill="#0A0805" stroke="#855800" stroke-width="1.2"/>
+  <text class="sample" x="28" y="83" text-anchor="middle" fill="#FFAA00">Aa</text>
+  <text class="name" x="54" y="83">Amber</text>
+  <rect class="swatch" x="164" y="66" width="54" height="26" rx="4" fill="#0A0805"><title>Amber Bg: #0A0805</title></rect>
+  <rect class="swatch" x="226" y="66" width="54" height="26" rx="4" fill="#FFAA00"><title>Amber Fg: #FFAA00</title></rect>
+  <rect class="swatch" x="288" y="66" width="54" height="26" rx="4" fill="#CC8800"><title>Amber Fg 2: #CC8800</title></rect>
+  <rect class="swatch" x="350" y="66" width="54" height="26" rx="4" fill="#8F5F00"><title>Amber Fg 3: #8F5F00</title></rect>
+  <rect class="swatch" x="412" y="66" width="54" height="26" rx="4" fill="#FFCC33"><title>Amber Accent: #FFCC33</title></rect>
+  <rect class="swatch" x="474" y="66" width="54" height="26" rx="4" fill="#BBFF33"><title>Amber Success: #BBFF33</title></rect>
+  <rect class="swatch" x="536" y="66" width="54" height="26" rx="4" fill="#FFFF66"><title>Amber Warning: #FFFF66</title></rect>
+  <rect class="swatch" x="598" y="66" width="54" height="26" rx="4" fill="#FF6633"><title>Amber Error: #FF6633</title></rect>
+  <rect class="swatch" x="660" y="66" width="54" height="26" rx="4" fill="#FFE666"><title>Amber Info: #FFE666</title></rect>
+  <rect x="12" y="102" width="32" height="26" rx="4" fill="#0A0505" stroke="#6A1B1B" stroke-width="1.2"/>
+  <text class="sample" x="28" y="119" text-anchor="middle" fill="#FF4242">Aa</text>
+  <text class="name" x="54" y="119">Red</text>
+  <rect class="swatch" x="164" y="102" width="54" height="26" rx="4" fill="#0A0505"><title>Red Bg: #0A0505</title></rect>
+  <rect class="swatch" x="226" y="102" width="54" height="26" rx="4" fill="#FF4242"><title>Red Fg: #FF4242</title></rect>
+  <rect class="swatch" x="288" y="102" width="54" height="26" rx="4" fill="#CC3333"><title>Red Fg 2: #CC3333</title></rect>
+  <rect class="swatch" x="350" y="102" width="54" height="26" rx="4" fill="#992424"><title>Red Fg 3: #992424</title></rect>
+  <rect class="swatch" x="412" y="102" width="54" height="26" rx="4" fill="#FF6666"><title>Red Accent: #FF6666</title></rect>
+  <rect class="swatch" x="474" y="102" width="54" height="26" rx="4" fill="#FFBF80"><title>Red Success: #FFBF80</title></rect>
+  <rect class="swatch" x="536" y="102" width="54" height="26" rx="4" fill="#FFB366"><title>Red Warning: #FFB366</title></rect>
+  <rect class="swatch" x="598" y="102" width="54" height="26" rx="4" fill="#FFFFFF"><title>Red Error: #FFFFFF</title></rect>
+  <rect class="swatch" x="660" y="102" width="54" height="26" rx="4" fill="#FF9999"><title>Red Info: #FF9999</title></rect>
+  <rect x="12" y="138" width="32" height="26" rx="4" fill="#08050A" stroke="#401D63" stroke-width="1.2"/>
+  <text class="sample" x="28" y="155" text-anchor="middle" fill="#B275F0">Aa</text>
+  <text class="name" x="54" y="155">Violet</text>
+  <rect class="swatch" x="164" y="138" width="54" height="26" rx="4" fill="#08050A"><title>Violet Bg: #08050A</title></rect>
+  <rect class="swatch" x="226" y="138" width="54" height="26" rx="4" fill="#B275F0"><title>Violet Fg: #B275F0</title></rect>
+  <rect class="swatch" x="288" y="138" width="54" height="26" rx="4" fill="#8C3CDD"><title>Violet Fg 2: #8C3CDD</title></rect>
+  <rect class="swatch" x="350" y="138" width="54" height="26" rx="4" fill="#6E2CAF"><title>Violet Fg 3: #6E2CAF</title></rect>
+  <rect class="swatch" x="412" y="138" width="54" height="26" rx="4" fill="#C797F7"><title>Violet Accent: #C797F7</title></rect>
+  <rect class="swatch" x="474" y="138" width="54" height="26" rx="4" fill="#67E4A6"><title>Violet Success: #67E4A6</title></rect>
+  <rect class="swatch" x="536" y="138" width="54" height="26" rx="4" fill="#F0D175"><title>Violet Warning: #F0D175</title></rect>
+  <rect class="swatch" x="598" y="138" width="54" height="26" rx="4" fill="#F25A67"><title>Violet Error: #F25A67</title></rect>
+  <rect class="swatch" x="660" y="138" width="54" height="26" rx="4" fill="#7DB2E8"><title>Violet Info: #7DB2E8</title></rect>
+  <rect x="12" y="174" width="32" height="26" rx="4" fill="#05080A" stroke="#005885" stroke-width="1.2"/>
+  <text class="sample" x="28" y="191" text-anchor="middle" fill="#00AAFF">Aa</text>
+  <text class="name" x="54" y="191">Blue</text>
+  <rect class="swatch" x="164" y="174" width="54" height="26" rx="4" fill="#05080A"><title>Blue Bg: #05080A</title></rect>
+  <rect class="swatch" x="226" y="174" width="54" height="26" rx="4" fill="#00AAFF"><title>Blue Fg: #00AAFF</title></rect>
+  <rect class="swatch" x="288" y="174" width="54" height="26" rx="4" fill="#0088CC"><title>Blue Fg 2: #0088CC</title></rect>
+  <rect class="swatch" x="350" y="174" width="54" height="26" rx="4" fill="#006699"><title>Blue Fg 3: #006699</title></rect>
+  <rect class="swatch" x="412" y="174" width="54" height="26" rx="4" fill="#33BBFF"><title>Blue Accent: #33BBFF</title></rect>
+  <rect class="swatch" x="474" y="174" width="54" height="26" rx="4" fill="#3399FF"><title>Blue Success: #3399FF</title></rect>
+  <rect class="swatch" x="536" y="174" width="54" height="26" rx="4" fill="#6699FF"><title>Blue Warning: #6699FF</title></rect>
+  <rect class="swatch" x="598" y="174" width="54" height="26" rx="4" fill="#FF6633"><title>Blue Error: #FF6633</title></rect>
+  <rect class="swatch" x="660" y="174" width="54" height="26" rx="4" fill="#80CAFF"><title>Blue Info: #80CAFF</title></rect>
+  <rect x="12" y="210" width="32" height="26" rx="4" fill="#06070A" stroke="#474747" stroke-width="1.2"/>
+  <text class="sample" x="28" y="227" text-anchor="middle" fill="#E8E8E8">Aa</text>
+  <text class="name" x="54" y="227">White</text>
+  <rect class="swatch" x="164" y="210" width="54" height="26" rx="4" fill="#06070A"><title>White Bg: #06070A</title></rect>
+  <rect class="swatch" x="226" y="210" width="54" height="26" rx="4" fill="#E8E8E8"><title>White Fg: #E8E8E8</title></rect>
+  <rect class="swatch" x="288" y="210" width="54" height="26" rx="4" fill="#B0B0B0"><title>White Fg 2: #B0B0B0</title></rect>
+  <rect class="swatch" x="350" y="210" width="54" height="26" rx="4" fill="#787878"><title>White Fg 3: #787878</title></rect>
+  <rect class="swatch" x="412" y="210" width="54" height="26" rx="4" fill="#FFFFFF"><title>White Accent: #FFFFFF</title></rect>
+  <rect class="swatch" x="474" y="210" width="54" height="26" rx="4" fill="#9FDF9F"><title>White Success: #9FDF9F</title></rect>
+  <rect class="swatch" x="536" y="210" width="54" height="26" rx="4" fill="#E6CC99"><title>White Warning: #E6CC99</title></rect>
+  <rect class="swatch" x="598" y="210" width="54" height="26" rx="4" fill="#E69999"><title>White Error: #E69999</title></rect>
+  <rect class="swatch" x="660" y="210" width="54" height="26" rx="4" fill="#99BFE6"><title>White Info: #99BFE6</title></rect>
+</svg>
