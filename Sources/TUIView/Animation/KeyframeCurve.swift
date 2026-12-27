@@ -77,7 +77,7 @@ struct KeyframeCurve<Value: Animatable> {
                 previousCubic = nil
 
             case .linear(let curve):
-                let length = max(0, keyframe.duration ?? 0)
+                let length = Self.clampedDuration(keyframe.duration)
                 segments.append(
                     Segment(
                         start: time, duration: length, from: from, to: target, template: keyframe.target,
@@ -88,7 +88,7 @@ struct KeyframeCurve<Value: Animatable> {
                 previousCubic = nil
 
             case .cubic(let named, let namedEnd):
-                let length = max(0, keyframe.duration ?? 0)
+                let length = Self.clampedDuration(keyframe.duration)
                 let startVelocity: Data =
                     named?.animatableData
                     ?? previousCubic.map {
@@ -110,8 +110,7 @@ struct KeyframeCurve<Value: Animatable> {
             case .spring(let spring, let named):
                 let startVelocity = named?.animatableData ?? incoming
                 let change = target - from
-                let length = max(
-                    0,
+                let length = Self.clampedDuration(
                     keyframe.duration
                         ?? spring.settlingDuration(target: change, initialVelocity: startVelocity, epsilon: 1e-4))
                 let reached = from + spring.value(target: change, initialVelocity: startVelocity, time: length)
@@ -131,6 +130,7 @@ struct KeyframeCurve<Value: Animatable> {
 
     /// The value at `time`: the start before it, the end after it.
     func value(at time: TimeInterval) -> Value {
+        guard !time.isNaN else { return initial }
         // The segment in force is the last to have started before `time`, so a
         // keyframe's end is shown at exactly its end time and a move takes
         // effect only after it.
@@ -139,6 +139,12 @@ struct KeyframeCurve<Value: Animatable> {
         var value = segment.template
         value.animatableData = Self.data(segment, at: progress)
         return value
+    }
+
+    /// Finite non-negative duration (`NaN`, `±.infinity`, and negative values clamp to `0`).
+    private static func clampedDuration(_ raw: TimeInterval?) -> TimeInterval {
+        guard let raw, raw.isFinite, raw > 0 else { return 0 }
+        return raw
     }
 
     private static func data(_ segment: Segment, at progress: Double) -> Data {
@@ -184,10 +190,10 @@ struct KeyframeCurve<Value: Animatable> {
             return named?.animatableData
                 ?? slope(
                     from: segmentFrom, to: nextTarget,
-                    over: time + max(0, next.duration ?? 0) - segmentStart, scaledBy: 1)
+                    over: time + Self.clampedDuration(next.duration) - segmentStart, scaledBy: 1)
         case .linear(let curve):
             return slope(
-                from: point, to: nextTarget, over: max(0, next.duration ?? 0),
+                from: point, to: nextTarget, over: Self.clampedDuration(next.duration),
                 scaledBy: curve.velocity(at: 0))
         case .spring(_, let named):
             return named?.animatableData ?? .zero

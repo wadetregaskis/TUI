@@ -542,8 +542,7 @@ extension Optional where Wrapped == WindowedRowFade {
         _ buffer: FrameBuffer, _ row: @autoclosure () -> WindowedRow, x: @autoclosure () -> Int, y: Int,
         laidAtX: Int? = nil
     ) -> FrameBuffer {
-        guard self != nil else { return buffer }
-        return self!.drawn(buffer, row(), x: x(), y: y, laidAtX: laidAtX)
+        self?.drawn(buffer, row(), x: x(), y: y, laidAtX: laidAtX) ?? buffer
     }
 
     /// ``WindowedRowFade/finish(drawingOver:shiftedUpBy:isRow:)`` where there
@@ -553,7 +552,6 @@ extension Optional where Wrapped == WindowedRowFade {
         drawingOver buffer: FrameBuffer, shiftedUpBy dy: Int = 0,
         isRow: @autoclosure () -> @MainActor (WindowedRow) -> Bool
     ) -> FrameBuffer {
-        guard self != nil else { return buffer }
-        return self!.finish(drawingOver: buffer, shiftedUpBy: dy, isRow: isRow())
+        self?.finish(drawingOver: buffer, shiftedUpBy: dy, isRow: isRow()) ?? buffer
     }
 }
