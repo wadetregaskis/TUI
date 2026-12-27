@@ -41,8 +41,8 @@ TestApp.terminalCapabilities | @MainActor var terminalCapabilities: TerminalCapa
 TestApp.terminalProgress | @MainActor var terminalProgress: TerminalProgress? { get }
 TestApp.type(_:) | @MainActor func type(_ text: String)
 TestApp.undoManager | @MainActor let undoManager: UndoManager
-TestApp.wait(for:timeout:) | @MainActor func wait(for text: String, timeout: Duration = .seconds(60)) async throws
-TestApp.wait(until:timeout:) | @MainActor func wait(until condition: @MainActor () -> Bool, timeout: Duration = .seconds(60)) async throws
+TestApp.wait(for:timeout:) | @MainActor func wait(for text: String, timeout: Duration = .seconds(15)) async throws
+TestApp.wait(until:timeout:) | @MainActor func wait(until condition: @MainActor () -> Bool, timeout: Duration = .seconds(15)) async throws
 TestApp.windowTitle | @MainActor var windowTitle: String? { get }
 TestAppError | conforms to Swift.CustomStringConvertible
 TestAppError | conforms to Swift.Error
