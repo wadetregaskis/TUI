@@ -14,7 +14,7 @@ import TUIApp
 @testable import TUIAppTestSupport
 @testable import TUICore
 @testable import TUIFoundation
-import TUIPickers
+@testable import TUIPickers
 @testable import TUITestSupport
 
 /// The picker's selection, outside the view.
@@ -329,5 +329,20 @@ struct PickerSegmentsTests {
         _ = harness.frame(view)
         #expect(harness.focusManager.registeredFocusIDsInActiveSection().contains("disabled-segments"))
         #expect(!harness.focusManager.focusableIDsInActiveSection().contains("disabled-segments"))
+    }
+
+    @Test("RadioButtonGroupHandler clamps a negative focusedIndex to 0 before handling keys")
+    func negativeFocusedIndexClampsToZero() {
+        var selected: AnyHashable = 2
+        let handler = RadioButtonGroupHandler(
+            focusID: "neg-clamp",
+            selection: Binding(get: { selected }, set: { selected = $0 }),
+            itemValues: [1, 2, 3],
+            orientation: .horizontal,
+            canBeFocused: true)
+        handler.focusedIndex = -1
+        #expect(handler.handleKeyEvent(KeyEvent(key: .enter)))
+        #expect(handler.focusedIndex == 0)
+        #expect(selected == AnyHashable(1))
     }
 }
