@@ -129,7 +129,7 @@ struct AlertSceneTests {
     }
 
     private func screen(_ app: TestApp) -> String {
-        app.screen.lines.joined(separator: "\n")
+        sceneScreenText(app)
     }
 
     private mutating func launched<A: App>(_ app: A, presented: Bool = true) -> TestApp {

@@ -184,7 +184,7 @@ struct SettingsPanelTests {
     }
 
     private func screen(_ app: TestApp) -> String {
-        app.screen.lines.joined(separator: "\n")
+        sceneScreenText(app)
     }
 
     /// Chooses the tab `index` places right of the one shown, from the strip.

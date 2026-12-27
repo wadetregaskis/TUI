@@ -91,7 +91,7 @@ struct BuiltInSettingEffectTests {
         return app
     }
 
-    private func screen(_ app: TestApp) -> String { app.screen.lines.joined(separator: "\n") }
+    private func screen(_ app: TestApp) -> String { sceneScreenText(app) }
 
     /// The first line of `ScrollPage` on screen.
     private func firstLine(_ app: TestApp) -> String? {

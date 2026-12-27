@@ -91,7 +91,7 @@ struct SettingsAllProgramsTests {
     }
 
     private func screen(_ app: TestApp) -> String {
-        app.screen.lines.joined(separator: "\n")
+        sceneScreenText(app)
     }
 
     /// The styling `label` is drawn with: the escape sequences just before it

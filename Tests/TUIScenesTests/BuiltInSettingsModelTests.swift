@@ -252,13 +252,19 @@ struct BuiltInSettingsModelTests {
             let app = SettingsFiles().launch(excluding: excluded, width: 80, height: 30) { Text("PAGE") }
             app.press(.f10)
             app.press(.right)
-            while !app.screen.lines.contains(where: { $0.contains("Reduce Transparency") || $0.contains("Terminal ") }) {
+            var attempts = 0
+            let maxAttempts = 10
+            while !app.screen.lines.contains(where: { $0.contains("Reduce Transparency") || $0.contains("Terminal ") }),
+                attempts < maxAttempts
+            {
+                attempts += 1
                 app.press(.down)
                 if app.screen.lines.contains(where: { $0.contains("Reduce Transparency") }) { break }
                 app.press(.escape)
                 app.press(.f10)
                 app.press(.right, times: 2)
             }
+            #expect(attempts < maxAttempts, "View menu never opened within \(maxAttempts) attempts:\n\(app.screen)")
             let menu = app.screen.lines.joined(separator: "\n")
             app.press(.escape, times: 2)
             return ((0..<4).flatMap { stops(tab: $0, in: app) }, menu)
