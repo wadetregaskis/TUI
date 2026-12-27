@@ -73,33 +73,40 @@ private struct WrittenLinks: View {
 @MainActor
 @Suite("Type select finds a NavigationLink row by its label")
 struct ListLinkRowTypeSelectTests {
-    @Test("A link row with a title, in a list with no selection")
-    func titled() {
-        let model = Model()
-        let app = TestApp(width: 40, height: 12) { Links(model: model) }
-        app.type("ch")
-        app.advance(by: .milliseconds(20))
-        app.press(.enter)
-        #expect(model.path == ["charlie"], "\(app.screen)")
+    enum LinkRowForm: String, CaseIterable, Sendable, CustomTestStringConvertible {
+        case titled
+        case labelled
+        case written
+
+        var testDescription: String { rawValue }
     }
 
-    @Test("A link row with a label of its own")
-    func labelled() {
+    @Test(
+        "Type select finds a NavigationLink row across all row forms",
+        arguments: LinkRowForm.allCases
+    )
+    func typeSelectFindsLinkRow(_ form: LinkRowForm) {
         let model = Model()
-        let app = TestApp(width: 40, height: 12) { LabelledLinks(model: model) }
-        app.type("ch")
+        let app: TestApp
+        let query: String
+        let expected: String
+        switch form {
+        case .titled:
+            app = TestApp(width: 40, height: 12) { Links(model: model) }
+            query = "ch"
+            expected = "charlie"
+        case .labelled:
+            app = TestApp(width: 40, height: 12) { LabelledLinks(model: model) }
+            query = "ch"
+            expected = "charlie"
+        case .written:
+            app = TestApp(width: 40, height: 12) { WrittenLinks(model: model) }
+            query = "b"
+            expected = "bravo"
+        }
+        app.type(query)
         app.advance(by: .milliseconds(20))
         app.press(.enter)
-        #expect(model.path == ["charlie"], "\(app.screen)")
-    }
-
-    @Test("Links written out as rows")
-    func written() {
-        let model = Model()
-        let app = TestApp(width: 40, height: 12) { WrittenLinks(model: model) }
-        app.type("b")
-        app.advance(by: .milliseconds(20))
-        app.press(.enter)
-        #expect(model.path == ["bravo"], "\(app.screen)")
+        #expect(model.path == [expected], "\(form): \(app.screen)")
     }
 }
