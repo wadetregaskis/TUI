@@ -7,6 +7,7 @@
 //  License: MIT
 
 import Foundation
+import Synchronization
 import Testing
 
 @testable import TUIImage
@@ -365,5 +366,59 @@ struct AnimatedImageDecodingTests {
         #expect(pos.index == 0 && pos.nextChange == Int64.max - 10)
         let plan = FramePlan(canvasWidth: 1, canvasHeight: Int.max, frameCount: 1, byteBudget: 1024, frameLimit: 10)
         #expect(plan.frameWidth >= 1 && plan.frameHeight >= 1)
+    }
+
+    // MARK: - Streaming decode
+
+    @Test("Streaming decode publishes partial frames with the full upfront delay schedule before completion")
+    func streamingPublishesPartialWithFullSchedule() throws {
+        let fixture = GIFFixture(
+            frames: (0..<12).map { index in
+                GIFFixture.Frame(grey: UInt8(index * 10), delay: index.isMultiple(of: 2) ? 10 : 20)
+            },
+            repeats: 0)
+        let partialsBox = Mutex<[AnimatedImage]>([])
+        let decoded = AnimatedImageDecoder.decodeStreaming(
+            fixture.data, maxPixelCount: nil,
+            onProgress: { image in partialsBox.withLock { $0.append(image) } })
+        let final = try #require(decoded)
+        #expect(final.isComplete)
+        #expect(final.frames.count == 12)
+
+        let partials = partialsBox.withLock { $0 }
+        #expect(!partials.isEmpty, "must publish before the last frame finishes")
+        let first = try #require(partials.first)
+        #expect(!first.isComplete)
+        #expect(first.frames.count == 2, "publishes as soon as frame 2 lands")
+        #expect(first.plannedDelaysNanos == final.plannedDelaysNanos)
+        #expect(first.totalDurationNanos == final.totalDurationNanos)
+        #expect(first.plays == final.plays)
+
+        // Clock advances across decoded frames without jumping when remaining frames arrive.
+        #expect(first.position(atElapsed: milli(0)) == (0, milli(100)))
+        #expect(first.position(atElapsed: milli(100)) == (1, milli(300)))
+        // Past the last decoded frame, clamps to frame 1 with no busy wake until more frames land.
+        #expect(first.position(atElapsed: milli(350)) == (1, nil))
+        // Once complete, the same elapsed time lands on frame 2 on the identical clock.
+        #expect(final.position(atElapsed: milli(350)) == (2, milli(400)))
+    }
+
+    @Test("Cancelling mid-stream stops decoding and returns nil")
+    func streamingCancelsCleanlyMidStream() async throws {
+        let fixture = GIFFixture(
+            frames: (0..<40).map { GIFFixture.Frame(grey: UInt8($0 * 3), delay: 10) },
+            repeats: 0)
+        let data = fixture.data
+        let task = Task<AnimatedImage?, Never> {
+            AnimatedImageDecoder.decodeStreaming(
+                data, maxPixelCount: nil,
+                onProgress: { partial in
+                    if partial.frames.count >= 2 {
+                        withUnsafeCurrentTask { $0?.cancel() }
+                    }
+                })
+        }
+        let result = await task.value
+        #expect(result == nil, "cancelled streaming decode must return nil")
     }
 }

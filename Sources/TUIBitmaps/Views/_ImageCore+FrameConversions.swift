@@ -59,7 +59,7 @@ extension _ImageCore {
             $0.source == settings.source && $0.decodedPixels == settings.decodedPixels
                 && ($0.width, $0.height) == (settings.width, settings.height) ? $0 : nil
         }
-        guard let animation = playback.animation, let lifecycle = context.environment.lifecycle,
+        guard let animation = playback.animation, animation.isComplete, let lifecycle = context.environment.lifecycle,
             !(playback.convertingFor?.hasSameSettings(as: settings) ?? false)
         else { return held }
 

@@ -575,4 +575,53 @@ struct AnimatedImagePlaybackTests {
             }
         }
     }
+
+    @Test("Streaming playback advances to frame 2 before later frames decode and keeps the clock steady on completion")
+    func streamingPlaybackAdvancesBeforeCompleteAndIgnoresStaleEpochs() throws {
+        let fixture = GIFFixture(
+            frames: (0..<6).map { GIFFixture.Frame(grey: UInt8($0 * 20), delay: 10) },
+            repeats: 0)
+        let full = try #require(AnimatedImageDecoder.decode(fixture.data, maxPixelCount: nil))
+        let partialTwo = AnimatedImage(
+            width: full.width, height: full.height, frames: Array(full.frames.prefix(2)),
+            plannedDelaysNanos: full.plannedDelaysNanos, plays: full.plays, isComplete: false)
+        let partialThree = AnimatedImage(
+            width: full.width, height: full.height, frames: Array(full.frames.prefix(3)),
+            plannedDelaysNanos: full.plannedDelaysNanos, plays: full.plays, isComplete: false)
+
+        let playback = ImageAnimationPlayback()
+        let lifecycle = LifecycleManager()
+        playback.begin(.file("/tmp/stream.gif"), token: "v", lifecycle: lifecycle, store: nil) { true }
+        playback.isShown = true
+        let snapshot = try #require(playback.startDecoding(at: 1))
+        _ = snapshot
+        let epoch = playback.decodeEpoch
+
+        let shared = SharedAnimation(partialTwo, reduction: 1)
+        #expect(playback.acceptStreaming(shared, epoch: epoch))
+        // Advances from frame 0 -> frame 1 while frames 2..5 are still decoding.
+        let elapsed0 = playback.elapsed(at: 0) {}
+        #expect(try #require(playback.animation).position(atElapsed: elapsed0) == (0, milli(100)))
+        let elapsed1 = playback.elapsed(at: milli(100)) {}
+        #expect(try #require(playback.animation).position(atElapsed: elapsed1) == (1, milli(200)))
+
+        // Frame 2 lands: advances to frame 2 with no jump in total duration.
+        shared.update(partialThree)
+        #expect(playback.acceptStreaming(shared, epoch: epoch))
+        let elapsed2 = playback.elapsed(at: milli(200)) {}
+        #expect(try #require(playback.animation).position(atElapsed: elapsed2) == (2, milli(300)))
+
+        // Completion updates the same SharedAnimation and preserves the frame clock.
+        shared.update(full)
+        playback.finishDecoding(shared, token: "v", lifecycle: lifecycle)
+        let elapsed3 = playback.elapsed(at: milli(300)) {}
+        #expect(elapsed3 == milli(300))
+        #expect(try #require(playback.animation).isComplete)
+        #expect(try #require(playback.animation).position(atElapsed: elapsed3) == (3, milli(400)))
+
+        // Stale progress from an old epoch after stop() is ignored.
+        playback.stop(token: "v", lifecycle: lifecycle, store: nil)
+        #expect(!playback.acceptStreaming(shared, epoch: epoch))
+        #expect(playback.animation == nil)
+    }
 }

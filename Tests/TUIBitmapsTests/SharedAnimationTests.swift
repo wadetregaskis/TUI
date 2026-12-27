@@ -225,4 +225,84 @@ struct SharedAnimationTests {
         #expect((full.animation.frames[0].image.width, full.animation.frames[0].image.height) == (32, 32))
         #expect(animations.decodeCount == 2)
     }
+
+    @Test("Concurrent callers share progressive frames on one SharedAnimation while later frames decode")
+    func concurrentCallersShareStreamingFrames() async throws {
+        let path = try GIFFixture(
+            frames: (0..<6).map { GIFFixture.Frame(grey: UInt8($0 * 20), delay: 10) },
+            repeats: 0
+        ).write()
+        let full = try #require(AnimatedImageDecoder.decode(atPath: path, maxPixelCount: nil))
+        let partial = AnimatedImage(
+            width: full.width, height: full.height, frames: Array(full.frames.prefix(2)),
+            plannedDelaysNanos: full.plannedDelaysNanos, plays: full.plays, isComplete: false)
+
+        final class StreamGate: Sendable {
+            private struct State {
+                var release: CheckedContinuation<Void, Never>?
+                var released = false
+                var receivedOne: SharedAnimation?
+                var receivedTwo: SharedAnimation?
+            }
+            private let state = Mutex(State())
+            func waitUntilReleased() async {
+                await withCheckedContinuation { continuation in
+                    let shouldResume = state.withLock { s -> Bool in
+                        if s.released { return true }
+                        s.release = continuation
+                        return false
+                    }
+                    if shouldResume { continuation.resume() }
+                }
+            }
+            func releaseAll() {
+                let cont = state.withLock { s -> CheckedContinuation<Void, Never>? in
+                    s.released = true
+                    defer { s.release = nil }
+                    return s.release
+                }
+                cont?.resume()
+            }
+            func recordOne(_ shared: SharedAnimation) { state.withLock { $0.receivedOne = shared } }
+            func recordTwo(_ shared: SharedAnimation) { state.withLock { $0.receivedTwo = shared } }
+            func snapshot() -> (SharedAnimation?, SharedAnimation?) {
+                state.withLock { ($0.receivedOne, $0.receivedTwo) }
+            }
+        }
+
+        let gate = StreamGate()
+        let animations = SharedAnimations(decodeStreaming: { _, _, reduction, onProgress in
+            onProgress?(partial)
+            await gate.waitUntilReleased()
+            guard !Task.isCancelled else { return nil }
+            return SharedAnimation(full, reduction: reduction)
+        })
+
+        let first = Task {
+            try await animations.animation(
+                atPath: path, maxPixelCount: nil, onProgress: { gate.recordOne($0) })
+        }
+        let second = Task {
+            try await animations.animation(
+                atPath: path, maxPixelCount: nil, onProgress: { gate.recordTwo($0) })
+        }
+
+        await settle(until: {
+            let (one, two) = gate.snapshot()
+            return one != nil && two != nil
+        })
+        let (onePartial, twoPartial) = gate.snapshot()
+        let sharedPartial = try #require(onePartial)
+        #expect(twoPartial === sharedPartial, "both callers receive the same streaming SharedAnimation")
+        #expect(!sharedPartial.isComplete)
+        #expect(sharedPartial.animation.frames.count == 2)
+        #expect(sharedPartial.animation.totalDurationNanos == full.totalDurationNanos)
+
+        gate.releaseAll()
+        let oneFinal = try #require(await first.value)
+        let twoFinal = try #require(await second.value)
+        #expect(oneFinal === sharedPartial && twoFinal === sharedPartial)
+        #expect(oneFinal.isComplete && oneFinal.animation.frames.count == 6)
+        #expect(animations.decodeCount == 1)
+    }
 }

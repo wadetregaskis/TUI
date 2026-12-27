@@ -9,6 +9,7 @@
 //  License: MIT
 
 import Foundation
+import TUICore
 
 #if canImport(ImageIO)
     import CoreGraphics
@@ -88,10 +89,21 @@ package enum AnimatedImageDecoder {
     /// decoder here reads it, it is larger than ``fileByteLimit``, or the
     /// calling task was cancelled.
     package static func decode(atPath path: String, maxPixelCount: Int?, reduction: Int = 1) -> AnimatedImage? {
+        decodeStreaming(atPath: path, maxPixelCount: maxPixelCount, reduction: reduction, onProgress: nil)
+    }
+
+    /// Decodes the frames of the file at `path`, invoking `onProgress` with
+    /// partial ``AnimatedImage`` snapshots (carrying the full upfront delay
+    /// schedule) as frames land so playback can start before the last frame
+    /// finishes decoding.
+    package static func decodeStreaming(
+        atPath path: String, maxPixelCount: Int?, reduction: Int = 1,
+        onProgress: (@Sendable (AnimatedImage) -> Void)?
+    ) -> AnimatedImage? {
         guard let size = PlatformImageLoader.byteCount(ofFileAt: path),
             size <= fileByteLimit, let data = try? PlatformImageLoader.fileBytes(atPath: path)
         else { return nil }
-        return decode(data, maxPixelCount: maxPixelCount, reduction: reduction)
+        return decodeStreaming(data, maxPixelCount: maxPixelCount, reduction: reduction, onProgress: onProgress)
     }
 
     /// The frames of the file `data` holds: ``decode(atPath:maxPixelCount:reduction:)``,
@@ -101,10 +113,20 @@ package enum AnimatedImageDecoder {
         _ data: Data, maxPixelCount: Int?, byteBudget: Int = byteBudget, frameLimit: Int = frameLimit,
         reduction: Int = 1
     ) -> AnimatedImage? {
+        decodeStreaming(
+            data, maxPixelCount: maxPixelCount, byteBudget: byteBudget, frameLimit: frameLimit,
+            reduction: reduction, onProgress: nil)
+    }
+
+    /// Streaming variant of ``decode(_:maxPixelCount:byteBudget:frameLimit:reduction:)``.
+    package static func decodeStreaming(
+        _ data: Data, maxPixelCount: Int?, byteBudget: Int = byteBudget, frameLimit: Int = frameLimit,
+        reduction: Int = 1, onProgress: (@Sendable (AnimatedImage) -> Void)?
+    ) -> AnimatedImage? {
         #if canImport(ImageIO)
             decodeWithImageIO(
                 data, maxPixelCount: maxPixelCount, byteBudget: byteBudget, frameLimit: frameLimit,
-                reduction: reduction)
+                reduction: reduction, onProgress: onProgress)
         #elseif os(Windows)
             if isAnimatedWebP(head: [UInt8](data.prefix(21))) {
                 decodeWebPWithWIC(
@@ -113,12 +135,12 @@ package enum AnimatedImageDecoder {
             } else {
                 decodeGIF(
                     data, maxPixelCount: maxPixelCount, byteBudget: byteBudget, frameLimit: frameLimit,
-                    reduction: reduction)
+                    reduction: reduction, onProgress: onProgress)
             }
         #else
             decodeGIF(
                 data, maxPixelCount: maxPixelCount, byteBudget: byteBudget, frameLimit: frameLimit,
-                reduction: reduction)
+                reduction: reduction, onProgress: onProgress)
         #endif
     }
 
@@ -198,7 +220,8 @@ package enum AnimatedImageDecoder {
         }
 
         private static func decodeWithImageIO(
-            _ data: Data, maxPixelCount: Int?, byteBudget: Int, frameLimit: Int, reduction: Int
+            _ data: Data, maxPixelCount: Int?, byteBudget: Int, frameLimit: Int, reduction: Int,
+            onProgress: (@Sendable (AnimatedImage) -> Void)?
         ) -> AnimatedImage? {
             guard let source = CGImageSourceCreateWithData(data as CFData, nil),
                 let type = CGImageSourceGetType(source), let format = Format(typeIdentifier: type as String)
@@ -212,20 +235,45 @@ package enum AnimatedImageDecoder {
                 let height = first[kCGImagePropertyPixelHeight] as? Int,
                 fits(width: width, height: height, maxPixelCount: maxPixelCount)
             else { return nil }
-            var builder = AnimatedImageBuilder(
-                plan: FramePlan(
-                    canvasWidth: width, canvasHeight: height, frameCount: count, byteBudget: byteBudget,
-                    frameLimit: frameLimit, reduction: reduction))
-            let loader = PlatformImageLoader()
+            let plan = FramePlan(
+                canvasWidth: width, canvasHeight: height, frameCount: count, byteBudget: byteBudget,
+                frameLimit: frameLimit, reduction: reduction)
+            let plays = format.plays(in: CGImageSourceCopyProperties(source, nil) as? [CFString: Any], of: data)
+            // Read all per-frame delays up front from ImageIO properties (zero pixel decode)
+            // so `totalDurationNanos` and the frame clock never jump as frames stream in.
+            var rawDelays: [Int64] = []
+            rawDelays.reserveCapacity(count)
             for index in 0..<count {
                 guard !Task.isCancelled else { return nil }
-                let milliseconds = format.milliseconds(in: properties(index))
-                builder.add(delayNanos: AnimatedImage.delayNanos(milliseconds: milliseconds)) {
+                let props = index == 0 ? first : properties(index)
+                rawDelays.append(AnimatedImage.delayNanos(milliseconds: format.milliseconds(in: props)))
+            }
+            let plannedDelays = AnimatedImage.plannedDelays(rawDelaysNanos: rawDelays, stride: plan.stride)
+
+            var builder = AnimatedImageBuilder(plan: plan)
+            let loader = PlatformImageLoader()
+            var lastPublishNanos: UInt64 = 0
+            var lastPublishedCount = 0
+            for index in 0..<count {
+                guard !Task.isCancelled else { return nil }
+                builder.add(delayNanos: rawDelays[index]) {
                     CGImageSourceCreateImageAtIndex(source, index, nil).flatMap { try? loader.decode($0, maxPixelCount: nil) }
+                }
+                if let onProgress, builder.frames.count >= 2, builder.frames.count < plannedDelays.count,
+                    builder.frames.count > lastPublishedCount
+                {
+                    let now = MonotonicClock.nowNanoseconds
+                    if lastPublishedCount == 0 || builder.frames.count <= 4 || now &- lastPublishNanos >= 16_000_000 {
+                        lastPublishedCount = builder.frames.count
+                        lastPublishNanos = now
+                        onProgress(
+                            AnimatedImage(
+                                width: width, height: height, frames: builder.frames,
+                                plannedDelaysNanos: plannedDelays, plays: plays, isComplete: false))
+                    }
                 }
             }
             guard builder.frames.count > 1 else { return nil }
-            let plays = format.plays(in: CGImageSourceCopyProperties(source, nil) as? [CFString: Any], of: data)
             return AnimatedImage(width: width, height: height, frames: builder.frames, plays: plays)
         }
     }

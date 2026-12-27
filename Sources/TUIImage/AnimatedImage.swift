@@ -36,14 +36,50 @@ package struct AnimatedImage: Sendable {
     package let width: Int
     package let height: Int
     package let frames: [Frame]
+    /// The delay of every kept frame in the complete animation, known up front
+    /// before all frames finish decoding so ``totalDurationNanos`` and the
+    /// frame clock never jump as frames stream in.
+    package let plannedDelaysNanos: [Int64]
     /// How many times the frames play, or `nil` for forever.
     package let plays: Int?
+    /// Whether every frame of the animation has finished decoding.
+    package let isComplete: Bool
 
     package init(width: Int, height: Int, frames: [Frame], plays: Int?) {
         self.width = width
         self.height = height
         self.frames = frames
+        self.plannedDelaysNanos = frames.map(\.delayNanos)
         self.plays = plays
+        self.isComplete = true
+    }
+
+    package init(
+        width: Int, height: Int, frames: [Frame], plannedDelaysNanos: [Int64], plays: Int?, isComplete: Bool
+    ) {
+        self.width = width
+        self.height = height
+        self.frames = frames
+        self.plannedDelaysNanos = plannedDelaysNanos.isEmpty ? frames.map(\.delayNanos) : plannedDelaysNanos
+        self.plays = plays
+        self.isComplete = isComplete
+    }
+
+    /// Folds raw per-frame delays according to `stride`, matching
+    /// ``AnimatedImageBuilder`` so the full frame schedule is known before
+    /// pixels are decoded.
+    package static func plannedDelays(rawDelaysNanos: [Int64], stride: Int) -> [Int64] {
+        let step = max(1, stride)
+        var kept: [Int64] = []
+        kept.reserveCapacity((rawDelaysNanos.count + step - 1) / step)
+        for (index, delay) in rawDelaysNanos.enumerated() {
+            if index.isMultiple(of: step) {
+                kept.append(delay)
+            } else if !kept.isEmpty {
+                kept[kept.count - 1] = saturatingAdd(kept[kept.count - 1], delay)
+            }
+        }
+        return kept
     }
 
     /// Saturating `Int64` sum, clamping at `Int64.max` / `Int64.min` so huge frame
@@ -56,7 +92,7 @@ package struct AnimatedImage: Sendable {
 
     /// The whole animation's duration in nanoseconds, saturated at `Int64.max`.
     package var totalDurationNanos: Int64 {
-        frames.reduce(0) { Self.saturatingAdd($0, $1.delayNanos) }
+        plannedDelaysNanos.reduce(0) { Self.saturatingAdd($0, $1) }
     }
 
     /// The frame showing `elapsed` nanoseconds after the first was shown, and
@@ -65,22 +101,33 @@ package struct AnimatedImage: Sendable {
     ///
     /// From the time, not by counting steps: a frame drawn late, or a delay
     /// shorter than a frame of the display, skips what it missed rather than
-    /// running slow.
+    /// running slow. While frames are still streaming (`!isComplete`), if the
+    /// clock outruns the last decoded frame, clamps to the last decoded frame
+    /// and returns `nextChange: nil` so the view redraws when the next frame
+    /// lands rather than spinning.
     package func position(atElapsed elapsed: Int64) -> (index: Int, nextChange: Int64?) {
         let total = totalDurationNanos
-        guard total > 0, frames.count > 1 else { return (0, nil) }
+        guard total > 0, plannedDelaysNanos.count > 1, !frames.isEmpty else { return (0, nil) }
         let elapsed = max(0, elapsed)
         if let plays {
             let (end, overflowed) = total.multipliedReportingOverflow(by: Int64(plays))
-            if !overflowed, elapsed >= end { return (frames.count - 1, nil) }
+            if !overflowed, elapsed >= end {
+                let last = plannedDelaysNanos.count - 1
+                return (min(last, frames.count - 1), nil)
+            }
         }
         let playStart = elapsed - elapsed % total
         var frameEnd = playStart
-        for (index, frame) in frames.enumerated() {
-            frameEnd = Self.saturatingAdd(frameEnd, frame.delayNanos)
-            if elapsed < frameEnd { return (index, frameEnd) }
+        for (index, delay) in plannedDelaysNanos.enumerated() {
+            frameEnd = Self.saturatingAdd(frameEnd, delay)
+            if elapsed < frameEnd {
+                if index < frames.count { return (index, frameEnd) }
+                return (frames.count - 1, nil)
+            }
         }
-        return (frames.count - 1, Self.saturatingAdd(playStart, total))
+        let last = plannedDelaysNanos.count - 1
+        if last < frames.count { return (last, Self.saturatingAdd(playStart, total)) }
+        return (frames.count - 1, nil)
     }
 
     /// A delay as a file states it, in milliseconds, as what it plays at.

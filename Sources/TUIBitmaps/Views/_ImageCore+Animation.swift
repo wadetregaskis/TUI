@@ -62,6 +62,9 @@ final class ImageAnimationPlayback {
     /// The reduction an in-flight decode task is decoding at, so a frame
     /// wanting the same (or coarser) reduction does not start it again.
     fileprivate var decodingReduction: Int?
+    /// Monotonic counter bumped on every decode start and stop so stale
+    /// progress callbacks from a cancelled decode are ignored.
+    var decodeEpoch: UInt64 = 0
     /// What ``progress`` is of.
     fileprivate var source: ImageSource?
     fileprivate var startedAt: Int64?
@@ -71,7 +74,7 @@ final class ImageAnimationPlayback {
     /// Whether the scroll view it is in shows any of it, `nil` until it says.
     /// Off the end of a stack's window a view is not drawn at all; this is the
     /// rest, an eager stack's views, drawn whole and cut to the viewport.
-    fileprivate var isShown: Bool?
+    var isShown: Bool?
     /// Each frame's conversion, under ``artByteBudget``.
     private var art: [Int: ImageRenderCache] = [:]
     private var artBytes = 0
@@ -111,6 +114,7 @@ final class ImageAnimationPlayback {
         owesTerminalRelease = false
         progress = .unasked
         decodingReduction = nil
+        decodeEpoch &+= 1
         startedAt = nil
         pausedAt = nil
         isShown = nil
@@ -304,11 +308,28 @@ extension _ImageCore {
                 } else {
                     nil
                 }
+            let isGrowthRedecode = playback.animation?.isComplete == true
+            let epoch = playback.decodeEpoch
+            // Monochrome with no explicit threshold needs all frames to measure a
+            // shared ink threshold; growth re-decodes keep the coarser frames
+            // playing until the finer decode finishes.
+            let streamsProgress = initialMonoSettings == nil && !isGrowthRedecode
+            let onProgress: (@Sendable (SharedAnimation) -> Void)?
+            if streamsProgress {
+                onProgress = { partial in
+                    _ = Task { @MainActor in
+                        guard playback.acceptStreaming(partial, epoch: epoch) else { return }
+                        box.value = playback
+                    }
+                }
+            } else {
+                onProgress = nil
+            }
             lifecycle.startTask(token: ImageAnimationPlayback.decodeToken(token), priority: .userInitiated) {
                 guard
                     let decoded = await Self.decodedAnimation(
                         path: path, maxPixelCount: maxPixelCount, reduction: targetReduction, cache: cache,
-                        initialMonoSettings: initialMonoSettings)
+                        initialMonoSettings: initialMonoSettings, onProgress: onProgress)
                 else { return }
                 await MainActor.run {
                     // As a load's result: a source changed since, or a view
@@ -378,7 +399,8 @@ extension _ImageCore {
     ) -> Bool {
         guard KittyGraphics.playsFramesItself, KittyGraphics.isSupported, !KittyGraphics.drawsPicturesByClassicPlacement,
             !KittyGraphics.drawsPicturesBySixel, context.environment.terminalGraphics, !isTemplate,
-            !playback.keepsFramesHere, animation.frames.count > 1, let first = animation.frames.first
+            !playback.keepsFramesHere, animation.isComplete, animation.frames.count > 1,
+            let first = animation.frames.first
         else { return false }
         let (pixelCount, pixelOverflow) = first.image.width.multipliedReportingOverflow(by: first.image.height)
         let (frameBytes, byteOverflow) = pixelCount.multipliedReportingOverflow(by: 4)
@@ -426,20 +448,21 @@ extension _ImageCore {
     @concurrent
     private static func decodedAnimation(
         path: String, maxPixelCount: Int?, reduction: Int, cache: URLImageCache?,
-        initialMonoSettings: SharedInkThresholdSettings?
+        initialMonoSettings: SharedInkThresholdSettings?,
+        onProgress: (@Sendable (SharedAnimation) -> Void)?
     ) async -> DecodedAnimation? {
         let animation: SharedAnimation?
         if let cache {
             do {
                 animation = try await cache.animations.animation(
-                    atPath: path, maxPixelCount: maxPixelCount, reduction: reduction)
+                    atPath: path, maxPixelCount: maxPixelCount, reduction: reduction, onProgress: onProgress)
             } catch {
                 return nil
             }
         } else {
-            animation = AnimatedImageDecoder.decode(
-                atPath: path, maxPixelCount: maxPixelCount, reduction: reduction
-            ).map { SharedAnimation($0, reduction: reduction) }
+            let uncached = SharedAnimations()
+            animation = try? await uncached.animation(
+                atPath: path, maxPixelCount: maxPixelCount, reduction: reduction, onProgress: onProgress)
         }
         let threshold: (settings: SharedInkThresholdSettings, value: Double)? =
             if let shared = animation, let settings = initialMonoSettings {
@@ -479,6 +502,7 @@ extension ImageAnimationPlayback {
     struct DecodeStartSnapshot {
         fileprivate let progress: Progress
         fileprivate let decodingReduction: Int?
+        fileprivate let decodeEpoch: UInt64
     }
 
     /// Whether the frames are to be decoded now at `reduction`: initially once
@@ -490,16 +514,20 @@ extension ImageAnimationPlayback {
         guard isShown == true else { return nil }
         switch progress {
         case .candidate:
-            let previous = DecodeStartSnapshot(progress: progress, decodingReduction: decodingReduction)
+            let previous = DecodeStartSnapshot(
+                progress: progress, decodingReduction: decodingReduction, decodeEpoch: decodeEpoch)
             progress = .decoding
             decodingReduction = reduction
+            decodeEpoch &+= 1
             return previous
         case .ready(let shared):
-            guard reduction < shared.reduction,
+            guard shared.isComplete, reduction < shared.reduction,
                 decodingReduction.map({ reduction < $0 }) ?? true
             else { return nil }
-            let previous = DecodeStartSnapshot(progress: progress, decodingReduction: decodingReduction)
+            let previous = DecodeStartSnapshot(
+                progress: progress, decodingReduction: decodingReduction, decodeEpoch: decodeEpoch)
             decodingReduction = reduction
+            decodeEpoch &+= 1
             return previous
         case .unasked, .decoding, .still:
             return nil
@@ -511,6 +539,7 @@ extension ImageAnimationPlayback {
     func restoreDecodeStart(_ snapshot: DecodeStartSnapshot) {
         progress = snapshot.progress
         decodingReduction = snapshot.decodingReduction
+        decodeEpoch = snapshot.decodeEpoch
     }
 
     /// Whether there is anything a scroll view's report would change.
@@ -548,6 +577,24 @@ extension ImageAnimationPlayback {
         return (pausedAt ?? now) &- (self.startedAt ?? now)
     }
 
+    /// Publishes a partial streaming decode while the full decode is still
+    /// running, without overwriting an already-complete animation or a stopped
+    /// playback. Returns whether the view should redraw.
+    @discardableResult
+    func acceptStreaming(_ partial: SharedAnimation, epoch: UInt64) -> Bool {
+        guard decodeEpoch == epoch else { return false }
+        switch progress {
+        case .decoding:
+            progress = .ready(partial)
+            return true
+        case .ready(let current) where !current.isComplete:
+            if current !== partial { progress = .ready(partial) }
+            return true
+        case .unasked, .candidate, .still, .ready:
+            return false
+        }
+    }
+
     /// Takes in what the decode came back with. When replacing an already
     /// playing animation after a box growth, keeps the frame clock intact and
     /// clears stale terminal images, pre-converted glyph art, and mono ink
@@ -559,21 +606,29 @@ extension ImageAnimationPlayback {
         lifecycle: LifecycleManager
     ) {
         decodingReduction = nil
-        let wasReady: Bool
-        if case .ready = progress { wasReady = true } else { wasReady = false }
+        let previousComplete: Bool
+        let hadReady: Bool
+        if case .ready(let existing) = progress {
+            hadReady = true
+            previousComplete = existing.isComplete && existing !== animation
+        } else {
+            hadReady = false
+            previousComplete = false
+        }
         if let animation {
             progress = .ready(animation)
-            if wasReady {
+            if previousComplete {
                 owesTerminalRelease = true
                 lifecycle.cancelTask(token: Self.conversionToken(token))
                 convertingFor = nil
                 art = [:]
                 artBytes = 0
                 self.sharedInkThreshold = sharedInkThreshold
-            } else if let sharedInkThreshold {
-                self.sharedInkThreshold = sharedInkThreshold
+            } else {
+                if hadReady, placedFrames > 0 { owesTerminalRelease = true }
+                if let sharedInkThreshold { self.sharedInkThreshold = sharedInkThreshold }
             }
-        } else if !wasReady {
+        } else if !hadReady {
             progress = .still
         }
     }
