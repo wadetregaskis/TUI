@@ -193,26 +193,9 @@ extension RGBAImage {
         guard targetWidth > 0, targetHeight > 0, width > 0, height > 0 else {
             return RGBAImage(width: 0, height: 0, pixels: [])
         }
-        if targetWidth == width && targetHeight == height {
-            let hasDirtyClear = pixels.withUnsafeBufferPointer { source in
-                for index in 0..<source.count {
-                    let pixel = unsafe source[index]
-                    if pixel.a == 0 && (pixel.r != 0 || pixel.g != 0 || pixel.b != 0) { return true }
-                }
-                return false
-            }
-            guard hasDirtyClear else { return self }
-            let cleaned = unsafe [RGBA](unsafeUninitializedCapacity: pixels.count) { destination, initialized in
-                pixels.withUnsafeBufferPointer { source in
-                    for index in 0..<source.count {
-                        let pixel = unsafe source[index]
-                        unsafe destination[index] = pixel.a == 0 ? RGBA(r: 0, g: 0, b: 0, a: 0) : pixel
-                    }
-                }
-                initialized = pixels.count
-            }
-            return RGBAImage(width: width, height: height, pixels: cleaned)
-        }
+        // Each pixel is its own nearest neighbour: the picture, as the loop below
+        // would copy it, clear pixels' colours included.
+        if targetWidth == width && targetHeight == height { return self }
 
         var result = [RGBA](repeating: RGBA(r: 0, g: 0, b: 0), count: targetWidth * targetHeight)
 

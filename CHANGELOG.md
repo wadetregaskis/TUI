@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`RGBAImage.scaled(to:_:)` at the picture's own size returns the picture unchanged.** It cleared the colour of fully transparent
+pixels, which it does at no other size.
+
 **A program that crashes after your app hands it the terminal no longer leaves the shell without echo.** If a program started by
 `handOffTerminal(running:)` is killed while it has the terminal in raw mode, the app puts the terminal's settings back as they were, so the
 shell has them when the app quits.

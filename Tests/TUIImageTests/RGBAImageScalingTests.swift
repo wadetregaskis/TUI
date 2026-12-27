@@ -81,6 +81,22 @@ struct RGBAImageScalingTests {
         #expect(mid.r == 128 && mid.b == 128 && mid.a == 255, "\(mid)")
     }
 
+    /// A short cut for the unchanged size once cleared the colour of every fully
+    /// transparent pixel, which the loop it stood in for copies as it is: one
+    /// picture gave different pixels at its own size and at any other.
+    @Test("Nearest-neighbour scaling to the same size is the picture, clear pixels' colours included")
+    func scalingToTheSameSizeChangesNothing() {
+        let source = RGBAImage(
+            width: 2, height: 2,
+            pixels: [
+                RGBA(r: 200, g: 10, b: 10, a: 0), RGBA(r: 1, g: 2, b: 3, a: 255),
+                RGBA(r: 0, g: 0, b: 0, a: 0), RGBA(r: 9, g: 8, b: 7, a: 128),
+            ])
+        #expect(source.scaled(to: 2, 2).pixels == source.pixels)
+        // As at any other size: each of these is a copy of the first pixel.
+        #expect(source.scaled(to: 4, 2).pixel(at: 1, 0) == source.pixel(at: 0, 0))
+    }
+
     /// The nearest-neighbour scaler carries it too, and so does a shrink; the
     /// test is here so a future edit to either fails in the same place.
     @Test("The other scalings carry it too")
