@@ -523,6 +523,13 @@ struct _ProgressViewCore<Label: View, CurrentValueLabel: View>: View, Renderable
         /// not be served after it; this lives in the bar's state, where the
         /// render cache's clear on a report does not reach.
         let terminalColors: TerminalColors
+        /// The colour depth the cycle was built at. Each frame is the row's
+        /// finished text, its colours spelled at that depth, and with no
+        /// colour a pulse or a gradient is built as a sweep: so a cycle built
+        /// at one depth must not be served at another. In the key for the
+        /// reason ``terminalColors`` is: the render cache's clear on a change
+        /// of depth does not reach the bar's state.
+        let colorDepth: ColorDepth
         let frames: [String]
         let run: AnimatedCellRun
         /// How many picture tokens the build asked the image store for: one for each
@@ -534,13 +541,14 @@ struct _ProgressViewCore<Label: View, CurrentValueLabel: View>: View, Renderable
 
         func matches(  // swiftlint:disable:this function_parameter_count
             width: Int, style: IndeterminateStyle, filled: Color, empty: Color, accent: Color,
-            gradient: Gradient?, speed: IndicatorAnimationSpeed, pictures: Bool, terminalColors: TerminalColors
+            gradient: Gradient?, speed: IndicatorAnimationSpeed, pictures: Bool, terminalColors: TerminalColors,
+            colorDepth: ColorDepth
         ) -> Bool {
             guard self.width == width, self.style == style, self.filled == filled,
                 self.empty == empty, self.accent == accent, self.gradient == gradient,
                 self.speed == speed, self.terminalColors == terminalColors
             else { return false }
-            return self.pictures == pictures
+            return self.pictures == pictures && self.colorDepth == colorDepth
         }
     }
 
@@ -576,6 +584,7 @@ struct _ProgressViewCore<Label: View, CurrentValueLabel: View>: View, Renderable
         let graphics = isPictureBar ? context.gradientGraphics(token: pictureToken, frames: distinctPictures) : nil
         let pictureCount = graphics == nil ? 0 : distinctPictures
         let terminalColors = TerminalColors.current
+        let colorDepth = ColorDepth.current
 
         func build() -> CachedCycle {
             if let graphics,
@@ -585,7 +594,8 @@ struct _ProgressViewCore<Label: View, CurrentValueLabel: View>: View, Renderable
             {
                 return CachedCycle(
                     width: width, style: style, filled: filled, empty: empty, accent: accent,
-                    gradient: gradient, speed: speed, pictures: true, terminalColors: terminalColors, frames: rows,
+                    gradient: gradient, speed: speed, pictures: true, terminalColors: terminalColors,
+                    colorDepth: colorDepth, frames: rows,
                     run: AnimatedCellRun(
                         offsetX: 0, offsetY: 0, width: width, frames: rows,
                         frameTicks: layout.frameTicks, clock: .content),
@@ -597,7 +607,7 @@ struct _ProgressViewCore<Label: View, CurrentValueLabel: View>: View, Renderable
             return CachedCycle(
                 width: width, style: style, filled: filled, empty: empty, accent: accent,
                 gradient: gradient, speed: speed, pictures: false, terminalColors: terminalColors,
-                frames: built.frames,
+                colorDepth: colorDepth, frames: built.frames,
                 run: AnimatedCellRun(
                     offsetX: 0, offsetY: 0, width: width, frames: built.frames,
                     frameTicks: built.frameTicks, clock: .content),
@@ -616,7 +626,8 @@ struct _ProgressViewCore<Label: View, CurrentValueLabel: View>: View, Renderable
         if let cached = box.value,
             cached.matches(
                 width: width, style: style, filled: filled, empty: empty, accent: accent,
-                gradient: gradient, speed: speed, pictures: graphics != nil, terminalColors: terminalColors)
+                gradient: gradient, speed: speed, pictures: graphics != nil, terminalColors: terminalColors,
+                colorDepth: colorDepth)
         {
             return cached
         }

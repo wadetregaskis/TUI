@@ -55,6 +55,9 @@ frame ran out of memory. A value past 10000 is now left to the terminal, as 0 is
 **A program your app hands the terminal to always gets the terminal as its standard error.** On macOS, one started by
 `handOffTerminal(running:)` while a picture was still being decoded got `/dev/null` instead, for as long as it ran: a build showed no errors, and
 a shell no prompt.
+**An indeterminate `ProgressView` follows a change of colour depth.** After `ColorDepth.cap` was lowered while a bar was on screen, the
+bar went on drawing the frames it had built in 24-bit colour, and under `.noColor` a pulse or gradient kept pulsing where it should sweep.
+
 **A table row whose kept text opens with an over-long SGR number no longer stops the app.** Under `.textKeepsEscapeSequences()`, a first
 cell or a column title beginning with an SGR parameter of nineteen digits or more overflowed as the row was drawn.
 
