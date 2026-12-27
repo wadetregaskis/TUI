@@ -136,7 +136,8 @@ import TUICore
 
             /// The cells the line covers.
             public var typographicBounds: TypographicBounds {
-                TypographicBounds(column: Int(origin.x), row: Int(origin.y), width: width)
+                TypographicBounds(
+                    column: Int(clamping: Double(origin.x)), row: Int(clamping: Double(origin.y)), width: width)
             }
         }
 

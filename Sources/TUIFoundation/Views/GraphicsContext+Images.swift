@@ -296,6 +296,7 @@ extension CanvasSource {
 extension ImagePaintPixels {
     /// The pixel a point, in pixels, falls in, the edge's beyond the edge.
     func nearest(_ across: Double, _ down: Double) -> CanvasRGBA {
+        guard width > 0, height > 0 else { return .clear }
         let clampedX = max(0, min(width - 1, Int(clamping: across.rounded(.down))))
         let clampedY = max(0, min(height - 1, Int(clamping: down.rounded(.down))))
         return pixel(x: clampedX, y: clampedY)
@@ -303,8 +304,9 @@ extension ImagePaintPixels {
 
     /// The four pixels nearest a point, in pixels, mixed by how near.
     func blended(_ across: Double, _ down: Double) -> CanvasRGBA {
+        guard width > 0, height > 0, across.isFinite, down.isFinite else { return .clear }
         let (x, y) = (max(0, min(Double(width - 1), across - 0.5)), max(0, min(Double(height - 1), down - 0.5)))
-        let (x0, y0) = (Int(x), Int(y))
+        let (x0, y0) = (Int(clamping: x), Int(clamping: y))
         let (x1, y1) = (min(width - 1, x0 + 1), min(height - 1, y0 + 1))
         let (fx, fy) = (x - Double(x0), y - Double(y0))
         let (topLeft, topRight) = (pixel(x: x0, y: y0), pixel(x: x1, y: y0))
