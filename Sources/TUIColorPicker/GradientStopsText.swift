@@ -37,7 +37,8 @@ package enum GradientStopsText {
             // be 0/0 for it.
             let even = fields.count > 1 ? Double(index) / Double(fields.count - 1) : 0
             let parsed = parts.count > 1 ? Double(parts[1]) : nil
-            stops.append(Gradient.Stop(color: colour, location: parsed.map { $0.isFinite ? $0 : even } ?? even))
+            let location = parsed.map { $0.isFinite ? min(1, max(0, $0)) : even } ?? even
+            stops.append(Gradient.Stop(color: colour, location: location))
         }
         return stops
     }

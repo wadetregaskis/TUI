@@ -57,4 +57,13 @@ struct GradientRecentsTests {
         #expect(Panel.decodeRecents("FF0000@0.000,0000FF@1.000") == [plain])
         #expect(Panel.decodeRecents("FF0000ZZ@0.000,0000FF@1.000").isEmpty, "an unreadable opacity is no colour")
     }
+
+    @Test("Out-of-range and non-finite stored stop locations clamp into 0...1")
+    func outOfRangeStoredLocationsClamp() {
+        let stops = GradientStopsText.stops(from: "FF0000@-5,00FF00@nan,0000FF@1e308")
+        #expect(stops.count == 3)
+        #expect(stops[0].location == 0.0)
+        #expect(stops[1].location == 0.5)
+        #expect(stops[2].location == 1.0)
+    }
 }
