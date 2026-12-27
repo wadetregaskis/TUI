@@ -71,6 +71,13 @@ fi
 git -C "$DEST" init --quiet
 git -C "$DEST" config user.name "TUI consumer gate"
 git -C "$DEST" config user.email "consumer-gate@localhost"
+# No background repack. The commit below writes a loose object for every file
+# and folder, more than git's `gc.auto` threshold (6,700), so git would start
+# `gc --auto` behind this script's back, and that deletes the loose objects as
+# it packs them: within four seconds, measured. SwiftPM clones this repository
+# by copying its object files, and one that goes missing half way is "failed
+# to copy file … No such file or directory" and a failed build of the fixture.
+git -C "$DEST" config gc.auto 0
 git -C "$DEST" add .
 git -C "$DEST" commit --quiet -m "Working tree under test"
 # The version is arbitrary: what matters is that the consumer asks for it
