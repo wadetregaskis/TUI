@@ -12,7 +12,7 @@
 
 import Foundation
 import Testing
-import TUI
+import TUIFoundation
 import TUITesting
 
 @MainActor
