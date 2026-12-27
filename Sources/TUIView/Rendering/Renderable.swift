@@ -332,7 +332,7 @@ private func evaluateAndKeepFrameBody<V: View>(
         onChange: observedChange(
             of: context, kind: context.isMeasuring ? .bodyMeasure : .bodyRender, reader: V.self,
             sentinel: sentinel))
-    context.stateStorage!.markActive(context.identity)
+    context.stateStorage?.markActive(context.identity)
     BodyChangeReport.noteBodyEvaluated(view, context: context)
     let kept = keepFrameBody(body, preparedView: preparedView, plan: plan, context: context)
     return (body, kept)
@@ -447,7 +447,7 @@ package func evaluateCompositeBody<V: View>(of view: V, context: RenderContext) 
         onChange: observedChange(
             of: context, kind: context.isMeasuring ? .bodyMeasure : .bodyRender, reader: V.self,
             sentinel: sentinel))
-    context.stateStorage!.markActive(context.identity)
+    context.stateStorage?.markActive(context.identity)
     BodyChangeReport.noteBodyEvaluated(view, context: context)
     return body
 }
