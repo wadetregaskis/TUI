@@ -55,6 +55,9 @@ frame ran out of memory. A value past 10000 is now left to the terminal, as 0 is
 **A program your app hands the terminal to always gets the terminal as its standard error.** On macOS, one started by
 `handOffTerminal(running:)` while a picture was still being decoded got `/dev/null` instead, for as long as it ran: a build showed no errors, and
 a shell no prompt.
+**A table of a tree no longer draws its first column's text raw.** `Table(_:children:)` drew the first column's strings without the
+sanitising every other cell gets, so an escape sequence in a name (a file's, say) reached the terminal. The column also missed
+`TUI_PLAIN_TEXT=transliterate` and the wrapping of a plain `Text` at a line limit above one. It now takes the same steps as every other cell.
 
 **You can open a menu or a pop-up picker from code.** `Menu` and `Picker` take an optional `isPresented:` binding, just before `content:`:
 `Menu("Actions", isPresented: $isShowingActions) { … }` and `Picker("Theme", selection: $theme, isPresented: $isChoosingTheme) { … }`. Set it

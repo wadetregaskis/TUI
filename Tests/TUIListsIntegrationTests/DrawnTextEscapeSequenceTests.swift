@@ -72,6 +72,55 @@ struct DrawnTextEscapeSequenceTests {
         }
     }
 
+    /// A row of a tree, for ``outlineFirstColumnDropsThem(index:)`` and its kin.
+    private struct Node: Identifiable {
+        let id: Int
+        let name: String
+        var children: [Self]?
+    }
+
+    @Test("So does the first column of a table of a tree", arguments: 0..<payloads.count)
+    func outlineFirstColumnDropsThem(index: Int) {
+        let payload = Self.payloads[index]
+        let nodes = [Node(id: 0, name: payload.text, children: [Node(id: 1, name: payload.text)])]
+        // The tree's first column is built apart from every other cell, from
+        // a key path's string and from a `Text` alike.
+        expectClean(
+            drawn(Table(nodes, children: \.children) { TableColumn("Name", value: \Node.name) }), payload)
+        expectClean(
+            drawn(Table(nodes, children: \.children) { TableColumn("Name") { Text(verbatim: $0.name) } }),
+            payload)
+    }
+
+    @Test("A tree's first column is spelled in ASCII where the rest of the table is")
+    func outlineFirstColumnIsTransliterated() {
+        let nodes = [Node(id: 0, name: "Zoë", children: [Node(id: 1, name: "Zoë")])]
+        func spelled(_ view: some View) -> String {
+            let context = makeRenderContext(width: 40, height: 8) { environment, _ in
+                environment.textSpelling = .ascii(.standard)
+            }
+            return renderToBuffer(view, context: context).lines.joined(separator: "\n")
+        }
+        for table in [
+            spelled(Table(nodes, children: \.children) { TableColumn("Name", value: \Node.name) }),
+            spelled(Table(nodes, children: \.children) { TableColumn("Name") { Text(verbatim: $0.name) } }),
+        ] {
+            #expect(table.stripped.contains("Zoe"), "\(table.debugDescription)")
+            #expect(!table.contains("ë"), "\(table.debugDescription)")
+        }
+    }
+
+    @Test("A tree's first column of plain Text wraps as a flat table's does")
+    func outlineFirstColumnWraps() {
+        let nodes = [Node(id: 0, name: "alpha beta gamma delta", children: nil)]
+        let table = drawn(
+            Table(nodes, children: \.children) {
+                TableColumn("Name") { Text(verbatim: $0.name) }.width(12).lineLimit(3)
+            },
+            width: 16)
+        #expect(table.stripped.contains("delta"), "\(table.debugDescription)")
+    }
+
     @Test("Tabs and line breaks keep their handling")
     func tabsAndLineBreaksStay() {
         #expect("a\tb\nc\r\nd\re".sanitizedForTerminal == "a\tb\nc\r\nd\re")

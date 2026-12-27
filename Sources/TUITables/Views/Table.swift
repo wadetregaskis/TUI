@@ -6480,27 +6480,73 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         case .string(let extract):
             return context.spelled(extract(item))
         case .text(let make):
-            let text = make(item, context)
-            let spelling = context.textSpelling
-            // The one-line case without the array: this is the single-line
-            // table's every cell.
-            if column.lineLimit == 1, text.drawsAsPlainString {
-                return TextTransliteration.spelled(
-                    text.content, as: spelling, keepingEscapes: context.environment.textKeepsEscapeSequences)
-            }
-            if let lines = Self.plainLines(
-                of: text, in: column, width: width, spelling: spelling,
-                keepingEscapes: context.environment.textKeepsEscapeSequences)
-            {
-                return lines.joined(separator: "\n")
-            }
-            return renderedCell(text, column, for: item, width: width, context: context, in: &row)
+            return textCell(make(item, context), column, for: item, width: width, context: context, in: &row)
         case .view(let render):
             return Self.cellLines(
                 render(
                     item,
                     cellContext(column, for: item, width: width, context: context, in: &row)),
                 limit: column.lineLimit)
+        }
+    }
+
+    /// A `Text` cell's value where the cascade is silent: its string spelled
+    /// as a `Text` spells it where it is plain, and else the `Text` rendered.
+    /// Shared by ``cellValue(_:for:width:context:in:)`` and the tree's first
+    /// column (`outlineFirstCell`),
+    /// so both sanitise, transliterate and wrap alike.
+    private func textCell(
+        _ text: Text, _ column: _TableColumnSpec<Value>, for item: Value, width: Int,
+        context: RenderContext, in row: inout RenderContext?
+    ) -> String {
+        let spelling = context.textSpelling
+        // The one-line case without the array: this is the single-line
+        // table's every cell.
+        if column.lineLimit == 1, text.drawsAsPlainString {
+            return TextTransliteration.spelled(
+                text.content, as: spelling, keepingEscapes: context.environment.textKeepsEscapeSequences)
+        }
+        if let lines = Self.plainLines(
+            of: text, in: column, width: width, spelling: spelling,
+            keepingEscapes: context.environment.textKeepsEscapeSequences)
+        {
+            return lines.joined(separator: "\n")
+        }
+        return renderedCell(text, column, for: item, width: width, context: context, in: &row)
+    }
+
+    /// A tree's first cell built from the column as it was declared and the
+    /// row's prefix by its place (``_TableOutline/prefix(atRow:)``), which
+    /// saves the disclosing column's lookup of the row by its id. `nil` where
+    /// the disclosing column must draw it: a view cell, and any cell the
+    /// style cascade speaks to (``cascadedTextCell(_:for:context:)``).
+    ///
+    /// The prefix joins the words before they are spelled, and the result goes
+    /// through the same steps ``cellValue(_:for:width:context:in:)`` takes, so
+    /// this gives exactly what the disclosing column gives: text from data is
+    /// sanitised and transliterated, and a plain `Text` wraps at the column's
+    /// line limit.
+    private func outlineFirstCell(
+        _ raw: _TableColumnSpec<Value>, of outline: _TableOutline<Value>, for item: Value, rowIndex: Int,
+        as column: _TableColumnSpec<Value>, width: Int, context: RenderContext, in row: inout RenderContext?
+    ) -> String? {
+        guard !(cascadesCellText ?? (Self.cellTextAttributes(context.environment) != StyleAttributes())) else {
+            return nil
+        }
+        let prefix = outline.prefix(atRow: rowIndex)
+        switch raw.cell {
+        case .string(let extract):
+            context.renderCache?.rowWork.cellValues &+= 1
+            return context.spelled(prefix + extract(item))
+        case .text(let make):
+            context.renderCache?.rowWork.cellValues &+= 1
+            let text = make(item, context)
+            // A plain text stays plain, as the disclosing column keeps it.
+            let prefixed =
+                text.drawsAsPlainString ? Text(verbatim: prefix + text.content) : text.prefixed(with: prefix)
+            return textCell(prefixed, column, for: item, width: width, context: context, in: &row)
+        case .view:
+            return nil
         }
     }
 
@@ -7900,33 +7946,13 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         for index in 0..<count {
             let column = columns[index]
             if index == 0, let outline, let raw = undisclosedFirstColumn,
-                column.declarationIndex == raw.declarationIndex
+                column.declarationIndex == raw.declarationIndex,
+                let cell = outlineFirstCell(
+                    raw, of: outline, for: item, rowIndex: rowIndex, as: column, width: columnWidths[index],
+                    context: context, in: &row)
             {
-                let prefix = outline.prefix(atRow: rowIndex)
-                switch raw.cell {
-                case .string(let extract):
-                    context.renderCache?.rowWork.cellValues &+= 1
-                    cells.append(prefix + extract(item))
-                    continue
-                case .text(let make):
-                    context.renderCache?.rowWork.cellValues &+= 1
-                    let text = make(item, context)
-                    let prefixed =
-                        text.drawsAsPlainString
-                        ? Text(verbatim: prefix + text.content) : text.prefixed(with: prefix)
-                    cells.append(
-                        prefixed.drawsAsPlainString
-                            ? prefixed.content
-                            : Self.cellLines(
-                                TUIView.renderToBuffer(
-                                    prefixed,
-                                    context: cellContext(
-                                        column, for: item, width: columnWidths[index], context: context, in: &row)),
-                                limit: column.lineLimit))
-                    continue
-                case .view:
-                    break
-                }
+                cells.append(cell)
+                continue
             }
             guard case .view = column.cell, !context.isMeasuring else {
                 cells.append(
