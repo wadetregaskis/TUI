@@ -145,4 +145,36 @@ struct LazyStackFocusProbeSafetyTests {
         #expect(app.focusedID == "end")
         #expect(counter.hits == 0, "probing row 20 must not trigger onAppear")
     }
+
+    /// A probe's plain texts drew nothing, so a scroll view of text had no
+    /// content to scroll, was no Tab stop, and the walk went by it.
+    @Test("A scroll view of plain text, far past plain text rows, is still a Tab stop", arguments: [true, false])
+    func nestedScrollViewOfTextIsFound(asOneText: Bool) {
+        let body = (0..<12).map { "line \($0)" }.joined(separator: "\n")
+        let app = TestApp(width: 40, height: 8) {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    Button("Start") {}.focusID("start")
+                    ForEach(0..<30, id: \.self) { index in
+                        Text(String("Row-\(index)"))
+                    }
+                    ScrollView {
+                        if asOneText {
+                            Text(String(body))
+                        } else {
+                            VStack(alignment: .leading, spacing: 0) {
+                                ForEach(0..<12, id: \.self) { Text(String("line \($0)")) }
+                            }
+                        }
+                    }
+                    .focusID("inner")
+                    .frame(height: 4)
+                    Button("End") {}.focusID("end")
+                }
+            }
+        }
+        #expect(app.focusedID == "start")
+        app.press(.tab)
+        #expect(app.focusedID == "inner")
+    }
 }
