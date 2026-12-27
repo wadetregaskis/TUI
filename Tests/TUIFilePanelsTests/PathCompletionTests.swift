@@ -33,6 +33,8 @@ struct PathCompletionTests {
         #expect(PathCompletion.resolve("sub/dir", relativeTo: base, home: home).path == "/tmp/base/sub/dir")
         #expect(PathCompletion.resolve("../up", relativeTo: base, home: home).path == "/tmp/up")
         #expect(PathCompletion.resolve("~other", relativeTo: base, home: home).path == "/tmp/base/~other")
+        #expect(PathCompletion.resolve(" /etc\n", relativeTo: base, home: home).path == "/etc")
+        #expect(PathCompletion.resolve("~/Documents\r\n", relativeTo: base, home: home).path == "/Users/someone/Documents")
     }
 
     @Test("Tab completes the one match, with a slash after a folder")

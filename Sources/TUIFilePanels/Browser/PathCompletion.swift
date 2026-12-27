@@ -16,7 +16,7 @@ enum PathCompletion {
     /// drive alone, `D:`, is that drive's root, not a folder `D:` in the one
     /// shown.
     static func resolve(_ typed: String, relativeTo base: URL, home: URL) -> URL {
-        var path = expandingTilde(typed.trimmingCharacters(in: .whitespaces), home: home)
+        var path = expandingTilde(typed.trimmingCharacters(in: .whitespacesAndNewlines), home: home)
         #if os(Windows)
             if path.count == 2, path.last == ":", let drive = path.first, drive.isASCII, drive.isLetter {
                 path += "/"
