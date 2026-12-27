@@ -191,14 +191,16 @@ struct BoundFocusSeek {
         // data id of: the usual idiom, `.focused($focus, equals: item.id)`,
         // binds the row keyed by the value, so one row is built and nothing
         // walked.
-        // Only on a search's first pass: the row has been drawn then, and a
-        // value that is no row's id reads every row's key to say so, which a
-        // search did again on each of its frames.
+        // Only on a search's first pass, and its first over other rows: the
+        // row has been drawn then, and a value that is no row's id reads
+        // every row's key to say so, which a search did again on each of its
+        // frames.
         var located: Set<Int> = []
         if let locate = lazy.locate {
             let starting = seeking.filter { seek in
-                lazy.state.boundFocusSearches[seek.store].map { !$0.isFor(seek, count: count, version: lazy.version) }
-                    ?? true
+                lazy.state.boundFocusSearches[seek.store].map {
+                    !($0.isFor(seek) && $0.isOver(count: count, version: lazy.version))
+                } ?? true
             }
             for ordinal in Set(starting.compactMap { locate(Self.idKey(of: $0.value)) }).sorted() where ordinal < count {
                 located.insert(ordinal)
@@ -207,9 +209,10 @@ struct BoundFocusSeek {
         }
         seeking = holdingUnplacedDefaults(seeking, context: context)
         // A search for what no longer waits here is over: found, replaced or
-        // dropped.
+        // dropped. Not one whose rows changed, which goes on over them
+        // (`LazyFocusSeek.search(for:count:choice:)`).
         lazy.state.boundFocusSearches = lazy.state.boundFocusSearches.filter { store, search in
-            seeking.contains { $0.store == store && search.isFor($0, count: count, version: lazy.version) }
+            seeking.contains { $0.store == store && search.isFor($0) }
         }
         // Then a search for each value, out from the window, a slice a pass.
         for seek in seeking {
@@ -245,6 +248,15 @@ struct BoundFocusSeek {
         _ search: LazyFocusSearch, of seek: BoundFocusSeek, found: Bool, lazy: LazyFocusSeek, count: Int,
         context: RenderContext
     ) {
+        var search = search
+        if !found, search.ordinals.isExhausted, search.rowsChanged {
+            // Every row looked at, but not all of them as they are now: a
+            // change above a row moves it, perhaps to where the search had
+            // been. Once more round, then, from the window. The focus's moves
+            // are still counted from the search's beginning.
+            search.rowsChanged = false
+            search.ordinals = lazy.ordinals(count: count)
+        }
         if found {
             lazy.state.boundFocusSearches[seek.store] = nil
         } else if search.ordinals.isExhausted {
@@ -376,13 +388,31 @@ struct LazyFocusSeek {
     /// The search for `seek` over `count` rows: the one under way for it,
     /// or a new one out from the window, begun with the focus's moves at
     /// `choice`.
+    ///
+    /// One under way goes on when the rows change, from where it had got to
+    /// and with the focus's moves counted from when it began. Begun again on
+    /// each change, a search over rows that changed faster than it could look
+    /// at them all (a log that grows) never reached the far rows, and each new
+    /// beginning took the focus's moves as they then were, so a move made
+    /// since no longer ended it: the row, found at last, took the focus from
+    /// where the person had put it.
     func search(for seek: BoundFocusSeek, count: Int, choice: UInt64) -> LazyFocusSearch {
-        if let search = state.boundFocusSearches[seek.store], search.isFor(seek, count: count, version: version) {
+        if var search = state.boundFocusSearches[seek.store], search.isFor(seek) {
+            if !search.isOver(count: count, version: version) {
+                search.count = count
+                search.version = version
+                search.rowsChanged = true
+                search.ordinals.cover(count: count)
+            }
             return search
         }
         return LazyFocusSearch(
-            seek: seek, count: count, version: version, choice: choice,
-            ordinals: OutwardOrdinals(around: min(max(around, 0), max(count - 1, 0)), count: count))
+            seek: seek, count: count, version: version, choice: choice, ordinals: ordinals(count: count))
+    }
+
+    /// Every one of `count` rows, out from the window.
+    func ordinals(count: Int) -> OutwardOrdinals {
+        OutwardOrdinals(around: min(max(around, 0), max(count - 1, 0)), count: count)
     }
 }
 
@@ -393,11 +423,14 @@ struct LazyFocusSearch {
     let value: AnyHashable
     let isDefault: Bool
     let write: UInt64?
-    let count: Int
-    let version: DataVersion.Token?
+    var count: Int
+    var version: DataVersion.Token?
     let choice: UInt64
     var ordinals: OutwardOrdinals
     var pass: UInt64?
+    /// Whether the rows changed since ``ordinals`` set out: rows it has given
+    /// may not be the rows now at those places.
+    var rowsChanged = false
 
     init(seek: BoundFocusSeek, count: Int, version: DataVersion.Token?, choice: UInt64, ordinals: OutwardOrdinals) {
         value = seek.value
@@ -409,11 +442,15 @@ struct LazyFocusSearch {
         self.ordinals = ordinals
     }
 
-    /// Whether this is the search for `seek` over these rows: the same write,
-    /// or the same default, of the same value.
-    func isFor(_ seek: BoundFocusSeek, count: Int, version: DataVersion.Token?) -> Bool {
+    /// Whether this is the search for `seek`: the same write, or the same
+    /// default, of the same value.
+    func isFor(_ seek: BoundFocusSeek) -> Bool {
         seek.value == value && seek.isDefault == isDefault && seek.write == write
-            && count == self.count && version == self.version
+    }
+
+    /// Whether the rows it last looked over are these.
+    func isOver(count: Int, version: DataVersion.Token?) -> Bool {
+        count == self.count && version == self.version
     }
 }
 
@@ -429,8 +466,11 @@ struct LazyFocusMiss: Equatable {
 /// row after it, the row before it, and so on out.
 struct OutwardOrdinals: IteratorProtocol {
     private let around: Int
-    private let count: Int
+    private var count: Int
     private var step = 0
+    /// Rows added at the end after the walk had gone past where they are,
+    /// still to give (``cover(count:)``).
+    private var passed: [Int] = []
 
     init(around: Int, count: Int) {
         self.around = around
@@ -438,11 +478,25 @@ struct OutwardOrdinals: IteratorProtocol {
     }
 
     /// Whether every row has been given.
-    var isExhausted: Bool { (step + 1) / 2 > max(around, count - 1 - around) }
+    var isExhausted: Bool { passed.isEmpty && (step + 1) / 2 > max(around, count - 1 - around) }
+
+    /// Goes on over `count` rows where there were another number: rows past
+    /// the old end are given like any other, those the walk had already gone
+    /// by first, and rows past a nearer end are given no more.
+    mutating func cover(count newCount: Int) {
+        if newCount > count, step > 0 {
+            // The furthest row after `around` given so far.
+            let reached = around + step / 2
+            if reached >= count { passed.append(contentsOf: count..<min(newCount, reached + 1)) }
+        }
+        count = newCount
+        passed.removeAll { $0 >= newCount }
+    }
 
     mutating func next() -> Int? {
+        if !passed.isEmpty { return passed.removeFirst() }
         // Step 0 is `around`; odd steps go after it, even ones before.
-        while step < 2 * count + 1 {
+        while step < 2 * max(count, around + 1) + 1 {
             let distance = (step + 1) / 2
             let ordinal = step == 0 ? around : (step.isMultiple(of: 2) ? around - distance : around + distance)
             step += 1

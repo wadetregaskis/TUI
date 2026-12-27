@@ -139,6 +139,38 @@ private struct LateButtonsView: View {
     }
 }
 
+/// How many rows a ``GrowingRowsView`` has, and the row its focus is sent
+/// to, observed.
+@Observable
+@MainActor
+private final class Growing {
+    var count: Int
+    var row: Int?
+    init(count: Int) { self.count = count }
+}
+
+/// A `LazyVStack` of `rows.count` buttons, each bound by `Field.row(index)`
+/// (not its data id), with a "search" button below: a log that grows.
+private struct GrowingRowsView: View {
+    let rows: Growing
+    @FocusState private var focus: Field?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(0..<rows.count, id: \.self) { index in
+                        Button("b\(index)") {}.focusID("b\(index)").focused($focus, equals: .row(index))
+                    }
+                }
+            }
+            .frame(height: 10)
+            Button("search") {}.focusID("search").focused($focus, equals: .search)
+        }
+        .onChange(of: rows.row) { _, new in focus = new.map(Field.row) }
+    }
+}
+
 @MainActor
 @Suite("Lazy stack focus seek")
 struct LazyStackFocusSeekTests {
@@ -482,5 +514,80 @@ struct LazyStackFocusSeekTests {
         guard ProcessInfo.processInfo.environment["TUI_LAZY_SEEK_COSTS"] != nil else { return }
         let ms = Double(elapsed.components.seconds) * 1000 + Double(elapsed.components.attoseconds) / 1e15
         print("lazy-seek-cost \(name): \(labels) labels, \(ms) ms")
+    }
+
+    // MARK: - Rows that change while a search runs
+
+    private static func growingApp(_ rows: Growing) -> TestApp {
+        let app = TestApp(width: 40, height: 14) { GrowingRowsView(rows: rows) }
+        app.headless.lazySearchSlice = .rows(8)
+        app.advance(by: .milliseconds(30))
+        return app
+    }
+
+    /// The search began again whenever the rows changed, so over rows that
+    /// changed on every frame it looked at the same few near the window for
+    /// ever.
+    @Test("A search goes on from where it was when a row is added, and reaches the row")
+    func searchSurvivesAppendedRows() {
+        let rows = Growing(count: 2_000)
+        let app = Self.growingApp(rows)
+        rows.row = 1_999
+        var reads = 0
+        while app.focusedID != "b1999", reads < 400 {
+            rows.count += 1
+            app.advance(by: .milliseconds(17))
+            reads += 1
+        }
+        #expect(app.focusedID == "b1999", "after \(reads) reads: \(app.focusedID ?? "nil")")
+    }
+
+    /// A row added past where the search had got to, on the side it had
+    /// finished with, is still looked at.
+    @Test("A row added after the search passed the end is found")
+    func searchFindsARowAddedBehindIt() {
+        var ordinals = OutwardOrdinals(around: 8, count: 10)
+        var given: [Int] = []
+        // Past row 9, the end: 8, 9, 7, then 6 and 5 with nothing after.
+        for _ in 0..<5 { given.append(ordinals.next()!) }
+        #expect(given == [8, 9, 7, 6, 5])
+        ordinals.cover(count: 12)
+        while let next = ordinals.next() { given.append(next) }
+        #expect(given.sorted() == Array(0..<12), "\(given)")
+        #expect(Set(given).count == given.count, "each once: \(given)")
+        #expect(ordinals.isExhausted)
+
+        // Fewer rows: none past the new end, and it still ends.
+        var shrinking = OutwardOrdinals(around: 8, count: 10)
+        _ = shrinking.next()
+        shrinking.cover(count: 4)
+        var rest: [Int] = []
+        while let next = shrinking.next() { rest.append(next) }
+        #expect(rest.sorted() == [0, 1, 2, 3], "\(rest)")
+        #expect(shrinking.isExhausted)
+    }
+
+    /// Each new beginning took the focus's moves as they then were, so a move
+    /// made while the rows were changing no longer ended the search.
+    @Test("A move of the focus ends a search whose rows are changing")
+    func userMoveEndsASearchOverChangingRows() {
+        let rows = Growing(count: 2_000)
+        let app = Self.growingApp(rows)
+        #expect(app.focusedID == "b0", "\(app.focusedID ?? "nil")")
+        rows.row = 1_999
+        for _ in 0..<2 {
+            rows.count += 1
+            app.advance(by: .milliseconds(17))
+        }
+        #expect(app.focusedID == "b0", "still searching: \(app.focusedID ?? "nil")")
+        _ = app.press(.down)
+        #expect(app.focusedID == "b1", "\(app.focusedID ?? "nil")")
+        for _ in 0..<6 {
+            rows.count += 1
+            app.advance(by: .milliseconds(17))
+        }
+        // The rows stop changing: a search still under way would reach the row.
+        for _ in 0..<400 { app.advance(by: .milliseconds(17)) }
+        #expect(app.focusedID == "b1", "\(app.focusedID ?? "nil")")
     }
 }
