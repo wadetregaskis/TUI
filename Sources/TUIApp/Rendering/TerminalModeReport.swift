@@ -131,7 +131,10 @@ enum TerminalModeReport {
     /// Whether one complete escape sequence is a DECRPM reply, or a DECRQM
     /// question sent back: either way not a key. No key ends `$ p`.
     static func isReply(_ sequence: ArraySlice<UInt8>) -> Bool {
-        TerminalModeQuery.isReply(sequence)
-            || (sequence.count >= 4 && sequence.last == 0x70 && sequence[sequence.endIndex - 2] == 0x24)
+        guard sequence.count >= 4, sequence.first == 0x1B,
+            sequence[sequence.startIndex + 1] == 0x5B,
+            sequence[sequence.endIndex - 2] == 0x24
+        else { return false }
+        return sequence.last == 0x79 || sequence.last == 0x70
     }
 }

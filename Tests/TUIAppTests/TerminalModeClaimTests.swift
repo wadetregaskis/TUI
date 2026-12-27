@@ -147,4 +147,12 @@ struct TerminalModeClaimTests {
         defer { terminal.disableRawMode() }
         #expect(!output.bytes.contains("?2048"))
     }
+
+    @Test("DECRPM/DECRQM reply classifier requires CSI introducer")
+    func modeReportReplyRequiresCSI() {
+        #expect(TerminalModeReport.isReply(Array("\u{1B}[?2026;1$y".utf8)[...]))
+        #expect(TerminalModeReport.isReply(Array("\u{1B}[?2026$p".utf8)[...]))
+        #expect(!TerminalModeReport.isReply(Array("\u{1B}]0;foo$p".utf8)[...]))
+        #expect(!TerminalModeReport.isReply(Array("text$p".utf8)[...]))
+    }
 }
