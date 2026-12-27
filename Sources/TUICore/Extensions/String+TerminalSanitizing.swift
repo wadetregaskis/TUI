@@ -39,6 +39,14 @@ extension String {
     /// backspace moves the cursor back over what was drawn, and none of them is
     /// a character anyone reads.
     ///
+    /// The explicit directional controls go as well: the embeddings, overrides
+    /// and isolates, U+202A to U+202E and U+2066 to U+2069. One in a file's
+    /// name reverses what follows it on the row (`photo`, an override, then
+    /// `gpj.exe` reads as `photoexe.jpg`) on a terminal that reorders, and is
+    /// drawn as a box, a cell nothing claimed, on one that does not. The marks
+    /// (U+200E, U+200F, U+061C) stay: they reorder nothing past their
+    /// neighbours.
+    ///
     /// An unterminated sequence is consumed to the end of the string. Content
     /// after a truncated introducer is *inside* the sequence as far as the
     /// terminal is concerned, so leaving it visible would be the same leak by
@@ -107,7 +115,7 @@ extension String {
                         runStart = nil
                     }
                     state = .sawESC
-                } else if Self.isDroppedC0(value) {
+                } else if Self.isDroppedC0(value) || Self.isDirectionalControl(value) {
                     if let start = runStart {
                         result.unicodeScalars.append(contentsOf: scalars[start..<index])
                         runStart = nil
@@ -186,8 +194,8 @@ extension String {
     }
 
     /// Whether this may hold anything ``sanitizedForTerminal`` removes: an
-    /// `ESC`, a C1 control, `DEL`, or a C0 control other than tab, line feed
-    /// and carriage return.
+    /// `ESC`, a C1 control, `DEL`, a C0 control other than tab, line feed
+    /// and carriage return, or an explicit directional control.
     ///
     /// A *reject*, not a decision: every C1 scalar encodes to UTF-8 as `0xC2`
     /// followed by its low byte, and `0xC2` also leads U+00A0…U+00BF (a
@@ -217,25 +225,56 @@ extension String {
                 if Self.wordMayHoldControl(word) {
                     var index = offset
                     while index < offset + 8 {
-                        if Self.isDroppedByte(unsafe bytes[index]) { return true }
+                        if unsafe Self.isDroppedByte(at: index, of: bytes) { return true }
                         index += 1
                     }
                 }
                 offset += 8
             }
             while offset < count {
-                if Self.isDroppedByte(unsafe bytes[offset]) { return true }
+                if unsafe Self.isDroppedByte(at: offset, of: bytes) { return true }
                 offset += 1
             }
             return false
         }
-            ?? unicodeScalars.contains { $0.value == 0x1B || Self.isDroppedC0($0.value) || (0x80...0x9F).contains($0.value) }
+            ?? unicodeScalars.contains {
+                $0.value == 0x1B || Self.isDroppedC0($0.value) || (0x80...0x9F).contains($0.value)
+                    || Self.isDirectionalControl($0.value)
+            }
     }
 
-    /// Whether `word` has a byte below `0x20`, or equal to `0x7F` or `0xC2`:
-    /// the classic "has a zero byte" test, `(v - 0x01…) & ~v & 0x80…`, which is
-    /// exact about whether one exists (not which), applied to `word` for "below
-    /// 0x20" and to `word` XOR each byte broadcast for the two equalities.
+    /// Whether the byte at `index` of `bytes` is one ``mayHoldTerminalControls``
+    /// stops at: ``isDroppedByte(_:)``, or the first of the three that spell a
+    /// character ``isSanitizedGeneralPunctuation(_:)`` names. All three are
+    /// read, as `0xE2` leads every box-drawing character, dash and ellipsis
+    /// too, and a string of those must not be walked for nothing.
+    private static func isDroppedByte(at index: Int, of bytes: UnsafeRawBufferPointer) -> Bool {
+        let byte = unsafe bytes[index]
+        guard byte == 0xE2 else { return isDroppedByte(byte) }
+        guard index + 2 < bytes.count else { return false }
+        let (second, third) = unsafe (bytes[index + 1], bytes[index + 2])
+        guard second == 0x80 || second == 0x81 else { return false }
+        return isSanitizedGeneralPunctuation(0x2000 | UInt32(second & 0x3F) << 6 | UInt32(third & 0x3F))
+    }
+
+    /// Whether `value`, a character of U+2000 to U+207F, is one
+    /// ``sanitizedForTerminal`` does not leave as it is.
+    private static func isSanitizedGeneralPunctuation(_ value: UInt32) -> Bool {
+        isDirectionalControl(value)
+    }
+
+    /// Whether `value` is an explicit directional control: an embedding, an
+    /// override or their pop (U+202A to U+202E), or an isolate or its pop
+    /// (U+2066 to U+2069).
+    fileprivate static func isDirectionalControl(_ value: UInt32) -> Bool {
+        (0x202A...0x202E).contains(value) || (0x2066...0x2069).contains(value)
+    }
+
+    /// Whether `word` has a byte below `0x20`, or equal to `0x7F`, `0xC2` or
+    /// `0xE2`: the classic "has a zero byte" test, `(v - 0x01…) & ~v & 0x80…`,
+    /// which is exact about whether one exists (not which), applied to `word`
+    /// for "below 0x20" and to `word` XOR each byte broadcast for the three
+    /// equalities.
     private static func wordMayHoldControl(_ word: UInt64) -> Bool {
         let ones: UInt64 = 0x0101_0101_0101_0101
         let highs: UInt64 = 0x8080_8080_8080_8080
@@ -244,7 +283,9 @@ extension String {
         let c1: UInt64 = word ^ (ones &* 0xC2)
         let hasDEL: UInt64 = (del &- ones) & ~del & highs
         let hasC1Lead: UInt64 = (c1 &- ones) & ~c1 & highs
-        return below | hasDEL | hasC1Lead != 0
+        let punctuation: UInt64 = word ^ (ones &* 0xE2)
+        let hasPunctuationLead: UInt64 = (punctuation &- ones) & ~punctuation & highs
+        return below | hasDEL | hasC1Lead | hasPunctuationLead != 0
     }
 
     /// Whether `byte` is one ``mayHoldTerminalControls`` stops at: a C0 control

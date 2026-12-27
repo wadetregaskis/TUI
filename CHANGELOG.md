@@ -118,6 +118,9 @@ A `Table`'s double-click now also holds the input behind its primary action unti
 **A table of a tree no longer draws its first column's text raw.** `Table(_:children:)` drew the first column's strings without the
 sanitising every other cell gets, so an escape sequence in a name (a file's, say) reached the terminal. The column also missed
 `TUI_PLAIN_TEXT=transliterate` and the wrapping of a plain `Text` at a line limit above one. It now takes the same steps as every other cell.
+**Text from data can't reorder itself on screen.** The Unicode controls that override the direction of text (U+202A to U+202E, U+2066 to
+U+2069) are removed from everything TUI draws, so a file whose name has one in it can no longer show its letters in another order, an `.exe` reading as a `.pdf`.
+
 **A custom `Layout` is asked its ideal width with no width proposed, as in SwiftUI.** `ViewThatFits` and `.fixedSize()` proposed the whole
 space, so a layout that answers `proposal.width ?? itsIdeal` never fitted a `ViewThatFits` and wasn't shrunk by `.fixedSize()`.
 
