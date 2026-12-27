@@ -6,7 +6,9 @@ Show rows of data, with selection, sorting, outlines and reordering.
 
 ### Essentials
 
-- <doc:ListAndTable>
+- <doc:CollectionViews>
+- <doc:ListGuide>
+- <doc:TableGuide>
 
 ### Lists
 

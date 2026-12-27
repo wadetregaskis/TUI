@@ -146,6 +146,6 @@ Your app gets those keys first, so anything it binds them to wins. <doc:ScenesAn
 - <doc:NewToSwiftUI>, if you've never used SwiftUI
 - <doc:ComingFromSwiftUI>, if you already know SwiftUI
 - <doc:StateManagement>, to keep and share your app's data
-- <doc:ListAndTable>, to show rows of data
+- <doc:CollectionViews>, to show rows of data
 - <doc:Controls>, for every button, field, toggle and picker
 - <doc:TestingYourApp>, to test your views

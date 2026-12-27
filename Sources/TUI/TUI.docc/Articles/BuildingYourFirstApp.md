@@ -473,7 +473,7 @@ You've used most of what a small app needs. To take Groceries further:
 - Learn the differences you've met here, such as Control for ⌘, in <doc:ComingFromSwiftUI>.
 - Show each item's details with <doc:Navigation>.
 - Split the app into smaller views and share a model between them with <doc:StateManagement>.
-- Add sections and reordering with <doc:ListAndTable>.
+- Add sections and reordering with <doc:ListGuide>.
 - Show the shortcuts along the bottom of the screen with <doc:StatusBarGuide>.
 - Make your own colours with <doc:ThemingGuide>.
 - Build a version to give to other people. `swift build -c release` makes one that's smaller and faster than the debug build `swift run` gives you, and <doc:ShippingAnApp> says what to ship and how to make it smaller still.

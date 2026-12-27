@@ -159,7 +159,7 @@ import TUILists
 /// resizing, and column customisation. Use ``List`` for single-column rows,
 /// swipe actions, and drag-to-reorder, or ``Grid`` for small static
 /// two-dimensional layouts without selection or scrolling. See
-/// <doc:ListAndTable>.
+/// <doc:TableGuide> and <doc:CollectionViews>.
 public struct Table<Value: Identifiable>: View {
     /// The data items to display.
     let data: [Value]

@@ -291,5 +291,5 @@ What isn't here:
 - <doc:ComingFromSwiftUI>
 - <doc:LayoutSystem>
 - <doc:KeyboardShortcuts>
-- <doc:ListAndTable>
+- <doc:CollectionViews>
 - <doc:AnimatingChanges>

@@ -34,7 +34,7 @@ returns nothing, as SwiftUI's newer form is, and `isEnabled: false` turns the
 destination off. A ``Table``'s rows and a ``TabView``'s tabs take `draggable(_:)`
 and `dropDestination` too, and on Apple platforms `onDrag` and `onDrop` work with
 `NSItemProvider` as in SwiftUI. To let people reorder a list's rows, give its
-`ForEach` `onMove(perform:)` (<doc:ListAndTable>).
+`ForEach` `onMove(perform:)` (<doc:CollectionViews#Reordering-from-the-Keyboard>).
 
 ## Dropping Text
 
@@ -303,6 +303,6 @@ reach was the position *before* the last row.
 
 ## See Also
 
-- <doc:ListAndTable>
+- <doc:CollectionViews>
 - <doc:MouseAndGestures>
 - <doc:KeyboardShortcuts>

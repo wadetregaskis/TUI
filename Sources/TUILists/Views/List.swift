@@ -127,7 +127,7 @@ import TUIFoundation
 /// actions, and drag-to-reorder. Use ``Table`` for multi-column sortable data,
 /// ``Form`` for aligned labelled controls, or ``LazyVStack`` inside a
 /// ``ScrollView`` when you want custom scrollable rows without list chrome or
-/// selection. See <doc:ListAndTable>.
+/// selection. See <doc:ListGuide> and <doc:CollectionViews>.
 nonisolated public struct List<SelectionValue: Hashable, Content: View>: View {
     /// The optional title displayed in the border.
     let title: String?
