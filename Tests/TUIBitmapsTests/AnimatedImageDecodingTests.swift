@@ -414,7 +414,7 @@ struct AnimatedImageDecodingTests {
                 data, maxPixelCount: nil,
                 onProgress: { partial in
                     if partial.frames.count >= 2 {
-                        withUnsafeCurrentTask { $0?.cancel() }
+                        unsafe withUnsafeCurrentTask { unsafe $0?.cancel() }
                     }
                 })
         }
