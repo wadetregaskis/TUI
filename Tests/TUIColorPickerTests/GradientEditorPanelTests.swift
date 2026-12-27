@@ -688,4 +688,21 @@ struct GradientEditorPanelRecentsTests {
         _ = dispatcher.dispatch(MouseEvent(button: .left, phase: .released, x: firstX + 9, y: y))
         #expect(ramp == initial, "disabled GradientEditorPanel must not reorder stops on drag")
     }
+
+    @Test("duplicatingStop keeps locations finite and in 0...1 even on NaN or extreme stop locations")
+    func duplicatingStopHandlesNaNAndExtremeLocations() {
+        let nanGradient = Gradient(stops: [
+            Gradient.Stop(color: .rgb(255, 0, 0), location: .nan),
+            Gradient.Stop(color: .rgb(0, 0, 255), location: 1),
+        ])
+        let (dupNaN, selNaN) = GradientEditorPanel.duplicatingStop(nanGradient, at: 0)
+        #expect(dupNaN.stops[selNaN].location.isFinite && (0...1).contains(dupNaN.stops[selNaN].location))
+
+        let extremeGradient = Gradient(stops: [
+            Gradient.Stop(color: .rgb(255, 0, 0), location: 0.9e308),
+            Gradient.Stop(color: .rgb(0, 0, 255), location: 1e308),
+        ])
+        let (dupExtreme, selExtreme) = GradientEditorPanel.duplicatingStop(extremeGradient, at: 0)
+        #expect(dupExtreme.stops[selExtreme].location.isFinite && (0...1).contains(dupExtreme.stops[selExtreme].location))
+    }
 }

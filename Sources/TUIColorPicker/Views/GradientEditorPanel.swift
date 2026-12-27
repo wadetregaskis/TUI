@@ -522,15 +522,18 @@ extension GradientEditorPanel: View {}
                 ]), 1
             )
         }
+        func clampedUnit(_ value: Double) -> Double {
+            value.isNaN ? 0 : min(1, max(0, value))
+        }
         var updated = list
         let insertion: Int
         let location: Double
         if index < list.count - 1 {
             insertion = index + 1
-            location = (list[index].location + list[index + 1].location) / 2
+            location = (clampedUnit(list[index].location) + clampedUnit(list[index + 1].location)) / 2
         } else {
             insertion = index
-            location = (list[index - 1].location + list[index].location) / 2
+            location = (clampedUnit(list[index - 1].location) + clampedUnit(list[index].location)) / 2
         }
         updated.insert(Gradient.Stop(color: list[index].color, location: location), at: insertion)
         return (gradient.withStops(updated), insertion)

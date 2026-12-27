@@ -277,7 +277,7 @@ public struct ColorPicker {
                 // The value in a fixed-width right-aligned 3-column field
                 // ("  0" … "255") — frame alignment, because string padding would
                 // be trimmed.
-                Text("\(Int(binding.wrappedValue))")
+                Text("\(Int(clamping: binding.wrappedValue.rounded()))")
                     .frame(width: 3, alignment: .trailing)
                     .foregroundStyle(.palette.foregroundTertiary)
             }
