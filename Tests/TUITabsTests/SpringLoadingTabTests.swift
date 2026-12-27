@@ -80,28 +80,40 @@ struct SpringLoadingTabTests {
         return selected.value
     }
 
-    @Test("A tab spring-loads by default: a pause on its chip selects it")
-    func automaticTabSpringLoads() {
-        let selected = Selected()
-        #expect(pauseOnSecondTab(selected) { plainTabs(selected, view: .automatic) } == 2)
+    struct SpringLoadingCase: Sendable, CustomTestStringConvertible {
+        let description: String
+        let viewBehavior: SpringLoadingBehavior
+        let tabBehavior: SpringLoadingBehavior?
+        let expectedTab: Int
+        var testDescription: String { description }
     }
 
-    @Test("A tab view told .disabled does not")
-    func disabledTabViewDoesNot() {
+    @Test(
+        "Tab spring-loading respects TabView defaults and per-tab overrides",
+        arguments: [
+            SpringLoadingCase(
+                description: "automatic TabView spring-loads",
+                viewBehavior: .automatic, tabBehavior: nil, expectedTab: 2),
+            SpringLoadingCase(
+                description: "disabled TabView does not spring-load",
+                viewBehavior: .disabled, tabBehavior: nil, expectedTab: 1),
+            SpringLoadingCase(
+                description: "tab .enabled overrides TabView .disabled",
+                viewBehavior: .disabled, tabBehavior: .enabled, expectedTab: 2),
+            SpringLoadingCase(
+                description: "tab .disabled overrides TabView .automatic",
+                viewBehavior: .automatic, tabBehavior: .disabled, expectedTab: 1),
+        ]
+    )
+    func tabSpringLoadingBehavior(_ testCase: SpringLoadingCase) {
         let selected = Selected()
-        #expect(pauseOnSecondTab(selected) { plainTabs(selected, view: .disabled) } == 1)
-    }
-
-    @Test("A tab's own .enabled overrides the tab view's .disabled")
-    func tabOverridesTabView() {
-        let selected = Selected()
-        #expect(pauseOnSecondTab(selected) { tabs(selected, view: .disabled, tab: .enabled) } == 2)
-    }
-
-    @Test("A tab's own .disabled overrides the tab view's default")
-    func tabDisabledOverridesDefault() {
-        let selected = Selected()
-        #expect(pauseOnSecondTab(selected) { tabs(selected, view: .automatic, tab: .disabled) } == 1)
+        let result =
+            if let tabBehavior = testCase.tabBehavior {
+                pauseOnSecondTab(selected) { tabs(selected, view: testCase.viewBehavior, tab: tabBehavior) }
+            } else {
+                pauseOnSecondTab(selected) { plainTabs(selected, view: testCase.viewBehavior) }
+            }
+        #expect(result == testCase.expectedTab)
     }
 
     @Test("In a sidebar, a pause on a tab's row selects it")
