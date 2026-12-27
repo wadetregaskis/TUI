@@ -32,18 +32,14 @@ struct DatePickerTypedComponentTests {
         var binding: Binding<Date> { Binding(get: { self.value }, set: { self.value = $0 }) }
     }
 
-    private var calendar: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
-        return calendar
-    }
+    private var calendar: Calendar { utcGregorianCalendar() }
 
     private func date(_ year: Int, _ month: Int, _ day: Int) -> Date {
-        calendar.date(from: DateComponents(year: year, month: month, day: day))!
+        utcDate(year, month, day, calendar: calendar)
     }
 
     private func type(_ digits: String, into handler: DatePickerHandler) {
-        for digit in digits { _ = handler.handleKeyEvent(KeyEvent(key: .character(digit))) }
+        typeDigits(digits, into: handler)
     }
 
     @Test("Typing a year inside a range keeps the month and day")

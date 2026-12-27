@@ -65,16 +65,10 @@ struct DatePickerStyleTests {
 struct GraphicalDatePickerStyleTests {
     /// A Gregorian calendar in UTC whose weeks start on Monday, so the grid is
     /// the same wherever the test runs.
-    private var calendar: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
-        calendar.firstWeekday = 2
-        calendar.locale = Locale(identifier: "en_US")
-        return calendar
-    }
+    private var calendar: Calendar { utcGregorianCalendar(mondayFirst: true) }
 
     private func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 9) -> Date {
-        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour))!
+        utcDate(year, month, day, hour: hour, calendar: calendar)
     }
 
     /// The selection, outside the view.
@@ -193,16 +187,10 @@ struct GraphicalDatePickerStyleTests {
 struct StepperFieldAndCompactDatePickerTests {
     /// A Gregorian calendar in UTC whose weeks start on Monday, so the field
     /// and the grid are the same wherever the test runs.
-    private var calendar: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
-        calendar.firstWeekday = 2
-        calendar.locale = Locale(identifier: "en_US")
-        return calendar
-    }
+    private var calendar: Calendar { utcGregorianCalendar(mondayFirst: true) }
 
     private func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 9) -> Date {
-        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour))!
+        utcDate(year, month, day, hour: hour, calendar: calendar)
     }
 
     /// The selection, outside the view.

@@ -42,14 +42,10 @@ struct DatePickerOutOfRangeTests {
         }
     }
 
-    private var calendar: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
-        return calendar
-    }
+    private var calendar: Calendar { utcGregorianCalendar() }
 
     private func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 0, _ minute: Int = 0) -> Date {
-        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
+        utcDate(year, month, day, hour: hour, minute: minute, calendar: calendar)
     }
 
     /// A date-only picker limited to `earliest` onwards, in UTC.

@@ -19,16 +19,10 @@ import TUIPickers
 @MainActor
 @Suite("DatePicker partial digit reset")
 struct DatePickerPartialDigitResetTests {
-    private var calendar: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
-        calendar.firstWeekday = 2
-        calendar.locale = Locale(identifier: "en_US")
-        return calendar
-    }
+    private var calendar: Calendar { utcGregorianCalendar(mondayFirst: true) }
 
     private func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 14, _ minute: Int = 30) -> Date {
-        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
+        utcDate(year, month, day, hour: hour, minute: minute, calendar: calendar)
     }
 
     private final class Selection: @unchecked Sendable {

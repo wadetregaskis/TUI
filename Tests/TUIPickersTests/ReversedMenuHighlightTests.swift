@@ -94,16 +94,7 @@ struct ReversedMenuHighlightTests {
     /// Each visible cell of `line` with the SGR state in force on it — the twin of
     /// `ReversedCursorRowTests`'s and `ReversedTextSelectionTests`'s.
     private func cells(_ line: String) -> [(character: Character, state: SGRState)] {
-        var state = SGRState()
-        var result: [(character: Character, state: SGRState)] = []
-        for segment in line.ansiSegments() {
-            switch segment {
-            case .ansi(let sequence, true): state.apply(sequence)
-            case .ansi: continue
-            case .visible(let character): result.append((character, state))
-            }
-        }
-        return result
+        sgrCells(line)
     }
 
     /// What a reversed highlight states: SGR 7 with the palette's ink and page, both

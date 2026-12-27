@@ -20,19 +20,14 @@ struct DateFieldModelTests {
 
     /// A fixed Gregorian/UTC calendar so the tests are deterministic regardless
     /// of the machine's locale/timezone.
-    private var calendar: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
-        return calendar
-    }
+    private var calendar: Calendar { utcGregorianCalendar() }
 
     private func model(_ components: DatePickerComponents, range: ClosedRange<Date>? = nil) -> DateFieldModel {
         DateFieldModel(calendar: calendar, components: components, range: range)
     }
 
     private func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 0, _ minute: Int = 0) -> Date {
-        calendar.date(
-            from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
+        utcDate(year, month, day, hour: hour, minute: minute, calendar: calendar)
     }
 
     @Test("Ordered kinds follow the component set (empty falls back to date)")
