@@ -174,7 +174,7 @@ package final class TerminalImageStore {
         let rows: Int
     }
 
-    private(set) var images: [KittyGraphics.ImageID: Image] = [:]
+    var images: [KittyGraphics.ImageID: Image] = [:]
     /// The images filed in each slot.
     private var slots: [Slot: [KittyGraphics.ImageID]] = [:]
     /// Which image each token is drawing.
@@ -185,6 +185,8 @@ package final class TerminalImageStore {
     /// The images each holding token keeps (``hold(picturesIn:for:)``): a
     /// token that draws none of them itself.
     private var holds: [String: Set<KittyGraphics.ImageID>] = [:]
+    /// Per-token recurrence cache for alternating tile strips (`TerminalImageStore+Recurring.swift`).
+    var recurringCache = RecurringStripCache()
 
     /// What a frost made of everything behind it where a picture was there
     /// (``backdrop(pixels:columns:rows:pixelsPerCell:)``), the one asked for
@@ -251,6 +253,8 @@ package final class TerminalImageStore {
     /// asked for it, and one this frame or the last asked for is not pushed out
     /// (``DerivedImages/make(of:by:as:inFrame:)``).
     private var frame = 0
+    /// Current frame counter for extensions in this module.
+    var currentFrame: Int { frame }
     /// Rectangles of the pictures and their copies, sent as pictures of their own
     /// to a host that ignores a source rectangle.
     private var crops = CroppedImages()
@@ -389,6 +393,7 @@ package final class TerminalImageStore {
             // in the store. Shared, the box belongs to the others too, so the
             // token moves on to an image of its own instead.
             if image.holders == [token] {
+                releaseRecurring(for: token)
                 let cells = KittyGraphics.placeholderRows(id: id, columns: columns, rows: rows)
                 guard !cells.isEmpty else { return nil }
                 pending += KittyGraphics.placement(id: id, columns: columns, rows: rows)
@@ -405,13 +410,7 @@ package final class TerminalImageStore {
         // share it, and let go of whatever this token was drawing before.
         let slot = Slot(bucket: bucket(), columns: columns, rows: rows)
         if let id = sharedImage(of: wanted, in: slot) {
-            if entries[token] != id { release(token: token) }
-            // `release` frees only an image this token was drawing, and this
-            // one was not, so it is still here. Checked rather than assumed.
-            guard images[id] != nil else { return nil }
-            images[id]?.holders.insert(token)
-            entries[token] = id
-            return images[id]?.cells
+            return switchToken(token, toShared: id, wanted: wanted, in: slot)
         }
 
         // This token's own image, with only the pixels that changed sent, where
@@ -429,12 +428,7 @@ package final class TerminalImageStore {
         //
         // One that takes the last one's place may be one of many, so it is
         // compressed quickly; a first picture, for its size.
-        var effort = SystemZlib.Effort.thorough
-        if let previous = entries[token], images[previous] != nil {
-            effort = .quick
-            letGo(of: previous, by: token)
-            entries.removeValue(forKey: token)
-        }
+        let effort = prepareFreshTransmit(token: token, wanted: wanted, in: slot)
         let id = claimID()
         let cells = KittyGraphics.placeholderRows(id: id, columns: columns, rows: rows)
         guard !cells.isEmpty else { return nil }
@@ -483,6 +477,7 @@ package final class TerminalImageStore {
                 return image.cells
             }
             if image.holders == [token] {
+                releaseRecurring(for: token)
                 let cells = KittyGraphics.placeholderRows(id: id, columns: columns, rows: rows)
                 guard !cells.isEmpty else { return nil }
                 batch.append(.placement(KittyGraphics.placement(id: id, columns: columns, rows: rows)))
@@ -495,11 +490,7 @@ package final class TerminalImageStore {
 
         let slot = Slot(bucket: AnyHashable(signature.storeBucket), columns: columns, rows: rows)
         if let id = sharedImage(of: wanted, in: slot) {
-            if entries[token] != id { release(token: token) }
-            guard images[id] != nil else { return nil }
-            images[id]?.holders.insert(token)
-            entries[token] = id
-            return images[id]?.cells
+            return switchTileToken(token, toShared: id, in: slot)
         }
 
         if let planned = planEditedTileRows(token: token, as: wanted, in: slot, keepsOwnPixels: keepsOwnPixels) {
@@ -514,12 +505,7 @@ package final class TerminalImageStore {
             return planned.cells
         }
 
-        var effort = SystemZlib.Effort.thorough
-        if let previous = entries[token], images[previous] != nil {
-            effort = .quick
-            letGo(of: previous, by: token)
-            entries.removeValue(forKey: token)
-        }
+        let effort = prepareFreshTransmit(token: token, wanted: wanted, in: slot)
         let id = claimID()
         let cells = KittyGraphics.placeholderRows(id: id, columns: columns, rows: rows)
         guard !cells.isEmpty else { return nil }
@@ -830,6 +816,7 @@ package final class TerminalImageStore {
     /// anything knows the picture is not coming back.
     package func release(token: String) {
         releaseTiles(of: token)
+        releaseRecurring(for: token)
         if let held = holds.removeValue(forKey: token) {
             for id in held { letGo(of: id, by: token) }
         }
@@ -944,6 +931,7 @@ package final class TerminalImageStore {
         entries.removeAll()
         tiled.removeAll()
         holds.removeAll()
+        recurringCache.removeAll()
         played.removeAll()
         playedRowIDsCache.removeAll()
         scaledBoxes.removeAll()
@@ -1012,6 +1000,7 @@ package final class TerminalImageStore {
     /// Taking them ends the frame: what is asked for next is the next frame's.
     package func takeDeletes() -> String {
         frame += 1
+        expireRecurringStrips()
         guard !retiring.isEmpty else { return "" }
         defer {
             deletes = ""

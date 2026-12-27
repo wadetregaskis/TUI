@@ -32,6 +32,7 @@ extension TerminalImageStore {
         else { return nil }
         let boxes = Self.changes(from: old, to: new)
         guard !boxes.isEmpty else { return nil }
+        if shouldDeferEditToRecurring(token: token, old: old, new: new, slot: slot, boxes: boxes) { return nil }
         var escapes = ""
         for box in boxes {
             let chunk = KittyGraphics.edit(
@@ -63,6 +64,7 @@ extension TerminalImageStore {
         else { return nil }
         let boxes = Self.changes(from: old, to: new)
         guard !boxes.isEmpty else { return nil }
+        if shouldDeferEditToRecurring(token: token, old: old, new: new, slot: slot, boxes: boxes) { return nil }
         derivedImages.remember(
             id, columns: slot.columns, rows: slot.rows,
             pixels: (new.bytes, new.format, new.width, new.height),
