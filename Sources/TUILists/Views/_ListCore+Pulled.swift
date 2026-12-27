@@ -459,8 +459,9 @@ extension _ListCore {
 
     /// The list's pulled state, made on its first pulled frame.
     private func pulledStateCreating(context: RenderContext) -> ListPulledPitch {
+        guard let storage = context.stateStorage else { return ListPulledPitch() }
         let key = StateStorage.StateKey(identity: context.identity, propertyIndex: Self.pulledPitchStateIndex)
-        return context.stateStorage!.storage(for: key, default: ListPulledPitch()).value
+        return storage.storage(for: key, default: ListPulledPitch()).value
     }
 
     private func refutePitch(context: RenderContext) {
