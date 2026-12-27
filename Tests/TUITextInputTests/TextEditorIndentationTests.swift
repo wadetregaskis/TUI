@@ -106,4 +106,20 @@ struct TextEditorIndentationTests {
         _ = editor.handleKeyEvent(KeyEvent(key: .tab, alt: true))
         #expect(box.text == "a\tb")
     }
+
+    @Test("Multi-line indent and outdent round-trip across many lines including blanks")
+    func multiLineIndentOutdentRoundTrip() {
+        let lines = (0..<40).map { $0.isMultiple(of: 5) ? "" : "line\($0)" }
+        let initial = lines.joined(separator: "\n")
+        let (editor, box) = makeEditor(initial, caret: at(39, 6), anchor: at(0, 0))
+        #expect(editor.handleKeyEvent(tab))
+        let expectedIndented = lines.map { $0.isEmpty ? "" : "  \($0)" }.joined(separator: "\n")
+        #expect(box.text == expectedIndented)
+        #expect(editor.cursor == at(39, 8))
+        #expect(editor.selectionAnchor == at(0, 0))
+
+        #expect(editor.handleKeyEvent(shiftTab))
+        #expect(box.text == initial)
+        #expect(editor.cursor == at(39, 6))
+    }
 }

@@ -28,7 +28,9 @@ extension TextEditorHandler {
         let unit = TextCharacters(indentUnit)
         var change: [Int: Int] = [:]
         var replacements: [TextEditorReplacement] = []
-        for line in first...last {
+        // Descending line order so EditedLines and AttributedTextSource take
+        // their O(n) single-pass path (`TextEditorReplacement.areDescending`).
+        for line in stride(from: last, through: first, by: -1) {
             if event.shift {
                 let width = outdentWidth(of: lines[line], unit: unit)
                 guard width > 0 else { continue }
