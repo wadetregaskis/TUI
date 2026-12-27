@@ -83,6 +83,18 @@ struct RejectedEditCaretTests {
         #expect(field.cursorPosition == 4)
     }
 
+    @Test("Deleting a block selection the binding refuses keeps the block and caret")
+    func deleteBlock() {
+        let (field, box) = frozenField("abcd\nefgh", caret: 3)
+        field.wrapWidth = 10
+        let block = TextEditorBlock(anchor: CellPoint(x: 1, y: 0), head: CellPoint(x: 3, y: 1))
+        field.block = block
+        field.deleteBlockWithoutUndo(block)
+        #expect(box.text == "abcd\nefgh")
+        #expect(field.block == block)
+        #expect(field.cursorPosition == 3)
+    }
+
     @Test("A transpose the binding refuses does not move the caret")
     func transpose() {
         let (field, box) = frozenField("1234", caret: 2)

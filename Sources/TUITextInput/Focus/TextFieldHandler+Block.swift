@@ -75,9 +75,9 @@ extension TextFieldHandler {
     /// `insertCharacter` or `insertText`).
     func deleteBlockWithoutUndo(_ block: TextEditorBlock) {
         let (current, caret) = textRemoving(block)
-        self.block = nil
-        selectionAnchor = nil
         if write(current) {
+            self.block = nil
+            selectionAnchor = nil
             cursorPosition = min(max(0, caret), text.wrappedValue.count)
         }
     }
