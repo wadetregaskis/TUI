@@ -73,6 +73,19 @@ package final class KeyEventDispatcher {
     /// handlers hear the keys with its own (``extendGrab(of:to:)``).
     private var grabExtension: Set<String> = []
 
+    /// Whether the surface holding the keyboard is asked for a key before a
+    /// focused text input is (``grabPrecedesTextInput(of:)``).
+    ///
+    /// For a drop-down that is open without the focus: a pop-up `Picker`
+    /// opened by its `isPresented:` binding, whose keys are a handler here and
+    /// not the focus system's. A focused text input is offered every key
+    /// before the handlers are, so with the caret in a field the arrows moved
+    /// the caret, a letter was typed into the field, Return submitted it and
+    /// Tab left the drop-down open. Not for a surface that takes the focus
+    /// with the keyboard (a sheet, an alert, a menu): a text input inside it
+    /// is its own, and types. Cleared with the handlers each render pass.
+    package private(set) var grabIsAheadOfTextInput = false
+
     /// The modifier keys held, and the views listening for them. A modifier
     /// key reported on its own is a keyboard event too, and its listeners are
     /// registered per walk as the handlers here are, so they are cleared with
@@ -171,6 +184,17 @@ extension KeyEventDispatcher {
     package func grabInput(sectionID id: String) {
         grabbingSectionID = id
         grabExtension = []
+        grabIsAheadOfTextInput = false
+    }
+
+    /// Has the handlers of the surface whose section is `id` asked for a key
+    /// before a focused text input is (``grabIsAheadOfTextInput``): for a
+    /// drop-down open without the focus. Nothing, where another surface has
+    /// taken the keyboard since; and a surface that takes it later is asked
+    /// after the text input again, unless it says so too.
+    package func grabPrecedesTextInput(of id: String) {
+        guard grabbingSectionID == id else { return }
+        grabIsAheadOfTextInput = true
     }
 
     /// Lets the handlers registered in `sections` — the sections drawn inside
@@ -211,6 +235,7 @@ extension KeyEventDispatcher {
         focusPathHandlers.removeAll()
         grabbingSectionID = nil
         grabExtension = []
+        grabIsAheadOfTextInput = false
         typeSelect = nil
         modifierKeys.beginSceneRender()
     }

@@ -44,7 +44,9 @@ import TUIView
 /// Layers 0 and 3 are mutually exclusive, gated on
 /// `focusManager.hasTextInputFocus`: when a text-input element is focused,
 /// layer 0 runs and layer 3 is skipped. If a layer consumes the event,
-/// subsequent layers are skipped.
+/// subsequent layers are skipped. Layer 0 runs after layer 2 instead while a
+/// drop-down is open without the focus
+/// (``KeyEventDispatcher/grabIsAheadOfTextInput``).
 ///
 /// The four refinements, all in `handle(_:)`:
 /// - An open modal that has claimed Escape is routed through the focus system
@@ -443,7 +445,14 @@ extension InputHandler {
         // the input does not bind would, and Layer 3.5 fires the shortcut.
         //
         // And mid-drag the navigators come first (``offerToTextInput(_:)``).
-        if focusManager.hasTextInputFocus, offerToTextInput(event) {
+        //
+        // It waits its turn behind a drop-down that is open without the focus
+        // (a pop-up `Picker` opened by its `isPresented:` binding), whose keys
+        // are a Layer 2 handler: the drop-down holds the keyboard, so the
+        // arrows, a typed letter and Return are its own, and the text input is
+        // offered only what the drop-down leaves, below Layer 2.
+        let textInputWaits = focusManager.hasTextInputFocus && keyEventDispatcher.grabIsAheadOfTextInput
+        if focusManager.hasTextInputFocus, !textInputWaits, offerToTextInput(event) {
             return true
         }
 
@@ -506,6 +515,14 @@ extension InputHandler {
         // and by the same rule — it takes every character type select takes,
         // and no bare-key binding below hears one (B77-KEYTIME).
         if !appHasHeard && keyEventDispatcher.dispatch(event) || openMenuTypeSelect(event) {
+            return true
+        }
+
+        // Layer 0, late: the text input that waited behind an unfocused
+        // drop-down has what the drop-down left. That is Tab and F7, which
+        // close the drop-down and then move the focus on from the field, as
+        // they do from a focused picker.
+        if textInputWaits, offerToTextInput(event) {
             return true
         }
 

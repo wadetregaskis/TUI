@@ -384,6 +384,12 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
             context.environment.keyEventDispatcher?.addHandler(sectionID: sectionID) { event in
                 handler.handleKeyEvent(event)
             }
+            // A focused text input would be asked ahead of that handler, so
+            // with the caret in a field the arrows moved the caret, a letter
+            // was typed into the field and Tab left the drop-down open. The
+            // drop-down holds the keyboard however it was opened: its handler
+            // comes first, and the field has what it leaves.
+            context.environment.keyEventDispatcher?.grabPrecedesTextInput(of: sectionID)
         }
     }
 

@@ -174,6 +174,8 @@ Before any layer, the `onKeyPress` handlers on the views that contain the focuse
 
 When a text input element (TextField/SecureField/TextEditor) is focused, `focusManager.dispatchKeyEvent()` runs first. This ensures printable characters, backspace, delete, arrows, home, end, and enter reach the text field before any other layer. Only keys the text field does not consume (Escape, Tab, unhandled ⌃ chords) fall through.
 
+While a drop-down is open without the focus (a pop-up `Picker` opened by its `isPresented:` binding, whose keys are a Layer 2 handler on the section it grabs), the text input waits: it is offered a key after Layer 2, so the drop-down has the arrows, typed letters and Return, and the text input only what the drop-down leaves, Tab and F7 (`KeyEventDispatcher.grabIsAheadOfTextInput`).
+
 One key is not offered to the text input at all: an Emacs editing chord that an app's `.keyboardShortcut` is registered on, such as ⌃F under an app's ⌘F. It goes on down the chain as a chord the text input does not bind would, and Layer 3.5 fires the shortcut. See [Keyboard Shortcuts](<../../Sources/TUI/TUI.docc/Articles/KeyboardShortcuts.md>) for which chords give way.
 
 ### Layer 0.5: Drag Navigators
