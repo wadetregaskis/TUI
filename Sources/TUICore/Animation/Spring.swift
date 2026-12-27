@@ -123,15 +123,23 @@ public struct Spring: Hashable, Sendable {
     /// made here reports a somewhat longer settling duration than it was asked
     /// for.
     public init(settlingDuration: TimeInterval, dampingRatio: Double, epsilon: Double = 0.001) {
-        let ratio = min(dampingRatio, 1)
+        let ratio = dampingRatio.isFinite ? min(max(dampingRatio, 0), 1) : 1
+        let clampedEpsilon = epsilon.isFinite && epsilon > 0 ? epsilon : 0.001
+        guard settlingDuration.isFinite, settlingDuration > 0, ratio > 0 else {
+            self.init(
+                pace: settlingDuration.isFinite ? max(0, settlingDuration) : 0, ratio: ratio, mass: 1)
+            return
+        }
         let decay: Double  // ζω₀ · settlingDuration, or ω₀ · settlingDuration when critical
         if ratio < 1 {
-            decay = log(ratio / ((1 - ratio * ratio).squareRoot() * epsilon)) / ratio
+            let envelope = ratio / ((1 - ratio * ratio).squareRoot() * clampedEpsilon)
+            decay = envelope > 1 ? log(envelope) / ratio : 0
         } else {
             // (1 + x)·e^(−x) = ε: the critically damped envelope's crossing.
-            decay = Self.crossing { x in (1 + x) * exp(-x) - epsilon }
+            decay = Self.crossing { x in (1 + x) * exp(-x) - clampedEpsilon }
         }
-        self.init(pace: 2 * Double.pi * settlingDuration / decay, ratio: ratio, mass: 1)
+        let pace = decay.isFinite && decay > 0 ? 2 * Double.pi * settlingDuration / decay : 0
+        self.init(pace: pace, ratio: ratio, mass: 1)
     }
 
     /// A spring that glides in without bouncing, at a pace of half a second.
@@ -411,13 +419,19 @@ struct SpringMotion {
     /// A band either side of a ratio of 1 is critical: the under- and
     /// overdamped forms divide by a quantity that vanishes there.
     init(omega: Double, ratio: Double, time: Double) {
+        let ratio = ratio.isFinite ? max(0, ratio) : 1
         guard time > 0, omega > 0 else {
             self.init(displacement: 1, displacementVelocity: 0, impulse: 0, impulseVelocity: 1)
             return
         }
-        // An instant spring (``Spring/omega``): arrived, and still.
-        guard omega.isFinite else {
-            self.init(displacement: 0, displacementVelocity: 0, impulse: 0, impulseVelocity: 0)
+        // An instant spring (``Spring/omega``) or infinite time (for any damped
+        // spring): arrived, and still.
+        guard omega.isFinite, time.isFinite else {
+            if !omega.isFinite || ratio > 0 {
+                self.init(displacement: 0, displacementVelocity: 0, impulse: 0, impulseVelocity: 0)
+            } else {
+                self.init(displacement: 1, displacementVelocity: 0, impulse: 0, impulseVelocity: 1)
+            }
             return
         }
         if ratio < Self.criticalBand {
