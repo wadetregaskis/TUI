@@ -539,6 +539,44 @@ struct AnimatedImagePlaybackTests {
         #expect(cache.animations.decodeCount == 2, "shrinking keeps already-decoded finer frames")
     }
 
+    /// The frames a finer decode was to replace play on when it comes back with
+    /// nothing. It was then forgotten, so each frame after it started another,
+    /// which failed and asked for another frame: a decode and a render a frame
+    /// for as long as the view was shown.
+    @Test("A finer decode that fails, the file no longer an animation, is tried once, not once a frame")
+    func failedGrowthDecodeIsNotRetriedEveryFrame() async throws {
+        let fixture = GIFFixture(
+            width: 128, height: 128,
+            frames: [.init(grey: 0, delay: 10), .init(grey: 127, delay: 20), .init(grey: 60, delay: 10)],
+            repeats: 0)
+        let path = try fixture.write()
+        let state = Showing()
+        state.boxWidth = 4
+        state.boxHeight = 2
+        let cache = URLImageCache()
+        let app = HeadlessApp(
+            PageApp {
+                Image(.file(path))
+                    .frame(width: state.boxWidth, height: state.boxHeight)
+                    .urlImageCache(cache)
+            }, width: 80, height: 40)
+        try await untilPlaying(app, at: 0)
+        #expect(cache.animations.decodeCount == 1)
+
+        // One frame where there were three: a picture still, and no animation.
+        let still = GIFFixture(width: 128, height: 128, frames: [.init(grey: 90, delay: 10)], repeats: 0)
+        try still.data.write(to: URL(fileURLWithPath: path))
+        state.boxWidth = 64
+        state.boxHeight = 32
+        for step in 1...10 {
+            app.frame(atNanos: milli(Int64(step)))
+            await finishStartedTasks(of: app.lifecycle)
+        }
+        #expect(cache.animations.decodeCount == 2, "one finer decode, which found nothing")
+        // The old frames play on.
+        #expect(app.nextWake(after: milli(10)) != nil)
+    }
+
     @Test("Kitty terminal-played animation releases its handed-over token and resumes wakes after growth re-decode")
     func terminalPlayedGrowthReleasesAndResumes() async throws {
         let fixture = GIFFixture(

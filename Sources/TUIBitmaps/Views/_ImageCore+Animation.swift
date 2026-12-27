@@ -62,6 +62,10 @@ final class ImageAnimationPlayback {
     /// The reduction an in-flight decode task is decoding at, so a frame
     /// wanting the same (or coarser) reduction does not start it again.
     fileprivate var decodingReduction: Int?
+    /// The reduction of a finer decode that came back with nothing while frames
+    /// were playing (the file gone, or no longer an animation), so that the
+    /// frames after it don't each ask again (``startDecoding(at:)``).
+    fileprivate var failedReduction: Int?
     /// Monotonic counter bumped on every decode start and stop so stale
     /// progress callbacks from a cancelled decode are ignored.
     var decodeEpoch: UInt64 = 0
@@ -114,6 +118,7 @@ final class ImageAnimationPlayback {
         owesTerminalRelease = false
         progress = .unasked
         decodingReduction = nil
+        failedReduction = nil
         decodeEpoch &+= 1
         startedAt = nil
         pausedAt = nil
@@ -333,11 +338,12 @@ extension _ImageCore {
                     // As a load's result: a source changed since, or a view
                     // gone, must not have this land on it.
                     guard !Task.isCancelled else { return }
-                    playback.finishDecoding(
+                    let changed = playback.finishDecoding(
                         decoded.animation, sharedInkThreshold: decoded.sharedInkThreshold,
                         token: token, lifecycle: lifecycle)
-                    // A write, to ask for the frame that first draws them.
-                    box.value = playback
+                    // A write, to ask for the frame that first draws them: none
+                    // where nothing came and the frames playing play on.
+                    if changed { box.value = playback }
                 }
             }
         }
@@ -514,8 +520,10 @@ extension ImageAnimationPlayback {
     /// Whether the frames are to be decoded now at `reduction`: initially once
     /// the view is shown, and again only when the box grows past a power of two
     /// (`reduction < shared.reduction`), keeping the current frames playing
-    /// until the finer ones land. Returns the prior state for undo on a
-    /// discarded render pass, or `nil` when no decode should start.
+    /// until the finer ones land. Not again at a reduction a finer decode has
+    /// failed at, or a coarser one, until the source changes or the view goes.
+    /// Returns the prior state for undo on a discarded render pass, or `nil`
+    /// when no decode should start.
     func startDecoding(at reduction: Int) -> DecodeStartSnapshot? {
         guard isShown == true else { return nil }
         switch progress {
@@ -528,7 +536,8 @@ extension ImageAnimationPlayback {
             return previous
         case .ready(let shared):
             guard shared.isComplete, reduction < shared.reduction,
-                decodingReduction.map({ reduction < $0 }) ?? true
+                decodingReduction.map({ reduction < $0 }) ?? true,
+                failedReduction.map({ reduction < $0 }) ?? true
             else { return nil }
             let previous = DecodeStartSnapshot(
                 progress: progress, decodingReduction: decodingReduction, decodeEpoch: decodeEpoch)
@@ -605,12 +614,20 @@ extension ImageAnimationPlayback {
     /// playing animation after a box growth, keeps the frame clock intact and
     /// clears stale terminal images, pre-converted glyph art, and mono ink
     /// threshold so the finer frames take over cleanly.
+    ///
+    /// A finer decode that came back with nothing leaves the frames playing as
+    /// they were, and is remembered: cleared with the rest, every frame from
+    /// then on started another decode, which failed and asked for another frame.
+    ///
+    /// - Returns: Whether anything changed, and so a frame is to be drawn.
+    @discardableResult
     func finishDecoding(
         _ animation: SharedAnimation?,
         sharedInkThreshold: (settings: SharedInkThresholdSettings, value: Double)? = nil,
         token: String,
         lifecycle: LifecycleManager
-    ) {
+    ) -> Bool {
+        let attempted = decodingReduction
         decodingReduction = nil
         let previousComplete: Bool
         let hadReady: Bool
@@ -636,6 +653,10 @@ extension ImageAnimationPlayback {
             }
         } else if !hadReady {
             progress = .still
+        } else {
+            failedReduction = attempted
+            return false
         }
+        return true
     }
 }

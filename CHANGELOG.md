@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An animated picture whose file is replaced or deleted no longer redraws the app on every frame.** Once its view had grown, each frame
+tried to decode the file again.
+
 **`RGBAImage.scaled(to:_:)` at the picture's own size returns the picture unchanged.** It cleared the colour of fully transparent
 pixels, which it does at no other size.
 
