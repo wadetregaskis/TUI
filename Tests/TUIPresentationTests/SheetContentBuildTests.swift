@@ -76,48 +76,43 @@ struct SheetContentBuildTests {
         return (dismissed, presented, model.builds)
     }
 
-    @Test("A sheet's content is built only in the frames it is presented, once in each")
-    func sheet() {
-        let model = Model()
-        let builds = buildsAcross(model, page: {
-            Text("page").sheet(isPresented: model.binding) { model.draft() }
-        }, toggle: { model.presented = $0 })
-        #expect(builds.dismissed == 0, "a dismissed sheet built its content")
-        #expect(builds.presented == 2, "two presented frames built it \(builds.presented) times")
-        #expect(builds.dismissedAgain == 2, "the dismissed sheet built its content again")
+    enum LazyPresentationKind: String, CaseIterable, Sendable, CustomTestStringConvertible {
+        case sheet
+        case fullScreenCover
+        case itemSheet
+        case popover
+
+        var testDescription: String { rawValue }
     }
 
-    @Test("A full-screen cover's content is built only in the frames it is presented")
-    func cover() {
+    @Test(
+        "A presentation's content is built only in the frames it is presented, once in each",
+        arguments: LazyPresentationKind.allCases
+    )
+    func contentBuiltOnlyWhilePresented(_ kind: LazyPresentationKind) {
         let model = Model()
-        let builds = buildsAcross(model, page: {
-            Text("page").fullScreenCover(isPresented: model.binding) { model.draft() }
-        }, toggle: { model.presented = $0 })
-        #expect(builds.dismissed == 0)
-        #expect(builds.presented == 2)
-        #expect(builds.dismissedAgain == 2)
-    }
-
-    @Test("An item sheet's content is built only in the frames it is presented")
-    func itemSheet() {
-        let model = Model()
-        let builds = buildsAcross(model, page: {
-            Text("page").sheet(item: model.noteBinding) { _ in model.draft() }
-        }, toggle: { model.note = $0 ? Note(id: 1) : nil })
-        #expect(builds.dismissed == 0)
-        #expect(builds.presented == 2)
-        #expect(builds.dismissedAgain == 2)
-    }
-
-    @Test("A popover's content is built only in the frames it is presented")
-    func popover() {
-        let model = Model()
-        let builds = buildsAcross(model, page: {
-            Text("page").popover(isPresented: model.binding) { model.draft() }
-        }, toggle: { model.presented = $0 })
-        #expect(builds.dismissed == 0, "a closed popover built its content")
-        #expect(builds.presented == 2, "two presented frames built it \(builds.presented) times")
-        #expect(builds.dismissedAgain == 2, "the closed popover built its content again")
+        let builds: (dismissed: Int, presented: Int, dismissedAgain: Int) =
+            switch kind {
+            case .sheet:
+                buildsAcross(model, page: {
+                    Text("page").sheet(isPresented: model.binding) { model.draft() }
+                }, toggle: { model.presented = $0 })
+            case .fullScreenCover:
+                buildsAcross(model, page: {
+                    Text("page").fullScreenCover(isPresented: model.binding) { model.draft() }
+                }, toggle: { model.presented = $0 })
+            case .itemSheet:
+                buildsAcross(model, page: {
+                    Text("page").sheet(item: model.noteBinding) { _ in model.draft() }
+                }, toggle: { model.note = $0 ? Note(id: 1) : nil })
+            case .popover:
+                buildsAcross(model, page: {
+                    Text("page").popover(isPresented: model.binding) { model.draft() }
+                }, toggle: { model.presented = $0 })
+            }
+        #expect(builds.dismissed == 0, "a dismissed \(kind.rawValue) built its content")
+        #expect(builds.presented == 2, "two presented frames built \(kind.rawValue) \(builds.presented) times")
+        #expect(builds.dismissedAgain == 2, "the dismissed \(kind.rawValue) built its content again")
     }
 
     @Test("What a sheet's content is made from is read when it is presented, not when the page first drew")

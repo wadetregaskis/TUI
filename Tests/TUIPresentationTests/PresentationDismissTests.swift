@@ -95,41 +95,35 @@ struct PresentationDismissTests {
         return (closed: !box.value, askedToExit: tui.appState.consumeShouldExit())
     }
 
-    @Test("a sheet's own Done button closes the sheet")
-    func sheet() throws {
-        let result = try dismissFromInside { isPresented, content in
-            AnyView(Text(verbatim: "page").sheet(isPresented: isPresented) { content() })
-        }
-        #expect(result.closed, "dismiss() should close the sheet")
-        #expect(!result.askedToExit, "dismiss() must NOT quit the application")
+    enum BooleanPresentationKind: String, CaseIterable, Sendable, CustomTestStringConvertible {
+        case sheet
+        case fullScreenCover
+        case modal
+        case popover
+
+        var testDescription: String { rawValue }
     }
 
-    @Test("a full-screen cover dismisses itself")
-    func fullScreenCover() throws {
+    @Test(
+        "dismiss() inside a boolean presentation closes it without quitting the app",
+        arguments: BooleanPresentationKind.allCases
+    )
+    func booleanPresentationDismissesItself(_ kind: BooleanPresentationKind) throws {
         let result = try dismissFromInside { isPresented, content in
-            AnyView(
-                Text(verbatim: "page").fullScreenCover(isPresented: isPresented) { content() })
+            switch kind {
+            case .sheet:
+                AnyView(Text(verbatim: "page").sheet(isPresented: isPresented) { content() })
+            case .fullScreenCover:
+                AnyView(
+                    Text(verbatim: "page").fullScreenCover(isPresented: isPresented) { content() })
+            case .modal:
+                AnyView(Text(verbatim: "page").modal(isPresented: isPresented) { content() })
+            case .popover:
+                AnyView(Text(verbatim: "page").popover(isPresented: isPresented) { content() })
+            }
         }
-        #expect(result.closed)
-        #expect(!result.askedToExit)
-    }
-
-    @Test("a modal dismisses itself")
-    func modal() throws {
-        let result = try dismissFromInside { isPresented, content in
-            AnyView(Text(verbatim: "page").modal(isPresented: isPresented) { content() })
-        }
-        #expect(result.closed)
-        #expect(!result.askedToExit)
-    }
-
-    @Test("a popover dismisses itself")
-    func popover() throws {
-        let result = try dismissFromInside { isPresented, content in
-            AnyView(Text(verbatim: "page").popover(isPresented: isPresented) { content() })
-        }
-        #expect(result.closed)
-        #expect(!result.askedToExit)
+        #expect(result.closed, "dismiss() should close the \(kind.rawValue)")
+        #expect(!result.askedToExit, "dismiss() on \(kind.rawValue) must NOT quit the application")
     }
 
     /// The `item:` form funnels through the same modifier, but its binding is

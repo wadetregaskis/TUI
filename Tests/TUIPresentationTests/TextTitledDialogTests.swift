@@ -18,12 +18,7 @@ import TUIPresentation
 @Suite("Dialogs titled with a Text")
 struct TextTitledDialogTests {
     private func render(_ view: some View) -> String {
-        let context = RenderContext(
-            availableWidth: 80, availableHeight: 24, tuiContext: TUIContext()
-        ).isolatingRenderCache()
-        return renderToBuffer(view, context: context)
-            .compositingOverlays(maxWidth: 80, maxHeight: 24, palette: context.environment.palette)
-            .lines.joined(separator: "\n").stripped
+        renderCompositedText(view)
     }
 
     @Test("An alert takes a Text title, with or without a message, presented or with data")

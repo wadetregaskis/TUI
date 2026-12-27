@@ -20,12 +20,7 @@ import Testing
 @Suite("A dialog finds its buttons wherever they are written")
 struct AlertActionResolutionTests {
     private func render(_ view: some View) -> String {
-        let context = RenderContext(
-            availableWidth: 80, availableHeight: 24, tuiContext: TUIContext()
-        ).isolatingRenderCache()
-        return renderToBuffer(view, context: context)
-            .compositingOverlays(maxWidth: 80, maxHeight: 24, palette: context.environment.palette)
-            .lines.joined(separator: "\n").stripped
+        renderCompositedText(view)
     }
 
     /// Buttons of the app's own, in a view of its own.
