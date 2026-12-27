@@ -79,8 +79,11 @@ package enum AnimatedImageDecoder {
             let type = head[(at + 4)..<(at + 8)]
             if type.elementsEqual("acTL".utf8) { return true }
             if type.elementsEqual("IDAT".utf8) { return false }
-            let length = head[at..<(at + 4)].reduce(0) { $0 << 8 | Int($1) }
-            at += 12 + length
+            let length = head[at..<(at + 4)].reduce(UInt64(0)) { $0 << 8 | UInt64($1) }
+            // Guard against huge chunk lengths (e.g. 0xFFFF_FFFF) overflowing
+            // `at + 12 + length` on 32-bit platforms such as WASI.
+            guard head.count - at >= 12, length <= UInt64(head.count - at - 12) else { return true }
+            at += 12 + Int(length)
         }
         return true
     }

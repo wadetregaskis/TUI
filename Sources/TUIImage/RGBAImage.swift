@@ -157,14 +157,19 @@ extension RGBAImage {
         assert(
             MemoryLayout<RGBA>.stride == 4 && MemoryLayout<RGBA>.offset(of: \.r) == 0
                 && MemoryLayout<RGBA>.offset(of: \.a) == 3, "RGBA is not four bytes")
-        let count = width * height
-        guard count > 0 else {
-            self.init(width: width, height: height, pixels: [])
+        guard width > 0, height > 0 else {
+            self.init(width: 0, height: 0, pixels: [])
+            return
+        }
+        let (count, countOverflow) = width.multipliedReportingOverflow(by: height)
+        let (byteCount, byteOverflow) = count.multipliedReportingOverflow(by: 4)
+        guard !countOverflow, !byteOverflow else {
+            self.init(width: 0, height: 0, pixels: [])
             return
         }
         let pixels = unsafe [RGBA](unsafeUninitializedCapacity: count) { destination, initialized in
             unsafe UnsafeMutableRawBufferPointer(destination).copyMemory(
-                from: UnsafeRawBufferPointer(start: bytes, count: count * 4))
+                from: UnsafeRawBufferPointer(start: bytes, count: byteCount))
             initialized = count
         }
         self.init(width: width, height: height, pixels: pixels)

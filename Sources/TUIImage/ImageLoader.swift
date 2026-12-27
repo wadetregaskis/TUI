@@ -505,12 +505,15 @@ extension PlatformImageLoader {
         package func decode(_ cgImage: CGImage, maxPixelCount: Int?) throws -> RGBAImage {
             let width = cgImage.width
             let height = cgImage.height
-            let pixelCount = width * height
-            if let limit = maxPixelCount, pixelCount > limit {
-                throw ImageLoadError.imageTooLarge(pixelCount: pixelCount, limit: limit)
-            }
             guard width > 0, height > 0 else {
-                return RGBAImage(width: width, height: height, pixels: [])
+                return RGBAImage(width: 0, height: 0, pixels: [])
+            }
+            let (pixelCount, overflowed) = width.multipliedReportingOverflow(by: height)
+            if let limit = maxPixelCount, overflowed || pixelCount > limit {
+                throw ImageLoadError.imageTooLarge(pixelCount: overflowed ? Int.max : pixelCount, limit: limit)
+            }
+            guard !overflowed else {
+                throw ImageLoadError.imageTooLarge(pixelCount: Int.max, limit: Int.max)
             }
 
             return try rasterized(width: width, height: height) { context in

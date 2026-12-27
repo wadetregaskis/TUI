@@ -261,4 +261,16 @@ struct ResamplingEquivalenceTests {
             #expect(apart.allSatisfy { $0 <= 1 }, "\(shape) diverged by up to \(apart.max() ?? 0)")
         }
     }
+
+    @Test(
+        "RGBAImage(rgbaBytes:width:height:) returns empty for non-positive or overflowing dimensions",
+        arguments: [(0, 4), (4, 0), (-2, -2), (-3, 5), (Int.max, 2)]
+    )
+    func rgbaBytesRejectsInvalidDimensions(width: Int, height: Int) {
+        let dummy: [UInt8] = [0, 0, 0, 0]
+        let image = dummy.withUnsafeBufferPointer { buf in
+            unsafe RGBAImage(rgbaBytes: buf.baseAddress!, width: width, height: height)
+        }
+        #expect(image.width == 0 && image.height == 0 && image.pixels.isEmpty)
+    }
 }

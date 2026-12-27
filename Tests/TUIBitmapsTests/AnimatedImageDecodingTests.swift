@@ -421,4 +421,20 @@ struct AnimatedImageDecodingTests {
         let result = await task.value
         #expect(result == nil, "cancelled streaming decode must return nil")
     }
+
+    @Test("Hostile PNG chunk lengths do not overflow mayAnimate header scan")
+    func hostilePNGChunkLengthsDoNotOverflow() {
+        let pngSignature: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
+        // Chunk length 0xFFFF_FFFF followed by a non-IDAT/non-acTL chunk type ("tEXt").
+        let hugeMax = pngSignature + [0xFF, 0xFF, 0xFF, 0xFF] + Array("tEXt".utf8) + [0, 0, 0, 0]
+        // Chunk length 0x7FFF_FFF8 (would overflow 32-bit `12 + length`).
+        let huge32 = pngSignature + [0x7F, 0xFF, 0xFF, 0xF8] + Array("tEXt".utf8) + [0, 0, 0, 0]
+        #if canImport(ImageIO)
+            #expect(AnimatedImageDecoder.mayAnimate(head: hugeMax))
+            #expect(AnimatedImageDecoder.mayAnimate(head: huge32))
+        #else
+            #expect(!AnimatedImageDecoder.mayAnimate(head: hugeMax))
+            #expect(!AnimatedImageDecoder.mayAnimate(head: huge32))
+        #endif
+    }
 }
