@@ -80,6 +80,16 @@ package final class AssignedFocusID {
     /// the offer as it is.
     package private(set) var claimantFocusID: String?
 
+    /// The offer this one took the place of in the environment: an enclosing
+    /// `.focused`'s, where this is one written below it, on the same control
+    /// or inside a component the outer one is written on. `nil` for the
+    /// outermost.
+    private var replaced: AssignedFocusID?
+
+    /// The offer below whose claimant claimed this one with it
+    /// (``replacing(_:)``), and whose id this one's binding follows.
+    private var claimedThrough: AssignedFocusID?
+
     /// How many value memos were recording where this offer was planted —
     /// `RenderContext.effectRecordingDepth` there — or `nil` for an offer
     /// nobody stamped, which is never inside the memo (``isPlanted(insideMemoAt:)``).
@@ -120,9 +130,31 @@ package final class AssignedFocusID {
     func claim(_ identity: ViewIdentity) -> String? {
         guard let claimant else {
             claimant = identity
+            replaced?.claim(identity, through: self)
             return id
         }
         return claimant == identity ? id : nil
+    }
+
+    /// Notes that this offer took `outer`'s place in the environment, so the
+    /// control that claims this one claims that one too, if nothing has yet:
+    /// each `.focused` round a control names it, as in SwiftUI, where a
+    /// component that binds a `@FocusState` of its own to its field can still
+    /// be bound by the view that uses it. Without this the outer modifier
+    /// bound its value to an id nothing registered: its state never read the
+    /// value, and writing it moved no focus.
+    func replacing(_ outer: AssignedFocusID?) {
+        replaced = outer
+    }
+
+    /// Takes the claim `inner`'s claimant made on it, where nothing has
+    /// claimed this offer: an earlier focusable below this modifier keeps it,
+    /// as the first always does. Passed on up in turn.
+    private func claim(_ identity: ViewIdentity, through inner: AssignedFocusID) {
+        guard claimant == nil else { return }
+        claimant = identity
+        claimedThrough = inner
+        replaced?.claim(identity, through: self)
     }
 
     /// Records that the claimant registers under `focusID`, its own declared
@@ -133,7 +165,11 @@ package final class AssignedFocusID {
 
     /// The id the binding maps its value to: the one the claimant registers
     /// under.
-    var boundFocusID: String { claimantFocusID ?? id }
+    ///
+    /// For an offer claimed through one below it, that is the id the one
+    /// below is bound to: the control registers under one id, whichever of
+    /// the offers it was given.
+    var boundFocusID: String { claimedThrough?.boundFocusID ?? claimantFocusID ?? id }
 
     /// Records that this offer was planted where `depth` value memos were
     /// recording.
@@ -157,9 +193,16 @@ package final class AssignedFocusID {
     ///
     /// `@usableFromInline`: the `@inlinable`
     /// `FocusRegistration.register(context:handler:focusID:)` asks it.
+    ///
+    /// An offer that took another's place answers for that one as well, while
+    /// its claimant would claim it too (``replacing(_:)``): a memo between the
+    /// two modifiers, serving the control, would leave the outer one bound to
+    /// an id nothing registered.
     @usableFromInline
     func isPlanted(insideMemoAt context: RenderContext) -> Bool {
-        plantedAtEffectRecordingDepth == context.effectRecordingDepth
+        guard plantedAtEffectRecordingDepth == context.effectRecordingDepth else { return false }
+        guard let replaced, replaced.claimant == nil || replaced.claimedThrough === self else { return true }
+        return replaced.isPlanted(insideMemoAt: context)
     }
 }
 
@@ -447,6 +490,9 @@ nonisolated struct _FocusedModifier<Content: View, Value: Hashable>: View {
         // Stamped with the memo nesting here, so the control that claims it
         // can tell whether the memo storing it stores this modifier too.
         offer.planted(atEffectRecordingDepth: context.effectRecordingDepth)
+        // An enclosing `.focused`'s offer, which this one takes the place of:
+        // the control that claims this one is that one's too.
+        offer.replacing(context.environment.assignedFocusID)
         let env = context.environment.setting(\.assignedFocusID, to: offer)
         let buffer = TUIView.renderToBuffer(content, context: context.withDerivedEnvironment(env))
         // Bound after the content, to the id the control below registered

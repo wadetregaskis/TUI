@@ -118,6 +118,9 @@ A `Table`'s double-click now also holds the input behind its primary action unti
 **A table of a tree no longer draws its first column's text raw.** `Table(_:children:)` drew the first column's strings without the
 sanitising every other cell gets, so an escape sequence in a name (a file's, say) reached the terminal. The column also missed
 `TUI_PLAIN_TEXT=transliterate` and the wrapping of a plain `Text` at a line limit above one. It now takes the same steps as every other cell.
+**`.focused(_:equals:)` works on a component that has a `@FocusState` of its own inside.** The outer binding was ignored: it never read
+`true`, and setting it moved nothing. Both now follow the one control.
+
 **Setting a `@FocusState` to a row far down a lazy stack works while the stack's rows are changing.** The search for the row began again
 whenever a row was added or removed, so in a list that grows steadily it never arrived.
 
