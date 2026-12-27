@@ -7692,6 +7692,9 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                 isFocused: false, isSelected: true, context: context, palette: palette),
             unselectedMark: RowSelectionIndicator.forRow(
                 isFocused: false, isSelected: false, context: context, palette: palette),
+            // As `rowVisualState` decides it for a selected row the cursor is not on.
+            selectedFill: context.environment.unfocusedSelectionVisibility != .hidden
+                ? palette.selectedRowFill() : nil,
             stripe: stripe,
             firstColumn: horizontalWindow?.first ?? 0,
             columns: columnKeys,

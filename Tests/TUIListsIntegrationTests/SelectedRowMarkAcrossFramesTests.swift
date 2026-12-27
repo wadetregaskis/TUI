@@ -24,12 +24,16 @@ import Testing
 @testable import TUIFoundation
 import TUILists
 @testable import TUIStyling
+import TUITables
 @testable import TUITestSupport
 
 /// What the app draws that a test changes between frames. A class, so the app the
 /// loop holds and the test share one.
 private final class SelectedRowMarkKnobs {
     var visibility = Visibility.automatic
+    /// Whether the control is a table whose selected rows draw no ●, leaving
+    /// the highlight alone to mark them.
+    var hidesIndicator = false
 }
 
 /// A List or a Table with row 1 selected, behind a button that holds the focus: the
@@ -49,7 +53,14 @@ private struct SelectedRowMarkApp: App {
         WindowGroup {
             VStack {
                 Button("elsewhere") {}
-                kind.view(selection: [1])
+                if knobs.hidesIndicator {
+                    Table(ReversedCursorRowTests.rows, selection: .constant([1])) {
+                        TableColumn("Name") { Text(verbatim: $0.name) }
+                    }
+                    .rowSelectionIndicator(.hidden)
+                } else {
+                    kind.view(selection: [1])
+                }
             }
             .unfocusedSelectionVisibility(knobs.visibility)
         }
@@ -140,6 +151,32 @@ struct SelectedRowMarkAcrossFramesTests {
 
         knobs.visibility = .automatic
         #expect(try lines(loop) == shown, "the mark did not come back")
+    }
+
+    /// Under `.rowSelectionIndicator(.hidden)` the highlight alone marks a selected
+    /// row, and no mark's bytes say whether it is drawn.
+    @Test("With the indicator hidden, hiding the unfocused selection takes a kept row's fill away, and back")
+    func fillFollowsTheVisibility() throws {
+        let palette = try Self.palette(named: "Solid Colors")
+        func fresh(_ visibility: Visibility) throws -> [String] {
+            let knobs = SelectedRowMarkKnobs()
+            knobs.hidesIndicator = true
+            knobs.visibility = visibility
+            return try lines(settled(.table, palette: palette, knobs: knobs).loop)
+        }
+        let knobs = SelectedRowMarkKnobs()
+        knobs.hidesIndicator = true
+        let (_, loop) = settled(.table, palette: palette, knobs: knobs)
+        let shown = try lines(loop)
+        #expect(
+            !shown.contains { $0.stripped.contains("●") },
+            "the premise: no mark is drawn: \(shown.map(\.stripped))")
+        #expect(shown != (try fresh(.hidden)), "the premise: the fill is in the bytes")
+
+        knobs.visibility = .hidden
+        #expect(try lines(loop) == (try fresh(.hidden)), "the selected row kept its fill")
+        knobs.visibility = .automatic
+        #expect(try lines(loop) == shown, "the fill did not come back")
     }
 
     /// The ● and the SGR state it is drawn in, for a failure message.

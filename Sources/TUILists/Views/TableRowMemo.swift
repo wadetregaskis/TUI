@@ -87,6 +87,16 @@ package struct TableRowFrameKey: Equatable {
     /// hiding the unfocused selection left the marks it had.
     package let selectedMark: RowSelectionIndicator
     package let unselectedMark: RowSelectionIndicator
+    /// What a selected row the cursor is not on paints behind itself: the
+    /// still tint of the accent, or `nil` under
+    /// `.unfocusedSelectionVisibility(.hidden)`, where it paints nothing.
+    /// The marks above stand in for neither under
+    /// `.rowSelectionIndicator(.hidden)`, where both are the same blank
+    /// whatever the accent and the visibility are: hiding the unfocused
+    /// selection there left every kept selected row its tint, and another
+    /// accent left it the old one's. No phase of a breath is in it, so a
+    /// still table's key is the same from frame to frame.
+    package let selectedFill: HighlightFill?
     /// What a striped row paints behind itself (``RowBackground/alternatingStripe(palette:over:)``),
     /// or `nil` for no stripe. Resolved, as `ink` is, because the accent, the
     /// depth AND the surface the table sits on all reach it
@@ -150,7 +160,8 @@ package struct TableRowFrameKey: Equatable {
     /// and a table in TUITables makes these.
     package init(
         columnWidths: [Int], columnSpacing: Int, gutter: Int, rowWidth: Int, ink: Color,
-        selectedMark: RowSelectionIndicator, unselectedMark: RowSelectionIndicator, stripe: Color?,
+        selectedMark: RowSelectionIndicator, unselectedMark: RowSelectionIndicator,
+        selectedFill: HighlightFill?, stripe: Color?,
         firstColumn: Int, columns: [Column], colorDepth: ColorDepth,
         colorGeneration: Int, widthGeneration: Int, cellText: StyleAttributes, boldCells: Bool,
         insideListRow: Bool
@@ -162,6 +173,7 @@ package struct TableRowFrameKey: Equatable {
         self.ink = ink
         self.selectedMark = selectedMark
         self.unselectedMark = unselectedMark
+        self.selectedFill = selectedFill
         self.stripe = stripe
         self.firstColumn = firstColumn
         self.columns = columns

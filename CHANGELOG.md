@@ -55,6 +55,9 @@ frame ran out of memory. A value past 10000 is now left to the terminal, as 0 is
 **A program your app hands the terminal to always gets the terminal as its standard error.** On macOS, one started by
 `handOffTerminal(running:)` while a picture was still being decoded got `/dev/null` instead, for as long as it ran: a build showed no errors, and
 a shell no prompt.
+**A table with `.rowSelectionIndicator(.hidden)` follows `.unfocusedSelectionVisibility` and the accent.** Its selected rows kept their
+old highlight when the unfocused selection was hidden or shown, or the palette's accent changed, until something else about the row moved.
+
 **Shrinking a small sheet no longer makes it bigger.** A sheet smaller than the resize minimum (16 by 4 cells) grew to that minimum when
 its Resize stop was given the key for narrower or shorter, or its edge was dragged inward. It now stays as it is.
 
