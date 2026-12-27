@@ -717,8 +717,11 @@ package struct SGRState: Sendable, Equatable {
     /// state, or the empty string when they are the same.
     ///
     /// A delta — only the components that changed — where one can be spelled:
-    /// an attribute that went OFF has no single off-code that is safe on every
-    /// terminal, so that case falls back to a reset-prefixed absolute.
+    /// attributes that went OFF use standard ECMA-48 off-codes (`22` for bold
+    /// and/or faint, `23`, `24`, `25`, `27`, `28`, `29` — never `21`) when
+    /// shorter than a reset-prefixed absolute, keeping the reset whenever
+    /// passthrough codes differ or an underline colour is in play (Apple
+    /// Terminal's `58;2;...` stray-faint quirk).
     package func rendered(changingFrom previous: Self) -> String {
         var bytes: [UInt8] = []
         appendRendered(changingFrom: previous, to: &bytes)
@@ -733,13 +736,12 @@ package struct SGRState: Sendable, Equatable {
     /// made on the way.
     package func appendRendered(changingFrom previous: Self, to bytes: inout [UInt8]) {
         guard self != previous else { return }
-        // The absolute is spelled only where it is the answer or a delta might be
-        // longer: it is the whole state's parameters built again, and a row whose
-        // colour changes at every cell asked for it at every cell (2026-10-26:
-        // `SGRState.parameters` was 4.5% of a frame of `translucent --variant
-        // material`, nearly all of it from here).
-        guard previous.attributes & ~attributes == 0,
-            previous.passthrough == passthrough
+        let turnedOff = previous.attributes & ~attributes
+        // Keep a reset when unknown passthrough codes change, or when an
+        // attribute turns off while an underline colour is active (Apple
+        // Terminal leaves a stray faint latched after `58;2;...` unless reset).
+        guard previous.passthrough == passthrough,
+            turnedOff == 0 || (previous.underlineColour == nil && underlineColour == nil)
         else {
             appendFromAReset(to: &bytes)
             return
@@ -749,6 +751,9 @@ package struct SGRState: Sendable, Equatable {
         bytes.append(contentsOf: [0x1B, 0x5B])  // ESC[
         let codes = bytes.count
         var turnedOn = attributes & ~previous.attributes
+        if turnedOff != 0 {
+            appendAttributeOffCodes(turnedOff, restatingInto: &turnedOn, to: &bytes, codesFrom: codes)
+        }
         // An underline that stays on in another shape is stated again.
         if underlineShape != previous.underlineShape { turnedOn |= attributes & Self.bit(4) }
         var attribute = 1
@@ -773,16 +778,45 @@ package struct SGRState: Sendable, Equatable {
         // A delta that only turns things on names a subset of what the absolute
         // names, spelled the same, without the absolute's `0;`: it is shorter,
         // and the absolute need not be built to find that out.
-        guard clearsAColour else { return }
+        guard turnedOff != 0 || clearsAColour else { return }
         // Otherwise it is usually shorter, but not always: going back to the
-        // default spells out `ESC[39;49m` where `ESC[0m` says the same in four
-        // bytes. Both are correct, so take whichever is smaller.
+        // default spells out `ESC[22;39;49m` where `ESC[0m` says the same in
+        // four bytes. Both are correct, so take whichever is smaller.
         var absolute: [UInt8] = []
         appendFromAReset(to: &absolute)
         if bytes.count - start > absolute.count {
             bytes.removeSubrange(start...)
             bytes.append(contentsOf: absolute)
         }
+    }
+
+    /// Appends ECMA-48 off-codes (`22`, `23`, `24`, `25`, `27`, `28`, `29` —
+    /// never `21`) for every attribute bit in `turnedOff`. Where an off-code
+    /// clears a pair (`22` clears bold + faint; `25` clears blink + rapid blink)
+    /// and the sibling remains on in `self`, marks that sibling in `turnedOn`
+    /// so it is restated right after.
+    private func appendAttributeOffCodes(
+        _ turnedOff: UInt16, restatingInto turnedOn: inout UInt16, to bytes: inout [UInt8], codesFrom codes: Int
+    ) {
+        func emit(_ code: Int) {
+            if bytes.count > codes { bytes.append(0x3B) }
+            bytes.appendDecimal(code)
+        }
+        let intensity = Self.bit(1) | Self.bit(2)
+        if turnedOff & intensity != 0 {
+            emit(22)
+            turnedOn |= attributes & intensity
+        }
+        if turnedOff & Self.bit(3) != 0 { emit(23) }
+        if turnedOff & Self.bit(4) != 0 { emit(24) }
+        let blink = Self.bit(5) | Self.bit(6)
+        if turnedOff & blink != 0 {
+            emit(25)
+            turnedOn |= attributes & blink
+        }
+        if turnedOff & Self.bit(7) != 0 { emit(27) }
+        if turnedOff & Self.bit(8) != 0 { emit(28) }
+        if turnedOff & Self.bit(9) != 0 { emit(29) }
     }
 
     /// Appends this state as spelled from a reset: `ESC[0m`, or `ESC[0;` and its

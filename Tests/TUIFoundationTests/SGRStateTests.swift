@@ -254,16 +254,60 @@ struct SGRStateTests {
         #expect(coloured.rendered(changingFrom: SGRState()) == "\u{1B}[38;5;22;48;5;16m")
     }
 
-    @Test("Turning an attribute off falls back to a reset-prefixed absolute")
+    @Test("Turning an attribute off uses ECMA-48 off-codes when shorter than a reset")
     func deltaAttributeOff() {
         var bold = SGRState()
         bold.apply("\u{1B}[0;1;38;5;9m")
         var plain = SGRState()
         plain.apply("\u{1B}[0;38;5;9m")
-        // 21 vs 22 is where terminals genuinely disagree, so the delta declines
-        // to bet and states the whole thing from a reset.
-        #expect(plain.rendered(changingFrom: bold) == "\u{1B}[0;38;5;9m")
+        // Bold off while keeping colour: `ESC[22m` (5 B) beats `ESC[0;38;5;9m` (12 B).
+        #expect(plain.rendered(changingFrom: bold) == "\u{1B}[22m")
         assertDeltaEquivalent(from: ["\u{1B}[0;1;38;5;9m"], to: ["\u{1B}[0;38;5;9m"], "bold off")
+
+        // True-colour fg + bg with bold turning off: 5 bytes instead of 35.
+        var richBold = SGRState()
+        richBold.apply("\u{1B}[1;38;2;120;120;120;48;2;30;30;30m")
+        var richPlain = SGRState()
+        richPlain.apply("\u{1B}[38;2;120;120;120;48;2;30;30;30m")
+        #expect(richPlain.rendered(changingFrom: richBold) == "\u{1B}[22m")
+        assertDeltaEquivalent(
+            from: ["\u{1B}[1;38;2;120;120;120;48;2;30;30;30m"],
+            to: ["\u{1B}[38;2;120;120;120;48;2;30;30;30m"], "rich bold off")
+
+        // Bold + faint -> faint only: emits 22;2 (never 21) and keeps the colour.
+        var boldFaint = SGRState()
+        boldFaint.apply("\u{1B}[1;2;38;2;10;20;30m")
+        var faintOnly = SGRState()
+        faintOnly.apply("\u{1B}[2;38;2;10;20;30m")
+        let faintDelta = faintOnly.rendered(changingFrom: boldFaint)
+        #expect(faintDelta == "\u{1B}[22;2m")
+        #expect(!faintDelta.contains("21"))
+        assertDeltaEquivalent(from: ["\u{1B}[1;2;38;2;10;20;30m"], to: ["\u{1B}[2;38;2;10;20;30m"], "bold off keep faint")
+
+        // Returning to default still picks shorter `ESC[0m` over `ESC[22;39;49m`.
+        #expect(SGRState().rendered(changingFrom: richBold) == "\u{1B}[0m")
+
+        // Underline colour in play keeps the reset (Apple Terminal `58;2;...` quirk).
+        var colouredUL = SGRState()
+        colouredUL.apply("\u{1B}[4;58:2::255:0:0;38;2;10;20;30m")
+        var noUL = SGRState()
+        noUL.apply("\u{1B}[58:2::255:0:0;38;2;10;20;30m")
+        #expect(noUL.rendered(changingFrom: colouredUL).hasPrefix("\u{1B}[0;"))
+        assertDeltaEquivalent(
+            from: ["\u{1B}[4;58:2::255:0:0;38;2;10;20;30m"],
+            to: ["\u{1B}[58:2::255:0:0;38;2;10;20;30m"], "underline off with underline colour")
+
+        // All other standard off-codes (23, 24, 25, 27, 28, 29) leave true colours intact.
+        for (on, off) in [(3, 23), (4, 24), (5, 25), (7, 27), (8, 28), (9, 29)] {
+            var withAttr = SGRState()
+            withAttr.apply("\u{1B}[\(on);38;2;10;20;30;48;2;40;50;60m")
+            var withoutAttr = SGRState()
+            withoutAttr.apply("\u{1B}[38;2;10;20;30;48;2;40;50;60m")
+            #expect(withoutAttr.rendered(changingFrom: withAttr) == "\u{1B}[\(off)m")
+            assertDeltaEquivalent(
+                from: ["\u{1B}[\(on);38;2;10;20;30;48;2;40;50;60m"],
+                to: ["\u{1B}[38;2;10;20;30;48;2;40;50;60m"], "attr \(on) off")
+        }
     }
 
     @Test("Clearing an attribute directly ends what its off code ends, and keeps the rest")
