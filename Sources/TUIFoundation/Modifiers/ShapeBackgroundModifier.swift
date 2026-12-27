@@ -49,7 +49,11 @@ nonisolated struct _ShapeBackground<Content: View, S: Shape, Style: ShapeStyle>:
         if base.width > 0, base.height > 0 {
             if ColorDepth.current != .noColor, !context.isMeasuring,
                 context.environment.scrollContentWindow == nil, !context.placesChildren,
-                !(base.isEmpty && base.overlays.isEmpty && base.hitTestRegions.isEmpty)
+                !(base.isEmpty && base.overlays.isEmpty && base.hitTestRegions.isEmpty),
+                // A rectangle is not the core's to draw: it fills as a
+                // background style does, frost, blend mode and gradient
+                // picture included.
+                !_ShapeFill<S, Style>.fillsAsStyle(shape)
             {
                 return compositeSingleDraw(under: &base, context: context)
             }
@@ -62,13 +66,25 @@ nonisolated struct _ShapeBackground<Content: View, S: Shape, Style: ShapeStyle>:
 
     /// Draws the shape fill once, derives blank-cell glyph claims from the
     /// same `ShapeCells`, and composites the already-drawn fill under `base`.
+    ///
+    /// The fill is the core that `shape.fill(style, style: fillStyle)` would
+    /// come to through ``compositeLayer(_:under:alignment:context:modifierType:)``,
+    /// and it is drawn as that view's walk would draw it: the shape at the
+    /// value its animation has reached, asked of the store under the key the
+    /// view has, and the core at the identity the view's bodies give it. So
+    /// a corner radius changed under an animation moves here too, and what
+    /// the core keeps by its identity (a colour's fade) is the same record
+    /// whichever of the two draws it.
     private func compositeSingleDraw(under base: inout FrameBuffer, context: RenderContext) -> FrameBuffer {
         var shapeContext = layerContext(context, modifierType: Self.self)
         shapeContext.availableWidth = base.width
         shapeContext.availableHeight = base.height
-        let core = _ShapeCore(shape: shape, style: style, drawing: .fill(fillStyle))
+        typealias Fill = _ShapeView<S, Style>
+        let fill = Fill(shape: shape, style: style, fillStyle: fillStyle)
+        let drawn = Fill._animated(fill, context: shapeContext, isMeasuring: false) ?? fill
+        let core = _ShapeCore(shape: drawn.shape, style: style, drawing: .fill(fillStyle))
         let (cells, layerBuffer) = core.renderCellsAndBuffer(
-            context: shapeContext.withChildIdentity(type: _ShapeCore<S, Style>.self))
+            context: _ShapeFill<S, Style>.coreContext(under: shapeContext))
         base.opacityRegions += base.claimsShowingGlyphs(of: cells)
         if layerBuffer.isEmpty, layerBuffer.overlays.isEmpty, layerBuffer.hitTestRegions.isEmpty {
             return base

@@ -164,8 +164,25 @@ struct _ShapeFill<Content: Shape, Style: ShapeStyle>: View {
     let style: Style
     let fillStyle: FillStyle
 
+    /// Whether `shape` is filled as a background style over a blank block,
+    /// not drawn by ``_ShapeCore``: a rectangle with no inset. One function,
+    /// so that whoever draws the core itself makes the same decision.
+    static func fillsAsStyle(_ shape: Content) -> Bool {
+        Content.self == Rectangle.self && (shape as? Rectangle)?.insetAmount == 0
+    }
+
+    /// The context ``_ShapeCore`` is drawn in where a `_ShapeView` is drawn in
+    /// `context`: a step in for each of the two bodies, and the branch of
+    /// ``body`` the core is on.
+    @MainActor
+    static func coreContext(under context: RenderContext) -> RenderContext {
+        context.withChildIdentity(type: _ShapeView<Content, Style>.Body.self)
+            .withChildIdentity(type: Body.self)
+            .withBranchIdentity("false")
+    }
+
     @ViewBuilder var body: some View {
-        if Content.self == Rectangle.self, (shape as? Rectangle)?.insetAmount == 0 {
+        if Self.fillsAsStyle(shape) {
             _StyleFillBlock().background(style)
         } else {
             _ShapeCore(shape: shape, style: style, drawing: .fill(fillStyle))

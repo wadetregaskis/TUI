@@ -80,6 +80,66 @@ struct ShapeModifierTests {
         #expect(shaped.lines[0].stripped == styled.lines[0].stripped)
     }
 
+    /// `view` over a page of two colours and letters, as the screen shows it: each row's cells, as
+    /// they are painted. The two routes spell one frame with different bytes.
+    private func overAPage(_ view: some View) -> [[PaintedCell]] {
+        screen(
+            ZStack {
+                HStack(spacing: 0) {
+                    Color.green
+                    Color.orange
+                }
+                Text("abcdefghijklmn\nopqrstuvwxyzab\nABCDEFGHIJKLMN\nOPQRSTUVWXYZAB\nabcdefghijklmn")
+                view
+            }, width: 14, height: 5
+        ).lines.map { paintedCells($0) }
+    }
+
+    private func expectRectangleFillsAsStyle<S: ShapeStyle>(_ style: S, _ what: String) {
+        let label = Text("Flag").padding(1)
+        #expect(overAPage(label.background(style, in: Rectangle())) == overAPage(label.background(style)), "\(what)")
+    }
+
+    /// The single-draw path drew the rectangle with the shape core, which
+    /// paints one flat colour or samples a ramp a cell at a time: a material
+    /// lost its frost and a gradient its picture.
+    @Test("A rectangle behind a view fills as a background style does, whatever the style")
+    func rectangleBehindFillsAsItsStyle() {
+        expectRectangleFillsAsStyle(Material.regularMaterial, "material")
+        expectRectangleFillsAsStyle(Material.ultraThinMaterial, "thin material")
+        expectRectangleFillsAsStyle(
+            LinearGradient(colors: [.red, .blue], startPoint: .leading, endPoint: .trailing), "gradient")
+        expectRectangleFillsAsStyle(Color.red.opacity(0.5), "translucent colour")
+    }
+
+    /// The single-draw path built the shape core itself, so the shape's own
+    /// animatable data was never asked of the animation store.
+    @Test("A corner radius changed under an animation moves behind a view, and arrives")
+    func cornerRadiusAnimatesBehindAView() {
+        func card(_ radius: CGFloat) -> some View {
+            Text("x").frame(width: 30, height: 10).background(.teal, in: RoundedRectangle(cornerRadius: radius))
+        }
+        func context() -> RenderContext {
+            var context = makeRenderContext(width: 30, height: 10)
+            context.environment.canAnimate = true
+            context.environment.transaction = Transaction(animation: .linear(duration: 1))
+            return context
+        }
+        var settled = context()
+        settled.environment.transaction = Transaction(animation: nil)
+        let square = renderToBuffer(card(0), context: settled).lines
+        let round = renderToBuffer(card(12), context: context()).lines
+        #expect(square != round, "the premise: the two radii draw differently")
+
+        var moving = context()
+        moving.environment.frameNowNanos = 0
+        #expect(renderToBuffer(card(0), context: moving).lines == square)
+        // The frame the change lands on still shows the old radius.
+        #expect(renderToBuffer(card(12), context: moving).lines == square, "the radius jumped")
+        moving.environment.frameNowNanos = 1_000_000_000
+        #expect(renderToBuffer(card(12), context: moving).lines == round)
+    }
+
     @Test("A shape over a view leaves the view showing where it does not reach")
     func overlayLeavesUncovered() {
         let view = Text("0123456789").frame(width: 10, height: 5).overlay(.red, in: Ellipse())
