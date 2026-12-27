@@ -1027,6 +1027,26 @@ unmeasured (`faint-opacity` 0.5 documented); kitty unmeasurable on the VM.
 (`ESC[7;<ink>;<field>m`) wherever a highlight's colours cannot be measured and at `ColorDepth.noColor`. Open: Warp's
 minimum contrast on a reversed cell.
 
+## Erasing with a background set: `ESC[2K` (not yet measured)
+
+A built row opens with the page's background and `ESC[2K`, then its text, then padding to the right edge in that
+background. On a host with "background colour erase" the erase alone paints the row, and the padding is bytes that
+change nothing; on a host without it the erase paints the terminal's OWN default colour, and only the padding gives
+the cells right of the text the page's background.
+
+**No host has been measured.** What is known is from documentation, not a probe: GNU screen erases with the default
+colour unless `defbce on` is set, and terminfo's `bce` flag is how a terminal claims the behaviour.
+
+So `FrameDiffWriter` sends the padding everywhere. `hostsThatEraseWithTheBackground` is empty, and
+`trimmedWholeLine`, which drops the padding (4.3% of first-frame bytes over Stress's 92 cases by 0dee084b1's count, when it was on for
+every host but Apple Terminal), is taken for a host only once that host is in the set. The owner's ruling
+(2026-12-27): off by default, on where it is known to work.
+
+To add a host: set a non-default background, send `ESC[2K`, and read the colour of an erased cell (a screenshot,
+or DECRQCRA where the host has it), directly and again under tmux and under GNU screen. Record the version and the
+result here, then add the host to the set. Apple Terminal stays out whatever it measures: its rows are repainted at
+the right edge for other reasons.
+
 ## OSC 8 hyperlinks
 
 Probe `hyperlink_probe.py`; code `TerminalClient.honoursHyperlinks(_:)`, `TerminalHyperlink`. Every host swallows any

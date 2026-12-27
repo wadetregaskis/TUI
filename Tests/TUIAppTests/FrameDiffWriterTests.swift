@@ -767,12 +767,34 @@ struct FrameDiffWriterIncrementalReuseTests {
         #expect(output.contains("\u{1B}[34C"), "second span of row 1 must use CSI 34 C: \(output.debugDescription)")
     }
 
-    @Test("Whole-line trailing padding after ESC[2K is trimmed on wire without changing painted cells")
+    @Test(
+        "No host has its rows' padding trimmed until it is measured to erase with the background in force",
+        arguments: TerminalClient.Program.allCases)
+    func paddingIsKeptOnEveryHostByDefault(program: TerminalClient.Program) {
+        let width = 30
+        let bgCode = "\u{1B}[48;5;236m"
+        let reset = "\u{1B}[0m"
+        let writer = FrameDiffWriter(program: program)
+        #expect(!writer.trimsPaddingAfterErase)
+        let built = writer.buildOutputLines(
+            buffer: FrameBuffer(lines: ["plain", ""]), terminalWidth: width, terminalHeight: 2,
+            bgCode: bgCode, reset: reset)
+        let terminal = MockTerminal()
+        writer.writeContentDiff(
+            newLines: built, terminal: terminal, startRow: 1, terminalWidth: width, bgCode: bgCode, reset: reset)
+        // Every cell of both rows is written in the page's background: nothing is left to the erase's colour.
+        for line in built { #expect(terminal.allOutput.contains(line)) }
+    }
+
+    // `VTScreenModel` erases with the background in force, so this holds the trim to what such a host shows. It
+    // says nothing about a host that erases with its own colour: there the trim is not taken.
+    @Test("Where a host erases with the background, padding after ESC[2K is trimmed without changing painted cells")
     func trimmedWholeLinePreservesScreenAndGuardsSpecialCases() {
         let width = 30
         let bgCode = "\u{1B}[48;5;236m"
         let reset = "\u{1B}[0m"
         let writer = FrameDiffWriter(program: .ghostty)
+        writer.trimsPaddingAfterErase = true
 
         // Plain padded row, styled row, underlined trailing space (must keep),
         // reversed trailing space (must keep), struck-through trailing space (must keep),
@@ -824,6 +846,7 @@ struct FrameDiffWriterIncrementalReuseTests {
 
         // Apple Terminal keeps trailing padding verbatim.
         let appleWriter = FrameDiffWriter(program: .appleTerminal)
+        appleWriter.trimsPaddingAfterErase = true
         let appleTerminal = MockTerminal()
         appleWriter.writeContentDiff(
             newLines: built, terminal: appleTerminal, startRow: 1,

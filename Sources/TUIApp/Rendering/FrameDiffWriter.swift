@@ -311,7 +311,24 @@ final class FrameDiffWriter {
 
     init(program: TerminalClient.Program = TerminalClient.current.program) {
         self.detectedProgram = program
+        self.trimsPaddingAfterErase = Self.hostsThatEraseWithTheBackground.contains(program)
     }
+
+    // Off by default, on only where it is known to work (owner, 2026-12-27).
+    /// The hosts measured to erase a line (`ESC[2K`) with the background in
+    /// force, not with their own default: "background colour erase". None has
+    /// been measured yet (the survey's "Erasing with a background set"), so
+    /// the set is empty and every row keeps its padding. A host joins it with
+    /// its measurement, taken under tmux and GNU screen too: GNU screen's
+    /// default is to erase with the default colour.
+    static let hostsThatEraseWithTheBackground: Set<TerminalClient.Program> = []
+
+    /// Whether a whole row is sent without the padding that follows its text
+    /// (``trimmedWholeLine(_:)``), leaving those cells to the row's opening
+    /// `ESC[2K`. Right only on a host that erases with the background in
+    /// force; on any other the cells would be the terminal's own colour, a
+    /// ragged edge to the right of every row. `var` for the tests of the trim.
+    var trimsPaddingAfterErase: Bool
 }
 
 // MARK: - Internal API
@@ -917,7 +934,9 @@ extension FrameDiffWriter {
 
     /// Removes redundant trailing spaces (and any trailing SGR changes with no
     /// inked content after them) from a built whole-row string whose opening
-    /// `ESC[2K` already erased the row in the same blank-cell style.
+    /// `ESC[2K` already erased the row in the same blank-cell style. That is
+    /// so only on a host that erases with the background in force: taken only
+    /// where ``trimsPaddingAfterErase`` says so.
     ///
     /// Leaves `previousContentLines` untouched so subsequent span diffs still
     /// see the full-width row. Declines conservatively (returning `line` as-is)
@@ -1092,7 +1111,7 @@ extension FrameDiffWriter {
                 let wireLine =
                     appliedSixel
                     ? KittyGraphics.skippingPictureCells(newLines[row])
-                    : (isAppleTerminal ? newLines[row] : Self.trimmedWholeLine(newLines[row]))
+                    : (trimsPaddingAfterErase && !isAppleTerminal ? Self.trimmedWholeLine(newLines[row]) : newLines[row])
                 terminal.write(wireLine)
                 emitted = SGRState()  // every built row ends with a reset
             }
