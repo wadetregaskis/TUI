@@ -135,7 +135,7 @@ extension TextEditorHandler {
                 let range: Range<AttributedString.Index>
                 switch chosen.indices(in: value) {
                 case .insertionPoint(let caret): range = caret..<caret
-                case .ranges(let ranges): range = ranges.ranges[0]
+                case .ranges(let ranges): range = ranges.ranges.first ?? value.endIndex..<value.endIndex
                 }
                 let lower = value.characters.distance(from: value.startIndex, to: range.lowerBound)
                 return lower..<(lower + value.characters.distance(from: range.lowerBound, to: range.upperBound))
@@ -143,8 +143,12 @@ extension TextEditorHandler {
             write: { [weak self, weak source] offsets, _, affinity, _ in
                 guard let self, let source else { return }
                 let value = source.value
-                let lower = value.characters.index(value.startIndex, offsetBy: offsets.lowerBound)
-                let upper = value.characters.index(lower, offsetBy: offsets.count)
+                let clampedLower = max(0, offsets.lowerBound)
+                let clampedCount = max(0, offsets.count)
+                let lower = value.characters.index(
+                    value.startIndex, offsetBy: clampedLower, limitedBy: value.endIndex) ?? value.endIndex
+                let upper = value.characters.index(
+                    lower, offsetBy: clampedCount, limitedBy: value.endIndex) ?? value.endIndex
                 var chosen = AttributedTextSelection(range: lower..<upper)
                 // The lean the editor's keys leave, as `affinity(in:)` reports
                 // it (B-ATTRED-17), unless the editor states one.

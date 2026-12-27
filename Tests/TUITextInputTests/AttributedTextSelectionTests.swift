@@ -197,4 +197,26 @@ struct AttributedTextSelectionTests {
             != AttributedTextSelection(insertionPoint: caret))
         #expect(AttributedTextSelection(insertionPoint: caret) != AttributedTextSelection(insertionPoint: Sample.index(4, in: text)))
     }
+
+    @Test("Attributed selection channel clamps out-of-range offsets and empty RangeSets without trapping")
+    func attributedSelectionChannelClampsOutOfRangeOffsets() throws {
+        var text = AttributedString("abc")
+        var selection = AttributedTextSelection(ranges: RangeSet())
+        let source = AttributedTextSource(
+            text: Binding(get: { text }, set: { text = $0 }),
+            selection: Binding(get: { selection }, set: { selection = $0 }))
+        let handler = TextEditorHandler(
+            focusID: "ed",
+            text: Binding(get: { String(text.characters) }, set: { text = AttributedString($0) }),
+            editable: true)
+        handler.attributedSource = source
+
+        let channel = try #require(handler.attributedSelectionChannel)
+        let readRange = channel.read(String(text.characters), nil)
+        #expect(readRange == 3..<3)
+
+        // Writing offsets past the end of the text clamps to endIndex instead of trapping.
+        channel.write(10..<15, String(text.characters), .automatic, nil)
+        #expect(selection.indices(in: text) == .insertionPoint(text.endIndex))
+    }
 }
