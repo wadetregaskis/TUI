@@ -854,8 +854,12 @@ extension StatusBarState {
         // A held key's repeat, for an item that does not repeat, runs nothing
         // and is still taken: it reaches nothing below either
         // (`KeyboardShortcutRegistry.trigger(for:)`). So is a disabled item's
-        // key, which `execute()` runs nothing for.
-        if event.phase == .repeat, (item as? StatusBarItem)?.repeats != true { return true }
+        // key, which `execute()` runs nothing for. An item of an app's own
+        // type cannot say, and repeats, as a `StatusBarItem` does unless the
+        // framework says otherwise: taken for one that does not, it ran once
+        // for a held key in a terminal that reports repeats, and went on
+        // running in one that sends each as a press.
+        if event.phase == .repeat, (item as? StatusBarItem)?.repeats == false { return true }
         item.execute()
         return true
     }

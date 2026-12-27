@@ -72,4 +72,20 @@ struct CustomStatusBarItemTests {
         app.click(at: try #require(app.screen.location(of: "save")))
         #expect(saves.made == 0)
     }
+
+    /// Only a `StatusBarItem` can say whether it repeats, and an item of
+    /// another type was taken for one that does not.
+    @Test("A held key runs it again on each repeat, as it does a StatusBarItem")
+    func repeats() {
+        let saves = Saves()
+        let app = TestApp(
+            BarApp {
+                Button("Body") {}.statusBarItems([SaveItem { saves.made += 1 }])
+            }, width: 60, height: 8)
+        app.advance(by: .milliseconds(17))
+        app.press(KeyEvent(key: .character("s")))
+        app.press(KeyEvent(key: .character("s"), phase: .repeat))
+        app.press(KeyEvent(key: .character("s"), phase: .repeat))
+        #expect(saves.made == 3)
+    }
 }
