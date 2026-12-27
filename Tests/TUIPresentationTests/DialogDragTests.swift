@@ -246,4 +246,54 @@ struct DialogDragTests {
         handler.endDrag()
         #expect(reported.count == 2 && reported[1].0 == 66 && reported[1].1 == 24)
     }
+
+    /// A sheet of a line or two of text is drawn smaller than the resize
+    /// minimum. A step inward was held up to the minimum, so the key for
+    /// narrower made it wider.
+    @Test("A step inward on a dialog smaller than the minimum leaves it as it is")
+    func shrinkingBelowTheMinimumDoesNotGrow() {
+        let handler = _DialogDragHandler()
+        handler.screenWidth = 80
+        handler.screenHeight = 24
+        handler.currentWidth = 6
+        handler.currentHeight = 3
+        handler.resize(width: -1, height: 0)
+        #expect(handler.userWidth == nil)
+        #expect(handler.currentWidth == 6)
+        handler.resize(width: 0, height: -1)
+        #expect(handler.userHeight == nil)
+        #expect(handler.currentHeight == 3)
+        // Outward it grows: to the minimum where the step falls short of it,
+        // and by the step on each side, being centred, where it does not.
+        handler.resize(width: 1, height: 1)
+        #expect(handler.userWidth == _DialogDragHandler.minWidth)
+        #expect(handler.userHeight == 5)
+    }
+
+    @Test("Dragging a small dialog's edge inward, or not at all, leaves it as it is")
+    func draggingASmallDialogInward() {
+        let handler = _DialogDragHandler()
+        handler.currentWidth = 6
+        handler.currentHeight = 3
+        handler.beginDrag(mode: .resizeBoth, atX: 5, y: 2)
+        handler.updateDrag(toX: 4, y: 1, screenWidth: 80, screenHeight: 24)
+        #expect(handler.userWidth == nil)
+        #expect(handler.userHeight == nil)
+        handler.updateDrag(toX: 5, y: 2, screenWidth: 80, screenHeight: 24)
+        #expect(handler.userWidth == nil)
+        #expect(handler.userHeight == nil)
+        handler.endDrag()
+    }
+
+    @Test("A dialog at or above the minimum still stops at it")
+    func shrinkingStopsAtTheMinimum() {
+        let handler = _DialogDragHandler()
+        handler.screenWidth = 80
+        handler.screenHeight = 24
+        handler.currentWidth = 18
+        handler.currentHeight = 5
+        handler.resize(width: -4, height: -4)
+        #expect(handler.userWidth == _DialogDragHandler.minWidth)
+        #expect(handler.userHeight == _DialogDragHandler.minHeight)
+    }
 }

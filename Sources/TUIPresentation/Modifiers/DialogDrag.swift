@@ -278,6 +278,10 @@ package final class _DialogDragHandler {
     private var pressOffsetY = 0
     private var pressWidth = 0
     private var pressHeight = 0
+    /// The sizes the user had set when the press began: what a drag that
+    /// has nowhere smaller to go leaves in place (``updatedDimension``).
+    private var pressUserWidth: Int?
+    private var pressUserHeight: Int?
     private var dragMode: DragMode = .move
     private var isDragging = false
     private var didResize = false
@@ -304,6 +308,7 @@ package final class _DialogDragHandler {
         pressOffsetY = offsetY
         pressWidth = currentWidth > 0 ? currentWidth : (userWidth ?? 0)
         pressHeight = currentHeight > 0 ? currentHeight : (userHeight ?? 0)
+        (pressUserWidth, pressUserHeight) = (userWidth, userHeight)
         dragMode = mode
     }
 
@@ -311,14 +316,21 @@ package final class _DialogDragHandler {
     /// When the dialog was centred (`pressOffset == 0`), the resize applies symmetrically
     /// to both sides (changing the dimension by `2 * pressDelta`) while remaining centred (`offset = 0`).
     /// When off-centre (`pressOffset != 0`), the opposite edge remains anchored in place on screen.
+    ///
+    /// A dialog drawn smaller than the minimum (a sheet of a line or two of
+    /// text) has no smaller size to step to: a step inward, or none, leaves
+    /// the dimension the user had set, `kept`, and the offset as they were.
+    /// Held up to the minimum, the key for narrower made such a sheet wider.
     func updatedDimension(
         pressDelta: Int,
         pressDimension: Int,
         pressOffset: Int,
         minDimension: Int,
-        screenDimension: Int
-    ) -> (dimension: Int, offset: Int) {
+        screenDimension: Int,
+        kept: Int?
+    ) -> (dimension: Int?, offset: Int) {
         let minD = min(minDimension, screenDimension)
+        if pressDelta <= 0, pressDimension < minD { return (kept, pressOffset) }
         if pressOffset == 0 {
             let targetD = min(max(minD, pressDimension + 2 * pressDelta), screenDimension)
             return (targetD, 0)
@@ -345,7 +357,7 @@ package final class _DialogDragHandler {
                 pressDimension: pressWidth,
                 pressOffset: pressOffsetX,
                 minDimension: Self.minWidth,
-                screenDimension: screenWidth)
+                screenDimension: screenWidth, kept: pressUserWidth)
             userWidth = w
             offsetX = ox
         case .resizeHeight:
@@ -355,7 +367,7 @@ package final class _DialogDragHandler {
                 pressDimension: pressHeight,
                 pressOffset: pressOffsetY,
                 minDimension: Self.minHeight,
-                screenDimension: screenHeight)
+                screenDimension: screenHeight, kept: pressUserHeight)
             userHeight = h
             offsetY = oy
         case .resizeBoth:
@@ -365,7 +377,7 @@ package final class _DialogDragHandler {
                 pressDimension: pressWidth,
                 pressOffset: pressOffsetX,
                 minDimension: Self.minWidth,
-                screenDimension: screenWidth)
+                screenDimension: screenWidth, kept: pressUserWidth)
             userWidth = w
             offsetX = ox
 
@@ -374,7 +386,7 @@ package final class _DialogDragHandler {
                 pressDimension: pressHeight,
                 pressOffset: pressOffsetY,
                 minDimension: Self.minHeight,
-                screenDimension: screenHeight)
+                screenDimension: screenHeight, kept: pressUserHeight)
             userHeight = h
             offsetY = oy
         }
@@ -426,13 +438,13 @@ package final class _DialogDragHandler {
         if width != 0 {
             (userWidth, offsetX) = updatedDimension(
                 pressDelta: width, pressDimension: currentWidth > 0 ? currentWidth : (userWidth ?? 0),
-                pressOffset: offsetX, minDimension: Self.minWidth, screenDimension: screenWidth)
+                pressOffset: offsetX, minDimension: Self.minWidth, screenDimension: screenWidth, kept: userWidth)
             currentWidth = userWidth ?? currentWidth
         }
         if height != 0 {
             (userHeight, offsetY) = updatedDimension(
                 pressDelta: height, pressDimension: currentHeight > 0 ? currentHeight : (userHeight ?? 0),
-                pressOffset: offsetY, minDimension: Self.minHeight, screenDimension: screenHeight)
+                pressOffset: offsetY, minDimension: Self.minHeight, screenDimension: screenHeight, kept: userHeight)
             currentHeight = userHeight ?? currentHeight
         }
         isSizeReset = false

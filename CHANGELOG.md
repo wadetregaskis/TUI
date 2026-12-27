@@ -55,6 +55,9 @@ frame ran out of memory. A value past 10000 is now left to the terminal, as 0 is
 **A program your app hands the terminal to always gets the terminal as its standard error.** On macOS, one started by
 `handOffTerminal(running:)` while a picture was still being decoded got `/dev/null` instead, for as long as it ran: a build showed no errors, and
 a shell no prompt.
+**Shrinking a small sheet no longer makes it bigger.** A sheet smaller than the resize minimum (16 by 4 cells) grew to that minimum when
+its Resize stop was given the key for narrower or shorter, or its edge was dragged inward. It now stays as it is.
+
 **Keys typed right behind the Return that opens a compact `DatePicker`'s calendar go to the calendar.** Typed quickly, or over a slow
 connection, Return then Down changed the field's month instead of moving a week on in the calendar; and a key behind the Return that
 closes the calendar went to the calendar that was closing.
