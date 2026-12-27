@@ -334,7 +334,8 @@ struct _DatePickerCalendarCore: View, Renderable, Layoutable {
     private func handler(
         focusID: String, calendar: Calendar, context: RenderContext
     ) -> _DatePickerCalendarHandler {
-        let box: StateBox<_DatePickerCalendarHandler> = context.stateStorage!.storage(
+        let stateStorage = context.stateStorage ?? StateStorage()
+        let box: StateBox<_DatePickerCalendarHandler> = stateStorage.storage(
             for: StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.handler),
             default: _DatePickerCalendarHandler(
                 focusID: focusID, selection: selection, range: range, calendar: calendar))

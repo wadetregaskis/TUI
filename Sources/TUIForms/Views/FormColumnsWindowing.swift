@@ -140,7 +140,7 @@ final class FormColumnWidths {
     }
 
     private func persistedColumnWidths(propertyIndex: Int, context: RenderContext) -> FormColumnWidths {
-        let stateStorage = context.stateStorage!
+        let stateStorage = context.stateStorage ?? StateStorage()
         let key = StateStorage.StateKey(identity: context.identity, propertyIndex: propertyIndex)
         let box: StateBox<FormColumnWidths> = stateStorage.storage(for: key, default: FormColumnWidths())
         stateStorage.markActive(context.identity)

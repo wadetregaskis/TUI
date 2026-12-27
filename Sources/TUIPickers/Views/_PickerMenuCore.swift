@@ -166,7 +166,7 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         let isDisabled = self.isDisabled || !context.environment.isEnabled
-        let stateStorage = context.stateStorage!
+        let stateStorage = context.stateStorage ?? StateStorage()
 
         let persistedFocusID = FocusRegistration.persistFocusID(
             context: context,

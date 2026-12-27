@@ -439,7 +439,7 @@ struct _DatePickerCore: View, Renderable, Layoutable {
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         let isDisabled = self.isDisabled || !context.environment.isEnabled
         let palette = context.environment.palette
-        let stateStorage = context.stateStorage!
+        let stateStorage = context.stateStorage ?? StateStorage()
 
         let persistedFocusID = FocusRegistration.persistFocusID(
             context: context, explicitFocusID: focusID,
@@ -468,7 +468,7 @@ struct _DatePickerCore: View, Renderable, Layoutable {
 
         let isHovered =
             !isDisabled
-            && (context.stateStorage!.storage(
+            && (stateStorage.storage(
                 for: StateStorage.StateKey(
                     identity: context.identity, propertyIndex: StateIndex.isHovered),
                 default: false) as StateBox<Bool>).value
@@ -620,7 +620,7 @@ struct _DatePickerCore: View, Renderable, Layoutable {
         else { return }
         let focusManager = context.environment.focusManager
         let focusID = handler.focusID
-        let hoverBox: StateBox<Bool> = context.stateStorage!.storage(
+        let hoverBox: StateBox<Bool> = (context.stateStorage ?? StateStorage()).storage(
             for: StateStorage.StateKey(
                 identity: context.identity, propertyIndex: StateIndex.isHovered),
             default: false)
