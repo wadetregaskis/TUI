@@ -280,6 +280,21 @@ struct URLOpenerBackendTests {
         #expect(SystemURLOpener.shellTarget(for: try #require(URL(string: "mailto:a@example.com"))) != nil)
     }
 
+    @Test(
+        "open and xdg-open are never handed a link that starts with a dash, which they would read as an option",
+        arguments: [
+            ("-aCalculator", "./-aCalculator"),
+            ("-bcom.apple.Terminal", "./-bcom.apple.Terminal"),
+            ("--version", "./--version"),
+            ("-f", "./-f"),
+            ("notes-2026.txt", "notes-2026.txt"),
+            ("https://example.com/-a", "https://example.com/-a"),
+            ("file:///tmp/a.txt", "file:///tmp/a.txt"),
+        ])
+    func openerArgumentIsNeverAnOption(link: String, argument: String) throws {
+        #expect(SystemURLOpener.openerArgument(for: try #require(URL(string: link))) == argument)
+    }
+
     @Test("xdg-open is found on PATH, wherever it puts it; macOS's open at its own place")
     func openerIsFoundOnPath() {
         let environment = ["PATH": "/home/u/.local/bin:/usr/bin"]

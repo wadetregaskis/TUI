@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A link that starts with a dash is opened as a file, never read as an option.** In Markdown your app didn't write, `[details](-aCalculator)`
+made macOS's `open` start the calculator. Such a link is now passed as `./-aCalculator`.
+
 **A terminal that reports an absurd cell size can no longer crash an app that draws pictures by Sixel.** A reported cell of more than 512
 pixels either way is ignored.
 

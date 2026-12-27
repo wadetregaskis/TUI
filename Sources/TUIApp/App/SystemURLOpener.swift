@@ -64,8 +64,23 @@ struct SystemURLOpener: URLOpenerBackend {
             let opener = Self.opener(
                 environment: ProcessInfo.processInfo.environment, exists: FileManager.default.fileExists(atPath:))
         else { return false }
-        return BoundedProcess.launchNullIO(executable: opener, arguments: [url.absoluteString])
+        return BoundedProcess.launchNullIO(executable: opener, arguments: [Self.openerArgument(for: url)])
         #endif
+    }
+
+    /// What `open` or `xdg-open` is handed for `url`: its text, and behind `./`
+    /// where that text starts with a dash.
+    ///
+    /// A link with no scheme is a relative file, which both openers look for by
+    /// name. One that starts with a dash they would read as an option:
+    /// `[details](-aCalculator)` in Markdown an app did not write ran
+    /// `open -aCalculator`, which starts the calculator, and `-b` an app by its
+    /// bundle identifier. Neither opener documents a `--` to end its options,
+    /// so the name is spelled as the path it is. A URL with a scheme never
+    /// starts with a dash: a scheme starts with a letter.
+    static func openerArgument(for url: URL) -> String {
+        let text = url.absoluteString
+        return text.hasPrefix("-") ? "./" + text : text
     }
 
     /// The opener ``open(_:)`` starts on macOS and Linux: macOS's
