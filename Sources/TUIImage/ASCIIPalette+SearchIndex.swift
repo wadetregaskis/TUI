@@ -90,18 +90,19 @@ extension ASCIIPalette {
                             green: ASCIIPalette.quantisationRepresentative[green],
                             blue: ASCIIPalette.quantisationRepresentative[blue])
                         // The cell's reach: its farthest corner from the centre.
-                        var radius = 0.0
+                        var maxRadiusSquared = 0.0
                         for corner in 0..<8 {
                             let lab = Color.oklab(
                                 red: UInt8(corner & 1 == 0 ? first[red] : last[red]),
                                 green: UInt8(corner & 2 == 0 ? first[green] : last[green]),
                                 blue: UInt8(corner & 4 == 0 ? first[blue] : last[blue]))
                             let dl = lab.l - centre.l, da = lab.a - centre.a, db = lab.b - centre.b
-                            radius = max(radius, (dl * dl + da * da + db * db).squareRoot())
+                            let squared = dl * dl + da * da + db * db
+                            if squared > maxRadiusSquared { maxRadiusSquared = squared }
                         }
-                        radius = radius * 1.1 + 1e-6
-                        let reach = Self.measure(from: centre, to: entries, into: &distances) + 2 * radius
-                        Self.append(within: reach, of: distances, to: &candidates)
+                        let radius = maxRadiusSquared.squareRoot() * 1.1 + 1e-6
+                        let reach = Self.measureSquared(from: centre, to: entries, into: &distances).squareRoot() + 2 * radius
+                        Self.append(withinSquared: reach * reach, of: distances, to: &candidates)
                         offsets[cell + 1] = Int32(candidates.count)
                     }
                 }
@@ -110,23 +111,21 @@ extension ASCIIPalette {
             self.candidates = candidates
         }
 
-        /// Writes each entry's distance from `centre` into `distances`, and
-        /// returns the least of them.
+        /// Writes each entry's squared distance from `centre` into `distances`,
+        /// and returns the least of them.
         ///
-        /// This and ``append(within:of:to:)`` are the build's inner loops, run
-        /// once per entry per cell — 32,768 cells by ``ansi256``'s 240 entries,
-        /// eight million times each. Written over buffer pointers with plain
-        /// `while` loops, not `enumerated()` and a `where` clause: optimised
-        /// the two compile to the same code, but a DEBUG build runs generic
-        /// iterators unspecialised, a metadata lookup and a witness call a
-        /// step, and that made the build two seconds of the first frame that
-        /// drew a picture at 256 colours (the Colors page's photograph, which
-        /// the PTY smoke's xterm-256color opens second: 2.0 s alone, 3 to 5 s
-        /// on a loaded machine, against a 10 s limit). The arithmetic is the
-        /// same expression in the same order, so every distance, and so every
-        /// candidate list, is the one the iterators built
-        /// (`PaletteSearchIndexTests`).
-        private static func measure(
+        /// Keeping squared distances avoids ~8 million `sqrt` calls when
+        /// building an index for a 240-entry palette (`ansi256`), taking a
+        /// single `sqrt` per cell for the nearest entry and comparing against
+        /// `reach * reach` in ``append(withinSquared:of:to:)``.
+        ///
+        /// Written over buffer pointers with plain `while` loops, not
+        /// `enumerated()` and a `where` clause: optimised the two compile to
+        /// the same code, but a DEBUG build runs generic iterators
+        /// unspecialised, a metadata lookup and a witness call a step, and that
+        /// made the build two seconds of the first frame that drew a picture at
+        /// 256 colours.
+        private static func measureSquared(
             from centre: (l: Double, a: Double, b: Double), to entries: [Entry], into distances: inout [Double]
         ) -> Double {
             var nearest = Double.infinity
@@ -137,9 +136,9 @@ extension ASCIIPalette {
                     while index < count {
                         let entry = unsafe entries[index]
                         let dl = centre.l - entry.lightness, da = centre.a - entry.a, db = centre.b - entry.b
-                        let distance = (dl * dl + da * da + db * db).squareRoot()
-                        unsafe distances[index] = distance
-                        if distance < nearest { nearest = distance }
+                        let distanceSquared = dl * dl + da * da + db * db
+                        unsafe distances[index] = distanceSquared
+                        if distanceSquared < nearest { nearest = distanceSquared }
                         index += 1
                     }
                 }
@@ -147,15 +146,17 @@ extension ASCIIPalette {
             return nearest
         }
 
-        /// Appends, in index order, every entry whose distance in `distances`
-        /// is within `reach`. See ``measure(from:to:into:)`` for why it is
-        /// written as it is.
-        private static func append(within reach: Double, of distances: [Double], to candidates: inout [UInt8]) {
+        /// Appends, in index order, every entry whose squared distance in
+        /// `distances` is within `reachSquared`. See
+        /// ``measureSquared(from:to:into:)`` for why it is written as it is.
+        private static func append(
+            withinSquared reachSquared: Double, of distances: [Double], to candidates: inout [UInt8]
+        ) {
             distances.withUnsafeBufferPointer { distances in
                 var index = 0
                 let count = distances.count
                 while index < count {
-                    if unsafe distances[index] <= reach { candidates.append(UInt8(index)) }
+                    if unsafe distances[index] <= reachSquared { candidates.append(UInt8(index)) }
                     index += 1
                 }
             }
