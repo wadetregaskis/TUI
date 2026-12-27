@@ -740,7 +740,13 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         }
         // Pulled, its content's height, held (`_ListCore+Pulled.swift`).
         // Offered no height and not pulled, its content's (`naturalHeight`).
-        let pulled = pulledHeight(context: context) ?? naturalHeight(proposal: proposal, context: context)
+        // At the width proposed, grounded into the context as `Grid` grounds
+        // its own: a row proposes a width and leaves the context at the whole
+        // row's, where the rows' lines were counted at a width the list is
+        // not drawn at, and a list sized to its rows scrolled inside itself.
+        var grounded = context
+        grounded.availableWidth = proposal.width ?? context.availableWidth
+        let pulled = pulledHeight(context: grounded) ?? naturalHeight(proposal: proposal, context: grounded)
         let height = pulled ?? proposal.height ?? context.availableHeight
         // Default: greedy on both axes, no rows built — the O(1) measure that
         // makes the layout pass cheap.
