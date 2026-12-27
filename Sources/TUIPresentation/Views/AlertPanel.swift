@@ -402,7 +402,15 @@ struct AlertButtonRow: View, Renderable {
     /// where they are stacked instead; and the one of them it opens on, which
     /// is the column's either way. Measured to tell which, since the buttons
     /// join the focus ring as they are drawn.
-    private func placedConfirmation(context: RenderContext) -> (actions: [AlertAction], opensOn: Int?) {
+    ///
+    /// With them, each button's place in the column, which is its identity
+    /// whichever way it is placed: a button's focus, hover and press are kept
+    /// by its identity, so by its place in the order drawn, a resize that
+    /// took the buttons from a column to a row moved the focus to another
+    /// action with nothing pressed.
+    private func placedConfirmation(
+        context: RenderContext
+    ) -> (actions: [AlertAction], opensOn: Int?, identities: [Int]) {
         let ordered = AlertButtonColumn.ordered(actions)
         let opensOn = ordered.initialFocusIndex
         let namespace = Namespace.ID(framework: "dialog-measure")
@@ -412,10 +420,13 @@ struct AlertButtonRow: View, Renderable {
                 context: context.withChildIdentity(type: Button.self, index: index)
             ).width
         }
-        guard widths.reduce(ordered.count - 1, +) <= context.availableWidth else { return (ordered, opensOn) }
+        guard widths.reduce(ordered.count - 1, +) <= context.availableWidth else {
+            return (ordered, opensOn, Array(ordered.indices))
+        }
         return (
             Array(ordered.dropFirst()) + ordered.prefix(1),
-            opensOn.map { $0 == 0 ? ordered.count - 1 : $0 - 1 })
+            opensOn.map { $0 == 0 ? ordered.count - 1 : $0 - 1 },
+            Array(ordered.indices.dropFirst()) + ordered.indices.prefix(1))
     }
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
@@ -438,7 +449,8 @@ struct AlertButtonRow: View, Renderable {
         // Render each button under its OWN child identity — see the note in
         // `AlertButtonColumn`, which had the identical defect.
         let buttonBuffers = AlertButtonColumn.drawn(
-            sortedButtons, opensOn: placed.map(\.opensOn) ?? sortedButtons.initialFocusIndex, context: context)
+            sortedButtons, opensOn: placed.map(\.opensOn) ?? sortedButtons.initialFocusIndex,
+            identities: placed?.identities, context: context)
 
         // Find the maximum height
         let maxHeight = buttonBuffers.map { $0.height }.max() ?? 0
@@ -576,7 +588,13 @@ struct AlertButtonColumn: View, Renderable {
     /// focus, so the dialog opens there rather than on the first button in
     /// the focus order. Not in a panel drawn in a page, which would take the
     /// page's own first focus.
-    static func drawn(_ actions: [AlertAction], opensOn: Int?, context: RenderContext) -> [FrameBuffer] {
+    ///
+    /// `identities` gives each action the index of its identity where that is
+    /// not its place in `actions`: a confirmation's row, drawn in another
+    /// order than its column (`AlertButtonRow.placedConfirmation`).
+    static func drawn(
+        _ actions: [AlertAction], opensOn: Int?, identities: [Int]? = nil, context: RenderContext
+    ) -> [FrameBuffer] {
         let focused = context.environment.isPresented ? opensOn : nil
         // One namespace per panel, keyed by where it is drawn: TUI's own, so
         // no app's `.focusScope(_:)` can be it.
@@ -587,7 +605,7 @@ struct AlertButtonColumn: View, Renderable {
         return actions.enumerated().map { index, action in
             TUIView.renderToBuffer(
                 action.view(prefersFocus: index == focused, in: namespace),
-                context: context.withChildIdentity(type: Button.self, index: index))
+                context: context.withChildIdentity(type: Button.self, index: identities?[index] ?? index))
         }
     }
 

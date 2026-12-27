@@ -83,4 +83,43 @@ struct DialogArrowKeysTests {
         #expect(try pressed(after: [.tab, .tab], isConfirmation: true).pressed == "Cancel")
         #expect(try pressed(after: [.tab, .tab, .tab], isConfirmation: true).pressed == "Save")
     }
+
+    /// A confirmation of three buttons: stacked in 30 columns, on one row in 80.
+    private struct WidePage: View {
+        let presses: Presses
+        @State private var shows = true
+        var body: some View {
+            Text("Page").confirmationDialog("Close the document?", isPresented: $shows) {
+                Button("Save changes") { presses.log.append("Save") }
+                Button("Revert it") { presses.log.append("Revert") }
+                Button("Cancel", role: .cancel) { presses.log.append("Cancel") }
+            }
+            .dialogButtonAxis(.horizontal)
+        }
+    }
+
+    /// Whether the dialog's buttons stand on one row.
+    private func isRow(_ app: TestApp) -> Bool {
+        app.screen.lines.contains { $0.contains("Save changes") && $0.contains("Cancel") }
+    }
+
+    @Test(
+        "A resize that takes the buttons between a column and a row leaves the focus on its button",
+        arguments: [30, 80], [0, 1, 2])
+    func resizeKeepsTheFocusedButton(width: Int, tabs: Int) {
+        let presses = Presses()
+        let app = TestApp(width: width, height: 20) { WidePage(presses: presses) }
+        app.advance(by: .milliseconds(50))
+        #expect(isRow(app) == (width == 80), "\(app.screen)")
+        for _ in 0..<tabs {
+            app.press(.tab)
+            app.advance(by: .milliseconds(20))
+        }
+        app.resize(width: width == 30 ? 80 : 30, height: 20)
+        app.advance(by: .milliseconds(50))
+        #expect(isRow(app) == (width == 30), "the resize flips the layout: \(app.screen)")
+        app.press(.enter)
+        // Tab goes Save, Revert, Cancel either way.
+        #expect(presses.log == [["Save", "Revert", "Cancel"][tabs]])
+    }
 }
