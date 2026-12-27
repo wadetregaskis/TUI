@@ -39,7 +39,8 @@ class GeneratedTableTests(unittest.TestCase):
     def test_advance_records_are_not_read(self):
         # A DSR cursor report is not paint: no advance or width reaches the table.
         self.assertNotIn("advance", self.text.lower().split("extension", 1)[1])
-        source = open(generate.__file__, encoding="utf-8").read()
+        with open(generate.__file__, encoding="utf-8") as fh:
+            source = fh.read()
         self.assertNotIn('"advance")', source)
         self.assertNotIn('"alternate")', source)
 

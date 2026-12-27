@@ -228,8 +228,19 @@ def tui_source(commit, scratch):
         os.makedirs(source, exist_ok=True)
         archive = subprocess.Popen(['git', 'archive', sha, '--', '.', ':(exclude)Documentation'], cwd=repo_root(),
                                    stdout=subprocess.PIPE)
-        subprocess.run(['tar', '-x', '-C', source], stdin=archive.stdout, check=True)
-        if archive.wait() != 0:
+        try:
+            subprocess.run(['tar', '-x', '-C', source], stdin=archive.stdout, check=True)
+        finally:
+            if archive.stdout is not None:
+                archive.stdout.close()
+            if archive.poll() is None:
+                archive.terminate()
+                try:
+                    archive.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    archive.kill()
+                    archive.wait()
+        if archive.returncode != 0:
             raise SystemExit(f'git archive {sha} failed')
     return root, sha
 
