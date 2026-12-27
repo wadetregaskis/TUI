@@ -128,6 +128,7 @@ It still differs from `swift test` in three ways worth knowing:
 |---|---|
 | `SWIFT` | the `swift` to build, list and run with, e.g. `xcrun --toolchain org.swift.640202609131a swift`; default `swift` from `PATH` |
 | `TUI_PARALLEL_TEST_LOCK` | the run lock's path (see below) |
+| `TUI_PARALLEL_TEST_STALL_SECONDS` | seconds a test process may write nothing before `kill_stalled` kills it and prints its last log line; default `45` |
 
 The build runs in a fixed environment, not yours (`build_environment`):
 `HOME`, `TMPDIR`, `USER`, `LOGNAME`, what picks the toolchain, SDK and package
@@ -596,7 +597,7 @@ the compiler crashing somewhere new each time, as one compile takes up to
 python3 Tools/ParallelTest/test_parallel_test.py
 ```
 
-106 tests covering the parts that can be tested without running the suite: ID
+108 tests covering the parts that can be tested without running the suite: ID
 escaping and pattern anchoring, the partition proof rejecting a gap or an
 overlap, a filter narrower than a suite running only its selected tests, the
 refusal to run from another checkout, bin packing, both weight paths, all
@@ -611,8 +612,8 @@ build directory on the library path, with its place in the order on both
 platforms; test-binary discovery for native and swift-build output on both
 platforms; the helper and direct command lines; the per-binary plan; a slot
 running its invocations in turn while slots run at once; a silent process
-killed once the stall limit passes, and not before, killed and announced
-once, and reaped only by `reap` even when it exits before the kill; the
+killed once the stall limit (default 45 s) passes, and not before, killed and announced
+once with its last log line, and reaped only by `reap` even when it exits before the kill; the
 failure excerpt on real Linux (CI) and macOS (probe) output; and the
 escaping of the `::error` annotations. And for Windows: `$SWIFT` with a
 quoted path, the `PATH` for each

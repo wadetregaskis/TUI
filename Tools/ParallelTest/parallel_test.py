@@ -118,7 +118,9 @@ LOCK_PATH = os.environ.get(
     os.path.join(tempfile.gettempdir(), "tui-parallel-test.lock") if WINDOWS
     else "/tmp/tui-parallel-test.lock")
 # How long a test process may write nothing before it counts as hung (`kill_stalled`).
-STALL_SECONDS = int(os.environ.get("TUI_PARALLEL_TEST_STALL_SECONDS", "1800"))
+# swift-testing logs every test start and completion, so 45 s of silence means a
+# single test has hung for 45 s.
+STALL_SECONDS = int(os.environ.get("TUI_PARALLEL_TEST_STALL_SECONDS", "45"))
 
 # swift-testing's final line. Everything after "seconds" is one clause built
 # from a three-way switch on (any error, any warning, any known issue), and it
@@ -1138,6 +1140,23 @@ def run_processes(invocations, tc, slot_of):
     return done, time.time() - t0
 
 
+def last_log_line(path, tail_bytes=4096):
+    """Best-effort last non-empty line of a child's log, or "" if none."""
+    try:
+        with open(path, "rb") as fh:
+            fh.seek(0, os.SEEK_END)
+            size = fh.tell()
+            fh.seek(max(0, size - tail_bytes))
+            chunk = fh.read().decode("utf-8", errors="replace")
+    except OSError:
+        return ""
+    for line in reversed(chunk.splitlines()):
+        stripped = line.strip()
+        if stripped:
+            return stripped
+    return ""
+
+
 def kill_stalled(running, now=time.time, limit=None):
     """Kills any child whose log has not grown for the stall limit.
 
@@ -1160,7 +1179,13 @@ def kill_stalled(running, now=time.time, limit=None):
             # it and it cannot have been reused, and a signal to a child that
             # has already exited is harmless.
             r["killed"] = True
-            print("parallel-test: %s wrote nothing for %d s: killing it" % (r["tag"], limit), flush=True)
+            last = last_log_line(r["log"])
+            if last:
+                print("parallel-test: %s wrote nothing for %d s (last: %s): killing it"
+                      % (r["tag"], limit, last), flush=True)
+            else:
+                print("parallel-test: %s wrote nothing for %d s: killing it"
+                      % (r["tag"], limit), flush=True)
             if WINDOWS:
                 r["p"].kill()  # TerminateProcess; Windows' `reap` is `poll` itself
             else:

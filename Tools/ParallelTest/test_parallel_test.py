@@ -1026,6 +1026,36 @@ class TestReportFailingLogs(unittest.TestCase):
 class KillStalledTests(unittest.TestCase):
     """A child that stops writing is killed once the limit passes, and not before."""
 
+    def test_default_stall_limit_is_45_seconds(self):
+        if "TUI_PARALLEL_TEST_STALL_SECONDS" not in os.environ:
+            self.assertEqual(pt.STALL_SECONDS, 45)
+        self.assertGreater(pt.STALL_SECONDS, 0)
+        self.assertLessEqual(pt.STALL_SECONDS, 60)
+
+    def test_kill_stalled_prints_last_log_line_before_killing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            log = os.path.join(folder, "g0.log")
+            with open(log, "wb") as handle:
+                handle.write(b'Test "a()" passed after 0.001 seconds.\n'
+                             b'Test "hungTest()" started.\n\n')
+                handle.flush()
+                child = subprocess.Popen(
+                    [sys.executable, "-c", "import time; time.sleep(30)"], stdout=handle)
+                self.addCleanup(child.wait)
+                self.addCleanup(child.kill)
+                running = {child.pid: (0, {"log": log, "tag": "g0", "p": child})}
+
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    pt.kill_stalled(running, now=lambda: 100.0, limit=10)
+                    pt.kill_stalled(running, now=lambda: 120.0, limit=10)
+
+                text = out.getvalue()
+                self.assertIn("g0 wrote nothing for 10 s", text)
+                self.assertIn('last: Test "hungTest()" started.', text)
+                self.assertIn("killing it", text)
+                self.assertEqual(child.wait(timeout=5), 1 if pt.WINDOWS else -signal.SIGKILL)
+
     def test_only_a_silent_child_past_the_limit_is_killed(self):
         with tempfile.TemporaryDirectory() as folder:
             log = os.path.join(folder, "g0.log")
