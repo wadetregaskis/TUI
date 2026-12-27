@@ -127,11 +127,23 @@ extension _SplitViewCore {
     }
 
     /// `sizes` scaled in proportion to sum to `total`, each at least a cell,
-    /// the rounding error to the last pane.
-    private static func rescaled(_ sizes: [Int], to total: Int) -> [Int] {
+    /// the rounding error to the last pane. When clamping small panes up to 1
+    /// pushes the sum past `total`, trims excess from the largest panes down to
+    /// 1 so the result never overflows `total`.
+    static func rescaled(_ sizes: [Int], to total: Int) -> [Int] {
+        guard !sizes.isEmpty else { return [] }
         let sum = max(1, sizes.reduce(0, +))
         var scaled = sizes.map { max(1, $0 * total / sum) }
-        scaled[scaled.count - 1] = max(1, total - scaled.dropLast().reduce(0, +))
+        var excess = scaled.reduce(0, +) - total
+        if excess < 0 {
+            scaled[scaled.count - 1] += -excess
+        } else if excess > 0 {
+            for index in scaled.indices.sorted(by: { scaled[$0] > scaled[$1] }) where excess > 0 {
+                let trim = min(excess, scaled[index] - 1)
+                scaled[index] -= trim
+                excess -= trim
+            }
+        }
         return scaled
     }
 }

@@ -15,7 +15,7 @@ import TUIApp
 @testable import TUIAppTestSupport
 @testable import TUICore
 @testable import TUIFoundation
-import TUINavigation
+@testable import TUINavigation
 @testable import TUITestSupport
 
 @MainActor
@@ -213,5 +213,19 @@ struct SplitViewTests {
         #expect(!harness.mouse(MouseEvent(button: .left, phase: .dragged, x: 17, y: 2)))
         // Release still returns true and ends capture.
         #expect(harness.mouse(MouseEvent(button: .left, phase: .released, x: 17, y: 2)))
+    }
+
+    @Test("Rescaling skewed pane sizes into a tight total never overflows the total")
+    func rescaledNeverOverflowsTotal() {
+        let scaled = _SplitViewCore<EmptyView>.rescaled([10, 1, 1, 1], to: 4)
+        #expect(scaled == [1, 1, 1, 1])
+        #expect(scaled.reduce(0, +) == 4)
+
+        let balanced = _SplitViewCore<EmptyView>.rescaled([10, 10, 10], to: 4)
+        #expect(balanced.reduce(0, +) == 4)
+        #expect(balanced.allSatisfy { $0 >= 1 })
+
+        let empty = _SplitViewCore<EmptyView>.rescaled([], to: 10)
+        #expect(empty.isEmpty)
     }
 }
