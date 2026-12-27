@@ -81,7 +81,7 @@ extension AnimatedImageDecoder {
     /// a time past what is kept (`stb_gif_reader.h`), or `nil` if it holds fewer
     /// than two, or the calling task was cancelled.
     static func decodeGIF(
-        _ data: Data, maxPixelCount: Int?, byteBudget: Int, frameLimit: Int
+        _ data: Data, maxPixelCount: Int?, byteBudget: Int, frameLimit: Int, reduction: Int = 1
     ) -> AnimatedImage? {
         guard let structure = GIFStructure(data), structure.frameCount > 1,
             fits(width: structure.width, height: structure.height, maxPixelCount: maxPixelCount),
@@ -89,7 +89,7 @@ extension AnimatedImageDecoder {
         else { return nil }
         let plan = FramePlan(
             canvasWidth: structure.width, canvasHeight: structure.height, frameCount: structure.frameCount,
-            byteBudget: byteBudget, frameLimit: frameLimit)
+            byteBudget: byteBudget, frameLimit: frameLimit, reduction: reduction)
         let frames: [AnimatedImage.Frame]? = unsafe data.withUnsafeBytes { bytes in
             guard let base = unsafe bytes.bindMemory(to: UInt8.self).baseAddress,
                 let reader = unsafe stb_gif_reader_open(base, length)

@@ -386,8 +386,8 @@ struct _ImageCore: View, Renderable, Layoutable {
 
         case .success(let loadedImage):
             return renderSuccess(
-                loadedImage, decodedPixels: decodedPixels, canvas: canvas, renderWidth: renderWidth,
-                renderHeight: renderHeight, zoom: zoom, token: token, context: context)
+                loadedImage, decodedPixels: decodedPixels, canvas: canvas, reduction: reduced.reduction,
+                renderSize: (renderWidth, renderHeight), zoom: zoom, token: token, context: context)
 
         case .failure(let message):
             return renderError(message, width: renderWidth, height: renderHeight, context: context)
@@ -401,8 +401,8 @@ struct _ImageCore: View, Renderable, Layoutable {
         _ loadedImage: RGBAImage,
         decodedPixels: DecodedPixels?,
         canvas: (width: Int, height: Int)?,
-        renderWidth: Int,
-        renderHeight: Int,
+        reduction: Int,
+        renderSize: (width: Int, height: Int),
         zoom: Double,
         token: String,
         context: RenderContext
@@ -417,12 +417,12 @@ struct _ImageCore: View, Renderable, Layoutable {
 
         // The file's current frame, if it plays: drawn in the still's place,
         // and in the still's box.
-        let playing = playingFrame(token: token, context: context)
+        let playing = playingFrame(token: token, reduction: reduction, context: context)
         // What is drawn into which box: at its natural size, the image's
         // own box; otherwise the box it was handed, to fit or fill.
         let laidOut = playing?.canvas ?? canvas
         let (rawImage, drawWidth, drawHeight, resizing, keepsAspect) = drawing(
-            playing?.image ?? loadedImage, laidOutAs: laidOut, in: (renderWidth, renderHeight), zoom: zoom,
+            playing?.image ?? loadedImage, laidOutAs: laidOut, in: renderSize, zoom: zoom,
             environment: context.environment)
         // Real pixels first, where the terminal will take them. Falls
         // through to the glyph renderer for every terminal that did not

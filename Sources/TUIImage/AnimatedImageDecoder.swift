@@ -87,28 +87,38 @@ package enum AnimatedImageDecoder {
     /// The frames of the file at `path`, or `nil` if it holds fewer than two, no
     /// decoder here reads it, it is larger than ``fileByteLimit``, or the
     /// calling task was cancelled.
-    package static func decode(atPath path: String, maxPixelCount: Int?) -> AnimatedImage? {
+    package static func decode(atPath path: String, maxPixelCount: Int?, reduction: Int = 1) -> AnimatedImage? {
         guard let size = PlatformImageLoader.byteCount(ofFileAt: path),
             size <= fileByteLimit, let data = try? PlatformImageLoader.fileBytes(atPath: path)
         else { return nil }
-        return decode(data, maxPixelCount: maxPixelCount)
+        return decode(data, maxPixelCount: maxPixelCount, reduction: reduction)
     }
 
-    /// The frames of the file `data` holds: ``decode(atPath:maxPixelCount:)``,
-    /// keeping at most `byteBudget` of pixels.
+    /// The frames of the file `data` holds: ``decode(atPath:maxPixelCount:reduction:)``,
+    /// keeping at most `byteBudget` of pixels, reduced by `reduction` each way
+    /// where the box is smaller than the file.
     package static func decode(
-        _ data: Data, maxPixelCount: Int?, byteBudget: Int = byteBudget, frameLimit: Int = frameLimit
+        _ data: Data, maxPixelCount: Int?, byteBudget: Int = byteBudget, frameLimit: Int = frameLimit,
+        reduction: Int = 1
     ) -> AnimatedImage? {
         #if canImport(ImageIO)
-            decodeWithImageIO(data, maxPixelCount: maxPixelCount, byteBudget: byteBudget, frameLimit: frameLimit)
+            decodeWithImageIO(
+                data, maxPixelCount: maxPixelCount, byteBudget: byteBudget, frameLimit: frameLimit,
+                reduction: reduction)
         #elseif os(Windows)
             if isAnimatedWebP(head: [UInt8](data.prefix(21))) {
-                decodeWebPWithWIC(data, maxPixelCount: maxPixelCount, byteBudget: byteBudget, frameLimit: frameLimit)
+                decodeWebPWithWIC(
+                    data, maxPixelCount: maxPixelCount, byteBudget: byteBudget, frameLimit: frameLimit,
+                    reduction: reduction)
             } else {
-                decodeGIF(data, maxPixelCount: maxPixelCount, byteBudget: byteBudget, frameLimit: frameLimit)
+                decodeGIF(
+                    data, maxPixelCount: maxPixelCount, byteBudget: byteBudget, frameLimit: frameLimit,
+                    reduction: reduction)
             }
         #else
-            decodeGIF(data, maxPixelCount: maxPixelCount, byteBudget: byteBudget, frameLimit: frameLimit)
+            decodeGIF(
+                data, maxPixelCount: maxPixelCount, byteBudget: byteBudget, frameLimit: frameLimit,
+                reduction: reduction)
         #endif
     }
 
@@ -188,7 +198,7 @@ package enum AnimatedImageDecoder {
         }
 
         private static func decodeWithImageIO(
-            _ data: Data, maxPixelCount: Int?, byteBudget: Int, frameLimit: Int
+            _ data: Data, maxPixelCount: Int?, byteBudget: Int, frameLimit: Int, reduction: Int
         ) -> AnimatedImage? {
             guard let source = CGImageSourceCreateWithData(data as CFData, nil),
                 let type = CGImageSourceGetType(source), let format = Format(typeIdentifier: type as String)
@@ -205,7 +215,7 @@ package enum AnimatedImageDecoder {
             var builder = AnimatedImageBuilder(
                 plan: FramePlan(
                     canvasWidth: width, canvasHeight: height, frameCount: count, byteBudget: byteBudget,
-                    frameLimit: frameLimit))
+                    frameLimit: frameLimit, reduction: reduction))
             let loader = PlatformImageLoader()
             for index in 0..<count {
                 guard !Task.isCancelled else { return nil }

@@ -59,6 +59,9 @@ final class ImageAnimationPlayback {
     }
 
     fileprivate var progress = Progress.unasked
+    /// The reduction an in-flight decode task is decoding at, so a frame
+    /// wanting the same (or coarser) reduction does not start it again.
+    fileprivate var decodingReduction: Int?
     /// What ``progress`` is of.
     fileprivate var source: ImageSource?
     fileprivate var startedAt: Int64?
@@ -107,6 +110,7 @@ final class ImageAnimationPlayback {
         keepsFramesHere = false
         owesTerminalRelease = false
         progress = .unasked
+        decodingReduction = nil
         startedAt = nil
         pausedAt = nil
         isShown = nil
@@ -130,6 +134,14 @@ final class ImageAnimationPlayback {
         }
         placedFrames = placed
         return index < placed ? Self.frameToken(token, index) : token
+    }
+
+    /// Releases every per-frame token (including the handed-over terminal token
+    /// at frame 0) and resets ``placedFrames`` to zero.
+    func releaseTerminalFrames(token: String, store: TerminalImageStore?) {
+        let count = max(1, placedFrames)
+        for index in 0..<count { store?.release(token: Self.frameToken(token, index)) }
+        placedFrames = 0
     }
 
     /// The conversion kept of frame `index`.
@@ -253,7 +265,7 @@ extension _ImageCore {
     /// a scroll view, under a `.hidden()`, or gone. So does one a scroll view
     /// draws but does not show, and one past its last play. A page with none on
     /// it has nothing to wake for.
-    func playingFrame(token: String, context: RenderContext) -> PlayingFrame? {
+    func playingFrame(token: String, reduction: Int, context: RenderContext) -> PlayingFrame? {
         guard !context.isMeasuring, resizing?.slices != true, let path = animationFilePath,
             !context.environment.accessibilityReduceMotion || !context.environment.imageAnimationRespectsReduceMotion,
             context.environment.animationScheduler != nil,
@@ -265,7 +277,8 @@ extension _ImageCore {
         playback.begin(source, token: token, lifecycle: lifecycle, store: store) {
             AnimatedImageDecoder.mayAnimate(atPath: path)
         }
-        if playback.startsDecoding {
+        let targetReduction = max(1, reduction)
+        if let undoSnapshot = playback.startDecoding(at: targetReduction) {
             // The task's start waits for this drawing to be kept, and a drawing
             // the walk throws away — a geometry owner whose reader drew from a
             // wrong answer draws its subtree again — starts none, for the
@@ -275,7 +288,7 @@ extension _ImageCore {
             // the picture never played — when a frame that redrew coincided
             // with the one the picture was first shown in, which under load it
             // sometimes did (`FilePanelAnimatedPreviewTests`, 2026-11-08).
-            context.stateStorage?.effectStage.noteUndo { playback.undoStartingToDecode() }
+            context.stateStorage?.effectStage.noteUndo { playback.restoreDecodeStart(undoSnapshot) }
             context.environment.volatileReadTracker?.recordRenderSideEffect()
             let maxPixelCount = context.environment.imageMaxPixelCount
             let cache = context.environment.resolvedURLImageCache
@@ -294,14 +307,16 @@ extension _ImageCore {
             lifecycle.startTask(token: ImageAnimationPlayback.decodeToken(token), priority: .userInitiated) {
                 guard
                     let decoded = await Self.decodedAnimation(
-                        path: path, maxPixelCount: maxPixelCount, cache: cache,
+                        path: path, maxPixelCount: maxPixelCount, reduction: targetReduction, cache: cache,
                         initialMonoSettings: initialMonoSettings)
                 else { return }
                 await MainActor.run {
                     // As a load's result: a source changed since, or a view
                     // gone, must not have this land on it.
                     guard !Task.isCancelled else { return }
-                    playback.finishDecoding(decoded.animation, sharedInkThreshold: decoded.sharedInkThreshold)
+                    playback.finishDecoding(
+                        decoded.animation, sharedInkThreshold: decoded.sharedInkThreshold,
+                        token: token, lifecycle: lifecycle)
                     // A write, to ask for the frame that first draws them.
                     box.value = playback
                 }
@@ -315,13 +330,18 @@ extension _ImageCore {
             store?.release(token: token)
         }
         let position = animation.position(atElapsed: elapsed)
-        let terminalToken = ImageAnimationPlayback.frameToken("image-\(context.identity.path)", 0)
-        let inTerminal = playsInTerminal(
-            animation, playback: playback, terminalToken: terminalToken, context: context)
+        let identityToken = "image-\(context.identity.path)"
+        let terminalToken = ImageAnimationPlayback.frameToken(identityToken, 0)
+        // Release before checking `playsInTerminal` and `hasHandedOverPlayedPicture`:
+        // a growth re-decode replaces the frame set, so the old handed-over
+        // terminal image must be freed first or wakes freeze on the old token
+        // (and its bytes would remain counted against `terminalByteBudget`).
         if playback.owesTerminalRelease {
             playback.owesTerminalRelease = false
-            store?.release(token: terminalToken)
+            playback.releaseTerminalFrames(token: identityToken, store: store)
         }
+        let inTerminal = playsInTerminal(
+            animation, playback: playback, terminalToken: terminalToken, context: context)
         // Once it has them all, the terminal needs nothing more from this clock.
         let handedOver = inTerminal && store?.hasHandedOverPlayedPicture(token: terminalToken) == true
         if playback.isPlaying, !handedOver, let next = position.nextChange {
@@ -405,18 +425,21 @@ extension _ImageCore {
 
     @concurrent
     private static func decodedAnimation(
-        path: String, maxPixelCount: Int?, cache: URLImageCache?,
+        path: String, maxPixelCount: Int?, reduction: Int, cache: URLImageCache?,
         initialMonoSettings: SharedInkThresholdSettings?
     ) async -> DecodedAnimation? {
         let animation: SharedAnimation?
         if let cache {
             do {
-                animation = try await cache.animations.animation(atPath: path, maxPixelCount: maxPixelCount)
+                animation = try await cache.animations.animation(
+                    atPath: path, maxPixelCount: maxPixelCount, reduction: reduction)
             } catch {
                 return nil
             }
         } else {
-            animation = AnimatedImageDecoder.decode(atPath: path, maxPixelCount: maxPixelCount).map(SharedAnimation.init)
+            animation = AnimatedImageDecoder.decode(
+                atPath: path, maxPixelCount: maxPixelCount, reduction: reduction
+            ).map { SharedAnimation($0, reduction: reduction) }
         }
         let threshold: (settings: SharedInkThresholdSettings, value: Double)? =
             if let shared = animation, let settings = initialMonoSettings {
@@ -452,20 +475,42 @@ extension ImageAnimationPlayback {
         if case .unasked = progress { progress = mayAnimate() ? .candidate : .still }
     }
 
-    /// Whether the frames are to be decoded now, which it answers once: the file
-    /// may hold some, and it is shown. A scroll view's report comes when the frame
-    /// that first drew it is done, so one drawn where nobody can see it decodes
-    /// nothing.
-    var startsDecoding: Bool {
-        guard case .candidate = progress, isShown == true else { return false }
-        progress = .decoding
-        return true
+    /// Snapshot of decode-start state for rolling back a discarded render pass.
+    struct DecodeStartSnapshot {
+        fileprivate let progress: Progress
+        fileprivate let decodingReduction: Int?
     }
 
-    /// Puts back ``startsDecoding``'s answer, for a drawing thrown away before
-    /// the decode it asked for started.
-    func undoStartingToDecode() {
-        if case .decoding = progress { progress = .candidate }
+    /// Whether the frames are to be decoded now at `reduction`: initially once
+    /// the view is shown, and again only when the box grows past a power of two
+    /// (`reduction < shared.reduction`), keeping the current frames playing
+    /// until the finer ones land. Returns the prior state for undo on a
+    /// discarded render pass, or `nil` when no decode should start.
+    func startDecoding(at reduction: Int) -> DecodeStartSnapshot? {
+        guard isShown == true else { return nil }
+        switch progress {
+        case .candidate:
+            let previous = DecodeStartSnapshot(progress: progress, decodingReduction: decodingReduction)
+            progress = .decoding
+            decodingReduction = reduction
+            return previous
+        case .ready(let shared):
+            guard reduction < shared.reduction,
+                decodingReduction.map({ reduction < $0 }) ?? true
+            else { return nil }
+            let previous = DecodeStartSnapshot(progress: progress, decodingReduction: decodingReduction)
+            decodingReduction = reduction
+            return previous
+        case .unasked, .decoding, .still:
+            return nil
+        }
+    }
+
+    /// Puts back ``startDecoding(at:)``'s state change, for a drawing thrown
+    /// away before the decode it asked for started.
+    func restoreDecodeStart(_ snapshot: DecodeStartSnapshot) {
+        progress = snapshot.progress
+        decodingReduction = snapshot.decodingReduction
     }
 
     /// Whether there is anything a scroll view's report would change.
@@ -503,12 +548,33 @@ extension ImageAnimationPlayback {
         return (pausedAt ?? now) &- (self.startedAt ?? now)
     }
 
-    /// Takes in what the decode came back with.
+    /// Takes in what the decode came back with. When replacing an already
+    /// playing animation after a box growth, keeps the frame clock intact and
+    /// clears stale terminal images, pre-converted glyph art, and mono ink
+    /// threshold so the finer frames take over cleanly.
     func finishDecoding(
         _ animation: SharedAnimation?,
-        sharedInkThreshold: (settings: SharedInkThresholdSettings, value: Double)? = nil
+        sharedInkThreshold: (settings: SharedInkThresholdSettings, value: Double)? = nil,
+        token: String,
+        lifecycle: LifecycleManager
     ) {
-        progress = animation.map { .ready($0) } ?? .still
-        if let sharedInkThreshold { self.sharedInkThreshold = sharedInkThreshold }
+        decodingReduction = nil
+        let wasReady: Bool
+        if case .ready = progress { wasReady = true } else { wasReady = false }
+        if let animation {
+            progress = .ready(animation)
+            if wasReady {
+                owesTerminalRelease = true
+                lifecycle.cancelTask(token: Self.conversionToken(token))
+                convertingFor = nil
+                art = [:]
+                artBytes = 0
+                self.sharedInkThreshold = sharedInkThreshold
+            } else if let sharedInkThreshold {
+                self.sharedInkThreshold = sharedInkThreshold
+            }
+        } else if !wasReady {
+            progress = .still
+        }
     }
 }

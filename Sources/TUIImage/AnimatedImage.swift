@@ -108,7 +108,9 @@ package struct FramePlan: Equatable, Sendable {
     package let frameWidth: Int
     package let frameHeight: Int
 
-    package init(canvasWidth: Int, canvasHeight: Int, frameCount: Int, byteBudget: Int, frameLimit: Int) {
+    package init(
+        canvasWidth: Int, canvasHeight: Int, frameCount: Int, byteBudget: Int, frameLimit: Int, reduction: Int = 1
+    ) {
         stride = max(1, (frameCount + frameLimit - 1) / max(1, frameLimit))
         let kept = max(1, (frameCount + stride - 1) / stride)
         let budgetPerFrame = max(4, byteBudget / kept)
@@ -116,16 +118,21 @@ package struct FramePlan: Equatable, Sendable {
             (frameWidth, frameHeight) = (max(0, canvasWidth), max(0, canvasHeight))
             return
         }
-        let (pixels, pixelOverflow) = canvasWidth.multipliedReportingOverflow(by: canvasHeight)
+        let clamped = min(max(1, reduction), PlatformImageLoader.maximumReduction)
+        let (baseWidth, baseHeight) =
+            clamped > 1 && canvasWidth >= clamped && canvasHeight >= clamped
+            ? (canvasWidth / clamped, canvasHeight / clamped)
+            : (canvasWidth, canvasHeight)
+        let (pixels, pixelOverflow) = baseWidth.multipliedReportingOverflow(by: baseHeight)
         let (bytes, byteOverflow) = pixels.multipliedReportingOverflow(by: 4)
         guard pixelOverflow || byteOverflow || bytes > budgetPerFrame else {
-            (frameWidth, frameHeight) = (canvasWidth, canvasHeight)
+            (frameWidth, frameHeight) = (baseWidth, baseHeight)
             return
         }
-        let scale = (Double(budgetPerFrame) / (Double(canvasWidth) * Double(canvasHeight) * 4)).squareRoot()
-        let height = max(1, Int(clamping: Double(canvasHeight) * scale))
+        let scale = (Double(budgetPerFrame) / (Double(baseWidth) * Double(baseHeight) * 4)).squareRoot()
+        let height = max(1, Int(clamping: Double(baseHeight) * scale))
         // Floored at one row, a very wide picture's width is what has to give.
-        let width = max(1, min(Int(clamping: Double(canvasWidth) * scale), budgetPerFrame / 4 / height))
+        let width = max(1, min(Int(clamping: Double(baseWidth) * scale), budgetPerFrame / 4 / height))
         (frameWidth, frameHeight) = (width, height)
     }
 }

@@ -211,6 +211,52 @@ struct AnimatedImageDecodingTests {
         #expect(plan.stride == 1 && plan.frameWidth == 480 && plan.frameHeight == 270)
     }
 
+    @Test("FramePlan reduces frame dimensions before applying the byte budget, clamping edge reductions")
+    func plannedWithReduction() {
+        let reduced = FramePlan(
+            canvasWidth: 480, canvasHeight: 270, frameCount: 100, byteBudget: Self.budget, frameLimit: Self.limit,
+            reduction: 4)
+        #expect(reduced.stride == 1 && reduced.frameWidth == 120 && reduced.frameHeight == 67)
+
+        // Still capped by byteBudget when reduced frames still exceed it.
+        let tightBudget = 10 * 30 * 15 * 4
+        let capped = FramePlan(
+            canvasWidth: 480, canvasHeight: 240, frameCount: 10, byteBudget: tightBudget, frameLimit: Self.limit,
+            reduction: 2)
+        #expect(capped.frameWidth * capped.frameHeight * 4 * 10 <= tightBudget)
+        #expect(capped.frameWidth < 240 && capped.frameHeight < 120)
+
+        // Non-positive reduction clamps to 1; reduction larger than canvas keeps full canvas.
+        let clampedLow = FramePlan(
+            canvasWidth: 16, canvasHeight: 16, frameCount: 4, byteBudget: Self.budget, frameLimit: Self.limit,
+            reduction: 0)
+        #expect(clampedLow.frameWidth == 16 && clampedLow.frameHeight == 16)
+        let largerThanCanvas = FramePlan(
+            canvasWidth: 8, canvasHeight: 8, frameCount: 4, byteBudget: Self.budget, frameLimit: Self.limit,
+            reduction: 16)
+        #expect(largerThanCanvas.frameWidth == 8 && largerThanCanvas.frameHeight == 8)
+    }
+
+    @Test("Decoding with reduction shrinks kept frames while preserving full canvas size and maxPixelCount")
+    func decodedWithReduction() throws {
+        let fixture = GIFFixture(
+            width: 64, height: 32,
+            frames: [.init(grey: 20, delay: 10), .init(grey: 100, delay: 20)],
+            repeats: 0)
+        for animation in [
+            AnimatedImageDecoder.decodeGIF(
+                fixture.data, maxPixelCount: nil, byteBudget: Self.budget, frameLimit: Self.limit, reduction: 4),
+            AnimatedImageDecoder.decode(fixture.data, maxPixelCount: nil, reduction: 4),
+        ] {
+            let animation = try #require(animation)
+            #expect((animation.width, animation.height) == (64, 32))
+            #expect(animation.frames.count == 2)
+            #expect(animation.frames.allSatisfy { $0.image.width == 16 && $0.image.height == 8 })
+        }
+        // maxPixelCount still gates the full canvas size (64*32 = 2048 > 1000).
+        #expect(AnimatedImageDecoder.decode(fixture.data, maxPixelCount: 1_000, reduction: 4) == nil)
+    }
+
     @Test(
         "However large or long the file, what is kept is within the budget",
         arguments: [

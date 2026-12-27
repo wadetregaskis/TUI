@@ -107,7 +107,9 @@ struct SharedAnimationTests {
                     s.decodeCount += 1
                     return s.decodeCount
                 }
-                let decoded = AnimatedImageDecoder.decode(atPath: path, maxPixelCount: limit).map(SharedAnimation.init)
+                let decoded = AnimatedImageDecoder.decode(atPath: path, maxPixelCount: limit).map {
+                    SharedAnimation($0)
+                }
                 if index == 1 {
                     // One lock decides whether the release has come: either it
                     // has, and this resumes itself, or the continuation is left
@@ -173,7 +175,7 @@ struct SharedAnimationTests {
 
         let gate = Gate()
         let animations = SharedAnimations(
-            decode: { path, limit in await gate.decode(path, limit) },
+            decode: { path, limit, _ in await gate.decode(path, limit) },
             didLand: { gate.noteLanded() })
 
         // Flight 1 starts and suspends inside decode, then its caller cancels.
@@ -192,6 +194,35 @@ struct SharedAnimationTests {
         // A third caller must still receive Caller 2's live instance without re-decoding.
         let third = try await animations.animation(atPath: path, maxPixelCount: nil)
         #expect(third === live)
+        #expect(animations.decodeCount == 2)
+    }
+
+    @Test("A smaller view shares an already-held larger animation; a larger view decodes finer frames")
+    func largerHeldCopySharedWithSmallerView() async throws {
+        let path = try GIFFixture(
+            width: 32, height: 32,
+            frames: [.init(grey: 0, delay: 10), .init(grey: 127, delay: 20)],
+            repeats: 0
+        ).write()
+        let animations = SharedAnimations()
+
+        // First caller requests reduction 2 (16x16); second requests reduction 4 (8x8)
+        // while the reduction-2 copy is held -> shares it without re-decoding.
+        let medium = try #require(await animations.animation(atPath: path, maxPixelCount: nil, reduction: 2))
+        #expect(medium.reduction == 2)
+        #expect((medium.animation.width, medium.animation.height) == (32, 32))
+        #expect((medium.animation.frames[0].image.width, medium.animation.frames[0].image.height) == (16, 16))
+        #expect(animations.decodeCount == 1)
+
+        let small = try #require(await animations.animation(atPath: path, maxPixelCount: nil, reduction: 4))
+        #expect(small === medium, "smaller box reuses already-held larger animation")
+        #expect(animations.decodeCount == 1)
+
+        // Third caller requests reduction 1 (32x32), finer than what is held -> decodes again.
+        let full = try #require(await animations.animation(atPath: path, maxPixelCount: nil, reduction: 1))
+        #expect(full !== medium)
+        #expect(full.reduction == 1)
+        #expect((full.animation.frames[0].image.width, full.animation.frames[0].image.height) == (32, 32))
         #expect(animations.decodeCount == 2)
     }
 }

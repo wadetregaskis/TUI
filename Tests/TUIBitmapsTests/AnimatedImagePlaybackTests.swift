@@ -49,6 +49,8 @@ private struct DrawnTwice<Content: View>: View, Renderable {
 private final class Showing {
     var picture = true
     var path = ""
+    var boxWidth = 8
+    var boxHeight = 4
 }
 
 @MainActor
@@ -481,5 +483,96 @@ struct AnimatedImagePlaybackTests {
         let cells = ImageAnimationPlayback.placedFrameBudget / 48 / 2
         #expect(playback.storeToken("view", frame: 1, of: 8, pixelBytes: 16, cells: cells, store: store) == "view-frame-1")
         #expect(playback.storeToken("view", frame: 2, of: 8, pixelBytes: 16, cells: cells, store: store) == "view")
+    }
+
+    @Test("A small box decodes reduced frames, grows to finer frames without resetting the clock, and shrinking does not re-decode")
+    func boxBoundedReductionGrowthAndShrink() async throws {
+        // 128x128 GIF: in a 4x2 cell box (4x4 half-block pixels -> reduction 32)
+        // vs a 64x32 cell box (64x64 half-block pixels -> reduction 2).
+        let fixture = GIFFixture(
+            width: 128, height: 128,
+            frames: [.init(grey: 0, delay: 10), .init(grey: 127, delay: 20), .init(grey: 60, delay: 10)],
+            repeats: 0)
+        let path = try fixture.write()
+        let state = Showing()
+        state.boxWidth = 4
+        state.boxHeight = 2
+        let cache = URLImageCache()
+        let app = HeadlessApp(
+            PageApp {
+                Image(.file(path))
+                    .frame(width: state.boxWidth, height: state.boxHeight)
+                    .urlImageCache(cache)
+            }, width: 80, height: 40)
+
+        try await untilPlaying(app, at: 0)
+        #expect(cache.animations.decodeCount == 1)
+
+        // Advance to frame 1 (100 ms); next wake should be at 300 ms.
+        let firstWake = try #require(app.nextWake(after: 0))
+        app.frame(atNanos: firstWake)
+        let dueBeforeGrow = try #require(app.nextWake(after: firstWake))
+        #expect(dueBeforeGrow >= milli(300) && dueBeforeGrow < milli(300) + 16_666_667)
+
+        // Grow past multiple powers of two -> triggers finer re-decode while continuing playback.
+        state.boxWidth = 64
+        state.boxHeight = 32
+        app.frame(atNanos: firstWake + milli(10))
+        await finishStartedTasks(of: app.lifecycle)
+        app.frame(atNanos: firstWake + milli(20))
+        #expect(cache.animations.decodeCount == 2, "growing past power of two re-decodes finer frames")
+        let dueAfterGrow = try #require(app.nextWake(after: firstWake + milli(20)))
+        #expect(dueAfterGrow >= milli(300) && dueAfterGrow < milli(300) + 16_666_667, "clock did not reset on growth")
+
+        // Shrink back down -> does not re-decode smaller.
+        state.boxWidth = 4
+        state.boxHeight = 2
+        try await settle(app, at: firstWake + milli(30))
+        #expect(cache.animations.decodeCount == 2, "shrinking keeps already-decoded finer frames")
+    }
+
+    @Test("Kitty terminal-played animation releases its handed-over token and resumes wakes after growth re-decode")
+    func terminalPlayedGrowthReleasesAndResumes() async throws {
+        let fixture = GIFFixture(
+            width: 128, height: 128,
+            frames: [.init(grey: 0, delay: 10), .init(grey: 127, delay: 20), .init(grey: 60, delay: 10)],
+            repeats: 0)
+        let path = try fixture.write()
+        let state = Showing()
+        state.boxWidth = 4
+        state.boxHeight = 2
+        let cache = URLImageCache()
+        let app = HeadlessApp(
+            PageApp {
+                Image(.file(path))
+                    .frame(width: state.boxWidth, height: state.boxHeight)
+                    .urlImageCache(cache)
+            }, width: 40, height: 20)
+
+        await KittyGraphics.withSupport(true) {
+            await KittyGraphics.withPlaysFramesItself(true) {
+                await TUITestSupport.settle(until: {
+                    app.frame(atNanos: 0)
+                    return app.nextWake(after: 0) != nil
+                })
+                // Drive through all frames so the terminal takes handover.
+                var now: Int64 = 0
+                while let next = app.nextWake(after: now), now < milli(600) {
+                    now = next
+                    app.frame(atNanos: now)
+                }
+                #expect(app.nextWake(after: now) == nil, "handed over to terminal at coarse reduction")
+
+                // Grow past a power of two -> re-decode lands, releases old handed-over
+                // token, schedules wakes for the finer frames, and hands over again.
+                state.boxWidth = 32
+                state.boxHeight = 16
+                app.frame(atNanos: now + milli(10))
+                await finishStartedTasks(of: app.lifecycle)
+                app.frame(atNanos: now + milli(20))
+                #expect(cache.animations.decodeCount == 2)
+                #expect(app.nextWake(after: now + milli(20)) != nil, "wakes resumed for finer frames after handover")
+            }
+        }
     }
 }

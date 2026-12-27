@@ -27,22 +27,24 @@ extension AnimatedImageDecoder {
     /// another size than the first would be one it did not composite, which
     /// this does not do either, so the file stays a still picture then.
     static func decodeWebPWithWIC(
-        _ data: Data, maxPixelCount: Int?, byteBudget: Int, frameLimit: Int
+        _ data: Data, maxPixelCount: Int?, byteBudget: Int, frameLimit: Int, reduction: Int = 1
     ) -> AnimatedImage? {
         try? unsafe WICSession.run { session -> AnimatedImage? in
             let decoder = try unsafe session.decoder(data: data)
             defer { _ = unsafe decoder.pointee.lpVtbl.pointee.Release(decoder) }
             return try unsafe session.animation(
-                of: decoder, maxPixelCount: maxPixelCount, byteBudget: byteBudget, frameLimit: frameLimit)
+                of: decoder, maxPixelCount: maxPixelCount, byteBudget: byteBudget, frameLimit: frameLimit,
+                reduction: reduction)
         }
     }
 }
 
 extension WICSession {
-    /// `decoder`'s frames, as ``AnimatedImageDecoder/decodeWebPWithWIC(_:maxPixelCount:byteBudget:frameLimit:)``
+    /// `decoder`'s frames, as ``AnimatedImageDecoder/decodeWebPWithWIC(_:maxPixelCount:byteBudget:frameLimit:reduction:)``
     /// keeps them. `decoder` is the caller's to release.
     fileprivate func animation(
-        of decoder: UnsafeMutablePointer<IWICBitmapDecoder>, maxPixelCount: Int?, byteBudget: Int, frameLimit: Int
+        of decoder: UnsafeMutablePointer<IWICBitmapDecoder>, maxPixelCount: Int?, byteBudget: Int, frameLimit: Int,
+        reduction: Int
     ) throws -> AnimatedImage? {
         var count: UINT = 0
         _ = unsafe decoder.pointee.lpVtbl.pointee.GetFrameCount(decoder, &count)
@@ -55,7 +57,7 @@ extension WICSession {
         var builder = AnimatedImageBuilder(
             plan: FramePlan(
                 canvasWidth: canvas.width, canvasHeight: canvas.height, frameCount: Int(count),
-                byteBudget: byteBudget, frameLimit: frameLimit))
+                byteBudget: byteBudget, frameLimit: frameLimit, reduction: reduction))
         for index in 0..<count {
             guard !Task.isCancelled else { return nil }
             let frame = try unsafe self.frame(index, of: decoder)
