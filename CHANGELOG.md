@@ -118,6 +118,9 @@ A `Table`'s double-click now also holds the input behind its primary action unti
 **A table of a tree no longer draws its first column's text raw.** `Table(_:children:)` drew the first column's strings without the
 sanitising every other cell gets, so an escape sequence in a name (a file's, say) reached the terminal. The column also missed
 `TUI_PLAIN_TEXT=transliterate` and the wrapping of a plain `Text` at a line limit above one. It now takes the same steps as every other cell.
+**A scroll view with `.palette(_:)` or `.tint(_:)` on it lays out as one without.** Under a header in a column it was measured in the whole
+height and drawn in what the header left, which wrapped a row and cost the last one.
+
 **A line separator or a paragraph separator in text breaks the line.** U+2028 and U+2029 were sent to the terminal as they were, and
 terminals draw them differently. A `Text` now breaks at each as at a line feed, and a single-line row shows a space.
 

@@ -346,3 +346,29 @@ nonisolated package struct PaletteModifier<Content: View>: View {
 /// written inside it plays — see `DrawsContentUnchanged`.
 @MainActor extension TintModifier: DrawsContentUnchanged {}
 @MainActor extension PaletteModifier: DrawsContentUnchanged {}
+
+/// Each answers for its content what an environment write answers for its
+/// own (`EnvironmentModifier`): a tint or a palette lays nothing out anew, so
+/// a scroll view under one is still the filling child a column measures again
+/// in its share of the height, still runs under bars and safe-area padding,
+/// and a column still clamps its height to its offer. `.palette(_:)` was an
+/// environment write, and stopped answering when it became a modifier of its
+/// own.
+@MainActor extension TintModifier {
+    package static var _fillsItsOffer: Bool { Content._fillsItsOffer }
+}
+
+@MainActor extension PaletteModifier {
+    package static var _fillsItsOffer: Bool { Content._fillsItsOffer }
+}
+
+@MainActor extension TintModifier: ScrollsUnderSafeArea where Content: ScrollsUnderSafeArea {
+    var safeAreaScrollAxes: Axis.Set { content.safeAreaScrollAxes }
+}
+
+@MainActor extension PaletteModifier: ScrollsUnderSafeArea where Content: ScrollsUnderSafeArea {
+    var safeAreaScrollAxes: Axis.Set { content.safeAreaScrollAxes }
+}
+
+@MainActor extension TintModifier: ClampsHeightToOffer where Content: ClampsHeightToOffer {}
+@MainActor extension PaletteModifier: ClampsHeightToOffer where Content: ClampsHeightToOffer {}

@@ -240,6 +240,30 @@ struct TabViewFillingTabTests {
         #expect(lines.contains { $0.contains("row 10") }, "row 10 was squeezed:\n\(dump(lines))")
     }
 
+    /// `.palette(_:)` was an environment write, which answers for the scroll
+    /// view under it; as a modifier of its own it answered that it might lay
+    /// the scroll view out anew, as a tint always had.
+    @Test("And with a palette or a tint written on it", arguments: [true, false])
+    func paletteOrTintKeepsTheRows(palette: Bool) {
+        let lines = renderFrames(
+            TabView(selection: .constant(0)) {
+                Tab("Log", value: 0) {
+                    VStack(alignment: .leading) {
+                        Text("Header")
+                        if palette {
+                            rows(from: 10, count: 11).palette(SystemPalette(.green))
+                        } else {
+                            rows(from: 10, count: 11).tint(.red)
+                        }
+                    }
+                }
+            },
+            width: 30, height: 12
+        ).lines.map(\.stripped)
+        #expect(lines.contains { $0.contains("▲") }, "no bar:\n\(dump(lines))")
+        #expect(lines.contains { $0.contains("row 10") }, "row 10 was squeezed:\n\(dump(lines))")
+    }
+
     /// A strip wider than the space: a bordered tab's one-tab row, " One "
     /// between walls, is seven cells, and an eight-cell terminal leaves six
     /// inside the box. Tabs are measured in the six and drawn in the panel's
