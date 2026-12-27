@@ -200,8 +200,9 @@ extension SliderHandler {
     /// not the upper bound.
     static func stepped(_ value: V, by steps: Int, step: V.Stride, origin: V) -> V {
         let stride = V(step)
-        guard stride > 0 else { return value + stride * V(steps) }
+        guard stride.isFinite, stride > 0 else { return value }
         let position = (value - origin) / stride
+        guard position.isFinite else { return value + stride * V(steps) }
         let nearest = position.rounded()
         let from: V
         if abs(position - nearest) <= gridTolerance(of: value, stride: stride, origin: origin) {

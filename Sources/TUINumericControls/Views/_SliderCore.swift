@@ -128,7 +128,7 @@ struct _SliderCore: View, Renderable, Layoutable {
     /// style (colour / underline) applies to the digits only, not the trailing
     /// blank cell the fixed field pads to.
     private var valueDisplayText: String {
-        let range = bounds.upperBound - bounds.lowerBound
+        let range = span
         let fraction = range > 0
             ? min(1.0, max(0.0, (value.wrappedValue - bounds.lowerBound) / range))
             : 0

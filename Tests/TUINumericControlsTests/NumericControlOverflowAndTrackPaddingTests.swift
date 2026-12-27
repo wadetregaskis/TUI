@@ -81,4 +81,53 @@ struct NumericControlOverflowAndTrackPaddingTests {
         let cycled = IndeterminateRenderer.cyclic(extreme, palette: SystemPalette.green)
         #expect(cycled.stops.allSatisfy { $0.location.isFinite })
     }
+
+    @Test("Unsigned and narrow-signed Stepper decrements step accurately instead of teleporting to min")
+    func stepperUnsignedAndWideStepSaturation() {
+        var unsignedValue: UInt = 50
+        let unsignedHandler = StepperHandler(
+            focusID: "uint", value: Binding(get: { unsignedValue }, set: { unsignedValue = $0 }),
+            bounds: 0...100, step: 1)
+        _ = unsignedHandler.handleKeyEvent(KeyEvent(key: .left))
+        #expect(unsignedValue == 49, "decrementing UInt(50) by 1 must land on 49, not 0")
+        _ = unsignedHandler.handleKeyEvent(KeyEvent(key: .right))
+        #expect(unsignedValue == 50)
+
+        var u8: UInt8 = 2
+        let u8Handler = StepperHandler(
+            focusID: "u8", value: Binding(get: { u8 }, set: { u8 = $0 }),
+            bounds: nil, step: 5)
+        _ = u8Handler.handleKeyEvent(KeyEvent(key: .left))
+        #expect(u8 == 0, "underflowing UInt8 saturates to 0")
+
+        var i8: Int8 = 100
+        let i8Handler = StepperHandler(
+            focusID: "i8", value: Binding(get: { i8 }, set: { i8 = $0 }),
+            bounds: nil, step: 200)
+        _ = i8Handler.handleKeyEvent(KeyEvent(key: .left))
+        #expect(i8 == -100, "Int8(100) - 200 fits in Int8 as -100")
+        _ = i8Handler.handleKeyEvent(KeyEvent(key: .right))
+        #expect(i8 == 100, "Int8(-100) + 200 fits in Int8 as 100")
+    }
+
+    @Test("Slider handles non-finite/non-positive step and extreme bounds without sticking or jumping")
+    func sliderNonFiniteStepAndExtremeBounds() {
+        #expect(SliderHandler<Double>.stepped(5.0, by: 1, step: .nan, origin: 0) == 5.0)
+        #expect(SliderHandler<Double>.stepped(5.0, by: 1, step: 0, origin: 0) == 5.0)
+        #expect(SliderHandler<Double>.stepped(5.0, by: 1, step: -1, origin: 0) == 5.0)
+        #expect(SliderHandler<Double>.stepped(5.0, by: 1, step: .infinity, origin: 0) == 5.0)
+
+        // Tiny step where (value - origin) / stride overflows to +infinity:
+        // decrementing must fall back cleanly instead of producing NaN/infinity.
+        let tiny = SliderHandler<Double>.stepped(1.0, by: -1, step: .leastNonzeroMagnitude, origin: 0)
+        #expect(tiny.isFinite)
+
+        // Extreme bounds whose upper - lower overflows to +infinity must still render cleanly.
+        var extremeVal = 0.0
+        let extremeSlider = Slider(
+            value: Binding(get: { extremeVal }, set: { extremeVal = $0 }),
+            in: -Double.greatestFiniteMagnitude...Double.greatestFiniteMagnitude)
+        let buffer = renderToBuffer(extremeSlider, context: makeBareRenderContext(width: 30, height: 1))
+        #expect(buffer.lines.first?.stripped.contains("0%") == true)
+    }
 }

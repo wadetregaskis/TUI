@@ -327,14 +327,29 @@ extension FixedWidthInteger {
 
     /// `self + n` with this type's extremes as a floor and ceiling.
     ///
-    /// A step too large for the type to even hold (an `Int8` stepped by 1000,
-    /// or `Int128` stepped by `Int128`) saturates for the same reason an
-    /// overflowing sum does: the true result is past the extreme the step points at.
+    /// Handles both unsigned and signed fixed-width integers without trapping
+    /// or prematurely saturating: a negative step on an unsigned type subtracts
+    /// `n.magnitude` with overflow reporting (rather than failing `Self(exactly: n)`
+    /// and jumping straight to `.min`), and a large signed step whose result
+    /// still fits in `Self` (e.g. `Int8(100) + Int(-200) == -100`) lands on the
+    /// exact value.
     fileprivate func addingSaturating<S: SignedInteger>(_ n: S) -> Self {
-        guard let delta = Self(exactly: n) else { return n > 0 ? .max : .min }
-        let (sum, overflow) = addingReportingOverflow(delta)
-        guard overflow else { return sum }
-        return n > 0 ? .max : .min
+        if !Self.isSigned {
+            guard let delta = Self(exactly: n.magnitude) else { return n > 0 ? .max : .min }
+            let (result, overflow) = n >= 0 ? addingReportingOverflow(delta) : subtractingReportingOverflow(delta)
+            return overflow ? (n > 0 ? .max : .min) : result
+        }
+        if let delta = Self(exactly: n) {
+            let (sum, overflow) = addingReportingOverflow(delta)
+            return overflow ? (n > 0 ? .max : .min) : sum
+        }
+        if n > 0 {
+            guard self < 0, let maxAsS = S(exactly: Self.max) else { return .max }
+            return (self + .max).addingSaturating(n - maxAsS)
+        } else {
+            guard self > 0, let minAsS = S(exactly: Self.min) else { return .min }
+            return (self + .min).addingSaturating(n - minAsS)
+        }
     }
 }
 
