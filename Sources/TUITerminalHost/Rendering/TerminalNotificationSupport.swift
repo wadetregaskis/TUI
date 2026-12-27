@@ -11,8 +11,12 @@ import TUICore
 
 extension TerminalClient {
 
-    // Windows Terminal measured 2026-11-16. The record: `Documentation/Terminals/Terminal
-    // compatibility survey.md`, "Progress and attention".
+    // Probe: `Tools/TerminalProbes/progress_probe.py` (tmux 3.7c passes no
+    // `OSC 9` on to the outer terminal, does pass a bell). Documented/measured
+    // versions: Ghostty 1.3.1 configuration reference, iTerm2 3.7.6 help text,
+    // tmux 3.7c, Windows Terminal 1.24.12741.0 (measured 2026-11-16). The
+    // record: `Documentation/Terminals/Terminal compatibility survey.md`,
+    // "Progress and attention".
     /// Whether `program` is documented to **post** a desktop notification for
     /// iTerm2's `OSC 9 ; message`, which TUI sends for an app's
     /// `requestAttention(_:)`; where it is not, the request rings the bell.
@@ -23,19 +27,19 @@ extension TerminalClient {
     ///
     /// ## The table
     ///
-    /// | Host | Posts it | Evidence |
+    /// | Host | Posts it | Behaviour |
     /// |---|---|---|
-    /// | Ghostty | yes | `desktop-notifications` (default `true`): "applications running in the terminal can show desktop notifications using certain escape sequences such as OSC 9 or OSC 777" (its configuration reference, 1.3.1) |
-    /// | iTerm2 | yes | the sequence is its own; its triggers name "a notification … posted by a control sequence (OSC 9)" (3.7.6's help text), and its profiles' notifications are on by default |
-    /// | tmux | no | passes no `OSC 9` on to the terminal it is drawn in, and does pass a bell (measured, 3.7c, `progress_probe.py`) |
-    /// | Apple Terminal | no | nothing in the app |
-    /// | Warp | no | nothing in its binary names the sequence |
-    /// | Windows Terminal | no | neither `OSC 9` nor `OSC 777` posts one; a bell marks the tab (1.24.12741.0) |
-    /// | conhost | no | nothing in the console |
-    /// | unidentified | no | the bell, which every terminal has |
+    /// | Ghostty | yes | posts desktop notifications for `OSC 9` when `desktop-notifications` is enabled (the default) |
+    /// | iTerm2 | yes | posts desktop notifications for `OSC 9` (profile notifications are on by default) |
+    /// | tmux | no | does not forward `OSC 9` to the outer terminal; falls back to the bell, which tmux passes on |
+    /// | Apple Terminal | no | ignores `OSC 9`; falls back to the bell |
+    /// | Warp | no | ignores `OSC 9`; falls back to the bell |
+    /// | Windows Terminal | no | neither `OSC 9` nor `OSC 777` posts a notification; the bell marks the tab |
+    /// | conhost | no | ignores `OSC 9`; falls back to the bell |
+    /// | unidentified | no | falls back to the bell, which every terminal has |
     ///
-    /// kitty posts it too (its desktop-notifications documentation), but has
-    /// no ``Program``; `TUI_NOTIFICATIONS=1` turns it on there.
+    /// kitty posts desktop notifications too, but has no ``Program``;
+    /// `TUI_NOTIFICATIONS=1` turns it on there.
     public static func honoursNotifications(_ program: Program) -> Bool {
         switch program {
         case .ghostty, .iTerm2: true

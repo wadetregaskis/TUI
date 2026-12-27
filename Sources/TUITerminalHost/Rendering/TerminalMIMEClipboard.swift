@@ -22,19 +22,21 @@ extension TerminalClient {
     /// of hosts ``mayAskMIMEClipboard(environment:program:)`` allows.
     @MainActor package static var mimeClipboardDetected = false
 
-    // Measured 2026-10-17. See `Documentation/Terminals/Terminal compatibility
-    // survey.md`, "OSC 5522 clipboard: any MIME type".
+    // Measured 2026-10-17: Ghostty has OSC 5522 on its development branch (not
+    // in 1.3.1); foot has it under review; iTerm2 3.6 answers DECRQM for mode
+    // 5522 "permanently reset"; Apple Terminal and Warp do not answer it; none
+    // of those three took a write. See `Documentation/Terminals/Terminal
+    // compatibility survey.md`, "OSC 5522 clipboard: any MIME type".
     /// Whether a copy that goes to the terminal goes by OSC 5522 — every
     /// representation the app has of it, its text among them — rather than
     /// by OSC 52, its text alone.
     ///
-    /// OSC 5522 is kitty's: a write names each part's MIME type, so a picture
-    /// can be copied as a picture and styled text as HTML beside its plain
-    /// text, and the terminal says whether it took it. kitty (0.28 and later)
-    /// is the reference implementation; Ghostty has it on its development
-    /// branch (not in 1.3.1); foot has it under review. Measured:
-    /// iTerm2 3.6 answers the mode query "permanently reset", Apple Terminal
-    /// and Warp do not answer it, and none of the three took a write.
+    /// OSC 5522 is kitty's clipboard protocol: a write names each part's MIME
+    /// type, so an image can be copied as an image and styled text as HTML
+    /// alongside plain text, and the terminal reports whether it accepted the
+    /// write. TUI enables it automatically when the terminal advertises private
+    /// mode 5522 at startup (such as kitty 0.28 and later), or when overridden
+    /// via ``mimeClipboardSupport`` or `TUI_OSC5522`.
     @MainActor public static var mimeClipboard: Bool {
         mimeClipboard(
             environment: ProcessInfo.processInfo.environment, override: mimeClipboardSupport,

@@ -21,9 +21,9 @@ extension TerminalClient {
     /// whether it happened is known only from what the terminal is documented
     /// or measured to do.
     public enum ClipboardWriteSupport: Sendable, Equatable {
-        // The probe: `Tools/TerminalProbes/clipboard_probe.py`.
-        /// The terminal writes it by default: documented, or measured with
-        /// `clipboard_probe.py`.
+        // Probe: `Tools/TerminalProbes/clipboard_probe.py`; recorded in
+        // `Documentation/Terminals/Terminal compatibility survey.md`.
+        /// The terminal writes it by default, as documented or measured.
         case honoured
 
         /// The terminal may write it: a setting decides, as iTerm2's
@@ -109,10 +109,17 @@ extension TerminalClient {
     /// the next base64 can be, 32,760 bytes, leaves the clipboard as it was.
     static let windowsClipboardWriteBytes = 7 + 32_756 + 2
 
-    // Table dates: Ghostty, iTerm2, Apple Terminal and Warp measured 2026-10-19;
-    // Windows Terminal 2026-11-16 (size limit 2026-11-17); conhost 2026-11-16 and
-    // 2026-11-17. The record: `Documentation/Terminals/Terminal compatibility
-    // survey.md`, "OSC 52 clipboard writes".
+    // Probes: `Tools/TerminalProbes/clipboard_probe.py` (host rows and tmux)
+    // and `Tools/TerminalProbes/keeper_passthrough_probe.py` (GNU screen and
+    // tmux passthroughs — measures what keepers pass on, not what a terminal
+    // then does). Measured versions: Ghostty 1.3.1 (2026-10-19), Windows
+    // Terminal 1.24.12741.0 / 1.25.3131.0 (2026-11-16, size limit 2026-11-17),
+    // conhost build 26300 (2026-11-16 and 2026-11-17), iTerm2 3.7.6
+    // (2026-10-19), tmux 3.7c, GNU screen 4.00.03, Apple Terminal 455.1
+    // (2026-10-19), Warp v0.2026.09.30 (2026-10-19; DA1 `ESC[?62c` lists no
+    // `52`). The record: `Documentation/Terminals/Terminal compatibility
+    // survey.md`, "OSC 52 clipboard writes" and "OSC 52 through screen and
+    // tmux".
     /// Whether `program` is known to put an OSC 52 write on the clipboard by
     /// default.
     ///
@@ -128,26 +135,22 @@ extension TerminalClient {
     ///
     /// ## The table
     ///
-    /// | Host | Writes | Evidence |
+    /// | Host | Writes | Behaviour |
     /// |---|---|---|
-    /// | Ghostty | yes | `clipboard-write = allow` is its default (its OSC 52 page and config reference); measured, 1.3.1 |
-    /// | Windows Terminal | yes, up to ~24 KiB of text | ST, BEL and an empty selector all arrive; a write over 32,756 bytes of base64 is dropped |
-    /// | conhost | yes, up to a size | measured, build 26300: as Windows Terminal, the same codebase |
-    /// | iTerm2 | only with a setting | "Applications in terminal may access clipboard", off by default; measured both ways, 3.7.6 |
-    /// | tmux | only with `set-clipboard on`, or through its passthrough | `external`, the default, ignores an application's write; `on` keeps it as a buffer and passes it on; under `allow-passthrough` TUI wraps the write and tmux passes it on (measured, 3.7c) |
-    /// | GNU screen | through its passthrough | it drops a bare OSC 52 and passes one on inside its DCS passthrough, which TUI sends; recognised by `STY`, whatever terminal is named (measured, 4.00.03) |
-    /// | Apple Terminal | no | no OSC 52 anywhere in the app; measured, 455.1 |
-    /// | Warp | no | measured, v0.2026.09.30: no write arrives, and its DA1 (`ESC[?62c`) lists no `52` |
+    /// | Ghostty | yes | `clipboard-write = allow` is its default |
+    /// | Windows Terminal | yes, up to ~24 KiB of text | accepts ST, BEL and an empty selector; drops writes over 32,756 bytes of base64 |
+    /// | conhost | yes, up to ~24 KiB of text | same OSC 52 behaviour and size limit as Windows Terminal |
+    /// | iTerm2 | only with a setting | requires "Applications in terminal may access clipboard" (off by default) |
+    /// | tmux | only with `set-clipboard on`, or through its passthrough | `external` (the default) ignores an application's write; `on` keeps it as a buffer and passes it on; under `allow-passthrough` TUI wraps the write and tmux passes it on |
+    /// | GNU screen | through its passthrough | drops a bare OSC 52 and passes one on inside its DCS passthrough, which TUI sends (recognised by `STY`, whatever terminal is named) |
+    /// | Apple Terminal | no | does not implement OSC 52 |
+    /// | Warp | no | ignores OSC 52 writes and does not advertise `52` in DA1 |
     /// | unidentified | no | unless its Device Attributes list `52` (see ``clipboardWrites``) |
     ///
     /// Three terminals TUI has no ``Program`` for are recognised by their
     /// own variables instead, and all three write by default: kitty
     /// (`TERM=xterm-kitty`, `KITTY_WINDOW_ID`), WezTerm (`TERM_PROGRAM=WezTerm`,
     /// `TERM=wezterm`) and foot (`TERM=foot`, `foot-extra`).
-    ///
-    /// The four hosts' rows and tmux's are measured, with `clipboard_probe.py`;
-    /// the keepers' passthroughs with `keeper_passthrough_probe.py`, which
-    /// measures what screen and tmux pass on, not what a terminal then does.
     public static func honoursClipboardWrites(_ program: Program) -> Bool {
         support(of: program) == .honoured
     }

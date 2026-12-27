@@ -71,8 +71,15 @@ extension TerminalClient {
 
 extension TerminalClient {
 
-    // `hyperlink_probe.py` measured 2026-09-02; see
-    // `Documentation/Terminals/Terminal compatibility survey.md`.
+    // Probe: `Tools/TerminalProbes/hyperlink_probe.py` (measured 2026-09-02:
+    // DSR after a known-width label wrapped in OSC 8 vs bare — all four macOS
+    // hosts swallow every spelling on both screen buffers, including an
+    // unimplemented OSC command number). Warp's binary bounds its only
+    // hyperlink handling by `"HighlightedLink is not within the alt screen"`.
+    // tmux 3.7c gives `hyperlinks` to iTerm2 alone of the four macOS hosts
+    // (Ghostty is identified by XTVERSION and still gets nothing). conhost
+    // build 26300 measured 2026-11-16. See `Documentation/Terminals/Terminal
+    // compatibility survey.md`.
     /// Whether `program` was measured to **honour** OSC 8 hyperlinks — the
     /// terminal stores the destination against those cells, so it can show it
     /// on hover and offer to copy it.
@@ -96,45 +103,39 @@ extension TerminalClient {
     /// A terminal with an OSC parser consumes the whole sequence whether or not
     /// it implements the command. One WITHOUT an OSC parser prints the payload:
     /// the URI sprayed across the row, the cursor left wherever that ended, and
-    /// every later write on the row in the wrong column. `hyperlink_probe.py`
-    /// measures exactly that difference — DSR after a known-width label wrapped
-    /// in OSC 8, against the same label bare — and all four hosts swallow every
-    /// spelling on both screen buffers, an OSC command number nothing
-    /// implements included.
-    ///
-    /// So the cost of being wrong here is a link that does nothing, not a
-    /// corrupted row. That is why the table can be generous and why nothing
-    /// upstream has to ask before rendering.
+    /// every later write on the row in the wrong column. Every terminal TUI
+    /// models swallows OSC 8 cleanly on both screen buffers, so the cost of
+    /// being wrong here is a link that does nothing, not a corrupted row. That
+    /// is why the table can be generous and why nothing upstream has to ask
+    /// before rendering.
     ///
     /// ## The table
     ///
-    /// | Host | Honours | Evidence |
+    /// | Host | Honours | Behaviour |
     /// |---|---|---|
-    /// | iTerm2 | yes | its own "Drawing: Underline OSC 8 hyperlinks" setting; tmux gives it the `hyperlinks` feature |
-    /// | Ghostty | yes | per-page hyperlink storage in its cell model; `link-previews` has an `osc8` mode; ⌘-shift-hover shows the destination |
-    /// | GNOME Terminal | yes | VTE's explicit hyperlink support |
+    /// | iTerm2 | yes | underlines and opens OSC 8 hyperlinks ("Drawing: Underline OSC 8 hyperlinks") |
+    /// | Ghostty | yes | stores links per cell and shows the destination on ⌘-shift-hover (`link-previews`) |
+    /// | GNOME Terminal | yes | supports OSC 8 hyperlinks via VTE |
     /// | Windows Terminal | yes | stores OSC 8 links on cells and opens them on Ctrl-click |
-    /// | tmux | yes | stores links in its grid — `capture-pane -H` reads them back |
-    /// | xterm.js | yes | the buffer keeps the link against the cells; the page says how to follow one (`linkHandler`) |
-    /// | Apple Terminal | no | swallows the sequence and keeps nothing; no hyperlink support anywhere in the app |
-    /// | Warp | no | see below |
-    /// | conhost | no | swallows the sequence and does nothing with it |
+    /// | tmux | yes | stores links in its grid (`capture-pane -H`) and forwards them to clients with the `hyperlinks` feature |
+    /// | xterm.js | yes | keeps links on cells and delegates activation to its `linkHandler` |
+    /// | Apple Terminal | no | swallows the sequence and ignores it |
+    /// | Warp | no | swallows the sequence; does not highlight or open OSC 8 links on the alternate screen |
+    /// | conhost | no | swallows the sequence and ignores it |
     /// | unidentified | no | an unmeasured host gets the answer that cannot hurt |
     ///
     /// **Warp is a deliberate `false` rather than an unknown.** It swallows the
-    /// sequence like the others, so emitting would be safe — but the only
-    /// hyperlink handling its binary names is bounded by
-    /// `"HighlightedLink is not within the alt screen"`, and the alternate
-    /// screen is the only buffer a TUI app ever draws into. Claiming support
-    /// TUI's own users could not reach is worse than claiming none: it is
-    /// the difference between "this terminal does not do that" and "this
-    /// framework is broken here". Flip it with ``hyperlinkSupport`` and say so.
+    /// sequence cleanly, so emitting would be safe — but it does not highlight
+    /// or open OSC 8 hyperlinks on the alternate screen, which is the only
+    /// buffer a TUI app ever draws into. Claiming support TUI's own users could
+    /// not reach is worse than claiming none: it is the difference between
+    /// "this terminal does not do that" and "this framework is broken here".
+    /// Override it with ``hyperlinkSupport`` if needed.
     ///
     /// **tmux honours it and then decides who else may see it.** It forwards a
-    /// link only to clients whose `terminal-features` include `hyperlinks`,
-    /// which at 3.7c means iTerm2 alone of these four — Ghostty is identified
-    /// by XTVERSION and still gets nothing. So a link inside tmux inside
-    /// Ghostty is stored and never shown, until the user says
+    /// link only to clients whose `terminal-features` include `hyperlinks`
+    /// (by default iTerm2, not Ghostty). So a link inside tmux inside Ghostty
+    /// is stored and never shown until the user adds
     /// `set -ga terminal-features "*:hyperlinks"`. That is tmux's decision to
     /// make and not one an application can override, which is why TUI emits
     /// regardless: the link costs nothing where it is dropped and works

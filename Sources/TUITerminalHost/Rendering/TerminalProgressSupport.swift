@@ -11,8 +11,13 @@ import TUICore
 
 extension TerminalClient {
 
-    // Windows Terminal seen 2026-11-16. The record: `Documentation/Terminals/Terminal
-    // compatibility survey.md`, "Progress and attention".
+    // Probe: `Tools/TerminalProbes/progress_probe.py` (tmux 3.7c). Documented/
+    // measured versions: Ghostty 1.3.1 configuration reference, iTerm2 3.7.6
+    // help text, tmux 3.7c manual and built-in `terminal-features` table (gives
+    // `progressbar` to iTerm2 alone of the four macOS hosts), Windows Terminal
+    // 1.24.12741.0 (seen 2026-11-16), kitty 0.47.0 / <0.38 changelog. The
+    // record: `Documentation/Terminals/Terminal compatibility survey.md`,
+    // "Progress and attention".
     /// Whether `program` is documented to **take** a progress report — ConEmu's
     /// `OSC 9 ; 4`, which TUI sends for a view's `.terminalProgress(_:)` —
     /// drawing it as a bar on its tab, its window or its pane, or, for tmux,
@@ -29,21 +34,20 @@ extension TerminalClient {
     ///
     /// ## The table
     ///
-    /// | Host | Takes it | Evidence |
+    /// | Host | Takes it | Behaviour |
     /// |---|---|---|
-    /// | Ghostty | yes, and draws it | `progress-style` (default `true`): "graphical progress bars using the ConEmu OSC 9;4 escape sequence" (its configuration reference, 1.3.1) |
-    /// | iTerm2 | yes, and draws it | its "Enable Progress Bars" setting, and its triggers' "progress protocol (OSC 9;4)" (3.7.6's own help text) |
-    /// | tmux | yes, and passes it on to a client that can draw it | keeps a bar per pane (`#{pane_pb_state}`, "can be set by application"), hands it to a client that attaches later, and passes each change — never a repeat — to a client with the `progressbar` feature, which tmux 3.7c gives iTerm2 and nothing else of these four (its manual and its built-in table; measured, `progress_probe.py`) |
-    /// | Apple Terminal | no | nothing in the app |
-    /// | Warp | no | nothing in the app names either sequence |
-    /// | Windows Terminal | yes, and draws it | a ring on the tab and the taskbar button (seen, 1.24.12741.0) |
-    /// | conhost | no | nothing in the console |
+    /// | Ghostty | yes, and draws it | draws graphical progress bars for `OSC 9;4` when `progress-style` is enabled (the default) |
+    /// | iTerm2 | yes, and draws it | draws progress bars for `OSC 9;4` when "Enable Progress Bars" is enabled |
+    /// | tmux | yes, and forwards it | tracks a progress bar per pane (`#{pane_pb_state}`), hands it to newly attached clients, and forwards each change (never repeats) to clients with the `progressbar` feature |
+    /// | Windows Terminal | yes, and draws it | draws a progress ring on the tab and taskbar button |
+    /// | Apple Terminal | no | does not implement `OSC 9;4` |
+    /// | Warp | no | does not implement `OSC 9;4` |
+    /// | conhost | no | does not implement `OSC 9;4` |
     /// | unidentified | no | an unmeasured host gets the answer that cannot hurt |
     ///
-    /// kitty draws it too, from 0.47.0 (its changelog), but TUI has no
-    /// ``Program`` for kitty, and before 0.38 kitty posted any `OSC 9` as a
-    /// notification, a progress report's digits included; `TUI_PROGRESS=1`
-    /// turns it on there.
+    /// kitty draws progress bars on recent releases (0.47.0 and later), while
+    /// older releases (before 0.38) posted any `OSC 9` as a notification; TUI
+    /// has no ``Program`` for kitty, so set `TUI_PROGRESS=1` to enable it there.
     public static func honoursProgressReports(_ program: Program) -> Bool {
         switch program {
         case .ghostty, .iTerm2, .windowsTerminal, .tmux: true
