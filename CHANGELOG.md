@@ -118,6 +118,9 @@ A `Table`'s double-click now also holds the input behind its primary action unti
 **A table of a tree no longer draws its first column's text raw.** `Table(_:children:)` drew the first column's strings without the
 sanitising every other cell gets, so an escape sequence in a name (a file's, say) reached the terminal. The column also missed
 `TUI_PLAIN_TEXT=transliterate` and the wrapping of a plain `Text` at a line limit above one. It now takes the same steps as every other cell.
+**A custom `Layout` is asked its ideal width with no width proposed, as in SwiftUI.** `ViewThatFits` and `.fixedSize()` proposed the whole
+space, so a layout that answers `proposal.width ?? itsIdeal` never fitted a `ViewThatFits` and wasn't shrunk by `.fixedSize()`.
+
 **`.focused(_:equals:)` works on a component that has a `@FocusState` of its own inside.** The outer binding was ignored: it never read
 `true`, and setting it moved nothing. Both now follow the one control.
 

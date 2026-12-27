@@ -448,7 +448,7 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
         noteLayout(context: childContext)
         let (subviews, placements, _) = resolve(context: childContext)
         var cache = freshCache(subviews)
-        let groundedProposal = grounded(proposal, in: childContext)
+        let groundedProposal = grounded(proposal, in: childContext, keepingIdealWidthAsk: true)
         let size = layout.sizeThatFits(proposal: groundedProposal, subviews: subviews, cache: &cache)
         // A pulled view among the subviews makes this layout one a column
         // hands a request to (`LayoutCore+Pulled.swift`), when its placements
@@ -477,9 +477,20 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
     ///
     /// Grounding both passes in the same numbers makes measure/render parity
     /// structural here, the way `Text.displayString` does for text.
-    @MainActor private func grounded(_ proposal: ProposedViewSize, in context: RenderContext) -> ProposedViewSize {
-        ProposedViewSize(
-            width: proposal.width ?? max(0, context.availableWidth),
+    ///
+    /// Not the width of an ideal-width ask (`RenderContext.asksIdealWidth`),
+    /// where `keepingIdealWidthAsk` says so: that one is SwiftUI's unspecified
+    /// proposal, made by `ViewThatFits` and `fixedSize()`, which go on to draw
+    /// at the width answered. Its room is a budget to answer within, not a
+    /// width to fill, and a layout told it as its width (`proposal.width ??
+    /// ideal`, as most are written) answered the budget: it never fitted a
+    /// `ViewThatFits`, and `fixedSize()` did nothing to it.
+    @MainActor private func grounded(
+        _ proposal: ProposedViewSize, in context: RenderContext, keepingIdealWidthAsk: Bool = false
+    ) -> ProposedViewSize {
+        let asksIdealWidth = keepingIdealWidthAsk && proposal.width == nil && context.asksIdealWidth
+        return ProposedViewSize(
+            width: asksIdealWidth ? nil : proposal.width ?? max(0, context.availableWidth),
             height: proposal.height ?? max(0, context.availableHeight))
     }
 
