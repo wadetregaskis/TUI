@@ -33,8 +33,15 @@ final class ImplicitTabSelection {
     /// wherever it is now. If it has gone, the next that can be chosen from
     /// where it was, or else the last before there. At first, that is the
     /// first tab that can be chosen.
+    ///
+    /// A tab that is hidden, or no longer in the strip, has gone as one taken
+    /// out of the tabs has: kept, its value named no tab the strip holds, and
+    /// the tab view fell back to its first. A tab disabled while shown stays
+    /// shown, as it does under a binding.
     func value(among tabs: [_RawTab]) -> AnyHashable {
-        let kept = key.flatMap { key in tabs.firstIndex { $0.memoKey == key } }
+        let kept = key.flatMap { key in
+            tabs.firstIndex { $0.memoKey == key && !$0.isHidden && $0.placement != .sidebarOnly }
+        }
         guard
             let index = kept ?? tabs.indices.first(where: { $0 >= place && Self.canBeChosen(tabs[$0]) })
                 ?? tabs.lastIndex(where: Self.canBeChosen)
