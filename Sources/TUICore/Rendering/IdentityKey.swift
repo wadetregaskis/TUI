@@ -32,6 +32,17 @@ package final class IdentityKeyTable {
         let typeID = ObjectIdentifier(type)
         let hash = value.hashValue
         let bucketKey = BucketKey(typeID: typeID, hash: hash)
+        // A value that is not equal to itself (a NaN `Double`, or a struct
+        // holding one) is never found by the scan below, so each ask gave it
+        // the bucket's next key and a new entry: an identity that differed
+        // from the measure to the draw. It is keyed by its type and hash
+        // alone, the same every time, and kept out of the table. (Through a
+        // copy, because the comparison of a value with itself reads as a
+        // mistake to the linter; here it is the question.)
+        let itself = value
+        guard value == itself else {
+            return "#\(String(UInt(bitPattern: typeID), radix: 36))#\(String(UInt(bitPattern: hash), radix: 36))#unequal"
+        }
         if let entries = buckets[bucketKey] {
             for item in entries where item.value == value {
                 return item.key

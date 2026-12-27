@@ -118,6 +118,9 @@ A `Table`'s double-click now also holds the input behind its primary action unti
 **A table of a tree no longer draws its first column's text raw.** `Table(_:children:)` drew the first column's strings without the
 sanitising every other cell gets, so an escape sequence in a name (a file's, say) reached the terminal. The column also missed
 `TUI_PLAIN_TEXT=transliterate` and the wrapping of a plain `Text` at a line limit above one. It now takes the same steps as every other cell.
+**A row whose id is a NaN keeps its state.** An id that isn't equal to itself, a `Double.nan` or a value holding one, was given a new identity
+every time it was asked for, so the row lost its `@State` each frame.
+
 **A settings file that can't be read is replaced only once its replacement is safely written.** TUI set a damaged file aside and then wrote
 a new one; if that write failed (a full disk, say) there was no file left, and the next save wrote only what had changed since. Now the new
 file is written first, and a file that merely couldn't be opened is left alone.
