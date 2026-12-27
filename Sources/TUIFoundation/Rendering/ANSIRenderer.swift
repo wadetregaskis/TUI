@@ -115,38 +115,43 @@ extension ANSIRenderer {
     /// `menus` frame and 4.3% of a `markdown` one. `SGRStyleSequenceTests` pins
     /// the two spellings equal.
     package static func styleSequence(for style: TextStyle) -> String? {
-        var writer = SGRWriter()
-        if style.isBold == true { writer.add(StyleCode.bold) }
-        if style.isDim == true { writer.add(StyleCode.dim) }
-        if style.isItalic == true { writer.add(StyleCode.italic) }
-        if let line = style.underline.flatMap({ $0 }) { writer.add(line.underlineParameter) }
-        if style.isBlink { writer.add(StyleCode.blink) }
-        if style.isInverted { writer.add(StyleCode.inverse) }
-        if style.isStrikethrough == true { writer.add(StyleCode.strikethrough) }
-        // The depth read once a run, and only by a style with a colour. Read per
-        // colour, as each emitter's default argument reads it, a run with a
-        // foreground and a background read it twice, and `ColorDepth.current` is
-        // two task-local reads and two atomic loads (hunt H-93, STYLE-4).
-        guard style.foregroundColor != nil || style.backgroundColor != nil || style.lineColour != nil else {
-            return writer.finish()
+        // Max possible length for any TextStyle is 70 bytes (`ESC[` + all 7
+        // attributes + 24-bit fg + 24-bit bg + 24-bit underline colour + `m`).
+        // Writing into a stack buffer avoids `String(UInt8)` and repeated
+        // `String.+=` calls while keeping `<= 15`-byte sequences as inline
+        // small Strings (zero heap allocations) and allocating exact size once
+        // for longer truecolour sequences.
+        unsafe withUnsafeTemporaryAllocation(of: UInt8.self, capacity: 80) { buffer in
+            var writer = unsafe SGRByteWriter(buffer)
+            if style.isBold == true { unsafe writer.addASCII(0x31) }  // "1"
+            if style.isDim == true { unsafe writer.addASCII(0x32) }  // "2"
+            if style.isItalic == true { unsafe writer.addASCII(0x33) }  // "3"
+            if let line = style.underline.flatMap({ $0 }) { unsafe writer.addUTF8(line.underlineParameter) }
+            if style.isBlink { unsafe writer.addASCII(0x35) }  // "5"
+            if style.isInverted { unsafe writer.addASCII(0x37) }  // "7"
+            if style.isStrikethrough == true { unsafe writer.addASCII(0x39) }  // "9"
+            // The depth read once a run, and only by a style with a colour. Read per
+            // colour, as each emitter's default argument reads it, a run with a
+            // foreground and a background read it twice, and `ColorDepth.current` is
+            // two task-local reads and two atomic loads (hunt H-93, STYLE-4).
+            if style.foregroundColor != nil || style.backgroundColor != nil || style.lineColour != nil {
+                let depth = ColorDepth.current
+                if let foreground = style.foregroundColor {
+                    checkOpaque(foreground)
+                    unsafe writer.add(foreground.uncheckedForegroundParameters(depth: depth), extendedTens: 0x33)
+                }
+                if let background = style.backgroundColor {
+                    checkOpaque(background)
+                    unsafe writer.add(background.uncheckedBackgroundParameters(depth: depth), extendedTens: 0x34)
+                }
+                // A line's colour needs no check: `Text.LineStyle` keeps it without
+                // its alpha, as SGR states it, so it is opaque however it was written.
+                if let lineColour = style.lineColour {
+                    unsafe writer.addUnderlineColour(lineColour.uncheckedForegroundParameters(depth: depth))
+                }
+            }
+            return unsafe writer.finish()
         }
-        let depth = ColorDepth.current
-        if let foreground = style.foregroundColor {
-            checkOpaque(foreground)
-            writer.add(
-                foreground.uncheckedForegroundParameters(depth: depth), extended: SGRColourParameters.extendedForeground)
-        }
-        if let background = style.backgroundColor {
-            checkOpaque(background)
-            writer.add(
-                background.uncheckedBackgroundParameters(depth: depth), extended: SGRColourParameters.extendedBackground)
-        }
-        // A line's colour needs no check: `Text.LineStyle` keeps it without
-        // its alpha, as SGR states it, so it is opaque however it was written.
-        if let lineColour = style.lineColour {
-            writer.addUnderlineColour(lineColour.uncheckedForegroundParameters(depth: depth))
-        }
-        return writer.finish()
     }
 
     /// Reports `colour` if it is translucent: a view painted it without
@@ -205,14 +210,14 @@ extension ANSIRenderer {
     /// - Parameter color: The background color.
     /// - Returns: The ANSI escape sequence.
     package static func backgroundCode(for color: Color) -> String {
-        // Through the writer rather than `Color.backgroundEscape()`, which spells
-        // the same bytes by building an array of codes, joining it and
-        // concatenating twice: one allocation where that took four, and this
-        // runs once per painted line.
         checkOpaque(color)
-        var writer = SGRWriter()
-        writer.add(color.uncheckedBackgroundParameters(), extended: SGRColourParameters.extendedBackground)
-        return writer.finish() ?? ""
+        let params = color.uncheckedBackgroundParameters()
+        guard params != .none else { return "" }
+        return unsafe withUnsafeTemporaryAllocation(of: UInt8.self, capacity: 24) { buffer in
+            var writer = unsafe SGRByteWriter(buffer)
+            unsafe writer.add(params, extendedTens: 0x34)
+            return unsafe writer.finish() ?? ""
+        }
     }
 
     /// Applies foreground color to a string using `TextStyle` + `render()`.
@@ -701,70 +706,142 @@ extension ANSIRenderer {
 /// would force it onto the heap (the `Table.alignText` lesson: +2.1% on
 /// `table`). A truecolour one outgrows the small form as it is written, which
 /// is the one allocation it needs anyway.
-private struct SGRWriter {
-    private var sequence = ""
-    private var isEmpty = true
+/// An SGR introducer written directly into a caller-supplied stack byte buffer:
+/// `ESC[`, then each parameter separated by `;`, and a closing `m` on `finish()`.
+@unsafe
+private struct SGRByteWriter {
+    private let buffer: UnsafeMutableBufferPointer<UInt8>
+    private var length = 0
 
-    /// Appends one parameter, opening the sequence before the first.
-    mutating func add(_ parameter: String) {
-        if isEmpty {
-            sequence = ANSIRenderer.csi
-            isEmpty = false
-        } else {
-            sequence += ";"
-        }
-        sequence += parameter
+    init(_ buffer: UnsafeMutableBufferPointer<UInt8>) {
+        self.buffer = unsafe buffer
     }
 
-    /// Appends a colour's parameters on the channel `extended` introduces —
-    /// the strings `SGRColourParameters.codes(extended:)` spells, in its order.
-    mutating func add(_ colour: SGRColourParameters, extended: String) {
+    @inline(__always)
+    private mutating func put(_ byte: UInt8) {
+        unsafe buffer[length] = byte
+        length += 1
+    }
+
+    @inline(__always)
+    private mutating func openParameter() {
+        if length == 0 {
+            put(0x1B)  // ESC
+            put(0x5B)  // '['
+        } else {
+            put(0x3B)  // ';'
+        }
+    }
+
+    @inline(__always)
+    private mutating func putUInt8(_ value: UInt8) {
+        if value >= 100 {
+            put(0x30 &+ value / 100)
+            let rem = value % 100
+            put(0x30 &+ rem / 10)
+            put(0x30 &+ rem % 10)
+        } else if value >= 10 {
+            put(0x30 &+ value / 10)
+            put(0x30 &+ value % 10)
+        } else {
+            put(0x30 &+ value)
+        }
+    }
+
+    @inline(__always)
+    mutating func addASCII(_ byte: UInt8) {
+        openParameter()
+        put(byte)
+    }
+
+    mutating func addUTF8(_ parameter: String) {
+        openParameter()
+        for byte in parameter.utf8 {
+            put(byte)
+        }
+    }
+
+    /// Appends a colour's parameters on the channel `extendedTens` introduces
+    /// (`0x33` for `'3'8` foreground, `0x34` for `'4'8` background).
+    mutating func add(_ colour: SGRColourParameters, extendedTens: UInt8) {
         switch colour {
         case .none:
             break
         case .code(let code):
-            add(String(code))
+            openParameter()
+            putUInt8(code)
         case .indexed(let index):
-            add(extended)
-            add("5")
-            add(String(index))
+            openParameter()
+            put(extendedTens)
+            put(0x38)  // '8'
+            put(0x3B)  // ';'
+            put(0x35)  // '5'
+            put(0x3B)  // ';'
+            putUInt8(index)
         // A pattern over parameters already decided, not a colour drawn.
         // swiftlint:disable:next framework_colour_literal
         case .rgb(let red, let green, let blue):
-            add(extended)
-            add("2")
-            add(String(red))
-            add(String(green))
-            add(String(blue))
+            openParameter()
+            put(extendedTens)
+            put(0x38)  // '8'
+            put(0x3B)  // ';'
+            put(0x32)  // '2'
+            put(0x3B)  // ';'
+            putUInt8(red)
+            put(0x3B)  // ';'
+            putUInt8(green)
+            put(0x3B)  // ';'
+            putUInt8(blue)
         }
     }
 
     /// Appends a colour as SGR 58 states an underline's: one parameter, its
     /// arguments after colons (`58:5:n`, `58:2::r:g:b`), which a terminal that
     /// does not colour underlines ignores whole — see
-    /// `SGRState.Colour.appendUnderlineColour(to:)`. 58 has no named form, so
-    /// one of the sixteen inks is spelled by its index; the terminal's own ink
-    /// (39) is no colour at all.
+    /// `SGRState.Colour.appendUnderlineColour(to:)`.
     mutating func addUnderlineColour(_ colour: SGRColourParameters) {
         switch colour {
         case .none:
             break
         case .code(let code):
             guard (30...37).contains(code) || (90...97).contains(code) else { break }
-            add("58:5:\(code % 10 + (code >= 90 ? 8 : 0))")
+            openParameter()
+            put(0x35)  // '5'
+            put(0x38)  // '8'
+            put(0x3A)  // ':'
+            put(0x35)  // '5'
+            put(0x3A)  // ':'
+            putUInt8(code % 10 + (code >= 90 ? 8 : 0))
         case .indexed(let index):
-            add("58:5:\(index)")
+            openParameter()
+            put(0x35)  // '5'
+            put(0x38)  // '8'
+            put(0x3A)  // ':'
+            put(0x35)  // '5'
+            put(0x3A)  // ':'
+            putUInt8(index)
         // A pattern over parameters already decided, not a colour drawn.
         // swiftlint:disable:next framework_colour_literal
         case .rgb(let red, let green, let blue):
-            add("58:2::\(red):\(green):\(blue)")
+            openParameter()
+            put(0x35)  // '5'
+            put(0x38)  // '8'
+            put(0x3A)  // ':'
+            put(0x32)  // '2'
+            put(0x3A)  // ':'
+            put(0x3A)  // ':'
+            putUInt8(red)
+            put(0x3A)  // ':'
+            putUInt8(green)
+            put(0x3A)  // ':'
+            putUInt8(blue)
         }
     }
 
     /// The finished sequence, or `nil` when no parameter was added.
     mutating func finish() -> String? {
-        guard !isEmpty else { return nil }
-        sequence += "m"
-        return sequence
+        guard length > 0 else { return nil }
+        put(0x6D)  // 'm'
+        return unsafe String.utf8Decoded(UnsafeBufferPointer(start: buffer.baseAddress, count: length))
     }
 }
