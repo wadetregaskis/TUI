@@ -229,7 +229,7 @@ extension PlayingFrame {
 extension _ImageCore {
     /// The box holding this view's ``ImageAnimationPlayback``.
     func animationPlayback(context: RenderContext) -> StateBox<ImageAnimationPlayback> {
-        context.stateStorage!.storage(
+        (context.stateStorage ?? StateStorage()).storage(
             for: StateStorage.StateKey(identity: context.identity, propertyIndex: Self.animationStateIndex),
             default: ImageAnimationPlayback())
     }

@@ -65,7 +65,7 @@ extension _ImageCore {
 
     /// The box holding this view's ``ImagePixelPin``.
     func pixelPin(context: RenderContext) -> StateBox<ImagePixelPin> {
-        context.stateStorage!.storage(
+        (context.stateStorage ?? StateStorage()).storage(
             for: StateStorage.StateKey(identity: context.identity, propertyIndex: Self.pinStateIndex),
             default: ImagePixelPin())
     }

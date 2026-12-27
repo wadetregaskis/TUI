@@ -257,7 +257,7 @@ struct _ImageCore: View, Renderable, Layoutable {
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         let context = context.keepingOwnImageAspect()
-        let stateStorage = context.stateStorage!
+        let stateStorage = context.stateStorage ?? StateStorage()
         let lifecycle = context.environment.lifecycle!
         let identity = context.identity
 
@@ -771,7 +771,7 @@ extension _ImageCore {
         token: String,
         context: RenderContext
     ) -> FrameBuffer {
-        let stateStorage = context.stateStorage!
+        let stateStorage = context.stateStorage ?? StateStorage()
         let identity = context.identity
         let targetSize = Self.cellBox(
             imageWidth: canvas?.width ?? rawImage.width,
