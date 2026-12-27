@@ -22,13 +22,7 @@ struct NotificationToastLayoutTests {
     /// The screen `service`'s toasts are drawn on at its clock's reading now,
     /// without its escapes.
     private func screen(_ service: NotificationService) -> [String] {
-        var context = RenderContext(
-            availableWidth: 60, availableHeight: 14, tuiContext: TUIContext(), identity: ViewIdentity(path: "Root")
-        ).isolatingRenderCache()
-        context.environment.notificationService = service
-        let buffer = renderToBuffer(Text("Base").notificationHost(), context: context)
-        return buffer.compositingOverlays(maxWidth: 60, maxHeight: 14, palette: context.environment.palette)
-            .lines.map(\.stripped)
+        notificationScreen(service)
     }
 
     /// The row of `screen` holding `text`.

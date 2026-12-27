@@ -13,16 +13,7 @@ import Testing
 
 /// A column of `height` one-cell rows of `character`, for a guide on the
 /// vertical axis.
-private struct Column: View {
-    let character: Character
-    let height: Int
-
-    var body: some View {
-        VStack(spacing: 0) {
-            ForEach(0..<height, id: \.self) { _ in Text(String(character)) }
-        }
-    }
-}
+private typealias Column = GuideColumn
 
 /// One row of the GUIDE probe, measured in SwiftUI.
 ///
@@ -218,15 +209,12 @@ struct AlignmentGuideParityTests {
 
     /// Where `character` first appears across the buffer's rows.
     private func column(of character: Character, in buffer: FrameBuffer) -> Int? {
-        for line in buffer.lines {
-            if let index = Array(line.stripped).firstIndex(of: character) { return index }
-        }
-        return nil
+        characterColumn(of: character, in: buffer)
     }
 
     /// The first row `character` appears on.
     private func row(of character: Character, in buffer: FrameBuffer) -> Int? {
-        buffer.lines.firstIndex { $0.stripped.contains(character) }
+        characterRow(of: character, in: buffer)
     }
 
     /// The probe's pair as a `VStack`: a run of `g`s with the guide over a run

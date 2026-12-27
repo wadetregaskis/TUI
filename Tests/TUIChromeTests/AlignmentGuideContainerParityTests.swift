@@ -11,16 +11,7 @@ import TUIChrome
 @testable import TUITestSupport
 
 /// A column of `height` one-cell rows of `character`.
-private struct Column: View {
-    let character: Character
-    let height: Int
-
-    var body: some View {
-        VStack(spacing: 0) {
-            ForEach(0..<height, id: \.self) { _ in Text(String(character)) }
-        }
-    }
-}
+private typealias Column = GuideColumn
 
 /// One single-child placement measured in SwiftUI: a 6-cell view whose guide
 /// for the region's alignment is `guide`, in a 20-cell region.
@@ -93,14 +84,11 @@ struct AlignmentGuideContainerParityTests {
     ]
 
     private func column(of character: Character, in buffer: FrameBuffer) -> Int? {
-        for line in buffer.lines {
-            if let index = Array(line.stripped).firstIndex(of: character) { return index }
-        }
-        return nil
+        characterColumn(of: character, in: buffer)
     }
 
     private func row(of character: Character, in buffer: FrameBuffer) -> Int? {
-        buffer.lines.firstIndex { $0.stripped.contains(character) }
+        characterRow(of: character, in: buffer)
     }
 
     private func horizontal(_ alignment: Row.Alignment) -> HorizontalAlignment {

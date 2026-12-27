@@ -25,13 +25,7 @@ final class LiveText: Sendable {
 struct NotificationContentTests {
     /// The screen `service`'s toasts are drawn on at the clock's reading now.
     private func screen(_ service: NotificationService) -> [String] {
-        var context = RenderContext(
-            availableWidth: 60, availableHeight: 14, tuiContext: TUIContext(), identity: ViewIdentity(path: "Root")
-        ).isolatingRenderCache()
-        context.environment.notificationService = service
-        let buffer = renderToBuffer(Text("Base").notificationHost(), context: context)
-        return buffer.compositingOverlays(maxWidth: 60, maxHeight: 14, palette: context.environment.palette)
-            .lines.map(\.stripped)
+        notificationScreen(service)
     }
 
     @Test("A toast draws the views it was posted with, after its style's glyph")

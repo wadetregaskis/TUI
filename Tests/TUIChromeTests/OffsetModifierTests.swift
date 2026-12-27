@@ -20,9 +20,7 @@ import TUIChrome
 struct OffsetModifierTests {
 
     private func composited(_ view: some View, width: Int = 20, height: Int = 6) -> [String] {
-        renderToBuffer(view, context: makeRenderContext(width: width, height: height))
-            .compositingOverlays(maxWidth: width, maxHeight: height, palette: SystemPalette.green)
-            .lines.map { $0.stripped }
+        compositedChromeLines(view, width: width, height: height)
     }
 
     @Test("An offset view keeps its row in a stack")
