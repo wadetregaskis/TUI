@@ -40,6 +40,34 @@ struct RadioButtonGroupRenderTests {
         buffer.lines.map { $0.stripped }
     }
 
+    // MARK: - A label wider than the group
+
+    @Test(
+        "A long label wraps in the room its mark leaves, measured as drawn",
+        arguments: [false, true], [10, 20, 30])
+    func longLabelWrapsBesideItsMark(ascii: Bool, width: Int) {
+        let label = "Automatically detect the proxy settings for this network"
+        let group = RadioButtonGroup(selection: .constant("a")) {
+            RadioButtonItem("a", label)
+        }
+        let context = makeRenderContext(width: width, height: 20) { environment, _ in
+            if ascii { environment.textSpelling = .ascii(.standard) }
+        }
+        let measured = measureChild(group, proposal: ProposedViewSize(width: width, height: nil), context: context)
+        let result = lines(renderToBuffer(group, context: context))
+        #expect(measured.height == result.count)
+        // The mark, then every character of the label: none cut at the edge.
+        // (A word longer than the room is broken, so the blanks are not compared.)
+        let mark = ascii ? TerminalSymbols.ASCII.radioSelected : selected
+        #expect(result.first?.hasPrefix(mark + " ") == true)
+        let drawn = result.enumerated().map { row, line in
+            row == 0 ? String(line.dropFirst(mark.count + 1)) : line
+        }
+        #expect(
+            drawn.joined().filter { $0 != " " } == label.filter { $0 != " " }, "\(result)")
+        #expect(result.allSatisfy { $0.strippedLength <= width }, "\(result)")
+    }
+
     // MARK: - Vertical layout
 
     @Test("Vertical group renders one row per item, only the selected item filled")

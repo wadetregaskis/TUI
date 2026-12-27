@@ -100,10 +100,13 @@ struct _RadioButtonGroupCore<Value: Hashable>: View, Renderable, Layoutable {
             }
             let labelView = observingBodyClosure(of: Self.self, context: labelContext) { item.labelBuilder() }
             guard labelView.erasedViewType == Text.self else { return nil }
+            // In the room the mark leaves, as the label is drawn (`renderItem`).
+            let besideMark = Self.besideMark(labelContext, indent: indentWidth)
+            let labelWidth = besideMark.availableWidth
             let labelSize = measureChild(
-                labelView, proposal: ProposedViewSize(width: effectiveWidth, height: nil), context: labelContext)
+                labelView, proposal: ProposedViewSize(width: labelWidth, height: nil), context: besideMark)
             guard !labelSize.isWidthFlexible, !labelSize.isHeightFlexible, labelSize.isNaturalSize,
-                labelSize.width <= effectiveWidth
+                labelSize.width <= labelWidth
             else { return nil }
             let itemWidth = indentWidth + labelSize.width
             let itemHeight = max(1, labelSize.height)
@@ -118,6 +121,16 @@ struct _RadioButtonGroupCore<Value: Hashable>: View, Renderable, Layoutable {
         }
         guard totalHeight <= effectiveHeight else { return nil }
         return ViewSize.fixed(min(totalWidth, effectiveWidth), totalHeight).declaringNaturalSize()
+    }
+
+    /// An option's label's context at the width the label has: what its mark
+    /// and the blank after it (`indent` cells) leave of the option's, as a
+    /// `Toggle`'s label has. The measure and the drawing both wrap the label
+    /// in it, so a line never runs past the group's edge to be cut there, its
+    /// last cells gone with no ellipsis to say so.
+    private static func besideMark(_ labelContext: RenderContext, indent: Int) -> RenderContext {
+        labelContext.withAvailableSize(
+            width: max(1, labelContext.availableWidth - indent), height: labelContext.availableHeight)
     }
 
     /// Keeps the persisted handler in sync with the CURRENT render's values —
@@ -572,11 +585,11 @@ struct _RadioButtonGroupCore<Value: Hashable>: View, Renderable, Layoutable {
                 to: labelContext.environment.foregroundStyle.keepingShadows(on: .color(palette.hoveredForeground(base))), paint: true)
         }
         let labelView = observingBodyClosure(of: Self.self, context: labelContext) { item.labelBuilder() }
-        let labelBuffer = labelView.renderToBuffer(context: labelContext)
-
         // The indicator is one cell wide by construction — all three glyphs are
         // — or three in ASCII, and the space after it makes one more.
         let indentWidth = indicator.strippedLength + 1
+        let labelBuffer = labelView.renderToBuffer(context: Self.besideMark(labelContext, indent: indentWidth))
+
         let indent = String.spaces(indentWidth)
         var lines = labelBuffer.lines.enumerated().map { row, line in
             row == 0 ? styledIndicator + " " + line : indent + line

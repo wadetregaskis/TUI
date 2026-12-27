@@ -55,6 +55,10 @@ frame ran out of memory. A value past 10000 is now left to the terminal, as 0 is
 **A program your app hands the terminal to always gets the terminal as its standard error.** On macOS, one started by
 `handOffTerminal(running:)` while a picture was still being decoded got `/dev/null` instead, for as long as it ran: a build showed no errors, and
 a shell no prompt.
+**A radio option's long label wraps beside its mark.** The label was wrapped at the group's whole width and then pushed right by the
+mark, so each line that reached the last two cells (four in ASCII) lost its end with no ellipsis. It now wraps in the room the mark
+leaves, as a `Toggle`'s label does.
+
 **An attributed `TextEditor` over a text with more than one kind of line break no longer loses a break.** Return at the end of a line
 ended by a line feed, in a text that also has lone carriage returns, was missing from the value the binding was handed; the editor then
 drew the lines after it a character out and could stop the app reading past the value's end. The first edit still makes every break the
