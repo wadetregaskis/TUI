@@ -4,7 +4,7 @@
 //  The selection a field or an editor keeps when the app edits the text bound
 //  to it: moved as NSTextView moves its own (owner ruling O-28 (a),
 //  2026-11-22), each row of the measurement
-//  (`Documentation/SwiftUI parity/SELECTION-REPLACE/`, Parts 1 and 1b) a case.
+//  (`Tools/SwiftUIProbes/SELECTION-REPLACE/`, Parts 1 and 1b) a case.
 //
 //  Created by Wade Tregaskis
 //  License: MIT

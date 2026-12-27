@@ -1026,7 +1026,7 @@ messages cite that path), and what cites it.
 - **Ran:** macOS 15.8, the macOS 26.2 SDK, 2026-10-03; `affinity-motions.swift` 2026-10-27.
 - **Was:** `w06b/probe/`.
 - **Cited by:** wave 6b's entries in `Documentation/Historical/` (found by id through its `Index of decision ids.md`);
-  `Documentation/SwiftUI parity/Design studies/Text selection and editing design study, A13, A42 and A43 (2026-10-04).md`.
+  `Documentation/Historical/SwiftUI parity process/Design studies/Text selection and editing design study, A13, A42 and A43 (2026-10-04).md`.
 
 ### Table questions, compile and runtime (wave 8a)
 
@@ -2598,3 +2598,29 @@ messages cite that path), and what cites it.
   and the space below the rows are none (`-1`).
 - **Ran:** macOS 15, 2026-12-23.
 - **Cited by:** `Sources/TUITables/Views/Table+Menus.swift`.
+
+### POD-COMPARE
+
+- **Asks:** how SwiftUI decides whether a view's plain-data (POD) field changed (O-26), including `-0.0` vs `0.0`,
+  `NaN`, and `EquatableView` when bitwise comparison and `==` disagree (`probe.swift`, `probe.out`, `probe-sync.out`).
+- **Answers:** a view's plain data whose bytes are all defined is compared bitwise (`memcmp`), so `-0.0` after `0.0`
+  redraws and `NaN` does not; `EquatableView` treats values as equal when either bitwise comparison or `==` says so.
+- **Ran:** macOS 15.8.3, SwiftUI 6.5.4, 2026-11-21 (moved from `Documentation/SwiftUI parity/POD-COMPARE/`).
+- **Cited by:** `Sources/TUIView/Core/EquatableView.swift`, `Sources/TUIView/Rendering/ValueHashPlan.swift`,
+  `Tests/TUIIntegrationTests/PlainDataComparisonTests.swift`,
+  `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md`.
+
+### SELECTION-REPLACE
+
+- **Asks:** what macOS text views (`TextField` and `TextEditor` / `NSTextView`) do with the text selection when the
+  app replaces or edits the bound text programmatically (O-28; `probe.swift`, `probe.out`, `probe-edges.out`,
+  `probe-past-end.out`).
+- **Answers:** records selection clamping and caret movement across Parts 1, 1b, 3, and 4 (including shorter
+  replacements and past-end bounds).
+- **Ran:** macOS 15.8, 2026-11-21 to 2026-11-23 (moved from `Documentation/SwiftUI parity/SELECTION-REPLACE/`).
+- **Cited by:** `Sources/TUITextInput/Focus/AppTextEdit.swift`,
+  `Sources/TUITextInput/Focus/TextSelection+Handlers.swift`,
+  `Tests/TUITextInputTests/AppTextEditBindingTests.swift`,
+  `Tests/TUITextInputTests/AppTextEditSelectionTests.swift`,
+  `Tests/TUITextInputTests/ShorterTextSelectionTests.swift`,
+  `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md`.

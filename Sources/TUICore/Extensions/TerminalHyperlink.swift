@@ -129,7 +129,7 @@ package struct TerminalHyperlink: Sendable, Equatable {
         return Self.introducer + parameters + ";" + uri + Self.terminator
     }
 
-    // Source: `Documentation/Terminals/Ghostty VT reference adoption study.md`,
+    // Source: `Documentation/Historical/Terminals/Ghostty VT reference adoption study.md`,
     // K5 (read, not measured here).
     /// The longest URI, in bytes after encoding, that ``opening`` will send.
     ///

@@ -79,7 +79,7 @@ reverted.
    reverted the greyscale fix, and its plan named two `ImageHarness` modes that do not exist. Its first
    commit landed, the glyph renderer's per-cell lock, **ansi256 −18.3%** (`4f1d89ea9`); its second measured
    as a wash, as its own prediction had bet, and was reverted (`9fe39597d`). §57 of the
-   [August performance profile](<../../Performance/Full performance profile of Stress and the Example (2026-08).md>)
+   [August performance profile](<../Performance/Full performance profile of Stress and the Example (2026-08).md>)
    has both tables.
 
 ## What changed

@@ -22,26 +22,26 @@ place:
 
 | Topic | Stories |
 |---|---|
-| [Colour and styling](<Colour and styling/>) | Named colours and dark values; content levels, foreground styles and legibility weight. |
+| [Colour and styling](<Colour and styling/>) | Named colours and dark values; content levels, foreground styles and legibility weight; chronological build logs for opacity composition and gradients. |
 | [Controls and forms](<Controls and forms/>) | Forms and control density; sliders, selections and search. |
 | [Images and terminal graphics](<Images and terminal graphics/>) | An image's natural size, tiles and caps. |
-| [Input, keys and gestures](<Input, keys and gestures/>) | The kitty keyboard protocol; how keys are named; gestures and taps; drag and drop; large pastes; focus and focused values; keys from another device and the keys F1 lists. |
+| [Input, keys and gestures](<Input, keys and gestures/>) | The kitty keyboard protocol; how keys are named; gestures and taps; drag and drop (and the 2026-07 keyboard drag-and-drop tabling); large pastes; focus and focused values; keys from another device and the keys F1 lists. |
 | [Layout and geometry](<Layout and geometry/>) | Alignment guides that travel; drawing past a region; stack spacing and what a container counts as its children; sections and pinned headers in lazy stacks; where a view is (coordinate spaces, geometry readers, scroll visibility); sharing space; safe areas, size classes and layout direction. |
 | [Lists, tables and tabs](<Lists, tables and tabs/>) | Stripes, surfaces and separators; badges and row prominence; acting on rows; table columns; type select, Home and End; which rows a list draws; tab views. |
 | [Localization](<Localization/>) | Which language a key is read in; script, region and the C locale. |
 | [Menus, toolbars and chrome](<Menus, toolbars and chrome/>) | Pop-up menus; the menu bar; toolbars and opt-in window chrome. |
 | [Module split, compile time and binary size](<Module split, compile time and binary size/>) | The module split; winning back its cost; per-module products; binary size; compile time and the test targets; the linker's RWX warning on Linux aarch64. |
-| [Performance](Performance/) | Stating performance cases as a table: counted in the gate, timed on demand. |
+| [Performance](Performance/) | Stating performance cases as a table; framework controls beside a live timeline; covered navigation roots; served row closures; Swift optimisation tips audit; dated performance profiles and passes (2026-08, 2026-10, 2026-11). |
 | [Presentation and windows](<Presentation and windows/>) | Sheets and the page behind; windows; file panels; help and tooltips; compact adaptation; dialogs and pickers. |
 | [Reviews and audits](<Reviews and audits/>) | The first reviews of the codebase and its tests (May 2026); the review batches of 2026-08-20, 2026-09-09 and 2026-09-12; a review of 71 commits by another author (2026-11-07). |
 | [Scrolling](Scrolling/) | Holding the reader's place; paging and view-aligned scrolling; content past a scroll view's edge; scroll phases, animated scrolling, flash and bounce; scroll position and visibility; measuring a scroll view's content; the SCROLL-FIT design (content-sized views in scroll content). |
 | [Shapes, effects and animation](<Shapes, effects and animation/>) | Transitions; animation timing; shapes; shadows; matched geometry; materials and glass; pixel effects; accessibility settings. |
-| [State and dynamic properties](<State and dynamic properties/>) | Finding dynamic properties; class properties held by several views; per-app render state; the update model; when a body runs (the plain-body memo); scene storage per terminal session; TUI's settings kept for a program and for every program; how long a row's state lives. |
-| [SwiftUI parity process](<SwiftUI parity process/>) | The refusals re-examined; the semantic audit; completing the SwiftUI API; Apple-only API; the owner's decisions, 2026-10-18 to 10-25, 2026-10-27 to 11-07 and 2026-11-08. |
+| [State and dynamic properties](<State and dynamic properties/>) | Finding dynamic properties; class properties held by several views; per-app render state; the update model; discarded render passes and redundant frames; when a body runs (the plain-body memo); scene storage per terminal session; TUI's settings kept for a program and for every program; how long a row's state lives. |
+| [SwiftUI parity process](<SwiftUI parity process/>) | The refusals re-examined; the semantic audit; completing the SwiftUI API (and its completion plan and design studies); Apple-only API; the owner's decisions, 2026-10-18 to 10-25, 2026-10-27 to 11-07 and 2026-11-08. |
 | [Swift language and platforms](<Swift language and platforms/>) | Building views off the main actor; raising the floor to macOS 15; strict memory safety. |
 | [SwiftTUI comparison, 2026-11](<SwiftTUI comparison, 2026-11/>) | TUI against SwiftTUI: engines, size, features, tests and safety, measured; the owner's decisions; the numbers to beat. |
-| [Terminals](<Terminals/>) | Adopting Ghostty's documented features; the host ledger; pointer shapes; grapheme widths; terminal capabilities for apps. |
-| [Text, editing and the clipboard](<Text, editing and the clipboard/>) | Copying out of a terminal; text fields and the wrapping editor; undo; links, Markdown and attributed text; formatting and live text; the attributed editor's design (G3). |
+| [Terminals](<Terminals/>) | Adopting Ghostty's documented features (and the Ghostty VT reference adoption study); the host ledger; pointer shapes; grapheme widths; terminal capabilities for apps. |
+| [Text, editing and the clipboard](<Text, editing and the clipboard/>) | Copying out of a terminal; find pasteboard and the remote viewer; text fields and the wrapping editor; undo; links, Markdown and attributed text; formatting and live text; the attributed editor's design (G3) and chunked text model. |
 
 [Index of decision ids](<Index of decision ids.md>) finds the story holding any id (B30,
 B-D2S-6, A-SCROLLANCHOR-1…) cited by a commit message, a code comment or an older document. The

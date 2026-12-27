@@ -59,7 +59,7 @@ nonisolated struct _UserResizableCore<Content: View>: View, Renderable, Layoutab
     @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer {
         // Measuring must not register focus or mutate the stored size — the
         // measure pass runs speculatively and more than once per frame. See
-        // `Documentation/Performance/Discarded render passes and redundant frames.md`.
+        // `Documentation/Historical/State and dynamic properties/Discarded render passes and redundant frames.md`.
         //
         // But it MUST make the same size offer, and for a long time it did not:
         // it returned here, handing the content the whole space. A flexible

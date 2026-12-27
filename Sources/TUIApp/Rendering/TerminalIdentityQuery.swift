@@ -10,7 +10,7 @@ import TUIFoundation
 // MARK: - Asking
 
 // The fence was `CSI 6 n` until 2026-10-05. Source for the change: Ghostty's VT
-// reference, via `Documentation/Terminals/Ghostty VT reference adoption study.md`, K4.
+// reference, via `Documentation/Historical/Terminals/Ghostty VT reference adoption study.md`, K4.
 /// The startup exchange that asks a terminal who it is.
 ///
 /// ## Why this exists

@@ -4,7 +4,7 @@
 band-scroll estimate, synchronized output for every host, autowrap off,
 keypad keys, a non-blocking terminal, progress bars and requests for
 attention. Ids: B-G1-1 and 2, B-G2-1 to 4, B-GHOSTTY-1 to 8. The study is
-live: [Ghostty VT reference adoption study](<../../Terminals/Ghostty VT reference adoption study.md>);
+archived study: [Ghostty VT reference adoption study](<Ghostty VT reference adoption study.md>);
 measured behaviour is in [Terminal compatibility survey](<../../Terminals/Terminal compatibility survey.md>).*
 
 ## In short

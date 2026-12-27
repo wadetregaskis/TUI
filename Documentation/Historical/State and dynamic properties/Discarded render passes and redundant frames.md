@@ -219,7 +219,7 @@ app, to remove a startup one-off.
 
 ## See also
 
-- [PR 59, render phase foundation](<../Reviews/Upstream review/notes/PR 59, render phase foundation.md>), [PR 60 to 62, pass collectors, effect commit and diagnostics](<../Reviews/Upstream review/notes/PR 60 to 62, pass collectors, effect commit and diagnostics.md>) — the per-commit
+- [PR 59, render phase foundation](<../../Reviews/Upstream review/notes/PR 59, render phase foundation.md>), [PR 60 to 62, pass collectors, effect commit and diagnostics](<../../Reviews/Upstream review/notes/PR 60 to 62, pass collectors, effect commit and diagnostics.md>) — the per-commit
   verdicts.
 - `Tools/Profiling/idle-image.sh` and `Tools/Profiling/IdleProbe` — the probe
   that measured an idle `Image` at 2% CPU and zero bytes.

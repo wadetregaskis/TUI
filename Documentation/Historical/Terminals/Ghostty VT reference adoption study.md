@@ -907,7 +907,7 @@ stamps its output with `probe_stamp.py`.
 
 | Step | What | Files |
 |---|---|---|
-| G0 | Commit this study as `Documentation/Ghostty-VT-reference-review.md`, a new file, so nothing conflicts | that file |
+| G0 | Commit this study as `Documentation/Historical/Terminals/Ghostty VT reference adoption study.md` (originally planned as `Documentation/Ghostty-VT-reference-review.md`) | that file |
 | — | Add C1's seven points to the decisions-text lane's brief (`plan/wave_d4x.js`), or to its reviewer's checklist if it has launched | session notes |
 | — | Tell the A28 lane: no OSC 2 of its own; route the root `.navigationTitle` to the ledger (C2) | session notes |
 | — | When the owner reaches O12: the three factual corrections (C4) | `Refusals re-examined, wave 17 (2026-10-03).md` |

@@ -12,7 +12,7 @@ import TUIFoundation
 
 // SwiftUI leaves a selection binding's indices as they were when the app
 // writes the text alone, and traps where they then run past the new text's
-// end (`Documentation/SwiftUI parity/SELECTION-REPLACE/`, Part 4). TUI moves
+// end (`Tools/SwiftUIProbes/SELECTION-REPLACE/`, Part 4). TUI moves
 // the selection through the app's edit as `NSTextView` moves its own (T15 in
 // the deviations), and writes the moved selection back to the binding as
 // `NSTextView`'s delegate hears of it, so the binding never holds an index

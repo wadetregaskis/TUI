@@ -157,7 +157,7 @@ nonisolated public struct EquatableView<Content: View & Equatable>: View {
         context.withChildIdentity(type: Content.self)
     }
 
-    // O-26 (owner, 2026-11-21); Documentation/SwiftUI parity/POD-COMPARE.
+    // O-26 (owner, 2026-11-21); Tools/SwiftUIProbes/POD-COMPARE.
     /// Whether the content is also equal when its bytes are the same: plain
     /// data every byte of which is defined (``ValueHashPlans/readsWhole(_:)``).
     /// SwiftUI's rule for `.equatable()` and `EquatableView`, measured: a view

@@ -4,7 +4,7 @@ One story per subject: the problem, what was measured and considered, what the o
 lanes decided and when, where it stands, and what a future reader should watch for, with the
 record of each decision below it in the words of the day. The current tools are described in
 [`Sources/Stress/README.md`](<../../../Sources/Stress/README.md>) and
-[`Tools/Profiling/README.md`](<../../../Tools/Profiling/README.md>); dated performance passes are in
+[`Tools/Profiling/README.md`](<../../../Tools/Profiling/README.md>); live performance guides are in
 [Performance](<../../Performance/>).
 
 | Story | What it covers |
@@ -14,3 +14,6 @@ record of each decision below it in the words of the day. The current tools are 
 | [Served rows run their rebuilt actions (FRESH-CLOSURES)](<Served rows run their rebuilt actions (FRESH-CLOSURES).md>) | Why a `Button` row could not be served after its parent's write (its registrations replay the action it was drawn with), the options priced, the action slot built for a `Button` that is a whole row (no change of behaviour; `session/residual` -1.6%), why the survey's count of stores overstated the prize, and what is left: gestures, presentation modifiers, bound fields. |
 | [Swift optimisation tips, audited (2026-11)](<Swift optimisation tips, audited (2026-11).md>) | The Swift project's optimisation tips set against TUI (2026-11-28): which were already applied or measured and declined, what a frame spends in the runtime, what a two-module toy shows the compiler serialises across a module, and the candidates ranked, the unretained identity walks among them. |
 | [A declarative perf-case table](<A declarative perf-case table.md>) | The design (2026-11-14) for stating hundreds of performance cases as rows (composition, container, size, count, script) run by `Stress`, every case counted in the gate against recorded counts and only marked cases timed, five lanes. **Open:** A-PERFCASE-1 to 3. |
+| [Full performance profile of Stress and the Example (2026-08)](<Full performance profile of Stress and the Example (2026-08).md>) | Chronological profiling pass across Stress and Example (August 2026), covering frame budgets, row pipeline, layout/render hotspots, and optimisation results. |
+| [Performance pass after the SwiftUI API batch (2026-10)](<Performance pass after the SwiftUI API batch (2026-10).md>) | Performance pass measuring and recovering regressions after the October 2026 SwiftUI API completion waves. |
+| [Performance pass (2026-11)](<Performance pass (2026-11).md>) | November 2026 performance profiling pass and follow-up optimisations. |

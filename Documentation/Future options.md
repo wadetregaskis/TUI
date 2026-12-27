@@ -297,7 +297,7 @@ panel left out under `.always` that a narrower wrap would have kept.
 mode on, so the wheel still scrolls), so the terminal's own selection and copy
 work in any host, over ssh too; Escape or the same key gives the mouse back.
 It is design D0 of
-[the text-editing study](<SwiftUI parity/Design studies/Text selection and editing design study, A13, A42 and A43 (2026-10-04).md#d0--hand-the-mouse-to-the-terminal>),
+[the text-editing study](<Historical/SwiftUI parity process/Design studies/Text selection and editing design study, A13, A42 and A43 (2026-10-04).md#d0--hand-the-mouse-to-the-terminal>),
 about half a day.
 
 **Why not now.** Deferred by the owner, 2026-10-05, with no default key: every
@@ -315,7 +315,7 @@ own selection cannot reach what a user needs to copy.
 **What it is.** Selection that follows one `Text`'s characters, wrapped lines
 and all, rather than the rectangle or run of cells TUI's screen selection
 takes: design D2 of
-[the text-editing study](<SwiftUI parity/Design studies/Text selection and editing design study, A13, A42 and A43 (2026-10-04).md#d2--each-text-its-own-selection-the-fuller-version>).
+[the text-editing study](<Historical/SwiftUI parity process/Design studies/Text selection and editing design study, A13, A42 and A43 (2026-10-04).md#d2--each-text-its-own-selection-the-fuller-version>).
 
 **Why not now.** The owner, 2026-10-04: remember the idea, do not build it
 now. The screen selection (D1) shipped, and editable text keeps its own

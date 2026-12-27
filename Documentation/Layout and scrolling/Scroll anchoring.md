@@ -51,6 +51,33 @@ is always preserved underneath:
 Programmatic re-assertion of the code-set mode, so apps can wire explicit
 "Return to top" / "Follow latest" buttons. Mechanism: see §3.2 below.
 
+```mermaid
+stateDiagram-v2
+    [*] --> Declared : "initial frame (.defaultScrollAnchor)"
+
+    state "Code-set / Declared" as Declared {
+        Top
+        Bottom
+        Window
+    }
+
+    Top --> Row : "User selects row\n(shadow-switch)"
+    Bottom --> Row : "User selects row\n(shadow-switch)"
+    Top --> Window : "User scrolls away\n(shadow-switch, binding = .window)"
+    Bottom --> Window : "User scrolls away\n(shadow-switch, binding = .window)"
+    Row --> Window : "User scrolls away\n(shadow-switch, binding = .window)"
+
+    Window --> Top : "Home or sticky push past top\n(when declared = Top)"
+    Window --> Bottom : "End or sticky push past bottom\n(when declared = Bottom)"
+    Row --> Top : "Home or sticky push past top"
+    Row --> Bottom : "End or sticky push past bottom"
+    Window --> Row : "User re-selects row\n(when declared is Top/Bottom)"
+
+    Window --> Declared : "Code writes anchor = nil\n(restore default)"
+    Row --> Declared : "Code writes anchor = nil\n(restore default)"
+    Declared --> Row : "Code writes anchor = .row(id)"
+```
+
 ### 1.5 Overscroll / underscroll
 
 Settings for whether — and by how much — the scroll position may exceed the

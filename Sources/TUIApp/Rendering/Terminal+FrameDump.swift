@@ -41,7 +41,7 @@ extension Terminal {
     }
 
     // SCOSC and SCORC were used until 2026-10-05. Found by reading Ghostty's VT
-    // reference: `Documentation/Terminals/Ghostty VT reference adoption study.md`, K6.
+    // reference: `Documentation/Historical/Terminals/Ghostty VT reference adoption study.md`, K6.
     /// `message` in reverse video at the top-left corner, with the cursor put
     /// back where it was, and in the styling it was in, afterwards.
     ///

@@ -386,7 +386,7 @@ package struct ValueHashPlan {
     }
 
     // Owner's ruling O-26 (2026-11-21); the measurement is in
-    // `Documentation/SwiftUI parity/POD-COMPARE`.
+    // `Tools/SwiftUIProbes/POD-COMPARE`.
     /// What a comparison reads of `type` other than by the rules a hash goes by:
     /// `true` when that is all there is to it. In this order: a field the walk
     /// binds says nothing in its bytes, and is skipped; a `Binding` is `.opaque`;

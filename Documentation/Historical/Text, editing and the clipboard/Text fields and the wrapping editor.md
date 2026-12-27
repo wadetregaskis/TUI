@@ -544,7 +544,7 @@ rich text in a terminal editor is wanted; otherwise decline the family.
 **Decided 2026-10-04: yes, build it.** Lane owed: about three days (the
 attributed editor two, the selection type one), with the
 formatting-definition constraints; the design is §7 of
-[`Text selection and editing design study, A13, A42 and A43 (2026-10-04).md`](<../../SwiftUI parity/Design studies/Text selection and editing design study, A13, A42 and A43 (2026-10-04).md>).
+[`Text selection and editing design study, A13, A42 and A43 (2026-10-04).md`](<../SwiftUI parity process/Design studies/Text selection and editing design study, A13, A42 and A43 (2026-10-04).md>).
 
 **Formatting keys ruled (owner, 2026-10-23, A42-Q8: "the recommendation"):
 menu now, chords through `TextFormattingCommands`.** A rich-text editor has

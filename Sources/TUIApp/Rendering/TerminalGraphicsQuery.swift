@@ -116,7 +116,7 @@ enum TerminalGraphicsQuery {
         0x6D, 0x0F, 0x07, 0x14, 0x00, 0x00, 0x00, 0xF0, 0x6E, 0x10, 0x00, 0x00, 0x01,
     ]
 
-    // `Documentation/Terminals/Ghostty VT reference adoption study.md`, K6.
+    // `Documentation/Historical/Terminals/Ghostty VT reference adoption study.md`, K6.
     /// The exchange: transmit quietly, ask for a placement out loud, delete
     /// quietly; then offer a deflated transmission out loud and delete that
     /// too; tidy up, and fence with DSR so a silent terminal reports silence

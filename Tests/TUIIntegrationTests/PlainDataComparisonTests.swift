@@ -3,7 +3,7 @@
 //
 //  How the memos decide a view of plain data is unchanged, through the real
 //  render loop: by its bytes where every one is defined, as SwiftUI does
-//  (measured: Documentation/SwiftUI parity/POD-COMPARE), and by `==` only where
+//  (measured: Tools/SwiftUIProbes/POD-COMPARE), and by `==` only where
 //  that rule says so (O-26, owner 2026-11-21).
 //
 //  Created by Wade Tregaskis

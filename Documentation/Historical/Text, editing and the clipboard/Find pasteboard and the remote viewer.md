@@ -137,7 +137,7 @@ pass the same test (which catches the re-attached session). Anything it
 cannot read counts as remote. A copy then goes to this machine's clipboard
 only on that positive evidence; otherwise by OSC 52 to a terminal known to
 write it, or nowhere, said so in the status bar. See
-[Terminal compatibility survey](<../Terminals/Terminal compatibility survey.md>), "OSC 52 clipboard writes".
+[Terminal compatibility survey](<../../Terminals/Terminal compatibility survey.md>), "OSC 52 clipboard writes".
 
 ### OSC 52 is the terminal-native answer, and it does not have a find selection
 

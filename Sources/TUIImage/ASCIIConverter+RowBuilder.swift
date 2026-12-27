@@ -65,7 +65,7 @@ extension ASCIIConverter {
 }
 
 // The palette copy's price: §42 of
-// `Documentation/Performance/Full performance profile of Stress and the Example (2026-08).md`.
+// `Documentation/Historical/Performance/Full performance profile of Stress and the Example (2026-08).md`.
 /// A colour mode resolved once per conversion into what a per-cell loop asks of
 /// it: the per-CELL twin of `PixelQuantiser`, and it exists for the same two
 /// reasons that one does.

@@ -11,7 +11,7 @@
 
 import TUIFoundation
 
-// Measured on macOS 15.8: `Documentation/SwiftUI parity/SELECTION-REPLACE/`,
+// Measured on macOS 15.8: `Tools/SwiftUIProbes/SELECTION-REPLACE/`,
 // Parts 1 and 1b; owner ruling O-28 (a), 2026-11-22. Compared as bytes per the
 // owner's ruling of 2026-11-22: no collections of `Character` for a document.
 /// An edit the app made to a text control's bound text — a log line appended,

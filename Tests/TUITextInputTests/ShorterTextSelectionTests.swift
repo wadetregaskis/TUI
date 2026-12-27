@@ -5,7 +5,7 @@
 //  its selection binding holds a caret or a range near the end: the binding
 //  is written the selection the control carried into the new text, so it
 //  never holds an index past the text's end. SwiftUI traps there
-//  (`Documentation/SwiftUI parity/SELECTION-REPLACE/`, Part 4); `NSTextView`
+//  (`Tools/SwiftUIProbes/SELECTION-REPLACE/`, Part 4); `NSTextView`
 //  clamps its own selection, and a binding left with the old indices made
 //  `text[selection]` trap in the app instead.
 //

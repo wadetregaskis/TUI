@@ -33,12 +33,12 @@ how something came to be, and the decisions behind it, is in [Historical](<Histo
 | [Colour and styling](<Colour and styling/>) | Styling and theming, opacity as composition, gradients, out-of-band styling, the colour-only cues audit. |
 | [Controls and presentation](<Controls and presentation/>) | Notifications, tooltips and help, unifying the menu implementations. |
 | [Images and terminal graphics](<Images and terminal graphics/>) | The terminal graphics protocols, image palette mapping, compressed image transfer, pictures kept at their drawn size. |
-| [Input and focus](<Input and focus/>) | Focus indication, geometric arrow focus, the cursor following focus, keyboard drag and drop, keyboard screen selection, the input-reader loop, the find pasteboard. |
+| [Input and focus](<Input and focus/>) | Focus indication, geometric arrow focus, the cursor following focus, keyboard screen selection, the input-reader loop. |
 | [Layout and scrolling](<Layout and scrolling/>) | The layout constraint system, scroll anchoring, resizable views, locating things without drawing them, `List` and `Table` on `ScrollView`. |
-| [Performance](<Performance/>) | Profiles and passes, what makes a page slow, output diffing and scroll regions, optimisations that did not pay, benchmark coverage. |
-| [SwiftUI parity](<SwiftUI parity/>) | The SwiftUI compatibility guide, the deliberate deviations, the API completion plan, and design studies. |
+| [Performance](<Performance/>) | What makes a page slow, output diffing and scroll regions, optimisations that did not pay, benchmark coverage (dated performance passes are in [Historical/Performance](<Historical/Performance/>)). |
+| [SwiftUI parity](<SwiftUI parity/>) | The SwiftUI compatibility guide and the deliberate deviations from SwiftUI (the API completion plan and design studies are in [Historical/SwiftUI parity process](<Historical/SwiftUI parity process/>); the probes are in `Tools/SwiftUIProbes/`). |
 | [Swift language](<Swift language/>) | Language and toolchain notes and studies: static tables, closures, raising the macOS floor and the Swift minimum, and the [ledger of what the Swift 6.2 and macOS 15 floors cost](<Swift language/Cost of supporting Swift 6.2 and macOS 15.md>). |
-| [Terminals](<Terminals/>) | The terminal compatibility survey (the canonical record of measured terminal behaviour) and the Ghostty adoption study. |
+| [Terminals](<Terminals/>) | The terminal compatibility survey (the canonical record of measured terminal behaviour). |
 | [Investigations](<Investigations/>) | One-page summaries of questions that took measuring or probing to answer. |
 | [Reviews](<Reviews/>) | The full logs of the review batches (their stories are in Historical), the SwiftLint rule review, and the upstream review ledger. |
 | [Historical](<Historical/>) | How TUI came to be the way it is, by topic: the problems, what was measured, what was decided and by whom. |

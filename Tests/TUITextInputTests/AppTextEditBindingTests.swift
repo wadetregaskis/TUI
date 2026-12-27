@@ -5,7 +5,7 @@
 //  (owner ruling O-28 (a), 2026-11-22): the selection carried through it, and
 //  a selection the app writes in the same update winning over the carried
 //  one, as `TextEditor(text:selection:)` shows the app's in SwiftUI
-//  (`Documentation/SwiftUI parity/SELECTION-REPLACE/`, Part 4).
+//  (`Tools/SwiftUIProbes/SELECTION-REPLACE/`, Part 4).
 //
 //  Created by Wade Tregaskis
 //  License: MIT

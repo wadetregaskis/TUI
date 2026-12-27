@@ -616,7 +616,7 @@ final class Terminal: HostStateKeeping {
     /// ``beginSynchronizedUpdate()``).
     private var synchronizedDrawsRow = false
 
-    // The plan in `Documentation/Terminals/Ghostty VT reference adoption study.md`,
+    // The plan in `Documentation/Historical/Terminals/Ghostty VT reference adoption study.md`,
     // K3, made Apple Terminal's card the precondition.
     /// Whether autowrap stays on while the app runs: on Apple Terminal, until
     /// a card measures it there, and everywhere else it goes off
@@ -1068,7 +1068,7 @@ extension Terminal {
     static let graphemeClusteringOff = "\u{1B}[?\(TerminalModeQuery.graphemeClustering)l"
 
     // Found by reading Ghostty's VT reference
-    // (`Documentation/Terminals/Ghostty VT reference adoption study.md`, K3).
+    // (`Documentation/Historical/Terminals/Ghostty VT reference adoption study.md`, K3).
     /// The output modes TUI runs in, set by ``enableRawMode()`` at startup
     /// and on every resume, and put back by ``outputModesOff``:
     ///

@@ -4,7 +4,7 @@
 log of August and September, the decisions process (an owner's document of
 A, B and C entries, then a file per lane), the parked questions, and the
 reorganisation of the documentation that followed. The live plan is
-[SwiftUI API completion plan](<../../SwiftUI parity/SwiftUI API completion plan.md>).*
+[SwiftUI API completion plan](<SwiftUI API completion plan.md>).*
 
 ## In short
 
@@ -23,7 +23,7 @@ own decisions.
 
 ## The decisions document, as it last stood
 
-*The companion to [`SwiftUI API completion plan.md`](<../../SwiftUI parity/SwiftUI API completion plan.md>).
+*The companion to [`SwiftUI API completion plan.md`](<SwiftUI API completion plan.md>).
 That file is the plan. This one collects every point the work reached where the
 call was the owner's, or where I made a call that the owner may want to revisit.
 It is written to be read once, at the end of the straightforward work.*

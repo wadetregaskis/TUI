@@ -30,7 +30,7 @@ it: nothing asked on the composite path.
 
 That was history, not oversight. An automatic memo on exactly this path was
 built and reverted repeatedly in August 2026 (sections 19 to 28 of
-[the August profile](<../../Performance/Full performance profile of Stress and the Example (2026-08).md>)):
+[the August profile](<../Performance/Full performance profile of Stress and the Example (2026-08).md>)):
 keyed by raw bytes it served stale focus, its environment digest never hit,
 and a view's bytes carry fresh pointers (`@State`, arrays, closures) that
 poison every ancestor. That profile named the way forward: "a synthesised
@@ -338,7 +338,7 @@ looked at its kind, so a `Double` field compared with `==`: `-0.0` after `0.0`
 was served showing `0.0`, a field holding `.nan` was drawn every frame, and a
 plain struct whose `==` reads an id alone was served stale when another field
 changed (bug hunt UNSAFE-4). A SwiftUI probe settled the rule
-(`Documentation/SwiftUI parity/POD-COMPARE`, macOS 15.8.3, SwiftUI 6.5.4): a view
+(`Tools/SwiftUIProbes/POD-COMPARE`, macOS 15.8.3, SwiftUI 6.5.4): a view
 of plain data is compared by its bits, `Equatable` or not; a field of plain data
 in any view by its bits; a view that is not plain data and is `Equatable` by its
 `==`; `.equatable()` and `EquatableView` as equal when the bits OR `==` say so.

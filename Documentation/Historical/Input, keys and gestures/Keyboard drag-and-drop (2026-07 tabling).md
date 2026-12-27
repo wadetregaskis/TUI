@@ -6,7 +6,7 @@ shipped on 2026-10-26 / 2026-10-27** under owner ruling `A53-KEYBOARD-DRAG`:
 enters the keyboard carry mode (`Sources/TUIFoundation/Input/DragAndDropSession+Carry.swift`)
 — Tab and arrows move among accepting destinations (marked with `‹`), Space flips
 copy/move, Return drops, and Escape cancels. See
-[Drag and drop (§ A53-KEYBOARD-DRAG)](<../Historical/Input, keys and gestures/Drag and drop.md#a53-keyboard-drag-a-drag-carried-from-the-keyboard>)
+[Drag and drop (§ A53-KEYBOARD-DRAG)](<Drag and drop.md#a53-keyboard-drag-a-drag-carried-from-the-keyboard>)
 for the shipped design; the text below is kept as the earlier 2026-07-30 record.
 
 **The gap:** a row can be reordered from the keyboard within one control

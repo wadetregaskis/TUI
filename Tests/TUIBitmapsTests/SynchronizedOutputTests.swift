@@ -16,7 +16,7 @@ import Testing
 
 /// A frame that writes a row holds the terminal's display while it is drawn
 /// (DEC mode 2026), and nothing else does. Step V2 of the Ghostty
-/// adoption (`Documentation/Terminals/Ghostty VT reference adoption study.md`, O1).
+/// adoption (`Documentation/Historical/Terminals/Ghostty VT reference adoption study.md`, O1).
 @MainActor
 @Suite("Synchronized output (DEC mode 2026)")
 struct SynchronizedOutputTests {

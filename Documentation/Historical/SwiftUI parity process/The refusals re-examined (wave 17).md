@@ -79,7 +79,7 @@ ruling is in the review under its item. In brief, with the ruling:
 
 ## The review (2026-10-03)
 
-*2026-10-03. Wave 17 of [`SwiftUI API completion plan.md`](<../../SwiftUI parity/SwiftUI API completion plan.md>),
+*2026-10-03. Wave 17 of [`SwiftUI API completion plan.md`](<SwiftUI API completion plan.md>),
 done early so the other waves can act on it: its WRONG and PARTLY WRONG
 verdicts are scheduled into the waves that own them, and its OWNER DECISION
 items (O0–O17) are put to the owner from

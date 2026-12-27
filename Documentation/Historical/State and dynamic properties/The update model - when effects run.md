@@ -750,9 +750,9 @@ The reasons:
   G3, G4 and the container audit.
 - [Decisions D5G](<../Layout and geometry/Where a view is - coordinate spaces, geometry readers and scroll visibility.md>):
   B-D5G-2, -3, -4 (lane EFFECTS rewrites it), -9 and -10.
-- [Discarded render passes and redundant frames](<../../Performance/Discarded render passes and redundant frames.md>):
+- [Discarded render passes and redundant frames](<Discarded render passes and redundant frames.md>):
   the 2026-08-07 analysis of writes during the walk and of `onAppear` timing that option (a) revisits.
-- [Full performance profile of Stress and the Example](<../../Performance/Full performance profile of Stress and the Example (2026-08).md>),
+- [Full performance profile of Stress and the Example](<../Performance/Full performance profile of Stress and the Example (2026-08).md>),
   §19, §25, §56; [What makes a page slow to open](<../../Performance/What makes a page slow to open.md>).
 - [Deliberate deviations from SwiftUI](<../../SwiftUI parity/Deliberate deviations from SwiftUI.md>): L5, L7,
   S5, W1.

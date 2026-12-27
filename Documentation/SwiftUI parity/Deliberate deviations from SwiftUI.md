@@ -886,7 +886,7 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   re-checked and is drawn again too. A type holding an existential isn't
   memoized at all. A composite's field of plain data every byte of which is
   defined is compared by its bytes, as SwiftUI compares it (measured, O-26,
-  2026-11-21: `Documentation/SwiftUI parity/POD-COMPARE`), and so is a view of
+  2026-11-21: `Tools/SwiftUIProbes/POD-COMPARE`), and so is a view of
   such data, `Equatable` or not; `.equatable()` by its bytes or its `==`; another
   field by its `==`, or by its fields; a `ForEach` row by its element's `==`. Its
   environment is compared whole — every key, but
@@ -1696,7 +1696,7 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   write keeps the binding's selection by its numbers, never shifted, and one
   that shortens the text under it traps ("String index is out of bounds"). An
   `NSTextView` whose storage is edited moves its selection instead
-  (`Documentation/SwiftUI parity/SELECTION-REPLACE/`, Parts 1, 1b, 3 and 4).
+  (`Tools/SwiftUIProbes/SELECTION-REPLACE/`, Parts 1, 1b, 3 and 4).
 - **TUI:** a `TextField`, a `SecureField` and a `TextEditor` move their
   selection through the app's edit as `NSTextView` does: an edit wholly
   before it shifts it, one wholly after it leaves it, one that touches it
@@ -1897,7 +1897,7 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   font installed).
 - **Why:** a cell grid has no points unless the terminal says how big a cell
   is; noticing an in-place edit would mean hashing pixels every frame.
-- **Decided:** [§2.4](<SwiftUI compatibility guide.md#24-image-is-textascii-sf-symbols-render-as-glyphs-in-narrow-circumstances>), [B-D3M-2](<../Historical/Images and terminal graphics/An image's natural size, tiles and caps.md#b-d3m-2-an-images-natural-size-is-known-on-four-hosts-and-ghosttys-only-locally>),
+- **Decided:** [§2.4](<SwiftUI compatibility guide.md#24-image-uses-kittysixel-pixel-graphics-with-cell-fallback-sf-symbols-render-as-glyphs-on-apple>), [B-D3M-2](<../Historical/Images and terminal graphics/An image's natural size, tiles and caps.md#b-d3m-2-an-images-natural-size-is-known-on-four-hosts-and-ghosttys-only-locally>),
   [B-D3M-3](<../Historical/Images and terminal graphics/An image's natural size, tiles and caps.md#b-d3m-3-tiles-and-caps-follow-the-natural-size-and-caps-are-in-points>). **Medium**, with **Lane** choices.
 
 ### C5. A material frosts what is behind it and is a translucent surface

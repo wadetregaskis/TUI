@@ -59,7 +59,7 @@ ink and the error is in a problems list beside it. SwiftUI (macOS 26) has
 
 A42 (in [Text fields and the wrapping editor](<Text fields and the wrapping editor.md#a42-rich-text-editing-now-that-p8-has-shipped>))
 decided on 2026-10-04 to build SwiftUI's rich-text editing, about three days then, with the design in §7 of the
-[2026-10-04 design study](<../../SwiftUI parity/Design studies/Text selection and editing design study, A13, A42 and A43 (2026-10-04).md>),
+[2026-10-04 design study](<../SwiftUI parity process/Design studies/Text selection and editing design study, A13, A42 and A43 (2026-10-04).md>),
 and A42-Q8 (2026-10-23) put the formatting commands in the editor's context menu. Since then the editor has
 changed under it: it wraps (A43), keeps its layout between keys and splices an edit's lines into it
 (EDITOR-SPLICE), and lays its text out once in its first frame (EDITOR-FIRST). And the document asking for it
