@@ -9,6 +9,9 @@
 //  Created by LAYERED.work
 //  License: MIT
 
+#if canImport(Dispatch)
+import Dispatch
+#endif
 import Foundation
 import Synchronization
 import Testing
@@ -156,6 +159,7 @@ struct TmuxStartupProbeTests {
         #expect(state.withLock { $0.removed } == 1)
     }
 
+    #if canImport(Dispatch)
     @Test("TmuxHookInstaller awaits in-flight install on quit, skips refresh, and still removes hooks")
     @MainActor
     func installerQuitMidInstallRemovesHooks() async {
@@ -186,6 +190,7 @@ struct TmuxStartupProbeTests {
         #expect(state.withLock { $0.removed } == 1)
         #expect(refreshed == 0)
     }
+    #endif
 
     @Test("TmuxHookInstaller stop before start does not install or remove")
     @MainActor
