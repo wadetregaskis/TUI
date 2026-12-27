@@ -467,13 +467,21 @@ struct NavigationSplitViewStyleEnvironmentTests {
 
     @Test("navigationSplitViewStyle modifier sets environment")
     func modifierSetsEnvironment() {
-        let view = Text("Test").navigationSplitViewStyle(.prominentDetail)
+        struct StyleReader: View {
+            @Environment(\.navigationSplitViewStyle) var style
+            var body: some View {
+                Text("\(style.sidebarProportion)")
+            }
+        }
 
-        var environment = EnvironmentValues()
-        environment.navigationSplitViewStyle = ProminentDetailNavigationSplitViewStyle()
+        let defaultBuffer = renderToBuffer(StyleReader(), context: testContext())
+        #expect(defaultBuffer.lines.joined().contains("0.33"))
 
-        // The modifier should compile without errors
-        _ = view
+        let prominentBuffer = renderToBuffer(
+            StyleReader().navigationSplitViewStyle(.prominentDetail),
+            context: testContext()
+        )
+        #expect(prominentBuffer.lines.joined().contains("0.22"))
     }
 }
 
