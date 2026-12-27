@@ -828,7 +828,7 @@ package enum TerminalHost {
     /// Line separating `list-clients` output from `show-options` output in a
     /// combined ``probeTmux()`` invocation. Starts with a letter so
     /// `display-message -p` does not need `--` on older tmux versions.
-    static let tmuxProbeSeparator = "TUI_TMUX_PROBE_SEP"
+    static let tmuxProbeSeparator = "tmux_probe_sep"
 
     /// One combined reading of tmux's attached clients and its
     /// `variation-selector-always-wide` behaviour, gathered in a single
