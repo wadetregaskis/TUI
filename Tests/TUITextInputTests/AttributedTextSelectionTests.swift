@@ -198,25 +198,25 @@ struct AttributedTextSelectionTests {
         #expect(AttributedTextSelection(insertionPoint: caret) != AttributedTextSelection(insertionPoint: Sample.index(4, in: text)))
     }
 
-    @Test("Attributed selection channel clamps out-of-range offsets and empty RangeSets without trapping")
+    /// A selection of no ranges reads as a caret at the end, and offsets past
+    /// the end of the text are written as the end: neither traps.
+    @Test("An attributed editor's selection channel takes an empty selection, and offsets past the end")
+    @MainActor
     func attributedSelectionChannelClampsOutOfRangeOffsets() throws {
         var text = AttributedString("abc")
         var selection = AttributedTextSelection(ranges: RangeSet())
         let source = AttributedTextSource(
-            text: Binding(get: { text }, set: { text = $0 }),
-            selection: Binding(get: { selection }, set: { selection = $0 }))
-        let handler = TextEditorHandler(
-            focusID: "ed",
-            text: Binding(get: { String(text.characters) }, set: { text = AttributedString($0) }),
-            editable: true)
+            AttributedTextBinding(
+                text: Binding(get: { text }, set: { text = $0 }),
+                selection: Binding(get: { selection }, set: { selection = $0 })))
+        let handler = TextEditorHandler(focusID: "ed", text: source.plainText)
         handler.attributedSource = source
 
         let channel = try #require(handler.attributedSelectionChannel)
-        let readRange = channel.read(String(text.characters), nil)
-        #expect(readRange == 3..<3)
+        let offsets = handler.layout()
+        #expect(channel.read(offsets, "abc") == 3..<3)
 
-        // Writing offsets past the end of the text clamps to endIndex instead of trapping.
-        channel.write(10..<15, String(text.characters), .automatic, nil)
+        channel.write(10..<15, "abc", .automatic, offsets)
         #expect(selection.indices(in: text) == .insertionPoint(text.endIndex))
     }
 }
