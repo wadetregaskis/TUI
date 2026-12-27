@@ -337,14 +337,14 @@ struct MetaPrefixedKeyTests {
 /// of these was dropped at the terminal edge — which is why Shift+F10 (Apple
 /// Terminal's `ESC[32~`) did nothing at all: the binding was right, but the
 /// bytes never became an event.
+private func parseEscSequence(_ tail: String) -> KeyEvent? {
+    KeyEvent.parse([0x1B] + Array(tail.utf8))
+}
+
 @MainActor
 @Suite("Legacy function keys")
 struct LegacyFunctionKeyTests {
-    private let esc: UInt8 = 0x1B
-
-    private func parse(_ tail: String) -> KeyEvent? {
-        KeyEvent.parse([esc] + Array(tail.utf8))
-    }
+    private func parse(_ tail: String) -> KeyEvent? { parseEscSequence(tail) }
 
     @Test(
         "ESC [ n ~ decodes F13…F20",
@@ -406,9 +406,7 @@ struct LegacyFunctionKeyTests {
 /// killed `vim` had dead arrows (K1 in `Documentation/Historical/Terminals/Ghostty VT reference adoption study.md`).
 @Suite("Application-mode keys (SS3)")
 struct ApplicationModeKeyTests {
-    private func parse(_ tail: String) -> KeyEvent? {
-        KeyEvent.parse([0x1B] + Array(tail.utf8))
-    }
+    private func parse(_ tail: String) -> KeyEvent? { parseEscSequence(tail) }
 
     @Test(
         "The cursor keys, Home, End and F1–F4",
@@ -502,9 +500,7 @@ struct ApplicationModeKeyTests {
 /// asks for no cursor report, so it is F3.
 @Suite("Modified F1–F4")
 struct ModifiedFunctionKeyTests {
-    private func parse(_ tail: String) -> KeyEvent? {
-        KeyEvent.parse([0x1B] + Array(tail.utf8))
-    }
+    private func parse(_ tail: String) -> KeyEvent? { parseEscSequence(tail) }
 
     @Test(
         "Each of F1–F4 with each modifier",
