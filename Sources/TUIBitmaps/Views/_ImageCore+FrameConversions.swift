@@ -201,6 +201,11 @@ extension PlayingFrame {
     ///
     /// `nil` before the frames have decoded, when the still picture showing is
     /// the only one there is.
+    ///
+    /// Kept only once every frame is in. While they are still arriving (a view
+    /// switched to monochrome in the middle of a decode it began in colour) it
+    /// is measured over those so far, each time: kept then, the whole loop was
+    /// drawn with a split that belonged to its first few frames.
     func sharedInkThreshold(_ settings: SharedInkThresholdSettings) -> Double? {
         guard let animation = playback.animation else { return nil }
         if let held = playback.sharedInkThreshold, held.settings == settings { return held.value }
@@ -208,7 +213,7 @@ extension PlayingFrame {
             dithering: settings.dithering, toneCurve: settings.toneCurve,
             posterizationLevels: settings.posterizationLevels)
         let value = converter.sharedInkThreshold(of: animation.frames.map(\.image))
-        playback.sharedInkThreshold = (settings, value)
+        if animation.isComplete { playback.sharedInkThreshold = (settings, value) }
         return value
     }
 }

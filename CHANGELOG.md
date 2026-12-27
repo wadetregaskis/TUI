@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A monochrome animation switched to while it was still loading settles on the right ink threshold.** It kept one measured from its
+first few frames, so parts that hold still could flicker between ink and paper.
+
 **An animated picture whose file is replaced or deleted no longer redraws the app on every frame.** Once its view had grown, each frame
 tried to decode the file again.
 

@@ -577,6 +577,46 @@ struct AnimatedImagePlaybackTests {
         #expect(app.nextWake(after: milli(10)) != nil)
     }
 
+    @Test("A mono threshold measured while frames are still arriving is not kept for the whole loop")
+    func partialFramesThresholdIsNotKept() throws {
+        // A dark first two frames and four light ones: the split over the first
+        // two is not the split over all six.
+        let fixture = GIFFixture(
+            frames: [5, 15, 100, 110, 120, 125].map { GIFFixture.Frame(grey: UInt8($0), delay: 10) },
+            repeats: 0)
+        let full = try #require(AnimatedImageDecoder.decode(fixture.data, maxPixelCount: nil))
+        let partial = AnimatedImage(
+            width: full.width, height: full.height, frames: Array(full.frames.prefix(2)),
+            plannedDelaysNanos: full.plannedDelaysNanos, plays: full.plays, isComplete: false)
+        let settings = SharedInkThresholdSettings(toneCurve: nil, posterizationLevels: nil, dithering: .none)
+        let converter = ASCIIConverter(dithering: .none, toneCurve: nil, posterizationLevels: nil)
+        let ofTwo = converter.sharedInkThreshold(of: partial.frames.map(\.image))
+        let ofAll = converter.sharedInkThreshold(of: full.frames.map(\.image))
+        try #require(ofTwo != ofAll, "the fixture tells the two apart")
+
+        let playback = ImageAnimationPlayback()
+        let lifecycle = LifecycleManager()
+        playback.begin(.file("/tmp/partial-threshold.gif"), token: "v", lifecycle: lifecycle, store: nil) { true }
+        playback.isShown = true
+        _ = try #require(playback.startDecoding(at: 1))
+        let shared = SharedAnimation(partial, reduction: 1)
+        #expect(playback.acceptStreaming(shared, epoch: playback.decodeEpoch))
+        func threshold() -> Double? {
+            let frame = full.frames[0]
+            return PlayingFrame(
+                image: frame.image, decode: frame.decode, index: 0, frameCount: 2,
+                canvas: (full.width, full.height), playback: playback
+            ).sharedInkThreshold(settings)
+        }
+        // The view turns to mono with two frames in: measured over those.
+        #expect(threshold() == ofTwo)
+        // The rest land, in a decode that began in colour and so measured nothing.
+        shared.update(full)
+        playback.finishDecoding(shared, token: "v", lifecycle: lifecycle)
+        #expect(threshold() == ofAll)
+        #expect(playback.sharedInkThreshold?.value == ofAll, "and now it is kept")
+    }
+
     @Test("Kitty terminal-played animation releases its handed-over token and resumes wakes after growth re-decode")
     func terminalPlayedGrowthReleasesAndResumes() async throws {
         let fixture = GIFFixture(
