@@ -157,6 +157,17 @@ struct SystemClipboardTests {
         )
         #expect(result == nil)
     }
+
+    @Test("Non-finite and extreme deadlines convert without trapping")
+    func nonFiniteDeadlinesDoNotTrap() {
+        #expect(SystemClipboard.deadlineNanoseconds(.nan) == 0)
+        #expect(SystemClipboard.deadlineNanoseconds(-.infinity) == 0)
+        #expect(SystemClipboard.deadlineNanoseconds(-1.0) == 0)
+        #expect(SystemClipboard.deadlineNanoseconds(0) == 0)
+        #expect(SystemClipboard.deadlineNanoseconds(.infinity) == .max)
+        #expect(SystemClipboard.deadlineNanoseconds(.greatestFiniteMagnitude) == .max)
+        #expect(SystemClipboard.deadlineNanoseconds(2.5) == 2_500_000_000)
+    }
 }
 
 #endif

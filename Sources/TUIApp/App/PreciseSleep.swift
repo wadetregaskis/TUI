@@ -55,7 +55,7 @@ enum PreciseSleep {
             let signal = Signal()
             let timer = DispatchSource.makeTimerSource(flags: .strict, queue: .global(qos: .userInteractive))
             timer.setEventHandler { signal.finish() }
-            timer.schedule(deadline: .now() + .nanoseconds(Int(nanoseconds)), leeway: .nanoseconds(0))
+            timer.schedule(deadline: .now() + .nanoseconds(Int(clamping: nanoseconds)), leeway: .nanoseconds(0))
             timer.activate()
             await withTaskCancellationHandler {
                 await withCheckedContinuation { continuation in signal.hold(continuation) }

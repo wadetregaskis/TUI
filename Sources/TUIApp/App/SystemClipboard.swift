@@ -334,7 +334,8 @@ enum SystemClipboard {
         } catch {
             return nil
         }
-        let limit = MonotonicClock.nowNanoseconds &+ UInt64(max(0, deadline) * 1_000_000_000)
+        let (sum, overflow) = MonotonicClock.nowNanoseconds.addingReportingOverflow(Self.deadlineNanoseconds(deadline))
+        let limit = overflow ? .max : sum
 
         var wroteEverything = true
         if let input, let stdinPipe {
@@ -356,6 +357,16 @@ enum SystemClipboard {
             wroteEverything, readEverything, process.terminationStatus == 0
         else { return nil }
         return output
+    }
+
+    /// Converts a `TimeInterval` deadline into nanoseconds without trapping on
+    /// non-finite (`NaN`, `±infinity`) or huge values.
+    static func deadlineNanoseconds(_ deadline: TimeInterval) -> UInt64 {
+        if deadline == .infinity { return .max }
+        guard deadline.isFinite, deadline > 0 else { return 0 }
+        let scaled = deadline * 1_000_000_000
+        guard scaled < Double(UInt64.max) else { return .max }
+        return UInt64(scaled)
     }
 
     /// Writes all of `data` to `handle` with `O_NONBLOCK` + deadline polling.
