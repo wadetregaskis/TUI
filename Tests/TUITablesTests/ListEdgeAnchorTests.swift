@@ -107,54 +107,62 @@ struct ListEdgeAnchorTests {
         return (before, after)
     }
 
-    // MARK: - List
-
-    @Test("A List with a declared .bottom opens at the tail and follows appends")
-    func listDeclaredBottomFollows() {
-        let (before, after) = appendUnder(declared: .bottom, bound: nil, render: renderList)
-        #expect(before.last == 39, "opens at the tail: \(before)")
-        #expect(after.last == 104, "follows the new tail: \(after)")
+    enum CollectionKind: String, CaseIterable, Sendable {
+        case list = "List"
+        case table = "Table"
     }
 
-    @Test("A List with a bound .bottom follows with no declaration")
-    func listBoundBottomFollows() {
-        let (before, after) = appendUnder(declared: nil, bound: .bottom, render: renderList)
-        #expect(before.last == 39, "the bound anchor put it at the tail: \(before)")
-        #expect(after.last == 104, "and it follows: \(after)")
+    enum BoundEdge: Sendable {
+        case bottom
+        case window
+
+        var anchor: ErasedScrollAnchor {
+            switch self {
+            case .bottom: .bottom
+            case .window: .window
+            }
+        }
     }
 
-    /// The contrast that makes the two above meaningful: Window (the default)
-    /// keeps its line coordinates, so it neither opens at the tail nor follows.
-    @Test("An unanchored List stays where it is")
-    func unanchoredListDoesNotFollow() {
-        let (before, after) = appendUnder(declared: nil, bound: nil, render: renderList)
-        #expect(before.first == 0, "opens at the top: \(before)")
-        #expect(after == before, "an append moves nothing: \(after)")
+    struct EdgeAnchorCase: Sendable, CustomTestStringConvertible {
+        let control: CollectionKind
+        let description: String
+        let declared: UnitPoint?
+        let bound: BoundEdge?
+        let followsTail: Bool
+        var testDescription: String { "\(control.rawValue): \(description)" }
     }
 
-    /// A bound `.window` is an explicit release, and must beat the declaration
-    /// here exactly as it does in a ScrollView.
-    @Test("A bound .window releases a List's declared .bottom")
-    func listReleasedDoesNotFollow() {
-        let (before, after) = appendUnder(declared: .bottom, bound: .window, render: renderList)
-        #expect(before.first == 0, "released: not glued to the tail: \(before)")
-        #expect(after == before, "and appends do not move it: \(after)")
-    }
-
-    // MARK: - Table (the sibling)
-
-    @Test("A Table with a declared .bottom follows appends too")
-    func tableDeclaredBottomFollows() {
-        let (before, after) = appendUnder(declared: .bottom, bound: nil, render: renderTable)
-        #expect(before.last == 39, "opens at the tail: \(before)")
-        #expect(after.last == 104, "follows the new tail: \(after)")
-    }
-
-    @Test("An unanchored Table stays where it is")
-    func unanchoredTableDoesNotFollow() {
-        let (before, after) = appendUnder(declared: nil, bound: nil, render: renderTable)
-        #expect(before.first == 0, "opens at the top: \(before)")
-        #expect(after == before, "an append moves nothing: \(after)")
+    @Test(
+        "List and Table honour declared .bottom, bound .bottom, unanchored default, and .window release",
+        arguments: CollectionKind.allCases.flatMap { control in
+            [
+                EdgeAnchorCase(
+                    control: control, description: "declared .bottom follows appends",
+                    declared: .bottom, bound: nil, followsTail: true),
+                EdgeAnchorCase(
+                    control: control, description: "bound .bottom follows without declaration",
+                    declared: nil, bound: .bottom, followsTail: true),
+                EdgeAnchorCase(
+                    control: control, description: "unanchored stays at top",
+                    declared: nil, bound: nil, followsTail: false),
+                EdgeAnchorCase(
+                    control: control, description: "bound .window releases declared .bottom",
+                    declared: .bottom, bound: .window, followsTail: false),
+            ]
+        }
+    )
+    func edgeAnchorFollowPolicy(_ testCase: EdgeAnchorCase) {
+        let render = testCase.control == .list ? renderList : renderTable
+        let (before, after) = appendUnder(
+            declared: testCase.declared, bound: testCase.bound?.anchor, render: render)
+        if testCase.followsTail {
+            #expect(before.last == 39, "\(testCase.testDescription) opens at tail: \(before)")
+            #expect(after.last == 104, "\(testCase.testDescription) follows new tail: \(after)")
+        } else {
+            #expect(before.first == 0, "\(testCase.testDescription) opens at top: \(before)")
+            #expect(after == before, "\(testCase.testDescription) does not move on append: \(after)")
+        }
     }
 
     // MARK: - The engagement rule, at the handler
