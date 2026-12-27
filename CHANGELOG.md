@@ -55,6 +55,10 @@ frame ran out of memory. A value past 10000 is now left to the terminal, as 0 is
 **A program your app hands the terminal to always gets the terminal as its standard error.** On macOS, one started by
 `handOffTerminal(running:)` while a picture was still being decoded got `/dev/null` instead, for as long as it ran: a build showed no errors, and
 a shell no prompt.
+**A lazy grid with a capped flexible track is drawn at the widths it was measured at.** With `[GridItem(.flexible()),
+GridItem(.flexible(maximum: 12))]` the first column was drawn narrower than it was measured, so its text wrapped and the grid's last rows
+were lost. `LazyHGrid` rows had the same fault.
+
 **A radio option's long label wraps beside its mark.** The label was wrapped at the group's whole width and then pushed right by the
 mark, so each line that reached the last two cells (four in ASCII) lost its end with no ellipsis. It now wraps in the room the mark
 leaves, as a `Toggle`'s label does.

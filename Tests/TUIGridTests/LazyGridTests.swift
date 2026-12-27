@@ -314,4 +314,29 @@ struct LazyGridTests {
         #expect(styled != plain, "the colour reached the cell")
         #expect(styled.contains("\u{1B}["), "…as an SGR run: \(styled.debugDescription)")
     }
+
+    // MARK: - Measured and placed alike
+
+    /// The placement shared the measure's reported width out again: 43 cells
+    /// gave the first track 21 where the measure, at 60, gave it 30, so a
+    /// summary of 22 to 30 cells wrapped and the last rows fell off.
+    @Test("A capped flexible track after an uncapped one is placed at the widths it was measured at")
+    func cappedTrackPlacedAsMeasured() {
+        let columns = [
+            GridItem(.flexible(), alignment: .leading), GridItem(.flexible(maximum: 12), alignment: .leading),
+        ]
+        #expect(GridItem.resolve(columns, available: 60).map(\.extent) == [30, 12])
+        let summary = String(repeating: "s", count: 28)
+        let grid = LazyVGrid(columns: columns) {
+            ForEach(0..<3, id: \.self) { row in
+                Text(summary)
+                Text("time\(row)")
+            }
+        }
+        let context = makeBareRenderContext(width: 60, height: 12)
+        let measured = measureChild(grid, proposal: ProposedViewSize(width: 60, height: nil), context: context)
+        let drawn = painted(grid, width: 60)
+        #expect(drawn == (0..<3).map { summary + "   time\($0)" }, "\(drawn)")
+        #expect(measured.height == drawn.count)
+    }
 }

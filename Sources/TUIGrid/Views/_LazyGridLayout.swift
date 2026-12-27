@@ -161,8 +161,14 @@ struct _LazyGridLayout: Layout, Sendable, Equatable {
     func placeSubviews(
         in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
     ) {
+        // The tracks the measure resolved, from the same offer: not from the
+        // bounds, which are the size the measure reported. Where a track's
+        // maximum left some of the offer over, that is less than the offer,
+        // and sharing it out again gave the tracks before the capped one
+        // less than they were measured at: their cells wrapped, and the rows
+        // ran past the height reported.
         let tracks = GridItem.resolve(
-            items, available: axis == .vertical ? bounds.width : bounds.height, wrapping: axis)
+            items, available: across(of: proposal, subviewCount: subviews.count), wrapping: axis)
         guard !tracks.isEmpty else { return }
 
         let breadths = lineBreadths(subviews, tracks: tracks)
