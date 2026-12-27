@@ -89,8 +89,13 @@ enum TableRowInset {
             // parameter; its first field says what it is.
             let head = parameter.prefix { $0 != UInt8(ascii: ":") }
             let value = head.reduce(0) { value, byte in
-                // -1, and kept there, for a field that is not a number.
-                guard value >= 0, (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(byte) else { return -1 }
+                // -1, and kept there, for a field that is not a number, or is
+                // one too long to be any code: kept text can open with a
+                // parameter of any length (`.textKeepsEscapeSequences()`), and
+                // summed with no bound, nineteen digits overflowed.
+                guard value >= 0, value < 100_000_000, (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(byte) else {
+                    return -1
+                }
                 return value * 10 + Int(byte - UInt8(ascii: "0"))
             }
             if skip > 0 {
