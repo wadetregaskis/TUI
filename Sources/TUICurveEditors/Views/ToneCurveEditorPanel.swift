@@ -518,9 +518,9 @@ public struct ToneCurveEditorPanel {
     /// list re-sorts as a stop moves, so an index remembered from then may be
     /// another stop's by now.
     @MainActor static func index(of stop: ASCIIToneCurve.Stop, afterMovesIn list: [ASCIIToneCurve.Stop]) -> Int? {
-        let tone = position(of: stop)
+        let tone = clampedUnit(position(of: stop))
         return list.indices.filter { list[$0].to == stop.to }
-            .min { abs(position(of: list[$0]) - tone) < abs(position(of: list[$1]) - tone) }
+            .min { abs(clampedUnit(position(of: list[$0])) - tone) < abs(clampedUnit(position(of: list[$1])) - tone) }
     }
 
     // MARK: Internals
@@ -543,14 +543,22 @@ public struct ToneCurveEditorPanel {
     /// something.
     @MainActor static func position(of stop: ASCIIToneCurve.Stop) -> Double { stop.position ?? 0 }
 
+    /// Clamps a tone value into `0...1`, treating `NaN` as `0`.
+    private static func clampedUnit(_ value: Double) -> Double {
+        value.isNaN ? 0 : min(1, max(0, value))
+    }
+
     /// `list` in position order. A stable sort, so two stops at the same tone
-    /// keep the order they were written in.
+    /// keep the order they were written in. Non-finite `NaN` positions sort
+    /// after finite ones so the comparator satisfies strict weak ordering.
     @MainActor static func sorted(_ list: [ASCIIToneCurve.Stop]) -> [ASCIIToneCurve.Stop] {
         list.enumerated()
             .sorted {
                 let left = position(of: $0.element)
                 let right = position(of: $1.element)
-                return left == right ? $0.offset < $1.offset : left < right
+                if left.isNaN != right.isNaN { return !left.isNaN }
+                if left.isNaN || left == right { return $0.offset < $1.offset }
+                return left < right
             }
             .map(\.element)
     }
@@ -572,14 +580,14 @@ public struct ToneCurveEditorPanel {
             return ([ASCIIToneCurve.Stop(at: 0, to: .rgb(0, 0, 0))], 0)
         }
         let at = min(max(0, index), list.count - 1)
-        let here = position(of: list[at])
-        let next = at + 1 < list.count ? position(of: list[at + 1]) : 1
-        let previous = at > 0 ? position(of: list[at - 1]) : 0
+        let here = clampedUnit(position(of: list[at]))
+        let next = at + 1 < list.count ? clampedUnit(position(of: list[at + 1])) : 1
+        let previous = at > 0 ? clampedUnit(position(of: list[at - 1])) : 0
         let landing =
             if here < next {
-                (here + next) / 2
+                here + (next - here) / 2
             } else if previous < here {
-                (previous + here) / 2
+                previous + (here - previous) / 2
             } else {
                 here / 2  // one stop, already at the top: halfway back to black
             }

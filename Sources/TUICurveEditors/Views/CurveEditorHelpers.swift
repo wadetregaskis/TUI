@@ -15,6 +15,7 @@ enum _CurveEditorHelpers {
     /// placed at `columns`, highlighting `selected` in the accent colour.
     /// Later indices win a shared cell.
     static func markerCells(width: Int, columns: [Int], selected: Int) -> [Color?] {
+        guard width > 0 else { return [] }
         var owner: [Int: Int] = [:]
         for (index, column) in columns.enumerated() {
             owner[column] = index
