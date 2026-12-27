@@ -1385,6 +1385,11 @@ the pop being the one a user comes back to (LIST-RETURN-AFTER-POP,
 2026-11-30; confirmed by the owner 2026-11-30, V1-LINKROW a). Space on it
 still clears the selection.
 
+Nor does the second click of a double-click: that is one gesture, so a
+double-click on a row leaves it selected whether or not it was before, as on
+macOS, and so does one that runs the row's primary action. The click that
+clears is a second, separate one, outside the multi-click interval.
+
 **Why it's intentional / should NOT change:** SwiftUI inherits the
 `NSTableView` convention, where a plain click always selects the row it lands
 on and never deselects — clearing a selection is command-click's job. **Owner's

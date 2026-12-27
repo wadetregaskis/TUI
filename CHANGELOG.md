@@ -55,6 +55,11 @@ frame ran out of memory. A value past 10000 is now left to the terminal, as 0 is
 **A program your app hands the terminal to always gets the terminal as its standard error.** On macOS, one started by
 `handOffTerminal(running:)` while a picture was still being decoded got `/dev/null` instead, for as long as it ran: a build showed no errors, and
 a shell no prompt.
+**A double-click leaves a single-selection row selected.** In a `List` or `Table` with an optional selection, the second click of a
+double-click cleared what the first had selected, and a double-click that ran the row's primary action left the opened row unselected.
+A double-click is now one gesture: the row ends selected, as on macOS. A second, separate click on the selected row still clears it.
+A `Table`'s double-click now also holds the input behind its primary action until the next frame, as a `List`'s does.
+
 **Row modifiers reach the plain rows inside a `DisclosureTableRow` again.** `.contextMenu`, `.selectionDisabled`, `.draggable`,
 `.dropDestination`, `.itemProvider` and `.onHover` on the rows of a disclosure row that held no nested disclosure row were dropped.
 

@@ -5811,16 +5811,13 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                     // a single click selects with macOS semantics (plain =
                     // sole selection, shift = range, ctrl/option = toggle) —
                     // see ItemListHandler.handleClickSelection.
-                    if captureHandler.completesMultiClick(on: index, clickCount: event.clickCount),
-                        let action = captureHandler.primaryAction,
-                        index >= 0, index < rows.count
-                    {
-                        captureHandler.focusedIndex = index
-                        // Spent — see the twin in `_ListCore`.
-                        dispatcher.endMultiClickSequence()
-                        action(rows[index].id)
+                    let isMultiClick = captureHandler.completesMultiClick(on: index, clickCount: event.clickCount)
+                    if isMultiClick, let action = captureHandler.primaryAction, index >= 0, index < rows.count {
+                        // Shared with the list: see `activateByMultiClick`.
+                        captureHandler.activateByMultiClick(
+                            at: index, id: rows[index].id, dispatcher: dispatcher, action: action)
                     } else {
-                        captureHandler.handleClickSelection(at: index, event: event)
+                        captureHandler.handleClickSelection(at: index, event: event, continuesMultiClick: isMultiClick)
                     }
                 }
                 focusManager?.focus(id: captureFocusID)

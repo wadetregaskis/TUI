@@ -4491,15 +4491,9 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         // A double-click fires the row's activation ("open"); a single click
         // selects with macOS semantics (plain = sole selection, shift = range,
         // ctrl/option = toggle).
-        if handler.completesMultiClick(on: rowIndex, clickCount: event.clickCount),
-            let primaryAction
-        {
-            handler.focusedIndex = rowIndex
-            // This gesture is spent: the next press begins a new count, so a
-            // second double-click opens once more rather than once per click.
-            dispatcher.endMultiClickSequence()
-            AmbientApp.renderState?.noteControlActivated()
-            primaryAction(id)
+        let continuesMultiClick = handler.completesMultiClick(on: rowIndex, clickCount: event.clickCount)
+        if continuesMultiClick, let primaryAction {
+            handler.activateByMultiClick(at: rowIndex, id: id, dispatcher: dispatcher, action: primaryAction)
             return
         }
         // No selection to make, so a single click on an outline row does what the
@@ -4516,7 +4510,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
             handler.focusedIndex = rowIndex
             if outline.setRowExpanded(AnyHashable(id), to: nil, includingDescendants: false) { return }
         }
-        handler.handleClickSelection(at: rowIndex, event: event)
+        handler.handleClickSelection(at: rowIndex, event: event, continuesMultiClick: continuesMultiClick)
     }
 
     /// The row at a cell (content columns only), from the press-frame bands.

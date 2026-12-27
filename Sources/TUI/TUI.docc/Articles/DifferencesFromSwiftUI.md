@@ -123,7 +123,7 @@ What isn't here:
 ### A click on the selected row clears it
 
 - **In SwiftUI:** on a Mac, a click selects and never deselects. ⌘-click clears.
-- **In TUI:** with a single selection, a click on the selected row clears it. With a multiple selection, Control-click or Option-click toggles a row, in place of ⌘-click.
+- **In TUI:** with a single selection, a click on the selected row clears it. A double-click is one gesture, and leaves the row selected. With a multiple selection, Control-click or Option-click toggles a row, in place of ⌘-click.
 - **Why:** ⌘-click doesn't reach most terminals, and there has to be a way back to nothing selected.
 - **When porting:** if nothing selected is a state your code can't handle, give the binding a value when it's cleared.
 

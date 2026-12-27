@@ -2854,6 +2854,8 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   unless the row holds a `NavigationLink` the list follows in a stack: a click
   there follows the link again, and only Space clears it (2026-11-30;
   confirmed by the owner 2026-11-30, V1-LINKROW a).
+  A double-click is one gesture and leaves the row selected, as on macOS: only
+  a second, separate click clears.
   With a `Binding<Set<ID>>` the macOS rule holds in full, with Ctrl-click and
   Option-click toggling a row in place of command-click (Ctrl-click opens the
   row's menu where it has one).

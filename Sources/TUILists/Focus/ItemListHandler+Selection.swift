@@ -290,8 +290,13 @@ extension ItemListHandler {
     /// command key, so the platform's own way of clearing a selection is not
     /// available to reproduce. The keyboard path (Space toggles at the focus
     /// cursor) is unchanged.
+    ///
+    /// A click that goes on with a multi-click on its row (`continuesMultiClick`,
+    /// what ``completesMultiClick(on:clickCount:)`` answered for it) leaves a
+    /// single selection on the row and never clears it: a double-click is one
+    /// gesture, and the reason for the toggle is a second, separate click.
     @MainActor
-    package func handleClickSelection(at index: Int, event: MouseEvent) {
+    package func handleClickSelection(at index: Int, event: MouseEvent, continuesMultiClick: Bool = false) {
         defer { if !selectionDisabledRows.contains(index) { anchorOnSelection(at: index) } }
         focusedIndex = index
         // A click is a pointer gesture with its own selection semantics —
@@ -299,9 +304,13 @@ extension ItemListHandler {
         isExtendingSelection = false
         // In a collapsed split a click chooses the row, whatever the mode.
         guard selectionMode == .multi, compactColumnAdvance == nil else {
-            // A click on a selected link row follows it again, as Return
-            // does (``chooseFocusedRow()``), rather than clearing it.
-            if !followsLinkAgain(at: index) { toggleSelectionAtFocusedIndex() }
+            if continuesMultiClick, selectionMode == .single, compactColumnAdvance == nil {
+                keepSingleSelection(at: index)
+            } else if !followsLinkAgain(at: index) {
+                // A click on a selected link row follows it again, as Return
+                // does (``chooseFocusedRow()``), rather than clearing it.
+                toggleSelectionAtFocusedIndex()
+            }
             followRowLink(at: index)
             return
         }
@@ -323,6 +332,42 @@ extension ItemListHandler {
         writeMultiSelection([clickedID])
         selectionAnchor = index
         followRowLink(at: index)
+    }
+
+    /// Leaves a single selection on the row at `index`, selecting it where
+    /// it is not selected and never clearing it: what the later clicks of a
+    /// multi-click on one row do, where a separate click toggles
+    /// (``toggleSelectionAtFocusedIndex()``). Refuses a row that reports
+    /// `.selectionDisabled()`, as the toggle does. Nothing in multiple mode,
+    /// where a plain click has made the row the selection already.
+    @MainActor
+    func keepSingleSelection(at index: Int) {
+        guard selectionMode == .single, let itemID = id(at: index) else { return }
+        learnRefusals(of: IndexSet(integer: index))
+        guard !selectionDisabledRows.contains(index) else { return }
+        if singleSelection?.wrappedValue != itemID { writeSingleSelection(itemID) }
+    }
+
+    /// Runs a row's primary action for a double-click that completed on the
+    /// row at `index`, shared by the list and the table.
+    ///
+    /// The row is left selected, as a double-click leaves it on macOS: the
+    /// first click of the pair cleared a single selection that was on it
+    /// (``toggleSelectionAtFocusedIndex()``), not knowing a second was coming.
+    /// The gesture is spent, so the next press begins a new count and a
+    /// second double-click opens once more rather than once per click; and
+    /// the activation is noted, so the run loop draws what the action did
+    /// before it reads the input behind it.
+    @MainActor
+    package func activateByMultiClick(
+        at index: Int, id: SelectionValue, dispatcher: MouseEventDispatcher,
+        action: (SelectionValue) -> Void
+    ) {
+        focusedIndex = index
+        if compactColumnAdvance == nil { keepSingleSelection(at: index) }
+        dispatcher.endMultiClickSequence()
+        AmbientApp.renderState?.noteControlActivated()
+        action(id)
     }
 
     /// Toggles the selection state at the focused index.
